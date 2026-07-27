@@ -115,6 +115,7 @@ key.properties
 .audit/
 .qa/
 .shots/
+/.loop-graph/
 
 # rotated key drop (never commit)
 service role key.txt

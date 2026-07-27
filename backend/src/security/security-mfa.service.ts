@@ -117,7 +117,14 @@ export class SecurityMfaService {
     if (existing) {
       return this.prisma.user_mfa.update({
         where: { id: existing.id },
-        data: { is_enabled: true, secret_encrypted: secretEncrypted },
+        data: {
+          is_enabled: true,
+          secret_encrypted: secretEncrypted,
+          // A rotated secret is unproven. Keeping the prior timestamp makes
+          // mandatory-MFA treat the brand-new authenticator as verified.
+          verified_at: null,
+          updated_at: new Date(),
+        },
       });
     }
 
@@ -134,7 +141,8 @@ export class SecurityMfaService {
   async disableMFA(userId: string) {
     return this.prisma.user_mfa.updateMany({
       where: { user_id: userId },
-      data: { is_enabled: false },
+      // Clear proof when disabling so a later re-enrolment cannot inherit it.
+      data: { is_enabled: false, verified_at: null, updated_at: new Date() },
     });
   }
 

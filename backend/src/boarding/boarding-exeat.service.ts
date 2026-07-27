@@ -31,7 +31,13 @@ export class BoardingExeatService {
       toDate?: Date;
     },
   ) {
-    const where: Prisma.exeat_requestsWhereInput = { tenant_id: tenantId };
+    // This endpoint feeds the operational exeat roster. Student soft-delete
+    // retains exeat history, so without the relation guard a withdrawn student's
+    // pending/approved request remains actionable and their PII stays on the UI.
+    const where: Prisma.exeat_requestsWhereInput = {
+      tenant_id: tenantId,
+      students: { deleted_at: null },
+    };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
     if (filters?.fromDate || filters?.toDate) {
@@ -54,11 +60,16 @@ export class BoardingExeatService {
   // write -> 409 (no double-approve / double-return).
   async approveExeatRequest(id: string, tenantId: string, approverId: string) {
     const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, students: { deleted_at: null } },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
     const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'pending',
+        students: { deleted_at: null },
+      },
       data: {
         status: 'approved',
         approved_by: approverId,
@@ -74,11 +85,16 @@ export class BoardingExeatService {
 
   async rejectExeatRequest(id: string, tenantId: string, reason: string) {
     const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, students: { deleted_at: null } },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
     const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'pending',
+        students: { deleted_at: null },
+      },
       data: { status: 'rejected', rejection_reason: reason },
     });
     if (transitioned.count === 0)

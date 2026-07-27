@@ -157,7 +157,12 @@ describe('StudentsPagesService', () => {
     expect(await service.classSection(U, S)).toBeNull();
     expect(prisma.student_enrollments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, student_id: S, deleted_at: null },
+        where: {
+          tenant_id: T,
+          student_id: S,
+          status: { in: ['active', 'enrolled'] },
+          deleted_at: null,
+        },
         orderBy: { created_at: 'desc' },
       }),
     );

@@ -20,6 +20,7 @@ describe('InvoicesService', () => {
   const mockPrismaService = {
     $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     invoices: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -44,6 +45,9 @@ describe('InvoicesService', () => {
     },
     terms: {
       findFirst: jest.fn(),
+    },
+    fee_structures: {
+      findMany: jest.fn(),
     },
     grade_levels: {
       findMany: jest.fn(),
@@ -75,6 +79,7 @@ describe('InvoicesService', () => {
       id: 'ay-1',
     });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    mockPrismaService.tenants.findUnique.mockResolvedValue({ currency: 'KES' });
     // R72-13: idempotency lookup defaults to no existing row so the create
     // assertions below are not short-circuited. Dedup tests override this.
     // Some later tests reassign mockPrismaService.invoices wholesale, so ensure
@@ -145,6 +150,33 @@ describe('InvoicesService', () => {
       );
     });
 
+    it('stores the tenant currency instead of the invoices KES default', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'NGN',
+      });
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-ngn' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-NGN',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+      } as any);
+
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: tenantId },
+        select: { currency: true },
+      });
+      expect(
+        mockPrismaService.invoices.create.mock.calls[0][0].data.currency,
+      ).toBe('NGN');
+    });
+
     // R9-07: invoice create must reject a student_id that does not belong to the
     // caller's tenant (cross-tenant FK + PII leak via getPdfData/export joins).
     it('rejects a student_id that does not belong to the caller tenant', async () => {
@@ -189,6 +221,42 @@ describe('InvoicesService', () => {
           items: [{ description: 'Tuition Fee', amount: 15000 }],
         } as any),
       ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign, inactive, or deleted line-item fee structure', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.fee_structures.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN-FEE',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          items: [
+            {
+              description: 'Tuition',
+              amount: 15000,
+              fee_profile_id: 'fee-from-another-tenant',
+            },
+          ],
+        } as any),
+      ).rejects.toThrow('Fee structure not found');
+
+      expect(mockPrismaService.fee_structures.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['fee-from-another-tenant'] },
+          tenant_id: tenantId,
+          is_active: true,
+          deleted_at: null,
+        },
+        select: { id: true },
+        take: 1,
+      });
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
 

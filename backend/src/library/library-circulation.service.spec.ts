@@ -30,6 +30,7 @@ describe('LibraryCirculationService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findMany: jest.fn(),
     },
     library_fines: {
@@ -38,9 +39,13 @@ describe('LibraryCirculationService', () => {
       updateMany: jest.fn(),
       findMany: jest.fn(),
     },
+    library_borrowings: {
+      updateMany: jest.fn(),
+    },
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ is_active: true }]),
     // The reservation upsert helper runs find+create inside a $transaction;
     // the mock invokes the callback with the same client surface.
     $transaction: jest.fn((fn: any) => fn(mockPrisma)),
@@ -253,6 +258,23 @@ describe('LibraryCirculationService', () => {
   // R46-01: createReservation borrower pinning
   // ===========================================================================
   describe('createReservation (R46-01)', () => {
+    it('rejects a retired title before creating an unfulfillable hold', async () => {
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        is_active: false,
+      });
+
+      await expect(
+        service.createReservation({
+          bookId: BOOK,
+          studentId: CALLER_STUDENT,
+          tenantId: TENANT,
+          userId: CALLER_PROFILE,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.library_reservations.create).not.toHaveBeenCalled();
+    });
+
     it('pins the borrower to the caller students.id, ignoring a foreign client studentId', async () => {
       callerRoles('student');
       mockBooks.findBookById.mockResolvedValue({ id: BOOK });
@@ -428,21 +450,34 @@ describe('LibraryCirculationService', () => {
 
     it('pays a pending fine via the atomic guarded write', async () => {
       mockPrisma.library_fines.findFirst
-        .mockResolvedValueOnce({ id: FINE })
+        .mockReset()
+        .mockResolvedValueOnce({ id: FINE, borrowing_id: 'loan-1' })
         .mockResolvedValueOnce({ id: FINE, status: 'paid' });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.library_borrowings.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.payFine(FINE, TENANT);
       expect(result).toEqual({ id: FINE, status: 'paid' });
       expect(mockPrisma.library_fines.updateMany).toHaveBeenCalledWith({
         where: { id: FINE, tenant_id: TENANT, status: 'pending' },
-        data: { status: 'paid', paid_date: expect.any(Date) },
+        data: {
+          status: 'paid',
+          paid_date: expect.any(Date),
+          updated_at: expect.any(Date),
+        },
+      });
+      expect(mockPrisma.library_borrowings.updateMany).toHaveBeenCalledWith({
+        where: { id: 'loan-1', tenant_id: TENANT },
+        data: { fine_paid: true, updated_at: expect.any(Date) },
       });
       expect(mockPrisma.library_fines.update).not.toHaveBeenCalled();
     });
 
     it('rejects paying an already-paid fine (concurrent race, no mutation)', async () => {
-      mockPrisma.library_fines.findFirst.mockResolvedValueOnce({ id: FINE });
+      mockPrisma.library_fines.findFirst.mockReset().mockResolvedValueOnce({
+        id: FINE,
+        borrowing_id: 'loan-1',
+      });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(service.payFine(FINE, TENANT)).rejects.toBeInstanceOf(
@@ -452,7 +487,9 @@ describe('LibraryCirculationService', () => {
     });
 
     it('404s when the fine is not in the caller tenant (no write)', async () => {
-      mockPrisma.library_fines.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.library_fines.findFirst
+        .mockReset()
+        .mockResolvedValueOnce(null);
       await expect(service.payFine(FINE, TENANT)).rejects.toBeInstanceOf(
         NotFoundException,
       );
@@ -470,36 +507,51 @@ describe('LibraryCirculationService', () => {
 
     it('rejects waiving a paid fine (no mutation)', async () => {
       // Fine exists in the tenant...
-      mockPrisma.library_fines.findFirst.mockResolvedValueOnce({ id: FINE });
+      mockPrisma.library_fines.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: FINE });
       // ...but the atomic guarded write (status:'pending') matches nothing.
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(
-        service.waiveFine(FINE, TENANT, 'goodwill'),
+        service.waiveFine(FINE, TENANT, 'goodwill', CALLER_PROFILE),
       ).rejects.toBeInstanceOf(BadRequestException);
 
       expect(mockPrisma.library_fines.updateMany).toHaveBeenCalledWith({
         where: { id: FINE, tenant_id: TENANT, status: 'pending' },
-        data: { status: 'waived', waived_reason: 'goodwill' },
+        data: {
+          status: 'waived',
+          waived_by: CALLER_PROFILE,
+          waived_reason: 'goodwill',
+          updated_at: expect.any(Date),
+        },
       });
       expect(mockPrisma.library_fines.update).not.toHaveBeenCalled();
     });
 
     it('404s when the fine is not in the caller tenant (no write)', async () => {
-      mockPrisma.library_fines.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.library_fines.findFirst
+        .mockReset()
+        .mockResolvedValueOnce(null);
       await expect(
-        service.waiveFine(FINE, TENANT, 'goodwill'),
+        service.waiveFine(FINE, TENANT, 'goodwill', CALLER_PROFILE),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrisma.library_fines.updateMany).not.toHaveBeenCalled();
     });
 
     it('waives a pending fine via the atomic guarded write', async () => {
       mockPrisma.library_fines.findFirst
+        .mockReset()
         .mockResolvedValueOnce({ id: FINE })
         .mockResolvedValueOnce({ id: FINE, status: 'waived' });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.waiveFine(FINE, TENANT, 'goodwill');
+      const result = await service.waiveFine(
+        FINE,
+        TENANT,
+        'goodwill',
+        CALLER_PROFILE,
+      );
       expect(result).toEqual({ id: FINE, status: 'waived' });
       expect(mockPrisma.library_fines.update).not.toHaveBeenCalled();
     });

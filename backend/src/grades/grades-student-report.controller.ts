@@ -21,6 +21,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const REPORT_ROLES = [
   UserRole.TEACHER,
@@ -53,8 +54,16 @@ export class GradesStudentReportController {
   studentStats(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: StudentStatsQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    if (isLearnerOnly(req.userRoles)) {
+      return this.statsService.studentStats(
+        req.user.sub,
+        studentId,
+        query.termId,
+        true,
+      );
+    }
     return this.statsService.studentStats(
       req.user.sub,
       studentId,
@@ -69,8 +78,11 @@ export class GradesStudentReportController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   studentGradeCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    if (isLearnerOnly(req.userRoles)) {
+      return this.reportService.gradeCard(req.user.sub, studentId, true);
+    }
     return this.reportService.gradeCard(req.user.sub, studentId);
   }
 
@@ -81,8 +93,15 @@ export class GradesStudentReportController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   studentSubjectPerformance(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    if (isLearnerOnly(req.userRoles)) {
+      return this.reportService.subjectPerformance(
+        req.user.sub,
+        studentId,
+        true,
+      );
+    }
     return this.reportService.subjectPerformance(req.user.sub, studentId);
   }
 }

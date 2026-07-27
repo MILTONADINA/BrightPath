@@ -117,6 +117,21 @@ describe('EnrollmentsBulkService', () => {
       });
     });
 
+    it('rejects a section paired with another in-tenant academic year', async () => {
+      prisma.class_sections.findMany.mockResolvedValue([
+        {
+          id: 'sec-1',
+          grade_level_id: 'gl-1',
+          academic_year_id: 'year-on-section',
+        },
+      ]);
+
+      await expect(service.bulkEnroll([row('s1')])).rejects.toThrow(
+        'Class section does not belong to the supplied academic year',
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('excludes already-enrolled students from the capacity additions', async () => {
       // s1 already enrolled this year → skipped; only s2 counts as an addition.
       tx.student_enrollments.findMany.mockResolvedValueOnce([
@@ -130,6 +145,18 @@ describe('EnrollmentsBulkService', () => {
       await expect(service.bulkEnroll([row('s1'), row('s2')])).resolves.toEqual(
         { count: 1, skipped: 1 },
       );
+    });
+
+    it('counts a repeated natural-key row once before the capacity gate', async () => {
+      // One seat remains. createMany(skipDuplicates) would insert one row, so
+      // counting the repeated request twice must not reject the whole batch.
+      tx.student_enrollments.count.mockResolvedValue(39);
+
+      await expect(service.bulkEnroll([row('s1'), row('s1')])).resolves.toEqual(
+        { count: 1, skipped: 1 },
+      );
+      const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
+      expect(data).toHaveLength(1);
     });
   });
 
@@ -178,6 +205,25 @@ describe('EnrollmentsBulkService', () => {
       expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
         isolationLevel: 'Serializable',
       });
+    });
+
+    it('counts a repeated student id once before the capacity gate', async () => {
+      tx.student_enrollments.count.mockResolvedValue(39);
+      tx.student_enrollments.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'en-1', student_id: 's1' }]);
+
+      await expect(
+        service.bulkEnrollStudents(
+          ['s1', 's1'],
+          'sec-1',
+          'gl-1',
+          'ay-1',
+          't-1',
+        ),
+      ).resolves.toEqual({ enrolled: [{ id: 'en-1' }], failed: [] });
+      const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
+      expect(data).toHaveLength(1);
     });
   });
 });

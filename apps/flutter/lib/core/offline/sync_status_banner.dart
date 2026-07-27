@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../auth/sync_session_fence.dart';
+import 'sync_queue.dart';
 import 'sync_service.dart';
 
 // ---------------------------------------------------------------------------
@@ -57,8 +59,8 @@ class SyncStatusBanner extends ConsumerWidget {
     if (syncState.failedCount != lastSeenCount && syncState.failedCount > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(_lastSeenFailedCountProvider.notifier).update(
-          syncState.failedCount,
-        );
+              syncState.failedCount,
+            );
         ref.read(_bannerDismissedProvider.notifier).show();
       });
     }
@@ -85,7 +87,17 @@ class SyncStatusBanner extends ConsumerWidget {
     // (failed→pending, retries=0) — processQueue alone only iterates `pending`
     // and would no-op for failed ops. Then drain.
     try {
-      await ref.read(syncQueueProvider).requeueFailed();
+      final userId = SyncSessionFence.userId;
+      final tenantId = SyncSessionFence.tenantId;
+      // An untouched fence is the legacy/test-unfenced mode. Once auth has
+      // initialized, signed-out or half-hydrated scope must fail closed.
+      if (SyncSessionFence.hasKnownSessionScope &&
+          (userId == null || tenantId == null)) {
+        return;
+      }
+      await ref
+          .read(syncQueueProvider)
+          .requeueFailed(userId: userId, tenantId: tenantId);
       ref.read(syncServiceProvider).processQueue();
     } catch (_) {
       // syncServiceProvider may throw if API client isn't ready yet;

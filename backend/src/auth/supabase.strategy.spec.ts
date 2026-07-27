@@ -8,7 +8,9 @@ describe('SupabaseStrategy', () => {
   const mockPrisma = {
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      update: jest.fn(),
     },
+    tenant_security_settings: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -26,6 +28,7 @@ describe('SupabaseStrategy', () => {
     strategy = module.get<SupabaseStrategy>(SupabaseStrategy);
     jest.clearAllMocks();
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    mockPrisma.tenant_security_settings.findUnique.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -153,7 +156,7 @@ describe('SupabaseStrategy', () => {
       status: 'locked',
       updated_at: thirtyOneMinutesAgo,
     });
-    (mockPrisma.profiles as any).update = jest.fn().mockResolvedValue({});
+    mockPrisma.profiles.update.mockResolvedValue({});
 
     const result = await strategy.validate({
       sub: 'user-123',
@@ -162,9 +165,55 @@ describe('SupabaseStrategy', () => {
     });
 
     expect(result.userId).toBe('user-123');
-    expect((mockPrisma.profiles as any).update).toHaveBeenCalledWith(
+    expect(mockPrisma.profiles.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: 'active' } }),
     );
+  });
+
+  it('keeps a 60-minute tenant lock active at minute 31', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      status: 'locked',
+      updated_at: new Date(Date.now() - 31 * 60 * 1000),
+    });
+    mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
+      max_login_attempts: 5,
+      lockout_duration_minutes: 60,
+    });
+
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).rejects.toThrow('Account is locked');
+    expect(mockPrisma.profiles.update).not.toHaveBeenCalled();
+  });
+
+  it('auto-unlocks a 60-minute tenant lock after minute 60', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      status: 'locked',
+      updated_at: new Date(Date.now() - 61 * 60 * 1000),
+    });
+    mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
+      max_login_attempts: 5,
+      lockout_duration_minutes: 60,
+    });
+    mockPrisma.profiles.update.mockResolvedValue({});
+
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).resolves.toMatchObject({ userId: 'user-123' });
+    expect(mockPrisma.profiles.update).toHaveBeenCalledWith({
+      where: { id: 'user-123' },
+      data: { status: 'active' },
+    });
   });
 
   it('should return null tenant_id when profile does not exist', async () => {

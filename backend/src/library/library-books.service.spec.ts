@@ -176,3 +176,77 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
     expect(where.category).toBe('fiction');
   });
 });
+
+describe('LibraryBooksService — create stock counters', () => {
+  it('persists all declared copies as available when the client omits availability', async () => {
+    const create = jest.fn().mockImplementation(({ data }) => data);
+    const prisma = {
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      },
+      library_books: { create },
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        LibraryBooksService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    const service = module.get(LibraryBooksService);
+
+    await service.createBook({
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      title: 'A Grain of Wheat',
+      category: 'fiction',
+      total_copies: 8,
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        total_copies: 8,
+        available_copies: 8,
+      }),
+    });
+  });
+});
+
+describe('LibraryBooksService — retirement cancels live holds', () => {
+  it('cancels active reservations in the same locked transaction', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ total_copies: 3, available_copies: 3 }]),
+      library_reservations: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      library_books: {
+        update: jest.fn().mockResolvedValue({ id: 'book-1', is_active: false }),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (callback) => callback(tx)),
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        LibraryBooksService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    const service = module.get(LibraryBooksService);
+
+    await service.updateBook('book-1', 'tenant-1', { is_active: false });
+
+    expect(tx.library_reservations.updateMany).toHaveBeenCalledWith({
+      where: {
+        book_id: 'book-1',
+        tenant_id: 'tenant-1',
+        status: 'active',
+      },
+      data: { status: 'cancelled', updated_at: expect.any(Date) },
+    });
+    expect(
+      tx.library_reservations.updateMany.mock.invocationCallOrder[0],
+    ).toBeLessThan(tx.library_books.update.mock.invocationCallOrder[0]);
+  });
+});

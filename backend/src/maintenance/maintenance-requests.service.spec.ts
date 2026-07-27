@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { MaintenanceRequestsService } from './maintenance-requests.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -18,6 +18,7 @@ describe('MaintenanceRequestsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
 
@@ -205,7 +206,7 @@ describe('MaintenanceRequestsService', () => {
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
       prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
       await service.update('u1', 'r1', { status: 'in_progress' });
-      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
       expect(data.status).toBe('in_progress');
       expect(data.started_at).toBeInstanceOf(Date);
       expect(data.completed_at).toBeUndefined();
@@ -216,8 +217,38 @@ describe('MaintenanceRequestsService', () => {
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
       prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
       await service.update('u1', 'r1', { status: 'completed' });
-      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
       expect(data.completed_at).toBeInstanceOf(Date);
+    });
+
+    it('does not reset started_at when in_progress is retried', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({
+        id: 'r1',
+        status: 'in_progress',
+        started_at: new Date('2026-06-01T08:00:00Z'),
+      });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+
+      await service.update('u1', 'r1', { status: 'in_progress' });
+
+      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
+      expect(data.started_at).toBeUndefined();
+    });
+
+    it('does not reset completed_at when completed is retried', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({
+        id: 'r1',
+        status: 'completed',
+        completed_at: new Date('2026-05-31T16:00:00Z'),
+      });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+
+      await service.update('u1', 'r1', { status: 'completed' });
+
+      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
+      expect(data.completed_at).toBeUndefined();
     });
 
     // Terminal state-machine guard: a completed/cancelled request cannot be
@@ -258,7 +289,7 @@ describe('MaintenanceRequestsService', () => {
       });
       prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
       await service.update('u1', 'r1', { notes: 'follow-up done' });
-      expect(prisma.maintenance_requests.update).toHaveBeenCalled();
+      expect(prisma.maintenance_requests.updateMany).toHaveBeenCalled();
     });
 
     it('applies arbitrary field updates and bumps updated_at', async () => {
@@ -275,7 +306,7 @@ describe('MaintenanceRequestsService', () => {
         assigned_to: 'staff-1',
         notes: 'called contractor',
       });
-      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
       expect(data).toMatchObject({
         title: 'new',
         description: 'd',
@@ -286,6 +317,33 @@ describe('MaintenanceRequestsService', () => {
         notes: 'called contractor',
       });
       expect(data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('rejects a stale status write after another request completed the work order', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst
+        .mockResolvedValueOnce({ id: 'r1', status: 'in_progress' })
+        .mockResolvedValueOnce({ id: 'r1', status: 'completed' });
+      // Simulate the database after a racing completion: only the validated
+      // old-status predicate makes the stale retry match zero rows.
+      prisma.maintenance_requests.updateMany.mockImplementationOnce(
+        ({ where }) => ({
+          count: where.status === 'in_progress' ? 0 : 1,
+        }),
+      );
+
+      await expect(
+        service.update('u1', 'r1', { status: 'in_progress' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.maintenance_requests.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'r1',
+            tenant_id: 'tenant-1',
+            status: 'in_progress',
+          },
+        }),
+      );
     });
   });
 });

@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('NotificationService', () => {
   let service: NotificationService;
+  let pushService: NotificationPushService;
 
   const mockQueueService = {
     sendEmail: jest.fn(),
@@ -37,6 +38,9 @@ describe('NotificationService', () => {
       create: jest.fn(),
       update: jest.fn(),
       upsert: jest.fn(),
+    },
+    message_opt_ins: {
+      findMany: jest.fn().mockResolvedValue([]),
     },
     profiles: {
       findUnique: jest.fn(),
@@ -100,9 +104,7 @@ describe('NotificationService', () => {
     service = module.get<NotificationService>(NotificationService);
     // Bridge sub-service internals onto the facade so branch-coverage tests that
     // access (service as any).fcmEnabled / .onModuleInit still work.
-    const pushService = module.get<NotificationPushService>(
-      NotificationPushService,
-    );
+    pushService = module.get<NotificationPushService>(NotificationPushService);
     Object.defineProperty(service, 'fcmEnabled', {
       get: () => pushService.fcmEnabled,
       set: (v: boolean) => {
@@ -1025,10 +1027,11 @@ describe('NotificationService', () => {
   });
 
   describe('fanOutGradeRelease', () => {
-    // Idempotency: no prior grade-release notification exists in the happy path,
-    // so the dedup findFirst resolves null and the fan-out proceeds to create.
     beforeEach(() => {
-      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+      mockPrismaService.notifications.findMany.mockResolvedValue([]);
+      jest
+        .spyOn(pushService, 'sendPushNotification')
+        .mockResolvedValue(undefined);
     });
 
     it('R67: throws NotFound for an assessment not in the caller tenant (no fan-out)', async () => {
@@ -1060,9 +1063,10 @@ describe('NotificationService', () => {
         { profile_id: 'profile-1' },
         { profile_id: 'profile-2' },
       ]);
-      mockPrismaService.notifications.findFirst.mockResolvedValue({
-        id: 'prior-notif',
-      });
+      mockPrismaService.notifications.findMany.mockResolvedValue([
+        { recipient_id: 'profile-1' },
+        { recipient_id: 'profile-2' },
+      ]);
 
       const count = await service.fanOutGradeRelease(
         't1',
@@ -1073,10 +1077,12 @@ describe('NotificationService', () => {
       );
 
       expect(count).toBe(2);
-      expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+      expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
+            recipient_id: { in: ['profile-1', 'profile-2'] },
+            status: { in: ['sent', 'delivered', 'read'] },
             AND: [
               { metadata: { path: ['assessment_id'], equals: 'assess-1' } },
               { metadata: { path: ['type'], equals: 'grade_release' } },

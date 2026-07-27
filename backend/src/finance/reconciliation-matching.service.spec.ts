@@ -76,7 +76,7 @@ describe('ReconciliationMatchingService', () => {
           // previously asserted USD, i.e. it pinned the bug in place.
           OR: [{ currency: 'KES' }, { currency: null }],
         },
-        orderBy: { due_date: 'asc' },
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
       });
     });
@@ -104,7 +104,7 @@ describe('ReconciliationMatchingService', () => {
           // them and would have settled a KES invoice.
           OR: [{ currency: 'KES' }, { currency: null }],
         },
-        orderBy: { due_date: 'asc' },
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
       });
     });
@@ -127,6 +127,42 @@ describe('ReconciliationMatchingService', () => {
       );
       const where = tx.invoices.findMany.mock.calls[0][0].where;
       expect(where.OR).toBeUndefined();
+    });
+
+    it('cursor-pages every candidate so invoice 501 participates in multi-invoice matching', async () => {
+      const firstPage = Array.from({ length: 500 }, (_, index) => ({
+        id: `i-${String(index).padStart(3, '0')}`,
+        total_amount: new Prisma.Decimal(1),
+        amount_paid: new Prisma.Decimal(0),
+        currency: 'KES',
+      }));
+      const finalInvoice = {
+        id: 'i-500',
+        total_amount: new Prisma.Decimal(1),
+        amount_paid: new Prisma.Decimal(0),
+        currency: 'KES',
+      };
+      const findMany = jest
+        .fn()
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([finalInvoice]);
+      const tx = { invoices: { findMany } } as any;
+
+      const result = await service.findCandidateInvoicesTx(tx, {
+        student_id: 's1',
+        status: 'completed',
+        tenant_id: 't1',
+        currency: 'KES',
+      });
+
+      expect(result).toHaveLength(501);
+      expect(result.at(-1)?.id).toBe('i-500');
+      expect(findMany).toHaveBeenCalledTimes(2);
+      expect(findMany.mock.calls[1][0]).toMatchObject({
+        cursor: { id: firstPage[499].id },
+        skip: 1,
+        take: 500,
+      });
     });
   });
 

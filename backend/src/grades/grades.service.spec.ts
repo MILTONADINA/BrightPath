@@ -2751,6 +2751,7 @@ describe('GradesService', () => {
             assessment_id: 'a1',
             tenant_id: 'tenant-1',
             deleted_at: null,
+            students: { deleted_at: null },
           },
           select: { marks_obtained: true },
         }),
@@ -3386,8 +3387,9 @@ describe('GradesService', () => {
       };
       const text = sql.strings.join(' ');
       expect(text).toContain('GROUP BY');
-      expect(text).toContain('SUM(g.marks_obtained)');
-      expect(text).toContain('SUM(g.max_marks)');
+      expect(text).toContain('COALESCE(a.weight, 1)');
+      expect(text).toContain('JOIN assessments a');
+      expect(text).toContain('g.verified_at IS NOT NULL');
       expect(text).not.toMatch(/take|LIMIT/i);
       expect(sql.values).toContain('tenant-1');
       expect(sql.values).toContain('s1');

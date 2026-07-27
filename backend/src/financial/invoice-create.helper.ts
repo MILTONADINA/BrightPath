@@ -5,6 +5,7 @@ import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { generateInvoiceNumber } from './invoice-number.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
+import { resolveTenantCurrency } from './financial-currency.helper';
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -43,12 +44,30 @@ export async function buildInvoiceCreateData(
     );
   }
 
+  const feeStructureId = data.fee_structure_id as string | undefined;
+  if (feeStructureId) {
+    // The FK only proves the row exists; Prisma's service-role connection
+    // bypasses RLS. Without this tenant predicate an admin can attach another
+    // school's fee structure to this invoice item, corrupting both ledgers.
+    const feeStructure = await prisma.fee_structures.findFirst({
+      where: {
+        id: feeStructureId,
+        tenant_id: tenantId,
+        is_active: true,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!feeStructure) throw new NotFoundException('Fee structure not found');
+  }
+
   const amount = Number(data.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new BadRequestException('amount must be a positive number');
   }
   const totalAmount = Math.round(amount * 100) / 100;
   const description = (data.description as string) || 'Invoice';
+  const currency = await resolveTenantCurrency(prisma, tenantId);
 
   // R71-03: when the client supplied an idempotency key, stamp it as the row's
   // PK so a replay collides on the primary key instead of minting a second
@@ -76,7 +95,12 @@ export async function buildInvoiceCreateData(
     // invoice out of every outstanding/reconciliation query.
     status: 'pending',
     created_by: userId,
+    // One line carries the entire charge, so subtotal must equal that line.
+    // Leaving the schema default (0) makes invoice exports report a zero
+    // subtotal next to a non-zero total.
+    subtotal: totalAmount,
     total_amount: totalAmount,
+    currency,
     // Use the same Decimal derivation as /finance invoice creation. The live
     // column has no generated default, so omission leaves a reminder-invisible NULL.
     balance: deriveInvoiceBalance(totalAmount),
@@ -88,7 +112,7 @@ export async function buildInvoiceCreateData(
           quantity: 1,
           unit_price: totalAmount,
           amount: totalAmount,
-          fee_structure_id: data.fee_structure_id as string | undefined,
+          fee_structure_id: feeStructureId,
         },
       ],
     },
@@ -106,12 +130,13 @@ export async function buildInvoiceCreateData(
  *  1. If the client minted an idempotency key (CreateInvoiceDto.client_request_id),
  *     look the row up by its PK (we stamp `id` with that key on create).
  *  2. Otherwise fall back to the natural key — an existing OUTSTANDING invoice
- *     for the same student + amount + due date — so a keyless double-submit
- *     still dedupes. RESIDUAL RACE: two truly-concurrent keyless submits can
- *     both pass this read before either insert commits; the keyed path closes
- *     that window, and the proposed @@unique([tenant_id, student_id, due_date,
- *     total_amount]) partial index would make even the keyless path durable.
- *     We deliberately do NOT add that index here (read-only on schema).
+ *     for the same student + amount + due date + line identity — so a keyless
+ *     double-submit still dedupes without suppressing a distinct equal-value
+ *     fee. RESIDUAL RACE: two truly-concurrent keyless submits can both pass
+ *     this read before either insert commits; the keyed path closes that
+ *     window. A durable keyless constraint would need a request fingerprint on
+ *     invoices because PostgreSQL cannot include the child invoice_items row
+ *     in an invoices unique key. We deliberately do NOT add schema here.
  */
 const INVOICE_CREATE_DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10-min idempotency window
 
@@ -132,6 +157,8 @@ export async function findExistingInvoice(
   if (!Number.isFinite(amount) || amount <= 0) return null;
   const totalAmount = Math.round(amount * 100) / 100;
   const dueDate = data.due_date ? new Date(data.due_date as string) : undefined;
+  const description = (data.description as string) || 'Invoice';
+  const feeStructureId = data.fee_structure_id as string | undefined;
 
   return prisma.invoices.findFirst({
     where: {
@@ -140,6 +167,16 @@ export async function findExistingInvoice(
       total_amount: totalAmount,
       status: 'pending',
       deleted_at: null,
+      // Two distinct fees can legitimately have the same amount and due date
+      // (for example, lunch and transport). Include the line identity or the
+      // second charge is mistaken for a retry and silently never invoiced.
+      invoiceItems: {
+        some: {
+          description,
+          fee_structure_id: feeStructureId ?? null,
+          amount: totalAmount,
+        },
+      },
       ...(dueDate ? { due_date: dueDate } : {}),
       // Recency window: only a JUST-created identical invoice is a double-submit
       // replay; a legitimate re-bill of the same amount later must create (else

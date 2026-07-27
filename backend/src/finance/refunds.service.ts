@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { RefundsQueryService } from './refunds-query.service';
 import { RefundsWorkflowService } from './refunds-workflow.service';
+import { readStripeRefundedAmount } from './refund-payment-state.helper';
 
 @Injectable()
 export class RefundsService {
@@ -85,12 +86,18 @@ export class RefundsService {
 
       const totalRefunded = Number(refundedAgg._sum.amount) || 0;
       const paymentAmount = Number(payment.amount);
-      const remaining = Math.round((paymentAmount - totalRefunded) * 100) / 100;
+      // Stripe's webhook records its cumulative portion separately from manual
+      // refund rows. Include both or a later manual request can exceed the
+      // original capture after an earlier Stripe partial refund.
+      const stripeRefunded = readStripeRefundedAmount(payment.metadata);
+      const remaining =
+        Math.round((paymentAmount - totalRefunded - stripeRefunded) * 100) /
+        100;
 
       if (dto.amount > remaining) {
         throw new BadRequestException(
           `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining}). ` +
-            `Payment: ${paymentAmount}, already refunded: ${totalRefunded}`,
+            `Payment: ${paymentAmount}, already refunded: ${totalRefunded + stripeRefunded}`,
         );
       }
 

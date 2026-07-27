@@ -3,6 +3,7 @@ import { SmsController } from './sms.controller';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 
 describe('SmsController', () => {
   let controller: SmsController;
@@ -15,6 +16,8 @@ describe('SmsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -34,6 +37,8 @@ describe('SmsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

@@ -23,6 +23,7 @@ import {
 import { updateInvoice } from './invoice-update.helper';
 import { assertInvoiceLinesCoherent } from './invoice-line-coherence';
 import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -66,8 +67,8 @@ export class InvoicesService {
       );
     }
 
-    // Finding 9: a line with quantity>1 AND unit_price must satisfy
-    // amount == quantity*unit_price, else it renders one figure but bills another.
+    // A supplied line dimension must agree with amount; otherwise the rendered
+    // quantity × unit price differs from the amount the invoice actually bills.
     assertInvoiceLinesCoherent(items);
 
     // R6-19: derive money fields from line items; never trust client totals verbatim.
@@ -84,7 +85,9 @@ export class InvoicesService {
       user.tenant_id,
       academic_year_id,
       invoiceData.term_id,
+      items,
     );
+    const currency = await resolveTenantCurrency(this.prisma, user.tenant_id);
 
     // R72-13: idempotency BEFORE create — the portal mints a fresh invoice_number
     // each submit so the unique never collides on replay (double-bill). See helper.
@@ -109,6 +112,8 @@ export class InvoicesService {
         subtotal,
         discount_amount,
         total_amount,
+        // The KES column default otherwise mislabels every non-Kenyan tenant's bill.
+        currency,
         // The live balance column is not generated: omitting this writes NULL,
         // which makes fee-reminder reads silently skip a genuinely owing family.
         balance: deriveInvoiceBalance(total_amount),

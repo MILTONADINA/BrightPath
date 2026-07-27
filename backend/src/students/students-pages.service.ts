@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 /** One entry in a student's aggregated activity feed. */
 export interface StudentActivityItem {
@@ -151,6 +152,9 @@ export class StudentsPagesService {
       where: {
         tenant_id: tenantId,
         student_id: studentId,
+        // "Current" must exclude completed / withdrawn / transferred history;
+        // otherwise timetable consumers reopen the student's former section.
+        status: { in: ENROLLED_STATUSES },
         deleted_at: null,
       },
       orderBy: { created_at: 'desc' },

@@ -61,7 +61,7 @@ export class SecurityLockoutService {
     } = await resolveLockoutPolicy(this.prisma, userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: { status: true, updated_at: true },
+      select: { status: true, updated_at: true, tenant_id: true },
     });
 
     if (profile?.status === 'locked') {
@@ -90,6 +90,9 @@ export class SecurityLockoutService {
     const failedAttempts = await this.prisma.login_attempts.count({
       where: {
         user_id: userId,
+        // A forged/history row stamped for another tenant must never count
+        // toward this profile's lockout threshold.
+        tenant_id: profile?.tenant_id ?? null,
         success: false,
         created_at: { gte: windowStart },
       },

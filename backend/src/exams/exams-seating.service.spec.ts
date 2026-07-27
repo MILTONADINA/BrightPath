@@ -33,7 +33,11 @@ describe('ExamsSeatingService read caps', () => {
 
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { exam_timetable_entry_id: 'entry-1', tenant_id: 'tenant-1' },
+          where: {
+            exam_timetable_entry_id: 'entry-1',
+            tenant_id: 'tenant-1',
+            students: { deleted_at: null },
+          },
           take: 2000,
         }),
       );
@@ -48,12 +52,38 @@ describe('ExamsSeatingService read caps', () => {
 
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
+          where: {
             student_id: 'student-1',
             tenant_id: 'tenant-1',
-          }),
+            students: { deleted_at: null },
+            exam_timetable_entries: { exam_session_id: undefined },
+          },
           take: 2000,
           orderBy: { created_at: 'desc' },
+        }),
+      );
+    });
+
+    it('requires a publish-visible session for learner-only seating reads', async () => {
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
+
+      await service.getStudentSeating(
+        'student-1',
+        'session-1',
+        'tenant-1',
+        true,
+      );
+
+      expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            exam_timetable_entries: {
+              exam_session_id: 'session-1',
+              exam_sessions: {
+                status: { in: ['published', 'ongoing', 'completed'] },
+              },
+            },
+          }),
         }),
       );
     });

@@ -26,6 +26,7 @@ import 'package:brightpath/features/security/models/security_round.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
 import 'package:brightpath/features/security/screens/security_home_screen.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
@@ -57,7 +58,10 @@ Future<void> _pumpHome(
   List<SecurityRound> rounds = const [],
   List<SecurityIncident> incidents = const [],
 }) async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
 
   final router = GoRouter(

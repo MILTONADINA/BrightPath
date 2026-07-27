@@ -9,7 +9,7 @@
 > **The four surfaces are:**
 > 1. **Marketing Website** — Next.js SSR/SSG (`apps/marketing/`) for public pages, SEO, pricing, lead capture
 > 2. **Web Admin/Customer Portal** — React 18 + Vite SPA (`apps/portal/`) for admin workflows, billing, configuration
-> 3. **Native Product Apps** — Flutter (Dart) truly native apps (`apps/flutter/`) for iOS, Android, Windows, macOS
+> 3. **Native Product Apps** — Flutter (Dart) truly native apps (`apps/flutter/`) for iOS and Android phones
 > 4. **Web/PWA Fallback** — Same SPA with service worker + manifest for universal access
 >
 > One shared backend (NestJS), one shared domain model (PostgreSQL/Supabase), one shared package (`@brightpath/shared`) for types, API client, roles, validation, offline primitives, and design tokens. See `CLAUDE.md` for contributor operating rules.
@@ -64,7 +64,7 @@
 
 - **Marketing Website:** Next.js (App Router) with SSR/SSG for SEO — in `apps/marketing/`
 - **Web Admin Portal:** React 18+ with TypeScript + Vite SPA — in `apps/portal/`
-- **Native Product Apps:** Flutter 3.x (Dart) — truly native rendering for iOS, Android, Windows, macOS — in `apps/flutter/`
+- **Native Product Apps:** Flutter 3.x (Dart) — truly native rendering for iOS and Android phones — in `apps/flutter/`
 - **PWA Fallback:** Same SPA with service worker + manifest — supplemental, not primary
 - **Shared Packages:** `@brightpath/shared` (TypeScript) for web surfaces; `packages/dart-sdk` (Dart) for Flutter — both generated from backend OpenAPI spec
 - **Web State Management:** TanStack React Query (server state) + Redux (global client state)
@@ -11870,7 +11870,7 @@ Flutter native apps implement offline-first using Dart-native packages (see `doc
 - **Storage:** Drift (type-safe SQLite ORM) for structured data persistence
 - **Network Detection:** `connectivity_plus` package (stream-based, reliable)
 - **Background Sync:** `workmanager` package (platform-native background tasks)
-- **Token Storage:** `flutter_secure_storage` (Keychain on iOS, Keystore on Android, DPAPI on Windows)
+- **Token Storage:** `flutter_secure_storage` (Keychain on iOS, Keystore on Android)
 - **Sync Protocol:** Same queue/retry/conflict-resolution protocol as web, reimplemented in Dart
 
 ### Service Worker Strategy
@@ -12847,7 +12847,7 @@ Some schools use mobile money to pay:
 
 ### Multi-Surface Distribution Architecture
 
-> **Updated (v2.0):** BrightPath distributes via multiple surfaces. Native Flutter apps are the primary installable experience. PWA remains as supplemental fallback.
+> **Updated (v2.0):** BrightPath distributes via multiple surfaces. Native Flutter apps are the primary installable experience on phones. The portal/PWA serves desktop users and remains the supplemental installable fallback.
 
 **Distribution Channels:**
 
@@ -12856,7 +12856,7 @@ Some schools use mobile money to pay:
 | **PWA (Web)** | All users, universal access | Service worker caching | Auto-update on reload |
 | **Android APK / Play Store** | Teachers, parents, students | Flutter + SQLite (Drift) | In-app update prompts |
 | **iOS App Store** | Teachers, parents, students | Flutter + SQLite (Drift) | App Store updates |
-| **Desktop (Phase 3)** | Finance, admin staff | Electron/Tauri wrapper | Auto-update |
+| **Web portal / PWA (Desktop)** | Finance, admin staff | Service worker caching | Auto-update on reload |
 
 **PWA remains important because:**
 

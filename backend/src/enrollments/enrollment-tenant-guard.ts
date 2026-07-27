@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertPlacementCoherence } from './enrollment-target-coherence-guard';
 
 /**
  * R9-02 tenant guard for the single-create / transfer enrollment paths.
@@ -34,6 +35,16 @@ export async function assertEnrollmentTargetsInTenant(
         if (!row) throw new NotFoundException(message);
       }),
     );
+  const section = targets.classSectionId
+    ? prisma.class_sections.findFirst({
+        where: { id: targets.classSectionId, tenant_id: tenantId },
+        select: {
+          id: true,
+          grade_level_id: true,
+          academic_year_id: true,
+        },
+      })
+    : undefined;
 
   if (targets.studentId)
     requireRow(
@@ -47,14 +58,7 @@ export async function assertEnrollmentTargetsInTenant(
       }),
       'Student not found',
     );
-  if (targets.classSectionId)
-    requireRow(
-      prisma.class_sections.findFirst({
-        where: { id: targets.classSectionId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      'Class section not found',
-    );
+  if (section) requireRow(section, 'Class section not found');
   if (targets.gradeLevelId)
     requireRow(
       prisma.grade_levels.findFirst({
@@ -73,4 +77,17 @@ export async function assertEnrollmentTargetsInTenant(
     );
 
   await Promise.all(checks);
+  const foundSection = await section;
+  if (foundSection && targets.classSectionId) {
+    assertPlacementCoherence(
+      [foundSection],
+      [
+        {
+          classSectionId: targets.classSectionId,
+          gradeLevelId: targets.gradeLevelId,
+          academicYearId: targets.academicYearId,
+        },
+      ],
+    );
+  }
 }

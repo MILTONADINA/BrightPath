@@ -9,6 +9,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { normalizeRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CommChannelSpec,
+  resolveCommPermissionChannel,
+} from './comm-send-permission-channel.helper';
 
 /**
  * Enforcement point for the `communication_role_permissions` matrix
@@ -48,7 +52,7 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 export type CommSendKind = 'send' | 'broadcast';
 
-export interface CommSendPermissionSpec {
+export interface CommSendPermissionSpec extends CommChannelSpec {
   kind: CommSendKind;
   /** Static channel for the route. Defaults to 'email'. */
   channel?: string;
@@ -59,6 +63,8 @@ export interface CommSendPermissionSpec {
    * so the restriction row for that channel applies consistently.
    */
   bodyChannelField?: string;
+  /** Resolve the channel from communications.type using this route param. */
+  communicationIdParam?: string;
 }
 
 export const COMM_SEND_PERMISSION_KEY = 'comm_send_permission';
@@ -77,6 +83,7 @@ interface CommSendRequest {
   tenantId?: string;
   userRoles?: string[];
   body?: Record<string, unknown>;
+  params?: Record<string, unknown>;
 }
 
 const canonRole = (role: string): string =>
@@ -145,7 +152,15 @@ export class CommSendPermissionGuard implements CanActivate {
       roles = dbRoles.map((r) => r.role);
     }
 
-    const channel = this.resolveChannel(spec, request);
+    const channel = await resolveCommPermissionChannel(
+      this.prisma,
+      spec,
+      request,
+      tenantId,
+    );
+    // The target service owns the tenant-scoped 404; do not turn a missing
+    // draft into a misleading permission denial on the default channel.
+    if (!channel) return true;
     const rows = await this.prisma.communication_role_permissions.findMany({
       where: {
         tenant_id: tenantId,
@@ -169,18 +184,5 @@ export class CommSendPermissionGuard implements CanActivate {
       );
     }
     return true;
-  }
-
-  private resolveChannel(
-    spec: CommSendPermissionSpec,
-    request: CommSendRequest,
-  ): string {
-    if (spec.bodyChannelField) {
-      const raw = request.body?.[spec.bodyChannelField];
-      if (typeof raw === 'string' && raw.trim()) {
-        return raw.trim().toLowerCase().slice(0, 30);
-      }
-    }
-    return (spec.channel ?? 'email').trim().toLowerCase();
   }
 }

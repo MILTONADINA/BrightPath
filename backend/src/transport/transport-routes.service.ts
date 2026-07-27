@@ -49,7 +49,7 @@ export class TransportRoutesService {
         _count: {
           select: {
             transport_assignments: {
-              where: { students: { deleted_at: null } },
+              where: { is_active: true, students: { deleted_at: null } },
             },
           },
         },
@@ -69,8 +69,9 @@ export class TransportRoutesService {
         ...(includeRoster && {
           transport_assignments: {
             // R67: drop soft-deleted students so the roster doesn't resurface a
-            // withdrawn student's PII to staff.
-            where: { students: { deleted_at: null } },
+            // withdrawn student's PII to staff. Ended rows must also stay out:
+            // DELETE /assignments/:id deactivates rather than deleting them.
+            where: { is_active: true, students: { deleted_at: null } },
             include: { students: { select: STUDENT_IDENTITY_SELECT } },
           },
         }),

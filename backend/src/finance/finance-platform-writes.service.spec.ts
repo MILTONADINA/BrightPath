@@ -36,6 +36,7 @@ describe('FinancePlatformWritesService', () => {
       subscription_payments: {
         create: jest.fn().mockResolvedValue({ id: 'sp-1' }),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 100 } }),
+        groupBy: jest.fn().mockResolvedValue([]),
         // No prior payment by default → dedup guard is a no-op unless overridden.
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -136,13 +137,14 @@ describe('FinancePlatformWritesService', () => {
     // invoice asserted in the caller's tenant
     expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith({
       where: { id: 'si-1', tenant_id: T },
-      select: { id: true, total_amount: true },
+      select: { id: true, total_amount: true, currency: true },
     });
     const pay = prisma.subscription_payments.create.mock.calls[0][0].data;
     expect(pay).toMatchObject({
       tenant_id: T,
       invoice_id: 'si-1',
       amount: 100,
+      currency: 'USD',
       payment_method: 'mpesa',
       payment_reference: 'TX-9',
       status: 'completed',
@@ -152,6 +154,77 @@ describe('FinancePlatformWritesService', () => {
     expect(upd.where).toEqual({ id: 'si-1', tenant_id: T });
     expect(upd.data.status).toBe('paid');
     expect(upd.data.paid_at).toBeInstanceOf(Date);
+  });
+
+  it('derives the payment currency from a non-USD subscription invoice', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      id: 'si-kes',
+      tenant_id: T,
+      total_amount: 1000,
+      currency: 'KES',
+    });
+    prisma.subscription_payments.aggregate.mockResolvedValue({
+      _sum: { amount: 1000 },
+    });
+
+    await service.recordSubscriptionPayment(U, 'si-kes', {
+      amount: 1000,
+      method: 'mpesa',
+      transactionId: 'KES-1',
+    });
+
+    expect(
+      prisma.subscription_payments.create.mock.calls[0][0].data,
+    ).toMatchObject({ invoice_id: 'si-kes', amount: 1000, currency: 'KES' });
+    expect(
+      prisma.subscription_payments.aggregate.mock.calls[0][0].where,
+    ).toEqual({
+      tenant_id: T,
+      invoice_id: 'si-kes',
+      status: 'completed',
+      currency: 'KES',
+    });
+  });
+
+  it('rejects an amount above the remaining subscription invoice balance', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      id: 'si-1',
+      tenant_id: T,
+      total_amount: 100,
+      currency: 'USD',
+    });
+    prisma.subscription_payments.groupBy.mockResolvedValue([
+      { currency: 'USD', _sum: { amount: 90 } },
+    ]);
+
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 20,
+        method: 'cash',
+      }),
+    ).rejects.toThrow('exceeds subscription invoice balance 10.00');
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+    expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects existing payments whose currency differs from the invoice', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      id: 'si-kes',
+      tenant_id: T,
+      total_amount: 1000,
+      currency: 'KES',
+    });
+    prisma.subscription_payments.groupBy.mockResolvedValue([
+      { currency: 'USD', _sum: { amount: 5 } },
+    ]);
+
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-kes', {
+        amount: 1000,
+        method: 'cash',
+      }),
+    ).rejects.toThrow('USD payment cannot settle a KES subscription invoice');
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
   });
 
   it('recordSubscriptionPayment marks the invoice partial when not fully covered', async () => {

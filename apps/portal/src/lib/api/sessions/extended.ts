@@ -1,5 +1,12 @@
 import { backendApi } from '../backendApi';
 import type { UserSession } from './core';
+import {
+  filterAndMapAuditLogs,
+  type AuditLog,
+  type AuditLogFilters,
+  type BackendAuditLogRow,
+} from './audit-log-mapper';
+export type { AuditLog, AuditLogFilters } from './audit-log-mapper';
 
 // ============================================================================
 // IMPERSONATION
@@ -146,27 +153,16 @@ export async function updateSessionActivity(sessionId: string): Promise<void> {
 // AUDIT LOGS
 // ============================================================================
 
-export interface AuditLog {
-  id: string;
-  tenant_id: string;
-  user_id?: string;
-  action: string;
-  entity_type?: string;
-  entity_id?: string;
-  old_values?: Record<string, unknown>;
-  new_values?: Record<string, unknown>;
-  ip_address?: string;
-  user_agent?: string;
-  created_at: string;
-}
-
 export async function fetchAuditLogs(
-  filters?: { userId?: string; action?: string; limit?: number }
+  filters?: AuditLogFilters
 ): Promise<AuditLog[]> {
-  const { data } = await backendApi.get<AuditLog[]>('/security/audit-logs', {
-    params: filters,
+  // /security/audit-logs reads only `limit` and returns security-event keys, so
+  // action/entity filters rendered an unchanged table with blank entity cells.
+  // Read the tenant's general audit rows, then apply unsupported filters here.
+  const { data } = await backendApi.get<BackendAuditLogRow[]>('/settings/audit-logs', {
+    params: { limit: 100 },
   });
-  return data;
+  return filterAndMapAuditLogs(data, filters);
 }
 
 /**

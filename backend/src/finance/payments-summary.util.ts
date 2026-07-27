@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { sumNetCompletedPayments } from './net-payment-analytics.helper';
 
 /**
  * Unbounded sum of a student's COMPLETED (settled) payments, tenant-scoped.
@@ -20,14 +21,8 @@ export async function sumCompletedPaymentsForStudent(
   });
   if (!user?.tenant_id) return 0;
 
-  const agg = await prisma.payments.aggregate({
-    where: {
-      tenant_id: user.tenant_id,
-      student_id: studentId,
-      status: 'completed',
-      deleted_at: null,
-    },
-    _sum: { amount: true },
+  return sumNetCompletedPayments(prisma, {
+    tenantId: user.tenant_id,
+    studentId,
   });
-  return Number(agg._sum.amount ?? 0);
 }

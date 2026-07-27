@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDateString, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsDateString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 // R48-03: this DTO is spread straight into prisma.students.update, so EVERY
 // field here must be a real `students` scalar column — otherwise the write
@@ -35,9 +41,10 @@ export class UpdateStudentDto {
   @MaxLength(20)
   gender?: string;
 
-  @ApiPropertyOptional({ description: 'Admission number', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Admission number', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @MaxLength(50)
+  @Matches(/\S/, { message: 'admission_number must not be blank' })
+  @MaxLength(100)
   admission_number?: string;
 }

@@ -66,6 +66,7 @@ describe('LibraryFinesController', () => {
         'f1',
         't1',
         'Hardship',
+        'u1',
       );
       expect(result).toEqual({ waived: true });
     });
@@ -98,7 +99,7 @@ describe('LibraryFinesController', () => {
         { reason: 'mercy' } as any,
         noTenantReq(),
       );
-      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy');
+      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', 'u1');
     });
   });
 
@@ -121,7 +122,7 @@ describe('LibraryFinesController', () => {
   it('waiveFine with undefined req.user', () => {
     getSvc().waiveFine = jest.fn().mockResolvedValue({});
     controller.waiveFine('f1', { reason: 'mercy' } as any, reqNoUser());
-    expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy');
+    expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', '');
   });
 
   // branch coverage — findFines with all filters

@@ -12,7 +12,10 @@ import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard
 import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
 import { childStudentIds } from './financial-child-scope.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
-import { withRecomputedBalances } from './invoice-balance.helper';
+import {
+  withRecomputedBalance,
+  withRecomputedBalances,
+} from './invoice-balance.helper';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
 
@@ -161,7 +164,7 @@ export class FinancialFeesService {
         return null;
       }
     }
-    return invoice;
+    return invoice ? withRecomputedBalance(invoice) : null;
   }
 
   async updateInvoice(

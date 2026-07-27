@@ -1,10 +1,15 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
-  BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  BoardingHouseAllocationInput,
+  createBoardingHouseAllocationAtomic,
+  transitionBoardingHouseAllocationAtomic,
+} from './boarding-warden-allocation-write.helper';
 
 /**
  * BoardingWardenAllocationsService — warden-subsystem allocation lifecycle on
@@ -39,7 +44,13 @@ export class BoardingWardenAllocationsService {
       JOIN public.boarding_houses h
         ON h.id = a.boarding_house_id AND h.tenant_id = a.tenant_id
       JOIN public.students s
-        ON s.id = a.student_id AND s.deleted_at IS NULL
+        ON s.id = a.student_id
+       AND s.tenant_id = a.tenant_id
+       AND s.deleted_at IS NULL
+      JOIN public.academic_years y
+        ON y.id = a.academic_year_id
+       AND y.tenant_id = a.tenant_id
+       AND y.is_current = true
       WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending'
       ORDER BY a.created_at DESC
       LIMIT 100
@@ -52,15 +63,7 @@ export class BoardingWardenAllocationsService {
    * foreign-tenant student into a foreign house — mirroring markAttendance's FK
    * guard. The row is stamped with the JWT tenant only.
    */
-  async create(
-    tenantId: string,
-    data: {
-      studentId: string;
-      boardingHouseId: string;
-      roomNumber?: string;
-      academicYearId?: string;
-    },
-  ) {
+  async create(tenantId: string, data: BoardingHouseAllocationInput) {
     const [student] = await this.prisma.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`
         SELECT id FROM public.students
@@ -82,37 +85,28 @@ export class BoardingWardenAllocationsService {
     );
     if (!house) throw new NotFoundException('Boarding house not found');
 
-    // R74: block a second active/pending allocation for the same student+year in
-    // one statement (INSERT…WHERE NOT EXISTS) — without it a warden could allocate
-    // an already-housed student again, over-consuming house capacity. 0 rows
-    // inserted → the student is already allocated.
-    const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
-      Prisma.sql`
-        INSERT INTO public.boarding_house_allocations
-          (tenant_id, student_id, boarding_house_id, room_number, status, academic_year_id)
-        SELECT
-          ${tenantId}::uuid,
-          ${data.studentId}::uuid,
-          ${data.boardingHouseId}::uuid,
-          ${data.roomNumber ?? null},
-          'pending',
-          ${data.academicYearId ?? null}::uuid
-        WHERE NOT EXISTS (
-          SELECT 1 FROM public.boarding_house_allocations
-          WHERE student_id = ${data.studentId}::uuid
-            AND tenant_id = ${tenantId}::uuid
-            AND status IN ('pending', 'active')
-            AND academic_year_id IS NOT DISTINCT FROM ${data.academicYearId ?? null}::uuid
-        )
-        RETURNING *
-      `,
-    );
-    if (!row) {
+    const currentYear = await this.prisma.academic_years.findFirst({
+      where: { tenant_id: tenantId, is_current: true },
+      select: { id: true },
+    });
+    if (!currentYear) {
       throw new BadRequestException(
-        'Student already has a boarding-house allocation for this academic year',
+        'No current academic year found for tenant',
       );
     }
-    return row;
+    if (data.academicYearId && data.academicYearId !== currentYear.id) {
+      // The raw table has no academic-year FK. Accepting an arbitrary UUID lets
+      // one student bypass the per-year duplicate guard and partitions capacity
+      // into a fake year, so allocation always uses the tenant's current year.
+      throw new BadRequestException(
+        "Academic year must be the tenant's current academic year",
+      );
+    }
+
+    return createBoardingHouseAllocationAtomic(this.prisma, tenantId, {
+      ...data,
+      academicYearId: currentYear.id,
+    });
   }
 
   /**
@@ -126,59 +120,11 @@ export class BoardingWardenAllocationsService {
     tenantId: string,
     target: 'active' | 'rejected',
   ) {
-    const approvedAt =
-      target === 'active' ? Prisma.sql`now()` : Prisma.sql`approved_at`;
-    // R66: enforce boarding_houses.capacity atomically on approval — the active
-    // count must be BELOW capacity, checked inside the CAS WHERE so an approval
-    // that would over-fill the house matches 0 rows (mirrors bed allocateBed).
-    const [updated] = await this.prisma.$queryRaw<
-      Array<Record<string, unknown>>
-    >(
-      Prisma.sql`
-        UPDATE public.boarding_house_allocations a
-        SET status = ${target}, approved_at = ${approvedAt}, updated_at = now()
-        WHERE a.id = ${allocationId}::uuid
-          AND a.tenant_id = ${tenantId}::uuid
-          AND a.status = 'pending'
-          AND (
-            ${target} <> 'active'
-            OR (
-              -- R74: scope the capacity count to the SAME academic year as the
-              -- request being approved. Counting active rows across ALL years
-              -- (with no vacate path) meant a house filled permanently and could
-              -- never be re-allocated in a new year.
-              SELECT count(*) FROM public.boarding_house_allocations x
-              WHERE x.boarding_house_id = a.boarding_house_id
-                AND x.tenant_id = a.tenant_id
-                AND x.status = 'active'
-                AND x.academic_year_id IS NOT DISTINCT FROM a.academic_year_id
-            ) < (
-              SELECT h.capacity FROM public.boarding_houses h
-              WHERE h.id = a.boarding_house_id
-            )
-          )
-        RETURNING *
-      `,
+    return transitionBoardingHouseAllocationAtomic(
+      this.prisma,
+      allocationId,
+      tenantId,
+      target,
     );
-    if (!updated) {
-      // Distinguish an at-capacity rejection from a genuine not-found.
-      if (target === 'active') {
-        const [stillPending] = await this.prisma.$queryRaw<
-          Array<{ id: string }>
-        >(
-          Prisma.sql`
-            SELECT id FROM public.boarding_house_allocations
-            WHERE id = ${allocationId}::uuid
-              AND tenant_id = ${tenantId}::uuid
-              AND status = 'pending'
-          `,
-        );
-        if (stillPending) {
-          throw new BadRequestException('Boarding house is at full capacity');
-        }
-      }
-      throw new NotFoundException('Allocation not found');
-    }
-    return updated;
   }
 }

@@ -9,7 +9,6 @@ import {
 } from './stripe-refund.util';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
-import { applyRefundToLedger } from './refund-invoice-reversal.helper';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
 import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
 
@@ -120,9 +119,12 @@ export class PaymentsGatewayService {
 
   /**
    * Live Stripe refund. Resolves the tenant-scoped payment (row id or Stripe
-   * PaymentIntent ref), issues the refund on the tenant's decrypted secret, then
-   * reverses the invoice ledger. A missing payment/gateway/Stripe error returns
-   * { success:false } so the portal falls back to its manual path (never a 500).
+   * PaymentIntent ref) and issues the refund on the tenant's decrypted secret.
+   * The signed charge.refunded webhook is the sole ledger writer: it tracks
+   * Stripe's cumulative refunded amount, reverses only the new delta, and keeps
+   * a partial payment completed until the full capture has been refunded.
+   * A missing payment/gateway/Stripe error returns { success:false } so the
+   * portal falls back to its manual path (never a 500).
    */
   async stripeRefund(
     userId: string,
@@ -164,21 +166,11 @@ export class PaymentsGatewayService {
       return fail;
     }
     if (!refundId) return fail;
-    // Refund already issued at Stripe: reverse the invoice ledger + flip the
-    // payment atomically, but log-and-succeed on failure (never double-refund).
-    try {
-      await applyRefundToLedger(
-        this.prisma,
-        t,
-        pay.id,
-        pay.invoice_id,
-        Number(dto.amount ?? pay.amount ?? 0),
-      );
-    } catch (err) {
-      this.logger.error(
-        `Stripe refund ${refundId} issued for payment ${pay.id} (tenant ${t}) but the ledger reversal failed — reconcile manually: ${(err as Error)?.message ?? err}`,
-      );
-    }
+    // Do NOT mutate the local ledger here. A partial refund must leave the row
+    // `completed` so charge.refunded can match it and book its cumulative delta.
+    // The old eager write set every partial to terminal `refunded`; the webhook
+    // then matched no row, later partials dead-ended, and completed-payment
+    // reports dropped the whole capture instead of only the refunded portion.
     return { success: true, refund_id: refundId };
   }
 }

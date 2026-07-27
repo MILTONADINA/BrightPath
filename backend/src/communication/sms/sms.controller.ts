@@ -7,6 +7,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { SendSmsDto, SendBulkSmsDto } from './dto/send-sms.dto';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from '../comm-send-permission.guard';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
@@ -22,6 +26,8 @@ export class SmsController {
   constructor(private readonly smsService: SmsService) {}
 
   @Post('send')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'send', channel: 'sms' })
   // Paid external dispatch (one billable Africa's Talking call per recipient):
   // throttle to curb cost-amplification / quota-exhaustion abuse.
   @Throttle({ long: { ttl: 60000, limit: 5 } })
@@ -37,6 +43,8 @@ export class SmsController {
   }
 
   @Post('send-bulk')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'broadcast', channel: 'sms' })
   // Paid external dispatch fanned out to a recipient group: throttle.
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Send bulk SMS messages' })

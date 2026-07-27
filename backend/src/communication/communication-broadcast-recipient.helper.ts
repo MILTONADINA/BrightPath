@@ -64,6 +64,7 @@ export async function resolveBroadcastRecipients(
       // (the role audience) — the status/archived filter must visit them all.
       where: {
         id: { in: [...new Set(ids)] },
+        tenant_id: tenantId,
         status: { notIn: BROADCAST_EXCLUDED_STATUSES },
         archived_at: null,
       },
@@ -71,6 +72,21 @@ export async function resolveBroadcastRecipients(
     });
     return active.map((p) => p.id);
   }
-  // individual / explicit ids — re-validated against the tenant downstream.
-  return [...new Set(filterIds)];
+  // Validate explicit ids here too: the returned length is persisted as the
+  // recipient_count, so relying only on downstream delivery validation made a
+  // foreign UUID inflate the audit log and caller-visible audience count.
+  const uniqueIds = [...new Set(filterIds)];
+  if (!uniqueIds.length) return [];
+  const active = await prisma.profiles.findMany({
+    // prisma-scan-allow-unbounded: bounded by the caller's explicit id in-list.
+    where: {
+      id: { in: uniqueIds },
+      tenant_id: tenantId,
+      status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+      archived_at: null,
+    },
+    select: { id: true },
+    take: uniqueIds.length,
+  });
+  return active.map((profile) => profile.id);
 }

@@ -328,17 +328,6 @@ the backend (Vercel) env to point to the direct download URL.
    APP_STORE_URL_IOS=https://apps.apple.com/app/brightpath/id0000000000
    ```
 
-### 7.4 Windows (Microsoft Store or direct)
-
-```bash
-cd apps/flutter
-flutter build windows --release
-# Output: build/windows/x64/runner/Release/
-```
-
-Package with MSIX for Microsoft Store distribution, or distribute the release
-folder directly via CDN.
-
 ---
 
 ## 8. Post-Deployment Verification Checklist

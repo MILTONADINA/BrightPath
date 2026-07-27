@@ -11,6 +11,7 @@ import {
   createExamSessionForTenant,
   createExamTimetableEntryForTenant,
 } from './exams-create.helper';
+import { fetchExamTimetable } from './exams-learner-visibility.helper';
 
 @Injectable()
 export class ExamsSessionsService {
@@ -82,27 +83,8 @@ export class ExamsSessionsService {
     return createExamTimetableEntryForTenant(this.prisma, dto, tenantId);
   }
 
-  async getTimetable(sessionId: string, tenantId: string) {
-    return this.prisma.exam_timetable_entries
-      .findMany({
-        where: { exam_session_id: sessionId, tenant_id: tenantId },
-        take: 100,
-        orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
-        include: {
-          subjects: true,
-          grade_levels: true,
-          _count: {
-            select: { exam_seating: true, invigilator_assignments: true },
-          },
-        },
-      })
-      .then((entries) =>
-        entries.map((e) => ({
-          ...e,
-          exam_seating: { count: e._count.exam_seating },
-          invigilator_assignments: { count: e._count.invigilator_assignments },
-        })),
-      );
+  getTimetable(sessionId: string, tenantId: string, learnerOnly = false) {
+    return fetchExamTimetable(this.prisma, sessionId, tenantId, learnerOnly);
   }
 
   async getStatistics(examSessionId: string, tenantId: string) {
@@ -118,6 +100,7 @@ export class ExamsSessionsService {
       this.prisma.exam_seating.count({
         where: {
           tenant_id: tenantId,
+          students: { deleted_at: null },
           exam_timetable_entries: { exam_session_id: examSessionId },
         },
       }),

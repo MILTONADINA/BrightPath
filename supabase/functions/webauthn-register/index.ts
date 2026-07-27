@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { persistRegistrationChallenge } from "./persist-challenge.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -41,8 +42,10 @@ serve(async (req: Request) => {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const challengeB64 = btoa(String.fromCharCode(...challenge));
 
-    // Store challenge temporarily
-    await supabase.from("webauthn_challenges").upsert({
+    // Confirm persistence BEFORE returning options. supabase-js resolves DB
+    // failures as `{ error }`; returning an unpersisted challenge makes the
+    // authenticator ceremony succeed locally but verification always dead-end.
+    await persistRegistrationChallenge(supabase, {
       user_id: user.id,
       challenge: challengeB64,
       type: "registration",

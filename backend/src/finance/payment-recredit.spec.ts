@@ -105,6 +105,24 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('rejects re-pointing a payment to a different-currency invoice', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-old',
+        student_id: 'stu-A',
+        currency: 'KES',
+      },
+      target: { id: 'inv-new', student_id: 'stu-A', currency: 'USD' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { invoice_id: 'inv-new' }),
+    ).rejects.toThrow('Payment currency does not match the invoice currency');
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
   it('defaults every field to the OLD state when the patch omits them', async () => {
     // existing is completed+credits inv-1; patch only touches notes, so
     // invoice_id/amount/status all take the `=== undefined` (old) branch.

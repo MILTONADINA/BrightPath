@@ -50,6 +50,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       // ignored, so this feed has always been tenant-wide; the save path
       // scopes correctly via the selected assessment's own class_section_id.)
       final response = await _api.get<dynamic>('/grades/assessments');
+      if (!ref.mounted) return;
       final assessments =
           unwrapList(response.data).map(AssessmentInfo.fromJson).toList();
       state = state.copyWith(
@@ -57,6 +58,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         isLoadingAssessments: false,
       );
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoadingAssessments: false,
         error: 'Failed to load assessments',
@@ -78,6 +80,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         // larger class rosters, so students 26+ could never be graded.
         queryParameters: {'class_id': classId, 'limit': 100},
       );
+      if (!ref.mounted) return;
       final entries = unwrapList(response.data)
           .map((e) => GradeEntryModel.fromJson(e, maxMarks: maxMarks))
           .toList();
@@ -87,6 +90,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       hydrateEntriesWithBaseRows(entries, _baseVersions);
       state = state.copyWith(entries: entries, isLoadingStudents: false);
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoadingStudents: false,
         error: 'Failed to load students',
@@ -103,7 +107,9 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     // F-023: capture existing grades (server updated_at + marks) BEFORE the
     // roster loads, so rows render pre-filled with what is already recorded
     // and offline edits carry a base version for conflict detection.
-    _baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
+    final baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
+    if (!ref.mounted) return;
+    _baseVersions = baseVersions;
     await loadStudents(state.selectedClassId!, assessment.maxMarks);
   }
 
@@ -167,6 +173,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     );
 
     final result = await service.save(payload);
+    if (!ref.mounted) return result.success;
     if (!result.success) {
       // Surface the service's actionable message (queue-full guidance,
       // missing-FK detail, the backend's rejection) instead of flattening

@@ -4,6 +4,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildExamSeatingPlan } from './exams-seating-plan.helper';
+import { learnerSessionRelationWhere } from './exams-learner-visibility.helper';
 
 // R79: a seating plan is generated for up to GenerateSeatingDto's
 // @ArrayMaxSize(2000) student_ids, but both read paths capped at 100 rows and
@@ -20,7 +22,11 @@ export class ExamsSeatingService {
 
   async getSeating(entryId: string, tenantId: string) {
     return this.prisma.exam_seating.findMany({
-      where: { exam_timetable_entry_id: entryId, tenant_id: tenantId },
+      where: {
+        exam_timetable_entry_id: entryId,
+        tenant_id: tenantId,
+        students: { deleted_at: null },
+      },
       take: MAX_SEATING_ROWS,
       include: {
         students: {
@@ -99,52 +105,26 @@ export class ExamsSeatingService {
       seenRoomNames.add(room.name);
     }
 
-    // R64: the seat-laying loop below caps output at the rows×columns grid and
-    // silently breaks when seats run out (room.capacity is never consulted). A
-    // grid smaller than the cohort would drop the overflow students with a 200
-    // "success". Reject up front so no student is left without an exam seat.
+    // R64: the former seat-laying loop capped output at rows×columns but ignored
+    // room.capacity. A grid or declared capacity smaller than the cohort would
+    // either drop students or overfill the room with a 200 "success". Reject up
+    // front so no student is left without a valid exam seat.
     const totalSeats = input.rooms.reduce(
-      (sum, r) => sum + r.rows * r.columns,
+      (sum, r) => sum + Math.min(r.capacity, r.rows * r.columns),
       0,
     );
     if (totalSeats < studentIds.length) {
       throw new BadRequestException(
-        `Seating grid holds ${totalSeats} seats but ${studentIds.length} students need a seat — add rooms, rows, or columns`,
+        `Rooms hold ${totalSeats} usable seats but ${studentIds.length} students need a seat — add rooms or increase capacity/grid size`,
       );
     }
 
-    const seatingPlan: Array<{
-      exam_timetable_entry_id: string;
-      student_id: string;
-      tenant_id: string;
-      room: string;
-      seat_number: string;
-      row_number: number;
-      column_number: number;
-    }> = [];
-    let studentIndex = 0;
-
-    for (const room of input.rooms) {
-      let seatNumber = 1;
-      for (let row = 1; row <= room.rows; row++) {
-        for (let col = 1; col <= room.columns; col++) {
-          if (studentIndex >= studentIds.length) break;
-          seatingPlan.push({
-            exam_timetable_entry_id: input.exam_timetable_entry_id,
-            student_id: studentIds[studentIndex],
-            tenant_id: entry.tenant_id,
-            room: room.name,
-            seat_number: seatNumber.toString(),
-            row_number: row,
-            column_number: col,
-          });
-          seatNumber++;
-          studentIndex++;
-        }
-        if (studentIndex >= studentIds.length) break;
-      }
-      if (studentIndex >= studentIds.length) break;
-    }
+    const seatingPlan = buildExamSeatingPlan(
+      input.exam_timetable_entry_id,
+      entry.tenant_id,
+      studentIds,
+      input.rooms,
+    );
 
     // R27-02: regenerate must REPLACE, not append. exam_seating carries two
     // unique constraints (@@unique([exam_timetable_entry_id, student_id]) and
@@ -170,12 +150,17 @@ export class ExamsSeatingService {
     studentId: string,
     examSessionId: string | undefined,
     tenantId: string,
+    learnerOnly = false,
   ) {
     return this.prisma.exam_seating.findMany({
       where: {
         student_id: studentId,
         tenant_id: tenantId,
-        exam_timetable_entries: { exam_session_id: examSessionId },
+        students: { deleted_at: null },
+        exam_timetable_entries: {
+          exam_session_id: examSessionId,
+          ...learnerSessionRelationWhere(learnerOnly),
+        },
       },
       // R79: when examSessionId is omitted Prisma drops the relation filter, so
       // this spans every session the student has ever sat — a multi-year cohort

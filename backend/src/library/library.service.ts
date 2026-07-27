@@ -98,7 +98,17 @@ export class LibraryService {
   payFine(fineId: string, tenantId: string) {
     return this.circulationService.payFine(fineId, tenantId);
   }
-  waiveFine(fineId: string, tenantId: string, reason: string) {
-    return this.circulationService.waiveFine(fineId, tenantId, reason);
+  waiveFine(
+    fineId: string,
+    tenantId: string,
+    reason: string,
+    waivedBy: string,
+  ) {
+    return this.circulationService.waiveFine(
+      fineId,
+      tenantId,
+      reason,
+      waivedBy,
+    );
   }
 }

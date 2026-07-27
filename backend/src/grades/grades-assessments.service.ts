@@ -18,6 +18,7 @@ import {
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
+import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
@@ -129,7 +130,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentGrades(id: string, tenantId: string) {
     return this.prisma.grades.findMany({
-      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
+      where: currentAssessmentGradeWhere(id, tenantId),
       include: {
         students: {
           select: {
@@ -147,7 +148,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentScores(id: string, tenantId: string) {
     const rows = await this.prisma.grades.findMany({
-      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
+      where: currentAssessmentGradeWhere(id, tenantId),
       select: { marks_obtained: true },
       take: 1000,
     });

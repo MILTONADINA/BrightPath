@@ -1,17 +1,17 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { LibraryBooksService } from './library-books.service';
 import {
+  assertBookReservable,
   assertBorrowerInTenant,
   findOrCreateActiveReservation,
 } from './library.helpers';
 import { resolveReservationCaller } from './library-reservation-authz.guard';
+import {
+  markLibraryFinePaid,
+  markLibraryFineWaived,
+} from './library-fine-transitions.helper';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -27,7 +27,8 @@ export class LibraryCirculationService {
     tenantId: string;
     userId: string;
   }) {
-    await this.books.findBookById(data.bookId, data.tenantId);
+    const book = await this.books.findBookById(data.bookId, data.tenantId);
+    assertBookReservable(book);
 
     // R46-01: object-level authz. The Prisma DB role bypasses RLS, so a STUDENT
     // JWT could otherwise reserve a book in another student's name by passing a
@@ -58,7 +59,8 @@ export class LibraryCirculationService {
     // R86 race: race-safe active-reservation upsert — $transaction + P2002
     // catch returns the existing active row instead of double-inserting on a
     // concurrent double-click / retry (durable backstop = proposed partial
-    // unique index r86_assignment_unique_indexes.sql).
+    // unique index r86_assignment_unique_indexes.sql; the equivalent index is
+    // applied in 20260718040000_library_reservations_active_unique_index.sql).
     return findOrCreateActiveReservation(this.prisma, {
       bookId: data.bookId,
       studentId,
@@ -140,47 +142,25 @@ export class LibraryCirculationService {
   }
 
   async payFine(fineId: string, tenantId: string) {
-    const fine = await this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!fine) throw new NotFoundException('Fine not found');
-    // Status guard (mirrors waiveFine): only a PENDING fine may be paid.
-    // The bare findFirst-then-update had a TOCTOU race — two concurrent pay
-    // requests (double-click / retry) could both pass the check and double-mark
-    // the fine paid. Use an atomic guarded write; count===0 means the fine is no
-    // longer pending (already paid/waived by the racing request).
-    // paid_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    const paidDate = new Date(
-      await resolveTenantLocalDate(this.prisma, tenantId),
-    );
-    const { count } = await this.prisma.library_fines.updateMany({
-      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
-      data: { status: 'paid', paid_date: paidDate },
-    });
-    if (count === 0) throw new BadRequestException('Fine is not pending');
-    return this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-    });
+    return markLibraryFinePaid(this.prisma, fineId, tenantId);
   }
 
-  async waiveFine(fineId: string, tenantId: string, reason: string) {
-    const fine = await this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!fine) throw new NotFoundException('Fine not found');
+  async waiveFine(
+    fineId: string,
+    tenantId: string,
+    reason: string,
+    waivedBy: string,
+  ) {
     // Status guard (mirrors payFine): only a PENDING fine may be waived.
     // Re-waiving a paid fine would reverse collected revenue. Use an atomic
     // guarded write so a concurrent pay/waive cannot slip past the check —
     // count===0 means the fine is no longer pending (already paid/waived).
-    const { count } = await this.prisma.library_fines.updateMany({
-      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
-      data: { status: 'waived', waived_reason: reason },
-    });
-    if (count === 0) throw new BadRequestException('Fine is not pending');
-    return this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-    });
+    return markLibraryFineWaived(
+      this.prisma,
+      fineId,
+      tenantId,
+      reason,
+      waivedBy,
+    );
   }
 }

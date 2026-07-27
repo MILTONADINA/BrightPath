@@ -380,11 +380,10 @@ describe('RolesGuard', () => {
     });
   });
 
-  // BRANCH: line 147 falsy arm — no tenant available, and either user has
-  // multiple roles OR the single role has no tenant_id, so request.tenantId
-  // is left untouched.
+  // A missing profile tenant permits only global (tenant_id NULL) roles. It
+  // must never promote a tenant role into request.tenantId.
   describe('canActivate — no tenant context available', () => {
-    it('skips tenant assignment when user has multiple role rows', async () => {
+    it('queries only global roles when the profile has no tenant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -399,6 +398,11 @@ describe('RolesGuard', () => {
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', tenant_id: null },
+        }),
+      );
     });
 
     it('skips tenant assignment when single role has null tenant_id', async () => {
@@ -415,6 +419,39 @@ describe('RolesGuard', () => {
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
+    });
+
+    it('rejects a planted tenant role instead of deriving tenant access from it', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+      mockPrismaService.user_roles.findMany.mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.tenant_id === null
+            ? []
+            : [{ role: 'admin', tenant_id: 'tenant-from-role' }],
+        ),
+      );
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        tenant_id: 'tenant-from-role',
+      });
+      const request = {
+        user: { sub: 'orphan-user' },
+        headers: {},
+        query: {},
+        body: {},
+      };
+      const context = {
+        switchToHttp: () => ({ getRequest: () => request }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'do not have permission',
+      );
+      expect((request as { tenantId?: string }).tenantId).toBeUndefined();
     });
   });
 });

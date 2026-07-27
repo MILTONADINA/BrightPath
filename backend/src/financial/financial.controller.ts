@@ -27,6 +27,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { IsPositiveMoney } from './financial-money.decorator';
 
 // ---- DTOs ----
 export class RecordPaymentDto {
@@ -34,7 +35,7 @@ export class RecordPaymentDto {
   // DERIVED from the tenant-scoped invoice, never trusted from the client) OR
   // standalone, in which case student_id below is required and tenant-validated.
   @IsOptional() @IsUUID() invoice_id?: string;
-  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
+  @IsNotEmpty() @IsPositiveMoney() amount!: number;
   @IsNotEmpty() @IsString() @MaxLength(50) payment_method!: string;
   // student_id is honored ONLY for an invoice-less payment; when invoice_id is
   // present it is ignored in favour of the invoice's own (anti-IDOR) student.

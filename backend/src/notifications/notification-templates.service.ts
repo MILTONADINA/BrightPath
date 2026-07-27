@@ -60,7 +60,7 @@ export class NotificationTemplatesService {
     const tenantId = await this.resolveTenant(userId);
     const channel =
       dto.channel === 'email' || dto.channel === 'sms' ? dto.channel : 'push';
-    await this.notifications.sendNotification({
+    const outcome = await this.notifications.sendNotification({
       tenantId,
       userId,
       title: dto.subject ?? 'Test notification',
@@ -69,6 +69,6 @@ export class NotificationTemplatesService {
       channels: [channel],
       data: { test: true, channel: dto.channel },
     });
-    return { success: true };
+    return { success: outcome === 'sent' };
   }
 }

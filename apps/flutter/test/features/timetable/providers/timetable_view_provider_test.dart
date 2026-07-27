@@ -143,9 +143,19 @@ void main() {
 
     test('offline fallback carries cache timestamp beside the rows', () async {
       final db = AppDatabase(NativeDatabase.memory());
-      await cacheTimetableRows(db.timetableDao, 'tenant-1', [
-        {'id': 'cached-1', 'day_of_week': 'wednesday'},
-      ]);
+      // Cache rows are keyed '<feedScope>::<serverId>' and read back through a
+      // prefix filter, so the seed MUST use the same scope the provider will
+      // derive — 'u1:staff' for a teacher. Seeding unscoped writes id
+      // 'cached-1', which the scoped read skips, leaving the offline fallback
+      // with nothing to serve and rethrowing the connectivity error instead.
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'cached-1', 'day_of_week': 'wednesday'},
+        ],
+        feedScope: 'u1:staff',
+      );
       final api = _OfflineApi();
       final container = _container(
         api,

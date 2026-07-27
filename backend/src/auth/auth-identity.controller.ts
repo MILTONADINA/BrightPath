@@ -9,6 +9,7 @@ import {
   Request,
   Logger,
   InternalServerErrorException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -21,6 +22,7 @@ import {
   findIdentityById,
   findIdentityByUsername,
   recordReauth,
+  setIdentityUsername,
 } from './auth-identity.helpers';
 
 interface AuthenticatedRequest extends Request {
@@ -53,7 +55,12 @@ export class AuthIdentityController {
       return null;
     }
     try {
-      return await findIdentityByUsername(this.prisma, tenantId, username);
+      return await findIdentityByUsername(
+        this.prisma,
+        tenantId,
+        req.user.sub,
+        username,
+      );
     } catch (error) {
       this.logger.error(
         'getIdentityByUsername failed',
@@ -73,6 +80,11 @@ export class AuthIdentityController {
     const tenantId = req.user?.tenant_id;
     // Fail closed: no tenant context → refuse (never a cross-tenant query).
     if (!tenantId) return null;
+    if (userId !== req.user.sub) {
+      throw new ForbiddenException(
+        'Identity lookup is limited to your account',
+      );
+    }
     try {
       return await findIdentityById(this.prisma, tenantId, userId);
     } catch (error) {
@@ -95,23 +107,10 @@ export class AuthIdentityController {
     // SECURITY: always keyed on the authenticated caller (req.user.sub), never a
     // client-supplied userId (that was an IDOR overwriting any user's username).
     const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
-    const canonicalUsername = data.username.toLowerCase();
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     try {
-      // user_identity has no unique index on user_id (only on
-      // (tenant_id, canonical_username)), so `ON CONFLICT (user_id)` had no
-      // arbiter → 42P10 → 500 on EVERY call. Upsert via UPDATE-else-INSERT.
-      await this.prisma.$transaction(async (tx) => {
-        const updated = await tx.$executeRaw`
-          UPDATE user_identity SET username = ${data.username},
-            canonical_username = ${canonicalUsername}, updated_at = NOW()
-          WHERE user_id = ${userId}`;
-        if (updated === 0) {
-          await tx.$executeRaw`
-            INSERT INTO user_identity (user_id, username, canonical_username, tenant_id, created_at)
-            VALUES (${userId}, ${data.username}, ${canonicalUsername}, ${tenantId}, NOW())`;
-        }
-      });
+      await setIdentityUsername(this.prisma, tenantId, userId, data.username);
       return { success: true };
     } catch (error) {
       this.logger.error(

@@ -1,14 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'sync_operation.dart';
+import 'sync_queue_conflict_mutations.dart';
+import 'sync_queue_lock.dart';
 import 'sync_queue_mutations.dart';
 import 'sync_queue_persistence.dart';
+import 'sync_queue_state_mutations.dart';
 
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
 // need to update their imports to reach them.
 export 'sync_operation.dart'
     show SyncOperation, SyncOperationType, SyncStatus, ConflictStrategy;
 export 'sync_queue_persistence.dart' show SyncQueuePersistence, SyncQueueLoad;
+
+part 'sync_queue_scoped_ops.dart';
 
 /// Simple queue backed by secure storage (for MVP).
 ///
@@ -19,34 +24,45 @@ class SyncQueueManager extends ChangeNotifier {
   static const maxRetries = 5;
 
   final SyncQueuePersistence _persistence;
+  final SyncQueueLock _lock;
   List<SyncOperation> _queue = [];
 
-  SyncQueueManager({FlutterSecureStorage? storage, SyncQueuePersistence? persistence})
-      : _persistence = persistence ??
+  SyncQueueManager({
+    FlutterSecureStorage? storage,
+    SyncQueuePersistence? persistence,
+    SyncQueueLock? lock,
+  })  : _persistence = persistence ??
             SyncQueuePersistence(
               storage: storage ?? const FlutterSecureStorage(),
-            );
+            ),
+        _lock = lock ?? SyncQueueLock();
 
   Future<void> init() async {
-    // F-024: per-entry decode with salvage + quarantine + Sentry capture (in
-    // SyncQueuePersistence.load) so one malformed entry never wipes the queue
-    // and a corrupt blob can't crash-loop startup (init is awaited before run).
-    final load = await _persistence.load();
-    _queue = List<SyncOperation>.of(load.operations); // growable copy
+    var changed = false;
+    await _lock.synchronized(() async {
+      // F-024: per-entry decode with salvage + quarantine + Sentry capture (in
+      // SyncQueuePersistence.load) so one malformed entry never wipes the queue
+      // and a corrupt blob can't crash-loop startup (init is awaited before run).
+      final load = await _persistence.load();
+      _queue = List<SyncOperation>.of(load.operations); // growable copy
 
-    // FLT-1 crash recovery: an op left `syncing` (app killed mid-drain) is
-    // invisible to [pending] and orphaned forever. Re-queue it (upserts idempotent).
-    var recovered = false;
-    for (final op in _queue) {
-      if (op.status == SyncStatus.syncing) {
-        op.status = SyncStatus.pending;
-        recovered = true;
-      }
+      // FLT-1 crash recovery: an op left `syncing` (app killed mid-drain) is
+      // invisible to [pending] and orphaned forever. Re-queue it (upserts idempotent).
+      // A fresh claim is still a live request in another engine, so only a legacy
+      // unleased claim or one older than the documented safe lease is recovered.
+      final recovered = SyncQueueStateMutations.recoverStaleClaims(
+        _queue,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      // Re-persist on syncing recovery or per-entry salvage; a whole-blob reset
+      // already deleted the key, so don't re-write an empty list.
+      final salvaged = load.corruptCount > 0 && !load.wholeBlobReset;
+      changed = recovered || salvaged;
+      if (changed) await _persistence.persist(_queue);
+    });
+    if (changed) {
+      notifyListeners(); // FLT-3: badges/banner track the queue live
     }
-    // Re-persist on syncing recovery or per-entry salvage; a whole-blob reset
-    // already deleted the key, so don't re-write an empty list.
-    final salvaged = load.corruptCount > 0 && !load.wholeBlobReset;
-    if (recovered || salvaged) await _persist();
   }
 
   List<SyncOperation> get pending =>
@@ -66,13 +82,17 @@ class SyncQueueManager extends ChangeNotifier {
   /// in-memory `_queue`, persisting by whole-blob overwrite. Reloading the
   /// persisted state first means a concurrent change from the other isolate is
   /// MERGED, not lost (mutating the stale snapshot let one clobber the other,
-  /// silently dropping a queued write). The residual sub-ms interleave is closed
-  /// only by the Drift migration noted above.
+  /// silently dropping a queued write). The residual sub-ms interleave previously
+  /// left for the Drift migration is now closed by an OS cross-isolate file lock.
   Future<T> _mutate<T>(T Function(List<SyncOperation> q) mutate) async {
-    final fresh = List<SyncOperation>.of((await _persistence.load()).operations);
-    final result = mutate(fresh); // may throw (e.g. queue full) → no persist
-    _queue = fresh;
-    await _persistence.persist(fresh);
+    final result = await _lock.synchronized(() async {
+      final fresh =
+          List<SyncOperation>.of((await _persistence.load()).operations);
+      final value = mutate(fresh); // may throw (e.g. queue full) → no persist
+      await _persistence.persist(fresh);
+      _queue = fresh;
+      return value;
+    });
     notifyListeners(); // FLT-3: badges/banner track the queue live
     return result;
   }
@@ -94,88 +114,49 @@ class SyncQueueManager extends ChangeNotifier {
   /// when missing or already claimed by a concurrent drain, so each op sends —
   /// and its retry is charged — exactly once (Fix: double-drain).
   Future<bool> claim(String id) async {
-    return _mutate((q) {
-      final i = q.indexWhere((o) => o.id == id);
-      if (i == -1 || q[i].status != SyncStatus.pending) return false;
-      q[i].status = SyncStatus.syncing;
-      return true;
-    });
-  }
-
-  Future<void> markSyncing(String id) async {
-    await _mutate((q) {
-      final opIndex = q.indexWhere((o) => o.id == id);
-      if (opIndex == -1) return; // Operation already removed
-      q[opIndex].status = SyncStatus.syncing;
-    });
-  }
-
-  Future<void> markCompleted(String id) async {
-    await _mutate((q) => q.removeWhere((o) => o.id == id));
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _mutate((q) => SyncQueueStateMutations.claim(q, id, now));
   }
 
   /// Record a failed drain attempt. [permanent] (R4-44) sends a non-retryable op
   /// straight to `failed` so a lost upload surfaces, not drops.
-  Future<void> markFailed(String id, String error, {bool permanent = false}) async {
-    await _mutate((q) {
-      final opIndex = q.indexWhere((o) => o.id == id);
-      if (opIndex == -1) return; // Operation already removed
-      final op = q[opIndex];
-      op.retries = permanent ? maxRetries : op.retries + 1;
-      op.lastError = error;
-      op.lastAttemptAt = DateTime.now().millisecondsSinceEpoch;
-      op.status =
-          op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
-    });
+  Future<void> markFailed(
+    String id,
+    String error, {
+    bool permanent = false,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _mutate(
+      (q) => SyncQueueStateMutations.markFailed(
+        q,
+        id,
+        error,
+        maxRetries: maxRetries,
+        permanent: permanent,
+        now: now,
+      ),
+    );
   }
 
   /// R68: durable replay CHECKPOINT — merge [patch] into a queued op's `data` so
   /// the upload replay resumes from the confirmed fileId instead of re-uploading.
   Future<void> patchData(String id, Map<String, dynamic> patch) async {
-    await _mutate((q) {
-      final i = q.indexWhere((o) => o.id == id);
-      if (i != -1) q[i].data.addAll(patch);
-    });
+    await _mutate((q) => SyncQueueStateMutations.patchData(q, id, patch));
   }
+
   Future<void> markConflicted(String id, String reason) async {
-    await _mutate((q) {
-      final opIndex = q.indexWhere((o) => o.id == id);
-      if (opIndex == -1) return; // Operation already removed
-      final op = q[opIndex];
-      op.status = SyncStatus.conflicted;
-      op.lastError = reason;
-    });
+    await _mutate(
+      (q) => SyncQueueStateMutations.markConflicted(q, id, reason),
+    );
   }
 
   /// F-007: record a connectivity-failure attempt that did NOT consume the retry
   /// budget. Reverts syncing→pending and re-anchors backoff without a retry bump.
   Future<void> touchAttempt(String id, [String? note]) async {
-    await _mutate((q) {
-      final opIndex = q.indexWhere((o) => o.id == id);
-      if (opIndex == -1) return;
-      final op = q[opIndex];
-      if (op.status == SyncStatus.syncing) op.status = SyncStatus.pending;
-      op.lastAttemptAt = DateTime.now().millisecondsSinceEpoch;
-      op.lastError = note ?? op.lastError;
-    });
-  }
-
-  /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
-  /// banner's "Tap to retry". Returns the count.
-  Future<int> requeueFailed() async {
-    return _mutate((q) {
-      var count = 0;
-      for (final op in q) {
-        if (op.status == SyncStatus.failed) {
-          op.status = SyncStatus.pending;
-          op.retries = 0;
-          op.lastAttemptAt = null;
-          op.lastError = null;
-          count++;
-        }
-      }
-      return count;
-    });
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _mutate(
+      (q) => SyncQueueStateMutations.touchAttempt(q, id, now, note),
+    );
   }
 
   /// All ops regardless of status — diagnostics / fencing (F-008).
@@ -185,14 +166,13 @@ class SyncQueueManager extends ChangeNotifier {
       _queue.where((op) => op.status == SyncStatus.conflicted).length;
 
   Future<void> clearAll() async {
-    _queue = []; // intentional whole-blob clear (logout / user switch)
-    await _persistence.persist(_queue);
+    await _lock.synchronized(() async {
+      final cleared = <SyncOperation>[];
+      // intentional whole-blob clear (logout / user switch)
+      await _persistence.persist(cleared);
+      _queue = cleared;
+    });
     notifyListeners();
-  }
-
-  Future<void> _persist() async {
-    await _persistence.persist(_queue);
-    notifyListeners(); // FLT-3: badges/banner track the queue live
   }
 
   /// Diagnostics: the quarantined corrupt payload from the last load, if any.

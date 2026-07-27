@@ -60,7 +60,7 @@ None. All critical items resolved.
 | M1 | Prisma 6.9 → 7.x upgrade | CLOSED | 0h | Upgraded with @prisma/adapter-pg; prisma.config.ts created. Now at **7.8.0** (MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §1 — `backend/package.json`). |
 | M2 | Remaining soft delete gaps | CLOSED | 0h | 6 new deleted_at columns: payments, invoices, credit_notes, fee_structures, student_enrollments, grades |
 | M3 | E2E test workaround | .github/workflows/ | 2h | Blocked: needs dedicated test Supabase project |
-| M4 | iOS/macOS builds continue-on-error | .github/workflows/ | 2h | Blocked: sentry_flutter + workmanager CocoaPods compat |
+| M4 | iOS build continues-on-error | `.github/workflows/ios-build.yml` | 2h | Blocked: sentry_flutter + workmanager CocoaPods compat |
 | M5 | Lighthouse performance budget | Portal CI | 2h | Add .lighthouserc.json |
 | M6 | Response shape inconsistency | backend services | 4h | STILL OPEN — MEASURED 2026-06-10, evidence: docs/audit/findings/backend-db.md BDB-12/BDB-13: **63** `{success:false}`-with-HTTP-200 sites + **16** query-POST endpoints returning 201. Now tracked as **STACK_GAPS SG-29** (envelope sweep). |
 | M7 | Rate limiting on messaging | CLOSED | 2026-03-29 | @Throttle: 100 msg/day POST, 500 reads/hr GET. Extended 2026-06-10: heavy `/export/*` family now has its own tight throttle tier (was riding the global 120/min) — evidence: docs/audit/findings/backend-db.md BDB-14, fixed in commit 72c6215e (export suite 82 pass per code-quality.md closure log). |

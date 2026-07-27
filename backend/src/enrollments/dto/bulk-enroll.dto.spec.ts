@@ -4,6 +4,7 @@ import {
   BulkEnrollDto,
   BulkEnrollStudentsDto,
   BatchPromoteDto,
+  UpdateEnrollmentDto,
 } from './bulk-enroll.dto';
 
 describe('BulkEnrollDto', () => {
@@ -118,5 +119,15 @@ describe('BatchPromoteDto', () => {
     const errors = await validate(dto);
     const idsError = errors.find((e) => e.property === 'enrollmentIds');
     expect(idsError?.constraints).toHaveProperty('arrayMaxSize');
+  });
+});
+
+describe('UpdateEnrollmentDto', () => {
+  it('rejects transferred because only the atomic transfer route has a target', async () => {
+    const dto = plainToInstance(UpdateEnrollmentDto, {
+      status: 'transferred',
+    });
+    const errors = await validate(dto);
+    expect(errors[0]?.constraints).toHaveProperty('isIn');
   });
 });

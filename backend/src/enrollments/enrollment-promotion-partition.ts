@@ -89,8 +89,21 @@ export function buildPromotionInserts<
   target: PromotionTarget,
   enrollmentDate: Date,
 ) {
+  const insertedStudents = new Set<string>();
   return claimed
-    .filter((e) => !skipStudentIds.has(e.student_id))
+    .filter((e) => {
+      // batchPromote accepts ids from multiple source sections. If two active
+      // rows belong to one student, inserting both target rows collides with the
+      // active natural-key index and rolls back every student's promotion.
+      if (
+        skipStudentIds.has(e.student_id) ||
+        insertedStudents.has(e.student_id)
+      ) {
+        return false;
+      }
+      insertedStudents.add(e.student_id);
+      return true;
+    })
     .map((e) => ({
       student_id: e.student_id,
       class_section_id: target.toClassSectionId,
@@ -115,4 +128,18 @@ export function markAllAlreadyPromoted(
     success: false,
     error: 'Already promoted',
   }));
+}
+
+/** Report pre-read rows lost to another lifecycle transition before our CAS. */
+export function markUnclaimed(
+  eligible: Array<{ id: string }>,
+  claimedIds: Set<string>,
+): PromotionResult[] {
+  return eligible
+    .filter((e) => !claimedIds.has(e.id))
+    .map((e) => ({
+      enrollmentId: e.id,
+      success: false,
+      error: 'No longer enrolled',
+    }));
 }

@@ -41,6 +41,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 
+import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -152,7 +153,10 @@ Widget _buildBody({
 }
 
 Future<SyncQueueManager> _makeQueue() async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
   return queue;
 }

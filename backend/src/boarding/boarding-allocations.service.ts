@@ -8,18 +8,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import {
+  allocateBedAtomic,
+  BedAllocationInput,
+} from './boarding-bed-allocation-write.helper';
 
 @Injectable()
 export class BoardingAllocationsService {
   constructor(private prisma: PrismaService) {}
 
-  async allocateBed(data: {
-    studentId: string;
-    roomId: string;
-    bedNumber: string;
-    startDate: Date;
-    tenantId: string;
-  }) {
+  async allocateBed(data: BedAllocationInput) {
     // R9-04: tenant guard on the client-supplied studentId (service_role
     // bypasses RLS; the FK alone would let a tenant-A admin bind a tenant-B
     // student and leak PII via findBedAllocations). 404 on miss BEFORE any write.
@@ -77,31 +75,7 @@ export class BoardingAllocationsService {
         'No current academic year found for tenant',
       );
 
-    // R7-24: capacity recount + create must be atomic — Serializable isolation
-    // aborts one of two racing allocations so the room cannot over-fill.
-    return this.prisma.$transaction(
-      async (tx) => {
-        const occupied = await tx.bed_allocations.count({
-          where: { dormitory_room_id: data.roomId, status: 'occupied' },
-        });
-        if (occupied >= (room.capacity ?? 0)) {
-          throw new BadRequestException('Room is at full capacity');
-        }
-        return tx.bed_allocations.create({
-          data: {
-            student_id: data.studentId,
-            dormitory_room_id: data.roomId,
-            dormitory_id: room.dormitory_id,
-            academic_year_id: currentYear.id,
-            bed_number: data.bedNumber,
-            allocation_date: data.startDate,
-            status: 'occupied',
-            tenant_id: data.tenantId,
-          },
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return allocateBedAtomic(this.prisma, data, room, currentYear);
   }
 
   // Warden Approve/Reject on a pending allocation (pending -> active|rejected),

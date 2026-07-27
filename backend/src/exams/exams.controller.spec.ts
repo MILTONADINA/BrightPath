@@ -197,6 +197,40 @@ describe('ExamsController', () => {
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        false,
+      );
+    });
+
+    it.each([['student'], ['parent']])(
+      'marks a %s-only request as learner-only',
+      (role) => {
+        mockExamsService.getTimetable.mockResolvedValue([]);
+
+        controller.getTimetable('es-1', {
+          ...mockReq,
+          userRoles: [role],
+        } as any);
+
+        expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+          'es-1',
+          'tenant-1',
+          true,
+        );
+      },
+    );
+
+    it('keeps draft access for a mixed parent+teacher staff session', () => {
+      mockExamsService.getTimetable.mockResolvedValue([]);
+
+      controller.getTimetable('es-1', {
+        ...mockReq,
+        userRoles: ['parent', 'teacher'],
+      } as any);
+
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+        'es-1',
+        'tenant-1',
+        false,
       );
     });
   });
@@ -318,6 +352,42 @@ describe('ExamsController', () => {
         'stu-1',
         'es-1',
         'tenant-1',
+        false,
+      );
+    });
+
+    it.each([['student'], ['parent']])(
+      'marks a %s-only seating request as learner-only',
+      (role) => {
+        mockExamsService.getStudentSeating.mockResolvedValue({});
+
+        controller.getStudentSeating('stu-1', 'es-1', {
+          ...mockReq,
+          userRoles: [role],
+        } as any);
+
+        expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
+          'stu-1',
+          'es-1',
+          'tenant-1',
+          true,
+        );
+      },
+    );
+
+    it('keeps draft seating access for a mixed parent+teacher staff session', () => {
+      mockExamsService.getStudentSeating.mockResolvedValue({});
+
+      controller.getStudentSeating('stu-1', 'es-1', {
+        ...mockReq,
+        userRoles: ['parent', 'teacher'],
+      } as any);
+
+      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
+        'stu-1',
+        'es-1',
+        'tenant-1',
+        false,
       );
     });
 
@@ -470,7 +540,11 @@ describe('ExamsController', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
       controller.getTimetable('s1', noTenantReq());
-      expect(mockExamsService.getTimetable).toHaveBeenCalledWith('s1', '');
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+        's1',
+        '',
+        false,
+      );
     });
   });
 
@@ -490,6 +564,7 @@ describe('ExamsController', () => {
         'st1',
         'es1',
         '',
+        false,
       );
     });
   });
@@ -679,7 +754,11 @@ describe('ExamsController', () => {
     it('getTimetable with undefined req.user', () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
       controller.getTimetable('s1', reqNoUser());
-      expect(mockExamsService.getTimetable).toHaveBeenCalledWith('s1', '');
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+        's1',
+        '',
+        false,
+      );
     });
 
     it('getSeating with undefined req.user', () => {
@@ -695,6 +774,7 @@ describe('ExamsController', () => {
         'stu1',
         'es1',
         '',
+        false,
       );
     });
 

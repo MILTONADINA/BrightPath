@@ -7,6 +7,7 @@ import {
   IsEnum,
   IsIn,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -65,6 +66,8 @@ export class CreateStudentDto {
     example: 'ADM-2025-001',
   })
   @IsString()
+  // A whitespace-only required identifier passes IsString and renders blank.
+  @Matches(/\S/, { message: 'admission_number must not be blank' })
   @MaxLength(100)
   admission_number!: string;
 

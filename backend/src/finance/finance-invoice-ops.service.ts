@@ -1,4 +1,9 @@
-import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
@@ -122,6 +127,11 @@ export class FinanceInvoiceOpsService {
       select: { id: true, name: true, amount: true },
       take: 100,
     });
+    if (structures.length === 0) {
+      // Otherwise an empty/stale selection reports success while creating
+      // zero-value pending invoices that no family actually owes.
+      throw new BadRequestException('No active fee structures were selected');
+    }
     const items = structures.map((f) => ({
       description: f.name,
       amount: n(f.amount),
@@ -146,6 +156,9 @@ export class FinanceInvoiceOpsService {
           issue_date: issueDate,
           due_date: dto.dueDate,
           total_amount: total,
+          // Bulk generation issues charges immediately; the DB's draft default
+          // would hide every generated bill from balances and reconciliation.
+          status: 'pending',
           items,
         });
         created += 1;

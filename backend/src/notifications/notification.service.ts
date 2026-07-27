@@ -78,19 +78,19 @@ export class NotificationService implements OnModuleInit {
         recipient_id: input.userId,
         subject: input.title,
         body: input.message,
+        status: { in: ['sent', 'delivered', 'read'] },
         created_at: { gte: new Date(Date.now() - 60_000) },
       },
       select: { id: true },
     });
     if (recent) return { success: true };
-
     const channel: 'push' | 'email' | 'sms' =
       input.channelLabel === 'email'
         ? 'email'
         : input.channelLabel === 'sms' || input.channelLabel === 'whatsapp'
           ? 'sms'
           : 'push';
-    await this.delivery.sendNotification({
+    const outcome = await this.delivery.sendNotification({
       tenantId: input.tenantId,
       userId: input.userId,
       title: input.title,
@@ -99,7 +99,7 @@ export class NotificationService implements OnModuleInit {
       channels: [channel],
       data: { ...input.data, channelLabel: input.channelLabel },
     });
-    return { success: true };
+    return { success: outcome === 'sent' };
   }
   getUserNotifications(
     userId: string,

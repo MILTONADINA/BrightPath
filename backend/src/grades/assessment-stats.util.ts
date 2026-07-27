@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 
 export interface AssessmentStats {
   count: number;
@@ -60,6 +61,7 @@ export async function aggregateAssessmentStatistics(
     deleted_at: null,
     assessment_id: assessmentId,
     tenant_id: tenantId,
+    ...currentStudentGradeWhere(),
   };
   const agg = await prisma.grades.aggregate({
     where,

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { assertExeatDateRange } from './boarding-range-validation';
+import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 
 export async function createExeatRequest(
   prisma: PrismaService,
@@ -46,16 +47,26 @@ export async function createExeatRequest(
   }
 
   // R78 idempotency: a double-submit would file two identical pending exeats
-  // into the warden queue (double-approval risk). Short-circuit to an existing
-  // pending request for the same student + leave start.
-  const dup = await prisma.exeat_requests.findFirst({
-    where: {
-      tenant_id: data.tenant_id,
-      student_id: data.student_id,
-      leave_start: data.leave_start,
-      status: 'pending',
-    },
+  // into the warden queue (double-approval risk). exeat_requests has no unique
+  // key on the pending request's natural key, so a bare findFirst→create lets
+  // two concurrent retries both miss and insert. Serialize that key inside one
+  // transaction: the waiter re-checks after the first commit and returns it.
+  const leaveStart = new Date(data.leave_start).toISOString();
+  const lockKey = `exeat:${data.tenant_id}:${data.student_id}:${leaveStart}`;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+    );
+    await lockLiveBoardingStudent(tx, data.student_id, data.tenant_id);
+    const dup = await tx.exeat_requests.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        student_id: data.student_id,
+        leave_start: data.leave_start,
+        status: 'pending',
+      },
+    });
+    if (dup) return dup;
+    return tx.exeat_requests.create({ data });
   });
-  if (dup) return dup;
-  return prisma.exeat_requests.create({ data });
 }

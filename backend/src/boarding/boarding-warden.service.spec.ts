@@ -27,6 +27,7 @@ describe('BoardingWardenService (R5-05)', () => {
   afterEach(() => jest.clearAllMocks());
 
   const boundValues = () => queryRaw.mock.calls[0][0].values as unknown[];
+  const querySql = () => queryRaw.mock.calls[0][0].strings.join('');
 
   it('getStats binds tenant id and maps bigint aggregates to numbers', async () => {
     queryRaw.mockResolvedValue([
@@ -42,12 +43,27 @@ describe('BoardingWardenService (R5-05)', () => {
       occupancy: 150,
       pendingRequests: 5,
     });
+    // student soft-delete does not cascade to this raw table, so both live
+    // counters must join students.deleted_at instead of retaining withdrawn rows.
+    expect(querySql()).toMatch(
+      /boarding_house_allocations a[\s\S]*JOIN public\.students s[\s\S]*s\.deleted_at IS NULL/,
+    );
+    // Operational dashboard counts are current-year only; retained active and
+    // pending rows from the prior year must not inflate today's occupancy.
+    expect(querySql().match(/JOIN public\.academic_years y/g)).toHaveLength(2);
+    expect(querySql().match(/y\.is_current = true/g)).toHaveLength(2);
   });
 
   it('listHouses scopes to the tenant', async () => {
     queryRaw.mockResolvedValue([]);
     await service.listHouses('tenant-2');
     expect(boundValues()).toContain('tenant-2');
+    expect(querySql()).toMatch(
+      /boarding_house_allocations a[\s\S]*EXISTS[\s\S]*students s[\s\S]*s\.deleted_at IS NULL/,
+    );
+    expect(querySql()).toMatch(
+      /EXISTS[\s\S]*academic_years y[\s\S]*y\.is_current = true/,
+    );
   });
 
   it('listAttendance clamps the limit and scopes to the tenant', async () => {

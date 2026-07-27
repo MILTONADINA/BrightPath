@@ -4,6 +4,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -32,6 +33,7 @@ describe('BoardingAllocationsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
     // R7-24: allocateBed wraps the capacity recount + create in an interactive
     // transaction. Run the callback against the same mocked delegates so the
     // recount/create assertions still observe the calls.
@@ -153,6 +155,57 @@ describe('BoardingAllocationsService', () => {
       expect(txOpts.isolationLevel).toBe('Serializable');
     });
 
+    it('retries P2034 so the losing last-bed request observes full capacity instead of HTTP 500', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(4);
+      mockPrismaService.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('write conflict', {
+          code: 'P2034',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Room is at full capacity',
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('maps a persistent P2034 to a retryable conflict after three attempts', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      const conflict = new Prisma.PrismaClientKnownRequestError(
+        'write conflict',
+        { code: 'P2034', clientVersion: 'test' },
+      );
+      mockPrismaService.$transaction
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
     it('R7-24: the capacity overflow check happens inside the transaction (after the recount)', async () => {
       // Simulate a concurrent insert landing between the pre-tx room lookup and
       // the in-tx recount: the recount now sees the room full and must abort
@@ -248,6 +301,87 @@ describe('BoardingAllocationsService', () => {
       const createArg =
         mockPrismaService.bed_allocations.create.mock.calls[0][0];
       expect(createArg.data.student_id).toBe('s1');
+    });
+
+    it('rechecks and locks the live student inside the write transaction', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      // Withdrawal committed after the outer guard but before the transaction.
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Student not found',
+      );
+
+      const lockSql =
+        mockPrismaService.$queryRaw.mock.calls[0][0].strings.join('');
+      expect(lockSql).toContain('deleted_at IS NULL');
+      expect(lockSql).toContain('FOR UPDATE');
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('rechecks an active allocation after taking the student row lock', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst
+        .mockResolvedValueOnce(null) // outer preflight missed the racing insert
+        .mockResolvedValueOnce({ id: 'winner' }); // in-tx recheck sees it
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Student already has an active bed allocation',
+      );
+
+      expect(mockPrismaService.bed_allocations.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('locks and rechecks the selected current year inside the transaction', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 's1' }])
+        // Rollover committed after the service lookup but before the tx write.
+        .mockResolvedValueOnce([]);
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Academic year changed; retry the request',
+      );
+
+      const yearLockSql =
+        mockPrismaService.$queryRaw.mock.calls[1][0].strings.join('');
+      expect(yearLockSql).toContain('is_current = true');
+      expect(yearLockSql).toContain('FOR UPDATE');
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
   });
 

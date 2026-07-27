@@ -11,6 +11,8 @@ import { AuditService } from '../audit/audit.service';
 import { logGradePublish } from './grade-audit.helper';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 import { applyGradingSystems } from './grades-grading-systems.helper';
+import { calculateWeightedAverage } from './grades-average.helper';
+import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 
 @Injectable()
 export class GradesGradingService {
@@ -99,6 +101,7 @@ export class GradesGradingService {
     subjectId: string,
     termId: string,
     tenantId: string,
+    learnerOnly = false,
   ) {
     const grades = await this.prisma.grades.findMany({
       where: {
@@ -107,6 +110,7 @@ export class GradesGradingService {
         subject_id: subjectId,
         term_id: termId,
         tenant_id: tenantId,
+        ...learnerGradeVisibilityWhere(learnerOnly),
       },
       take: 100,
     });
@@ -123,35 +127,21 @@ export class GradesGradingService {
     ];
     const assessments = assessmentIds.length
       ? ((await this.prisma.assessments.findMany({
-          where: { id: { in: assessmentIds } },
+          where: { id: { in: assessmentIds }, tenant_id: tenantId },
           select: { id: true, weight: true },
           take: 500,
         })) ?? [])
       : [];
-    const weightMap = new Map(
-      assessments.map((a) => [a.id, a.weight != null ? Number(a.weight) : 1]),
-    );
-    let weightedSum = 0;
-    let totalWeight = 0;
-    grades.forEach((grade) => {
-      const maxMarks = Number(grade.max_marks);
-      if (maxMarks <= 0) return;
-      const percentage = (Number(grade.marks_obtained) / maxMarks) * 100;
-      const weight = grade.assessment_id
-        ? (weightMap.get(grade.assessment_id) ?? 1)
-        : 1;
-      weightedSum += percentage * weight;
-      totalWeight += weight;
-    });
-    const average = totalWeight > 0 ? weightedSum / totalWeight : 0;
+    const weightMap = new Map(assessments.map((a) => [a.id, a.weight ?? 1]));
+    const result = calculateWeightedAverage(grades, weightMap);
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
     const letterGrade = this.gradesCrud.calculateLetterGrade(
-      average,
+      result.exactAverage,
       gradeRanges,
     );
     return {
-      average: Math.round(average * 100) / 100,
-      totalWeight,
+      average: result.average,
+      totalWeight: result.totalWeight,
       letterGrade,
     };
   }

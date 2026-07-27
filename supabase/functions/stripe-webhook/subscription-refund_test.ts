@@ -126,6 +126,7 @@ function fakeDb(opts: {
   paymentUpdateMatches?: boolean;
   paymentUpdateError?: { message: string } | null;
   invoiceError?: { message: string } | null;
+  rollbackError?: { message: string } | null;
 }) {
   const calls: TableCall[] = [];
   const db = {
@@ -166,14 +167,30 @@ function fakeDb(opts: {
           push();
           let result: { data: unknown; error: unknown };
           if (call.table === "subscription_invoices") {
-            result = { data: null, error: opts.invoiceError ?? null };
-          } else if (opts.paymentUpdateError) {
-            result = { data: null, error: opts.paymentUpdateError };
-          } else {
             result = {
-              data: opts.paymentUpdateMatches === false ? [] : [{ id: "sp-1" }],
-              error: null,
+              data: opts.invoiceError ? null : [{ id: "inv-1" }],
+              error: opts.invoiceError ?? null,
             };
+          } else {
+            const paymentWriteCount = calls.filter(
+              (entry) =>
+                entry.table === "subscription_payments" &&
+                entry.op === "update",
+            ).length;
+            const error = paymentWriteCount > 1
+              ? opts.rollbackError
+              : opts.paymentUpdateError;
+            if (error) {
+              result = { data: null, error };
+            } else {
+              result = {
+                data: opts.paymentUpdateMatches === false &&
+                    paymentWriteCount === 1
+                  ? []
+                  : [{ id: "sp-1" }],
+                error: null,
+              };
+            }
           }
           return Promise.resolve(result).then(resolve, reject);
         },
@@ -316,6 +333,25 @@ Deno.test("invoice-write failure REVERTS the payment booking and throws (no sile
   assertEquals(revert.filters.amount, 400); // only this invocation's own write
 });
 
+Deno.test("resolved rollback { error } is surfaced after an invoice failure", async () => {
+  const { db } = fakeDb({
+    paymentRow: { ...ROW },
+    invoiceError: { message: "invoice unavailable" },
+    rollbackError: { message: "rollback unavailable" },
+  });
+
+  await assertRejects(
+    () =>
+      applySubscriptionRefund(db, "pi_1", {
+        amount_refunded: 10_000,
+        amount_captured: 50_000,
+        currency: "usd",
+      }),
+    Error,
+    "subscription payment refund rollback failed",
+  );
+});
+
 Deno.test("payment-write { error } is checked and thrown (supabase-js never throws)", async () => {
   const { db } = fakeDb({
     paymentRow: { ...ROW },
@@ -347,16 +383,33 @@ Deno.test("read { error } is checked and thrown (fail closed, Stripe retries)", 
   );
 });
 
-Deno.test("0-row payment write (concurrent newer booking) stops before the invoice", async () => {
+Deno.test("0-row payment write retries because the concurrent winner may be older", async () => {
   const { db, calls } = fakeDb({
     paymentRow: { ...ROW },
     paymentUpdateMatches: false,
   });
-  await applySubscriptionRefund(db, "pi_1", {
-    amount_refunded: 10_000,
-    amount_captured: 50_000,
-    currency: "usd",
-  });
+  await assertRejects(
+    () =>
+      applySubscriptionRefund(db, "pi_1", {
+        amount_refunded: 10_000,
+        amount_captured: 50_000,
+        currency: "usd",
+      }),
+    Error,
+    "concurrent booking conflict",
+  );
   assertEquals(calls.length, 2); // read + attempted booking; NO invoice write
   assertEquals(calls[1].table, "subscription_payments");
+});
+
+Deno.test("charge.refunded wires the subscription fallback through checked booking", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const refundCase = src.slice(
+    src.indexOf('case "charge.refunded"'),
+    src.indexOf("default:", src.indexOf('case "charge.refunded"')),
+  );
+  assert(
+    refundCase.includes("await applySubscriptionRefund("),
+    "the serving handler must use the retrying subscription refund helper",
+  );
 });

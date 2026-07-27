@@ -4,6 +4,7 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
+import { EnrollmentUpdateInput } from './enrollment-update-input';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -95,7 +96,7 @@ export class EnrollmentsService {
     return this.mutationsSvc.create(data);
   }
 
-  update(tenantId: string, id: string, updates: { status?: string }) {
+  update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
     return this.mutationsSvc.update(tenantId, id, updates);
   }
 

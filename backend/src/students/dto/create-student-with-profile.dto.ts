@@ -5,6 +5,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
@@ -41,7 +42,11 @@ export class CreateStudentWithProfileDto {
   @IsIn(['male', 'female', 'other', 'prefer_not_to_say'])
   @MaxLength(20)
   p_gender!: string;
-  @ApiProperty() @IsString() @MaxLength(100) p_admission_number!: string;
+  @ApiProperty()
+  @IsString()
+  @Matches(/\S/, { message: 'p_admission_number must not be blank' })
+  @MaxLength(100)
+  p_admission_number!: string;
   @ApiProperty() @IsDateString() p_admission_date!: string;
   // Split into guardian first/last (each @db.VarChar(100)) downstream; the
   // service additionally guards each split token's length (a single >100-char

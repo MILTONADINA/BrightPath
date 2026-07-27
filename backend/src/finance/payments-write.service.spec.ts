@@ -155,6 +155,57 @@ describe('PaymentsWriteService', () => {
       });
     });
 
+    it('inherits an NGN invoice currency instead of the payments KES default', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-ngn',
+        student_id: 'student-1',
+        amount_paid: 0,
+        total_amount: 5000,
+        currency: 'NGN',
+      });
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p-ngn',
+        amount: 1000,
+        status: 'pending',
+      });
+
+      await service.create(userId, {
+        student_id: 'student-1',
+        invoice_id: 'inv-ngn',
+        amount: 1000,
+        currency: 'USD',
+        payment_method: 'cash',
+        status: 'pending',
+      } as any);
+
+      expect(mockPrisma.payments.create.mock.calls[0][0].data).toMatchObject({
+        invoice_id: 'inv-ngn',
+        tenant_id: tenantId,
+        currency: 'NGN',
+      });
+    });
+
+    it('uses tenant currency for an unlinked manual payment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.tenants.findUnique.mockResolvedValue({ currency: 'GHS' });
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p-ghs',
+        status: 'pending',
+      });
+
+      await service.create(userId, {
+        student_id: 'student-1',
+        amount: 1000,
+        payment_method: 'cash',
+        status: 'pending',
+      } as any);
+
+      expect(mockPrisma.payments.create.mock.calls[0][0].data.currency).toBe(
+        'GHS',
+      );
+    });
+
     // R44: the pre-check reads amount_paid BEFORE the increment, so two
     // concurrent payments both pass it and both credit (TOCTOU). The atomic
     // post-increment backstop re-reads and rolls the losing tx back if a

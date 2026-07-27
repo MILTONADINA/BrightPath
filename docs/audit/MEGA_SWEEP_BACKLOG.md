@@ -2460,9 +2460,9 @@ is guarded at its source by the `openapi-freshness` gate instead.
 - Portal vitest coverage thresholds run only on a weekly cron
   (`portal-coverage.yml`), never on a PR, so a coverage regression merges freely
   and is reported the following Monday on main where it cannot block anything.
-- `flutter analyze` is non-fatal (`|| echo`) in android-build, ios-build and
-  flutter-macos-build; `flutter-ci.yml` does gate on it, but the release-artifact
-  workflows do not. `dart run build_runner build` is `|| echo`'d in six
+- `flutter analyze` is non-fatal (`|| echo`) in the Android and iOS
+  release-artifact workflows; `flutter-ci.yml` does gate on it, but those artifact
+  workflows do not. `dart run build_runner build` is `|| echo`'d in four
   workflows, so codegen failure is invisible and the build proceeds against
   stale generated files.
 - Dead package.json scripts in apps/portal that no workflow invokes

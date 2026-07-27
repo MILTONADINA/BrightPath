@@ -37,17 +37,31 @@ export class ReconciliationMatchingService {
     },
   ): Promise<InvoiceCandidate[]> {
     if (!payment.student_id) return [];
-    return tx.invoices.findMany({
-      where: {
-        student_id: payment.student_id,
-        status: { in: OUTSTANDING_INVOICE_STATUSES },
-        tenant_id: payment.tenant_id,
-        deleted_at: null,
-        ...sameCurrencyWhere(payment.currency),
-      },
-      orderBy: { due_date: 'asc' },
-      take: 500,
-    });
+    const where = {
+      student_id: payment.student_id,
+      status: { in: OUTSTANDING_INVOICE_STATUSES },
+      tenant_id: payment.tenant_id,
+      deleted_at: null,
+      ...sameCurrencyWhere(payment.currency),
+    };
+    const candidates: InvoiceCandidate[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await tx.invoices.findMany({
+        where,
+        // A stable id tie-breaker is required for cursor pagination when several
+        // invoices share a due day; otherwise one can be skipped between pages.
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+        take: 500,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      candidates.push(...page);
+      if (page.length < 500) break;
+      cursor = page[page.length - 1].id;
+    }
+    // Multi-invoice matching sums this full set. Returning only the first page
+    // turns payment #501 into a false overpayment and leaves invoice #501 unpaid.
+    return candidates;
   }
 
   async tryMultipleInvoiceMatch(

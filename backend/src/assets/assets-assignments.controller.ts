@@ -30,7 +30,7 @@ export class AssetsAssignmentsController {
 
   // ========== ASSET ASSIGNMENTS ==========
   @Post(':id/assign')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Assign asset to a user' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Asset assigned' })
@@ -43,7 +43,7 @@ export class AssetsAssignmentsController {
   }
 
   @Post(':id/unassign')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Unassign asset from user' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Asset unassigned' })

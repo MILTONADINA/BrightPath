@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertPlacementCoherence,
+  RequestedPlacement,
+} from './enrollment-target-coherence-guard';
 
 /**
  * R7-25 / R18-04 / R18-05: batched tenant guard for the bulk + promotion
@@ -31,6 +35,7 @@ export async function assertBulkEnrollmentTargetsInTenant(
     classSectionIds?: string[];
     gradeLevelIds?: string[];
     academicYearIds?: string[];
+    placements?: RequestedPlacement[];
   },
 ): Promise<void> {
   await assertSet(
@@ -47,19 +52,23 @@ export async function assertBulkEnrollmentTargetsInTenant(
     uniq(targets.studentIds),
     'Target student not found',
   );
-  await assertSet(
-    () =>
-      prisma.class_sections.findMany({
-        where: {
-          id: { in: uniq(targets.classSectionIds) },
-          tenant_id: tenantId,
-        },
-        select: { id: true },
-        take: uniq(targets.classSectionIds).length,
-      }),
-    uniq(targets.classSectionIds),
-    'Target class section not found',
-  );
+  const sectionIds = uniq(targets.classSectionIds);
+  const sections =
+    sectionIds.length === 0
+      ? []
+      : await prisma.class_sections.findMany({
+          where: { id: { in: sectionIds }, tenant_id: tenantId },
+          select: {
+            id: true,
+            grade_level_id: true,
+            academic_year_id: true,
+          },
+          take: sectionIds.length,
+        });
+  if (sections.length !== sectionIds.length) {
+    throw new NotFoundException('Target class section not found');
+  }
+  assertPlacementCoherence(sections, targets.placements ?? []);
   await assertSet(
     () =>
       prisma.grade_levels.findMany({

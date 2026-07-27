@@ -11,11 +11,13 @@ class FileUploadHttp {
 
   /// Separate Dio instance without auth headers for the presigned PUT.
   /// Shared across instances because it holds no per-request state.
-  static final Dio _storageDio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 30),
-    receiveTimeout: const Duration(seconds: 30),
-    sendTimeout: const Duration(seconds: 120),
-  ),);
+  static final Dio _storageDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(seconds: 120),
+    ),
+  );
 
   FileUploadHttp(this.apiClient);
 
@@ -26,6 +28,7 @@ class FileUploadHttp {
     switch (context) {
       case 'message':
       case 'chat':
+      case 'chat_image':
         return 'chat_attachment';
       case 'profile':
       case 'avatar':
@@ -46,6 +49,7 @@ class FileUploadHttp {
     required String mimeType,
     required int fileSize,
     required String category,
+    bool preserveDioException = false,
   }) async {
     try {
       final response = await apiClient.post<Map<String, dynamic>>(
@@ -61,7 +65,8 @@ class FileUploadHttp {
       final body = response.data;
       if (body == null) {
         throw const FileUploadException(
-            'Empty response from upload-url endpoint',);
+          'Empty response from upload-url endpoint',
+        );
       }
 
       final payload = body['data'] is Map<String, dynamic>
@@ -75,6 +80,7 @@ class FileUploadHttp {
       }
       return payload;
     } on DioException catch (e) {
+      if (preserveDioException) rethrow;
       throw FileUploadException('Failed to get upload URL: ${e.message}');
     }
   }
@@ -85,6 +91,7 @@ class FileUploadHttp {
     required File file,
     required String mimeType,
     void Function(UploadProgress)? onProgress,
+    bool preserveDioException = false,
   }) async {
     final fileLength = await file.length();
 
@@ -100,15 +107,18 @@ class FileUploadHttp {
         ),
         onSendProgress: (sent, total) {
           if (onProgress != null && total > 0) {
-            onProgress(UploadProgress(
-              fraction: sent / total,
-              sent: sent,
-              total: total,
-            ),);
+            onProgress(
+              UploadProgress(
+                fraction: sent / total,
+                sent: sent,
+                total: total,
+              ),
+            );
           }
         },
       );
     } on DioException catch (e) {
+      if (preserveDioException) rethrow;
       throw FileUploadException(
         'Failed to upload file to storage: ${e.message}',
       );
@@ -125,6 +135,7 @@ class FileUploadHttp {
     String? fileName,
     String? mimeType,
     int? sizeBytes,
+    bool preserveDioException = false,
   }) async {
     try {
       final response = await apiClient.post<Map<String, dynamic>>(
@@ -153,6 +164,7 @@ class FileUploadHttp {
       }
       return id;
     } on DioException catch (e) {
+      if (preserveDioException) rethrow;
       throw FileUploadException('Failed to confirm upload: ${e.message}');
     }
   }
@@ -160,7 +172,10 @@ class FileUploadHttp {
   /// Step 3b: fetch a short-lived signed download URL for a confirmed file via
   /// GET /files/:id. The confirm response stores only the path (bytes are not
   /// world-readable), so the usable url is minted here. Returns '' if unsignable.
-  Future<String> fetchSignedUrl(String fileId) async {
+  Future<String> fetchSignedUrl(
+    String fileId, {
+    bool preserveDioException = false,
+  }) async {
     try {
       final response =
           await apiClient.get<Map<String, dynamic>>('/files/$fileId');
@@ -171,6 +186,7 @@ class FileUploadHttp {
           : body;
       return (payload['signedUrl'] ?? payload['url'] ?? '') as String;
     } on DioException catch (e) {
+      if (preserveDioException) rethrow;
       throw FileUploadException('Failed to fetch file url: ${e.message}');
     }
   }

@@ -27,6 +27,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_api_clients.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
@@ -46,7 +47,10 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = RecordingPostApiClient()..shouldThrow = apiThrows;
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
 
   final container = ProviderContainer(

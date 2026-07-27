@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -10,12 +9,7 @@ import {
   createStoreTransactionAtomic,
   StoreTransactionInput,
 } from './assets-stores-transaction.helper';
-
-// Terminal requisition states match the ProcessRequisitionDto enum's closed
-// values ('fulfilled' = stock dispensed, 'rejected' = denied). Once a
-// requisition reaches either, no further transition is allowed. 'completed'
-// is NOT a DTO-reachable status, so it must not appear here.
-const TERMINAL_REQ_STATUSES = ['fulfilled', 'rejected'];
+import { assertStoreRequisitionTransition } from './assets-requisition-transition.helper';
 
 /**
  * AssetsStoresService — backs the Storekeeper Dashboard (/stores/dashboard) via
@@ -162,24 +156,25 @@ export class AssetsStoresService {
     // Read the current status first (tenant-scoped) so the state machine can be
     // enforced — a bare keyed UPDATE would let an already-approved requisition
     // be re-approved or a terminal one ('fulfilled'/'rejected') be driven back
-    // to pending (mirror finance assertRequisitionTransition).
-    const [current] = await this.prisma.$queryRaw<Array<{ status: string }>>(
+    // to pending (mirror finance assertRequisitionTransition); a same-terminal
+    // retry would otherwise overwrite the original processed_at audit timestamp.
+    const [current] = await this.prisma.$queryRaw<
+      Array<{ status: string; requester_id: string | null }>
+    >(
       Prisma.sql`
-        SELECT status FROM public.store_requisitions
+        SELECT status, requester_id FROM public.store_requisitions
         WHERE id = ${requisitionId}::uuid AND tenant_id = ${tenantId}::uuid
         LIMIT 1
       `,
     );
     if (!current) throw new NotFoundException('Requisition not found');
     const from = current.status ?? 'pending';
-    if (from === status) {
-      if (status === 'approved')
-        throw new BadRequestException('Requisition is already approved');
-    } else if (TERMINAL_REQ_STATUSES.includes(from)) {
-      throw new BadRequestException(
-        `Invalid requisition status transition: ${from} → ${status}`,
-      );
-    }
+    assertStoreRequisitionTransition(
+      from,
+      status,
+      current.requester_id,
+      userId,
+    );
 
     // TOCTOU: pre-read is advisory. Make the UPDATE itself the compare-and-set
     // (AND status = <from>) so a concurrent flip yields 0 rows -> 409.

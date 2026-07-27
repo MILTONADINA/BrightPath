@@ -8,14 +8,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from './credit-invoice';
-import {
-  assertInvoicePayable,
-  assertNoOverCollection,
-} from './payments-invoice-guards';
+import { assertNoOverCollection } from './payments-invoice-guards';
 import { AuditService } from '../audit/audit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { Prisma } from '@prisma/client';
+import { resolvePaymentWriteCurrency } from './payment-write-currency.helper';
 
 @Injectable()
 export class PaymentsWriteService {
@@ -43,15 +41,12 @@ export class PaymentsWriteService {
     await assertStudentInTenant(this.prisma, tenantId, data.student_id);
 
     const payment = await this.prisma.$transaction(async (tx) => {
-      if (data.invoice_id) {
-        await assertInvoicePayable(
-          tx,
-          tenantId,
-          data.invoice_id,
-          data.student_id,
-          data.amount,
-        );
-      }
+      const currency = await resolvePaymentWriteCurrency(tx, {
+        tenantId,
+        invoiceId: data.invoice_id,
+        studentId: data.student_id,
+        amount: data.amount,
+      });
 
       if (data.receipt_number) {
         const existingReceipt = await tx.payments.findFirst({
@@ -84,7 +79,7 @@ export class PaymentsWriteService {
       }
 
       const created = await tx.payments.create({
-        data: { ...data, tenant_id: tenantId },
+        data: { ...data, tenant_id: tenantId, currency },
       });
 
       // A completed payment recorded against an invoice must credit it, or the

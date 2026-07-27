@@ -4,6 +4,10 @@ Auditor: Claude Opus 4.6 (automated)
 Date: 2026-03-29
 Scope: Full platform — backend, portal, Flutter, CI/CD, database
 
+> Historical snapshot: the macOS and Windows build rows in Audit 5 record the
+> 2026-03-29 target set. They were superseded by the mobile-only Flutter decision
+> on 2026-07-27; desktop users are now served by the web portal/PWA.
+
 ---
 
 ## AUDIT 1 — Dependency & Code Quality

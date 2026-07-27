@@ -31,10 +31,18 @@ export class SignupIntentsService {
   ) {}
 
   async findByToken(token: string): Promise<SignupIntentResponse> {
-    const row = await this.prisma.signup_intents.findUnique({
-      where: { token },
+    const now = new Date();
+    const row = await this.prisma.signup_intents.findFirst({
+      where: {
+        token,
+        status: 'pending',
+        OR: [{ expires_at: null }, { expires_at: { gt: now } }],
+      },
     });
-    if (!row) throw new NotFoundException('Signup intent not found');
+    if (!this.isUsable(row, now)) {
+      // An expired/consumed token must stop being a public PII credential.
+      throw new NotFoundException('Signup intent not found');
+    }
     return this.toResponse(row);
   }
 
@@ -44,11 +52,17 @@ export class SignupIntentsService {
    * cannot be used to enumerate which emails have started signup.
    */
   async sendResume(email: string): Promise<{ success: boolean }> {
+    const now = new Date();
     const row = await this.prisma.signup_intents.findFirst({
-      where: { email: email.toLowerCase(), status: 'pending' },
+      where: {
+        email: email.toLowerCase(),
+        status: 'pending',
+        OR: [{ expires_at: null }, { expires_at: { gt: now } }],
+      },
       orderBy: { created_at: 'desc' },
     });
-    if (!row) return { success: true };
+    // Anti-enumerate expired/consumed rows exactly like a missing email.
+    if (!this.isUsable(row, now)) return { success: true };
 
     const frontendUrl =
       this.config.get<string>('FRONTEND_URL') ||
@@ -68,6 +82,19 @@ export class SignupIntentsService {
     });
 
     return { success: true };
+  }
+
+  private isUsable(
+    row: Record<string, unknown> | null,
+    now: Date,
+  ): row is Record<string, unknown> {
+    if (!row || row['status'] !== 'pending') return false;
+    const expiry = row['expires_at'];
+    const expiryMs =
+      expiry instanceof Date
+        ? expiry.getTime()
+        : new Date(expiry as string).getTime();
+    return expiry === null || expiry === undefined || expiryMs > now.getTime();
   }
 
   private toResponse(row: Record<string, unknown>): SignupIntentResponse {

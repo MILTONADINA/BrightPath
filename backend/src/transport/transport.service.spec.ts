@@ -80,6 +80,7 @@ describe('TransportService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'live-student' }]),
     // Supports BOTH forms: the array form (reorderRouteStops) and the
     // interactive-callback form (assignDriverToVehicle), where the callback
     // receives a tx client — here the same mock prisma proxy.

@@ -9,6 +9,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
 import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
+import {
+  lockRefundPayment,
+  mintCreditNote,
+  recordManualRefundOnPayment,
+} from './refund-payment-state.helper';
 
 @Injectable()
 export class RefundsWorkflowService {
@@ -110,6 +115,7 @@ export class RefundsWorkflowService {
           `Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`,
         );
       }
+      const payment = await lockRefundPayment(tx, tenantId, refund.payment_id);
 
       // Atomic terminal transition: flip approved→processed only if still
       // 'approved'. Under concurrency the row lock serializes the two callers;
@@ -142,6 +148,7 @@ export class RefundsWorkflowService {
       // `amount_paid: { gte }` so it can't underflow, then recompute status).
       // The atomic approved→processed claim above makes the reversal exactly-once.
       const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
+      await mintCreditNote(tx, tenantId, refund, refundAmount, processedBy);
       // R79: reverse against the invoice(s) the payment was ACTUALLY credited
       // to. A multi-invoice reconciled payment records its split in
       // metadata.invoice_allocations, not in the scalar invoice_id, so the old
@@ -150,7 +157,7 @@ export class RefundsWorkflowService {
       const invoiceBalanceReversed = await reverseRefundAcrossAllocations(
         tx,
         tenantId,
-        refund.payments,
+        payment,
         refundAmount,
       );
       // R79: a refund whose credit could not be reversed must NOT commit as
@@ -161,18 +168,11 @@ export class RefundsWorkflowService {
           'Refund could not be reversed against the original invoice(s); the payment may already be reversed or its allocations are inconsistent. No refund was recorded.',
         );
       }
-      // R79: mark the PAYMENT reversed too. The gateway refund endpoint guards
-      // only on payments.status, so leaving it 'completed' let a bursar click
-      // Refund again and disburse the SAME money a second time via Stripe (its
-      // idempotency key is per-request, so Stripe would not dedupe it).
-      await tx.payments.updateMany({
-        where: {
-          id: refund.payment_id,
-          tenant_id: tenantId,
-          status: { in: ['completed', 'paid'] },
-        },
-        data: { status: 'refunded', updated_at: new Date() },
-      });
+      const paymentRefundState = await recordManualRefundOnPayment(
+        tx,
+        tenantId,
+        payment,
+      );
 
       this.auditService.log({
         tenantId,
@@ -186,6 +186,8 @@ export class RefundsWorkflowService {
           amount: Number(refund.amount),
           paymentId: refund.payment_id,
           invoiceBalanceReversed,
+          cumulativeRefunded: paymentRefundState.cumulativeAmount,
+          fullyRefunded: paymentRefundState.fullyRefunded,
         },
       });
       return updated;

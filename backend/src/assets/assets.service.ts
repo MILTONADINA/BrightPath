@@ -8,6 +8,10 @@ import {
   assertAndResolveAssetFks,
 } from './asset-fk-guard';
 import { executeAssetTransfers } from './assets-transfer-execution.helper';
+import {
+  assignAssetCas,
+  unassignAssetCas,
+} from './assets-assignment-cas.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -132,29 +136,26 @@ export class AssetsService {
     userId: string,
   ) {
     const tenantId = await this.categories.getUserTenant(userId);
-    await this.findOne(assetId, userId);
+    const asset = await this.findOne(assetId, userId);
     // R21-01: validate the client-supplied staff id is in-tenant before the
     // asset FK points at it (mirrors the asset-id check transferAssets already
     // does for its rows).
     await assertAssetFksInTenant(this.prisma, tenantId, {
       assigned_to: data.assigned_to,
     });
-    return this.prisma.assets.update({
-      where: { id: assetId },
-      data: {
-        assigned_to: data.assigned_to,
-        status: 'assigned',
-        updated_at: new Date(),
-      },
-    });
+    return assignAssetCas(
+      this.prisma,
+      tenantId,
+      assetId,
+      asset,
+      data.assigned_to,
+    );
   }
 
   async unassignAsset(assetId: string, userId: string) {
-    await this.findOne(assetId, userId);
-    return this.prisma.assets.update({
-      where: { id: assetId },
-      data: { assigned_to: null, status: 'available', updated_at: new Date() },
-    });
+    const tenantId = await this.categories.getUserTenant(userId);
+    const asset = await this.findOne(assetId, userId);
+    return unassignAssetCas(this.prisma, tenantId, assetId, asset);
   }
 
   async transferAssets(

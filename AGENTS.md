@@ -15,13 +15,13 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 |---------|---------|------|----------|
 | **Marketing Website** | Public site: pricing, demos, lead capture, SEO | Next.js (SSR/SSG) + MUI | `apps/marketing/` |
 | **Web Admin Portal** | Admin workflows: tenant setup, billing, school config, reports, platform admin | React 18 + Vite + MUI SPA | `apps/portal/` |
-| **Native Product Apps** | Daily operations: attendance, grades, messaging, timetables — truly native, not WebView wrappers | Flutter (iOS, Android, Windows, macOS) | `apps/flutter/` |
+| **Native Product Apps** | Phone-first daily operations: attendance, grades, messaging, timetables — truly native, not WebView wrappers | Flutter (iOS + Android) | `apps/flutter/` |
 | **PWA Fallback** | Universal fallback when native apps unavailable — supplemental, not primary | Same React SPA with SW + manifest | `apps/portal/` (PWA mode) |
 
 **Core principles:**
 - One shared backend, one domain model, multiple purpose-built surfaces
 - Web surfaces use web tech. Native apps are truly native. No pretending.
-- The native apps are the PRIMARY installable product — PWA is fallback
+- The native apps are the PRIMARY installable product on phones — desktop users use the web portal/PWA
 - All surfaces share the same NestJS API, auth model, and business rules
 
 ---
@@ -31,7 +31,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 ```
 apps/marketing/     → Next.js SSR       → marketing-plum-sigma.vercel.app
 apps/portal/        → Vite React SPA    → bright-path-ten.vercel.app (portal + PWA fallback)
-apps/flutter/       → Flutter native    → App Store / Play Store / Desktop
+apps/flutter/       → Flutter native    → App Store / Play Store
 packages/shared/    → TypeScript        → shared types, API client, roles, validation, tokens
 packages/dart-sdk/  → Dart             → shared API client, types, roles for Flutter
 backend/            → NestJS            → brightpath-backend-delta.vercel.app
@@ -55,10 +55,11 @@ supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migratio
 
 ### 2. Native Means Native
 - The Flutter apps must be truly native — not WebView wrappers
+- Flutter targets iOS and Android phones only — do not add Windows or macOS targets
 - Flutter uses its own widget system (Material 3, Cupertino)
 - Do NOT attempt to embed React/MUI inside Flutter
 - Do NOT use Capacitor, Cordova, or any WebView-based shell as the primary native strategy
-- The native apps are a separate codebase from the web portal
+- The native mobile apps are a separate codebase from the web portal; desktop users are served by the portal/PWA
 
 ### 3. Backend API Is Canonical
 - All application data access goes through the NestJS backend
@@ -151,8 +152,8 @@ pnpm --filter @brightpath/portal dev # Portal (localhost:8080)
 pnpm --filter marketing dev          # Marketing (localhost:3000)
 pnpm --filter backend dev            # Backend (localhost:3000)
 
-# Flutter development
-cd apps/flutter && flutter run        # Run on connected device
+# Flutter mobile development
+cd apps/flutter && flutter run        # Run on connected Android/iOS device
 cd apps/flutter && flutter build apk  # Build Android APK
 cd apps/flutter && flutter build ios  # Build iOS
 
@@ -250,6 +251,7 @@ pnpm --filter backend swagger        # Generate OpenAPI spec
 |----|-------|
 | Use MUI for web surfaces | Use MUI/Tailwind in Flutter |
 | Use Flutter Material/Cupertino for native | Wrap web app in WebView and call it native |
+| Target Flutter at iOS + Android phones | Add Windows/macOS Flutter targets; use the portal/PWA for desktop |
 | Route all data through NestJS backend | Call Supabase directly from clients |
 | Generate Dart API client from OpenAPI | Hand-write duplicate API wrappers |
 | Add DTOs + Swagger decorators to endpoints | Skip input validation or API documentation |

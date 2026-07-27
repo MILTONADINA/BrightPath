@@ -214,7 +214,15 @@ describe('SyncHelperService', () => {
         );
         expect(tx.student_enrollments.updateMany).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { student_id: 'id-1', tenant_id: 't-1', deleted_at: null },
+            // Only LIVE memberships are tombstoned — completed/withdrawn/
+            // transferred enrolments are academic history and must survive a
+            // student soft-delete (see student-soft-delete.helper.ts).
+            where: {
+              student_id: 'id-1',
+              tenant_id: 't-1',
+              status: { in: ['active', 'enrolled'] },
+              deleted_at: null,
+            },
             data: expect.objectContaining({ deleted_at: expect.any(Date) }),
           }),
         );

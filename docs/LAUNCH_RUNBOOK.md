@@ -260,19 +260,7 @@ After each batch, confirm `bash scripts/q10-inventory.sh` shows the expected dec
 
 Flutter local env requires `FLUTTER_SUPPRESS_ANALYTICS=true` per Q-7.
 
-### 5.1 Windows desktop
-
-```bash
-$env:FLUTTER_SUPPRESS_ANALYTICS = 'true'
-cd /Users/milto/Projects/BrightPath/apps/flutter
-flutter pub get
-flutter build windows --release --dart-define-from-file=flutter-build.env
-# output: build/windows/x64/runner/Release/brightpath.exe
-```
-
-Smoke-test the .exe locally — log in with a demo school admin, confirm tenant context loads (the rename bug originally surfaced here).
-
-### 5.2 Android release AAB (for Play internal track)
+### 5.1 Android release AAB (for Play internal track)
 
 ```bash
 cd /Users/milto/Projects/BrightPath/apps/flutter
@@ -282,7 +270,7 @@ flutter build appbundle --release --dart-define-from-file=flutter-build.env
 
 Upload to Google Play Console → BrightPath app → Internal testing → Create new release → upload `app-release.aab`. Invite 5 test users.
 
-### 5.3 Real device validation (per `LAUNCH_STATUS.md §9`)
+### 5.2 Real device validation (per `LAUNCH_STATUS.md §9`)
 
 - Install on Samsung Galaxy A03 (2 GB RAM, Android 11, real 3G network).
 - Walk all 4 user journeys: admin, teacher, parent, student.

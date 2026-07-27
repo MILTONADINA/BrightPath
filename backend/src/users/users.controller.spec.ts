@@ -133,6 +133,22 @@ describe('UsersController', () => {
       );
       expect(meta).toBe(true);
     });
+
+    it.each([
+      'getAccessibilityPreferences',
+      'updateAccessibilityPreferences',
+      'getLocalePreference',
+      'updateLocalePreference',
+    ])(
+      'UsersPreferencesController.%s carries SkipRoles metadata',
+      (handler) => {
+        const meta = Reflect.getMetadata(
+          SKIP_ROLES_KEY,
+          (UsersPreferencesController.prototype as any)[handler],
+        );
+        expect(meta).toBe(true);
+      },
+    );
   });
 
   const mockUser = { sub: 'user-1', tenant_id: 'tenant-1' };
@@ -302,16 +318,16 @@ describe('UsersController', () => {
   });
 
   describe('getUserRoles', () => {
-    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
+    it('delegates the self path id + caller tenant to the self-only service', async () => {
       const roles = [{ role: 'teacher', tenant_id: 'tenant-1', is_hod: false }];
       mockUsersRolesService.getUserRoles.mockResolvedValue(roles);
       const result = await controller.getUserRoles('user-1', {
-        sub: 'caller-1',
+        sub: 'user-1',
         tenant_id: 'tenant-1',
       } as any);
       expect(mockUsersRolesService.getUserRoles).toHaveBeenCalledWith(
         'user-1',
-        'caller-1',
+        'user-1',
         'tenant-1',
       );
       expect(result).toEqual(roles);
@@ -319,15 +335,15 @@ describe('UsersController', () => {
   });
 
   describe('getMaxRoleLevel', () => {
-    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
+    it('delegates the self path id + caller tenant to the self-only service', async () => {
       mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
       const result = await controller.getMaxRoleLevel('user-1', {
-        sub: 'caller-1',
+        sub: 'user-1',
         tenant_id: 'tenant-1',
       } as any);
       expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
         'user-1',
-        'caller-1',
+        'user-1',
         'tenant-1',
       );
       expect(result).toEqual({ maxLevel: 95 });

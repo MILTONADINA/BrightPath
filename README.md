@@ -19,7 +19,7 @@ BrightPath is a production-ready school management platform for African educatio
 |---------|-----------|---------|
 | **Marketing Website** | Next.js (SSR/SSG) + MUI v7 | Public site, pricing, SEO, lead capture |
 | **Web Admin Portal** | React 18 + Vite + MUI v7 | Admin workflows, billing, reports, school config |
-| **Native Product Apps** | Flutter (Dart) | Daily operations: attendance, grades, messaging — truly native on iOS, Android, Windows, macOS |
+| **Native Product Apps** | Flutter (Dart) | Daily operations on iOS and Android phones: attendance, grades, messaging |
 | **PWA Fallback** | React SPA + Service Worker | Supplemental web access when native apps unavailable |
 
 ### Key Features

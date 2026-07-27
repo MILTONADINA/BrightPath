@@ -17,7 +17,9 @@ describe('RefundsWorkflowService', () => {
 
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
+    $queryRaw: jest.fn(),
     refunds: {
+      aggregate: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -30,7 +32,11 @@ describe('RefundsWorkflowService', () => {
     // R79: process() now also flips the PAYMENT to 'refunded' (so the gateway
     // refund endpoint cannot disburse the same money a second time).
     payments: {
+      findFirst: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    credit_notes: {
+      create: jest.fn(),
     },
   };
 
@@ -60,6 +66,24 @@ describe('RefundsWorkflowService', () => {
 
     service = module.get<RefundsWorkflowService>(RefundsWorkflowService);
     jest.clearAllMocks();
+    mockTx.$queryRaw.mockResolvedValue([{ id: 'locked-payment' }]);
+    mockTx.payments.findFirst.mockImplementation(async () => {
+      const loadedRefund =
+        await mockTx.refunds.findFirst.mock.results[0]?.value;
+      return {
+        id: loadedRefund?.payment_id ?? 'pay-1',
+        amount: loadedRefund?.payments?.amount ?? 10000,
+        status: loadedRefund?.payments?.status ?? 'completed',
+        invoice_id: loadedRefund?.payments?.invoice_id ?? null,
+        metadata: loadedRefund?.payments?.metadata ?? null,
+      };
+    });
+    mockTx.refunds.aggregate.mockImplementation(async () => {
+      const loadedRefund =
+        await mockTx.refunds.findFirst.mock.results[0]?.value;
+      return { _sum: { amount: loadedRefund?.amount ?? 0 } };
+    });
+    mockTx.credit_notes.create.mockResolvedValue({ id: 'credit-note-1' });
   });
 
   it('should be defined', () => {
@@ -409,18 +433,23 @@ describe('RefundsWorkflowService', () => {
       expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
     });
 
-    it('R79: flips the PAYMENT to refunded so a gateway refund cannot double-disburse', async () => {
+    it('keeps a PARTIAL payment completed and records its cumulative manual refund', async () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-7',
         status: 'approved',
         amount: 250,
         payment_id: 'pay-7',
-        payments: { invoice_id: 'inv-7' },
+        payments: {
+          amount: 1000,
+          status: 'completed',
+          invoice_id: 'inv-7',
+          metadata: { provider: 'cash' },
+        },
       });
       mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockTx.invoices.findFirst.mockResolvedValue({
-        amount_paid: 0,
-        total_amount: 250,
+        amount_paid: 750,
+        total_amount: 1000,
       });
 
       await service.process('ref-7', tenantId, userId);
@@ -430,11 +459,132 @@ describe('RefundsWorkflowService', () => {
           where: expect.objectContaining({
             id: 'pay-7',
             tenant_id: tenantId,
-            status: { in: ['completed', 'paid'] },
+            status: 'completed',
           }),
-          data: expect.objectContaining({ status: 'refunded' }),
+          data: expect.objectContaining({
+            status: 'completed',
+            metadata: expect.objectContaining({
+              provider: 'cash',
+              manual_refunded_amount: 250,
+            }),
+          }),
         }),
       );
+      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockTx.$queryRaw.mock.calls[0][0].join(' ')).toContain(
+        'FOR UPDATE',
+      );
+      expect(mockTx.refunds.aggregate).toHaveBeenCalledWith({
+        _sum: { amount: true },
+        where: {
+          tenant_id: tenantId,
+          payment_id: 'pay-7',
+          status: 'processed',
+          deleted_at: null,
+        },
+      });
+    });
+
+    it('terminalizes the payment only when cumulative processed refunds equal the capture', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-full',
+        status: 'approved',
+        amount: 400,
+        payment_id: 'pay-full',
+        payments: {
+          amount: 1000,
+          status: 'completed',
+          invoice_id: 'inv-full',
+          metadata: {
+            manual_refunded_amount: 200,
+            refunded_amount: 400,
+          },
+        },
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: 600 },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 1000,
+      });
+
+      await service.process('ref-full', tenantId, userId);
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'refunded',
+            metadata: expect.objectContaining({
+              refunded_amount: 400,
+              manual_refunded_amount: 600,
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('creates an active credit note atomically for a credit_note refund', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-credit',
+        status: 'approved',
+        amount: 125.5,
+        payment_id: 'pay-credit',
+        student_id: 'student-1',
+        currency: 'KES',
+        refund_method: 'credit_note',
+        reason: 'Retain funds as family credit',
+        payments: {
+          amount: 500,
+          status: 'completed',
+          invoice_id: null,
+          metadata: null,
+        },
+      });
+
+      await service.process('ref-credit', tenantId, userId);
+
+      expect(mockTx.credit_notes.create).toHaveBeenCalledTimes(1);
+      expect(mockTx.credit_notes.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: tenantId,
+          student_id: 'student-1',
+          refund_id: 'ref-credit',
+          amount: 125.5,
+          remaining_balance: 125.5,
+          currency: 'KES',
+          reason: 'Retain funds as family credit',
+          status: 'active',
+          created_by: userId,
+        },
+      });
+    });
+
+    it('rolls back before ledger reversal when credit-note creation fails', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-credit-fail',
+        status: 'approved',
+        amount: 50,
+        payment_id: 'pay-credit',
+        student_id: 'student-1',
+        currency: 'USD',
+        refund_method: 'credit_note',
+        reason: 'Return as credit',
+        payments: {
+          amount: 500,
+          status: 'completed',
+          invoice_id: 'inv-1',
+          metadata: null,
+        },
+      });
+      mockTx.credit_notes.create.mockRejectedValue(new Error('write failed'));
+
+      await expect(
+        service.process('ref-credit-fail', tenantId, userId),
+      ).rejects.toThrow('write failed');
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
     });
 
     it('R79: reverses across the RECORDED multi-invoice split, not just invoice #1', async () => {

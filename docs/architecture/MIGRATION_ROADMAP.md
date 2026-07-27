@@ -21,10 +21,10 @@ Alignment        Foundation                 Native App MVP             Expansion
             ║                    └──► 1E Routes        │                  2F iOS
             ║                                     2C Parent/Student        │
             ║                                          │              3A More Screens
-            ╚══════════════════════════════════════ 2D API Versioning  3B Desktop
-                                                                      3C Analytics
-  ─────────────────────────────────────────────────────────────────── 3D Adv. Offline
-  Ongoing: DTO expansion, auth guards, tenant scoping, Supabase      3E Web Cleanup
+            ╚══════════════════════════════════════ 2D API Versioning  3B Analytics
+                                                                      3C Adv. Offline
+  ─────────────────────────────────────────────────────────────────── 3D Web Cleanup
+  Ongoing: DTO expansion, auth guards, tenant scoping, Supabase
            migration (independent of phases)
 ```
 
@@ -145,7 +145,7 @@ Zero code risk. Documentation and classification only.
 
 | Task | Details | Owner |
 |------|---------|-------|
-| Create project | `flutter create apps/flutter --org school.brightpath --platforms android,ios,windows,macos` | Flutter |
+| Create project | `flutter create apps/flutter --org school.brightpath --platforms android,ios` | Flutter |
 | Structure | Organize per [NATIVE_APP_ARCHITECTURE.md](NATIVE_APP_ARCHITECTURE.md): `core/`, `features/`, `shared/` | Flutter |
 | Dependencies | Add: riverpod, drift, dio, go_router, supabase_flutter, flutter_secure_storage, connectivity_plus, workmanager | Flutter |
 | Auth flow | Login with Supabase → secure token storage → role-based home routing | Flutter |
@@ -238,31 +238,25 @@ Zero code risk. Documentation and classification only.
 | HOD | Department overview, grade oversight |
 | Counselor | Session notes, student welfare |
 
-### 3B: Flutter Desktop (Windows + macOS)
-
-- Build desktop targets from same Flutter codebase
-- Finance-focused screens (for bursar desktop use)
-- Document printing integration
-- Distribution: `.msix` (Windows), `.dmg` (macOS) direct download
-
-### 3C: Cross-Surface Analytics
+### 3B: Cross-Surface Analytics
 
 - All API requests include `X-BrightPath-Surface` header
 - Platform admin dashboard shows per-surface metrics
 - Error tracking: Sentry (web) + Firebase Crashlytics (Flutter)
 
-### 3D: Advanced Offline
+### 3C: Advanced Offline
 
 - Selective data preloading (download entire term's student roster)
 - Offline pack management UI
 - Large file sync (photos, documents)
 - Bandwidth-aware sync (throttle on metered connections)
 
-### 3E: Web Portal Refinement
+### 3D: Web Portal Refinement
 
 - Consolidate 3 IndexedDB implementations to 1
 - Complete route splitting
 - Mobile-optimized layout for PWA fallback screens
+- Keep desktop workflows in the React/MUI portal and PWA; Flutter remains phone-only
 
 ---
 
@@ -275,7 +269,7 @@ Zero code risk. Documentation and classification only.
 | Phase 2 | Try to share React components with Flutter. They are separate codebases. |
 | Phase 2 | Release to app stores before API versioning (2D) is complete. |
 | Phase 2 | Skip low-end device testing. Test on Galaxy A03 during development, not after. |
-| Phase 3 | Rebuild the web portal in Flutter. Web stays React/MUI. Native stays Flutter. |
+| Phase 3 | Rebuild the web portal in Flutter or add Flutter desktop targets. Desktop stays React/MUI; native stays mobile Flutter. |
 | Any | Introduce direct Supabase calls in Flutter. All business data goes through NestJS. |
 
 ---
@@ -307,7 +301,7 @@ Zero code risk. Documentation and classification only.
 | 2C | Parent sees grades on iOS | Push notification → open app → grades visible |
 | 2E | APK on Galaxy A03 | <3s cold start; 60fps scrolling; offline attendance works |
 | 2F | iOS approved | App Store listing live |
-| 3B | Desktop builds run | Flutter app opens on Windows 10 and macOS 12 |
+| 3B | Per-surface analytics available | Platform admin can distinguish portal, PWA, iOS, and Android traffic |
 
 ---
 

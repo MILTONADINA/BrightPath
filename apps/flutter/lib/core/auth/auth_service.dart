@@ -7,6 +7,7 @@ import '../notifications/push_unregister.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import 'auth_offline_wipe.dart';
+import 'sync_session_fence.dart';
 import '../../features/messaging/providers/messages_providers.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
@@ -16,9 +17,7 @@ import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 
 export 'auth_state.dart' show AuthState, AuthStatus;
-
-/// Secure-storage key holding the signed-in user's id (fences the sync drain, F-008).
-const syncUserIdKey = 'sync_user_id';
+export 'sync_session_fence.dart' show syncUserIdKey, syncTenantIdKey;
 
 /// Auth notifier using Riverpod Notifier (v2 pattern)
 class AuthNotifier extends Notifier<AuthState> {
@@ -53,6 +52,8 @@ class AuthNotifier extends Notifier<AuthState> {
     if (session != null) {
       await hydrateSession(session);
     } else {
+      // A cold-start null session must not leave a prior durable drain scope.
+      await _clearTokens();
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
 
@@ -77,6 +78,7 @@ class AuthNotifier extends Notifier<AuthState> {
         // R7-04: signedOut() forces user/tenantId to null so the F-008 sync
         // fence ('sessionUser == null → drain nothing') structurally holds.
         state = state.signedOut();
+        ref.invalidate(syncStateProvider);
         SentryService.setUser(); // Clear user context on logout
       }
     });
@@ -100,12 +102,15 @@ class AuthNotifier extends Notifier<AuthState> {
     await _storeTokens(session);
     final identity = await _fetchIdentity(session.user.id);
     if (generation != _hydrationGeneration) return;
+    await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
+    if (generation != _hydrationGeneration) return;
     state = AuthState(
       status: AuthStatus.authenticated,
       user: session.user,
       roles: identity.roles,
       tenantId: identity.tenantId,
     );
+    ref.invalidate(syncStateProvider);
   }
 
   /// Network + parsing logic lives in [AuthIdentityFetcher] for focused tests.
@@ -120,13 +125,12 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> signIn({required String email, required String password}) async {
-    final response = await Supabase.instance.client.auth.signInWithPassword(
+    // The auth-state listener owns token + scope hydration. Writing here too can
+    // clear its freshly resolved tenant after a concurrent SIGNED_IN callback.
+    await Supabase.instance.client.auth.signInWithPassword(
       email: email,
       password: password,
     );
-    if (response.session != null) {
-      await _storeTokens(response.session!);
-    }
   }
 
   /// Send a password-reset email for [email]. Supabase delivers a recovery
@@ -160,15 +164,15 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _storeTokens(Session session) async {
+    // F-008: persist the session user id so the background-sync isolate (a
+    // separate isolate with no Supabase session object) can fence its drain to
+    // this user and never replay another user's ops under a stale token.
+    await writeSyncSessionUserFence(secureStorage, session.user.id);
     await secureStorage.write(key: 'access_token', value: session.accessToken);
     await secureStorage.write(
       key: 'refresh_token',
       value: session.refreshToken,
     );
-    // F-008: persist the session user id so the background-sync isolate (a
-    // separate isolate with no Supabase session object) can fence its drain to
-    // this user and never replay another user's ops under a stale token.
-    await secureStorage.write(key: syncUserIdKey, value: session.user.id);
   }
 
   Future<void> _clearTokens() async {
@@ -180,7 +184,7 @@ class AuthNotifier extends Notifier<AuthState> {
     await secureStorage.delete(key: 'refresh_token');
     // F-008: drop the fencing identity on logout so the background isolate
     // pauses draining until the next user signs in.
-    await secureStorage.delete(key: syncUserIdKey);
+    await clearSyncSessionFence(secureStorage);
     if (userId != null) {
       await secureStorage.delete(key: 'auth_identity_$userId');
     }

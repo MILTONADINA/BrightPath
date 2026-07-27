@@ -1,0 +1,46 @@
+import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
+
+describe('findStripeRefundPayment', () => {
+  it('binds the row id and PaymentIntent to one refundable payment', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = { payments: { findFirst } };
+
+    await findStripeRefundPayment(prisma as never, 'tenant-1', {
+      transactionId: 'payment-1',
+      payment_intent_id: 'pi_1',
+      amount: 25.5,
+    });
+
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'payment-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          status: { in: ['completed', 'paid'] },
+          payment_method: 'stripe',
+          refunds: {
+            none: { status: { not: 'rejected' }, deleted_at: null },
+          },
+          payment_reference: 'pi_1',
+          amount: { gte: 25.5 },
+        },
+      }),
+    );
+    expect(findFirst.mock.calls[0][0].where.OR).toBeUndefined();
+  });
+
+  it('omits optional reference and amount predicates for a full refund', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = { payments: { findFirst } };
+
+    await findStripeRefundPayment(prisma as never, 'tenant-1', {
+      transactionId: 'payment-1',
+    });
+
+    const where = findFirst.mock.calls[0][0].where;
+    expect(where.id).toBe('payment-1');
+    expect(where.payment_reference).toBeUndefined();
+    expect(where.amount).toBeUndefined();
+  });
+});

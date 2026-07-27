@@ -84,13 +84,19 @@ export async function getEnrollmentStats(academicYearId?: string): Promise<{ tot
 // Bulk Operations with Auth
 // ============================================
 
+interface BulkEnrollStudentsResponse {
+  enrolled: Array<{ id: string }>;
+  failed: string[];
+}
+
 // POST /enrollments/bulk-students (BulkEnrollStudentsDto). gradeLevelId is
-// REQUIRED by the DTO; the legacy /enrollments/bulk-enroll route is a 404. The
-// endpoint returns the created enrollments array — success = its length.
+// REQUIRED by the DTO; the legacy /enrollments/bulk-enroll route is a 404.
+// The endpoint returns an envelope: treating it as Enrollment[] reports zero
+// successes after the transaction has already committed the enrollments.
 export async function bulkEnrollWithAuth(studentIds: string[], classSectionId: string, gradeLevelId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<Enrollment[]>('/enrollments/bulk-students', { studentIds, classSectionId, gradeLevelId, academicYearId });
-  const created = Array.isArray(data) ? data.length : 0;
-  return { success: created, failed: studentIds.length - created };
+  const { data } = await backendApi.post<BulkEnrollStudentsResponse>('/enrollments/bulk-students', { studentIds, classSectionId, gradeLevelId, academicYearId });
+  if (Array.isArray(data)) return { success: data.length, failed: studentIds.length - data.length };
+  return { success: data.enrolled.length, failed: data.failed.length };
 }
 
 // POST /enrollments/batch-promote (BatchPromoteDto). toGradeLevelId is REQUIRED;

@@ -41,6 +41,14 @@ final timetableFeedProvider =
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
   final isStaff = roles.any(_staffTimetableRoles.contains);
+  final feedKind = isStudent
+      ? 'student'
+      : isParent
+          ? 'parent'
+          : isStaff
+              ? 'staff'
+              : 'other';
+  final feedScope = userId == null ? null : '$userId:$feedKind';
 
   try {
     List<Map<String, dynamic>> rows;
@@ -61,13 +69,24 @@ final timetableFeedProvider =
     }
     // Offline-first (rule 6): cache the fresh schedule so it still renders when
     // the device later drops to no connectivity.
-    if (tenantId != null) await cacheTimetableRows(dao, tenantId, rows);
+    if (tenantId != null && feedScope != null) {
+      await cacheTimetableRows(
+        dao,
+        tenantId,
+        rows,
+        feedScope: feedScope,
+      );
+    }
     return TimetableFeed.live(rows);
   } on Object catch (e) {
     // Connectivity failure → serve the last-synced schedule instead of the
     // 'Failed to load timetable' error on a mandated offline daily-reference.
-    if (tenantId != null && isOfflineDioError(e)) {
-      final cached = await readCachedTimetable(dao, tenantId);
+    if (tenantId != null && feedScope != null && isOfflineDioError(e)) {
+      final cached = await readCachedTimetable(
+        dao,
+        tenantId,
+        feedScope: feedScope,
+      );
       if (cached.rows.isNotEmpty) return cached;
     }
     rethrow;

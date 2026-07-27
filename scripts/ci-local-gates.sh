@@ -124,7 +124,13 @@ echo "     instead of silent."
 # missed it, so the pattern (not just one spelling) is matched now: any
 # double-underscore process.env flag in source is a mutation-test artefact,
 # never a real config knob.
-STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
+# Widened again 2026-07-27: an agent left `if (false && error instanceof
+# RetryableMpesaSettlementError)` in the M-PESA WEBHOOK, disabling the branch
+# that asks Safaricom to retry a settlement — a dead retry path in a payment
+# handler. The previous pattern list matched only env-flag spellings, so a
+# short-circuited `if (false &&` / `if (0 &&` sailed through. Any always-false
+# conjunction in source is a mutation-test artefact, never real config.
+STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
   backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
   | grep -vE '\.spec\.|\.test\.|_test\.' || true)
 if [ -n "$STUBS" ]; then

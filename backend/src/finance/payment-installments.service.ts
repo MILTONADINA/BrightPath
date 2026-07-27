@@ -109,10 +109,30 @@ export class PaymentInstallmentsService {
         payment_plan_id: planId,
         deleted_at: null,
       },
-      select: { id: true, amount: true },
+      select: {
+        id: true,
+        amount: true,
+        due_date: true,
+        status: true,
+        paid_date: true,
+      },
     });
     if (!installment) {
       throw new NotFoundException(`Installment ${installmentId} not found`);
+    }
+    // A retry after settlement must preserve the original paid calendar day.
+    // Re-running the write used to replace paid_date with "today", corrupting
+    // installment history whenever a bursar retried an already-successful call.
+    if (installment.status === 'paid') {
+      return {
+        id: installment.id,
+        amount: Number(installment.amount ?? 0),
+        due_date: installment.due_date.toISOString(),
+        status: installment.status,
+        paid_date: installment.paid_date
+          ? installment.paid_date.toISOString()
+          : null,
+      };
     }
 
     // paid_date is @db.Date: write the tenant-local calendar date at

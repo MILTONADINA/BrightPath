@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -96,8 +97,16 @@ export class GradesAcademicStandingController {
   performance(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: TermFilterQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    if (isLearnerOnly(req.userRoles)) {
+      return this.service.performance(
+        req.user.sub,
+        studentId,
+        query.termId,
+        true,
+      );
+    }
     return this.service.performance(req.user.sub, studentId, query.termId);
   }
 }

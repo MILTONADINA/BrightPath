@@ -8,6 +8,7 @@ import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
+import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 
 /**
  * Research Projects Service
@@ -99,14 +100,13 @@ export class ResearchProjectsService {
     const tenantId = await this.resolveTenant(userId);
 
     // Tenant-scope the parent enrollment: callers must not attach a project to
-    // another tenant's program enrollment by passing a foreign id.
-    const enrollment = await this.prisma.student_program_enrollments.findFirst({
-      where: { id: dto.student_program_enrollment_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!enrollment) {
-      throw new NotFoundException('Student program enrollment not found');
-    }
+    // another tenant's program enrollment by passing a foreign id. Filtering
+    // the related tombstone also stops assigning new work to a withdrawn child.
+    await assertLiveProgramEnrollment(
+      this.prisma,
+      tenantId,
+      dto.student_program_enrollment_id,
+    );
 
     // Tenant-scope the (co-)supervisor staff FKs: a foreign staff id would
     // satisfy the DB FK (RLS bypassed) and leak cross-tenant staff PII once a
@@ -136,12 +136,11 @@ export class ResearchProjectsService {
     const tenantId = await this.resolveTenant(userId);
     const existing = await this.prisma.research_projects.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, student_program_enrollment_id: true },
     });
     if (!existing) {
       throw new NotFoundException('Research project not found');
     }
-
     // Same tenant-scope guard as create: validate any client-supplied staff FK
     // before it reaches the DB (both are optional on update).
     if (dto.supervisor_id) {
@@ -153,18 +152,19 @@ export class ResearchProjectsService {
 
     // The portal always resends student_program_enrollment_id on edit. Only
     // re-anchor when it changes, and tenant-scope the target enrollment so a
-    // caller cannot move a project onto another tenant's enrollment.
-    if (dto.student_program_enrollment_id) {
-      const enrollment =
-        await this.prisma.student_program_enrollments.findFirst({
-          where: { id: dto.student_program_enrollment_id, tenant_id: tenantId },
-          select: { id: true },
-        });
-      if (!enrollment) {
-        throw new NotFoundException('Student program enrollment not found');
-      }
+    // caller cannot move a project onto another tenant's enrollment. The live
+    // student predicate also blocks re-anchoring work to a withdrawn student.
+    if (
+      dto.student_program_enrollment_id &&
+      dto.student_program_enrollment_id !==
+        existing.student_program_enrollment_id
+    ) {
+      await assertLiveProgramEnrollment(
+        this.prisma,
+        tenantId,
+        dto.student_program_enrollment_id,
+      );
     }
-
     return this.prisma.research_projects.update({
       where: { id },
       data: {

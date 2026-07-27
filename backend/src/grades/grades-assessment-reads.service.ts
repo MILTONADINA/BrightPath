@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 
 /**
  * Batch grade reads for the teacher analytics + grade-entry surfaces
@@ -21,6 +22,7 @@ export class GradesAssessmentReadsService {
         deleted_at: null,
         tenant_id: tenantId,
         assessment_id: { in: assessmentIds },
+        ...currentStudentGradeWhere(),
       },
       select: { marks_obtained: true, assessment_id: true },
       take: 5000,
@@ -44,6 +46,7 @@ export class GradesAssessmentReadsService {
         tenant_id: tenantId,
         class_section_id: classSectionId,
         subject_id: subjectId,
+        ...currentStudentGradeWhere(),
       },
       _count: { _all: true },
     });

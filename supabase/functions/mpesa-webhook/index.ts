@@ -121,6 +121,79 @@ export type SettlementResult =
     | 'deferred-non-creditable'
     | 'already-processed'
 
+export type PendingSubscriptionPayment = {
+    id: string
+    tenant_id: string
+    invoice_id: string | null
+}
+
+export class RetryableMpesaSettlementError extends Error {}
+
+/**
+ * Confirm and settle an owner-subscription callback.
+ *
+ * Supabase resolves update failures in `{ error }`. Ignoring the completed
+ * flip error let this function ACK a real Safaricom charge while the payment
+ * stayed pending; subsequent initiation ignores pending rows after its timeout
+ * and can charge the full invoice again. If the invoice write fails after the
+ * flip, restore pending and prove the compensation matched before rethrowing.
+ */
+export async function settleSubscriptionPayment(
+    client: { from(table: string): any },
+    pending: PendingSubscriptionPayment,
+    status: string,
+): Promise<boolean> {
+    const { data: claimed, error: claimError } = await client
+        .from('subscription_payments')
+        .update({ status, processed_at: new Date().toISOString() })
+        .eq('id', pending.id)
+        .eq('tenant_id', pending.tenant_id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+    if (claimError) {
+        throw new RetryableMpesaSettlementError(
+            `subscription_payments ${status}-flip failed for ${pending.id}: ${
+                claimError.message ?? 'unknown'
+            }`,
+        )
+    }
+    if (!claimed) return false
+
+    if (status !== 'completed' || !pending.invoice_id) return true
+
+    const { data: invoice, error: invoiceError } = await client
+        .from('subscription_invoices')
+        .update({ status: 'paid', paid_at: new Date().toISOString() })
+        .eq('id', pending.invoice_id)
+        .eq('tenant_id', pending.tenant_id)
+        .select('id')
+        .maybeSingle()
+    if (!invoiceError && invoice) return true
+
+    const { data: reverted, error: rollbackError } = await client
+        .from('subscription_payments')
+        .update({ status: 'pending', processed_at: null })
+        .eq('id', pending.id)
+        .eq('tenant_id', pending.tenant_id)
+        .eq('status', 'completed')
+        .select('id')
+        .maybeSingle()
+    if (rollbackError || !reverted) {
+        throw new Error(
+            `subscription invoice paid-flip failed for ${pending.invoice_id}; payment rollback failed: ${
+                rollbackError?.message ?? 'rollback matched no row'
+            }`,
+        )
+    }
+    throw new RetryableMpesaSettlementError(
+        `subscription_invoices paid-flip failed for invoice ${pending.invoice_id}: ${
+            invoiceError?.message ?? 'invoice matched no row'
+        }`,
+    )
+}
+
 /**
  * Atomically claim a still-pending fee payment and credit its invoice exactly
  * once. Returns:
@@ -431,6 +504,17 @@ const handleMpesaWebhook = async (req: Request) => {
         // webhooks' durable-record guarantee.
         const persisted = await logError(supabase, rawForErrorLog, clientIP, error)
 
+        // This class is emitted only while the payment is still pending: its
+        // completed flip never landed, or a checked compensation restored it.
+        // No subscription reconciliation job exists, so a ResultCode-0 ACK
+        // here would stop Safaricom and let a later initiation charge again.
+        if (error instanceof RetryableMpesaSettlementError) {
+            return new Response(
+                JSON.stringify({ ResultCode: 1, ResultDesc: 'Retry settlement' }),
+                { status: 500, headers: JSON_HEADERS },
+            )
+        }
+
         if (!persisted) {
             // The durable recovery row did NOT land (supabase-js RESOLVES with
             // { error } instead of throwing, so an unchecked insert used to
@@ -620,7 +704,7 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
     // --- Owner-subscription flow ---------------------------------------------
     const { data: pendingSub } = await supabase
         .from('subscription_payments')
-        .select('id, invoice_id, status, amount')
+        .select('id, tenant_id, invoice_id, status, amount')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
         .maybeSingle()
@@ -645,55 +729,13 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            await supabase
-                .from('subscription_payments')
-                .update({ status: 'failed', processed_at: new Date().toISOString() })
-                .eq('id', pendingSub.id)
-                .eq('status', 'pending')
+            await settleSubscriptionPayment(supabase, pendingSub, 'failed')
 
             await logCallback(supabase, callback, sourceIP)
             return
         }
 
-        // Only real subscription_payments columns are written (no metadata col).
-        // R75: capture the result — this flip was previously fire-and-forget AND
-        // the invoice write below was gated on the LOCAL `status` string rather
-        // than on the flip actually landing. A silently-failed flip therefore
-        // still marked the invoice 'paid': the invoice showed paid while
-        // subscription_payments stayed 'pending' forever, so revenue reports
-        // (which count status='completed') undercounted real paid subscriptions.
-        // Gate on the confirmed DB write, matching airtel/mtn's optimistic lock.
-        const { data: subUpdated } = await supabase
-            .from('subscription_payments')
-            .update({
-                status,
-                processed_at: new Date().toISOString(),
-            })
-            .eq('id', pendingSub.id)
-            .eq('status', 'pending')
-            .select('id')
-            .maybeSingle()
-
-        // subscription_invoices is a full-payment model (no incremental
-        // amount_paid column): mark the linked invoice paid on success.
-        if (status === 'completed' && subUpdated && pendingSub.invoice_id) {
-            // R75: subscription_invoices has NO reconciliation cron (only the 4
-            // webhooks touch it) and supabase-js RESOLVES with { error } rather
-            // than throwing, so an unchecked write left a paying tenant's invoice
-            // permanently unpaid -> wrong dunning/suspension. Safaricom stops
-            // retrying once we answer ResultCode 0, so the recovery path here is
-            // NOT a 5xx but the durable webhook_logs 'error' row: throw and let
-            // the outer catch persist it via logError().
-            const { error: invoiceError } = await supabase
-                .from('subscription_invoices')
-                .update({ status: 'paid', paid_at: new Date().toISOString() })
-                .eq('id', pendingSub.invoice_id)
-            if (invoiceError) {
-                throw new Error(
-                    `subscription_invoices paid-flip failed for invoice ${pendingSub.invoice_id}: ${invoiceError.message}`,
-                )
-            }
-        }
+        await settleSubscriptionPayment(supabase, pendingSub, status)
 
         await logCallback(supabase, callback, sourceIP)
         return

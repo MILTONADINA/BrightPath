@@ -4,13 +4,15 @@ import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
 import { findDuplicatePayment } from './financial-payment-dedup.helper';
-import {
-  OUTSTANDING_INVOICE_STATUSES,
-  TERMINAL_CREDIT_STATUSES,
-} from '../finance/invoice-status';
+import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  currencyForRecordedPayment,
+  resolveTenantCurrency,
+} from './financial-currency.helper';
+import { feeStatsForTenant } from './financial-fee-stats.helper';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -23,6 +25,7 @@ export class FinancialPaymentsService {
     data: Record<string, unknown>,
   ) {
     const amount = Math.round(Number(data.amount) * 100) / 100;
+    const tenantCurrency = await resolveTenantCurrency(this.prisma, tenantId);
     const invoiceId = data.invoice_id as string | undefined;
     // DTO field is transaction_reference (old payment_reference never matched whitelist).
     const ref = data.transaction_reference as string | undefined;
@@ -42,6 +45,7 @@ export class FinancialPaymentsService {
               total_amount: true,
               student_id: true,
               status: true,
+              currency: true,
             },
           })
         : null;
@@ -89,6 +93,10 @@ export class FinancialPaymentsService {
         payment_method: data.payment_method,
         payment_date: paymentDate,
         status: 'completed',
+        // An invoice-linked payment must carry the SAME unit as the debt.
+        // Otherwise a USD invoice can be incremented by a default-KES row as
+        // though the numeric values were directly comparable.
+        currency: currencyForRecordedPayment(invoice, tenantCurrency),
         payment_reference: ref,
         notes: data.notes,
         invoice_id: invoiceId,
@@ -152,48 +160,6 @@ export class FinancialPaymentsService {
 
   // ---- STATS ----
   async getFeeStats(tenantId: string) {
-    // Real obligations only (outstanding + paid); draft/refunded/cancelled excluded so a refunded (total_amount kept, amount_paid=0) or draft can't inflate totals. // prettier-ignore
-    const realStatuses: string[] = [...OUTSTANDING_INVOICE_STATUSES, 'paid'];
-    const totalInvoiced = await this.prisma.invoices.aggregate({
-      where: { tenant_id: tenantId, status: { in: realStatuses }, deleted_at: null }, // prettier-ignore
-      _sum: { total_amount: true },
-    });
-    // Collected = Σ invoice.amount_paid (ledger); a refund leaves the payment 'completed' (R18). // prettier-ignore
-    const totalCollected = await this.prisma.invoices.aggregate({
-      where: { tenant_id: tenantId, status: { in: realStatuses }, deleted_at: null }, // prettier-ignore
-      _sum: { amount_paid: true },
-    });
-    const invoiceCounts = await this.prisma.invoices.groupBy({
-      by: ['status'],
-      where: { tenant_id: tenantId, deleted_at: null },
-      _count: { id: true },
-    });
-    const totalInvoices = invoiceCounts.reduce(
-      (acc, curr) => acc + curr._count.id,
-      0,
-    );
-    const paidCount =
-      invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
-    // Pending = outstanding-but-not-overdue; sum BOTH groups (a .find() misses one).
-    const pendingStatuses: string[] = OUTSTANDING_INVOICE_STATUSES.filter(
-      (s) => s !== 'overdue',
-    );
-    const pendingCount = invoiceCounts
-      .filter((c) => pendingStatuses.includes(c.status || ''))
-      .reduce((acc, c) => acc + c._count.id, 0);
-    const overdueCount =
-      invoiceCounts.find((c) => c.status === 'overdue')?._count.id || 0;
-    const totalPending =
-      (Number(totalInvoiced._sum.total_amount) || 0) -
-      (Number(totalCollected._sum.amount_paid) || 0);
-    return {
-      totalInvoiced: Number(totalInvoiced._sum.total_amount) || 0,
-      totalCollected: Number(totalCollected._sum.amount_paid) || 0,
-      totalPending: totalPending > 0 ? totalPending : 0,
-      totalInvoices,
-      paidCount,
-      pendingCount,
-      overdueCount,
-    };
+    return feeStatsForTenant(this.prisma, tenantId);
   }
 }

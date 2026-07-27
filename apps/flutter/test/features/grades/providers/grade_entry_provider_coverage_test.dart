@@ -40,6 +40,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
+import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -138,7 +139,10 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = _FakeApiClient();
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -152,6 +156,9 @@ Future<
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );
+  // The real screen watches this auto-dispose provider while async saves run.
+  // Keep the test subject live for state assertions across queue I/O as well.
+  container.listen(gradeEntryProvider, (_, __) {}, fireImmediately: true);
   return (container: container, api: api, queue: queue);
 }
 
@@ -612,6 +619,17 @@ void main() {
 
       expect(ok, isTrue);
       expect(ctx.queue.pending.single.tenantId, '');
+    });
+
+    test('finishes safely when disposed during an offline save', () async {
+      final ctx = await _makeContainer(isOnline: false);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
+
+      final save = _notifier(ctx.container).saveGrades();
+      ctx.container.dispose();
+
+      expect(await save, isTrue);
+      expect(ctx.queue.pendingCount, 1);
     });
   });
 

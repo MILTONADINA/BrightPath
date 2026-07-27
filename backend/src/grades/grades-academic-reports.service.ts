@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildAssessmentCoverage } from './grades-academic-reports.util';
+import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 
 /** Shape consumed by apps/portal grades/reports.ts `AssessmentCoverage`. */
 export interface AssessmentCoverageRow {
@@ -117,11 +118,17 @@ export class GradesAcademicReportsService {
     userId: string,
     studentId: string,
     limit = 5,
+    learnerOnly = false,
   ): Promise<GradeWithAssessmentRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, tenant_id: tenantId, student_id: studentId },
+      where: {
+        deleted_at: null,
+        tenant_id: tenantId,
+        student_id: studentId,
+        ...learnerGradeVisibilityWhere(learnerOnly),
+      },
       select: {
         id: true,
         marks_obtained: true,

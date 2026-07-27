@@ -7,8 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
-  findOpenDriverVehicle,
+  assignDriverVehicleGuarded,
   createStudentAssignmentGuarded,
+  runSerializableTransportTransaction,
 } from './transport-assignment-idempotency.helper';
 import {
   assertDriverInTenant,
@@ -53,9 +54,8 @@ export class TransportAssignmentsService {
     // checks with the create so concurrent submits can't double-book or over-fill
     // a route; a lost unique race (P2002) maps to the same 400 — see the helper.
     try {
-      return await this.prisma.$transaction(
-        (tx) => createStudentAssignmentGuarded(tx, { ...data, startDate }),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      return await runSerializableTransportTransaction(this.prisma, (tx) =>
+        createStudentAssignmentGuarded(tx, { ...data, startDate }),
       );
     } catch (err) {
       if (
@@ -87,11 +87,15 @@ export class TransportAssignmentsService {
   ) {
     const where: Prisma.transport_assignmentsWhereInput = {
       tenant_id: tenantId,
+      // This endpoint feeds the portal's "Current" route roster. Returning
+      // ended/withdrawn rows leaves removed students visible and prevents the
+      // dialog from offering them for re-assignment.
+      is_active: filters?.active ?? true,
+      students: { deleted_at: null },
     };
 
     if (filters?.routeId) where.route_id = filters.routeId;
     if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.active !== undefined) where.is_active = filters.active;
 
     return this.prisma.transport_assignments.findMany({
       where,
@@ -118,33 +122,11 @@ export class TransportAssignmentsService {
     await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
     await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
     const today = await this.localDate(data.tenantId);
-    return this.prisma.$transaction(async (tx) => {
-      // R77-05 idempotency: skip if this driver+vehicle is already open.
-      const open = await findOpenDriverVehicle(
-        tx,
-        data.driverId,
-        data.vehicleId,
-        data.tenantId,
-      );
-      if (open) return open;
-      await tx.driver_vehicle_assignments.updateMany({
-        where: {
-          driver_id: data.driverId,
-          tenant_id: data.tenantId,
-          end_date: null,
-        },
-        data: { end_date: today },
-      });
-
-      return tx.driver_vehicle_assignments.create({
-        data: {
-          driver_id: data.driverId,
-          vehicle_id: data.vehicleId,
-          assignment_date: today,
-          tenant_id: data.tenantId,
-        },
-      });
-    });
+    // SERIALIZABLE + retry makes the read/close/create sequence concurrency
+    // safe: two requests for one driver can no longer leave two open rows.
+    return runSerializableTransportTransaction(this.prisma, (tx) =>
+      assignDriverVehicleGuarded(tx, data, today),
+    );
   }
 
   async endDriverAssignment(assignmentId: string, tenantId: string) {

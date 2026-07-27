@@ -51,7 +51,7 @@ This first release includes:
 
 **Platform Support**
 - Android 5.0+ (optimised for budget devices like Samsung Galaxy A03)
-- Also available on iOS, Windows, and macOS
+- Also available on iPhone
 
 ---
 

@@ -17,14 +17,23 @@ class SyncQueueMutations {
     required int maxQueueSize,
     required int maxRetries,
   }) {
+    // A terminal predecessor represents an older intent because it was already
+    // durable before this enqueue. Keeping it lets "Retry"/"Keep mine" replay
+    // stale fields after the new edit has synced, visibly reverting the user.
+    // Identity is part of the key: one user/tenant must never supersede another
+    // owner's retained work on a shared device.
+    q.removeWhere(
+      (op) =>
+          _sameOwnerTarget(op, operation) &&
+          (op.status == SyncStatus.failed ||
+              op.status == SyncStatus.conflicted),
+    );
+
     // Deduplicate FIRST: an in-place update of an existing pending op never
     // grows the queue, so it must be allowed even when the queue is full.
     final existingIndex = q.indexWhere(
       (op) =>
-          op.table == operation.table &&
-          op.entityId == operation.entityId &&
-          op.type == operation.type &&
-          op.status == SyncStatus.pending,
+          _sameOwnerTarget(op, operation) && op.status == SyncStatus.pending,
     );
 
     if (existingIndex >= 0) {
@@ -42,10 +51,7 @@ class SyncQueueMutations {
     // op AFTER the in-flight one and drops the stale op if it fails, so an older
     // op can never overwrite a newer one for the same (table, entityId, type).
     for (final op in q) {
-      if (op.status == SyncStatus.syncing &&
-          op.table == operation.table &&
-          op.entityId == operation.entityId &&
-          op.type == operation.type) {
+      if (op.status == SyncStatus.syncing && _sameOwnerTarget(op, operation)) {
         op.superseded = true;
       }
     }
@@ -65,6 +71,13 @@ class SyncQueueMutations {
 
     q.add(operation);
   }
+
+  static bool _sameOwnerTarget(SyncOperation a, SyncOperation b) =>
+      a.table == b.table &&
+      a.entityId == b.entityId &&
+      a.type == b.type &&
+      a.tenantId == b.tenantId &&
+      a.userId == b.userId;
 
   /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
   /// server-wins-resolved + never otherwise drained, so they are evictable too).

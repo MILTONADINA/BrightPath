@@ -36,9 +36,6 @@ describe('PaymentsGatewayService', () => {
       students: { findMany: jest.fn().mockResolvedValue([]) },
       guardians: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    // applyRefundToLedger runs its flip + invoice reversal in a transaction;
-    // execute the callback against the same mock (tx === prisma).
-    prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
     gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     momo = { initiate: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
@@ -237,7 +234,7 @@ describe('PaymentsGatewayService', () => {
     });
   });
 
-  it('stripeRefund issues the refund, flips the payment, and reverses the invoice ledger', async () => {
+  it('stripeRefund issues the refund and leaves ledger booking to charge.refunded', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
@@ -252,26 +249,10 @@ describe('PaymentsGatewayService', () => {
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('payment_intent=pi_123');
     expect(body).toContain('amount=500000'); // 5000 USD -> minor units
-    // Payment flipped only from a still-crediting status (idempotency guard)…
-    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        tenant_id: T,
-        status: { in: ['completed', 'paid'] },
-      },
-      data: expect.objectContaining({ status: 'refunded' }),
-    });
-    // …and the invoice paid-total decremented in the same transaction.
-    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          id: 'inv-1',
-          tenant_id: T,
-          amount_paid: { gte: 5000 },
-        }),
-        data: { amount_paid: { decrement: 5000 } },
-      }),
-    );
+    // The webhook is the one cumulative-delta ledger writer. An eager local
+    // flip makes a partial refund terminal before that webhook can match it.
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('stripeRefund sends a stable Stripe Idempotency-Key so a retried/concurrent refund cannot move money twice', async () => {
@@ -307,20 +288,23 @@ describe('PaymentsGatewayService', () => {
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
 
-  it('stripeRefund does NOT reverse the invoice when the payment is already refunded (idempotent)', async () => {
+  it('stripeRefund keeps a partial payment locally untouched for the webhook', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
       amount: 5000,
       invoice_id: 'inv-1',
+      status: 'completed',
     });
-    // Terminal-filter matched 0 rows -> the payment was already refunded.
-    prisma.payments.updateMany.mockResolvedValue({ count: 0 });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
-    const res = await service.stripeRefund(U, refundDto);
+    const res = await service.stripeRefund(U, {
+      ...refundDto,
+      amount: 1000,
+    });
     expect(res).toEqual({ success: true, refund_id: 're_1' });
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
@@ -337,7 +321,7 @@ describe('PaymentsGatewayService', () => {
     expect(body).not.toContain('amount=');
   });
 
-  it('stripeRefund still reports success when the status write fails', async () => {
+  it('stripeRefund does not perform a competing local status write', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
@@ -345,10 +329,10 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_3' } });
-    prisma.payments.updateMany.mockRejectedValue(new Error('db down'));
     expect(await service.stripeRefund(U, refundDto)).toEqual({
       success: true,
       refund_id: 're_3',
     });
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
   });
 });

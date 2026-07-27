@@ -54,7 +54,11 @@ describe('ResearchProjectsService', () => {
     expect(
       mockPrisma.student_program_enrollments.findFirst,
     ).toHaveBeenCalledWith({
-      where: { id: 'enr-1', tenant_id: 't-1' },
+      where: {
+        id: 'enr-1',
+        tenant_id: 't-1',
+        students: { deleted_at: null },
+      },
       select: { id: true },
     });
     const arg = mockPrisma.research_projects.create.mock.calls[0][0];
@@ -74,6 +78,28 @@ describe('ResearchProjectsService', () => {
     await expect(service.create('user-1', dto)).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('rejects a retained enrollment whose student is soft-deleted', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    // The live-student relation filter makes a retained academic-history row
+    // resolve to null; creating fresh work for the withdrawn student must stop.
+    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
+
+    await expect(service.create('user-1', dto)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(
+      mockPrisma.student_program_enrollments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: {
+        id: 'enr-1',
+        tenant_id: 't-1',
+        students: { deleted_at: null },
+      },
+      select: { id: true },
+    });
+    expect(mockPrisma.research_projects.create).not.toHaveBeenCalled();
   });
 
   it('does not delete another tenant project (count 0 -> 404)', async () => {
@@ -318,6 +344,32 @@ describe('ResearchProjectsService', () => {
   // The portal always resends student_program_enrollment_id on PATCH; the DTO
   // now accepts it and the service tenant-scopes the re-anchor target.
   describe('re-anchor enrollment on update (portal always resends the FK)', () => {
+    it('does not revalidate an unchanged retained enrollment on an unrelated edit', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({
+        id: 'rp-9',
+        student_program_enrollment_id: 'enr-retained',
+      });
+      // A withdrawn student's retained enrollment no longer passes the live
+      // lookup. Keeping the same FK must still allow historical metadata edits.
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
+      mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
+
+      await service.update('rp-9', 'user-1', {
+        title: 'Corrected historical title',
+        student_program_enrollment_id: 'enr-retained',
+      } as never);
+
+      expect(mockPrisma.research_projects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'rp-9', tenant_id: 't-1' },
+        select: { id: true, student_program_enrollment_id: true },
+      });
+      expect(
+        mockPrisma.student_program_enrollments.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrisma.research_projects.update).toHaveBeenCalledTimes(1);
+    });
+
     it('accepts the in-tenant enrollment and writes it through', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
@@ -334,7 +386,11 @@ describe('ResearchProjectsService', () => {
       expect(
         mockPrisma.student_program_enrollments.findFirst,
       ).toHaveBeenCalledWith({
-        where: { id: 'enr-2', tenant_id: 't-1' },
+        where: {
+          id: 'enr-2',
+          tenant_id: 't-1',
+          students: { deleted_at: null },
+        },
         select: { id: true },
       });
       const arg = mockPrisma.research_projects.update.mock.calls[0][0];
@@ -351,6 +407,29 @@ describe('ResearchProjectsService', () => {
           student_program_enrollment_id: 'enr-foreign',
         } as never),
       ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
+    });
+
+    it('404s when re-anchoring to a soft-deleted student (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('rp-9', 'user-1', {
+          student_program_enrollment_id: 'enr-withdrawn',
+        } as never),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrisma.student_program_enrollments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          id: 'enr-withdrawn',
+          tenant_id: 't-1',
+          students: { deleted_at: null },
+        },
+        select: { id: true },
+      });
       expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
     });
 

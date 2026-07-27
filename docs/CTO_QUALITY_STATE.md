@@ -144,7 +144,7 @@ curl -fsSL "$RENDER_DEPLOY_HOOK_URL"
 ```
 apps/marketing/   → Next.js SSR     → marketing-plum-sigma.vercel.app
 apps/portal/      → Vite React SPA  → bright-path-ten.vercel.app
-apps/flutter/     → Flutter native  → App Store / Play Store / Desktop
+apps/flutter/     → Flutter native  → App Store / Play Store
 backend/          → NestJS          → brightpath-1-8lx7.onrender.com (SUSPENDED)
 supabase/         → Postgres        → goyccjlekcczyyjipcqx.supabase.co
 packages/shared/  → TS contracts    → consumed by web surfaces

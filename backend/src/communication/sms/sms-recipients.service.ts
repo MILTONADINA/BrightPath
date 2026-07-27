@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
+import { dropExplicitSmsOptOuts } from './sms-consent.helper';
 
 export interface SmsRecipient {
   phone: string;
@@ -54,7 +55,7 @@ export class SmsRecipientsService {
       cursor = batch[batch.length - 1].id;
     }
 
-    return this.dropExplicitOptOuts(tenantId, entries);
+    return dropExplicitSmsOptOuts(this.prisma, tenantId, entries);
   }
 
   async getClassParentPhones(
@@ -89,51 +90,6 @@ export class SmsRecipientsService {
    * levels are cursor-paginated over a stable id order (mirrors getAllParentPhones);
    * every page stays bounded so there is no unbounded scan.
    */
-  /**
-   * R76 (server-side consent reconciliation): guardians.sms_opt_in is the
-   * opt-IN flag, but the portal's explicit revocation lives in
-   * data_processing_consents (keyed by user_id) — a DISJOINT store this path
-   * never consulted, so a guardian who revoked 'sms' in the portal kept
-   * receiving bulk broadcasts. Drop linked guardians with an explicit
-   * revocation (revoked row, no re-grant); unlinked guardians (user_id NULL)
-   * cannot have portal-revoked and pass through. Fails OPEN — a consent-infra
-   * error must not silence an emergency broadcast. OTP/transactional sends do
-   * NOT route through this resolver, so security messages are unaffected.
-   */
-  private async dropExplicitOptOuts(
-    tenantId: string,
-    entries: Array<SmsRecipient & { userId: string | null }>,
-  ): Promise<SmsRecipient[]> {
-    const strip = (e: SmsRecipient & { userId: string | null }) => ({
-      phone: e.phone,
-      name: e.name,
-    });
-    const ids = [...new Set(entries.map((e) => e.userId).filter(Boolean))];
-    if (ids.length === 0) return entries.map(strip);
-    try {
-      const rows = await this.prisma.$queryRaw<
-        Array<{ user_id: string; revoked_at: Date | null }>
-      >`
-        SELECT user_id, revoked_at FROM data_processing_consents
-        WHERE tenant_id = ${tenantId}
-          AND consent_type = 'sms'
-          AND user_id = ANY(${ids})
-      `;
-      const revoked = new Set<string>();
-      const active = new Set<string>();
-      for (const r of rows) {
-        if (r.revoked_at === null) active.add(r.user_id);
-        else revoked.add(r.user_id);
-      }
-      const optedOut = new Set([...revoked].filter((u) => !active.has(u)));
-      return entries
-        .filter((e) => !e.userId || !optedOut.has(e.userId))
-        .map(strip);
-    } catch {
-      return entries.map(strip); // fail open (see docstring)
-    }
-  }
-
   private async resolveGuardianPhones(
     tenantId: string,
     where: Prisma.student_enrollmentsWhereInput,
@@ -162,7 +118,11 @@ export class SmsRecipientsService {
       const batch = await this.prisma.student_guardians.findMany({
         // R76: keyset (id > cursor) — deletion-immune.
         where: {
+          tenant_id: tenantId,
           student_id: { in: studentIds },
+          guardians: {
+            is: { tenant_id: tenantId, sms_opt_in: true },
+          },
           ...(gCursor ? { id: { gt: gCursor } } : {}),
         },
         select: {
@@ -194,7 +154,11 @@ export class SmsRecipientsService {
       gCursor = batch[batch.length - 1].id;
     }
 
-    const filtered = await this.dropExplicitOptOuts(tenantId, entries);
+    const filtered = await dropExplicitSmsOptOuts(
+      this.prisma,
+      tenantId,
+      entries,
+    );
     return Array.from(new Map(filtered.map((r) => [r.phone, r])).values());
   }
 }

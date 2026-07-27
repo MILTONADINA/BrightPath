@@ -218,6 +218,62 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['rejected', 'fulfilled'])(
+    'processRequisition rejects a repeated terminal %s without re-stamping processed_at',
+    async (status) => {
+      queryRaw.mockResolvedValueOnce([{ status }]);
+      await expect(
+        service.processRequisition('user-1', 'req-1', status),
+      ).rejects.toThrow(`already ${status}`);
+      expect(queryRaw).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('processRequisition prevents the requester approving their own requisition', async () => {
+    queryRaw.mockResolvedValueOnce([
+      { status: 'pending', requester_id: 'user-1' },
+    ]);
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'approved'),
+    ).rejects.toThrow('own requisition');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition rejects pending->fulfilled so approval cannot be bypassed', async () => {
+    queryRaw.mockResolvedValueOnce([
+      { status: 'pending', requester_id: 'requester-2' },
+    ]);
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'fulfilled'),
+    ).rejects.toThrow('pending → fulfilled');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition rejects approved->rejected so approval cannot be reversed', async () => {
+    queryRaw.mockResolvedValueOnce([
+      { status: 'approved', requester_id: 'requester-2' },
+    ]);
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'rejected'),
+    ).rejects.toThrow('approved → rejected');
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition permits approved->fulfilled as the closed-out path', async () => {
+    queryRaw
+      .mockResolvedValueOnce([
+        { status: 'approved', requester_id: 'requester-2' },
+      ])
+      .mockResolvedValueOnce([{ id: 'req-1', status: 'fulfilled' }]);
+    const result = (await service.processRequisition(
+      'user-1',
+      'req-1',
+      'fulfilled',
+    )) as { status: string };
+    expect(result.status).toBe('fulfilled');
+    expect(lastBound()).toContain('approved');
+  });
+
   it('processRequisition rejects driving a terminal requisition back to pending', async () => {
     queryRaw.mockResolvedValueOnce([{ status: 'rejected' }]); // terminal
     await expect(

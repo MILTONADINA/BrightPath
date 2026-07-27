@@ -1,0 +1,40 @@
+part of 'sync_service.dart';
+
+/// Resolves the id of the currently signed-in user, or null when signed out.
+/// F-008: the drain fences on this so a second user on a shared device never
+/// replays the previous user's ops under their own JWT.
+typedef CurrentUserIdProvider = String? Function();
+
+/// Resolves the active tenant, or null while tenant identity is unavailable.
+/// The same user can be reassigned, so user identity alone cannot own an op.
+typedef CurrentTenantIdProvider = String? Function();
+
+/// [syncQueueProvider] is overridden in [ProviderScope] at startup (main.dart)
+/// with an initialized [SyncQueueManager]; this default must never be used.
+final syncQueueProvider = Provider<SyncQueueManager>((ref) {
+  throw UnimplementedError(
+    'syncQueueProvider must be overridden with an initialized SyncQueueManager. '
+    'Check that main.dart includes it in ProviderScope overrides.',
+  );
+});
+
+final syncServiceProvider = Provider<SyncService>((ref) {
+  final api = ref.read(apiClientProvider);
+  final queue = ref.watch(syncQueueProvider);
+  final service = SyncService(
+    api: api,
+    queue: queue,
+    // F-008: fence the drain to the signed-in user (shared-device safety).
+    currentUserId: () => SyncSessionFence.userId,
+    // A user may be reassigned without changing id; bind queued work to the
+    // tenant that owned it so a patrol/clinic write cannot move schools.
+    currentTenantId: () => SyncSessionFence.tenantId,
+    // Empty owner/scope fields came from clients that predate fencing. There is
+    // no safe account to replay them under on a shared production device.
+    allowLegacyUnownedOperations: false,
+    uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
+    messageReplay: ref.read(messageReplayProvider), // offline chat send replay
+  );
+  ref.onDispose(() => service.dispose());
+  return service;
+});

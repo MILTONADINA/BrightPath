@@ -59,6 +59,10 @@ describe('LibraryBorrowingsService', () => {
     it('should borrow a book when copies are available', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
           library_books: {
             findFirst: jest
               .fn()
@@ -100,6 +104,10 @@ describe('LibraryBorrowingsService', () => {
     it('refuses to lend a RETIRED (is_active:false) title', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -137,6 +145,10 @@ describe('LibraryBorrowingsService', () => {
         const txCreate = jest.fn().mockResolvedValue({ id: 'bor-1' });
         mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
           const txMock = {
+            // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+            // transaction; without this the mock throws '$queryRaw is not a function'.
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
             library_books: {
               findFirst: jest
                 .fn()
@@ -179,6 +191,10 @@ describe('LibraryBorrowingsService', () => {
     it('should throw NotFoundException when book does not exist', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest.fn().mockResolvedValue(null),
           },
@@ -201,6 +217,10 @@ describe('LibraryBorrowingsService', () => {
     it('should throw when no copies available', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest
               .fn()
@@ -225,6 +245,10 @@ describe('LibraryBorrowingsService', () => {
     it('should throw when available_copies is null (?? 0 arm)', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest
               .fn()
@@ -249,10 +273,14 @@ describe('LibraryBorrowingsService', () => {
     it('should throw when borrower already has the book', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest
               .fn()
               .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           students: {
             findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
@@ -280,6 +308,9 @@ describe('LibraryBorrowingsService', () => {
     it('should throw BadRequestException when atomic decrement returns count=0', async () => {
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
             findFirst: jest
               .fn()
@@ -310,6 +341,52 @@ describe('LibraryBorrowingsService', () => {
     });
 
     describe('borrower FK tenant guard (R9-05)', () => {
+      it('rejects when withdrawal wins after the plain borrower lookup', async () => {
+        const txBookUpdateMany = jest.fn();
+        const txBorrowingCreate = jest.fn();
+        const txQueryRaw = jest.fn().mockResolvedValue([]);
+        mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+          const txMock = {
+            // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+            // transaction; without this the mock throws '$queryRaw is not a function'.
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            $queryRaw: txQueryRaw,
+            library_books: {
+              findFirst: jest
+                .fn()
+                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              updateMany: txBookUpdateMany,
+            },
+            // Initial guard saw a live row; the later FOR UPDATE returns none,
+            // modelling soft-delete committing in the TOCTOU window.
+            students: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+            },
+            staff: { findFirst: jest.fn() },
+            library_borrowings: {
+              findFirst: jest.fn(),
+              create: txBorrowingCreate,
+            },
+          };
+          return cb(txMock);
+        });
+
+        await expect(
+          service.borrowBook({
+            bookId: 'b-1',
+            borrowerId: 'student-1',
+            borrowerType: 'student',
+            tenantId: 'tenant-1',
+            dueDate: new Date(),
+            issuedBy: 'lib-1',
+          }),
+        ).rejects.toThrow('Borrower not found');
+
+        expect(txQueryRaw).toHaveBeenCalledTimes(1);
+        expect(txBookUpdateMany).not.toHaveBeenCalled();
+        expect(txBorrowingCreate).not.toHaveBeenCalled();
+      });
+
       it('rejects a student borrowerId that is not in the caller tenant', async () => {
         // The student belongs to another tenant (or is soft-deleted): the
         // tenant-scoped lookup returns null, so the borrow must 404 BEFORE the
@@ -321,6 +398,9 @@ describe('LibraryBorrowingsService', () => {
         const txBorrowingCreate = jest.fn();
         mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
           const txMock = {
+            // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+            // transaction; without this the mock throws '$queryRaw is not a function'.
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             library_books: {
               findFirst: jest
                 .fn()
@@ -367,6 +447,9 @@ describe('LibraryBorrowingsService', () => {
         const txStudentFindFirst = jest.fn();
         mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
           const txMock = {
+            // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+            // transaction; without this the mock throws '$queryRaw is not a function'.
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             library_books: {
               findFirst: jest
                 .fn()
@@ -431,6 +514,9 @@ describe('LibraryBorrowingsService', () => {
       const txFineCreate = jest.fn().mockResolvedValue({ id: 'f-1' });
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_borrowings: {
             findFirst: txFindFirst,
             updateMany: txUpdateMany,
@@ -666,6 +752,9 @@ describe('LibraryBorrowingsService', () => {
       // returned book with an uncollectible fine.
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
+          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
+          // transaction; without this the mock throws '$queryRaw is not a function'.
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),

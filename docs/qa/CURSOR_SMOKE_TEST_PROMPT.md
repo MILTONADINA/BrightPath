@@ -14,7 +14,7 @@ You are a QA engineer performing a comprehensive smoke test of the BrightPath mu
 | Backend API | NestJS | http://localhost:3000/api/v1 |
 | Web Portal | React/Vite/MUI | http://localhost:8080 |
 | Marketing Site | Next.js/MUI | http://localhost:3001 |
-| Flutter Native | Flutter | Android APK / Windows desktop |
+| Flutter Native | Flutter | Android/iOS phone app |
 | Supabase | PostgreSQL + Auth | https://goyccjlekcczyyjipcqx.supabase.co |
 
 ## Step 0: Environment Setup
@@ -294,7 +294,8 @@ Open http://localhost:3001:
 ```bash
 cd /Users/milto/Projects/BrightPath/apps/flutter
 flutter analyze
-flutter run -d windows  # or android emulator
+flutter devices
+flutter run -d <android-or-ios-device-id>
 ```
 
 **Report:**

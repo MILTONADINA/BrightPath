@@ -10,6 +10,13 @@ import {
   PrefsRow,
   PREFS_UNSET,
 } from './notification-prefs.util';
+import {
+  applyExplicitChannelOptOuts,
+  ExplicitOptOuts,
+  OPT_OUTS_UNSET,
+} from './notification-fanout-policy.helper';
+
+export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
 @Injectable()
 export class NotificationDeliveryService {
@@ -63,7 +70,8 @@ export class NotificationDeliveryService {
   async sendNotification(
     notification: Omit<Notification, 'id' | 'createdAt' | 'read'>,
     prefs: PrefsRow | typeof PREFS_UNSET = PREFS_UNSET,
-  ): Promise<void> {
+    optOuts: ExplicitOptOuts | typeof OPT_OUTS_UNSET = OPT_OUTS_UNSET,
+  ): Promise<NotificationDeliveryOutcome> {
     const resolved =
       prefs === PREFS_UNSET
         ? await this.prisma.notification_preferences.findUnique({
@@ -73,7 +81,15 @@ export class NotificationDeliveryService {
     const decision = applyPreferences(notification, resolved);
     if (!decision.send) {
       if (decision.skip) this.logger.debug(decision.skip);
-      return;
+      return 'suppressed';
+    }
+    if (
+      !(await applyExplicitChannelOptOuts(this.prisma, notification, optOuts))
+    ) {
+      this.logger.debug(
+        `Notification skipped: explicit channel opt-out for user ${notification.userId}`,
+      );
+      return 'suppressed';
     }
 
     const primaryChannel = notification.channels.includes('push')
@@ -113,7 +129,7 @@ export class NotificationDeliveryService {
         return this.pushService.sendPushNotification(fullNotification);
       }),
     );
-    await this.reconcile(savedNotification.id, channels, results);
+    return this.reconcile(savedNotification.id, channels, results);
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
@@ -122,7 +138,7 @@ export class NotificationDeliveryService {
     id: string,
     channels: string[],
     results: PromiseSettledResult<unknown>[],
-  ): Promise<void> {
+  ): Promise<'sent' | 'failed'> {
     const failures = results.flatMap((r, i) =>
       r.status === 'rejected'
         ? [
@@ -143,6 +159,7 @@ export class NotificationDeliveryService {
     if (!sent) this.logger.error(`Notification delivery FAILED: ${detail}`);
     else if (failures.length) this.logger.warn(`Partial delivery: ${detail}`);
     else this.logger.log(`Notification sent: ${detail}`);
+    return sent ? 'sent' : 'failed';
   }
 
   private async sendEmailNotification(n: Notification): Promise<void> {

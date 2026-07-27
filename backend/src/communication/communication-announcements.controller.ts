@@ -28,6 +28,10 @@ import {
   CommCreateAnnouncementDto,
   CommUpdateAnnouncementDto,
 } from './dto/comm-announcements.dto';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -66,6 +70,8 @@ export class CommunicationAnnouncementsController {
   }
 
   @Post('announcements')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'broadcast', channel: 'in_app' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a new announcement' })
   @ApiResponse({ status: 201, description: 'Announcement created' })

@@ -5,7 +5,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/repositories/messages_repository.dart';
 import '../api/api_client.dart';
-import '../auth/auth_service.dart';
+import '../auth/sync_session_fence.dart';
 import '../services/file_upload_service.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
@@ -32,6 +32,7 @@ Future<int> runQueueFlush({
   required ApiClient api,
   required SyncQueueManager queue,
   CurrentUserIdProvider? currentUserId,
+  CurrentTenantIdProvider? currentTenantId,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
 }) async {
@@ -41,6 +42,10 @@ Future<int> runQueueFlush({
     api: api,
     queue: queue,
     currentUserId: currentUserId,
+    currentTenantId: currentTenantId,
+    // WorkManager/tray runs outside an interactive account-recovery flow;
+    // unknown-owner legacy writes must never be guessed onto the active account.
+    allowLegacyUnownedOperations: false,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
     messageReplay: messageReplay ?? _backgroundMessageReplay(api),
   );
@@ -95,10 +100,12 @@ void syncCallbackDispatcher() {
       // F-008: fence the background drain to the user whose session is current
       // in secure storage. Signed out → no key → drain paused.
       final userId = await storage.read(key: syncUserIdKey);
+      final tenantId = await storage.read(key: syncTenantIdKey);
       await runQueueFlush(
         api: ApiClient(storage: storage),
         queue: SyncQueueManager(storage: storage),
         currentUserId: () => userId,
+        currentTenantId: () => tenantId,
       );
       return true;
     } catch (e) {

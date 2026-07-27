@@ -121,16 +121,14 @@ export class RolesGuard implements CanActivate {
     // Query user roles from database WITH TENANT SCOPE
     const whereClause: {
       user_id: string;
-      tenant_id?: string;
+      tenant_id: string | null;
     } = {
       user_id: userId,
+      // A profile without a tenant may use only an explicitly GLOBAL role.
+      // Never infer tenant membership from a role row: an orphan account with
+      // one planted tenant role would otherwise acquire that tenant context.
+      tenant_id: tenantId ?? null,
     };
-
-    // If tenant_id is provided, enforce tenant isolation
-    // This ensures users can only use roles from their assigned tenants
-    if (tenantId) {
-      whereClause.tenant_id = tenantId;
-    }
 
     const userRoles = await this.prisma.user_roles.findMany({
       where: whereClause,
@@ -167,9 +165,6 @@ export class RolesGuard implements CanActivate {
     // Attach tenant context to request for use in controllers
     if (tenantId) {
       request.tenantId = tenantId;
-    } else if (userRoles.length === 1 && userRoles[0].tenant_id) {
-      // If user has exactly one tenant, use it
-      request.tenantId = userRoles[0].tenant_id;
     }
 
     // Attach normalized roles to request for use in controllers

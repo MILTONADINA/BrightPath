@@ -58,8 +58,9 @@ describe('invoice-status', () => {
     it('returns partial when some (but not all) is paid', () => {
       expect(invoiceStatusForPaid(40, 100)).toBe('partial');
       expect(invoiceStatusForPaid(99.98, 100)).toBe('partial');
+      expect(invoiceStatusForPaid(10.1, 10.11)).toBe('partial');
     });
-    it('returns paid when fully covered, overpaid, or within a 1-cent epsilon', () => {
+    it('returns paid when fully covered, overpaid, or rounded to full cents', () => {
       expect(invoiceStatusForPaid(100, 100)).toBe('paid');
       expect(invoiceStatusForPaid(150, 100)).toBe('paid'); // overpaid
       expect(invoiceStatusForPaid(99.995, 100)).toBe('paid'); // epsilon

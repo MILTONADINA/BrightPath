@@ -349,6 +349,19 @@ describe('AuthController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it.each(['PLATFORM_ADMIN', ' platform_admin ', 'SUPER_ADMIN ', ' Vendor '])(
+      'should block canonical platform role variant %p',
+      async (role) => {
+        process.env.NODE_ENV = 'development';
+
+        await expect(
+          controller.devAssignRole(mockReq() as any, { role }),
+        ).rejects.toThrow(BadRequestException);
+        expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+        expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      },
+    );
+
     it('should throw for invalid role', async () => {
       process.env.NODE_ENV = 'development';
 
@@ -1132,40 +1145,48 @@ describe('AuthController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — setUsername userId || req.user.sub and tenant_id || ''
+  // setUsername is self-only and requires the JWT-derived tenant. Body IDs are
+  // ignored, and a missing tenant must fail before raw SQL rather than writing
+  // a nullable/empty tenant identity.
   // =========================================================================
-  describe('branch coverage — setUsername fallbacks', () => {
-    it('should use data.userId when provided', async () => {
+  describe('setUsername identity scope', () => {
+    it('ignores data.userId and uses the authenticated caller', async () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
       await controller.setUsername(mockReq() as any, {
         username: 'Alice',
         userId: 'other-user',
       });
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      expect(values).toContain('user-1');
+      expect(values).not.toContain('other-user');
     });
 
-    it('should use req.user.sub when data.userId is empty', async () => {
+    it('uses req.user.sub when data.userId is empty', async () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
       await controller.setUsername(mockReq() as any, {
         username: 'Alice',
         userId: '',
       });
-      // '' || 'user-1' = 'user-1'
-      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      expect(values).toContain('user-1');
     });
 
-    it('should use empty tenant_id when not present', async () => {
+    it('rejects when tenant_id is not present', async () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
-      await controller.setUsername(mockReq({ tenant_id: undefined }) as any, {
-        username: 'Alice',
-      });
-      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      await expect(
+        controller.setUsername(mockReq({ tenant_id: undefined }) as any, {
+          username: 'Alice',
+        }),
+      ).rejects.toThrow('Tenant context required');
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('should use tenant_id when present', async () => {
+    it('binds tenant_id when present', async () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
       await controller.setUsername(mockReq() as any, { username: 'Alice' });
-      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      expect(values).toContain('tenant-1');
     });
   });
 

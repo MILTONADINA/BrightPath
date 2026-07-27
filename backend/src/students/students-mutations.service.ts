@@ -7,6 +7,9 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
+import { normalizeAdmissionNumber } from './student-admission-number.helper';
+import { runStudentSerializableTransaction } from './student-transaction.helper';
+import { auditCreatedStudent } from './student-create-audit.helper';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -103,64 +106,64 @@ export class StudentsMutationsService {
       data.enrollment_date,
       'enrollment_date',
     );
+    const admissionNumber = normalizeAdmissionNumber(data.admission_number);
 
-    return this.prisma.$transaction(async (tx) => {
-      const student = await tx.students.create({
-        data: {
-          first_name: data.first_name,
-          middle_name: data.middle_name || null,
-          last_name: data.last_name,
-          preferred_name: data.preferred_name || null,
-          admission_number: data.admission_number,
-          date_of_birth: dob,
-          gender: data.gender,
-          special_needs: data.special_needs || null,
-          enrollment_date: enrollmentDate,
-          tenant_id,
-          organization_id,
-        },
-      });
-
-      await this.createHelpers.attachGuardian(tx, student.id, data, tenant_id);
-      await this.createHelpers.attachMedicalRecord(
-        tx,
-        student.id,
-        data,
-        tenant_id,
-      );
-      await this.createHelpers.attachEnrollment(
-        tx,
-        student.id,
-        data,
-        tenant_id,
-      );
-
-      // Document the legal basis for processing a minor's data (audit trail).
-      if (consentPolicy.enabled && isMinor) {
-        await this.consentPolicy.recordConsent(tx, {
-          tenantId: tenant_id,
-          studentId: student.id,
-          policy: consentPolicy,
-          age,
-          recordedBy: userId,
+    const student = await runStudentSerializableTransaction(
+      this.prisma,
+      async (tx) => {
+        const student = await tx.students.create({
+          data: {
+            first_name: data.first_name,
+            middle_name: data.middle_name || null,
+            last_name: data.last_name,
+            preferred_name: data.preferred_name || null,
+            admission_number: admissionNumber,
+            date_of_birth: dob,
+            gender: data.gender,
+            special_needs: data.special_needs || null,
+            enrollment_date: enrollmentDate,
+            tenant_id,
+            organization_id,
+          },
         });
-      }
 
-      this.auditService.log({
-        tenantId: tenant_id,
-        userId,
-        action: 'CREATE',
-        resourceType: 'Student',
-        resourceId: student.id,
-        changes: {
-          firstName: data.first_name,
-          lastName: data.last_name,
-          admissionNumber: data.admission_number,
-        },
-      });
+        await this.createHelpers.attachGuardian(
+          tx,
+          student.id,
+          data,
+          tenant_id,
+        );
+        await this.createHelpers.attachMedicalRecord(
+          tx,
+          student.id,
+          data,
+          tenant_id,
+        );
+        await this.createHelpers.attachEnrollment(
+          tx,
+          student.id,
+          data,
+          tenant_id,
+        );
 
-      return student;
-    });
+        // Document the legal basis for processing a minor's data (audit trail).
+        if (consentPolicy.enabled && isMinor) {
+          await this.consentPolicy.recordConsent(tx, {
+            tenantId: tenant_id,
+            studentId: student.id,
+            policy: consentPolicy,
+            age,
+            recordedBy: userId,
+          });
+        }
+
+        return student;
+      },
+    );
+
+    auditCreatedStudent(this.auditService, student, tenant_id, userId, data);
+
+    return student;
   }
 
   async bulkImport(students: unknown[], tenantId: string, userId: string) {

@@ -32,8 +32,9 @@ class TimetableFeed {
 Future<void> cacheTimetableRows(
   TimetableDao dao,
   String tenantId,
-  List<Map<String, dynamic>> rows,
-) async {
+  List<Map<String, dynamic>> rows, {
+  String? feedScope,
+}) async {
   final companions = <CachedTimetableSlotsCompanion>[];
   final syncedAt = DateTime.now().toUtc();
   for (final row in rows) {
@@ -41,7 +42,10 @@ Future<void> cacheTimetableRows(
     if (id == null || id.isEmpty) continue;
     companions.add(
       CachedTimetableSlotsCompanion(
-        id: Value(id),
+        // A timetable is role/user-specific. Prefixing the local cache key
+        // prevents a direct same-tenant account replacement from serving the
+        // previous student's or staff member's schedule while offline.
+        id: Value(_cacheId(id, feedScope)),
         data: Value(jsonEncode(row)),
         tenantId: Value(tenantId),
         syncedAt: Value(syncedAt),
@@ -63,17 +67,28 @@ Future<void> cacheTimetableRows(
 /// instead of unknowingly acting on a days-old schedule.
 Future<TimetableFeed> readCachedTimetable(
   TimetableDao dao,
-  String tenantId,
-) async {
+  String tenantId, {
+  String? feedScope,
+}) async {
   final rows = await dao.getAllForTenant(tenantId);
-  final cachedAt = await dao.getLatestSyncedAt(tenantId);
+  final prefix = feedScope == null ? null : '$feedScope::';
+  DateTime? cachedAt;
   final out = <Map<String, dynamic>>[];
   for (final row in rows) {
+    if (prefix != null && !row.id.startsWith(prefix)) continue;
+    final syncedAt = row.syncedAt;
+    if (syncedAt != null && (cachedAt == null || syncedAt.isAfter(cachedAt))) {
+      cachedAt = syncedAt;
+    }
     try {
       out.add(jsonDecode(row.data) as Map<String, dynamic>);
     } catch (_) {
       // Skip an unreadable cache row rather than failing the whole load.
     }
   }
+  cachedAt ??= feedScope == null ? await dao.getLatestSyncedAt(tenantId) : null;
   return TimetableFeed(rows: out, cachedAt: cachedAt);
 }
+
+String _cacheId(String serverId, String? feedScope) =>
+    feedScope == null ? serverId : '$feedScope::$serverId';

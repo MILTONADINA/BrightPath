@@ -76,12 +76,12 @@ export class UsersAdminController {
     return this.usersService.findAll(tenantId);
   }
 
-  // Portal useRoleHierarchy self-lookups (@SkipRoles: auth-only). The caller
-  // sub/tenant are passed so the service tenant-scopes any non-self id —
-  // no cross-tenant role reads via a guessed UUID. Paths deeper than ':id'.
+  // Portal useRoleHierarchy self-lookups (@SkipRoles: auth-only). The service
+  // rejects a path id other than the JWT subject and scopes self roles to the
+  // active tenant/global rows. Paths deeper than ':id'.
   @Get(':id/roles')
   @SkipRoles()
-  @ApiOperation({ summary: "Get a user's roles (self / same-tenant)" })
+  @ApiOperation({ summary: "Get the caller's own roles" })
   getUserRoles(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,

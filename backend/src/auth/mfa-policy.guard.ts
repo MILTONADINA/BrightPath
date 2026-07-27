@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
@@ -95,16 +96,19 @@ export class MfaPolicyGuard implements CanActivate {
       });
       if (factor) return true;
     } catch (error) {
-      // Transient DB failure: matching MustChangePasswordGuard, do not 403
-      // every legitimate user on an infra hiccup — the request still has to
-      // pass SupabaseGuard, and a database this broken means the API is down
-      // regardless. Logged at ERROR because an MFA check that did not run is
-      // an unenforced security control, not routine noise.
+      // Fail CLOSED. A settings/factor lookup can fail while an unrelated API
+      // dependency still works; allowing the request turns that partial outage
+      // into a concrete mandatory-MFA bypass for password-only bearer tokens.
       this.logger.error(
         `MFA policy check could not be evaluated for user ${userId}: ` +
           `${error instanceof Error ? error.message : String(error)}`,
       );
-      return true;
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        code: 'MFA_POLICY_UNAVAILABLE',
+        message: 'Unable to verify MFA policy. Please try again.',
+      });
     }
 
     this.logger.warn(

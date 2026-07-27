@@ -113,12 +113,12 @@ describe('TransportRoutesService', () => {
       expect(arg.where.vehicle_registration).toBeUndefined();
     });
 
-    it('R67: the passenger _count excludes soft-deleted students', async () => {
+    it('counts only active, non-deleted students as current passengers', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
       await service.findAllRoutes('tenant-1');
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.include._count.select.transport_assignments).toEqual({
-        where: { students: { deleted_at: null } },
+        where: { is_active: true, students: { deleted_at: null } },
       });
     });
   });
@@ -160,13 +160,14 @@ describe('TransportRoutesService', () => {
       expect(arg.include.transport_assignments).toBeDefined();
     });
 
-    it('R67: the roster include drops soft-deleted students', async () => {
+    it('the staff roster includes only active, non-deleted students', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
       await service.findRouteById('r1', 'tenant-1', true);
       const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
       expect(arg.include.transport_assignments.where).toEqual({
+        is_active: true,
         students: { deleted_at: null },
       });
     });

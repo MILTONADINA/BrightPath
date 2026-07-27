@@ -54,7 +54,7 @@ CURRENT STATE                              TARGET STATE
 | Dart SDK | Does not exist | `packages/dart-sdk/` with generated API client, domain types, role constants | New build | Phase 1D |
 | Native offline | N/A | SQLite (Drift) + sync queue + conflict resolution + background sync | New build | Phase 2B |
 | Push notifications | Web push only (Service Worker) | FCM (Android) + APNs (iOS) + flutter_local_notifications | New build | Phase 2C |
-| Secure token storage | Encrypted localStorage (web) | flutter_secure_storage (Keychain/Keystore/DPAPI) | New build | Phase 2A |
+| Secure token storage | Encrypted localStorage (web) | flutter_secure_storage (iOS Keychain / Android Keystore) | New build | Phase 2A |
 | App distribution | N/A | APK sideloading → Play Store, TestFlight → App Store | New build | Phase 2E-2F |
 
 ### 2.3 Web Portal — Preserved & Refined
@@ -63,7 +63,7 @@ CURRENT STATE                              TARGET STATE
 |------|---------|--------|-----|----------|-------------|
 | React/MUI SPA | 300+ routes, 628 components, production-ready | Move to `apps/portal/`. Split 5,392-line route file. Add surface-specific layouts. | Structural refactor | Medium | Phase 1B, 1E |
 | MUI design system | Theme in `src/theme/muiTheme.ts` | Extract brand tokens to shared JSON for cross-surface consistency | Minor extraction | Low | Phase 1B |
-| PWA/offline | 3 separate IndexedDB implementations | Consolidate to 1. PWA becomes fallback, not primary. | Technical debt | Medium | Phase 3E |
+| PWA/offline | 3 separate IndexedDB implementations | Consolidate to 1. PWA becomes the installable fallback and serves desktop users with the portal. | Technical debt | Medium | Phase 3D |
 | Direct Supabase calls | Migration in progress (partially done) | Zero direct calls for business data. All through NestJS. | In progress | Medium | Ongoing |
 
 ### 2.4 Backend & Data — Aligned (Minimal Gaps)
@@ -171,9 +171,8 @@ PARALLEL (improves current product)
   └─► Continue DTO expansion and auth guard hardening (ongoing)
 
 LATER (polish)
-  ├─► Consolidate 3 IndexedDB implementations (Phase 3E)
-  ├─► Add API versioning (Phase 2D, before app store release)
-  └─► Flutter desktop targets (Phase 3B)
+  ├─► Consolidate 3 IndexedDB implementations (Phase 3D)
+  └─► Add API versioning (Phase 2D, before app store release)
 ```
 
 See [MIGRATION_ROADMAP.md](MIGRATION_ROADMAP.md) for detailed phasing.

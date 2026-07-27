@@ -95,7 +95,10 @@ void main() {
   // (requeueFailed → pending) and then drain them. Before the fix it only
   // called processQueue, which iterates `pending` and is a no-op for failed.
   testWidgets('Retry requeues failed ops and drains them', (tester) async {
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await queue.init();
     await queue.enqueue(makeOp(id: 'op-1'));
     for (var i = 0; i < SyncQueueManager.maxRetries; i++) {

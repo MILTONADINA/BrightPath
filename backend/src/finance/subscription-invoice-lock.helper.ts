@@ -1,4 +1,14 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+
+const decimal = (value: unknown): Prisma.Decimal => {
+  if (value instanceof Prisma.Decimal) return value;
+  if (typeof value === 'string' || typeof value === 'number') {
+    return new Prisma.Decimal(value);
+  }
+  return new Prisma.Decimal(0);
+};
 
 /**
  * Minimal structural view of the transaction client — just the raw-query escape
@@ -54,6 +64,62 @@ export async function lockSubscriptionInvoice(
  */
 export type CoverageTx = Prisma.TransactionClient;
 
+function paymentCurrencyWhere(currency: string) {
+  return currency === PLATFORM_DEFAULT_CURRENCY
+    ? {
+        OR: [{ currency: PLATFORM_DEFAULT_CURRENCY }, { currency: null }],
+      }
+    : { currency };
+}
+
+/**
+ * Validate a subscription payment against every earlier completed payment while
+ * the caller holds the invoice row lock. A numeric overpayment otherwise posts
+ * successfully and drives the platform-billing balance negative. Currency is
+ * invoice-derived: adding a USD row to a KES invoice must not settle it merely
+ * because the two numeric amounts happen to match.
+ */
+export async function assertSubscriptionPaymentWithinBalance(
+  tx: CoverageTx,
+  args: {
+    tenantId: string;
+    invoiceId: string;
+    total: unknown;
+    amount: unknown;
+    currency: string | null;
+  },
+): Promise<string> {
+  const currency = args.currency ?? PLATFORM_DEFAULT_CURRENCY;
+  const groups = await tx.subscription_payments.groupBy({
+    by: ['currency'],
+    where: {
+      tenant_id: args.tenantId,
+      invoice_id: args.invoiceId,
+      status: 'completed',
+    },
+    _sum: { amount: true },
+  });
+  let paid = new Prisma.Decimal(0);
+  for (const group of groups) {
+    const groupCurrency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+    if (groupCurrency !== currency) {
+      throw new BadRequestException(
+        `Existing ${groupCurrency} payment cannot settle a ${currency} subscription invoice`,
+      );
+    }
+    paid = paid.add(decimal(group._sum.amount));
+  }
+  const total = decimal(args.total);
+  const amount = decimal(args.amount);
+  const remaining = total.sub(paid);
+  if (amount.greaterThan(remaining)) {
+    throw new BadRequestException(
+      `Payment amount ${amount.toFixed(2)} exceeds subscription invoice balance ${Prisma.Decimal.max(remaining, 0).toFixed(2)}`,
+    );
+  }
+  return currency;
+}
+
 /**
  * Recompute an invoice's settled state from ALL its completed payments.
  *
@@ -71,11 +137,22 @@ export type CoverageTx = Prisma.TransactionClient;
  */
 export async function applySubscriptionCoverage(
   tx: CoverageTx,
-  args: { tenantId: string; invoiceId: string; total: unknown; now: Date },
+  args: {
+    tenantId: string;
+    invoiceId: string;
+    total: unknown;
+    currency: string;
+    now: Date;
+  },
 ): Promise<void> {
-  const { tenantId, invoiceId, total, now } = args;
+  const { tenantId, invoiceId, total, currency, now } = args;
   const agg = await tx.subscription_payments.aggregate({
-    where: { tenant_id: tenantId, invoice_id: invoiceId, status: 'completed' },
+    where: {
+      tenant_id: tenantId,
+      invoice_id: invoiceId,
+      status: 'completed',
+      ...paymentCurrencyWhere(currency),
+    },
     _sum: { amount: true },
   });
   const paid = Number(agg._sum.amount ?? 0);

@@ -386,12 +386,21 @@ describe('SecurityService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         status: 'active',
         updated_at: new Date(),
+        tenant_id: 'tenant-1',
       });
       prisma.login_attempts.count = jest.fn().mockResolvedValue(3); // below 5
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
 
       expect(result).toEqual({ locked: false });
+      expect(prisma.login_attempts.count).toHaveBeenCalledWith({
+        where: {
+          user_id: 'u1',
+          tenant_id: 'tenant-1',
+          success: false,
+          created_at: { gte: expect.any(Date) },
+        },
+      });
     });
 
     it('should lock account when failed attempts reach threshold', async () => {
@@ -760,7 +769,12 @@ describe('SecurityService', () => {
         expect.objectContaining({
           where: { id: 'mfa-1' },
           // secret is encrypted at rest (mock prefixes 'enc:')
-          data: { is_enabled: true, secret_encrypted: 'enc:secret' },
+          data: {
+            is_enabled: true,
+            secret_encrypted: 'enc:secret',
+            verified_at: null,
+            updated_at: expect.any(Date),
+          },
         }),
       );
     });
@@ -792,6 +806,14 @@ describe('SecurityService', () => {
       prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
       const result = await service.disableMFA('u1');
       expect(result.count).toBe(1);
+      expect(prisma.user_mfa.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'u1' },
+        data: {
+          is_enabled: false,
+          verified_at: null,
+          updated_at: expect.any(Date),
+        },
+      });
     });
   });
 

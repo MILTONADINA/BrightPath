@@ -1,6 +1,15 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { GUARDS_METADATA, MODULE_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
+import { CommunicationAnnouncementsController } from './communication-announcements.controller';
+import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
+import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
+import { CommunicationController } from './communication.controller';
+import { CommunicationModule } from './communication.module';
+import { CommunicationsController } from './communications.controller';
+import { SmsController } from './sms/sms.controller';
+import { SmsModule } from './sms/sms.module';
 import {
   COMM_SEND_PERMISSION_KEY,
   CommSendPermission,
@@ -100,6 +109,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
   let reflector: { getAllAndOverride: jest.Mock };
   let prisma: {
     communication_role_permissions: { findMany: jest.Mock };
+    communications: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
   };
 
@@ -122,6 +132,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       communication_role_permissions: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      communications: { findFirst: jest.fn() },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     guard = new CommSendPermissionGuard(
@@ -215,6 +226,33 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     expect(arg.where.channel).toEqual({ equals: 'email', mode: 'insensitive' });
   });
 
+  it('resolves a draft channel through the tenant-scoped communication row', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      communicationIdParam: 'id',
+    });
+    prisma.communications.findFirst.mockResolvedValue({ type: ' SMS ' });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: false }),
+    ]);
+    const request = {
+      ...baseRequest(),
+      params: { id: 'communication-1' },
+    };
+
+    await expect(
+      guard.canActivate(makeContext(request)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: { id: 'communication-1', tenant_id: 'tenant-1' },
+      select: { type: true },
+    });
+    expect(
+      prisma.communication_role_permissions.findMany.mock.calls[0][0].where
+        .channel,
+    ).toEqual({ equals: 'sms', mode: 'insensitive' });
+  });
+
   it('falls back to a tenant-scoped user_roles lookup when RolesGuard did not attach userRoles', async () => {
     reflector.getAllAndOverride.mockReturnValue({
       kind: 'broadcast',
@@ -257,5 +295,86 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       Dummy.prototype.handler,
     ) as CommSendPermissionSpec;
     expect(stored).toEqual(spec);
+  });
+});
+
+describe('communication send-route permission wiring', () => {
+  const cases: Array<[string, object, string, CommSendPermissionSpec]> = [
+    [
+      'direct message',
+      CommunicationController.prototype,
+      'sendMessage',
+      { kind: 'send', channel: 'in_app' },
+    ],
+    [
+      'legacy broadcast',
+      CommunicationBroadcastsController.prototype,
+      'sendBroadcast',
+      { kind: 'broadcast', channel: 'in_app' },
+    ],
+    [
+      'announcement',
+      CommunicationAnnouncementsController.prototype,
+      'createAnnouncement',
+      { kind: 'broadcast', channel: 'in_app' },
+    ],
+    [
+      'extended broadcast',
+      CommunicationExtendedMessagesController.prototype,
+      'broadcast',
+      { kind: 'broadcast', channel: 'in_app' },
+    ],
+    [
+      'parent-to-school message',
+      CommunicationExtendedMessagesController.prototype,
+      'parentToSchool',
+      { kind: 'send', channel: 'in_app' },
+    ],
+    [
+      'saved communication',
+      CommunicationsController.prototype,
+      'send',
+      { kind: 'send', communicationIdParam: 'id' },
+    ],
+    [
+      'email relay',
+      CommunicationsController.prototype,
+      'sendEmail',
+      { kind: 'send', channel: 'email' },
+    ],
+    [
+      'single SMS',
+      SmsController.prototype,
+      'sendSms',
+      { kind: 'send', channel: 'sms' },
+    ],
+    [
+      'bulk SMS',
+      SmsController.prototype,
+      'sendBulkSms',
+      { kind: 'broadcast', channel: 'sms' },
+    ],
+  ];
+
+  it.each(cases)(
+    '%s dispatch is guarded by its exact matrix capability',
+    (_label, prototype, method, expected) => {
+      const handler = prototype[method as keyof typeof prototype];
+      expect(Reflect.getMetadata(COMM_SEND_PERMISSION_KEY, handler)).toEqual(
+        expected,
+      );
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(
+        CommSendPermissionGuard,
+      );
+    },
+  );
+
+  it.each([
+    ['communication', CommunicationModule],
+    ['sms', SmsModule],
+  ])('%s module provides the route guard', (_label, moduleType) => {
+    expect(
+      Reflect.getMetadata(MODULE_METADATA.PROVIDERS, moduleType),
+    ).toContain(CommSendPermissionGuard);
   });
 });

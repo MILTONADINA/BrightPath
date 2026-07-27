@@ -1,5 +1,13 @@
 import { FinanceModule } from './finance.module';
 
+// This is a module-metadata smoke test; loading the real reports controller
+// pulls ExcelJS -> ESM-only uuid into Jest's CommonJS runtime and crashes before
+// any assertion executes. Substitute only that controller so the finance module
+// metadata can be verified without changing production wiring.
+jest.mock('./finance-reports.controller', () => ({
+  FinanceReportsController: class FinanceReportsController {},
+}));
+
 describe('FinanceModule', () => {
   it('should be defined', () => {
     expect(FinanceModule).toBeDefined();

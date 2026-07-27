@@ -25,6 +25,10 @@ import {
   CommCreateMessageDto,
   CommUpdateMessageDto,
 } from './dto/comm-messages.dto';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -36,6 +40,8 @@ export class CommunicationController {
   // ============ MESSAGES ============
 
   @Post('messages')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'send', channel: 'in_app' })
   // F-017: STUDENT added so the prior @SkipRoles send reachability (any
   // authenticated user could send via the now-deleted shadow handler) is
   // preserved deliberately, not silently dropped.

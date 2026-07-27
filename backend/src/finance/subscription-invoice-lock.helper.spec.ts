@@ -1,5 +1,6 @@
 import {
   applySubscriptionCoverage,
+  assertSubscriptionPaymentWithinBalance,
   lockSubscriptionInvoice,
   CoverageTx,
   RawTx,
@@ -55,6 +56,7 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 1000,
+      currency: 'USD',
       now,
     });
     expect(updateMany.mock.calls[0][0].data).toMatchObject({
@@ -69,6 +71,7 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 1000,
+      currency: 'USD',
       now,
     });
     expect(updateMany.mock.calls[0][0].data).toMatchObject({
@@ -85,6 +88,7 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 1000,
+      currency: 'USD',
       now,
     });
     const where = (tx.subscription_payments.aggregate as unknown as jest.Mock)
@@ -93,6 +97,7 @@ describe('applySubscriptionCoverage', () => {
       tenant_id: 't1',
       invoice_id: 'inv-1',
       status: 'completed',
+      OR: [{ currency: 'USD' }, { currency: null }],
     });
   });
 
@@ -105,6 +110,7 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 0.3,
+      currency: 'USD',
       now,
     });
     expect(updateMany.mock.calls[0][0].data.status).toBe('paid');
@@ -116,6 +122,7 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 1000,
+      currency: 'USD',
       now,
     });
     expect(updateMany.mock.calls[0][0].data.status).toBe('partial');
@@ -127,11 +134,46 @@ describe('applySubscriptionCoverage', () => {
       tenantId: 't1',
       invoiceId: 'inv-1',
       total: 1000,
+      currency: 'USD',
       now,
     });
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: 'inv-1',
       tenant_id: 't1',
+    });
+  });
+});
+
+describe('assertSubscriptionPaymentWithinBalance', () => {
+  const makeTx = (groups: unknown[]) =>
+    ({
+      subscription_payments: {
+        groupBy: jest.fn().mockResolvedValue(groups),
+      },
+    }) as unknown as CoverageTx;
+
+  it('uses an unbounded currency group aggregate and returns invoice currency', async () => {
+    const tx = makeTx([{ currency: 'KES', _sum: { amount: 40 } }]);
+    await expect(
+      assertSubscriptionPaymentWithinBalance(tx, {
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        total: 100,
+        amount: 60,
+        currency: 'KES',
+      }),
+    ).resolves.toBe('KES');
+    expect(
+      (tx.subscription_payments.groupBy as unknown as jest.Mock).mock
+        .calls[0][0],
+    ).toEqual({
+      by: ['currency'],
+      where: {
+        tenant_id: 't1',
+        invoice_id: 'inv-1',
+        status: 'completed',
+      },
+      _sum: { amount: true },
     });
   });
 });

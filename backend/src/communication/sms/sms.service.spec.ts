@@ -13,6 +13,9 @@ describe('SmsService', () => {
     broadcast_logs: {
       create: jest.fn(),
     },
+    message_opt_ins: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
   const mockEntitlements = { incrementUsage: jest.fn() };
 
@@ -252,7 +255,12 @@ describe('SmsService', () => {
     it('should handle partial failure across multiple recipients', async () => {
       const mockSmsSend = jest
         .fn()
-        .mockResolvedValueOnce({ SMSMessageData: { Message: 'OK' } })
+        .mockResolvedValueOnce({
+          SMSMessageData: {
+            Message: 'OK',
+            Recipients: [{ number: '+254712345678', status: 'Success' }],
+          },
+        })
         .mockRejectedValueOnce(new Error('Invalid number'));
       (atService as any).africastalking = { SMS: { send: mockSmsSend } };
 
@@ -345,6 +353,43 @@ describe('SmsService', () => {
       expect(result.sent).toBe(1);
     });
 
+    it('drops a guardian whose message_opt_ins SMS switch is off', async () => {
+      mockPrismaService.guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            user_id: 'u-unsubscribed',
+            phone_primary: '+254700000001',
+            first_name: 'Alice',
+            last_name: 'K',
+          },
+        ]),
+      };
+      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([]);
+      mockPrismaService.message_opt_ins.findMany.mockResolvedValueOnce([
+        { user_id: 'u-unsubscribed' },
+      ]);
+
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Non-emergency update',
+        'tenant-1',
+      );
+
+      expect(result).toEqual({ sent: 0, failed: 0 });
+      expect(mockPrismaService.message_opt_ins.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          user_id: { in: ['u-unsubscribed'] },
+          channel: 'sms',
+          is_opted_in: false,
+        },
+        select: { user_id: true },
+        take: 1,
+      });
+    });
+
     it('R76: consent lookup failure fails OPEN (emergency broadcast not silenced)', async () => {
       mockPrismaService.guardians = {
         findMany: jest.fn().mockResolvedValue([
@@ -432,6 +477,15 @@ describe('SmsService', () => {
 
       expect(result.sent).toBe(1);
       expect(result.failed).toBe(0);
+      expect(
+        mockPrismaService.student_guardians.findMany.mock.calls[0][0].where,
+      ).toMatchObject({
+        tenant_id: 'tenant-1',
+        student_id: { in: ['student-1'] },
+        guardians: {
+          is: { tenant_id: 'tenant-1', sms_opt_in: true },
+        },
+      });
     });
 
     it('reaches EVERY class guardian across pages (no silent 500 cap)', async () => {
@@ -634,7 +688,7 @@ describe('SmsService', () => {
           sent_count: 1,
           delivered_count: 1,
           channels: ['sms'],
-          initiated_by: '00000000-0000-0000-0000-000000000000',
+          initiated_by: null,
         }),
       });
     });
@@ -976,7 +1030,7 @@ describe('SmsService', () => {
       );
     });
 
-    it('treats a missing per-recipient provider entry as delivered (no Recipients array)', async () => {
+    it('fails closed when the provider omits the per-recipient result', async () => {
       const mockSmsSend = jest.fn().mockResolvedValue({
         SMSMessageData: { Message: 'OK' },
       });
@@ -985,9 +1039,9 @@ describe('SmsService', () => {
         [{ phone: '+254712345678' }],
         'No recipients array',
       );
-      expect(results[0].success).toBe(true);
-      // messageId falls back to SMSMessageData.Message when no per-recipient id.
+      expect(results[0].success).toBe(false);
       expect(results[0].messageId).toBe('OK');
+      expect(mockEntitlements.incrementUsage).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { InternalServerErrorException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AuthIdentityController } from './auth-identity.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from './supabase.guard';
@@ -51,12 +54,12 @@ describe('AuthIdentityController', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('getIdentityById (R4-15)', () => {
-    it('binds BOTH the userId and the caller tenant_id into the lookup', async () => {
+    it('binds BOTH the self userId and caller tenant_id into the lookup', async () => {
       prisma.$queryRaw.mockResolvedValue([
         { id: 'i-1', username: 'jdoe', last_reauth_at: null },
       ]);
 
-      const result = await controller.getIdentityById(req, 'target-user');
+      const result = await controller.getIdentityById(req, 'u-1');
 
       expect(result).toEqual({
         id: 'i-1',
@@ -65,8 +68,15 @@ describe('AuthIdentityController', () => {
       });
       const call = prisma.$queryRaw.mock.calls[0] as RawCall;
       // Without the tenant_id bound, this is a cross-tenant enumeration.
-      expect(boundValues(call)).toContain('target-user');
+      expect(boundValues(call)).toContain('u-1');
       expect(boundValues(call)).toContain('t-1');
+    });
+
+    it('rejects an arbitrary same-tenant user before querying identity data', async () => {
+      await expect(
+        controller.getIdentityById(req, 'target-user'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('refuses (returns null, no DB hit) when the caller has no tenant', async () => {
@@ -98,6 +108,7 @@ describe('AuthIdentityController', () => {
 
       await controller.getIdentityByUsername(req, 'jdoe');
       const call = prisma.$queryRaw.mock.calls[0] as RawCall;
+      expect(boundValues(call)).toContain('u-1');
       expect(boundValues(call)).toContain('jdoe');
       expect(boundValues(call)).toContain('t-1');
 
@@ -124,7 +135,9 @@ describe('AuthIdentityController', () => {
       expect(sqlText(upd)).toContain('UPDATE user_identity');
       // keyed on the caller (u-1); canonical is lower-cased
       expect(boundValues(upd)).toContain('u-1');
+      expect(boundValues(upd)).toContain('t-1');
       expect(boundValues(upd)).toContain('alice');
+      expect(sqlText(upd)).toContain('tenant_id');
     });
 
     it('INSERTs when no existing row (UPDATE affected 0)', async () => {
@@ -145,6 +158,16 @@ describe('AuthIdentityController', () => {
       await expect(
         controller.setUsername(req, { username: 'X' } as never),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
+    });
+
+    it('rejects a caller with no tenant before starting the transaction', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+
+      await expect(
+        controller.setUsername(noTenant, { username: 'Alice' } as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

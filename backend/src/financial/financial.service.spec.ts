@@ -17,6 +17,7 @@ import { Prisma } from '@prisma/client';
 
 describe('FinancialService', () => {
   let service: FinancialService;
+  const originalFetch = global.fetch;
 
   const mockPrismaService = {
     invoices: {
@@ -94,6 +95,14 @@ describe('FinancialService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    // Jest exposes fetch through its VM rather than as a normal own property.
+    // mockRestore() in the first Daraja test removes that inherited property,
+    // making the next 30 tests fail at spyOn() before they exercise any code.
+    Object.defineProperty(global, 'fetch', {
+      configurable: true,
+      writable: true,
+      value: originalFetch,
+    });
   });
 
   it('should be defined', () => {
@@ -312,6 +321,9 @@ describe('FinancialService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-current',
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue({
+        id: 'fs-1',
       });
     });
 
@@ -574,12 +586,18 @@ describe('FinancialService', () => {
 
   describe('findOneInvoice', () => {
     it('should find a single invoice by id and tenant', async () => {
-      const inv = { id: 'inv-1', tenant_id: 't1' };
+      const inv = {
+        id: 'inv-1',
+        tenant_id: 't1',
+        total_amount: 100,
+        amount_paid: 25,
+        balance: 100,
+      };
       mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
 
       const result = await service.findOneInvoice('t1', 'inv-1');
 
-      expect(result).toEqual(inv);
+      expect(result).toEqual({ ...inv, balance: 75 });
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
         include: {
@@ -591,14 +609,21 @@ describe('FinancialService', () => {
 
     // R49-01: a parent must only read an invoice for one of their OWN children.
     it('parent: returns the invoice when it belongs to one of their children', async () => {
-      const inv = { id: 'inv-1', tenant_id: 't1', student_id: 'child-1' };
+      const inv = {
+        id: 'inv-1',
+        tenant_id: 't1',
+        student_id: 'child-1',
+        total_amount: 100,
+        amount_paid: 20,
+        balance: 100,
+      };
       mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
       (mockPrismaService as any).student_guardians = {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'child-1' }]),
       };
 
       const result = await service.findOneInvoice('t1', 'inv-1', 'parent-1');
-      expect(result).toEqual(inv);
+      expect(result).toEqual({ ...inv, balance: 80 });
     });
 
     it('parent: returns null for an invoice that is NOT their child (IDOR)', async () => {

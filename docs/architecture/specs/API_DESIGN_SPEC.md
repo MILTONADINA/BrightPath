@@ -397,7 +397,7 @@ export class AppVersionController {
   @Public() // No auth — app may be too old to authenticate
   async checkVersion(
     @Headers('x-app-version') version: string,
-    @Headers('x-app-platform') platform: 'android' | 'ios' | 'windows' | 'macos',
+    @Headers('x-app-platform') platform: 'android' | 'ios',
   ) {
     const config = await this.prisma.app_version_config.findUnique({
       where: { platform },
@@ -419,7 +419,7 @@ export class AppVersionController {
 
 ```sql
 CREATE TABLE app_version_config (
-  platform TEXT PRIMARY KEY CHECK (platform IN ('android', 'ios', 'windows', 'macos')),
+  platform TEXT PRIMARY KEY CHECK (platform IN ('android', 'ios')),
   minimum_version TEXT NOT NULL,
   latest_version TEXT NOT NULL,
   store_url TEXT NOT NULL,

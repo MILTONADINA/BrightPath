@@ -36,6 +36,7 @@ import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
+import { CommSendPermissionGuard } from './comm-send-permission.guard';
 
 @Module({
   imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
@@ -59,6 +60,7 @@ import { PrincipalModule } from '../principal/principal.module';
     CommunicationsComposeService,
     CommunicationsRecipientsService,
     CommunicationsInboxService,
+    CommSendPermissionGuard,
   ],
   controllers: [
     MessagesController,

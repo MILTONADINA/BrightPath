@@ -13,8 +13,14 @@ describe('FinanceSubscriptionsService', () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      subscription_invoices: { findMany: jest.fn().mockResolvedValue([]) },
-      subscription_payments: { findMany: jest.fn().mockResolvedValue([]) },
+      subscription_invoices: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      subscription_payments: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
       plan_instances: { findMany: jest.fn().mockResolvedValue([]) },
       plan_definitions: { findMany: jest.fn().mockResolvedValue([]) },
     };
@@ -187,12 +193,19 @@ describe('FinanceSubscriptionsService', () => {
   });
 
   it('billingHistory merges invoices + payments with a running balance, newest first', async () => {
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 100 } },
+    ]);
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { amount: 40 } },
+    ]);
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([
       {
         id: 'i1',
         tenant_id: T,
         invoice_number: 'INV1',
         total_amount: 100,
+        currency: 'USD',
         created_at: new Date(1000),
       },
     ]);
@@ -202,6 +215,7 @@ describe('FinanceSubscriptionsService', () => {
         tenant_id: T,
         payment_reference: 'tx1',
         amount: 40,
+        currency: 'USD',
         created_at: new Date(2000),
       },
     ]);
@@ -211,12 +225,98 @@ describe('FinanceSubscriptionsService', () => {
       type: 'payment',
       amount: 40,
       balance_after: 60,
+      currency: 'USD',
     });
     expect(res[1]).toMatchObject({
       type: 'invoice',
       amount: 100,
       balance_after: 100,
+      currency: 'USD',
     });
+  });
+
+  it('anchors a bounded recent page to full-ledger DB aggregates', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'recent-invoice',
+        tenant_id: T,
+        invoice_number: 'RECENT',
+        total_amount: 100,
+        currency: 'USD',
+        created_at: new Date(3000),
+      },
+    ]);
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'recent-payment',
+        tenant_id: T,
+        payment_reference: 'RECENT-PAY',
+        amount: 40,
+        currency: 'USD',
+        created_at: new Date(4000),
+      },
+    ]);
+    // Older rows omitted by take:250 still contribute USD 540 to the balance.
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 1000 } },
+    ]);
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { amount: 400 } },
+    ]);
+
+    const result = await service.billingHistory(U);
+
+    expect(result[0]).toMatchObject({
+      id: 'recent-payment',
+      balance_after: 600,
+    });
+    expect(
+      prisma.subscription_invoices.findMany.mock.calls.at(-1)[0],
+    ).toMatchObject({
+      take: 250,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+  });
+
+  it('keeps running balances separate when subscription currencies differ', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'kes-invoice',
+        tenant_id: T,
+        invoice_number: 'KES-1',
+        total_amount: 1000,
+        currency: 'KES',
+        created_at: new Date(4000),
+      },
+      {
+        id: 'usd-invoice',
+        tenant_id: T,
+        invoice_number: 'USD-1',
+        total_amount: 10,
+        currency: 'USD',
+        created_at: new Date(3000),
+      },
+    ]);
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 1000 } },
+      { currency: 'USD', _sum: { total_amount: 10 } },
+    ]);
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { amount: 400 } },
+      { currency: 'USD', _sum: { amount: 3 } },
+    ]);
+
+    const result = await service.billingHistory(U);
+
+    expect(
+      result.map(({ currency, balance_after }) => ({
+        currency,
+        balance_after,
+      })),
+    ).toEqual([
+      { currency: 'KES', balance_after: 600 },
+      { currency: 'USD', balance_after: 7 },
+    ]);
   });
 
   it('degrades without a tenant', async () => {

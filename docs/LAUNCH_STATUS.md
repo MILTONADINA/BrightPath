@@ -150,9 +150,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Internal testing track | 🔴 Not configured | upstream of Play listing |
 | iOS — IPA | 🔴 Not built | Apple Developer Program enrollment status unverified |
 | iOS — TestFlight | 🔴 Not configured | — |
-| Windows desktop (`.exe`) | 🟡 Buildable | needs rebuild with updated `dart-define` after Q-1 lifts |
-| macOS desktop | 🟡 Buildable | — |
-| PWA | 🟡 Wired into portal | depends on backend |
+| Desktop — web portal/PWA | 🟡 Wired into portal | depends on backend |
 | Marketing custom domain | 🔴 None | DNS / domain purchase pending |
 
 ---
@@ -216,7 +214,7 @@ See `docs/deployment/DOMAIN_SETUP.md`:
 | Item | Why accepted |
 |---|---|
 | E2E tests use warning annotation | Requires live Supabase with data — CI uses test env |
-| iOS/macOS builds use `continue-on-error` | `sentry_flutter` + `workmanager` CocoaPods incompatible with Flutter master |
+| iOS build uses `continue-on-error` | `sentry_flutter` + `workmanager` CocoaPods incompatible with Flutter master |
 | Flutter uses master channel | Required for Dart 3.11 (wildcard patterns, null-aware elements) |
 | Local pnpm install has file-lock issues on Windows | Windows-specific — CI passes clean |
 | Backend branch coverage at 82.37% (not 90%) | TS decorator-emit branches in NestJS controllers are structurally unreachable; see CTO_QUALITY_STATE.md §Q-5 |

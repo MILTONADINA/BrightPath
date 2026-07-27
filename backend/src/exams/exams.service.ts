@@ -42,8 +42,8 @@ export class ExamsService {
   createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
     return this.sessions.createTimetableEntry(dto, tenantId);
   }
-  getTimetable(sessionId: string, tenantId: string) {
-    return this.sessions.getTimetable(sessionId, tenantId);
+  getTimetable(sessionId: string, tenantId: string, learnerOnly = false) {
+    return this.sessions.getTimetable(sessionId, tenantId, learnerOnly);
   }
   getStatistics(examSessionId: string, tenantId: string) {
     return this.sessions.getStatistics(examSessionId, tenantId);
@@ -85,8 +85,14 @@ export class ExamsService {
     studentId: string,
     examSessionId: string | undefined,
     tenantId: string,
+    learnerOnly = false,
   ) {
-    return this.seating.getStudentSeating(studentId, examSessionId, tenantId);
+    return this.seating.getStudentSeating(
+      studentId,
+      examSessionId,
+      tenantId,
+      learnerOnly,
+    );
   }
 
   // ---- REPORTS ----

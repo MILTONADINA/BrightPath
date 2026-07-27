@@ -153,6 +153,27 @@ describe('PaymentInstallmentsService', () => {
       expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
     });
 
+    it('keeps the original paid_date when an already-paid installment is retried', async () => {
+      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-02-03'),
+      });
+
+      const result = await service.markInstallmentPaid(
+        userId,
+        'plan-1',
+        'inst-1',
+      );
+
+      expect(result.paid_date).toBe('2026-02-03T00:00:00.000Z');
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
+    });
+
     it('writes paid_date as the tenant-local calendar day (@db.Date), not the raw UTC instant, near local midnight', async () => {
       // 2026-06-30T22:30:00Z is still 2026-06-30 in UTC but already
       // 2026-07-01 01:30 in Africa/Nairobi (UTC+3). A raw `new Date()` would

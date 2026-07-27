@@ -6,6 +6,8 @@
 //   2. requeueFailed() must resurrect permanently-failed ops so the banner's
 //      "Tap to retry" actually drains them (processQueue alone only iterates
 //      `pending` and is a no-op for failed ops).
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
@@ -50,11 +52,7 @@ void main() {
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
-        // Reset the backoff anchor so the next drain is "due" immediately
-        // (mirrors the 30s timer firing across a long offline window without
-        // making the test wait real minutes). retries must remain 0 so this is
-        // unconditionally re-attempted.
-        queue.all.single.lastAttemptAt = 0;
+        // Connectivity failures retain retries=0, so every drain remains due.
       }
 
       expect(queue.pendingCount, 1, reason: 'op must remain replayable');
@@ -75,12 +73,22 @@ void main() {
 
     test('5 real-server failures DO permanently fail the op', () async {
       final api = _ThrowingApiClient(_serverError);
-      final queue = await makeQueue([makeOp(id: 'op-1')]);
+      final storage = FakeSecureStorage();
+      final queue = SyncQueueManager(storage: storage);
+      await queue.init();
+      await queue.enqueue(makeOp(id: 'op-1'));
       final service = SyncService(api: api, queue: queue);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
-        queue.all.single.lastAttemptAt = 0; // make next attempt due
+        // processQueue deliberately reloads durable state before each drain.
+        // Move that canonical persisted anchor back instead of mutating the
+        // manager's read-only diagnostic snapshot.
+        final persisted = jsonDecode(
+          storage.rawRead(SyncQueuePersistence.storageKey)!,
+        ) as List<dynamic>;
+        (persisted.single as Map<String, dynamic>)['lastAttemptAt'] = 0;
+        storage.seed(SyncQueuePersistence.storageKey, jsonEncode(persisted));
       }
       expect(queue.failedCount, 1);
       expect(queue.pendingCount, 0);

@@ -26,6 +26,7 @@ describe('EnrollmentsService', () => {
       createMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -57,6 +58,14 @@ describe('EnrollmentsService', () => {
   // cross-tenant reject path override these with a short/empty array.
   const echoIds = ({ where }: any) =>
     Promise.resolve((where.id.in as string[]).map((id) => ({ id })));
+  const withUnlimitedPromotionCapacity = (tx: any) => ({
+    ...tx,
+    class_sections: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 'promotion-target', capacity: null }]),
+    },
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -389,6 +398,29 @@ describe('EnrollmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
+    it('rejects a section paired with another in-tenant grade level', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'class-1',
+        grade_level_id: 'grade-on-section',
+        academic_year_id: 'year-1',
+      });
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'different-valid-grade',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(
+        'Class section does not belong to the supplied grade level',
+      );
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
     // Capacity: a section at class_sections.capacity must reject a new
     // enrolment (recount-then-block) — the tenant/idempotency guards never
     // bound the roster.
@@ -543,6 +575,115 @@ describe('EnrollmentsService', () => {
       ).rejects.toThrow(ConflictException);
       expect(
         mockPrismaService.student_enrollments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('persists withdrawal reason and date from the generic PATCH', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'enroll-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        })
+        .mockResolvedValueOnce({ id: 'enroll-1', status: 'withdrawn' });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.update('tenant-1', 'enroll-1', {
+        status: 'withdrawn',
+        withdrawal_date: '2026-02-03',
+        withdrawal_reason: 'Relocated',
+      });
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            status: 'withdrawn',
+            transfer_details: {
+              withdrawal_reason: 'Relocated',
+              withdrawn_at: '2026-02-03T00:00:00.000Z',
+            },
+          },
+        }),
+      );
+    });
+
+    it('stamps completion_date when generic PATCH completes an enrollment', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'enroll-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        })
+        .mockResolvedValueOnce({ id: 'enroll-1', status: 'completed' });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.update('tenant-1', 'enroll-1', { status: 'completed' });
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            status: 'completed',
+            completion_date: expect.any(Date),
+          },
+        }),
+      );
+    });
+
+    it('rejects generic transferred status because it has no target enrollment', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'enroll-1',
+        tenant_id: 'tenant-1',
+        status: 'enrolled',
+      });
+
+      await expect(
+        service.update('tenant-1', 'enroll-1', { status: 'transferred' }),
+      ).rejects.toThrow('Use the enrollment transfer endpoint');
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects withdrawal details without a withdrawn status', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'enroll-1',
+        tenant_id: 'tenant-1',
+        status: 'enrolled',
+      });
+
+      await expect(
+        service.update('tenant-1', 'enroll-1', {
+          withdrawal_reason: 'Relocated',
+        }),
+      ).rejects.toThrow('Withdrawal details require status withdrawn');
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects withdrawal details paired with completed status', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'enroll-1',
+        tenant_id: 'tenant-1',
+        status: 'enrolled',
+      });
+
+      await expect(
+        service.update('tenant-1', 'enroll-1', {
+          status: 'completed',
+          withdrawal_reason: 'Relocated',
+        }),
+      ).rejects.toThrow('Withdrawal details require status withdrawn');
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
       ).not.toHaveBeenCalled();
     });
 
@@ -902,6 +1043,19 @@ describe('EnrollmentsService', () => {
   });
 
   describe('promote', () => {
+    it('rejects promoting a section into itself without changing history', async () => {
+      await expect(
+        service.promote(
+          'tenant-1',
+          'same-section',
+          'same-section',
+          'grade-1',
+          'year-1',
+        ),
+      ).rejects.toThrow('Source and target class sections must differ');
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
     it('rejects a promotion into a class section outside the tenant', async () => {
       mockPrismaService.class_sections.findMany.mockResolvedValueOnce([]);
       await expect(
@@ -917,6 +1071,25 @@ describe('EnrollmentsService', () => {
       await expect(
         service.promote('tenant-1', 'from-cs', 'cs', 'foreign-gl', 'ay'),
       ).rejects.toThrow('Target grade level not found');
+    });
+
+    it('rejects a promotion whose target section belongs to another grade', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValueOnce([
+        {
+          id: 'cs',
+          grade_level_id: 'grade-on-section',
+          academic_year_id: 'ay',
+        },
+      ]);
+
+      await expect(
+        service.promote('tenant-1', 'from-cs', 'cs', 'other-grade', 'ay'),
+      ).rejects.toThrow(
+        'Class section does not belong to the supplied grade level',
+      );
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     // R18-05: a cross-tenant academic_year_id on promotion must 404 before the
@@ -950,7 +1123,7 @@ describe('EnrollmentsService', () => {
 
       const mockTx = {
         student_enrollments: {
-          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue(mockEnrollments),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
           findMany: jest.fn().mockResolvedValue([
             { id: 'new-enroll-1', student_id: 'student-1' },
@@ -963,7 +1136,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(
         mockEnrollments,
       );
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const result = await service.promote(
         'tenant-1',
@@ -1003,7 +1178,7 @@ describe('EnrollmentsService', () => {
       const mockTx = {
         student_enrollments: {
           // The compare-and-set claim matches 0 rows — already promoted.
-          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([]),
           createMany: jest.fn(),
           findMany: jest.fn(),
           update: jest.fn(),
@@ -1012,7 +1187,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(
         mockEnrollments,
       );
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const result = await service.promote(
         'tenant-1',
@@ -1023,13 +1200,20 @@ describe('EnrollmentsService', () => {
       );
 
       expect(result).toEqual({ promoted: 0, failed: 1 });
-      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+      expect(
+        mockTx.student_enrollments.updateManyAndReturn,
+      ).toHaveBeenCalledWith({
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
+          deleted_at: null,
           status: { in: ['active', 'enrolled'] },
         },
-        data: { status: 'completed' },
+        data: {
+          status: 'completed',
+          completion_date: expect.any(Date),
+        },
+        select: { id: true, student_id: true, tenant_id: true },
       });
       expect(mockTx.student_enrollments.createMany).not.toHaveBeenCalled();
     });
@@ -1049,7 +1233,7 @@ describe('EnrollmentsService', () => {
 
       const mockTx = {
         student_enrollments: {
-          updateMany: jest.fn().mockResolvedValue({ count }),
+          updateManyAndReturn: jest.fn().mockResolvedValue(mockEnrollments),
           createMany: jest.fn().mockResolvedValue({ count }),
           findMany: jest.fn().mockResolvedValue(mockNewEnrollments),
           update: jest.fn().mockResolvedValue({}),
@@ -1059,7 +1243,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(
         mockEnrollments,
       );
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const result = await service.promote(
         'tenant-1',
@@ -1098,26 +1284,13 @@ describe('EnrollmentsService', () => {
       ];
       const mockTx = {
         student_enrollments: {
-          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue(mockEnrollments),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
             .fn()
-            // 1) claimed-subset re-read: both rows flipped to completed
-            .mockResolvedValueOnce([
-              {
-                id: 'enroll-1',
-                student_id: 'student-1',
-                tenant_id: 'tenant-1',
-              },
-              {
-                id: 'enroll-2',
-                student_id: 'student-2',
-                tenant_id: 'tenant-1',
-              },
-            ])
-            // 2) partial-overlap check: student-2 is already active in target
+            // 1) partial-overlap check: student-2 is already active in target
             .mockResolvedValueOnce([{ student_id: 'student-2' }])
-            // 3) new-target re-query for the promoted_to back-links
+            // 2) new-target re-query for the promoted_to back-links
             .mockResolvedValueOnce([
               { id: 'new-enroll-1', student_id: 'student-1' },
               { id: 'existing-enroll-2', student_id: 'student-2' },
@@ -1128,7 +1301,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(
         mockEnrollments,
       );
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const result = await service.promote(
         'tenant-1',
@@ -1155,28 +1330,29 @@ describe('EnrollmentsService', () => {
       const mockTx = {
         student_enrollments: {
           // The concurrent promotion already took enroll-2.
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([
+            {
+              id: 'enroll-1',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+            },
+          ]),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
             .fn()
-            .mockResolvedValueOnce([
-              {
-                id: 'enroll-1',
-                student_id: 'student-1',
-                tenant_id: 'tenant-1',
-              },
-            ]) // 1) claimed subset
-            .mockResolvedValueOnce([]) // 2) no pre-existing target rows
+            .mockResolvedValueOnce([]) // 1) no pre-existing target rows
             .mockResolvedValueOnce([
               { id: 'new-enroll-1', student_id: 'student-1' },
-            ]), // 3) back-link re-query
+            ]), // 2) back-link re-query
           update: jest.fn().mockResolvedValue({}),
         },
       };
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(
         mockEnrollments,
       );
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const result = await service.promote(
         'tenant-1',
@@ -1191,6 +1367,47 @@ describe('EnrollmentsService', () => {
       });
       expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(1);
       expect(result).toEqual({ promoted: 1, failed: 1 });
+    });
+
+    it('rolls back promotion when the target section is at capacity', async () => {
+      const source = {
+        id: 'enroll-1',
+        student_id: 'student-1',
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        source,
+      ]);
+      const mockTx = {
+        student_enrollments: {
+          updateManyAndReturn: jest.fn().mockResolvedValue([source]),
+          findMany: jest.fn().mockResolvedValue([]),
+          count: jest.fn().mockResolvedValue(40),
+          createMany: jest.fn(),
+          update: jest.fn(),
+        },
+        class_sections: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'to-class', capacity: 40 }]),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      await expect(
+        service.promote(
+          'tenant-1',
+          'from-class',
+          'to-class',
+          'grade-2',
+          'year-2',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockTx.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: 'Serializable' },
+      );
     });
   });
 
@@ -1217,12 +1434,20 @@ describe('EnrollmentsService', () => {
             ]),
           // claim wins all 1 requested rows (enrolled→completed)
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([
+            {
+              id: 'enroll-1',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+            },
+          ]),
           update: jest.fn().mockResolvedValue({}),
         },
       };
 
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const results = await service.batchPromote(
         'tenant-1',
@@ -1238,14 +1463,174 @@ describe('EnrollmentsService', () => {
         ]),
       );
       // TOCTOU: the atomic enrolled→completed claim runs BEFORE createMany.
-      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+      expect(
+        mockTx.student_enrollments.updateManyAndReturn,
+      ).toHaveBeenCalledWith({
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
+          deleted_at: null,
           status: { in: ['active', 'enrolled'] },
         },
-        data: { status: 'completed' },
+        data: {
+          status: 'completed',
+          completion_date: expect.any(Date),
+        },
+        select: { id: true, student_id: true, tenant_id: true },
       });
+    });
+
+    it('writes only rows returned by a partial atomic claim', async () => {
+      const existing = [
+        {
+          id: 'enroll-1',
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        {
+          id: 'enroll-2',
+          student_id: 'student-2',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+      ];
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce(existing)
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ id: 'new-2', student_id: 'student-2' }]),
+          // Another workflow completed enroll-1 after the pre-read. Only
+          // enroll-2 belongs to this promotion's update ... RETURNING result.
+          updateManyAndReturn: jest.fn().mockResolvedValue([
+            {
+              id: 'enroll-2',
+              student_id: 'student-2',
+              tenant_id: 'tenant-1',
+            },
+          ]),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-1', 'enroll-2'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ student_id: 'student-2' })],
+      });
+      expect(results).toEqual(
+        expect.arrayContaining([
+          {
+            enrollmentId: 'enroll-1',
+            success: false,
+            error: 'No longer enrolled',
+          },
+          expect.objectContaining({
+            enrollmentId: 'enroll-2',
+            success: true,
+          }),
+        ]),
+      );
+    });
+
+    it('creates one target row when requested source ids share a student', async () => {
+      const existing = [
+        {
+          id: 'enroll-a',
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        {
+          id: 'enroll-b',
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          status: 'active',
+        },
+      ];
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce(existing)
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([
+              { id: 'new-enroll', student_id: 'student-1' },
+            ]),
+          updateManyAndReturn: jest.fn().mockResolvedValue(existing),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-a', 'enroll-b'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      const inserts =
+        mockTx.student_enrollments.createMany.mock.calls[0][0].data;
+      expect(inserts).toHaveLength(1);
+      expect(inserts[0].student_id).toBe('student-1');
+      expect(results).toHaveLength(2);
+      expect(results.every((result: any) => result.success)).toBe(true);
+    });
+
+    it('does not complete an enrollment already in the target section', async () => {
+      const updateManyAndReturn = jest.fn();
+      const createMany = jest.fn();
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValueOnce([
+            {
+              id: 'enroll-target',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+              class_section_id: 'to-class',
+              status: 'enrolled',
+            },
+          ]),
+          updateManyAndReturn,
+          createMany,
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-target'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(results).toEqual([
+        {
+          enrollmentId: 'enroll-target',
+          success: false,
+          error: 'Already enrolled in target section',
+        },
+      ]);
+      expect(updateManyAndReturn).not.toHaveBeenCalled();
+      expect(createMany).not.toHaveBeenCalled();
     });
 
     it('should return empty array when no enrollment IDs provided', async () => {
@@ -1360,12 +1745,20 @@ describe('EnrollmentsService', () => {
               { id: 'new-enroll-a', student_id: 'student-1' },
             ]),
           createMany,
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([
+            {
+              id: 'enroll-a',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+            },
+          ]),
           update: jest.fn().mockResolvedValue({}),
         },
       };
 
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const results = await service.batchPromote(
         'tenant-1',
@@ -1410,12 +1803,14 @@ describe('EnrollmentsService', () => {
             .mockResolvedValueOnce(created), // new-target re-query
           // claim wins all `count` rows.
           createMany: jest.fn().mockResolvedValue({ count }),
-          updateMany: jest.fn().mockResolvedValue({ count }),
+          updateManyAndReturn: jest.fn().mockResolvedValue(existing),
           update: jest.fn().mockResolvedValue({}),
         },
       };
 
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const results = await service.batchPromote(
         'tenant-1',
@@ -1459,13 +1854,15 @@ describe('EnrollmentsService', () => {
             },
           ]),
           // Atomic claim WHERE status:'enrolled' matches 0 rows on the replay.
-          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([]),
           createMany,
           update: jest.fn(),
         },
       };
 
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       const results = await service.batchPromote(
         'tenant-1',
@@ -1479,13 +1876,20 @@ describe('EnrollmentsService', () => {
       expect(createMany).not.toHaveBeenCalled();
       expect(mockTx.student_enrollments.update).not.toHaveBeenCalled();
       // The claim ran with the enrolled-only compare-and-set predicate.
-      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+      expect(
+        mockTx.student_enrollments.updateManyAndReturn,
+      ).toHaveBeenCalledWith({
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
+          deleted_at: null,
           status: { in: ['active', 'enrolled'] },
         },
-        data: { status: 'completed' },
+        data: {
+          status: 'completed',
+          completion_date: expect.any(Date),
+        },
+        select: { id: true, student_id: true, tenant_id: true },
       });
       // The replayed id is reported as already-promoted, not a fresh success.
       expect(results).toEqual([
@@ -1529,13 +1933,26 @@ describe('EnrollmentsService', () => {
               { id: 'new-1', student_id: 'student-1' },
               { id: 'new-2', student_id: 'student-2' },
             ]),
-          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          updateManyAndReturn: jest.fn().mockResolvedValue([
+            {
+              id: 'enroll-1',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+            },
+            {
+              id: 'enroll-2',
+              student_id: 'student-2',
+              tenant_id: 'tenant-1',
+            },
+          ]),
           createMany,
           update: jest.fn().mockResolvedValue({}),
         },
       };
 
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withUnlimitedPromotionCapacity(mockTx)),
+      );
 
       await service.batchPromote(
         'tenant-1',
@@ -2155,9 +2572,9 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([
         { id: 'e-1' },
       ]);
-      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      mockPrismaService.student_enrollments.updateManyAndReturn.mockResolvedValue(
+        [{ id: 'e-1' }],
+      );
 
       const results = await service.batchWithdraw(
         'tenant-1',
@@ -2181,16 +2598,17 @@ describe('EnrollmentsService', () => {
       });
       // One bulk update for the matched ids only, still tenant-scoped.
       expect(
-        mockPrismaService.student_enrollments.updateMany,
+        mockPrismaService.student_enrollments.updateManyAndReturn,
       ).toHaveBeenCalledTimes(1);
       expect(
-        mockPrismaService.student_enrollments.updateMany,
+        mockPrismaService.student_enrollments.updateManyAndReturn,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             id: { in: ['e-1'] },
             tenant_id: 'tenant-1',
             deleted_at: null,
+            status: { in: ['active', 'enrolled'] },
           },
           data: expect.objectContaining({ status: 'withdrawn' }),
         }),
@@ -2216,9 +2634,45 @@ describe('EnrollmentsService', () => {
       );
 
       expect(
-        mockPrismaService.student_enrollments.updateMany,
+        mockPrismaService.student_enrollments.updateManyAndReturn,
       ).not.toHaveBeenCalled();
       expect(results.every((r) => r.success === false)).toBe(true);
+    });
+
+    it('does not overwrite a completed or transferred enrollment', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e-active' },
+        { id: 'e-transferred' },
+      ]);
+      // Atomic status predicate wins only the still-active row. The transferred
+      // row keeps its status and transferred_to history untouched.
+      mockPrismaService.student_enrollments.updateManyAndReturn.mockResolvedValue(
+        [{ id: 'e-active' }],
+      );
+
+      const results = await service.batchWithdraw(
+        'tenant-1',
+        ['e-active', 'e-transferred'],
+        'Moved away',
+      );
+
+      expect(results).toEqual([
+        { enrollmentId: 'e-active', success: true },
+        {
+          enrollmentId: 'e-transferred',
+          success: false,
+          error: 'Enrollment is not active',
+        },
+      ]);
+      expect(
+        mockPrismaService.student_enrollments.updateManyAndReturn,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
+        }),
+      );
     });
   });
 
@@ -2281,8 +2735,8 @@ describe('EnrollmentsService', () => {
       expect(result).toEqual({ id: 'e-new', status: 'enrolled' });
     });
 
-    // R86 idempotency: a replayed transfer (active enrolment already in the
-    // target section) returns the existing row and never enters the transaction.
+    // R86 idempotency: a replayed transfer (source already transferred to the
+    // active target section) returns the existing row without another write.
     it('returns the existing target enrolment idempotently (no second insert)', async () => {
       mockPrismaService.student_enrollments.findFirst
         .mockResolvedValueOnce({
@@ -2290,15 +2744,152 @@ describe('EnrollmentsService', () => {
           tenant_id: 'tenant-1',
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
+          status: 'transferred',
+          transfer_details: { transferred_to: 'new-class-1' },
         })
         .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' });
-      const txSpy = jest.fn();
-      mockPrismaService.$transaction.mockImplementation(txSpy);
+      const txMock = {
+        student_enrollments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' })
+            .mockResolvedValueOnce({
+              id: 'e-1',
+              status: 'transferred',
+              transfer_details: { transferred_to: 'new-class-1' },
+            }),
+          updateMany: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
 
       const result = await service.transfer('tenant-1', 'e-1', 'new-class-1');
 
       expect(result).toEqual({ id: 'e-target', status: 'enrolled' });
-      expect(txSpy).not.toHaveBeenCalled();
+      expect(txMock.student_enrollments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('closes an active source when the requested target row already exists', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-source',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          status: 'enrolled',
+          transfer_details: null,
+        })
+        .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' });
+      const txMock = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' })
+            .mockResolvedValueOnce({
+              id: 'e-source',
+              status: 'enrolled',
+              transfer_details: null,
+            })
+            .mockResolvedValueOnce({
+              id: 'e-source',
+              status: 'transferred',
+            }),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      const result = await service.transfer(
+        'tenant-1',
+        'e-source',
+        'new-class-1',
+      );
+
+      expect(result).toEqual({ id: 'e-target', status: 'enrolled' });
+      expect(txMock.student_enrollments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'e-source',
+            status: { in: ['active', 'enrolled'] },
+          }),
+          data: expect.objectContaining({ status: 'transferred' }),
+        }),
+      );
+    });
+
+    it('does not report an unrelated target as success for a withdrawn source', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-source',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          status: 'withdrawn',
+          transfer_details: { withdrawal_reason: 'Left school' },
+        })
+        .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' });
+      const txMock = {
+        student_enrollments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' })
+            .mockResolvedValueOnce({
+              id: 'e-source',
+              status: 'withdrawn',
+              transfer_details: { withdrawal_reason: 'Left school' },
+            }),
+          updateMany: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-source', 'new-class-1'),
+      ).rejects.toThrow(ConflictException);
+      expect(txMock.student_enrollments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('does not close the source when the pre-read target disappears', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-source',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          status: 'enrolled',
+        })
+        .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' });
+      const txMock = {
+        student_enrollments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({
+              id: 'e-source',
+              status: 'enrolled',
+              transfer_details: null,
+            })
+            .mockResolvedValueOnce({
+              id: 'e-source',
+              status: 'transferred',
+            }),
+          updateMany: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-source', 'new-class-1'),
+      ).rejects.toThrow('target enrollment is no longer active');
+      expect(txMock.student_enrollments.updateMany).not.toHaveBeenCalled();
     });
 
     // R86 state-machine: an already-terminal source cannot be re-transferred —
@@ -2546,15 +3137,12 @@ describe('EnrollmentsService', () => {
         .mockResolvedValueOnce([
           { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
         ]) // 1) initial findMany for promote (source roster)
-        .mockResolvedValueOnce([
-          { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
-        ]) // 2) claimed-subset re-read
-        .mockResolvedValueOnce([]) // 3) partial-overlap pre-existing check (none)
-        .mockResolvedValueOnce([]); // 4) new enrollments fetch returns empty
+        .mockResolvedValueOnce([]) // 2) partial-overlap pre-existing check (none)
+        .mockResolvedValueOnce([]); // 3) new enrollments fetch returns empty
 
-      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      mockPrismaService.student_enrollments.updateManyAndReturn.mockResolvedValue(
+        [{ id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' }],
+      );
       mockPrismaService.student_enrollments.createMany.mockResolvedValue({
         count: 1,
       });
@@ -2595,9 +3183,9 @@ describe('EnrollmentsService', () => {
         count: 1,
       });
       // claim wins the 1 requested row (enrolled→completed before createMany).
-      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      mockPrismaService.student_enrollments.updateManyAndReturn.mockResolvedValue(
+        [{ id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' }],
+      );
       mockPrismaService.student_enrollments.update.mockResolvedValue({});
 
       const result = await service.batchPromote(
@@ -2746,6 +3334,27 @@ describe('EnrollmentsService', () => {
       expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
     });
 
+    it('single create defaults to the tenant-local calendar date', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+      mockPrismaService.student_enrollments.create.mockResolvedValue({
+        id: 'e1',
+      });
+
+      await service.create({
+        student_id: 's1',
+        class_section_id: 'cs',
+        grade_level_id: 'gl',
+        academic_year_id: 'ay',
+        tenant_id: 't1',
+      });
+
+      const arg = mockPrismaService.student_enrollments.create.mock.calls[0][0];
+      expect(arg.data.enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
+      expect(arg.data.enrollment_date.getTime()).not.toBe(
+        UTC_INSTANT.getTime(),
+      );
+    });
+
     it('batchPromote stores the tenant-local calendar date', async () => {
       const mockTx = {
         student_enrollments: {
@@ -2762,16 +3371,23 @@ describe('EnrollmentsService', () => {
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'ne1', student_id: 's1' }]),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 'e1', student_id: 's1', tenant_id: 't1' },
+            ]),
           update: jest.fn().mockResolvedValue({}),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
-        fn(mockTx),
+        fn(withUnlimitedPromotionCapacity(mockTx)),
       );
       await service.batchPromote('t1', ['e1'], 'cs', 'gl', 'ay');
       const arg = mockTx.student_enrollments.createMany.mock.calls[0][0];
       expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
+      const claimArg =
+        mockTx.student_enrollments.updateManyAndReturn.mock.calls[0][0];
+      expect(claimArg.data.completion_date.toISOString()).toBe(EXPECTED_LOCAL);
     });
   });
 });

@@ -30,7 +30,7 @@ hardware acceleration), and Flutter's `integration_test/*` suites require
   offline-sync — 18 tests).
 - Save-service unit tests cover the online + offline-queue paths for attendance,
   grades, clinic visits, and security rounds.
-- The app builds for Android/iOS/macOS/Windows (CI workflows confirm).
+- Android build readiness is proven in CI; the iOS project and build workflow remain, with signing/store validation owner-gated.
 
 **What's needed to close it (pick one):**
 - [ ] Run on a connected Android phone or a working emulator:
@@ -125,8 +125,8 @@ backup an attacker can read the raw file.
 **Why deferred (external blocker, not a shortcut):** the fix is a native dependency swap
 (`sqlite3_flutter_libs` → `sqlcipher_flutter_libs`) + `PRAGMA key`. Host `flutter test`
 links the *system* libsqlite3, NOT the SQLCipher build, so a green host test would be a
-FALSE positive — encryption-at-rest is only meaningfully verifiable on a real device/desktop
-build. Shipping it unverified also risks bricking every user's offline DB (a plaintext legacy
+FALSE positive — encryption-at-rest is only meaningfully verifiable on a supported mobile
+device build. Shipping it unverified also risks bricking every user's offline DB (a plaintext legacy
 file can't be opened with a key). Requires on-device verification Milton must run.
 
 **Implementation plan (ready to execute on device hardware):**

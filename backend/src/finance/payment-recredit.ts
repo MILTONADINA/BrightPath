@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
 import { assertNoOverCollection } from './payments-invoice-guards';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 type Tx = Prisma.TransactionClient;
 
@@ -69,6 +70,7 @@ export async function applyPaymentUpdate(
       invoice_id: true,
       student_id: true,
       metadata: true,
+      currency: true,
     },
   });
   if (!existing) throw new NotFoundException('Payment not found');
@@ -106,7 +108,7 @@ export async function applyPaymentUpdate(
   if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
-      select: { id: true, student_id: true },
+      select: { id: true, student_id: true, currency: true },
     });
     if (!target) throw new NotFoundException('Invoice not found');
     // R118: mirror the create-path invariant (payments-write) — a payment may
@@ -115,6 +117,16 @@ export async function applyPaymentUpdate(
     if (target.student_id !== existing.student_id) {
       throw new BadRequestException(
         'Payment student_id does not match the invoice student',
+      );
+    }
+    // Re-pointing must preserve the currency invariant too. Without this, a
+    // KES payment can numerically settle a USD invoice for the same student.
+    if (
+      (target.currency || DEFAULT_CURRENCY) !==
+      (existing.currency || DEFAULT_CURRENCY)
+    ) {
+      throw new BadRequestException(
+        'Payment currency does not match the invoice currency',
       );
     }
   }

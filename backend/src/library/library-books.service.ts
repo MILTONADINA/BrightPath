@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { assertNoActiveLibraryDependents } from './library-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { applyBookUpdate, normalizeBookStockOnCreate } from './library.helpers';
 
 @Injectable()
 export class LibraryBooksService {
@@ -15,7 +16,9 @@ export class LibraryBooksService {
       data.tenant_id,
       data.organization_id,
     );
-    return this.prisma.library_books.create({ data });
+    return this.prisma.library_books.create({
+      data: normalizeBookStockOnCreate(data),
+    });
   }
 
   async findAllBooks(
@@ -108,7 +111,7 @@ export class LibraryBooksService {
           Math.min(Number(row.total_copies ?? 0), explicitAvail),
         );
       }
-      return tx.library_books.update({ where: { id }, data: patch });
+      return applyBookUpdate(tx, id, tenantId, patch);
     });
   }
 

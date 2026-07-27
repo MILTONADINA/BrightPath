@@ -110,11 +110,11 @@ export class BatchPromoteDto {
 export class UpdateEnrollmentDto {
   @ApiPropertyOptional({
     description: 'New enrollment status',
-    enum: ['enrolled', 'withdrawn', 'completed', 'transferred'],
+    enum: ['enrolled', 'withdrawn', 'completed'],
   })
   @IsOptional()
   @IsString()
-  @IsIn(['enrolled', 'withdrawn', 'completed', 'transferred'])
+  @IsIn(['enrolled', 'withdrawn', 'completed'])
   status?: string;
 
   @ApiPropertyOptional({ description: 'Date of withdrawal' })

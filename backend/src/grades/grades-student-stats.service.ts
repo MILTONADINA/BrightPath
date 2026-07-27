@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
-
+import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 const pct = (g: {
   percentage: unknown;
   marks_obtained: unknown;
@@ -14,7 +14,6 @@ const pct = (g: {
       ? (Number(g.marks_obtained) / g.max_marks) * 100
       : 0;
 const round2 = (n: number) => Math.round(n * 100) / 100;
-
 export interface StudentStatsResult {
   averagePercentage: number;
   passRate: number;
@@ -76,6 +75,7 @@ export class GradesStudentStatsService {
     userId: string,
     studentId: string,
     termId?: string,
+    learnerOnly = false,
   ): Promise<StudentStatsResult> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return GradesStudentStatsService.empty();
@@ -84,6 +84,7 @@ export class GradesStudentStatsService {
       deleted_at: null,
       student_id: studentId,
       tenant_id: tenantId,
+      ...learnerGradeVisibilityWhere(learnerOnly),
       ...(termId ? { term_id: termId } : {}),
     };
 

@@ -1,8 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
-
 /**
  * Atomic over-credit backstop for applyCreditNote (mirrors
  * payments-invoice-guards assertNoOverCollection). The terminal-status WHERE on
@@ -22,11 +20,11 @@ export async function assertNoOverCredit(
     where: { id: invoiceId, tenant_id: tenantId },
     select: { amount_paid: true, total_amount: true },
   });
-  const paid = round2(post?.amount_paid);
-  const total = round2(post?.total_amount);
-  if (total > 0 && paid - total > 0.01) {
+  const paid = new Prisma.Decimal(post?.amount_paid ?? 0);
+  const total = new Prisma.Decimal(post?.total_amount ?? 0);
+  if (total.greaterThan(0) && paid.greaterThan(total)) {
     throw new BadRequestException(
-      `Credit note would over-credit the invoice (paid ${paid} exceeds total ${total}); reduce the applied amount to the outstanding balance.`,
+      `Credit note would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
   }
 }

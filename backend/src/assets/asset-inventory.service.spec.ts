@@ -158,6 +158,29 @@ describe('AssetInventoryService', () => {
       expect(mockPrismaService.inventory_items.create).not.toHaveBeenCalled();
     });
 
+    it('stores the same trimmed item_code used by the duplicate guard', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue(null);
+      mockPrismaService.inventory_items.create.mockResolvedValue({
+        id: 'inv-new',
+      });
+
+      await service.create(
+        { item_name: 'A4 Paper', item_code: '  INV-001  ' },
+        userId,
+      );
+
+      expect(mockPrismaService.inventory_items.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: tenantId, item_code: 'INV-001' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ item_code: 'INV-001' }),
+      });
+    });
+
     it('should skip the duplicate guard when item_code is absent or blank', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -171,7 +194,9 @@ describe('AssetInventoryService', () => {
       expect(
         mockPrismaService.inventory_items.findFirst,
       ).not.toHaveBeenCalled();
-      expect(mockPrismaService.inventory_items.create).toHaveBeenCalled();
+      expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ item_code: undefined }),
+      });
     });
 
     it('should default quantity to 0 when not provided', async () => {
@@ -280,7 +305,7 @@ describe('AssetInventoryService', () => {
 
       const result = await service.update(
         'inv-1',
-        { item_code: 'INV-001', quantity: 5 },
+        { item_code: '  INV-001  ', quantity: 5 },
         userId,
       );
 
@@ -290,6 +315,10 @@ describe('AssetInventoryService', () => {
         1,
       );
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalled();
+      expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: expect.objectContaining({ item_code: 'INV-001' }),
+      });
     });
   });
 

@@ -1,6 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  currentStudentGradeWhere,
+  learnerGradeVisibilityWhere,
+} from './grades-learner-visibility.helper';
+
+export interface GradesReadFilters {
+  studentId?: string;
+  subjectId?: string;
+  classId?: string;
+  termId?: string;
+  assessmentId?: string;
+  page?: number;
+  limit?: number;
+  learnerOnly?: boolean;
+}
 
 // Read paths extracted from GradesCrudService for Q-10: list with
 // optional filters, per-student fetch, and the lightweight statistics
@@ -11,18 +26,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export class GradesReadsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      subjectId?: string;
-      classId?: string;
-      termId?: string;
-      assessmentId?: string;
-      page?: number;
-      limit?: number;
-    },
-  ) {
+  async findAll(tenantId: string, filters?: GradesReadFilters) {
     const page = filters?.page ?? 1;
     const limit = filters?.limit ?? 25;
     const where: Prisma.gradesWhereInput = {
@@ -34,6 +38,7 @@ export class GradesReadsService {
       // (with name/admission_number) and inflate meta.total. Applies to both the
       // findMany and the count below (same `where`).
       students: { deleted_at: null },
+      ...learnerGradeVisibilityWhere(filters?.learnerOnly === true),
     };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
@@ -71,11 +76,17 @@ export class GradesReadsService {
     };
   }
 
-  async findByStudent(studentId: string, tenantId: string, termId?: string) {
+  async findByStudent(
+    studentId: string,
+    tenantId: string,
+    termId?: string,
+    learnerOnly = false,
+  ) {
     const where: Prisma.gradesWhereInput = {
       student_id: studentId,
       tenant_id: tenantId,
       deleted_at: null,
+      ...learnerGradeVisibilityWhere(learnerOnly),
     };
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
@@ -107,6 +118,7 @@ export class GradesReadsService {
         class_section_id: classId,
         subject_id: subjectId,
         assessment_id: assessmentId,
+        ...currentStudentGradeWhere(),
       },
       select: { marks_obtained: true, max_marks: true },
       take: 500,

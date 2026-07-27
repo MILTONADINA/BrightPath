@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 class _TeacherAuth extends AuthNotifier {
@@ -193,7 +194,10 @@ void main() {
       ],
     );
 
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await queue.init();
     await tester.pumpWidget(
       ProviderScope(

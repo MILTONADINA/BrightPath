@@ -1,17 +1,16 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Delete,
   Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
   Param,
+  ParseUUIDPipe,
+  Post,
   Query,
   Req,
   UseGuards,
-  ParseUUIDPipe,
-  HttpCode,
-  HttpStatus,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -38,6 +37,11 @@ import {
   commTenantOrThrow,
   auditComm,
 } from './comm-admin.access';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
+import { relayCommunicationEmail } from './communications-email-relay.helper';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -102,6 +106,8 @@ export class CommunicationsController {
   }
 
   @Post(':id/send')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'send', communicationIdParam: 'id' })
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Send a communication' })
   @ApiParam({ name: 'id', description: 'Communication UUID' })
@@ -125,26 +131,14 @@ export class CommunicationsController {
   // sender staff. Relays via EmailService (fail-closed: 503 when RESEND_API_KEY
   // is missing, never a fabricated success).
   @Post('email')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'send', channel: 'email' })
   @HttpCode(HttpStatus.OK)
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Relay a transactional email server-side' })
   async sendEmail(@Body() dto: SendEmailDto, @Req() req: Request) {
     commTenantOrThrow(req); // auth/tenant guard; relay itself is tenant-agnostic
     auditComm(this.auditService, req, 'CREATE', 'Email', 'relay');
-    const result = await this.email.sendEmail({
-      to: dto.to,
-      subject: dto.subject,
-      html: dto.htmlContent,
-      text: dto.textContent,
-      cc: dto.cc,
-      bcc: dto.bcc,
-      replyTo: dto.replyTo,
-    });
-    if (!result.success) {
-      throw new ServiceUnavailableException({
-        code: result.error ?? 'EMAIL_NOT_CONFIGURED',
-      });
-    }
-    return { success: true, messageId: result.messageId };
+    return relayCommunicationEmail(this.email, dto);
   }
 }

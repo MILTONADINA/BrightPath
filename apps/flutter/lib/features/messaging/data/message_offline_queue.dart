@@ -26,7 +26,9 @@ typedef MessageOfflineEnqueue = Future<void> Function({
 /// 400/403) is NOT offline and must keep the existing remove+rethrow path.
 bool isOfflineSendError(Object error) {
   if (error is! DioException) return false;
-  if (error.response != null) return false; // got an HTTP response → real result
+  if (error.response != null) {
+    return false; // got an HTTP response → real result
+  }
   switch (error.type) {
     case DioExceptionType.connectionError:
     case DioExceptionType.connectionTimeout:
@@ -46,8 +48,9 @@ bool isOfflineSendError(Object error) {
 /// own JWT and misattribute the sender).
 MessageOfflineEnqueue buildMessageOfflineEnqueue(
   SyncQueueManager queue,
-  String Function() userId,
-) {
+  String Function() userId, {
+  String Function()? tenantId,
+}) {
   return ({
     required String conversationId,
     required String content,
@@ -62,7 +65,7 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
         type: SyncOperationType.create,
         table: 'messages',
         entityId: clientMessageId,
-        tenantId: '', // populated by sync service on retry
+        tenantId: tenantId?.call() ?? '',
         userId: userId(),
         data: {
           'conversationId': conversationId,
@@ -83,5 +86,6 @@ final messageOfflineEnqueueProvider = Provider<MessageOfflineEnqueue>((ref) {
   return buildMessageOfflineEnqueue(
     ref.read(syncQueueProvider),
     () => ref.read(authProvider).user?.id ?? '',
+    tenantId: () => ref.read(authProvider).tenantId ?? '',
   );
 });

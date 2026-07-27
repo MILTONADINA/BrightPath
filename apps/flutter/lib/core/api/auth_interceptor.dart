@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
+import '../offline/sync_replay_scope.dart';
 
 // ---------------------------------------------------------------------------
 // Auth interceptor — attaches JWT and handles 401 token refresh
@@ -26,6 +28,20 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    final replayScope = currentSyncReplayScope;
+    if (replayScope != null) {
+      // RolesGuard compares X-Tenant-ID with the JWT-derived tenant. Without
+      // this binding, a tenant change after claim could commit old-school work
+      // into the new school because replay payloads intentionally omit tenant_id.
+      if (replayScope.tenantId.isNotEmpty) {
+        options.headers['X-Tenant-ID'] = replayScope.tenantId;
+      }
+      // The backend must also validate this against JWT.sub to close the rarer
+      // same-tenant account-switch race; see the audit's cross-scope follow-up.
+      if (replayScope.userId.isNotEmpty) {
+        options.headers['X-Sync-User-ID'] = replayScope.userId;
+      }
+    }
     final token = await _storage.read(key: 'access_token');
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -58,6 +74,10 @@ class AuthInterceptor extends Interceptor {
         // SDK signOut is best-effort (it is unavailable in a background isolate).
         await _storage.delete(key: 'access_token');
         await _storage.delete(key: 'refresh_token');
+        // The WorkManager isolate keys its drain off this durable scope. Leaving
+        // it behind after terminal refresh failure burns queued work on repeated
+        // unauthenticated 401s until it becomes permanently failed.
+        await clearSyncSessionFence(_storage);
         try {
           await Supabase.instance.client.auth.signOut();
         } catch (_) {

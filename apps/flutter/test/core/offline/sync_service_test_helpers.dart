@@ -2,11 +2,45 @@
 //
 // Shared fakes and helpers for SyncService split tests.
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_lock.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+
+/// File-free queue lock for widget tests running in Flutter's FakeAsync zone.
+///
+/// Callers still enter one at a time, so concurrent queue mutations exercise
+/// the same serialization contract as the production cross-process lock.
+class InMemorySyncQueueLock extends SyncQueueLock {
+  InMemorySyncQueueLock() : super(lockPath: 'unused-in-memory-lock');
+
+  Future<void> _tail = Future<void>.value();
+
+  @override
+  Future<T> synchronized<T>(Future<T> Function() action) {
+    final predecessor = _tail;
+    final release = Completer<void>();
+    _tail = release.future;
+    return _runAfter(predecessor, release, action);
+  }
+
+  Future<T> _runAfter<T>(
+    Future<void> predecessor,
+    Completer<void> release,
+    Future<T> Function() action,
+  ) async {
+    await predecessor;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+    }
+  }
+}
 
 class RecordingApiClient extends ApiClient {
   final List<String> calls = [];

@@ -60,6 +60,23 @@ describe('BoardingStatsService', () => {
     expect(mockPrismaService.bed_allocations.count).toHaveBeenCalledWith({
       where: { tenant_id: 'tenant-1', status: 'occupied' },
     });
+    // Exeat rows are retained as history after withdrawal; live dashboard
+    // counters must filter the related student or withdrawn pupils stay counted.
+    expect(mockPrismaService.exeat_requests.count).toHaveBeenNthCalledWith(1, {
+      where: {
+        tenant_id: 'tenant-1',
+        status: 'pending',
+        students: { deleted_at: null },
+      },
+    });
+    expect(mockPrismaService.exeat_requests.count).toHaveBeenNthCalledWith(2, {
+      where: {
+        tenant_id: 'tenant-1',
+        status: 'approved',
+        sign_in_time: null,
+        students: { deleted_at: null },
+      },
+    });
   });
 
   it('handles zero/null capacity without dividing by zero', async () => {

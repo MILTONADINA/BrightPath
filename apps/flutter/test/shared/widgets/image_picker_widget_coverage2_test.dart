@@ -15,6 +15,8 @@ import 'package:brightpath/core/services/file_upload_service.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget_content_parts.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
 import '../../helpers/fake_secure_storage.dart';
 
 /// Round 2 coverage for `image_picker_widget.dart`.
@@ -75,7 +77,10 @@ class _FakeFileUploadService extends FileUploadService {
       : super(
           apiClient: ApiClient(storage: FakeSecureStorage()),
           isOnline: () => true,
-          syncQueue: SyncQueueManager(storage: FakeSecureStorage()),
+          syncQueue: SyncQueueManager(
+            storage: FakeSecureStorage(),
+            lock: InMemorySyncQueueLock(),
+          ),
         );
 
   final _UploadOutcome outcome;
@@ -127,7 +132,8 @@ Widget _buildWidget({
 }) {
   return ProviderScope(
     overrides: [
-      apiClientProvider.overrideWithValue(ApiClient(storage: FakeSecureStorage())),
+      apiClientProvider
+          .overrideWithValue(ApiClient(storage: FakeSecureStorage())),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
@@ -175,8 +181,7 @@ void main() {
     testWidgets('pickImage throwing renders ErrorBox and shows snackbar',
         (tester) async {
       await _enlargeSurface(tester);
-      ImagePickerPlatform.instance =
-          _FakeImagePickerPlatform(throwError: true);
+      ImagePickerPlatform.instance = _FakeImagePickerPlatform(throwError: true);
 
       await tester.pumpWidget(_buildWidget(outcome: _UploadOutcome.success));
       await _pickFromGallery(tester);
@@ -231,8 +236,7 @@ void main() {
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
 
-    testWidgets('tapping a done widget resets it back to idle',
-        (tester) async {
+    testWidgets('tapping a done widget resets it back to idle', (tester) async {
       await _enlargeSurface(tester);
       final picked = _tempFile('cov2_reset.png');
       ImagePickerPlatform.instance = _FakeImagePickerPlatform(
@@ -352,7 +356,10 @@ class _HangingFileUploadService extends FileUploadService {
       : super(
           apiClient: ApiClient(storage: FakeSecureStorage()),
           isOnline: () => true,
-          syncQueue: SyncQueueManager(storage: FakeSecureStorage()),
+          syncQueue: SyncQueueManager(
+            storage: FakeSecureStorage(),
+            lock: InMemorySyncQueueLock(),
+          ),
         );
 
   @override

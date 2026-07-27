@@ -14,6 +14,8 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
 import '../../helpers/fake_secure_storage.dart';
 
 /// Locking tests for the mounted guards in `_ImagePickerWidgetState`.
@@ -46,7 +48,10 @@ class _GatedFileUploadService extends FileUploadService {
       : super(
           apiClient: ApiClient(storage: FakeSecureStorage()),
           isOnline: () => true,
-          syncQueue: SyncQueueManager(storage: FakeSecureStorage()),
+          syncQueue: SyncQueueManager(
+            storage: FakeSecureStorage(),
+            lock: InMemorySyncQueueLock(),
+          ),
         );
 
   final Completer<UploadResult> gate = Completer<UploadResult>();
@@ -159,10 +164,12 @@ void main() {
       final picked = _tempFile('dispose_mid_upload.png');
 
       String? uploadedUrl;
-      await tester.pumpWidget(_buildWidget(
-        uploadService: upload,
-        onUploaded: (url) => uploadedUrl = url,
-      ),);
+      await tester.pumpWidget(
+        _buildWidget(
+          uploadService: upload,
+          onUploaded: (url) => uploadedUrl = url,
+        ),
+      );
       await _pickFromGallery(tester);
 
       // Let the pick complete while mounted so the upload await starts.

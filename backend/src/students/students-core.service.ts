@@ -7,6 +7,8 @@ import { ENROLLED_STATUSES } from './enrollment-status';
 import { STUDENTS_LIST_SELECT } from './students-list-select';
 import { STUDENT_GUARDIANS_DETAIL_INCLUDE } from './student-guardians-detail-include';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
+import { transitionStudentStatus } from './student-status-transition.helper';
+import { normalizeAdmissionNumber } from './student-admission-number.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -115,21 +117,19 @@ export class StudentsCoreService {
     await this.findOne(id, userId);
     return this.prisma.students.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      data: {
+        ...data,
+        ...(typeof data.admission_number === 'string' && {
+          admission_number: normalizeAdmissionNumber(data.admission_number),
+        }),
+        updated_at: new Date(),
+      },
     });
   }
 
   async updateStatus(id: string, status: string, userId: string) {
-    await this.findOne(id, userId);
-    return this.prisma.students.update({
-      where: { id },
-      // 'enrolled' → 'active' (canonical): active-count readers match only
-      // 'active', so a raw 'enrolled' write drops the student from active stats.
-      data: {
-        current_status: status === 'enrolled' ? 'active' : status,
-        updated_at: new Date(),
-      },
-    });
+    const student = await this.findOne(id, userId);
+    return transitionStudentStatus(this.prisma, student, status);
   }
 
   async remove(id: string, userId: string) {

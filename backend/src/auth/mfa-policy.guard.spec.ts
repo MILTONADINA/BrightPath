@@ -1,4 +1,9 @@
-import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { MfaPolicyGuard } from './mfa-policy.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -144,10 +149,8 @@ describe('MfaPolicyGuard', () => {
     );
   });
 
-  // Matches MustChangePasswordGuard: an infra hiccup must not 403 every user,
-  // and the request still has to clear SupabaseGuard. Logged at ERROR because a
-  // security check that did not run is not routine noise.
-  it('does not 403 the whole tenant on a transient DB failure, but logs ERROR', async () => {
+  // A partial DB failure must not turn a mandatory control into allow-all.
+  it('fails closed on a policy DB failure and logs ERROR', async () => {
     const errorSpy = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
@@ -155,7 +158,12 @@ describe('MfaPolicyGuard', () => {
       new Error('connection terminated'),
     );
 
-    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+    await expect(guard.canActivate(ctx(authedReq()))).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    await expect(guard.canActivate(ctx(authedReq()))).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'MFA_POLICY_UNAVAILABLE' }),
+    });
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining('MFA policy check could not be evaluated'),
     );

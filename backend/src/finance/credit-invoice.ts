@@ -30,7 +30,7 @@ export async function setInvoiceStatusFromCurrentPaid(
   // atomic {increment} + terminal-status WHERE does NOT cap paid against total,
   // and callers validate on a STALE pre-read, so two concurrent credits both
   // pass and push amount_paid past total_amount (phantom overpayment → inflated
-  // refund headroom). paid==total is fine; only OVER (>0.01) rolls the tx back.
+  // refund headroom). paid==total is fine; any representable cent OVER rolls back.
   opts: { enforceNoOverCredit?: boolean } = {},
 ): Promise<string | null> {
   const current = await tx.invoices.findFirst({
@@ -44,7 +44,7 @@ export async function setInvoiceStatusFromCurrentPaid(
   if (
     opts.enforceNoOverCredit &&
     total.greaterThan(0) &&
-    paid.minus(total).greaterThan('0.01')
+    paid.greaterThan(total)
   ) {
     throw new BadRequestException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,

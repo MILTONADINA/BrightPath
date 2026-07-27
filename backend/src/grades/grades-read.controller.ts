@@ -22,7 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -55,13 +55,10 @@ export class GradesReadController {
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-
     // A parent/student-only caller must scope to a specific (linked) student;
     // otherwise the guard's "no studentId -> allow" branch would return a
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
-    const roles = req.userRoles ?? [];
-    const isParentOrStudentOnly =
-      roles.length > 0 && roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80);
+    const isParentOrStudentOnly = isLearnerOnly(req.userRoles);
     if (isParentOrStudentOnly && !query.studentId) {
       throw new ForbiddenException(
         'studentId is required for parent/student accounts',
@@ -76,6 +73,7 @@ export class GradesReadController {
       assessmentId: query.assessmentId,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
+      ...(isParentOrStudentOnly ? { learnerOnly: true } : {}),
     });
   }
 
@@ -95,9 +93,17 @@ export class GradesReadController {
   findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('termId') termId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
+    if (isLearnerOnly(req.userRoles)) {
+      return this.gradesService.findByStudent(
+        studentId,
+        tenantId,
+        termId,
+        true,
+      );
+    }
     return this.gradesService.findByStudent(studentId, tenantId, termId);
   }
 
@@ -122,9 +128,18 @@ export class GradesReadController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Param('subjectId', ParseUUIDPipe) subjectId: string,
     @Param('termId', ParseUUIDPipe) termId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
+    if (isLearnerOnly(req.userRoles)) {
+      return this.gradesService.calculateStudentAverage(
+        studentId,
+        subjectId,
+        termId,
+        tenantId,
+        true,
+      );
+    }
     return this.gradesService.calculateStudentAverage(
       studentId,
       subjectId,

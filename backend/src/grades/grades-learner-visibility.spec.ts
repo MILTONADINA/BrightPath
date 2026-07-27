@@ -1,0 +1,294 @@
+import { GradesReadController } from './grades-read.controller';
+import { GradesReadsService } from './grades-reads.service';
+import { GradesGradingService } from './grades-grading.service';
+import {
+  queryGradeCardAverages,
+  querySubjectTermCells,
+} from './grades-student-report.helper';
+import { GradesStudentStatsService } from './grades-student-stats.service';
+import { GradesAcademicReportsService } from './grades-academic-reports.service';
+import { GradesAcademicStandingService } from './grades-academic-standing.service';
+import { GradesReportsService } from './grades-reports.service';
+import { GradesStudentReportController } from './grades-student-report.controller';
+import { GradesAcademicReportsController } from './grades-academic-reports.controller';
+import { GradesAcademicStandingController } from './grades-academic-standing.controller';
+
+const LEARNER_VISIBILITY = {
+  OR: [{ verified_at: { not: null } }, { assessments: { status: 'released' } }],
+};
+
+describe('learner grade visibility', () => {
+  it('threads learner-only visibility through all three learner read routes', () => {
+    const grades = {
+      findAll: jest.fn(),
+      findByStudent: jest.fn(),
+      calculateStudentAverage: jest.fn(),
+    };
+    const controller = new GradesReadController(grades as any);
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      userRoles: ['student'],
+    } as any;
+
+    controller.findAll({ studentId: 'student-1' } as any, req);
+    controller.findByStudent('student-1', 'term-1', req);
+    controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
+
+    expect(grades.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      expect.objectContaining({ studentId: 'student-1', learnerOnly: true }),
+    );
+    expect(grades.findByStudent).toHaveBeenCalledWith(
+      'student-1',
+      'tenant-1',
+      'term-1',
+      true,
+    );
+    expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
+      'student-1',
+      'subject-1',
+      'term-1',
+      'tenant-1',
+      true,
+    );
+  });
+
+  it('adds both valid publication paths to list and student queries', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    const service = new GradesReadsService({
+      grades: { findMany, count },
+    } as any);
+
+    await service.findAll('tenant-1', {
+      studentId: 'student-1',
+      learnerOnly: true,
+    });
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+    expect(count.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+
+    await service.findByStudent('student-1', 'tenant-1', 'term-1', true);
+    expect(findMany.mock.calls[1][0].where).toMatchObject(LEARNER_VISIBILITY);
+  });
+
+  it('preserves the staff draft-grade view', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new GradesReadsService({
+      grades: { findMany },
+    } as any);
+
+    await service.findByStudent('student-1', 'tenant-1');
+
+    expect(findMany.mock.calls[0][0].where).not.toHaveProperty('OR');
+  });
+
+  it('gates the average query and rounds an exact Decimal tie half-up', async () => {
+    const findMany = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          marks_obtained: '25.69',
+          max_marks: 40,
+          assessment_id: 'quiz',
+        },
+        {
+          marks_obtained: '25.69',
+          max_marks: 40,
+          assessment_id: 'exam',
+        },
+      ])
+      .mockResolvedValueOnce([
+        { id: 'quiz', weight: '30.00' },
+        { id: 'exam', weight: '70.00' },
+      ]);
+    const prisma = {
+      grades: { findMany },
+      assessments: { findMany },
+    };
+    const grading = new GradesGradingService(
+      prisma as any,
+      {
+        loadGradeRanges: jest.fn().mockResolvedValue([]),
+        calculateLetterGrade: jest.fn().mockReturnValue('D'),
+      } as any,
+      {} as any,
+    );
+
+    const result = await grading.calculateStudentAverage(
+      'student-1',
+      'subject-1',
+      'term-1',
+      'tenant-1',
+      true,
+    );
+
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+    expect(result).toMatchObject({ average: 64.23, totalWeight: 100 });
+  });
+
+  it('gates raw-SQL student card and subject-performance aggregates', async () => {
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const prisma = { $queryRaw: queryRaw } as any;
+
+    await queryGradeCardAverages(prisma, 'tenant-1', 'student-1', true);
+    await querySubjectTermCells(prisma, 'tenant-1', 'student-1', true);
+
+    for (const [query] of queryRaw.mock.calls) {
+      const sql = (query as { strings: string[] }).strings.join(' ');
+      expect(sql).toContain('g.verified_at IS NOT NULL');
+      expect(sql).toContain('a.tenant_id = g.tenant_id');
+      expect(sql).toContain("a.status = 'released'");
+    }
+  });
+
+  it('gates every student-stats aggregate and detail query', async () => {
+    const count = jest.fn().mockResolvedValue(0);
+    const aggregate = jest
+      .fn()
+      .mockResolvedValue({ _avg: { percentage: null } });
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new GradesStudentStatsService(
+      {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        },
+        grades: { count, aggregate, findMany },
+      } as any,
+      {} as any,
+    );
+
+    await service.studentStats('user-1', 'student-1', undefined, true);
+
+    for (const [query] of [...count.mock.calls, ...aggregate.mock.calls]) {
+      expect(query.where).toMatchObject(LEARNER_VISIBILITY);
+    }
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+  });
+
+  it('gates recent assessment detail and academic-performance aggregates', async () => {
+    const recentFindMany = jest.fn().mockResolvedValue([]);
+    const tenantProfile = {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+    };
+    const reports = new GradesAcademicReportsService({
+      profiles: tenantProfile,
+      grades: { findMany: recentFindMany },
+    } as any);
+    await reports.recentGradesWithAssessments('user-1', 'student-1', 5, true);
+    expect(recentFindMany.mock.calls[0][0].where).toMatchObject(
+      LEARNER_VISIBILITY,
+    );
+
+    const groupBy = jest.fn().mockResolvedValue([]);
+    const standing = new GradesAcademicStandingService({
+      profiles: tenantProfile,
+      grades: { groupBy },
+    } as any);
+    await standing.performance('user-1', 'student-1', 'term-1', true);
+    expect(groupBy.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+  });
+
+  it('gates official report-card grade rows', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new GradesReportsService(
+      {
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'student-1',
+            student_enrollments: [],
+          }),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue(null) },
+        grades: { findMany },
+      } as any,
+      {
+        loadGradeRanges: jest.fn().mockResolvedValue([]),
+        calculateLetterGrade: jest.fn().mockReturnValue('N/A'),
+      } as any,
+    );
+
+    await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+  });
+
+  it('threads learner-only mode through every mixed-role report controller', () => {
+    const req = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+    } as any;
+    const report = {
+      gradeCard: jest.fn(),
+      subjectPerformance: jest.fn(),
+    };
+    const stats = { studentStats: jest.fn() };
+    const studentController = new GradesStudentReportController(
+      report as any,
+      stats as any,
+    );
+    studentController.studentStats('student-1', {} as any, req);
+    studentController.studentGradeCard('student-1', req);
+    studentController.studentSubjectPerformance('student-1', req);
+    expect(stats.studentStats).toHaveBeenCalledWith(
+      'user-1',
+      'student-1',
+      undefined,
+      true,
+    );
+    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'student-1', true);
+    expect(report.subjectPerformance).toHaveBeenCalledWith(
+      'user-1',
+      'student-1',
+      true,
+    );
+
+    const recent = { recentGradesWithAssessments: jest.fn() };
+    new GradesAcademicReportsController(recent as any).withAssessments(
+      'student-1',
+      {} as any,
+      req,
+    );
+    expect(recent.recentGradesWithAssessments).toHaveBeenCalledWith(
+      'user-1',
+      'student-1',
+      5,
+      true,
+    );
+
+    const standing = { performance: jest.fn() };
+    new GradesAcademicStandingController(standing as any).performance(
+      'student-1',
+      {} as any,
+      req,
+    );
+    expect(standing.performance).toHaveBeenCalledWith(
+      'user-1',
+      'student-1',
+      undefined,
+      true,
+    );
+  });
+
+  it('preserves staff draft views on mixed-role report services', async () => {
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    await queryGradeCardAverages(
+      { $queryRaw: queryRaw } as any,
+      'tenant-1',
+      'student-1',
+    );
+    const sql = (
+      queryRaw.mock.calls[0][0] as { strings: string[] }
+    ).strings.join(' ');
+    expect(sql).not.toContain('g.verified_at IS NOT NULL');
+
+    const findMany = jest.fn().mockResolvedValue([]);
+    const profiles = {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+    };
+    await new GradesAcademicReportsService({
+      profiles,
+      grades: { findMany },
+    } as any).recentGradesWithAssessments('user-1', 'student-1');
+    expect(findMany.mock.calls[0][0].where).not.toHaveProperty('OR');
+  });
+});

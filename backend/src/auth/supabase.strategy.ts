@@ -6,6 +6,7 @@ import {
   isSessionRevoked,
   sessionIdFromPayload,
 } from './session-tracking.helper';
+import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -107,15 +108,18 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       tenant_id = profile?.tenant_id ?? null;
       mustChangePassword = profile?.must_change_password === true;
 
-      // Reject locked accounts — but check for auto-unlock first (30 min)
+      // Reject locked accounts — but check the tenant's configured unlock time.
       if (profile?.status === 'locked') {
-        const AUTO_UNLOCK_MINUTES = 30;
+        const { autoUnlockMinutes } = await resolveLockoutPolicy(
+          this.prisma,
+          userId,
+        );
         const lockTime = (profile as { updated_at?: Date }).updated_at;
         const minutesSinceLock = lockTime
           ? (Date.now() - new Date(lockTime).getTime()) / 60000
           : 0;
 
-        if (minutesSinceLock < AUTO_UNLOCK_MINUTES) {
+        if (minutesSinceLock < autoUnlockMinutes) {
           this.logger.warn(
             `Locked account attempted API access: userId=${userId}`,
           );

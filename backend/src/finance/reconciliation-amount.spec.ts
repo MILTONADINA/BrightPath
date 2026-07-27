@@ -28,11 +28,23 @@ describe('validateReconcileAmount', () => {
     ).toThrow(BadRequestException);
   });
 
+  it('rejects an exact one-cent excess over the payment', () => {
+    expect(() =>
+      validateReconcileAmount(0.03, payment(0.02), invoice(0, 1000)),
+    ).toThrow('exceeds the payment amount');
+  });
+
   it('rejects an amount greater than the invoice open balance', () => {
     // Balance is 20 (100 - 80); a 100 payment may not over-credit it.
     expect(() =>
       validateReconcileAmount(100, payment(100), invoice(80, 100)),
     ).toThrow(BadRequestException);
+  });
+
+  it('rejects an exact one-cent excess over the invoice balance', () => {
+    expect(() =>
+      validateReconcileAmount(0.03, payment(1000), invoice(0, 0.02)),
+    ).toThrow('exceeds the invoice balance');
   });
 
   it('rejects a non-positive amount', () => {

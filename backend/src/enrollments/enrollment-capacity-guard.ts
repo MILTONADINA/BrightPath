@@ -2,6 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 
 type EnrollmentInput = {
   student_id: string;
@@ -53,27 +55,27 @@ export async function assertSectionHasCapacity(
  * Serializable transaction so the check is authoritative against concurrent
  * creates.
  */
-export function insertEnrollmentWithCapacity(
+export async function insertEnrollmentWithCapacity(
   prisma: PrismaService,
   data: EnrollmentInput,
 ) {
-  return prisma.$transaction(
-    async (tx) => {
-      await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
-      return tx.student_enrollments.create({
-        data: {
-          student_id: data.student_id,
-          class_section_id: data.class_section_id,
-          grade_level_id: data.grade_level_id,
-          academic_year_id: data.academic_year_id,
-          tenant_id: data.tenant_id,
-          enrollment_date: data.enrollment_date
-            ? new Date(data.enrollment_date)
-            : new Date(),
-          status: 'enrolled',
-        },
-      });
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+  // enrollment_date is @db.Date. A raw now() truncates to the UTC day, so an
+  // enrolment created after local midnight can be stored under yesterday.
+  const enrollmentDate = data.enrollment_date
+    ? new Date(data.enrollment_date)
+    : new Date(await resolveTenantLocalDate(prisma, data.tenant_id));
+  return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
+    return tx.student_enrollments.create({
+      data: {
+        student_id: data.student_id,
+        class_section_id: data.class_section_id,
+        grade_level_id: data.grade_level_id,
+        academic_year_id: data.academic_year_id,
+        tenant_id: data.tenant_id,
+        enrollment_date: enrollmentDate,
+        status: 'enrolled',
+      },
+    });
+  });
 }

@@ -8,6 +8,8 @@ import { applyActiveTransition } from './enrollment-status-guard';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { transferEnrollment } from './enrollments-mutations-transfer.helper';
+import { EnrollmentUpdateInput } from './enrollment-update-input';
+import { applyEnrollmentUpdate } from './enrollment-update-transition.helper';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -89,23 +91,12 @@ export class EnrollmentsMutationsService {
     }
   }
 
-  async update(tenantId: string, id: string, updates: { status?: string }) {
-    await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    // R86 state-machine: the generic PATCH could otherwise re-stamp a terminal
-    // (withdrawn/completed/transferred) enrolment back to an active status,
-    // bypassing the compare-and-set that withdraw/transfer/complete enforce.
-    // Route any status change through the same status-scoped claim so a
-    // terminal→active revive matches 0 rows → 409. Non-status field updates
-    // (none today, but future-proof) stay a plain in-tenant update.
-    if (updates.status !== undefined) {
-      return applyActiveTransition(this.prisma, tenantId, id, {
-        status: updates.status,
-      });
-    }
-    return this.prisma.student_enrollments.update({
-      where: { id },
-      data: { status: updates.status },
-    });
+  async update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
+    const existing = await this.querySvc.verifyEnrollmentOwnership(
+      id,
+      tenantId,
+    );
+    return applyEnrollmentUpdate(this.prisma, tenantId, id, updates, existing);
   }
 
   async delete(tenantId: string, id: string) {

@@ -93,7 +93,7 @@ export class AssetsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update an asset' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(

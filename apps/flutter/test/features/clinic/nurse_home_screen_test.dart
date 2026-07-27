@@ -20,6 +20,7 @@ import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
 import 'package:brightpath/features/clinic/screens/nurse_home_screen.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
 
@@ -53,7 +54,10 @@ Future<void> _pumpScreen(
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
 
   await tester.pumpWidget(

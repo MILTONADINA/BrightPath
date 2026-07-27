@@ -169,6 +169,7 @@ describe('SecurityWriteService', () => {
   describe('login attempts', () => {
     it('logs an attempt with the caller tenant', async () => {
       withTenant();
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'who' });
       prisma.login_attempts.create.mockResolvedValue({ id: 'l-1' });
       await service.logLoginAttempt('u-1', {
         email: 'a@b.c',
@@ -184,6 +185,37 @@ describe('SecurityWriteService', () => {
           users: { connect: { id: 'who' } },
         }),
       });
+    });
+
+    it('rejects a supplied user_id outside the caller tenant', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.logLoginAttempt('u-1', {
+          email: 'victim@other.example',
+          success: false,
+          user_id: 'foreign-user',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-user', tenant_id: 't-1' },
+        select: { id: true },
+      });
+      expect(prisma.login_attempts.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects logging when the caller has no tenant context', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.logLoginAttempt('u-1', {
+          email: 'a@b.c',
+          success: false,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.login_attempts.create).not.toHaveBeenCalled();
     });
 
     it('clearLoginAttempts requires same-tenant target', async () => {

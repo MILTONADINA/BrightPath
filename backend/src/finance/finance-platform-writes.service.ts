@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -18,8 +17,10 @@ import {
 import { assertPlatformAdminCaller } from './credit-note-apply.helper';
 import {
   applySubscriptionCoverage,
+  assertSubscriptionPaymentWithinBalance,
   lockSubscriptionInvoice,
 } from './subscription-invoice-lock.helper';
+import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
 
 /**
  * Fee-profile creation (tenant-scoped) + platform-admin subscription writes
@@ -85,25 +86,7 @@ export class FinancePlatformWritesService {
     dto: CreateTenantInvoiceDto,
     stamp: number,
   ) {
-    // `SUB-${stamp}` collided when two invoices were minted in the same
-    // millisecond (Date.now()); append a UUID-derived segment so concurrent
-    // platform-admin invoices never share a number.
-    const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
-    const inv = await this.prisma.subscription_invoices.create({
-      data: {
-        tenant_id: tenantId,
-        invoice_number: `SUB-${stamp.toString(36).toUpperCase()}-${suffix}`,
-        amount: dto.amount,
-        total_amount: dto.amount,
-        billing_period_start: new Date(stamp),
-        billing_period_end: new Date(dto.due_date),
-        due_date: new Date(dto.due_date),
-        status: 'pending',
-        line_items: [{ description: dto.description, amount: dto.amount }],
-      },
-      select: { id: true },
-    });
-    return { invoiceId: inv.id };
+    return createTenantSubscriptionInvoice(this.prisma, tenantId, dto, stamp);
   }
 
   /**
@@ -159,7 +142,7 @@ export class FinancePlatformWritesService {
       await lockSubscriptionInvoice(tx, invoiceId, t);
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
-        select: { id: true, total_amount: true },
+        select: { id: true, total_amount: true, currency: true },
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
@@ -173,11 +156,19 @@ export class FinancePlatformWritesService {
         now,
       });
       if (dup) return { paymentId: dup.id };
+      const currency = await assertSubscriptionPaymentWithinBalance(tx, {
+        tenantId: t,
+        invoiceId,
+        total: inv.total_amount,
+        amount: dto.amount,
+        currency: inv.currency,
+      });
       const payment = await tx.subscription_payments.create({
         data: {
           tenant_id: t,
           invoice_id: invoiceId,
           amount: dto.amount,
+          currency,
           payment_method: dto.method,
           payment_reference: dto.transactionId ?? null,
           status: 'completed',
@@ -189,6 +180,7 @@ export class FinancePlatformWritesService {
         tenantId: t,
         invoiceId,
         total: inv.total_amount,
+        currency,
         now,
       });
       return { paymentId: payment.id };

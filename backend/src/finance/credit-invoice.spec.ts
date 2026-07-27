@@ -91,6 +91,16 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(status).toBe('paid');
   });
 
+  it('R77: rejects even a one-cent post-increment over-credit', async () => {
+    findFirst.mockResolvedValue({
+      amount_paid: '1000.01',
+      total_amount: '1000.00',
+    });
+    await expect(creditInvoice(tx as never, T, INV, 0.01)).rejects.toThrow(
+      /over-credit/i,
+    );
+  });
+
   it('R77: setInvoiceStatusFromCurrentPaid does NOT enforce the cap unless asked', async () => {
     // A pre-existing paid>total (not caused by this call) must not throw by default.
     findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });

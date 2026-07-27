@@ -172,3 +172,19 @@ brightpath/
 | Backend API | Docker | NestJS | N/A | `backend/` |
 | Shared (Web) | pnpm package | TypeScript | N/A | `packages/shared/` |
 | Shared (Native) | pub package | Dart | N/A | `packages/dart-sdk/` |
+
+---
+
+## Amendment — Mobile-Only Flutter Targets (2026-07-27)
+
+**Status:** Accepted. This amendment supersedes only Decision 3's Windows/macOS scope and the related desktop entries above; the original text remains as the historical decision record.
+
+**Decision:** BrightPath's Flutter app targets iOS and Android phones only. The Windows and macOS Flutter targets are dropped. The existing React + MUI web portal and its PWA mode serve desktop users.
+
+**Rationale:** Maintaining Flutter desktop builds duplicates the established desktop-optimized portal/PWA without adding product value, while increasing platform code, CI, release, QA, and support costs. Native investment remains focused on phone workflows where offline operation, device integration, and an installable native UX matter.
+
+**Consequences:**
+- Remove the Windows and macOS Flutter platform projects and their build workflows and release artifacts.
+- Keep all Flutter analysis, test, security, and build gates that apply to Android or iOS.
+- Treat the earlier “one codebase, four platforms,” Phase 3 desktop, and “Native Apps (Desktop)” entries as superseded historical context.
+- The platform still has four delivery surfaces: marketing website, web admin portal, iOS/Android native mobile apps, and PWA fallback.

@@ -4,12 +4,13 @@
 
 import { backendApi } from '../backend-api-client';
 import type {
-  Invoice, InvoiceItem, CreateInvoiceInput, InvoiceCreatePayload, FeeStructure,
+  Invoice, InvoiceItem, CreateInvoiceInput, InvoiceCreatePayload,
   CreateFeeStructureInput, FeeStats, AcademicYear, BulkInvoiceInput,
   StudentFeeSearchResult, StudentBasicInfo, FinancialReportByTerm,
   FinanceSummaryStats,
 } from './types';
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
+import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
 export { fetchStudentStatement } from './student-statement';
 
 
@@ -72,18 +73,18 @@ export async function getStudentFinancialSummary(studentId: string) {
  * Fetch fee structures for an academic year
  */
 export async function fetchFeeStructures(academicYearId?: string, gradeLevelId?: string) {
-    const { data } = await backendApi.get<FeeStructure[]>('/finance/fee-structures', {
+    const { data } = await backendApi.get<RawFeeStructureListWireRow[]>('/finance/fee-structures', {
         params: { academic_year_id: academicYearId, grade_level_id: gradeLevelId }
     });
-    return data;
+    return mapFeeStructureRows(data);
 }
 
 /**
  * Create fee structure
  */
 export async function createFeeStructure(input: CreateFeeStructureInput) {
-    const { data } = await backendApi.post<FeeStructure>('/finance/fee-structures', input);
-    return data;
+    const { data } = await backendApi.post<RawFeeStructureWireRow>('/finance/fee-structures', input);
+    return mapFeeStructureRow(data);
 }
 
 /**
@@ -93,8 +94,8 @@ export async function updateFeeStructure(
     id: string,
     input: Partial<CreateFeeStructureInput>
 ) {
-    const { data } = await backendApi.patch<FeeStructure>(`/finance/fee-structures/${id}`, input);
-    return data;
+    const { data } = await backendApi.patch<RawFeeStructureWireRow>(`/finance/fee-structures/${id}`, input);
+    return mapFeeStructureRow(data);
 }
 
 /**

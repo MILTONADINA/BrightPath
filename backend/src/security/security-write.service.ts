@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertUserInTenant, tenantOf } from './security-user-tenant.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -17,15 +18,6 @@ import { PrismaService } from '../prisma/prisma.service';
 export class SecurityWriteService {
   constructor(private prisma: PrismaService) {}
 
-  private async tenantOf(userId: string): Promise<string | null> {
-    if (!userId) return null;
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return profile?.tenant_id ?? null;
-  }
-
   /** Approve/reject a gate pass scoped to the caller's tenant. */
   async processGatePass(
     callerId: string,
@@ -33,7 +25,7 @@ export class SecurityWriteService {
     status: 'approved' | 'rejected',
     securityNotes?: string,
   ) {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const pass = await this.prisma.gate_passes.findFirst({
       where: { id: passId, tenant_id: tenantId },
@@ -64,7 +56,7 @@ export class SecurityWriteService {
     callerId: string,
     patch: Record<string, unknown>,
   ): Promise<{ success: boolean }> {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const data = { ...patch, updated_at: new Date() };
     await this.prisma.tenant_security_settings.upsert({
@@ -77,7 +69,7 @@ export class SecurityWriteService {
 
   /** Verify the target user belongs to the caller's tenant. */
   private async assertSameTenant(callerId: string, userId: string) {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const target = await this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: tenantId },
@@ -130,7 +122,13 @@ export class SecurityWriteService {
       failure_reason?: string;
     },
   ) {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    if (input.user_id) {
+      // Otherwise tenant A can forge failures for tenant B's UUID and the
+      // user_id-only lockout counter will lock tenant B's victim.
+      await assertUserInTenant(this.prisma, tenantId, input.user_id);
+    }
     return this.prisma.login_attempts.create({
       data: {
         email: input.email,
@@ -154,7 +152,7 @@ export class SecurityWriteService {
 
   /** Mark a security audit event resolved, scoped to the caller's tenant. */
   async resolveAuditEvent(callerId: string, eventId: string) {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const event = await this.prisma.security_audit_events.findFirst({
       where: { id: eventId, tenant_id: tenantId },
@@ -178,7 +176,7 @@ export class SecurityWriteService {
       reauth_completed?: boolean;
     },
   ) {
-    const tenantId = await this.tenantOf(callerId);
+    const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     return this.prisma.security_audit_events.create({
       data: {

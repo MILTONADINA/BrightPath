@@ -15,8 +15,8 @@ BrightPath delivers through four coordinated surfaces, all backed by one NestJS 
 │ Marketing Website│  │ Web Admin Portal │  │ Native Apps      │  │ PWA Fallback │
 │ Next.js SSR/SSG  │  │ React 18 + MUI   │  │ Flutter (Dart)   │  │ React + SW   │
 │ apps/marketing/  │  │ apps/portal/     │  │ apps/flutter/    │  │ apps/portal/ │
-│                  │  │                  │  │ iOS, Android,    │  │              │
-│ Public pages,    │  │ Admin workflows, │  │ Windows, macOS   │  │ Supplemental │
+│                  │  │                  │  │ iOS + Android    │  │              │
+│ Public pages,    │  │ Admin workflows, │  │ phones only      │  │ Supplemental │
 │ SEO, pricing     │  │ billing, config  │  │                  │  │ fallback     │
 │                  │  │                  │  │ Daily operations: │  │              │
 │                  │  │                  │  │ attendance,       │  │              │
@@ -53,7 +53,7 @@ BrightPath delivers through four coordinated surfaces, all backed by one NestJS 
 | Decision | Rationale | See Also |
 |----------|-----------|----------|
 | NestJS as canonical API boundary | All clients (web + native) go through one backend; enforces auth, validation, tenant isolation | [ADR-001](ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) |
-| Flutter for native apps | True native rendering; 60fps on low-end Android; one codebase for 4 platforms | [ADR-001](ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) |
+| Flutter for native apps | True native rendering on iOS and Android phones; 60fps target on low-end Android | [ADR-001](ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) |
 | React + MUI for web portal | Preserve existing 300+ route investment; MUI sole web UI framework | [ADR-001](ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) |
 | Next.js for marketing | SSR/SSG for SEO; separate from authenticated SPA | [ADR-001](ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) |
 | Supabase (PostgreSQL + Auth) | Managed infrastructure; built-in RLS; edge functions; auth | |
@@ -80,6 +80,7 @@ BrightPath delivers through four coordinated surfaces, all backed by one NestJS 
 
 ### Native Product Apps (Flutter)
 - Daily operational workflows: attendance, grades, messaging, timetable
+- iOS and Android phones only; desktop users use the web portal/PWA
 - Truly native rendering (Material 3 on Android, Cupertino on iOS)
 - Offline-first: Drift (SQLite) + sync queue + conflict resolution
 - Push notifications (FCM/APNs)

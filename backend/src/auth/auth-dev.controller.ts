@@ -12,7 +12,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
-import { isValidRole } from './app-roles';
+import { APP_ROLES, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevAssignRoleDto } from './dto/auth.dto';
 
@@ -44,13 +44,19 @@ export class AuthDevController {
     }
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || null;
-    const role = data.role || 'admin';
-    if (!isValidRole(role)) {
+    const requestedRole = data.role || APP_ROLES.ADMIN;
+    const role = normalizeRole(requestedRole);
+    if (!role) {
       throw new BadRequestException(
-        `Invalid role: ${role}. Must be a valid UserRole value.`,
+        `Invalid role: ${requestedRole}. Must be a valid UserRole value.`,
       );
     }
-    const BLOCKED_DEV_ROLES = ['platform_admin', 'vendor', 'super_admin'];
+    // Compare the canonical role: raw case/whitespace and the SUPER_ADMIN alias
+    // otherwise bypass this denylist and RolesGuard later restores the privilege.
+    const BLOCKED_DEV_ROLES: string[] = [
+      APP_ROLES.PLATFORM_ADMIN,
+      APP_ROLES.VENDOR,
+    ];
     if (BLOCKED_DEV_ROLES.includes(role)) {
       throw new BadRequestException(
         `Role '${role}' cannot be self-assigned even in dev.`,

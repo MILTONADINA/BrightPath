@@ -4,7 +4,10 @@
 an audit loop that has run ~94 rounds. It exists because the previous operator (Claude Code) is out
 of budget mid-loop. Everything here is verified fact unless explicitly marked otherwise.
 
-Handoff written: 2026-07-28 · Branch `audit/r92-mobile-only` · HEAD `0bfd4474b` · pushed.
+Handoff written 2026-07-28. **Last updated after R95 merged to `main`.**
+
+**Current base: `main` @ `541a9e91e`** (PR #211 merged all R92–R95 work). Start from `main`, cut a
+new branch, never commit to `main` directly.
 
 ---
 
@@ -225,25 +228,79 @@ Run the full battery in §3, including the artifact builds. Do not skip 4b.
 
 ---
 
-## 5. Current state — what is verified green
+## 5. Current state — verified green on `main` @ `541a9e91e`
 
 | Surface | Result |
 |---|---|
-| Backend (Docker) | 1117 suites · **17,696 tests** · 0 fail · 99.34/99.05/99.15/81.99 |
-| Flutter | **2,225 tests** · 0 fail |
+| Backend (Docker) | 1118 suites · **17,729 tests** · 0 fail · 99.34/99.05/99.15/82.01 |
+| Flutter | **2,236 tests** · 0 fail |
 | Edge (Deno) | **626 tests** · 0 fail |
-| Gates | **16/16 ALL PASS** |
-| Android AAB | ✅ fresh 66 MB, signed |
+| Gates | **18/18 ALL PASS** (was 16 — R95 wired the orphaned migration tests into a real runner) |
+| Android AAB | ✅ fresh 66 MB, stamp-checked |
 | Android APK | ✅ signed (universal + arm64 + armeabi-v7a) |
-| iOS device | ✅ `Runner.app` 29.7 MB via CocoaPods |
-| Production auth | ✅ 0 unscoped platform admins; 105 shared-password test accounts neutralised |
+| iOS device | ✅ `Runner.app` via CocoaPods |
+| Production auth | ✅ 0 unscoped platform admins; 105 shared-password accounts neutralised |
 
-Uncommitted at handoff: `apps/flutter/android/app/google-services.json` (real, from the owner's
-Firebase download — `.husky/pre-commit` blocks committing it; see §8) and a doc edit.
+**Uncommitted and intentionally so:** `apps/flutter/android/app/google-services.json`. It is REAL
+(from the owner's Firebase download) and REQUIRED — the Google Services Gradle plugin fails the
+release build without it. `.husky/pre-commit` blocks it alongside `.jks` and `key.properties`.
+**Do not bypass that hook.** Exempting it is the owner's security-policy call (§8). If the file is
+missing from your working tree, ask the owner for it; do NOT generate one.
+
+### Branch / PR state at handoff
+
+- `main` @ `541a9e91e` — PR #211 merged R92–R95 (12 commits).
+- `audit/launch-final` — DELETED (0 unique commits; its PRs #161/#196 were already merged).
+- Dependabot: **#206, #197, #203, #209, #208 MERGED.**
+- **#207 and #210 still open** — they are NOT simple merges:
+  - **#207** carries a real CVE fix (PostCSS path traversal GHSA-r28c-9q8g-f849, vulnerable
+    ≤8.5.15) but updates NEITHER override map, so the vulnerable floor stays permitted. PostCSS must
+    be set to `>=8.5.23` in BOTH `package.json` `pnpm.overrides` AND `pnpm-workspace.yaml`
+    `overrides` — changing only one FAILS gate [7], which exists to catch exactly that drift.
+  - **#210** changes the backend manifest without regenerating `backend/package-lock.json`. That
+    lockfile MUST be regenerated on **Linux** (`docker run --rm -v "$PWD/backend":/app -w /app
+    node:24 bash -c "npm install --package-lock-only"`); a macOS/Windows npm prunes the `@emnapi`
+    optional packages and CI's `npm ci` then fails. Verify `@emnapi` survives before committing.
+
+### CI reality
+
+GitHub Actions quota on this repo is exhausted. Failed jobs show **zero steps and no logs** — even
+"CI - Simple (Always Pass)". That is billing, not code. Do not chase a red check that never ran a
+step; local gates are the reliable signal.
 
 ---
 
-## 6. OPEN WORK — R94 verified findings
+## 6. STATUS OF R94's FINDINGS — all 12 addressed in R95, now on `main`
+
+**Do not re-fix these.** They are listed so you can recognise a REGRESSION if one reappears, and
+because the self-review angle (§4 Phase 1a) must read R95's diff as hostile code — R94 found three
+HIGH regressions that R93 itself introduced, so assume R95 introduced some too.
+
+R95 outcome: **13 FIXED · 5 OUT-OF-SCOPE · 2 OWNER-GATED · 1 PRODUCT-DECISION · 0 refuted.**
+
+The five that were blocking release, and how they were closed:
+
+1. **Teacher grade save 403'd on every save.** `assessments.class_section_id` is a misleadingly-named
+   FK to `classes(id)`, so Flutter shipped a `classes.id` where `grades-tenant-guard.ts` resolves
+   against `class_sections`. New `grade_section_resolver.dart` resolves the genuine section id PER
+   STUDENT from their active enrolment and deliberately omits zero-or-multiple matches rather than
+   guessing (guessing files a grade against the wrong enrolment). Field renamed `parentClassId` so
+   the name stops lying. ⚠️ Commit `3089f90b2` had previously "fixed" this by swapping one wrong id
+   for another — if you touch this area, verify against `students-list-select.ts:29-34`, which is
+   what actually puts `student_enrollments.class_sections.{id, classes.id}` on the wire.
+2. **Username-only invitations were unredeemable** — `signUp({email: null})` → 422 before the role
+   grant ran, so no identity, no profile, no role, while the admin saw success.
+3. **Portal offline queue never drained** — reconnect fired a stale closure, mount never synced.
+4. **Duplicate migration version `20260611010000`** aborted every clean-database run.
+5. **Blocking offline E2E** awaited `navigator.serviceWorker.ready` where no SW was registered.
+
+Also closed: `POST /contact` acknowledging leads it never stored or delivered; the dangerous-bash
+guard stripping SQL before scanning (a real `DROP TABLE` passed the safety rail — dead-check #9);
+offline rows stuck in `syncing` never recovered; iOS background sync no-op'ing while locked and
+reporting success; the service worker never activating its update; and R93's six migration tests,
+which no job executed, now wired into `ci-local-gates` (gates 16 → 18).
+
+### Historical detail — R94's original findings
 
 12 confirmed, 1 refuted. **Fix the blockers first.** Each was traced to file:line with innocent
 explanations ruled out; the reasoning is in `git log` and the notes below.
@@ -372,15 +429,34 @@ This repo's signature failure mode. A green board proves nothing about a check t
 
 ---
 
-## 10. Suggested first move
+## 10. Suggested first move — R96
+
+R95 is merged. The blockers are closed. Your job is the next round.
 
 1. Read `CLAUDE.md`, then `.claude/skills/masterpiece-round/SKILL.md` (the full protocol).
-2. Run the battery in §3 to confirm you start from the state in §5. If anything differs, find out
-   why before changing code.
-3. Fix the five hard blockers in §6, each with a mutation-proven regression test.
-4. Re-run the full battery **including 4b artifacts**.
-5. Commit, push to the branch, then start R95 detection with the three pinned angles plus a fresh
-   surface from the ledger (`apps/marketing` and `packages/` are the coldest).
+2. `git checkout main && git pull`, then cut a branch (e.g. `audit/r96`). Never commit to `main`.
+3. Run the battery in §3 to confirm you start from the state in §5. If anything differs, find out
+   why BEFORE changing code — a drift you cannot explain is itself a finding.
+4. Finish #207 and #210 if Codex has not already (§5) — both have a specific trap documented.
+5. Run R96 detection with the three PINNED angles (§4 Phase 1.2). Weight the self-review angle
+   heavily: R94 found three HIGH regressions introduced by R93's own fixes, and R95 changed 86 files
+   across five surfaces, so treat its diff as the most likely source of new defects.
+6. Fresh angles from the surface ledger — the coldest are **`apps/marketing`** (audited once, in
+   R94) and **`packages/`** (never audited; `packages/dart-sdk` is a 535-file orphan nothing
+   imports, so CLAUDE.md rule 10's "OpenAPI contract bridge" is not actually connected on the Dart
+   side).
+7. Verify refute-by-default, fix all confirmed, re-run the FULL battery **including 4b artifacts**,
+   then commit and open a PR to `main`.
+
+### Where the loop stands
+
+**0 consecutive clean rounds.** R92, R93, R94 and R95 all found real defects — R94 found 13 and R95
+fixed 12 of them. The loop is nowhere near converged, and the last four rounds each found something
+that would have shipped.
+
+The single most damaging thing you can do is declare a round clean when it was not. A round where an
+agent died, a gate did not run, an angle was not power-proven, or no fresh artifact was produced is
+**INDETERMINATE** — not clean. Two consecutive genuinely-clean rounds is the only stopping condition.
 
 The loop ends at two consecutive genuinely-clean rounds. It is at zero. Do not declare victory on a
 round where an agent died, a gate did not run, or no artifact was produced — that round is

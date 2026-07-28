@@ -7,10 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('PlatformTenantAnalyticsService', () => {
   let service: PlatformTenantAnalyticsService;
   let prisma: {
+    $queryRaw: jest.Mock;
     tenants: { findMany: jest.Mock; groupBy: jest.Mock };
     students: { groupBy: jest.Mock };
     staff: { groupBy: jest.Mock };
-    payments: { groupBy: jest.Mock };
     plan_catalog: { findMany: jest.Mock };
   };
   // The REAL fx service is used (only its rate SOURCE is mocked) so these tests
@@ -19,10 +19,10 @@ describe('PlatformTenantAnalyticsService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn(),
       tenants: { findMany: jest.fn(), groupBy: jest.fn() },
       students: { groupBy: jest.fn() },
       staff: { groupBy: jest.fn() },
-      payments: { groupBy: jest.fn() },
       plan_catalog: { findMany: jest.fn() },
     };
     rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
@@ -55,10 +55,10 @@ describe('PlatformTenantAnalyticsService', () => {
       prisma.staff.groupBy.mockResolvedValue([
         { tenant_id: 't1', _count: { _all: 3 } },
       ]);
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't1', _sum: { amount: { toString: () => '1500.50' } } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: '1500.50' },
         // A tenant whose completed-payment sum is null coerces to 0, never NaN.
-        { tenant_id: 't2', _sum: { amount: null } },
+        { tenant_id: 't2', currency: 'KES', revenue: null },
       ]);
 
       const result = await service.getTenantAnalyticsComparison();
@@ -103,9 +103,9 @@ describe('PlatformTenantAnalyticsService', () => {
       ]);
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 'ke', currency: 'KES', _sum: { amount: 500000 } },
-        { tenant_id: 'ng', currency: 'NGN', _sum: { amount: 500000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'ke', currency: 'KES', revenue: 500000 },
+        { tenant_id: 'ng', currency: 'NGN', revenue: 500000 },
       ]);
       // 1 NGN = 0.0836 KES
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
@@ -135,9 +135,9 @@ describe('PlatformTenantAnalyticsService', () => {
       ]);
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 'gh', currency: 'KES', _sum: { amount: 1000 } },
-        { tenant_id: 'gh', currency: 'GHS', _sum: { amount: 2000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'gh', currency: 'KES', revenue: 1000 },
+        { tenant_id: 'gh', currency: 'GHS', revenue: 2000 },
       ]);
       // No rate row in either direction for GHS.
       rates.getRate.mockResolvedValue({ rate: null });
@@ -160,16 +160,16 @@ describe('PlatformTenantAnalyticsService', () => {
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
 
       await service.getTenantAnalyticsComparison();
 
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          by: ['tenant_id', 'currency'],
-          where: { status: 'completed', deleted_at: null },
-        }),
-      );
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join('?');
+      expect(sql).toContain('GROUP BY p.tenant_id, p.currency');
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('p.deleted_at IS NULL');
     });
 
     it('only sums completed payments and never fabricates figures', async () => {
@@ -178,7 +178,7 @@ describe('PlatformTenantAnalyticsService', () => {
       ]);
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getTenantAnalyticsComparison();
 
@@ -198,11 +198,11 @@ describe('PlatformTenantAnalyticsService', () => {
           engagement: 0,
         },
       ]);
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { status: 'completed', deleted_at: null },
-        }),
-      );
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join('?');
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('p.deleted_at IS NULL');
     });
   });
 

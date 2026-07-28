@@ -1,0 +1,419 @@
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+
+const thisDirectory = dirname(fileURLToPath(import.meta.url));
+const migrationsDirectory = resolve(
+  process.env.MIGRATIONS_DIR ?? join(thisDirectory, '..'),
+);
+
+async function migrationSql(fileName) {
+  return readFile(join(migrationsDirectory, fileName), 'utf8');
+}
+
+async function applyMigrationIfPresent(database, fileName) {
+  try {
+    await database.exec(await migrationSql(fileName));
+    return true;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+async function withDatabase(run) {
+  const database = new PGlite();
+  try {
+    await run(database);
+  } finally {
+    await database.close();
+  }
+}
+
+test('#53 restores all Prisma-projected created_at columns and defaults', async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE alumni_event_registrations (
+        id integer PRIMARY KEY,
+        registration_date timestamptz NOT NULL
+      );
+      CREATE TABLE credit_note_applications (
+        id integer PRIMARY KEY,
+        applied_at timestamptz NOT NULL
+      );
+      CREATE TABLE jss_practical_scores (
+        id integer PRIMARY KEY,
+        graded_at timestamptz
+      );
+      INSERT INTO alumni_event_registrations VALUES (1, CURRENT_TIMESTAMP);
+      INSERT INTO credit_note_applications VALUES (1, CURRENT_TIMESTAMP);
+      INSERT INTO jss_practical_scores VALUES (1, CURRENT_TIMESTAMP);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260728081000_add_missing_created_at_columns.sql',
+    );
+
+    const contract = await database.query(`
+      SELECT count(*) AS column_count
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name IN (
+          'alumni_event_registrations',
+          'credit_note_applications',
+          'jss_practical_scores'
+        )
+        AND column_name = 'created_at'
+        AND data_type = 'timestamp with time zone'
+        AND datetime_precision = 6
+        AND is_nullable = 'YES'
+        AND column_default IS NOT NULL
+    `);
+    assert.equal(Number(contract.rows[0].column_count), 3);
+
+    await database.exec(`
+      INSERT INTO alumni_event_registrations (id, registration_date)
+      VALUES (2, CURRENT_TIMESTAMP);
+      INSERT INTO credit_note_applications (id, applied_at)
+      VALUES (2, CURRENT_TIMESTAMP);
+      INSERT INTO jss_practical_scores (id, graded_at)
+      VALUES (2, CURRENT_TIMESTAMP);
+    `);
+
+    const legacyRows = await database.query(`
+      SELECT
+        (SELECT count(*) FROM alumni_event_registrations
+          WHERE id = 1 AND created_at IS NOT NULL) AS alumni_count,
+        (SELECT count(*) FROM credit_note_applications
+          WHERE id = 1 AND created_at IS NOT NULL) AS credit_count,
+        (SELECT count(*) FROM jss_practical_scores
+          WHERE id = 1 AND created_at IS NOT NULL) AS score_count
+    `);
+    assert.deepEqual(
+      [
+        Number(legacyRows.rows[0].alumni_count),
+        Number(legacyRows.rows[0].credit_count),
+        Number(legacyRows.rows[0].score_count),
+      ],
+      [1, 1, 1],
+    );
+
+    const defaultedRows = await database.query(`
+      SELECT
+        (SELECT created_at IS NOT NULL
+          FROM alumni_event_registrations WHERE id = 2) AS alumni_default,
+        (SELECT created_at IS NOT NULL
+          FROM credit_note_applications WHERE id = 2) AS credit_default,
+        (SELECT created_at IS NOT NULL
+          FROM jss_practical_scores WHERE id = 2) AS score_default
+    `);
+    assert.deepEqual(defaultedRows.rows[0], {
+      alumni_default: true,
+      credit_default: true,
+      score_default: true,
+    });
+  });
+});
+
+test('#55 makes grades.percentage stored, generated, and self-updating', async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE grades (
+        id integer PRIMARY KEY,
+        marks_obtained numeric(6,2) NOT NULL,
+        max_marks integer NOT NULL,
+        percentage numeric(5,2)
+      );
+      INSERT INTO grades VALUES (1, 25, 40, NULL);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260728082000_restore_grades_generated_percentage.sql',
+    );
+
+    const contract = await database.query(`
+      SELECT is_generated
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'grades'
+        AND column_name = 'percentage'
+    `);
+    assert.equal(contract.rows[0].is_generated, 'ALWAYS');
+
+    let percentage = await database.query(
+      'SELECT percentage FROM grades WHERE id = 1',
+    );
+    assert.equal(percentage.rows[0].percentage, '62.50');
+
+    await database.exec(
+      'UPDATE grades SET marks_obtained = 30 WHERE id = 1',
+    );
+    percentage = await database.query(
+      'SELECT percentage FROM grades WHERE id = 1',
+    );
+    assert.equal(percentage.rows[0].percentage, '75.00');
+
+    await assert.rejects(
+      database.exec('UPDATE grades SET percentage = 99 WHERE id = 1'),
+      (error) => error?.code === '428C9',
+    );
+  });
+});
+
+test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+      CREATE FUNCTION public.is_platform_admin()
+      RETURNS boolean
+      LANGUAGE sql
+      STABLE
+      AS $$ SELECT false $$;
+
+      CREATE TABLE analytics_monthly_metrics (id integer);
+      CREATE TABLE platform_payment_settings (id integer);
+      CREATE TABLE platform_settings (id integer);
+
+      ALTER TABLE analytics_monthly_metrics ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE platform_payment_settings ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE platform_settings ENABLE ROW LEVEL SECURITY;
+
+      CREATE POLICY analytics_monthly_metrics_read
+        ON analytics_monthly_metrics FOR SELECT USING (true);
+      CREATE POLICY platform_payment_settings_read
+        ON platform_payment_settings FOR SELECT USING (true);
+      CREATE POLICY platform_settings_read
+        ON platform_settings FOR SELECT USING (true);
+
+      GRANT SELECT ON
+        analytics_monthly_metrics,
+        platform_payment_settings,
+        platform_settings
+      TO anon, authenticated;
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260728083000_restrict_sensitive_platform_table_reads.sql',
+    );
+
+    const privileges = await database.query(`
+      SELECT
+        has_table_privilege(
+          'anon',
+          'public.analytics_monthly_metrics',
+          'SELECT'
+        ) AS metrics,
+        has_table_privilege(
+          'anon',
+          'public.platform_payment_settings',
+          'SELECT'
+        ) AS payment_settings,
+        has_table_privilege(
+          'anon',
+          'public.platform_settings',
+          'SELECT'
+        ) AS settings
+    `);
+    assert.deepEqual(privileges.rows[0], {
+      metrics: false,
+      payment_settings: false,
+      settings: false,
+    });
+
+    const policies = await database.query(`
+      SELECT tablename, roles, qual
+      FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename IN (
+          'analytics_monthly_metrics',
+          'platform_payment_settings',
+          'platform_settings'
+        )
+        AND cmd = 'SELECT'
+      ORDER BY tablename
+    `);
+    assert.equal(policies.rows.length, 3);
+    for (const policy of policies.rows) {
+      assert.deepEqual(policy.roles, ['authenticated']);
+      assert.match(policy.qual, /is_platform_admin\(\)/);
+    }
+
+    await database.exec('CREATE TABLE future_sensitive_table (id integer)');
+    const futurePrivilege = await database.query(`
+      SELECT has_table_privilege(
+        'anon',
+        'public.future_sensitive_table',
+        'SELECT'
+      ) AS anon_can_select
+    `);
+    assert.equal(futurePrivilege.rows[0].anon_can_select, false);
+  });
+});
+
+test('#48 permits only the immutable legacy collision', async () => {
+  const files = (await readdir(migrationsDirectory)).filter((fileName) =>
+    /^\d{14}_.*\.sql$/.test(fileName),
+  );
+  const versions = new Map();
+  for (const fileName of files) {
+    const version = fileName.slice(0, 14);
+    versions.set(version, [...(versions.get(version) ?? []), fileName]);
+  }
+  const duplicates = [...versions.entries()]
+    .filter(([, names]) => names.length > 1)
+    .map(([version, names]) => ({ version, names: names.sort() }));
+  assert.deepEqual(duplicates, [
+    {
+      version: '20260611010000',
+      names: [
+        '20260611010000_file_records.sql',
+        '20260611010000_tenant_admin_settings.sql',
+      ],
+    },
+  ]);
+
+  assert.equal(
+    versions.get('20260728080000')?.[0],
+    '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
+  );
+});
+
+test('#48 forward replay creates tenant_admin_settings after a partial push', async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE tenants (id uuid PRIMARY KEY);
+      CREATE FUNCTION public.get_user_tenant_id()
+      RETURNS uuid
+      LANGUAGE sql
+      STABLE
+      AS $$ SELECT NULL::uuid $$;
+      CREATE FUNCTION public.is_platform_admin()
+      RETURNS boolean
+      LANGUAGE sql
+      STABLE
+      AS $$ SELECT false $$;
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
+    );
+
+    const { rows } = await database.query(`
+      SELECT to_regclass('public.tenant_admin_settings') IS NOT NULL AS present
+    `);
+    assert.equal(rows[0].present, true);
+  });
+});
+
+test('#50 restores school_id until the application contract is cut over', async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE organizations (id uuid PRIMARY KEY);
+      CREATE TABLE profiles (
+        id uuid PRIMARY KEY,
+        organization_id uuid
+      );
+      CREATE TABLE user_invitations_v2 (
+        id uuid PRIMARY KEY,
+        organization_id uuid
+      );
+      CREATE TABLE departments (
+        id uuid PRIMARY KEY,
+        organization_id uuid
+      );
+
+      INSERT INTO organizations VALUES
+        ('81000000-0000-0000-0000-000000000001'),
+        ('82000000-0000-0000-0000-000000000001'),
+        ('83000000-0000-0000-0000-000000000001');
+      INSERT INTO profiles VALUES (
+        '91000000-0000-0000-0000-000000000001',
+        '81000000-0000-0000-0000-000000000001'
+      );
+      INSERT INTO user_invitations_v2 VALUES (
+        '92000000-0000-0000-0000-000000000001',
+        '82000000-0000-0000-0000-000000000001'
+      );
+      INSERT INTO departments VALUES (
+        '93000000-0000-0000-0000-000000000001',
+        '83000000-0000-0000-0000-000000000001'
+      );
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260728084000_restore_school_id_until_contract_cutover.sql',
+    );
+
+    const columns = await database.query(`
+      SELECT count(*) AS school_id_columns
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name IN (
+          'profiles',
+          'user_invitations_v2',
+          'departments'
+        )
+        AND column_name = 'school_id'
+    `);
+    assert.equal(Number(columns.rows[0].school_id_columns), 3);
+
+    const backfill = await database.query(`
+      SELECT
+        (SELECT school_id::text FROM profiles) AS profile_school_id,
+        (SELECT school_id::text FROM user_invitations_v2) AS invite_school_id,
+        (SELECT school_id::text FROM departments) AS department_school_id
+    `);
+    assert.deepEqual(backfill.rows[0], {
+      profile_school_id: '81000000-0000-0000-0000-000000000001',
+      invite_school_id: '82000000-0000-0000-0000-000000000001',
+      department_school_id: '83000000-0000-0000-0000-000000000001',
+    });
+
+    const indexes = await database.query(`
+      SELECT indexname
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND indexname IN (
+          'idx_profiles_school',
+          'idx_user_invitations_v2_school_id_fk'
+        )
+      ORDER BY indexname
+    `);
+    assert.deepEqual(
+      indexes.rows.map((row) => row.indexname),
+      ['idx_profiles_school', 'idx_user_invitations_v2_school_id_fk'],
+    );
+
+    await database.exec(`
+      DELETE FROM organizations
+      WHERE id = '81000000-0000-0000-0000-000000000001';
+      DELETE FROM organizations
+      WHERE id = '82000000-0000-0000-0000-000000000001';
+    `);
+
+    const deleteActions = await database.query(`
+      SELECT
+        (SELECT count(*) FROM profiles) AS profile_count,
+        (SELECT count(*) FROM profiles WHERE school_id IS NULL) AS nulled_profiles,
+        (SELECT count(*) FROM user_invitations_v2) AS invite_count
+    `);
+    assert.deepEqual(
+      {
+        profileCount: Number(deleteActions.rows[0].profile_count),
+        nulledProfiles: Number(deleteActions.rows[0].nulled_profiles),
+        inviteCount: Number(deleteActions.rows[0].invite_count),
+      },
+      { profileCount: 1, nulledProfiles: 1, inviteCount: 0 },
+    );
+  });
+});

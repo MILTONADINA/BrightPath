@@ -11,6 +11,10 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  SMS_BROADCAST_INTENTS,
+  type SmsBroadcastIntent,
+} from '../sms-broadcast-intent';
 
 export class SmsRecipientDto {
   @ApiProperty({ description: 'Recipient phone number' })
@@ -82,4 +86,14 @@ export class SendBulkSmsDto {
   @ArrayMaxSize(200)
   @IsUUID('all', { each: true })
   filterIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Broadcast intent; routine sends fail closed if consent cannot be verified',
+    enum: SMS_BROADCAST_INTENTS,
+    default: 'routine',
+  })
+  @IsEnum(SMS_BROADCAST_INTENTS)
+  @IsOptional()
+  intent?: SmsBroadcastIntent;
 }

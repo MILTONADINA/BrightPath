@@ -11,7 +11,8 @@ const REAUTH_THRESHOLD_MINUTES = 15;
 
 export interface UsernameValidation {
   valid: boolean;
-  error?: string;
+  available: boolean;
+  error?: string | null;
   canonical?: string;
 }
 
@@ -37,7 +38,7 @@ export async function validateUsername(
       username,
       tenantId
     });
-    return data ?? { valid: false, error: 'No response' };
+    return data ?? { valid: false, available: false, error: 'No response' };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Username validation error:", error);
@@ -45,6 +46,7 @@ export async function validateUsername(
       error instanceof Error ? error.message : "Failed to validate username";
     return {
       valid: false,
+      available: false,
       error: message,
     };
   }
@@ -111,8 +113,13 @@ export async function setUsername(
   try {
     // Validate first
     const validation = await validateUsername(username, tenantId);
-    if (!validation.valid) {
-      return { success: false, error: validation.error };
+    // A duplicate is format-valid but still cannot be saved; treating `valid`
+    // as the whole result lets a known collision proceed to a doomed write.
+    if (!validation.valid || !validation.available) {
+      return {
+        success: false,
+        error: validation.error ?? "Username is unavailable",
+      };
     }
 
     await backendApi.post('/auth/identity/set-username', {

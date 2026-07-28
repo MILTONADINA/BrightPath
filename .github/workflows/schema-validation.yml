@@ -6,11 +6,15 @@ on:
       - 'supabase/migrations/**'
       - 'apps/portal/src/lib/api/**'
       - 'apps/portal/src/integrations/supabase/types.ts'
+      - 'scripts/validate-schema.ts'
+      - '.github/workflows/schema-validation.yml'
   push:
     branches: [main, develop]
     paths:
       - 'supabase/migrations/**'
       - 'apps/portal/src/lib/api/**'
+      - 'scripts/validate-schema.ts'
+      - '.github/workflows/schema-validation.yml'
 
   workflow_dispatch:
 jobs:
@@ -38,11 +42,23 @@ jobs:
       - name: Validate schema consistency
         run: pnpm --filter @brightpath/portal db:validate
 
-      - name: Check types.ts is up to date
-        if: github.event_name == 'pull_request'
+      # The CLI starts an isolated Postgres container and applies every local
+      # migration. Generating from that database catches column, relationship,
+      # enum, and function drift that a source-text reminder can never see.
+      - name: Start local database from migrations
+        run: pnpm exec supabase db start
+
+      - name: Verify generated types match migrations
         run: |
-          echo "Reminder: If you modified migrations, ensure types.ts is regenerated"
-          echo "Run: pnpm --filter @brightpath/portal db:types"
+          set -euo pipefail
+          # Run from the repo root that owns supabase/config.toml; a filtered
+          # package script changes cwd and can target no local project at all.
+          pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts
+          if ! git diff --ignore-space-at-eol --exit-code --quiet -- apps/portal/src/integrations/supabase/types.ts; then
+            echo "::error::Supabase types are stale. Regenerate from repo root with: pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts"
+            git diff -- apps/portal/src/integrations/supabase/types.ts
+            exit 1
+          fi
 
   advisor-gate:
     name: Supabase advisor regression gate

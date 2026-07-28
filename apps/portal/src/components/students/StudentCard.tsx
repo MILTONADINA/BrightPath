@@ -11,10 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Student } from "@/hooks/useStudents";
+import type { RawStudentRow } from "./normalizeStudentRows";
+
+export interface StudentCardStudent extends RawStudentRow {
+  id: string;
+  first_name?: string;
+  last_name?: string;
+  admission_number?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
 
 interface StudentCardProps {
-  student: Student;
+  student: StudentCardStudent;
   isSelected?: boolean;
   onSelect?: (id: string, selected: boolean) => void;
   onDelete?: (id: string) => void;
@@ -61,7 +70,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
                 {student.admission_number}
               </Box>
             </Box>
-            {getStatusBadge(student.status)}
+            {getStatusBadge(student.status ?? student.current_status ?? undefined)}
           </Box>
 
           {/* Details */}
@@ -70,7 +79,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
               <SchoolIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
               <Box component="span" sx={{ color: 'text.secondary' }}>Class:</Box>
               <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {student.student_enrollments?.[0]?.classes?.name || "Not assigned"}
+                {student.student_enrollments?.[0]?.class_sections?.classes?.name || "Not assigned"}
               </Box>
             </Box>
 

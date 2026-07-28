@@ -95,6 +95,7 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
       term_id: inv.term_id || "",
       total_amount: inv.total_amount,
       paid_amount: inv.paid_amount,
+      currency: inv.currency,
       status: inv.status as Invoice["status"],
       due_date: inv.due_date,
       created_at: inv.created_at,

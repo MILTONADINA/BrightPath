@@ -3,9 +3,9 @@
 #
 # `.claude/semgrep/brightpath-invariants.yml` holds 6 hand-written architecture
 # invariants and is named in CLAUDE.md and as check S4 in
-# docs/audit/VERIFICATION.md — but NOTHING ran it. The CI semgrep job
-# (.github/workflows/security.yml) passes only registry rulesets
-# (p/typescript, p/nodejs, …) and ends in `|| true`, so the repo's own rules
+# docs/audit/VERIFICATION.md — but originally NOTHING ran it. The CI semgrep
+# job (.github/workflows/security.yml) passed only registry rulesets
+# (p/typescript, p/nodejs, …) and ended in `|| true`, so the repo's own rules
 # were dead weight: a rule could be broken, or a new violation introduced, and
 # no gate would ever notice.
 #
@@ -14,12 +14,20 @@
 # `no-float-money` regex matches TypeScript `amount: number` signatures that
 # hold already-converted values, and there is one real
 # `no-supabase-from-in-clients` violation in the portal's signup consent path.
-# So this is a RATCHET, matching the established pattern in
-# scripts/portal-typecheck-ratchet.sh: fail when the count INCREASES, and
-# tighten the baseline whenever it drops.
+# The original baseline was one total (54), which let a removed false positive
+# pay for a new violation anywhere else — including another finding in the
+# same rule. The scalar remains only as a human-readable total; the gate uses
+# scripts/semgrep-invariants-baseline.json as a multiset of stable fingerprints
+# derived from rule + repo-relative path + source position + normalized match.
+# Position churn requires a reviewed baseline update, but no old occurrence —
+# even an identical short match in the same file — can pay for a new one.
 #
-# Usage: bash scripts/semgrep-invariants-ratchet.sh          # gate
-#        bash scripts/semgrep-invariants-ratchet.sh --update # tighten baseline
+# Prisma needs a separate zero gate below. The Semgrep rule is TypeScript-only,
+# and Prisma fields use `amount Float` rather than `amount: Float`; merely
+# adding backend/prisma to Semgrep's target list would still silently skip it.
+#
+# Usage: sh scripts/semgrep-invariants-ratchet.sh          # gate
+#        sh scripts/semgrep-invariants-ratchet.sh --update # tighten baseline
 # POSIX sh, not bash: this also runs inside the Alpine-based
 # returntocorp/semgrep CI container, which has no bash. No pipefail (no pipes
 # whose exit status matters), no arrays, no [[ ]].
@@ -27,15 +35,102 @@ set -u
 
 cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
 BASELINE_FILE=".semgrep-baseline"
+FINGERPRINT_BASELINE_FILE="scripts/semgrep-invariants-baseline.json"
+ERROR_BASELINE_FILE="scripts/semgrep-errors-baseline.json"
 CONFIG=".claude/semgrep/brightpath-invariants.yml"
+PRISMA_SCHEMA="backend/prisma/schema.prisma"
 
-if ! command -v semgrep >/dev/null 2>&1; then
-  echo "SKIP: semgrep not installed (pip install semgrep) — invariant ratchet not evaluated"
-  exit 0
+if [ "${1:-}" != "" ] && [ "${1:-}" != "--update" ]; then
+  echo "FAIL: unknown argument: $1"
+  echo "Usage: sh $0 [--update]"
+  exit 1
 fi
 
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
+
+# This is intentionally parsed as Prisma syntax instead of grep. Restricting
+# checks to model/type fields prevents comments, generators, and datasource
+# configuration from becoming false positives while covering snake_case and
+# camelCase money names such as purchase_price and remainingBalance.
+python3 - "$PRISMA_SCHEMA" <<'PY'
+import re
+import sys
+
+schema_path = sys.argv[1]
+try:
+    lines = open(schema_path, encoding="utf-8").read().splitlines()
+except OSError as error:
+    print(f"FAIL: cannot read Prisma schema: {error}")
+    raise SystemExit(2)
+
+money_tokens = {
+    "amount", "amounts",
+    "price", "prices",
+    "fee", "fees",
+    "balance", "balances",
+    "total", "totals", "subtotal", "subtotals",
+    "salary", "salaries",
+}
+violations = []
+in_data_block = False
+pending_data_block = False
+
+for line_number, raw_line in enumerate(lines, 1):
+    code, _, _comment = raw_line.partition("//")
+    stripped = code.strip()
+    if not in_data_block:
+        declaration = re.match(r"^(model|type|view)\s+\w+\b(.*)$", stripped)
+        if declaration:
+            pending_data_block = True
+            if "{" in declaration.group(2):
+                in_data_block = True
+                pending_data_block = False
+        elif pending_data_block and stripped == "{":
+            in_data_block = True
+            pending_data_block = False
+        elif pending_data_block and stripped:
+            # A non-comment token between a declaration and its opening brace
+            # is not valid Prisma; do not let it arm a later unrelated block.
+            pending_data_block = False
+        continue
+    if stripped == "}":
+        in_data_block = False
+        continue
+    if not stripped or stripped.startswith("@@"):
+        continue
+
+    fields = stripped.split()
+    if len(fields) < 2:
+        continue
+    field_name, field_type = fields[:2]
+    name_tokens = {
+        token.lower()
+        for token in re.findall(
+            r"[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|\d+",
+            field_name.replace("_", " "),
+        )
+    }
+    if money_tokens.isdisjoint(name_tokens):
+        continue
+    if re.fullmatch(r"Float(?:\?|\[\])?", field_type):
+        violations.append((line_number, stripped))
+
+if violations:
+    print("FAIL: Prisma monetary fields must use Decimal, never Float:")
+    for line_number, source in violations:
+        print(f"       {schema_path}:{line_number}: {source}")
+    raise SystemExit(1)
+PY
+PRISMA_STATUS=$?
+if [ "$PRISMA_STATUS" -ne 0 ]; then
+  exit "$PRISMA_STATUS"
+fi
+
+if ! command -v semgrep >/dev/null 2>&1; then
+  echo "SKIP: semgrep not installed (pip install semgrep) — TypeScript invariant ratchet not evaluated"
+  exit 0
+fi
 
 # Capture semgrep's exit status. Exit 0 = clean, 1 = findings; anything else
 # (config error, crash, OOM) means the scan did NOT happen. Previously the
@@ -43,60 +138,270 @@ trap 'rm -f "$OUT"' EXIT
 # set that read as "0 findings" — BELOW the baseline, which this script would
 # then report as an improvement and invite you to tighten. A scan that did not
 # run must never look like a clean scan.
-semgrep --config "$CONFIG" \
-  backend/src apps/portal/src apps/flutter/lib \
+# This is a local-config scan; a network version check adds no signal and can
+# turn an otherwise valid offline gate into a timeout or CA-store failure.
+semgrep scan --disable-version-check --config "$CONFIG" \
+  backend/src backend/prisma apps/portal/src apps/marketing/src apps/flutter/lib \
   --metrics=off --quiet --json >"$OUT" 2>/dev/null
 SEMGREP_STATUS=$?
 if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
   echo "FAIL: semgrep exited $SEMGREP_STATUS — the scan did not run, so its"
   echo "      result cannot be compared against the baseline."
-  echo "      Reproduce: semgrep --config $CONFIG backend/src --metrics=off"
+  echo "      Reproduce: semgrep scan --disable-version-check --config $CONFIG backend/src --metrics=off"
   exit 1
 fi
 
-COUNT=$(python3 -c "
-import json,sys
-try:
-    d=json.load(open('$OUT'))
-except Exception:
-    sys.exit('PARSE_ERROR')
-print(len(d.get('results',[])))
-" 2>/dev/null)
-
-if [ -z "$COUNT" ] || [ "$COUNT" = "PARSE_ERROR" ]; then
-  echo "FAIL: semgrep produced no parseable JSON — the rule file may be invalid."
-  echo "      Reproduce: semgrep --config $CONFIG backend/src --metrics=off"
+# Semgrep currently has three reviewed JSX PartialParsing debts. Ratchet their
+# source fingerprints instead of either ignoring errors[] (false green) or
+# making the gate permanently red; any new or moved parser failure still fails.
+if ! python3 scripts/check-semgrep-errors.py "$OUT" "$ERROR_BASELINE_FILE"; then
   exit 1
 fi
 
-if [ "${1:-}" = "--update" ]; then
-  echo "$COUNT" >"$BASELINE_FILE"
-  echo "baseline updated to $COUNT"
-  exit 0
-fi
-
-BASELINE=$(cat "$BASELINE_FILE" 2>/dev/null || echo "")
-if [ -z "$BASELINE" ]; then
-  echo "FAIL: $BASELINE_FILE missing. Seed it: bash $0 --update"
-  exit 1
-fi
-
-echo "semgrep invariants: $COUNT findings (baseline $BASELINE)"
-
-if [ "$COUNT" -gt "$BASELINE" ]; then
-  echo "FAIL: custom invariant violations INCREASED ($BASELINE -> $COUNT)."
-  echo "      New findings:"
-  python3 -c "
+python3 - \
+  "$OUT" \
+  "$BASELINE_FILE" \
+  "$FINGERPRINT_BASELINE_FILE" \
+  "${1:-}" <<'PY'
+from collections import Counter
+import hashlib
 import json
-d=json.load(open('$OUT'))
-for x in d.get('results', [])[:40]:
-    print('       ', x['check_id'].split('.')[-1], x['path'] + ':' + str(x['start']['line']))
-"
-  exit 1
-fi
+import pathlib
+import re
+import sys
 
-if [ "$COUNT" -lt "$BASELINE" ]; then
-  echo "PASS (improved — tighten with: bash $0 --update)"
-else
-  echo "PASS"
-fi
+report_path, baseline_path, fingerprint_baseline_path, mode = sys.argv[1:]
+repo_root = pathlib.Path.cwd().resolve()
+algorithm = "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match"
+
+try:
+    report = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as error:
+    print(f"FAIL: semgrep produced no parseable JSON: {error}")
+    raise SystemExit(1)
+
+results = report.get("results")
+errors = report.get("errors")
+if not isinstance(results, list) or not isinstance(errors, list):
+    print(
+        "FAIL: semgrep JSON has no results[] or errors[] array — "
+        "the scan is incomplete."
+    )
+    raise SystemExit(1)
+def rule_id(result):
+    value = result.get("check_id", "")
+    return value.rsplit(".", 1)[-1]
+
+def finding_identity(result):
+    rule = rule_id(result)
+    raw_path = result.get("path")
+    if not rule or not isinstance(raw_path, str):
+        raise ValueError("finding has no check_id or path")
+
+    normalized_path = pathlib.PurePosixPath(raw_path.replace("\\", "/"))
+    if normalized_path.is_absolute() or ".." in normalized_path.parts:
+        raise ValueError(f"finding path is outside the repository: {raw_path}")
+    path = normalized_path.as_posix()
+    source_path = (repo_root / pathlib.Path(*normalized_path.parts)).resolve()
+    try:
+        source_path.relative_to(repo_root)
+    except ValueError as error:
+        raise ValueError(f"finding path escapes the repository: {raw_path}") from error
+
+    try:
+        source_lines = source_path.read_text(encoding="utf-8").splitlines(
+            keepends=True
+        )
+        start_line = result["start"]["line"]
+        start_col = result["start"]["col"]
+        end_line = result["end"]["line"]
+        end_col = result["end"]["col"]
+    except (OSError, KeyError, TypeError) as error:
+        raise ValueError(f"cannot read matched source for {path}") from error
+    if (
+        not all(
+            isinstance(value, int)
+            for value in (start_line, start_col, end_line, end_col)
+        )
+        or start_line < 1
+        or end_line < start_line
+        or end_line > len(source_lines)
+        or start_col < 1
+        or end_col < 1
+        or start_col > len(source_lines[start_line - 1]) + 1
+        or end_col > len(source_lines[end_line - 1]) + 1
+        or (start_line == end_line and end_col <= start_col)
+    ):
+        raise ValueError(f"invalid match span for {path}")
+
+    if start_line == end_line:
+        matched_source = source_lines[start_line - 1][start_col - 1:end_col - 1]
+    else:
+        matched_source = "".join(
+            [
+                source_lines[start_line - 1][start_col - 1:],
+                *source_lines[start_line:end_line - 1],
+                source_lines[end_line - 1][:end_col - 1],
+            ]
+        )
+    normalized_source = re.sub(r"\s+", " ", matched_source).strip()
+    if not normalized_source:
+        raise ValueError(f"matched source is empty for {path}")
+
+    source_hash = hashlib.sha256(normalized_source.encode()).hexdigest()
+    fingerprint = hashlib.sha256(
+        f"{rule}\0{path}\0{start_line}:{start_col}\0{normalized_source}".encode()
+    ).hexdigest()
+    return {
+        "fingerprint": fingerprint,
+        "rule": rule,
+        "path": path,
+        "line": start_line,
+        "col": start_col,
+        "source_sha256": source_hash,
+    }
+
+try:
+    findings = [finding_identity(result) for result in results]
+except ValueError as error:
+    print(f"FAIL: cannot fingerprint Semgrep results: {error}")
+    raise SystemExit(1)
+
+current = Counter(finding["fingerprint"] for finding in findings)
+current_metadata = {
+    finding["fingerprint"]: {
+        key: finding[key]
+        for key in ("fingerprint", "rule", "path", "line", "col", "source_sha256")
+    }
+    for finding in findings
+}
+
+if mode == "--update":
+    entries = []
+    for fingerprint in sorted(current):
+        entry = current_metadata[fingerprint]
+        entry["count"] = current[fingerprint]
+        entries.append(entry)
+    manifest = {
+        "version": 1,
+        "algorithm": algorithm,
+        "total": sum(current.values()),
+        "entries": entries,
+    }
+    pathlib.Path(fingerprint_baseline_path).write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    pathlib.Path(baseline_path).write_text(
+        f"{sum(current.values())}\n",
+        encoding="utf-8",
+    )
+    print(
+        f"fingerprint baseline updated "
+        f"({sum(current.values())} findings, {len(current)} fingerprints)"
+    )
+    raise SystemExit(0)
+
+try:
+    baseline_text = pathlib.Path(baseline_path).read_text(encoding="utf-8").strip()
+except OSError:
+    print(
+        f"FAIL: {baseline_path} missing. "
+        "Seed it: sh scripts/semgrep-invariants-ratchet.sh --update"
+    )
+    raise SystemExit(1)
+
+if not baseline_text.isdigit():
+    print(
+        f"FAIL: {baseline_path} must contain the scalar total mirrored by "
+        f"{fingerprint_baseline_path}."
+    )
+    raise SystemExit(1)
+
+try:
+    manifest = json.loads(
+        pathlib.Path(fingerprint_baseline_path).read_text(encoding="utf-8")
+    )
+except (OSError, json.JSONDecodeError) as error:
+    print(f"FAIL: cannot read fingerprint baseline: {error}")
+    raise SystemExit(1)
+
+if (
+    not isinstance(manifest, dict)
+    or manifest.get("version") != 1
+    or manifest.get("algorithm") != algorithm
+    or not isinstance(manifest.get("entries"), list)
+):
+    print(f"FAIL: unsupported fingerprint manifest: {fingerprint_baseline_path}")
+    raise SystemExit(1)
+
+baseline = Counter()
+for index, entry in enumerate(manifest["entries"], 1):
+    if not isinstance(entry, dict):
+        print(f"FAIL: invalid fingerprint manifest entry {index}.")
+        raise SystemExit(1)
+    fingerprint = entry.get("fingerprint")
+    count = entry.get("count")
+    if (
+        not isinstance(fingerprint, str)
+        or re.fullmatch(r"[0-9a-f]{64}", fingerprint) is None
+        or not isinstance(count, int)
+        or isinstance(count, bool)
+        or count <= 0
+        or fingerprint in baseline
+    ):
+        print(f"FAIL: invalid fingerprint manifest entry {index}.")
+        raise SystemExit(1)
+    baseline[fingerprint] = count
+
+baseline_total = sum(baseline.values())
+if manifest.get("total") != baseline_total:
+    print(
+        f"FAIL: fingerprint manifest total {manifest.get('total')} "
+        f"does not match its entries ({baseline_total})."
+    )
+    raise SystemExit(1)
+if int(baseline_text) != baseline_total:
+    print(
+        f"FAIL: scalar baseline {baseline_text} does not match fingerprint "
+        f"manifest total {baseline_total}."
+    )
+    raise SystemExit(1)
+
+print(
+    f"semgrep invariants: {sum(current.values())} findings / "
+    f"{len(current)} fingerprints "
+    f"(baseline {baseline_total} / {len(baseline)})"
+)
+
+new_fingerprints = current - baseline
+if new_fingerprints:
+    print(
+        "FAIL: custom invariant findings contain new fingerprints; "
+        "removed findings cannot offset them:"
+    )
+    seen = Counter()
+    shown = 0
+    for finding in findings:
+        fingerprint = finding["fingerprint"]
+        seen[fingerprint] += 1
+        if seen[fingerprint] <= baseline[fingerprint] or shown >= 40:
+            continue
+        print(
+            "       ",
+            finding["rule"],
+            f"{finding['path']}:{finding['line']}",
+            f"fingerprint={fingerprint[:12]}",
+        )
+        shown += 1
+    raise SystemExit(1)
+
+improved = bool(baseline - current)
+if improved:
+    print(
+        "PASS (improved — tighten with: "
+        "sh scripts/semgrep-invariants-ratchet.sh --update)"
+    )
+else:
+    print("PASS")
+PY

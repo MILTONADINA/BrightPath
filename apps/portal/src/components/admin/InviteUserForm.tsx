@@ -5,8 +5,15 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { validateUsername } from "@/lib/auth/usernameAuth";
-import { inviteSchema, type InviteFormData } from "./InviteUserForm.types";
+import {
+  validateUsername,
+  type UsernameValidation,
+} from "@/lib/auth/usernameAuth";
+import {
+  inviteSchema,
+  inviteUsernameSchema,
+  type InviteFormData,
+} from "./InviteUserForm.types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,9 +34,11 @@ interface InviteUserFormProps {
   onCancel: () => void;
 }
 
+type CheckedUsername = UsernameValidation & { value: string };
+
 export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: InviteUserFormProps) {
   const [checkingUsername, setCheckingUsername] = useState(false);
-  const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
+  const [usernameCheck, setUsernameCheck] = useState<CheckedUsername | null>(null);
   const [usernameValue, setUsernameValue] = useState("");
   const [role, setRole] = useState<string>("");
 
@@ -43,10 +52,18 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
     resolver: zodResolver(inviteSchema),
   });
 
+  const hasCurrentUsernameCheck = usernameCheck?.value === usernameValue;
+  const usernameAvailable =
+    hasCurrentUsernameCheck &&
+    usernameCheck.valid &&
+    usernameCheck.available;
+
   // Debounced username availability check
   useEffect(() => {
-    if (!usernameValue || usernameValue.length < 4) {
-      setUsernameAvailable(null);
+    setUsernameCheck(null);
+    setCheckingUsername(false);
+
+    if (!inviteUsernameSchema.safeParse(usernameValue).success) {
       return;
     }
 
@@ -54,21 +71,29 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
       return;
     }
 
+    let active = true;
     const timeoutId = setTimeout(async () => {
       setCheckingUsername(true);
       try {
         const validation = await validateUsername(usernameValue, tenantId);
-        setUsernameAvailable(validation.valid);
+        if (active) {
+          setUsernameCheck({ ...validation, value: usernameValue });
+        }
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error('Username check error:', error);
-        setUsernameAvailable(null);
       } finally {
-        setCheckingUsername(false);
+        if (active) {
+          setCheckingUsername(false);
+        }
       }
     }, 500);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      // A slower response for an old value must never approve the new value.
+      active = false;
+      clearTimeout(timeoutId);
+    };
   }, [usernameValue, tenantId]);
 
   // Expose reset for parent
@@ -76,11 +101,18 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
     reset();
     setRole("");
     setUsernameValue("");
-    setUsernameAvailable(null);
+    setUsernameCheck(null);
+  };
+
+  const submitAvailableUsername = (data: InviteFormData) => {
+    // A disabled button does not guard implicit/programmatic form submission.
+    // Re-check the exact validated value before creating an invitation.
+    if (!usernameAvailable) return;
+    return onSubmit(data);
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="form" onSubmit={handleSubmit(submitAvailableUsername)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 1.5 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="username" sx={{ fontSize: { sm: '0.875rem' } }}>
@@ -89,7 +121,7 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
           <Input
             id="username"
             {...register("username")}
-            placeholder="john.doe"
+            placeholder="john_doe"
             disabled={isSubmitting}
             sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
             onChange={(e) => {
@@ -103,14 +135,16 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
           {checkingUsername && (
             <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Checking availability...</Box>
           )}
-          {!checkingUsername && usernameAvailable === true && (
+          {!checkingUsername && usernameAvailable && (
             <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'success.main' }}>&#10003; Username available</Box>
           )}
-          {!checkingUsername && usernameAvailable === false && (
-            <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>&#10007; Username already taken</Box>
+          {!checkingUsername && hasCurrentUsernameCheck && !usernameAvailable && (
+            <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>
+              &#10007; {usernameCheck?.error ?? "Username is unavailable"}
+            </Box>
           )}
           <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
-            4-32 characters, letters, numbers, dots, underscores, hyphens
+            3-20 characters, letters, numbers, and underscores
           </Box>
         </Box>
 
@@ -211,7 +245,10 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          disabled={isSubmitting || checkingUsername || !usernameAvailable}
+        >
           {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
           Create Invitation
         </Button>

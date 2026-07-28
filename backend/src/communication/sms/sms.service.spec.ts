@@ -390,7 +390,31 @@ describe('SmsService', () => {
       });
     });
 
-    it('R76: consent lookup failure fails OPEN (emergency broadcast not silenced)', async () => {
+    it('R93: consent lookup failure fails CLOSED for routine broadcasts by default', async () => {
+      mockPrismaService.guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            user_id: 'u-1',
+            phone_primary: '+254700000001',
+            first_name: 'Alice',
+            last_name: 'K',
+          },
+        ]),
+      };
+      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
+        .fn()
+        .mockRejectedValue(new Error('consent table unavailable'));
+
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Routine fee reminder',
+        'tenant-1',
+      );
+
+      expect(result).toEqual({ sent: 0, failed: 0 });
+    });
+
+    it('R93: consent lookup failure fails OPEN for an explicit emergency', async () => {
       mockPrismaService.guardians = {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -409,6 +433,8 @@ describe('SmsService', () => {
         'all_parents',
         'Emergency: school closed',
         'tenant-1',
+        undefined,
+        'emergency',
       );
 
       expect(result.sent).toBe(1);

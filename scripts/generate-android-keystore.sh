@@ -9,9 +9,12 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-KEYSTORE_DIR="apps/flutter/android"
+ANDROID_DIR="apps/flutter/android"
+# The :app Gradle module resolves storeFile relative to android/app; generating
+# it in android/ creates valid-looking key.properties that release builds cannot use.
+KEYSTORE_DIR="$ANDROID_DIR/app"
 KEYSTORE_FILE="$KEYSTORE_DIR/brightpath-release.jks"
-KEY_PROPS_FILE="$KEYSTORE_DIR/key.properties"
+KEY_PROPS_FILE="$ANDROID_DIR/key.properties"
 KEY_ALIAS="brightpath"
 
 echo ""

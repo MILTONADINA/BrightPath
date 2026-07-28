@@ -157,9 +157,17 @@ build/CI config — and unconditionally before any push.
 # build.gradle.kts sets debug{isMinifyEnabled=false; isShrinkResources=false},
 # so a debug bundle never reaches R8 / resource shrinking — the exact path the
 # 2026-07-27 break lived in. A CI step building --debug is decorative here.
+# Stamp BEFORE building, then require the artifact to be NEWER than the stamp.
+# Testing only that the file EXISTS is itself a false green: on 2026-07-28 the
+# bundle task failed with exit 1 while a 10-hour-old 66MB AAB from the previous
+# day sat in build/, so an existence check reported the artifact "on disk" and
+# passed. An artifact you did not just produce proves nothing.
+STAMP=$(mktemp) && touch "$STAMP"
 cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter build appbundle --release; echo "EXIT=$?"
-test -s apps/flutter/build/app/outputs/bundle/release/app-release.aab \
-  || echo "FAIL: exit code lied — no AAB on disk"
+AAB=apps/flutter/build/app/outputs/bundle/release/app-release.aab
+if [ ! -s "$AAB" ]; then echo "FAIL: no AAB on disk"
+elif [ ! "$AAB" -nt "$STAMP" ]; then echo "FAIL: STALE AAB — exit code lied, this build produced nothing"
+else echo "PASS: fresh AAB"; fi
 
 # ── Android: is release signing real, or silently falling back to debug? ──
 # build.gradle.kts falls back to signingConfigs.getByName("debug") when

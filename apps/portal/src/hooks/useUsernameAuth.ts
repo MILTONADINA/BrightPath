@@ -13,7 +13,7 @@ import {
 } from '@/lib/auth/usernameAuth';
 
 export function useUsernameAuth() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [identity, setIdentity] = useState<UserIdentity | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasUsername, setHasUsername] = useState(false);
@@ -45,14 +45,20 @@ export function useUsernameAuth() {
 
   const setUsername = async (
     username: string,
-    displayName?: string
   ): Promise<{ success: boolean; error?: string }> => {
     if (!user) {
       return { success: false, error: 'Not authenticated' };
     }
+    if (!profile?.tenant_id) {
+      return { success: false, error: 'No tenant found' };
+    }
 
     try {
-      const result = await setUsernameService(user.id, username, displayName);
+      const result = await setUsernameService(
+        user.id,
+        username,
+        profile.tenant_id,
+      );
 
       if (result.success) {
         await loadIdentity();
@@ -71,11 +77,15 @@ export function useUsernameAuth() {
   const checkUsernameAvailability = async (
     username: string
   ): Promise<{ available: boolean; error?: string }> => {
+    if (!profile?.tenant_id) {
+      return { available: false, error: 'No tenant found' };
+    }
+
     try {
-      const validation = await validateUsername(username);
+      const validation = await validateUsername(username, profile.tenant_id);
       return {
-        available: validation.valid,
-        error: validation.error
+        available: validation.valid && validation.available,
+        error: validation.error ?? undefined
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Failed to check username';

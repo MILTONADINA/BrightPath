@@ -51,6 +51,7 @@ describe('PaymentsService', () => {
     // (resolveTenantLocalDate → tenants.findUnique for the timezone), fixing a
     // UTC off-by-one for UTC+ tenants near midnight.
     tenants: { findUnique: jest.fn() },
+    $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -80,6 +81,7 @@ describe('PaymentsService', () => {
     // before writing rows; default the lookup to a present student so the
     // happy-path specs reach the create/createMany under test.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.$executeRaw.mockResolvedValue(0);
     mockPrisma.$queryRaw.mockResolvedValue([{ id: 's1' }]);
     // R79 idempotency: default to no existing plan so happy-path createPaymentPlan
     // specs proceed to the create; the dedup test overrides this.
@@ -1422,6 +1424,35 @@ describe('PaymentsService', () => {
     it('findPaymentPlans returns [] without a tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
       expect(await service.findPaymentPlans(userId)).toEqual([]);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('repairs a fully-paid active plan before returning its summary status', async () => {
+      const plan = {
+        id: 'pp-paid',
+        tenant_id: tenantId,
+        student_id: 's1',
+        total_amount: 12000,
+        installments_count: 4,
+        frequency: 'monthly',
+        status: 'active',
+      };
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.$executeRaw.mockImplementationOnce(() => {
+        plan.status = 'completed';
+        return Promise.resolve(1);
+      });
+      mockPrisma.payment_plans.findMany.mockImplementationOnce(() =>
+        Promise.resolve([plan]),
+      );
+
+      const result = await service.findPaymentPlans(userId);
+
+      expect(result[0].status).toBe('completed');
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrisma.payment_plans.findMany.mock.invocationCallOrder[0],
+      );
     });
   });
 

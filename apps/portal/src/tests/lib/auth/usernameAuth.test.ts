@@ -50,19 +50,19 @@ describe('usernameAuth', () => {
   // ========== validateUsername ==========
   describe('validateUsername', () => {
     it('returns valid result from backend', async () => {
-      mockPost.mockResolvedValueOnce({ data: { valid: true, canonical: 'jdoe' } });
+      mockPost.mockResolvedValueOnce({ data: { valid: true, available: true, canonical: 'jdoe' } });
       const result = await validateUsername('JDoe', 'tenant1');
       expect(mockPost).toHaveBeenCalledWith('/auth/username/validate', {
         username: 'JDoe',
         tenantId: 'tenant1',
       });
-      expect(result).toEqual({ valid: true, canonical: 'jdoe' });
+      expect(result).toEqual({ valid: true, available: true, canonical: 'jdoe' });
     });
 
     it('returns invalid when no response data', async () => {
       mockPost.mockResolvedValueOnce({ data: null });
       const result = await validateUsername('test', 't1');
-      expect(result).toEqual({ valid: false, error: 'No response' });
+      expect(result).toEqual({ valid: false, available: false, error: 'No response' });
     });
 
     it('handles errors gracefully', async () => {
@@ -144,17 +144,19 @@ describe('usernameAuth', () => {
   describe('setUsername', () => {
     it('validates then sets username', async () => {
       mockPost
-        .mockResolvedValueOnce({ data: { valid: true, canonical: 'jdoe' } }) // validate
+        .mockResolvedValueOnce({ data: { valid: true, available: true, canonical: 'jdoe' } }) // validate
         .mockResolvedValueOnce({ data: {} }); // set
       const result = await setUsername('u1', 'JDoe', 't1');
       expect(result).toEqual({ success: true });
       expect(mockPost).toHaveBeenCalledTimes(2);
     });
 
-    it('returns error when validation fails', async () => {
-      mockPost.mockResolvedValueOnce({ data: { valid: false, error: 'Username taken' } });
+    it('does not set a format-valid username that is already taken', async () => {
+      mockPost.mockResolvedValueOnce({
+        data: { valid: true, available: false, error: 'Username already taken' },
+      });
       const result = await setUsername('u1', 'taken', 't1');
-      expect(result).toEqual({ success: false, error: 'Username taken' });
+      expect(result).toEqual({ success: false, error: 'Username already taken' });
       expect(mockPost).toHaveBeenCalledTimes(1);
     });
 

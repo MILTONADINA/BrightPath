@@ -29,7 +29,9 @@ export async function loadSubscriptionBillingHistory(
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     }),
     prisma.subscription_payments.findMany({
-      where: { tenant_id: tenantId },
+      // Pending/failed gateway attempts are not settled money and must neither
+      // appear as payments nor reduce the balance shown to the tenant.
+      where: { tenant_id: tenantId, status: 'completed' },
       take: PAGE_SIZE,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     }),
@@ -40,7 +42,7 @@ export async function loadSubscriptionBillingHistory(
     }),
     prisma.subscription_payments.groupBy({
       by: ['currency'],
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, status: 'completed' },
       _sum: { amount: true },
     }),
   ]);

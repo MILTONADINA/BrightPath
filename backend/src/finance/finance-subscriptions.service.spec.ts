@@ -235,6 +235,82 @@ describe('FinanceSubscriptionsService', () => {
     });
   });
 
+  it('billingHistory excludes pending and failed payment attempts from rows and balances', async () => {
+    const completed = {
+      id: 'completed-payment',
+      tenant_id: T,
+      payment_reference: 'SETTLED',
+      amount: 40,
+      currency: 'USD',
+      status: 'completed',
+      created_at: new Date(2000),
+    };
+    const attempts = [
+      completed,
+      {
+        ...completed,
+        id: 'pending-payment',
+        payment_reference: 'PENDING',
+        amount: 70,
+        status: 'pending',
+        created_at: new Date(3000),
+      },
+      {
+        ...completed,
+        id: 'failed-payment',
+        payment_reference: 'FAILED',
+        amount: 90,
+        status: 'failed',
+        created_at: new Date(4000),
+      },
+    ];
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'invoice',
+        tenant_id: T,
+        invoice_number: 'INV-SETTLEMENT',
+        total_amount: 100,
+        currency: 'USD',
+        created_at: new Date(1000),
+      },
+    ]);
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 100 } },
+    ]);
+    // Let each mock honour the predicate it receives. With the HEAD helper,
+    // status is absent and all gateway attempts leak into the history/total.
+    prisma.subscription_payments.findMany.mockImplementationOnce(
+      ({ where }: { where: { status?: string } }) =>
+        Promise.resolve(where.status === 'completed' ? [completed] : attempts),
+    );
+    prisma.subscription_payments.groupBy.mockImplementationOnce(
+      ({ where }: { where: { status?: string } }) =>
+        Promise.resolve([
+          {
+            currency: 'USD',
+            _sum: { amount: where.status === 'completed' ? 40 : 200 },
+          },
+        ]),
+    );
+
+    const result = await service.billingHistory(U);
+
+    expect(result.map((row) => row.id)).toEqual([
+      'completed-payment',
+      'invoice',
+    ]);
+    expect(result[0]).toMatchObject({
+      type: 'payment',
+      balance_after: 60,
+    });
+    expect(
+      prisma.subscription_payments.findMany.mock.calls[0][0].where,
+    ).toEqual({ tenant_id: T, status: 'completed' });
+    expect(prisma.subscription_payments.groupBy.mock.calls[0][0].where).toEqual(
+      { tenant_id: T, status: 'completed' },
+    );
+  });
+
   it('anchors a bounded recent page to full-ledger DB aggregates', async () => {
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([
       {

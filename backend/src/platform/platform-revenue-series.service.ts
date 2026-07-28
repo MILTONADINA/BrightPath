@@ -39,17 +39,7 @@ export class PlatformRevenueSeriesService {
   async getMonthlyRevenue(): Promise<MonthlyRevenueData[]> {
     const now = new Date();
     const start = monthStart(now, -(MONTHS_OF_HISTORY - 1));
-    const payments = await this.prisma.payments.findMany({
-      // prisma-scan-allow-unbounded: revenue series aggregates ALL completed payments
-      where: {
-        status: 'completed',
-        deleted_at: null,
-        payment_date: { gte: start },
-      },
-      // `currency` is selected because a month's payments are NOT all in one
-      // currency; summing amount alone produced a monthly total in no currency.
-      select: { amount: true, payment_date: true, currency: true },
-    });
+    const payments = await this.fx.paymentRevenueSeries(start);
 
     const months: string[] = [];
     for (let i = 0; i < MONTHS_OF_HISTORY; i++) {

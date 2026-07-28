@@ -8,8 +8,8 @@ import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.s
 describe('PlatformInsightsService', () => {
   let service: PlatformInsightsService;
   let prisma: {
+    $queryRaw: jest.Mock;
     tenants: { count: jest.Mock };
-    payments: { groupBy: jest.Mock };
     audit_logs: { findMany: jest.Mock };
     tenant_subscription: { findMany: jest.Mock };
   };
@@ -20,8 +20,8 @@ describe('PlatformInsightsService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn(),
       tenants: { count: jest.fn() },
-      payments: { groupBy: jest.fn() },
       audit_logs: { findMany: jest.fn() },
       tenant_subscription: { findMany: jest.fn() },
     };
@@ -46,9 +46,7 @@ describe('PlatformInsightsService', () => {
   describe('getDashboardMetrics', () => {
     it('aggregates tenant/student/staff counts and MTD revenue', async () => {
       prisma.tenants.count.mockResolvedValue(12);
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 5000 } },
-      ]);
+      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 5000 }]);
       stats.getPlatformMetrics.mockResolvedValue({
         total_staff: 40,
         total_students: 300,
@@ -66,20 +64,15 @@ describe('PlatformInsightsService', () => {
         revenueMixedCurrency: false,
         revenueUnconvertedCurrencies: [],
       });
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          by: ['currency'],
-          where: expect.objectContaining({
-            status: 'completed',
-            deleted_at: null,
-          }),
-        }),
-      );
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
+      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
+      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
+      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
     });
 
     it('defaults counts to 0 when stats fields and sum are missing', async () => {
       prisma.tenants.count.mockResolvedValue(0);
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
       stats.getPlatformMetrics.mockResolvedValue({});
 
       const result = await service.getDashboardMetrics();
@@ -103,9 +96,9 @@ describe('PlatformInsightsService', () => {
       // "KES 1,000,000" — a figure in no currency at all.
       prisma.tenants.count.mockResolvedValue(2);
       stats.getPlatformMetrics.mockResolvedValue({});
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 500000 } },
-        { currency: 'NGN', _sum: { amount: 500000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: 500000 },
+        { currency: 'NGN', revenue: 500000 },
       ]);
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
         Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
@@ -128,9 +121,9 @@ describe('PlatformInsightsService', () => {
     it('surfaces a missing rate instead of folding it in at parity', async () => {
       prisma.tenants.count.mockResolvedValue(2);
       stats.getPlatformMetrics.mockResolvedValue({});
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 500000 } },
-        { currency: 'NGN', _sum: { amount: 500000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: 500000 },
+        { currency: 'NGN', revenue: 500000 },
       ]);
       rates.getRate.mockResolvedValue({ rate: null });
 
@@ -275,9 +268,7 @@ describe('PlatformInsightsService', () => {
         { plan_catalog: { monthly_price_cents: 5000 } },
         { plan_catalog: null },
       ]);
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 100 } },
-      ]);
+      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 100 }]);
 
       const result = await service.getMrr();
 
@@ -286,20 +277,15 @@ describe('PlatformInsightsService', () => {
       expect(result.growth_rate).toBe(50);
       expect(result.projected_arr).toBe(1800);
       expect(result.previous_mrr_currency).toBe('KES');
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          by: ['currency'],
-          where: expect.objectContaining({
-            status: 'completed',
-            deleted_at: null,
-          }),
-        }),
-      );
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
+      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
+      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
+      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
     });
 
     it('returns 0 growth when previous month revenue is 0', async () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getMrr();
 

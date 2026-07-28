@@ -2,7 +2,7 @@
  * Tests for GradeEntry page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 const mockNavigate = vi.fn();
@@ -29,6 +29,7 @@ vi.mock('@/hooks/useTimetable', () => ({
 }));
 
 let mockQueryResults: Record<string, any> = {};
+let mockSelectOnValueChange: ((value: string) => void) | undefined;
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (opts: any) => {
     const key = opts.queryKey?.[0];
@@ -80,9 +81,16 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
+  Select: ({ children, onValueChange }: any) => {
+    mockSelectOnValueChange = onValueChange;
+    return <div>{children}</div>;
+  },
   SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => (
+    <button type="button" onClick={() => mockSelectOnValueChange?.(value)}>
+      {children}
+    </button>
+  ),
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
 }));
@@ -99,6 +107,7 @@ describe('GradeEntry', () => {
     mockTimetableData = undefined;
     mockTimetableLoading = false;
     mockQueryResults = {};
+    mockSelectOnValueChange = undefined;
   });
 
   it('shows loading spinner when timetable is loading', () => {
@@ -114,25 +123,50 @@ describe('GradeEntry', () => {
     expect(screen.getByText(/No classes assigned/)).toBeInTheDocument();
   });
 
-  it('renders class selector when classes exist', () => {
+  it('derives the class selector from the backend timetable relation shape', () => {
     mockTimetableData = [
       {
-        class_id: 'c1',
-        classes: { id: 'c1', name: 'Grade 1A' },
+        class_section_id: 'c1',
+        class_sections: { id: 'c1', name: 'Grade 1A' },
         subject_id: 's1',
         subjects: { id: 's1', name: 'Math', code: 'MTH' },
       },
     ];
     render(<GradeEntry />);
-    expect(screen.getByText('Grade Entry')).toBeInTheDocument();
     expect(screen.getByText(/Select Class/)).toBeInTheDocument();
+    expect(screen.getByText(/Grade 1A - MTH Math/)).toBeInTheDocument();
+    expect(screen.queryByText(/No classes assigned/)).not.toBeInTheDocument();
+  });
+
+  it('selects a class and subject whose identifiers are UUIDs', () => {
+    const classId = '11111111-1111-4111-8111-111111111111';
+    const subjectId = '22222222-2222-4222-8222-222222222222';
+    mockTimetableData = [
+      {
+        class_section_id: classId,
+        class_sections: { id: classId, name: 'Grade 1A' },
+        subject_id: subjectId,
+        subjects: { id: subjectId, name: 'Math', code: 'MTH' },
+      },
+    ];
+    mockQueryResults['term-assessments'] = {
+      data: [{ id: 'assessment-1', name: 'Term Exam', max_marks: 100 }],
+      isLoading: false,
+      error: null,
+    };
+
+    render(<GradeEntry />);
+    fireEvent.click(screen.getByRole('button', { name: /Grade 1A - MTH Math/ }));
+
+    expect(screen.queryByText('Select Assessment')).not.toBeNull();
+    expect(screen.queryByText('Choose an assessment to enter grades for Grade 1A')).not.toBeNull();
   });
 
   it('renders page header with correct title', () => {
     mockTimetableData = [
       {
-        class_id: 'c1',
-        classes: { id: 'c1', name: 'Grade 1A' },
+        class_section_id: 'c1',
+        class_sections: { id: 'c1', name: 'Grade 1A' },
         subject_id: 's1',
         subjects: { id: 's1', name: 'Math', code: 'MTH' },
       },

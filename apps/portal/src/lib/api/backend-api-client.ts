@@ -81,8 +81,10 @@ backendApi.interceptors.response.use(
         // If the backend wrapped the response in {success, data, meta} format, unwrap it
         const serverData = response.data;
         if (serverData && typeof serverData === 'object' && 'success' in serverData && 'data' in serverData) {
-            // Unwrap: return a modified response with just the inner data
-            return { ...response, data: serverData.data };
+            // Keep pagination metadata beside the unwrapped payload. Dropping it
+            // made callers mistake a single backend page for the complete list.
+            const meta = 'meta' in serverData ? serverData.meta : undefined;
+            return { ...response, data: serverData.data, meta };
         }
         // Otherwise return as-is
         return response;
@@ -106,13 +108,11 @@ backendApi.interceptors.response.use(
         }
 
         // Handle auth errors (401/403)
-        if (error.response?.status === 401 && !error.config?._retry) {
+        if (error.response?.status === 401 && error.config && !error.config._retry) {
             prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
 
             // Mark as retried to prevent infinite loop
-            if (error.config) {
-                error.config._retry = true;
-            }
+            error.config._retry = true;
 
             // Attempt to refresh the session
             try {
@@ -122,7 +122,10 @@ backendApi.interceptors.response.use(
                     // Retry the original request with new token
                     const originalRequest = error.config;
                     originalRequest.headers.Authorization = `Bearer ${session.access_token}`;
-                    return axios(originalRequest);
+                    // Reuse this instance so the successful retry is unwrapped
+                    // exactly like the original request. Global axios bypasses
+                    // the response interceptor and leaks {success,data,meta}.
+                    return backendApi(originalRequest);
                 }
             } catch (refreshError) {
                 prodConsole.error('[BackendAPI] Failed to refresh session:', refreshError);

@@ -41,6 +41,7 @@ vi.mock('sonner', () => ({
 }));
 
 import { backendApi, checkBackendHealth } from '@/lib/api/backend-api-client';
+import { supabase } from '@/integrations/supabase/client';
 
 const mockFetch = vi.fn();
 globalThis.fetch = mockFetch;
@@ -91,6 +92,69 @@ describe('api/backend-api-client', () => {
       const result = await handler.fulfilled(config);
 
       expect(result.headers['X-Request-Id']).toBe('caller-supplied-id');
+    });
+
+    it('preserves envelope metadata when unwrapping response data', () => {
+      const handler = (backendApi.interceptors.response as any).handlers.find(
+        (h: any) => h && typeof h.fulfilled === 'function',
+      );
+      const result = handler.fulfilled({
+        data: {
+          success: true,
+          data: [{ id: 's1' }],
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        },
+      });
+
+      expect(result.data).toEqual([{ id: 's1' }]);
+      expect(result.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+    });
+
+    it('retries a refreshed 401 through backendApi so envelopes stay unwrapped', async () => {
+      const session = { access_token: 'fresh-token' };
+      vi.mocked(supabase.auth.refreshSession).mockResolvedValue({
+        data: { session },
+        error: null,
+      } as never);
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session },
+        error: null,
+      } as never);
+      const adapter = vi.fn(async (requestConfig) => ({
+        data: {
+          success: true,
+          data: [{ id: 's1' }],
+          meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: requestConfig,
+      }));
+      const rejected = (backendApi.interceptors.response as any).handlers.find(
+        (h: any) => h && typeof h.rejected === 'function',
+      ).rejected;
+      const originalRequest = {
+        url: '/students',
+        method: 'get',
+        headers: { Authorization: 'Bearer expired-token' },
+        adapter,
+      };
+
+      const response = await rejected({
+        response: { status: 401 },
+        config: originalRequest,
+      });
+
+      expect(adapter).toHaveBeenCalledOnce();
+      expect(originalRequest.headers.Authorization).toBe('Bearer fresh-token');
+      expect(response.data).toEqual([{ id: 's1' }]);
+      expect(response.meta.total).toBe(1);
     });
   });
 

@@ -54,6 +54,7 @@ vi.mock('@mui/icons-material/Visibility', () => ({ default: () => <svg /> }));
 vi.mock('@mui/icons-material/Description', () => ({ default: () => <svg /> }));
 
 import { InvoicesDesktopTable } from '@/components/finance/InvoicesDesktopTable';
+import { formatCurrency } from '@/lib/utils';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -66,6 +67,7 @@ const sampleInvoice = {
   student_id: 'stu-1',
   total_amount: 10000,
   paid_amount: 4000,
+  currency: 'KES',
   due_date: '2026-03-01',
   status: 'pending',
   students: { first_name: 'Alice', last_name: 'Wanjiku', admission_number: 'ADM001' },
@@ -107,6 +109,24 @@ describe('InvoicesDesktopTable', () => {
       <InvoicesDesktopTable invoices={[sampleInvoice]} onDelete={vi.fn()} onView={vi.fn()} onDownload={vi.fn()} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />
     );
     expect(screen.getByText('INV-001')).toBeTruthy();
+  });
+
+  it('formats the live desktop-table amounts in the invoice currency', () => {
+    wrap(
+      <InvoicesDesktopTable
+        invoices={[{ ...sampleInvoice, currency: 'ZAR' }]}
+        onDelete={vi.fn()}
+        onView={vi.fn()}
+        onDownload={vi.fn()}
+        onMpesaPayment={vi.fn()}
+        onStripePayment={vi.fn()}
+      />
+    );
+
+    const preserveLocaleSpacing = { normalizer: (text: string) => text };
+    expect(screen.getByText(formatCurrency(10000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
+    expect(screen.getByText(formatCurrency(4000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
+    expect(screen.getByText(formatCurrency(6000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
   });
 
   it('calls onView when view button clicked', () => {
@@ -168,7 +188,7 @@ describe('InvoicesDesktopTable', () => {
       />
     );
 
-    expect(screen.getByText('$0')).toBeTruthy();
+    expect(screen.getByText('KSh 0')).toBeTruthy();
     expect(screen.queryByTestId('pay-with-mpesa-button')).toBeNull();
     expect(screen.queryByTestId('pay-with-card-button')).toBeNull();
   });

@@ -68,21 +68,13 @@ class _FakeApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
-    for (final key in throwGetPaths) {
-      if (path.contains(key)) {
-        throw DioException(
-          requestOptions: RequestOptions(path: path),
-          message: 'boom',
-        );
-      }
+    if (throwGetPaths.contains(path)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'boom',
+      );
     }
-    dynamic data;
-    for (final entry in getResponses.entries) {
-      if (path.contains(entry.key)) {
-        data = entry.value;
-        break;
-      }
-    }
+    final data = getResponses[path];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -193,10 +185,31 @@ void main() {
   // loadAssessments
   // -------------------------------------------------------------------------
   group('GradeEntryNotifier.loadAssessments', () {
+    test('uses the enriched list route and reads its nested subject relation',
+        () async {
+      final ctx = await _makeContainer();
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': 'a-subject',
+          'name': 'Midterm',
+          'max_marks': 50,
+          'subject_id': 'subject-1',
+          'subjects': {'name': 'Mathematics'},
+        },
+      ];
+
+      await _notifier(ctx.container).loadAssessments('class-1');
+
+      final assessments = _state(ctx.container).assessments;
+      expect(assessments, hasLength(1));
+      expect(assessments.single.subjectName, 'Mathematics');
+    });
+
     test('parses a bare List payload', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 50, 'type': 'exam'},
         {'id': 'a2', 'name': 'Quiz 1', 'max_marks': 20},
       ];
@@ -216,7 +229,7 @@ void main() {
     test('parses a {data: [...]} wrapped payload', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = {
+      ctx.api.getResponses['/grades/assessments/list'] = {
         'data': [
           {'id': 'a9', 'name': 'Final', 'max_marks': 100},
         ],
@@ -234,7 +247,7 @@ void main() {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
       // A Map without a `data` List → empty.
-      ctx.api.getResponses['/grades/assessments'] = {'unexpected': true};
+      ctx.api.getResponses['/grades/assessments/list'] = {'unexpected': true};
 
       await _notifier(ctx.container).loadAssessments('class-x');
 
@@ -247,7 +260,7 @@ void main() {
     test('sets error when the GET throws', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.throwGetPaths.add('/grades/assessments');
+      ctx.api.throwGetPaths.add('/grades/assessments/list');
 
       await _notifier(ctx.container).loadAssessments('class-err');
 
@@ -336,7 +349,7 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 30},
       ];
       ctx.api.getResponses['/students'] = [
@@ -357,7 +370,7 @@ void main() {
     test('selecting an unknown assessment id is a no-op', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 30},
       ];
 
@@ -493,7 +506,7 @@ void main() {
       // A real assessment always carries its subject/term/class_section FKs;
       // the offline replay needs them to reconstruct the row (a payload missing
       // them is a 400-forever poison op that GradeSaveService now rejects).
-      api.getResponses['/grades/assessments'] = [
+      api.getResponses['/grades/assessments/list'] = [
         {
           'id': kAssess,
           'name': 'Midterm',
@@ -528,7 +541,7 @@ void main() {
     test('returns false when no entries have marks', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
       ];
       ctx.api.getResponses['/students'] = [
@@ -685,7 +698,7 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
       ];
       ctx.api.getResponses['/students'] = [

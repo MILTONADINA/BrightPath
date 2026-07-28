@@ -21,9 +21,18 @@ describe('PaymentInstallmentsService', () => {
       count: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
-    // markInstallmentPaid wraps the installment + plan writes in one atomic
-    // transaction; the tx client IS this mock, so per-model assertions hold.
+    $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
+  };
+
+  // Keep the transaction client distinguishable from root Prisma: a row lock
+  // issued outside the interactive transaction is released immediately and
+  // cannot serialize the subsequent installment reads/writes.
+  const mockTx = {
+    payment_plans: mockPrisma.payment_plans,
+    payment_installments: mockPrisma.payment_installments,
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -40,8 +49,12 @@ describe('PaymentInstallmentsService', () => {
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });
-    // Run the transaction callback against the same mock client.
-    mockPrisma.$transaction.mockImplementation((cb) => cb(mockPrisma));
+    mockPrisma.$executeRaw.mockResolvedValue(0);
+    // Keep the legacy pre-transaction lookup primed: the RED proof restores the
+    // old service while retaining this regression suite.
+    mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+    mockTx.$queryRaw.mockResolvedValue([{ id: 'plan-1', status: 'active' }]);
+    mockPrisma.$transaction.mockImplementation((cb) => cb(mockTx));
   });
 
   describe('findDetailedPlans', () => {
@@ -89,13 +102,88 @@ describe('PaymentInstallmentsService', () => {
     it('returns [] when the caller has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
       expect(await service.findDetailedPlans(userId)).toEqual([]);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
       expect(mockPrisma.payment_plans.findMany).not.toHaveBeenCalled();
+    });
+
+    it('repairs a fully-paid active plan before returning its detailed status', async () => {
+      const plan = {
+        id: 'plan-1',
+        total_amount: 1000,
+        status: 'active',
+        students: null,
+        payment_installments: [
+          {
+            id: 'inst-1',
+            amount: 1000,
+            due_date: new Date('2026-01-01'),
+            status: 'paid',
+            paid_date: new Date('2026-01-01'),
+          },
+        ],
+      };
+      mockPrisma.$executeRaw.mockImplementationOnce((query) => {
+        plan.status = 'completed';
+        return Promise.resolve(query ? 1 : 0);
+      });
+      mockPrisma.payment_plans.findMany.mockImplementationOnce(() =>
+        Promise.resolve([plan]),
+      );
+
+      const result = await service.findDetailedPlans(userId);
+
+      expect(result[0].status).toBe('completed');
+      const query = mockPrisma.$executeRaw.mock.calls[0][0];
+      const sql = query.strings.join('?');
+      expect(sql).toContain('UPDATE public.payment_plans AS p');
+      expect(sql).toContain("p.status = 'active'");
+      expect(sql).toContain("i.status IS DISTINCT FROM 'paid'");
+      expect(query.values).toEqual([tenantId, tenantId, tenantId]);
+      expect(mockPrisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrisma.payment_plans.findMany.mock.invocationCallOrder[0],
+      );
     });
   });
 
   describe('markInstallmentPaid', () => {
+    it('locks the tenant-scoped parent before inspecting an installment', async () => {
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+      });
+      mockPrisma.payment_installments.update.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-06-30'),
+      });
+      mockPrisma.payment_installments.count.mockResolvedValue(1);
+
+      await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(1);
+      const lockQuery = mockTx.$queryRaw.mock.calls[0][0];
+      const lockSql = lockQuery.strings.join('');
+      expect(lockSql).toMatch(/FROM public\.payment_plans/i);
+      expect(lockSql).toMatch(/WHERE id = [\s\S]*tenant_id =/i);
+      expect(lockSql).toMatch(/deleted_at IS NULL[\s\S]*FOR UPDATE/i);
+      expect(lockQuery.values).toEqual(['plan-1', tenantId]);
+      expect(mockTx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrisma.payment_installments.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(
+        mockPrisma.payment_installments.findFirst.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'inst-1',
+        tenant_id: tenantId,
+        payment_plan_id: 'plan-1',
+        deleted_at: null,
+      });
+    });
+
     it('marks the installment paid and completes the plan when none remain open', async () => {
-      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
       mockPrisma.payment_installments.findFirst.mockResolvedValue({
         id: 'inst-1',
         amount: 500,
@@ -117,7 +205,7 @@ describe('PaymentInstallmentsService', () => {
 
       expect(mockPrisma.payment_installments.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inst-1' },
+          where: { id: 'inst-1', tenant_id: tenantId },
           data: expect.objectContaining({ status: 'paid' }),
         }),
       );
@@ -131,10 +219,12 @@ describe('PaymentInstallmentsService', () => {
       // atomically — a crash between them would strand the plan 'active'
       // forever (the installment is already paid, nothing re-triggers it).
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrisma.payment_installments.count.mock.calls[0][0].where,
+      ).toMatchObject({ tenant_id: tenantId, payment_plan_id: 'plan-1' });
     });
 
     it('leaves the plan active while installments remain open', async () => {
-      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
       mockPrisma.payment_installments.findFirst.mockResolvedValue({
         id: 'inst-1',
         amount: 500,
@@ -153,8 +243,7 @@ describe('PaymentInstallmentsService', () => {
       expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
     });
 
-    it('keeps the original paid_date when an already-paid installment is retried', async () => {
-      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+    it('keeps the original paid_date and repairs its completed plan when an already-paid installment is retried', async () => {
       mockPrisma.payment_installments.findFirst.mockResolvedValue({
         id: 'inst-1',
         amount: 500,
@@ -162,6 +251,7 @@ describe('PaymentInstallmentsService', () => {
         status: 'paid',
         paid_date: new Date('2026-02-03'),
       });
+      mockPrisma.payment_installments.count.mockResolvedValue(0);
 
       const result = await service.markInstallmentPaid(
         userId,
@@ -170,8 +260,38 @@ describe('PaymentInstallmentsService', () => {
       );
 
       expect(result.paid_date).toBe('2026-02-03T00:00:00.000Z');
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
       expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'plan-1', tenant_id: tenantId },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+    });
+
+    it('does not rewrite an already-completed plan on an idempotent retry', async () => {
+      mockTx.$queryRaw.mockResolvedValue([
+        { id: 'plan-1', status: 'completed' },
+      ]);
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-02-03'),
+      });
+      mockPrisma.payment_installments.count.mockResolvedValue(0);
+
+      const result = await service.markInstallmentPaid(
+        userId,
+        'plan-1',
+        'inst-1',
+      );
+
+      expect(result.status).toBe('paid');
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
     });
 
     it('writes paid_date as the tenant-local calendar day (@db.Date), not the raw UTC instant, near local midnight', async () => {
@@ -180,7 +300,6 @@ describe('PaymentInstallmentsService', () => {
       // truncate to the UTC day (2026-06-30) — off by one for this EAT tenant.
       jest.useFakeTimers().setSystemTime(new Date('2026-06-30T22:30:00.000Z'));
       try {
-        mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
         mockPrisma.payment_installments.findFirst.mockResolvedValue({
           id: 'inst-1',
           amount: 500,
@@ -208,6 +327,7 @@ describe('PaymentInstallmentsService', () => {
 
     it('404s when the plan is not in the caller tenant', async () => {
       mockPrisma.payment_plans.findFirst.mockResolvedValue(null);
+      mockTx.$queryRaw.mockResolvedValue([]);
       await expect(
         service.markInstallmentPaid(userId, 'plan-x', 'inst-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -215,7 +335,6 @@ describe('PaymentInstallmentsService', () => {
     });
 
     it('404s when the installment does not belong to the plan', async () => {
-      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
       mockPrisma.payment_installments.findFirst.mockResolvedValue(null);
       await expect(
         service.markInstallmentPaid(userId, 'plan-1', 'inst-x'),

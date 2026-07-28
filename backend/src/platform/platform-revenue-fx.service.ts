@@ -2,14 +2,47 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
+import { NET_PAYMENT_AMOUNT_SQL } from '../finance/net-payment-amount-sql.helper';
 import {
   ConvertedRevenue,
   CurrencyRevenueRow,
   FxRates,
   PLATFORM_REPORTING_CURRENCY,
+  type SeriesPaymentRow,
   foldRevenueByCurrency,
   normaliseCurrency,
 } from './platform-revenue-currency.helper';
+
+export interface PlatformPaymentRevenueWhere {
+  status: 'completed';
+  deleted_at: null;
+  payment_date?: { gte?: Date; lte?: Date };
+}
+
+type PaymentRevenueRow = {
+  tenant_id?: string;
+  currency: string | null;
+  revenue: unknown;
+};
+
+function settledPaymentFilters(where: PlatformPaymentRevenueWhere): Prisma.Sql {
+  // Settlement/deletion predicates live here, rather than trusting every
+  // dashboard caller to remember them before running a platform-wide query.
+  return Prisma.sql`
+    p.status = 'completed'
+    AND p.deleted_at IS NULL
+    ${
+      where.payment_date?.gte
+        ? Prisma.sql`AND p.payment_date >= ${where.payment_date.gte}`
+        : Prisma.empty
+    }
+    ${
+      where.payment_date?.lte
+        ? Prisma.sql`AND p.payment_date <= ${where.payment_date.lte}`
+        : Prisma.empty
+    }
+  `;
+}
 
 /**
  * Turns multi-currency `payments` rows into platform figures denominated in ONE
@@ -81,16 +114,33 @@ export class PlatformRevenueFxService {
 
   /** Completed-payment revenue for `where`, grouped by the payment's currency. */
   async paymentRevenue(
-    where: Prisma.paymentsWhereInput,
+    where: PlatformPaymentRevenueWhere,
   ): Promise<ConvertedRevenue> {
-    const grouped = await this.prisma.payments.groupBy({
-      by: ['currency'],
-      _sum: { amount: true },
-      where,
-    });
-    const rows = this.toRows(grouped);
-    const fx = await this.rateTable(rows.map((r) => r.currency));
-    return foldRevenueByCurrency(rows, fx);
+    const rows = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
+      SELECT p.currency,
+             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
+      FROM payments p
+      WHERE ${settledPaymentFilters(where)}
+      GROUP BY p.currency
+    `);
+    const currencyRows = this.toRows(rows);
+    const fx = await this.rateTable(currencyRows.map((r) => r.currency));
+    return foldRevenueByCurrency(currencyRows, fx);
+  }
+
+  /** Net completed payments used to build the platform's monthly buckets. */
+  async paymentRevenueSeries(start: Date): Promise<SeriesPaymentRow[]> {
+    return this.prisma.$queryRaw<SeriesPaymentRow[]>(Prisma.sql`
+      SELECT ${NET_PAYMENT_AMOUNT_SQL} AS amount,
+             p.payment_date,
+             p.currency
+      FROM payments p
+      WHERE ${settledPaymentFilters({
+        status: 'completed',
+        deleted_at: null,
+        payment_date: { gte: start },
+      })}
+    `);
   }
 
   /**
@@ -99,30 +149,30 @@ export class PlatformRevenueFxService {
    * an "above average revenue" highlight meaningful across currencies).
    */
   async paymentRevenueByTenant(
-    where: Prisma.paymentsWhereInput,
+    where: PlatformPaymentRevenueWhere,
   ): Promise<Map<string, ConvertedRevenue>> {
-    const grouped = await this.prisma.payments.groupBy({
-      by: ['tenant_id', 'currency'],
-      _sum: { amount: true },
-      where,
-    });
-    const fx = await this.rateTable(
-      grouped.map((g) => (g as { currency: string | null }).currency),
-    );
+    const grouped = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
+      SELECT p.tenant_id,
+             p.currency,
+             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
+      FROM payments p
+      WHERE ${settledPaymentFilters(where)}
+      GROUP BY p.tenant_id, p.currency
+    `);
+    const fx = await this.rateTable(grouped.map((g) => g.currency));
 
     const byTenant = new Map<string, CurrencyRevenueRow[]>();
     for (const group of grouped) {
-      const g = group as unknown as {
-        tenant_id: string;
-        currency: string | null;
-        _sum: { amount: unknown };
-      };
-      const rows = byTenant.get(g.tenant_id) ?? [];
+      const tenantId = group.tenant_id;
+      if (!tenantId) continue;
+      const rows = byTenant.get(tenantId) ?? [];
       rows.push({
-        currency: g.currency,
-        revenue: Number(g._sum.amount ?? 0),
+        currency: group.currency,
+        // Raw NUMERIC values follow the same Decimal/string boundary as Prisma
+        // aggregates; Number() is confined to this read-only display projection.
+        revenue: Number(group.revenue ?? 0),
       });
-      byTenant.set(g.tenant_id, rows);
+      byTenant.set(tenantId, rows);
     }
 
     const converted = new Map<string, ConvertedRevenue>();
@@ -133,11 +183,12 @@ export class PlatformRevenueFxService {
   }
 
   private toRows(
-    grouped: Array<{ currency?: string | null; _sum: { amount: unknown } }>,
+    grouped: Array<{ currency?: string | null; revenue: unknown }>,
   ): CurrencyRevenueRow[] {
     return grouped.map((g) => ({
       currency: g.currency ?? null,
-      revenue: Number(g._sum.amount ?? 0),
+      // payments.amount is Decimal(15,2), so the driver value may be a string.
+      revenue: Number(g.revenue ?? 0),
     }));
   }
 }

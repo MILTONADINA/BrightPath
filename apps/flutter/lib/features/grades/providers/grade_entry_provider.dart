@@ -43,13 +43,11 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       selectedClassId: classId,
     );
     try {
-      // Deliberately unscoped: the backend's ?classId filter matches
-      // assessments.class_section_id, but classId here is a classes.id (from
-      // GET /classes) — sending it would return an EMPTY list for every real
-      // class. (The previously-sent snake_case class_id param was silently
-      // ignored, so this feed has always been tenant-wide; the save path
-      // scopes correctly via the selected assessment's own class_section_id.)
-      final response = await _api.get<dynamic>('/grades/assessments');
+      // The raw catalog omits subject names, making same-named assessments
+      // indistinguishable. The relation-enriched list route fixes that, but it
+      // cannot accept this classes.id because assessments store a
+      // class_section_id; the save path still scopes by the selected row's FKs.
+      final response = await _api.get<dynamic>('/grades/assessments/list');
       if (!ref.mounted) return;
       final assessments =
           unwrapList(response.data).map(AssessmentInfo.fromJson).toList();

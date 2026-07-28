@@ -6,6 +6,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchStudents } from './list';
+export { fetchStudents };
+export type { StudentsListParams } from './list';
 
 // ============================================================================
 // CORE TYPES
@@ -45,6 +48,20 @@ export interface Student {
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
+  student_enrollments?: Array<{
+    id: string;
+    class_sections?: {
+      id: string;
+      classes?: { id: string; name: string } | null;
+    } | null;
+  }>;
+  student_guardians?: Array<{
+    guardians?: {
+      first_name: string;
+      last_name: string;
+      phone_primary?: string | null;
+    } | null;
+  }>;
 }
 
 // CreateStudentInput, StudentFormValues and the form->DTO mapper live in
@@ -62,47 +79,9 @@ export interface UpdateStudentInput extends Partial<CreateStudentInput> {
   withdrawal_reason?: string;
 }
 
-export interface StudentsListParams {
-  organizationId?: string;
-  status?: Student['current_status'];
-  search?: string;
-  gradeLevel?: string;
-  classId?: string;
-  limit?: number;
-  offset?: number;
-}
-
 // ============================================================================
 // CORE STUDENT OPERATIONS
 // ============================================================================
-
-/**
- * Fetch list of students with filters
- */
-export async function fetchStudents(params: StudentsListParams = {}): Promise<{
-  students: Student[];
-  total: number;
-}> {
-  const page = params.offset && params.limit ? Math.floor(params.offset / params.limit) + 1 : 1;
-  // F-043: backend now returns a single envelope { success, data: Student[], meta }.
-  // The backendApi response interceptor unwraps the envelope and returns the
-  // bare `data` array, so `data` here is Student[] (not the old { data, meta }).
-  const { data } = await backendApi.get<Student[]>('/students', {
-    params: {
-      page,
-      limit: params.limit,
-      search: params.search,
-      status: params.status,
-      class_id: params.classId,
-    },
-  });
-
-  const students = Array.isArray(data) ? data : [];
-  return {
-    students,
-    total: students.length,
-  };
-}
 
 /** Fetch single student by ID */
 export async function fetchStudentById(id: string): Promise<Student> {
@@ -184,27 +163,11 @@ export async function fetchStudentsBasicList(): Promise<Array<{
   // There is no /students/basic-list endpoint (it would be captured by the
   // /students/:id route and 400 on the UUID pipe). Derive the lightweight list
   // from the paginated /students endpoint instead.
-  interface RawStudent {
-    id: string;
-    admission_number?: string;
-    first_name?: string;
-    last_name?: string;
-    full_name?: string;
-  }
-  const { data } = await backendApi.get<RawStudent[] | { data?: RawStudent[] }>(
-    '/students',
-    { params: { limit: 100 } },
-  );
-  const rows: RawStudent[] = Array.isArray(data)
-    ? data
-    : Array.isArray((data as { data?: RawStudent[] })?.data)
-      ? (data as { data: RawStudent[] }).data
-      : [];
-  return rows.map((s) => ({
+  const { students } = await fetchStudents();
+  return students.map((s) => ({
     id: s.id,
-    admission_number: s.admission_number ?? '',
-    full_name:
-      s.full_name ?? `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim(),
+    admission_number: s.admission_number,
+    full_name: `${s.first_name} ${s.last_name}`.trim(),
   }));
 }
 

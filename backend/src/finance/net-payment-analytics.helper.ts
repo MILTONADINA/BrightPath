@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NET_PAYMENT_AMOUNT_SQL } from './net-payment-amount-sql.helper';
 
 type NetPaymentFilters = {
   tenantId: string;
@@ -9,34 +10,6 @@ type NetPaymentFilters = {
   createdAtGte?: Date;
   createdAtLte?: Date;
 };
-
-/**
- * Net settled amount for one payment row. Stripe and manual partial refunds keep
- * the payment `completed` so later refunds can still find it, and persist the
- * cumulative reversal in metadata.refunded_amount (Stripe) or
- * metadata.manual_refunded_amount. Summing raw `amount` therefore reports
- * refunded cash as revenue. JSON-number gating prevents malformed user-supplied
- * metadata from causing a numeric-cast 500.
- */
-const netAmount = Prisma.sql`
-  GREATEST(
-    p.amount - LEAST(
-      p.amount,
-      CASE
-        WHEN jsonb_typeof(p.metadata->'refunded_amount') = 'number'
-          THEN GREATEST((p.metadata->>'refunded_amount')::numeric, 0)
-        ELSE 0
-      END
-      +
-      CASE
-        WHEN jsonb_typeof(p.metadata->'manual_refunded_amount') = 'number'
-          THEN GREATEST((p.metadata->>'manual_refunded_amount')::numeric, 0)
-        ELSE 0
-      END
-    ),
-    0
-  )
-`;
 
 function filters(args: NetPaymentFilters) {
   return Prisma.sql`
@@ -56,7 +29,7 @@ export async function sumNetCompletedPayments(
   args: NetPaymentFilters,
 ): Promise<number> {
   const rows = await prisma.$queryRaw<Array<{ amount: unknown }>>(Prisma.sql`
-    SELECT COALESCE(SUM(${netAmount}), 0) AS amount
+    SELECT COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS amount
     FROM payments p
     WHERE ${filters(args)}
   `);
@@ -78,7 +51,7 @@ export async function netCompletedPaymentsByMethod(
     Array<{ method: string | null; amount: unknown; count: number }>
   >(Prisma.sql`
     SELECT p.payment_method AS method,
-           COALESCE(SUM(${netAmount}), 0) AS amount,
+           COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS amount,
            COUNT(*)::int AS count
     FROM payments p
     WHERE ${filters(args)}

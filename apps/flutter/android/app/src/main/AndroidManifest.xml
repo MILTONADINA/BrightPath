@@ -2,13 +2,11 @@
     <!-- Network access for API calls and connectivity checks -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- image_picker: camera and gallery access -->
+    <!-- image_picker requests camera access only when the camera source is used. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Android 13+ granular media permissions -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <!-- Android ≤12 fallback -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
+    <!-- Gallery selection uses Android's system picker. Broad media access adds
+         no capability here and would subject one-shot attachments to Play's
+         Photo and Video Permissions policy. -->
 
     <application
         android:label="BrightPath"

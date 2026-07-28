@@ -119,6 +119,7 @@ describe('SmsController', () => {
         'Meeting tomorrow',
         't1',
         undefined,
+        'routine',
       );
       expect(result.recipientCount).toBe(50);
     });
@@ -136,6 +137,26 @@ describe('SmsController', () => {
         'Exam reminder',
         't1',
         ['class-1'],
+        'routine',
+      );
+    });
+
+    it('should propagate an explicit emergency intent', async () => {
+      mockSmsService.sendBulkSms.mockResolvedValue({ success: true });
+      const dto: any = {
+        recipientType: 'all_parents',
+        message: 'School closed immediately',
+        intent: 'emergency',
+      };
+
+      await controller.sendBulkSms(dto, req);
+
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith(
+        'all_parents',
+        'School closed immediately',
+        't1',
+        undefined,
+        'emergency',
       );
     });
   });

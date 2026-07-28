@@ -53,7 +53,16 @@ const makeStudent = (over: Record<string, unknown> = {}) => ({
   student_guardians: [
     { guardians: { first_name: 'Grace', last_name: 'Okoth', phone_primary: '+254700000001' } },
   ],
-  student_enrollments: [{ classes: { name: 'Grade 4 Blue' } }],
+  // Mirrors GET /students: class is nested through class_sections.
+  student_enrollments: [
+    {
+      id: 'enrollment-1',
+      class_sections: {
+        id: 'section-1',
+        classes: { id: 'class-1', name: 'Grade 4 Blue' },
+      },
+    },
+  ],
   ...over,
 });
 
@@ -125,7 +134,7 @@ describe('Students page', () => {
     expect(screen.getByText('Amani Okoth')).toBeInTheDocument();
     expect(screen.getByText('Brian Mwangi')).toBeInTheDocument();
     expect(screen.getByText('ADM-001')).toBeInTheDocument();
-    expect(screen.getAllByText('Grade 4 Blue')).toHaveLength(2);
+    expect(screen.queryAllByText('Grade 4 Blue')).toHaveLength(2);
     expect(screen.queryByText('No students found.')).not.toBeInTheDocument();
   });
 

@@ -7,9 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('PlatformRevenueSeriesService', () => {
   let service: PlatformRevenueSeriesService;
   let prisma: {
+    $queryRaw: jest.Mock;
     tenants: { findMany: jest.Mock };
     tenant_subscription: { findMany: jest.Mock };
-    payments: { findMany: jest.Mock; groupBy: jest.Mock };
+    payments: { findMany: jest.Mock };
     country_presets: { findMany: jest.Mock };
   };
   // The REAL fx service is used (only its rate SOURCE is mocked) so these tests
@@ -18,9 +19,10 @@ describe('PlatformRevenueSeriesService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn(),
       tenants: { findMany: jest.fn() },
       tenant_subscription: { findMany: jest.fn() },
-      payments: { findMany: jest.fn(), groupBy: jest.fn() },
+      payments: { findMany: jest.fn() },
       country_presets: { findMany: jest.fn() },
     };
     rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
@@ -43,7 +45,7 @@ describe('PlatformRevenueSeriesService', () => {
     it('buckets completed payments and derives new/churned deltas', async () => {
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15);
-      prisma.payments.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         { amount: 100, payment_date: thisMonth },
         { amount: 50, payment_date: thisMonth },
       ]);
@@ -55,20 +57,15 @@ describe('PlatformRevenueSeriesService', () => {
       expect(last.revenue).toBe(150);
       expect(last.new_revenue).toBe(150);
       expect(last.churned_revenue).toBe(0);
-      expect(prisma.payments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            status: 'completed',
-            deleted_at: null,
-          }),
-        }),
-      );
+      const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('p.deleted_at IS NULL');
     });
 
     it('marks churn when a later month drops below the previous', async () => {
       const now = new Date();
       const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 10);
-      prisma.payments.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         { amount: 200, payment_date: prevMonth },
       ]);
 
@@ -80,7 +77,7 @@ describe('PlatformRevenueSeriesService', () => {
     });
 
     it('ignores payments outside the tracked window', async () => {
-      prisma.payments.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         { amount: 999, payment_date: new Date('2000-01-01T00:00:00Z') },
       ]);
       const result = await service.getMonthlyRevenue();
@@ -88,7 +85,7 @@ describe('PlatformRevenueSeriesService', () => {
     });
 
     it('returns 12 zeroed buckets when there are no payments', async () => {
-      prisma.payments.findMany.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
       const result = await service.getMonthlyRevenue();
       expect(result).toHaveLength(12);
       expect(result.every((r) => r.revenue === 0)).toBe(true);
@@ -98,7 +95,7 @@ describe('PlatformRevenueSeriesService', () => {
     it('converts a month that mixes currencies instead of summing them raw', async () => {
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15);
-      prisma.payments.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         { amount: 500000, currency: 'KES', payment_date: thisMonth },
         { amount: 500000, currency: 'NGN', payment_date: thisMonth },
       ]);
@@ -117,18 +114,16 @@ describe('PlatformRevenueSeriesService', () => {
         { currency: 'KES', revenue: 500000 },
         { currency: 'NGN', revenue: 500000 },
       ]);
-      // currency must be SELECTED — the bug was that it was not.
-      expect(prisma.payments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: { amount: true, payment_date: true, currency: true },
-        }),
-      );
+      // currency must be selected — the bug was that it was not.
+      const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+      expect(sql).toContain('p.payment_date');
+      expect(sql).toContain('p.currency');
     });
 
     it('reports a month whose currency has no rate instead of assuming parity', async () => {
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 2);
-      prisma.payments.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         { amount: 900000, currency: 'GHS', payment_date: thisMonth },
       ]);
       rates.getRate.mockResolvedValue({ rate: null });
@@ -138,6 +133,26 @@ describe('PlatformRevenueSeriesService', () => {
       expect(last.revenue).toBe(0);
       expect(last.unconvertedCurrencies).toEqual(['GHS']);
       expect(last.byCurrency).toEqual([{ currency: 'GHS', revenue: 900000 }]);
+    });
+
+    it('nets partial refunds before bucketing monthly revenue', async () => {
+      const now = new Date();
+      const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15);
+      prisma.$queryRaw.mockResolvedValue([
+        { amount: '40.00', currency: 'KES', payment_date: thisMonth },
+      ]);
+      // Retain the old-path fixture so restoring the pre-fix service proves
+      // that the same completed payment was previously reported at gross value.
+      prisma.payments.findMany.mockResolvedValue([
+        { amount: '100.00', currency: 'KES', payment_date: thisMonth },
+      ]);
+
+      const last = (await service.getMonthlyRevenue()).at(-1)!;
+
+      expect(last.revenue).toBe(40);
+      const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+      expect(sql).toContain("metadata->'refunded_amount'");
+      expect(sql).toContain("metadata->'manual_refunded_amount'");
     });
   });
 
@@ -217,9 +232,9 @@ describe('PlatformRevenueSeriesService', () => {
 
   describe('getRevenueByCountry', () => {
     it('groups completed revenue by country and maps preset names', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't1', _sum: { amount: 300 } },
-        { tenant_id: 't2', _sum: { amount: 100 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: 300 },
+        { tenant_id: 't2', currency: 'KES', revenue: 100 },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         { id: 't1', country_code: 'KE' },
@@ -247,23 +262,23 @@ describe('PlatformRevenueSeriesService', () => {
         count: 1,
         tenant_count: 1,
       });
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { status: 'completed', deleted_at: null },
-        }),
-      );
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join('?');
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('p.deleted_at IS NULL');
     });
 
     it('returns empty when there are no tenants', async () => {
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.country_presets.findMany.mockResolvedValue([]);
       expect(await service.getRevenueByCountry()).toEqual([]);
     });
 
     it('handles a null payment sum', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't1', _sum: { amount: null } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: null },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         { id: 't1', country_code: 'KE' },
@@ -277,9 +292,9 @@ describe('PlatformRevenueSeriesService', () => {
     it('compares countries in one currency so `percentage` is real arithmetic', async () => {
       // Kenya collected 500,000 KES (~USD 3,850); Nigeria collected 500,000 NGN
       // (~USD 320). The raw sum made them a 50/50 split of platform revenue.
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 'tke', currency: 'KES', _sum: { amount: 500000 } },
-        { tenant_id: 'tng', currency: 'NGN', _sum: { amount: 500000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'tke', currency: 'KES', revenue: 500000 },
+        { tenant_id: 'tng', currency: 'NGN', revenue: 500000 },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         { id: 'tke', country_code: 'KE' },
@@ -310,8 +325,8 @@ describe('PlatformRevenueSeriesService', () => {
     });
 
     it('flags a country whose currency has no rate', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 'tgh', currency: 'GHS', _sum: { amount: 900000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'tgh', currency: 'GHS', revenue: 900000 },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         { id: 'tgh', country_code: 'GH' },

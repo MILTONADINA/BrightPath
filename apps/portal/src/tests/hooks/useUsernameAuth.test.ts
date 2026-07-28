@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
+const mockValidateUsername = vi.fn().mockResolvedValue({
+  valid: true,
+  available: true,
+});
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
@@ -13,7 +18,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/auth/usernameAuth', () => ({
   getUserIdentity: vi.fn().mockResolvedValue({ username: 'testuser', display_name: 'Test User' }),
   setUsername: vi.fn().mockResolvedValue({ success: true }),
-  validateUsername: vi.fn().mockResolvedValue({ valid: true }),
+  validateUsername: (...args: unknown[]) => mockValidateUsername(...args),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -62,6 +67,18 @@ describe('useUsernameAuth', () => {
     const { result } = renderHook(() => useUsernameAuth());
     const res = await result.current.checkUsernameAvailability('testuser');
     expect(res).toHaveProperty('available');
+  });
+
+  it('does not report a format-valid duplicate as available', async () => {
+    mockValidateUsername.mockResolvedValueOnce({
+      valid: true,
+      available: false,
+      error: 'Username already taken',
+    });
+    const { result } = renderHook(() => useUsernameAuth());
+    const res = await result.current.checkUsernameAvailability('taken_user');
+    expect(res).toEqual({ available: false, error: 'Username already taken' });
+    expect(mockValidateUsername).toHaveBeenCalledWith('taken_user', 't1');
   });
 });
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
+import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
 
 interface InvoiceCardProps {
@@ -18,6 +19,7 @@ interface InvoiceCardProps {
     total_amount: number;
     paid_amount: number | null;
     balance: number;
+    currency: string | null;
     due_date?: string;
     status: string;
     students?: {
@@ -45,6 +47,9 @@ export function InvoiceCard({
   const hasBalance = invoice.balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
   const studentName = invoice.students?.profiles?.full_name;
   const admissionNumber = invoice.students?.admission_number;
+  // Defaults do not repair historical nulls; keeping the fallback here avoids
+  // emitting an invalid ISO code while preserving every currency the API sends.
+  const currency = invoice.currency ?? "KES";
 
   const getStatusBadge = (status: string) => {
     const variants: Record<
@@ -69,7 +74,7 @@ export function InvoiceCard({
               {invoice.invoice_number}
             </Box>
             <Box component="p" sx={{ fontSize: { sm: '1.25rem' }, fontWeight: 700, color: 'primary.main', mt: 0.5 }}>
-              ${invoice.total_amount.toLocaleString()}
+              {formatCurrency(invoice.total_amount, currency)}
             </Box>
           </Box>
           {getStatusBadge(invoice.status)}
@@ -92,7 +97,7 @@ export function InvoiceCard({
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
             <Box component="span" sx={{ color: 'text.secondary' }}>Paid:</Box>
             <Box component="span" sx={{ fontWeight: 500 }}>
-              ${(invoice.paid_amount ?? 0).toLocaleString()}
+              {formatCurrency(invoice.paid_amount ?? 0, currency)}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -101,7 +106,7 @@ export function InvoiceCard({
               component="span"
               sx={{ fontWeight: 500, color: invoice.balance > 0 ? 'error.main' : 'success.main' }}
             >
-              ${invoice.balance.toLocaleString()}
+              {formatCurrency(invoice.balance, currency)}
             </Box>
           </Box>
         </Box>

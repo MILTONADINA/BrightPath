@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { SmsBroadcastIntent } from './sms-broadcast-intent';
 import { dropExplicitSmsOptOuts } from './sms-consent.helper';
 
 export interface SmsRecipient {
@@ -13,7 +14,10 @@ export interface SmsRecipient {
 export class SmsRecipientsService {
   constructor(private prisma: PrismaService) {}
 
-  async getAllParentPhones(tenantId: string): Promise<SmsRecipient[]> {
+  async getAllParentPhones(
+    tenantId: string,
+    intent: SmsBroadcastIntent = 'routine',
+  ): Promise<SmsRecipient[]> {
     // An "all parents" broadcast (emergency / fee notice) must reach EVERY
     // opted-in guardian, not an arbitrary page. Cursor-paginate over a stable
     // order (id) so the full eligible set is covered while each query stays
@@ -55,31 +59,41 @@ export class SmsRecipientsService {
       cursor = batch[batch.length - 1].id;
     }
 
-    return dropExplicitSmsOptOuts(this.prisma, tenantId, entries);
+    return dropExplicitSmsOptOuts(this.prisma, tenantId, entries, intent);
   }
 
   async getClassParentPhones(
     tenantId: string,
     classId: string,
+    intent: SmsBroadcastIntent = 'routine',
   ): Promise<SmsRecipient[]> {
-    return this.resolveGuardianPhones(tenantId, {
-      deleted_at: null,
-      tenant_id: tenantId,
-      class_section_id: classId,
-      status: { in: ENROLLED_STATUSES },
-    });
+    return this.resolveGuardianPhones(
+      tenantId,
+      {
+        deleted_at: null,
+        tenant_id: tenantId,
+        class_section_id: classId,
+        status: { in: ENROLLED_STATUSES },
+      },
+      intent,
+    );
   }
 
   async getGradeLevelParentPhones(
     tenantId: string,
     gradeLevelId: string,
+    intent: SmsBroadcastIntent = 'routine',
   ): Promise<SmsRecipient[]> {
-    return this.resolveGuardianPhones(tenantId, {
-      deleted_at: null,
-      tenant_id: tenantId,
-      status: { in: ENROLLED_STATUSES },
-      grade_level_id: gradeLevelId,
-    });
+    return this.resolveGuardianPhones(
+      tenantId,
+      {
+        deleted_at: null,
+        tenant_id: tenantId,
+        status: { in: ENROLLED_STATUSES },
+        grade_level_id: gradeLevelId,
+      },
+      intent,
+    );
   }
 
   /**
@@ -93,6 +107,7 @@ export class SmsRecipientsService {
   private async resolveGuardianPhones(
     tenantId: string,
     where: Prisma.student_enrollmentsWhereInput,
+    intent: SmsBroadcastIntent,
   ): Promise<SmsRecipient[]> {
     const PAGE = 500;
     const studentIds: string[] = [];
@@ -158,6 +173,7 @@ export class SmsRecipientsService {
       this.prisma,
       tenantId,
       entries,
+      intent,
     );
     return Array.from(new Map(filtered.map((r) => [r.phone, r])).values());
   }

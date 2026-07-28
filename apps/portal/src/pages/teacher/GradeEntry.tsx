@@ -60,21 +60,18 @@ const GradeEntry = () => {
 
     const uniqueClasses = new Map<string, TeacherClass>();
 
-    timetableData.forEach((entry: {
-      class_id?: string | null;
-      classes?: { id: string; name: string } | null;
-      subject_id?: string | null;
-      subjects?: { id: string; name: string; code: string } | null;
-    }) => {
-      const classId = entry.class_id || entry.classes?.id;
+    timetableData.forEach((entry) => {
+      // Timetable endpoints return Prisma's `class_sections` relation; using
+      // the legacy `classes` fiction discarded every valid scheduled class.
+      const classId = entry.class_section_id;
       const subjectId = entry.subject_id || entry.subjects?.id;
 
       if (classId && subjectId) {
-        const key = `${classId}-${subjectId}`;
+        const key = `${classId}:${subjectId}`;
         if (!uniqueClasses.has(key)) {
           uniqueClasses.set(key, {
             class_id: classId,
-            class_name: entry.classes?.name || "Unknown Class",
+            class_name: entry.class_sections?.name || "Unknown Class",
             subject_id: subjectId,
             subject_name: entry.subjects?.name || "Unknown Subject",
             subject_code: entry.subjects?.code || "",
@@ -86,11 +83,10 @@ const GradeEntry = () => {
     return Array.from(uniqueClasses.values());
   }, [timetableData]);
 
-  // Parse selected class-subject
+  // Compare the encoded tuple intact: splitting on "-" corrupts UUIDs.
   const selectedClass = useMemo(() => {
     if (!selectedClassSubject) return null;
-    const [classId, subjectId] = selectedClassSubject.split("-");
-    return teacherClasses.find(c => c.class_id === classId && c.subject_id === subjectId) || null;
+    return teacherClasses.find(c => `${c.class_id}:${c.subject_id}` === selectedClassSubject) || null;
   }, [selectedClassSubject, teacherClasses]);
 
   // Get assessments for the current term
@@ -198,8 +194,8 @@ const GradeEntry = () => {
                 <SelectContent>
                   {teacherClasses.map((classItem) => (
                     <SelectItem
-                      key={`${classItem.class_id}-${classItem.subject_id}`}
-                      value={`${classItem.class_id}-${classItem.subject_id}`}
+                      key={`${classItem.class_id}:${classItem.subject_id}`}
+                      value={`${classItem.class_id}:${classItem.subject_id}`}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PeopleIcon sx={{ height: 16, width: 16 }} />

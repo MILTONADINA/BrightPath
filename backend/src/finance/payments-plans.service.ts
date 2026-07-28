@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { toDateOnly } from '../counseling/counseling.helpers';
+import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
 
 // Native setUTCMonth rolls Jan 31 straight into March. Clamp to the target
 // month's last day so a monthly installment never silently skips February.
@@ -27,6 +28,7 @@ export class PaymentsPlansService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
+    await reconcileCompletedPaymentPlans(this.prisma, user.tenant_id);
     const rows = await this.prisma.payment_plans.findMany({
       where: {
         tenant_id: user.tenant_id,

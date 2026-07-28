@@ -55,6 +55,7 @@ export class SmsController {
       dto.message,
       tenantId,
       dto.filterIds,
+      dto.intent ?? 'routine',
     );
   }
 }

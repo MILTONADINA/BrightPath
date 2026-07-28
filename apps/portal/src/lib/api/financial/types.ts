@@ -37,6 +37,7 @@ export interface Invoice {
     total_amount: number;
     amount_paid: number;
     balance: number; // Auto-calculated
+    currency: string | null;
     /**
      * Canonical backend vocabulary (backend/src/finance/invoice-status.ts,
      * enforced by the `invoices_status_check` DB constraint). This previously

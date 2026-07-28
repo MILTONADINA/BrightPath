@@ -1,0 +1,71 @@
+name: Workflow Guard Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/check-production-licenses.mjs'
+      - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/generate-android-keystore.sh'
+      - 'scripts/test-deploy-smoke-workflows.py'
+      - 'scripts/validate-vercel-deployment-url.py'
+      - 'scripts/test-flutter-workflow-guards.sh'
+      - 'scripts/test-security-workflow-guards.py'
+      - 'scripts/test-schema-validation-guards.py'
+      - 'scripts/validate-schema.ts'
+      - 'scripts/check-semgrep-errors.py'
+      - 'scripts/semgrep-errors-baseline.json'
+      - 'scripts/semgrep-invariants-ratchet.sh'
+      - 'scripts/semgrep-invariants-baseline.json'
+      - 'scripts/tests/semgrep-gates-regression.sh'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/check-production-licenses.mjs'
+      - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/generate-android-keystore.sh'
+      - 'scripts/test-deploy-smoke-workflows.py'
+      - 'scripts/validate-vercel-deployment-url.py'
+      - 'scripts/test-flutter-workflow-guards.sh'
+      - 'scripts/test-security-workflow-guards.py'
+      - 'scripts/test-schema-validation-guards.py'
+      - 'scripts/validate-schema.ts'
+      - 'scripts/check-semgrep-errors.py'
+      - 'scripts/semgrep-errors-baseline.json'
+      - 'scripts/semgrep-invariants-ratchet.sh'
+      - 'scripts/semgrep-invariants-baseline.json'
+      - 'scripts/tests/semgrep-gates-regression.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Deploy and smoke workflow contracts
+        run: python3 scripts/test-deploy-smoke-workflows.py
+
+      - name: Flutter workflow contracts
+        run: bash scripts/test-flutter-workflow-guards.sh
+
+      - name: Security workflow contracts
+        run: python3 scripts/test-security-workflow-guards.py
+
+      - name: Schema type freshness contract
+        run: python3 scripts/test-schema-validation-guards.py
+
+      - name: Production license policy tests
+        run: node --test scripts/check-production-licenses.test.mjs
+
+      - name: Semgrep ratchet regression tests
+        run: sh scripts/tests/semgrep-gates-regression.sh

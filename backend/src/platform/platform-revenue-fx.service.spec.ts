@@ -5,11 +5,19 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformRevenueFxService', () => {
   let service: PlatformRevenueFxService;
-  let prisma: { payments: { groupBy: jest.Mock } };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    // Kept in the regression fixture so swapping the service back to HEAD
+    // exercises the old raw-amount groupBy path and proves the test goes RED.
+    payments: { groupBy: jest.Mock };
+  };
   let rates: { getRate: jest.Mock };
 
   beforeEach(async () => {
-    prisma = { payments: { groupBy: jest.fn() } };
+    prisma = {
+      $queryRaw: jest.fn(),
+      payments: { groupBy: jest.fn() },
+    };
     rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -88,45 +96,74 @@ describe('PlatformRevenueFxService', () => {
 
   describe('paymentRevenue', () => {
     it('groups by the payment currency and converts what it can', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 500000 } },
-        { currency: 'NGN', _sum: { amount: 500000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: 500000 },
+        { currency: 'NGN', revenue: 500000 },
       ]);
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
         Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
       );
 
-      const result = await service.paymentRevenue({ status: 'completed' });
-
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith({
-        by: ['currency'],
-        _sum: { amount: true },
-        where: { status: 'completed' },
+      const result = await service.paymentRevenue({
+        status: 'completed',
+        deleted_at: null,
       });
+
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
+      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
       expect(result.revenue).toBe(541800);
       expect(result.mixedCurrency).toBe(true);
     });
 
     it('coerces a Decimal sum via Number() and a null sum to 0', async () => {
       // @db.Decimal serialises as a STRING through the driver.
-      prisma.payments.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: '1500.50' } },
-        { currency: null, _sum: { amount: null } },
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '1500.50' },
+        { currency: null, revenue: null },
       ]);
 
-      const result = await service.paymentRevenue({});
+      const result = await service.paymentRevenue({
+        status: 'completed',
+        deleted_at: null,
+      });
 
       expect(result.revenue).toBe(1500.5);
       expect(result.byCurrency).toEqual([{ currency: 'KES', revenue: 1500.5 }]);
+    });
+
+    it('nets Stripe and manual partial refunds before platform aggregation', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '40.00' },
+      ]);
+      // HEAD uses this raw amount and therefore returns 100, proving this
+      // regression test fails when the production service is swapped back.
+      prisma.payments.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: '100.00' } },
+      ]);
+
+      const result = await service.paymentRevenue({
+        status: 'completed',
+        deleted_at: null,
+      });
+
+      expect(result.revenue).toBe(40);
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join('?');
+      expect(sql).toContain("metadata->'refunded_amount'");
+      expect(sql).toContain("metadata->'manual_refunded_amount'");
+      expect(sql).toMatch(/SUM\([\s\S]*GREATEST/);
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('p.deleted_at IS NULL');
     });
   });
 
   describe('paymentRevenueByTenant', () => {
     it('folds each tenant separately so tenants are comparable', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't1', currency: 'KES', _sum: { amount: 100 } },
-        { tenant_id: 't1', currency: 'NGN', _sum: { amount: 1000 } },
-        { tenant_id: 't2', currency: 'NGN', _sum: { amount: 1000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: 100 },
+        { tenant_id: 't1', currency: 'NGN', revenue: 1000 },
+        { tenant_id: 't2', currency: 'NGN', revenue: 1000 },
       ]);
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
         Promise.resolve({ rate: from === 'NGN' ? 0.1 : null }),
@@ -134,13 +171,13 @@ describe('PlatformRevenueFxService', () => {
 
       const result = await service.paymentRevenueByTenant({
         status: 'completed',
+        deleted_at: null,
       });
 
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith({
-        by: ['tenant_id', 'currency'],
-        _sum: { amount: true },
-        where: { status: 'completed' },
-      });
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
+      expect(sql.strings.join(' ')).toContain(
+        'GROUP BY p.tenant_id, p.currency',
+      );
       expect(result.get('t1')?.revenue).toBe(200);
       expect(result.get('t1')?.byCurrency).toEqual([
         { currency: 'KES', revenue: 100 },
@@ -150,8 +187,40 @@ describe('PlatformRevenueFxService', () => {
     });
 
     it('returns an empty map when no tenant has payments', async () => {
-      prisma.payments.groupBy.mockResolvedValue([]);
-      expect((await service.paymentRevenueByTenant({})).size).toBe(0);
+      prisma.$queryRaw.mockResolvedValue([]);
+      expect(
+        (
+          await service.paymentRevenueByTenant({
+            status: 'completed',
+            deleted_at: null,
+          })
+        ).size,
+      ).toBe(0);
+    });
+
+    it('nets partial refunds in tenant rankings and country shares', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: '60.00' },
+      ]);
+      prisma.payments.groupBy.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          currency: 'KES',
+          _sum: { amount: '100.00' },
+        },
+      ]);
+
+      const result = await service.paymentRevenueByTenant({
+        status: 'completed',
+        deleted_at: null,
+      });
+
+      expect(result.get('t1')?.revenue).toBe(60);
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join('?');
+      expect(sql).toContain("metadata->>'refunded_amount'");
+      expect(sql).toContain("metadata->>'manual_refunded_amount'");
     });
   });
 });

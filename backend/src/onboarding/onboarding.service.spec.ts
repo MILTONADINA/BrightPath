@@ -93,9 +93,14 @@ describe('OnboardingService', () => {
   describe('createInvitation', () => {
     it('should create an invitation and send email', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+      const invitation = {
         id: 'inv-1',
-      });
+        invitation_token: 'token-1',
+        username: 'teacher',
+      };
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue(
+        invitation,
+      );
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
@@ -106,6 +111,17 @@ describe('OnboardingService', () => {
       expect(result.success).toBe(true);
       expect(result.invitation_id).toBe('inv-1');
       expect(result.notification_sent).toBe(true);
+      expect(result.invitation).toBe(invitation);
+      expect(result.tempPassword).toHaveLength(18);
+      expect(result.tempPassword).toMatch(/[a-z]/);
+      expect(result.tempPassword).toMatch(/[A-Z]/);
+      expect(result.tempPassword).toMatch(/[0-9]/);
+      expect(result.tempPassword).toMatch(/[!@#$%^&*]/);
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: expect.stringContaining(result.tempPassword),
+        }),
+      );
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -129,9 +145,14 @@ describe('OnboardingService', () => {
 
     it('creates a username-only invitation when email is omitted', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+      const invitation = {
         id: 'inv-uo',
-      });
+        invitation_token: 'username-only-token',
+        username: 'john.doe',
+      };
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue(
+        invitation,
+      );
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
         role: 'teacher',
@@ -143,6 +164,10 @@ describe('OnboardingService', () => {
       // No email => no notification dispatched, and email persisted as null.
       expect(result.notification_sent).toBe(false);
       expect(result.notification_error).toBe('No email provided');
+      expect(result.invitation).toBe(invitation);
+      expect(result.invitation.invitation_token).toBe('username-only-token');
+      expect(result.tempPassword).toEqual(expect.any(String));
+      expect(result.tempPassword).not.toHaveLength(0);
       expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -151,6 +176,28 @@ describe('OnboardingService', () => {
             username: 'john.doe',
             role: 'teacher',
           }),
+        }),
+      );
+    });
+
+    it('returns the same caller-supplied password that it emails', async () => {
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-supplied',
+        invitation_token: 'token-supplied',
+      });
+      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+
+      const result = await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher@school.edu',
+        role: 'teacher',
+        temp_password: 'SuppliedTemp1!',
+      });
+
+      expect(result.tempPassword).toBe('SuppliedTemp1!');
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: expect.stringContaining('SuppliedTemp1!'),
         }),
       );
     });

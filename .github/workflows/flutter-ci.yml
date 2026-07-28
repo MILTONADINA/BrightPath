@@ -2,9 +2,16 @@ name: Flutter CI
 on:
   push:
     branches: [main]
-    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
+    # A workflow-only correction must exercise the gate it changes.
+    paths:
+      - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/flutter-ci.yml'
   pull_request:
-    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
+    paths:
+      - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/flutter-ci.yml'
   workflow_dispatch:
 
 jobs:

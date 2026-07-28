@@ -20,31 +20,7 @@ import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 import { StudentActionButtons } from "./StudentActionButtons";
 import { filterStudentRows } from "./filterStudentRows";
-import { normalizeStudentRows, type RawStudentRow } from "./normalizeStudentRows";
-import type { Student } from "@/types/models";
-
-/**
- * Shape of a single row as actually returned by the students list endpoint
- * (GET /students, unwrapped from the { success, data, meta } envelope by the
- * backendApi response interceptor).
- *
- * The base camelCase `Student` model (firstName/lastName/admissionNumber/…) is
- * extended with the snake_case + relational fields the backend eager-loads and
- * the table/card actually render: the raw snake_case name fields used for the
- * row aria-label, the enrollment status (`current_status` on the wire) and the
- * nested enrollment → class_sections → classes relation.
- *
- * The list projection deliberately omits the student's own email/phone (PII
- * clamp), so the contact column renders the primary guardian instead — see
- * normalizeStudentRows, which flattens the class/status/guardian fields before
- * anything reads them.
- */
-type StudentRow = Student &
-  RawStudentRow & {
-    first_name?: string;
-    last_name?: string;
-    admission_number?: string;
-  };
+import { normalizeStudentRows } from "./normalizeStudentRows";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -72,8 +48,8 @@ export function StudentsTable({
   const { data: studentsResult, isLoading, error } = useStudents();
   // Normalise BEFORE filtering/rendering: the wire shape nests the class two
   // levels deep and names the status `current_status` (see normalizeStudentRows).
-  const students = normalizeStudentRows<StudentRow>(
-    Array.isArray(studentsResult) ? (studentsResult as StudentRow[]) : [],
+  const students = normalizeStudentRows(
+    Array.isArray(studentsResult) ? studentsResult : [],
   );
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 

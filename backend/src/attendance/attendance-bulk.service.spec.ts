@@ -381,6 +381,10 @@ describe('AttendanceBulkService', () => {
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'teacher-1' }, // caller owns the class
       ]);
+      // s1 is enrolled — the direct path now also runs the enrolment gate.
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
       allowWrite();
 
       await expect(
@@ -394,6 +398,10 @@ describe('AttendanceBulkService', () => {
       recordInClass1();
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'other-teacher' },
+      ]);
+      // s1 is enrolled — the enrolment gate applies to admins too.
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
       ]);
       allowWrite();
 
@@ -415,6 +423,93 @@ describe('AttendanceBulkService', () => {
         service.bulkUpsertEntries([entry], 'tenant-1'),
       ).resolves.toHaveLength(1);
       expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  // Enrolment parity (HIGH): POST /attendance/entries[/bulk] previously skipped
+  // the ENROLMENT check that POST /attendance/records/bulk (mark path) and the
+  // offline sync path both enforce — attendance could be recorded for an
+  // in-tenant student NOT enrolled in the record's class. The direct path must
+  // resolve each record's class and run the SAME validateStudentEnrollments
+  // guard.
+  describe('bulkUpsertEntries — enrolment gate (direct-entry path)', () => {
+    const entry = {
+      attendance_record_id: 'rec-1',
+      student_id: 's1',
+      status: 'present',
+    } as any;
+
+    // Record resolves to class-1 with a real class_id (all three record
+    // lookups — FK guard, ownership, enrolment — share this mock). Explicit
+    // class_id prevents a silent skip inside the enrolment guard.
+    const recordInClass1 = () =>
+      prisma.attendance_records.findMany.mockResolvedValue([
+        { id: 'rec-1', class_id: 'class-1' },
+      ]);
+
+    it('REJECTS a student not enrolled in the record class (before any write)', async () => {
+      recordInClass1();
+      prisma.student_enrollments.findMany.mockResolvedValue([]); // not enrolled
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
+      ).rejects.toThrow(DomainException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('resolves the record class and scopes the enrolment lookup to it', async () => {
+      recordInClass1();
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
+      ).rejects.toThrow(DomainException);
+      // The enrolment guard resolved rec-1 → class-1 → its sections…
+      expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { class_id: 'class-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      // …and checked s1's live enrolment against them.
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            student_id: { in: ['s1'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+    });
+
+    it('ALLOWS an enrolled student through (write proceeds)', async () => {
+      recordInClass1();
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'e1' }]);
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
+      ).resolves.toHaveLength(1);
+    });
+
+    it('SKIPS the gate on the internal mark path (no userId — pre-validated)', async () => {
+      recordInClass1();
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'e1' }]);
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1'),
+      ).resolves.toHaveLength(1);
+      // markBulkAttendance already ran validateStudentEnrollments — no
+      // duplicate enrolment lookup on the internal path.
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
     });
   });
 });

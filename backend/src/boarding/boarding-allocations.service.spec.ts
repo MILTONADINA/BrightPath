@@ -4,6 +4,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -32,6 +33,7 @@ describe('BoardingAllocationsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
     // R7-24: allocateBed wraps the capacity recount + create in an interactive
     // transaction. Run the callback against the same mocked delegates so the
     // recount/create assertions still observe the calls.
@@ -153,6 +155,57 @@ describe('BoardingAllocationsService', () => {
       expect(txOpts.isolationLevel).toBe('Serializable');
     });
 
+    it('retries P2034 so the losing last-bed request observes full capacity instead of HTTP 500', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(4);
+      mockPrismaService.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('write conflict', {
+          code: 'P2034',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Room is at full capacity',
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('maps a persistent P2034 to a retryable conflict after three attempts', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      const conflict = new Prisma.PrismaClientKnownRequestError(
+        'write conflict',
+        { code: 'P2034', clientVersion: 'test' },
+      );
+      mockPrismaService.$transaction
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
     it('R7-24: the capacity overflow check happens inside the transaction (after the recount)', async () => {
       // Simulate a concurrent insert landing between the pre-tx room lookup and
       // the in-tx recount: the recount now sees the room full and must abort
@@ -248,6 +301,185 @@ describe('BoardingAllocationsService', () => {
       const createArg =
         mockPrismaService.bed_allocations.create.mock.calls[0][0];
       expect(createArg.data.student_id).toBe('s1');
+    });
+
+    it('rechecks and locks the live student inside the write transaction', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      // Withdrawal committed after the outer guard but before the transaction.
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Student not found',
+      );
+
+      const lockSql =
+        mockPrismaService.$queryRaw.mock.calls[0][0].strings.join('');
+      expect(lockSql).toContain('deleted_at IS NULL');
+      expect(lockSql).toContain('FOR UPDATE');
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('rechecks an active allocation after taking the student row lock', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst
+        .mockResolvedValueOnce(null) // outer preflight missed the racing insert
+        .mockResolvedValueOnce({ id: 'winner' }); // in-tx recheck sees it
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Student already has an active bed allocation',
+      );
+
+      expect(mockPrismaService.bed_allocations.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('locks and rechecks the selected current year inside the transaction', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 's1' }])
+        // Rollover committed after the service lookup but before the tx write.
+        .mockResolvedValueOnce([]);
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Academic year changed; retry the request',
+      );
+
+      const yearLockSql =
+        mockPrismaService.$queryRaw.mock.calls[1][0].strings.join('');
+      expect(yearLockSql).toContain('is_current = true');
+      expect(yearLockSql).toContain('FOR UPDATE');
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('allocateBed dormitory gender_restriction guard', () => {
+    const roomWith = (gender_restriction: string | null) => ({
+      id: 'r1',
+      dormitory_id: 'd1',
+      capacity: 4,
+      dormitories: { gender_restriction },
+    });
+
+    beforeEach(() => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+    });
+
+    it('rejects allocating a female student into a male-restricted dormitory', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'female',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('male'),
+      );
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Dormitory is restricted to male students',
+      );
+      // Blocked BEFORE any write: no create, and not even the capacity tx.
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      // The guard must be fed real data: the room lookup pulls the dormitory's
+      // gender_restriction, and the gender read is tenant-scoped (2nd student
+      // call; the 1st is the R9-04 tenant guard whose select is unchanged).
+      const roomArg =
+        mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
+      expect(roomArg.include.dormitories.select.gender_restriction).toBe(true);
+      const genderArg = mockPrismaService.students.findFirst.mock.calls[1][0];
+      expect(genderArg.select).toEqual({ gender: true });
+      expect(genderArg.where.tenant_id).toBe('tenant-1');
+      expect(genderArg.where.id).toBe('s1');
+    });
+
+    it('rejects a male student in a female-restricted dormitory (BadRequest)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'male',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('female'),
+      );
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a matching gender, case-insensitively (legacy "Male" row)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'MALE',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('Male'),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+    });
+
+    it('treats a mixed dormitory as unrestricted', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'female',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('mixed'),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+    });
+
+    it('treats a NULL gender_restriction as unrestricted', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'other',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith(null),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
     });
   });
 

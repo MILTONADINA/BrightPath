@@ -72,6 +72,19 @@ describe('deriveInvoiceTotals (R6-19)', () => {
     expect(r.total_amount).toBe(30.3);
   });
 
+  it('rejects an exact one-cent client-total mismatch despite binary float drift', () => {
+    // 10.11 - 10.10 is 0.009999... as a JS float; compare integer cents.
+    expect(() => deriveInvoiceTotals(items(10.1), undefined, 0, 10.11)).toThrow(
+      /inconsistent/i,
+    );
+  });
+
+  it('rejects an exact one-cent subtotal mismatch despite binary float drift', () => {
+    expect(() => deriveInvoiceTotals(items(10.1), 10.11, 0, undefined)).toThrow(
+      /sum of line items/i,
+    );
+  });
+
   it('coerces a null / non-numeric line-item amount to 0 in the subtotal', () => {
     // Exercises the `Number(it.amount) || 0` falsy branch in the items reducer:
     // the bad line contributes 0, so the subtotal is just the valid line.

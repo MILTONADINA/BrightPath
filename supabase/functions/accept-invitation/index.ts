@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { callerOwnsExistingAccount } from "./ownership.ts";
 import { findUserByEmail } from "./find-user-by-email.ts";
+import { deleteCreatedAuthUser } from "./rollback-auth-user.ts";
 
 interface AcceptInvitationRequest {
   token: string;
@@ -29,10 +30,12 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Best-effort rollback of a just-created orphan auth user. Never throws.
+    // Roll back a just-created orphan auth user and confirm Auth accepted the
+    // deletion. Keep the id set until success so the outer catch retries once
+    // with a fresh admin client if this first compensation fails.
     const rollbackOrphanUser = async () => {
       if (!createdNewUserId) return;
-      await supabase.auth.admin.deleteUser(createdNewUserId).catch(() => {});
+      await deleteCreatedAuthUser(supabase, createdNewUserId);
       createdNewUserId = null;
     };
 
@@ -287,9 +290,11 @@ serve(async (req: Request) => {
           Deno.env.get("SUPABASE_URL")!,
           Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
         );
-        await cleanupClient.auth.admin.deleteUser(createdNewUserId).catch(() => {});
-      } catch (_cleanupError) {
-        // best-effort — never mask the original error
+        await deleteCreatedAuthUser(cleanupClient, createdNewUserId);
+      } catch (cleanupError) {
+        // The response must preserve the original provisioning failure, but the
+        // failed compensation is loud rather than falsely treated as complete.
+        console.error("Accept invitation auth rollback failed:", cleanupError);
       }
     }
     return new Response(

@@ -3,6 +3,7 @@ import { SmsController } from './sms.controller';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 
 describe('SmsController', () => {
   let controller: SmsController;
@@ -15,6 +16,8 @@ describe('SmsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -34,6 +37,8 @@ describe('SmsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -114,6 +119,7 @@ describe('SmsController', () => {
         'Meeting tomorrow',
         't1',
         undefined,
+        'routine',
       );
       expect(result.recipientCount).toBe(50);
     });
@@ -131,6 +137,26 @@ describe('SmsController', () => {
         'Exam reminder',
         't1',
         ['class-1'],
+        'routine',
+      );
+    });
+
+    it('should propagate an explicit emergency intent', async () => {
+      mockSmsService.sendBulkSms.mockResolvedValue({ success: true });
+      const dto: any = {
+        recipientType: 'all_parents',
+        message: 'School closed immediately',
+        intent: 'emergency',
+      };
+
+      await controller.sendBulkSms(dto, req);
+
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith(
+        'all_parents',
+        'School closed immediately',
+        't1',
+        undefined,
+        'emergency',
       );
     });
   });

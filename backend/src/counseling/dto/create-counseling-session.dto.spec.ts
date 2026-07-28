@@ -1,14 +1,14 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
-  CreateCounselingSessionDto,
+  CounselingCreateSessionDto,
   SessionStatus,
 } from './create-counseling-session.dto';
 
 const STUDENT = '11111111-1111-4111-8111-111111111111';
 
 async function errorsFor(payload: Record<string, unknown>) {
-  const dto = plainToInstance(CreateCounselingSessionDto, payload);
+  const dto = plainToInstance(CounselingCreateSessionDto, payload);
   const errors = await validate(dto, {
     whitelist: true,
     forbidNonWhitelisted: true,
@@ -18,7 +18,7 @@ async function errorsFor(payload: Record<string, unknown>) {
   );
 }
 
-describe('CreateCounselingSessionDto', () => {
+describe('CounselingCreateSessionDto', () => {
   it('accepts the lean portal "schedule" payload', async () => {
     expect(
       await errorsFor({

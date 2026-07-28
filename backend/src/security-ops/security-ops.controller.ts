@@ -62,9 +62,13 @@ export class SecurityOpsController {
   @ApiOperation({ summary: 'Log a patrol round (offline-capable)' })
   createRound(
     @Body() data: CreateSecurityRoundDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: { user: { sub: string }; userRoles?: string[] },
   ) {
-    return this.roundsService.create(data, req.user.sub);
+    // Object-level authz: forward the caller's tenant-scoped roles (attached by
+    // RolesGuard) so an idempotent replay of an EXISTING round id can only be
+    // applied by that round's own officer — admin/principal excepted. Without
+    // this, the coarse @Roles gate let any officer re-own another's patrol.
+    return this.roundsService.create(data, req.user.sub, req.userRoles);
   }
 
   @Get('incidents')

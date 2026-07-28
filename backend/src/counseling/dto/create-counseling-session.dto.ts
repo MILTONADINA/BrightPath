@@ -35,8 +35,11 @@ export enum SessionStatus {
  * `tenant_id` is intentionally absent — it is derived from the authenticated
  * caller, and the global ValidationPipe (forbidNonWhitelisted) rejects any
  * client-supplied tenant_id outright, so a record can never be cross-planted.
+ *
+ * The module-qualified name also prevents Swagger from replacing this richer
+ * optional scheduling shape with the disciplinary counseling request schema.
  */
-export class CreateCounselingSessionDto {
+export class CounselingCreateSessionDto {
   @ApiProperty({ description: 'Student UUID', format: 'uuid' })
   @IsUUID()
   student_id!: string;

@@ -7,6 +7,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { toStripeAmount } from "../_shared/stripe-amount.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
+import { cooldownCutoffIso, evaluatePendingCooldown } from "./pending-cooldown.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -176,6 +177,27 @@ serve(async (req: Request) => {
         },
       );
     }
+    // --- Double-tap prevention (mirrors initiate-mpesa-payment) ---
+    // `alreadyPaid` above only counts 'completed' rows, so an in-flight charge
+    // on ANOTHER gateway (a hanging M-Pesa STK prompt) contributes 0 and this
+    // path would mint a live PaymentIntent for the full invoice total — both
+    // legs settle and the tenant is charged twice. Blocks (never proceeds) when
+    // the lookup itself errors.
+    const pendingLookup = await supabase
+      .from("subscription_payments")
+      .select("id")
+      .eq("invoice_id", invoice_id)
+      .eq("status", "pending")
+      .gte("created_at", cooldownCutoffIso())
+      .limit(1);
+    const cooldown = evaluatePendingCooldown(pendingLookup);
+    if (cooldown.blocked) {
+      return new Response(JSON.stringify(cooldown.body), {
+        status: cooldown.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     // Currency comes from the invoice too (schema default 'USD'), never the
     // client body — keeps the Stripe charge, minor-unit conversion, and the
     // persisted subscription_payments row all in the invoice's own currency.

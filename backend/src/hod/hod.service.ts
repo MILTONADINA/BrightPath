@@ -11,6 +11,7 @@ import {
   HodCaller,
 } from './hod-headship';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
+import { departmentStaffWhere } from './hod-department-match.helper';
 
 export type { HodCaller } from './hod-headship';
 
@@ -37,11 +38,9 @@ export class HodService {
   async findDepartmentStaff(id: string, tenantId: string, caller?: HodCaller) {
     const department = await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.staff.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        department: department.name,
-      },
+      // staff.department holds the department UUID (API create path) OR its name
+      // (legacy importer) — match both, see hod-department-match.helper.
+      where: departmentStaffWhere(tenantId, department.id, department.name),
       select: DEPARTMENT_STAFF_SELECT, // PII clamp: identity-only (no salary/bank/national_id/tax/DOB)
       orderBy: { created_at: 'asc' },
       take: 100,
@@ -51,11 +50,7 @@ export class HodService {
   async countDepartmentStaff(id: string, tenantId: string, caller?: HodCaller) {
     const department = await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.staff.count({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        department: department.name,
-      },
+      where: departmentStaffWhere(tenantId, department.id, department.name),
     });
   }
 

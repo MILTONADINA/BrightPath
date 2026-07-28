@@ -28,12 +28,15 @@ export function validateReconcileAmount(
   if (!Number.isFinite(amt) || amt <= 0) {
     throw new BadRequestException('Reconcile amount must be positive');
   }
-  if (amt - paymentAmount > 0.01) {
+  // Values are already rounded to stored cents, so ANY larger cent is excess.
+  // The old `difference > 0.01` let exactly one extra cent through (and binary
+  // float representation could make 100.01 - 100 slightly less than 0.01).
+  if (amt > paymentAmount) {
     throw new BadRequestException(
       'Reconcile amount exceeds the payment amount',
     );
   }
-  if (amt - invoiceBalance > 0.01) {
+  if (amt > invoiceBalance) {
     throw new BadRequestException(
       'Reconcile amount exceeds the invoice balance',
     );

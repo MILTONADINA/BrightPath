@@ -105,6 +105,24 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('rejects re-pointing a payment to a different-currency invoice', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-old',
+        student_id: 'stu-A',
+        currency: 'KES',
+      },
+      target: { id: 'inv-new', student_id: 'stu-A', currency: 'USD' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { invoice_id: 'inv-new' }),
+    ).rejects.toThrow('Payment currency does not match the invoice currency');
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
   it('defaults every field to the OLD state when the patch omits them', async () => {
     // existing is completed+credits inv-1; patch only touches notes, so
     // invoice_id/amount/status all take the `=== undefined` (old) branch.
@@ -387,6 +405,98 @@ describe('applyPaymentUpdate (R6-20)', () => {
     );
     // NOT a -5000 reversal against A (the pre-fix over-reversal bug).
     expect(byId).not.toContainEqual({ id: 'A', inc: -5000 });
+  });
+
+  // R79: an amount change invalidates the recorded split (step 3 re-credits ONE
+  // invoice), so the stale allocations MUST be rewritten in the same write.
+  // Leaving them made the NEXT correction reverse against the old split —
+  // clawing money back from invoices this payment no longer funds and leaving
+  // phantom credit behind.
+  it('R79: an amount change rewrites metadata.invoice_allocations to the new single-invoice split', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          receipt_no: 'R-1', // unrelated key must survive
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 0, total_amount: 9000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    await applyPaymentUpdate(tx as never, T, 'p-1', { amount: 3000 });
+
+    const patched = tx.payments.update.mock.calls[0][0].data;
+    expect(patched.metadata).toEqual({
+      receipt_no: 'R-1',
+      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+    });
+  });
+
+  it('R79: a non-crediting correction clears the stale split entirely', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 3000, total_amount: 3000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    // Amount change AND non-crediting status → nothing is funded any more.
+    await applyPaymentUpdate(tx as never, T, 'p-1', {
+      amount: 1000,
+      status: 'failed',
+    });
+
+    const patched = tx.payments.update.mock.calls[0][0].data;
+    expect(patched.metadata).toEqual({ invoice_allocations: [] });
+  });
+
+  it('R79: a status-only correction KEEPS the split (it is still valid)', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 3000, total_amount: 3000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' });
+
+    // useAllocations stays true (same invoice + same amount) → untouched.
+    const patched = tx.payments.update.mock.calls[0][0].data;
+    expect(patched.metadata).toBeUndefined();
   });
 
   it('R60: a single-invoice payment (no allocations) still reverses the scalar invoice (regression)', async () => {

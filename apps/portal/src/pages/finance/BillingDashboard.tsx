@@ -13,12 +13,11 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useBillingDashboard } from "@/hooks/useBillingDashboard";
+import { useBillingDashboard, type BillingInvoice } from "@/hooks/useBillingDashboard";
+import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
-
-interface Invoice { id: string; invoice_number: string; total_amount: number; paid_amount?: number; status: string; due_date: string; created_at: string; }
 
 export default function BillingDashboard() {
   const { stats, recentActivity, upcomingDue, isLoading, error } = useBillingDashboard();
@@ -38,8 +37,15 @@ export default function BillingDashboard() {
       />
     );
   }
-  const typedActivity = (recentActivity || []) as Invoice[];
-  const typedUpcoming = (upcomingDue || []) as Invoice[];
+  // Rows come from /finance/subscription-invoices/{recent,upcoming}, whose only
+  // projection is invoiceDto (finance-subscriptions.service.ts): it returns
+  // { id, tenant_id, invoice_number, amount, currency, status, due_date,
+  // paid_date } — there is no total_amount/paid_amount/created_at on the wire. A
+  // local interface here claimed those names, so Recent Activity showed a bare
+  // "$" with no number and Upcoming Due showed "$0", both with a blank Invoice
+  // column.
+  const typedActivity: BillingInvoice[] = recentActivity || [];
+  const typedUpcoming: BillingInvoice[] = upcomingDue || [];
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
 
@@ -88,8 +94,10 @@ export default function BillingDashboard() {
                 <TableBody>
                   {typedActivity.map((inv) => (
                     <TableRow key={inv.id}>
-                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number}</TableCell>
-                      <TableCell sx={{ textAlign: 'right' }}>${inv.total_amount?.toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number ?? '—'}</TableCell>
+                      {/* Using "$" here mislabeled real KES/NGN subscription
+                          invoices as US-dollar debts. */}
+                      <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(inv.amount || 0, inv.currency)}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                     </TableRow>
                   ))}
@@ -108,9 +116,11 @@ export default function BillingDashboard() {
                 <TableBody>
                   {typedUpcoming.map((inv) => (
                     <TableRow key={inv.id}>
-                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number ?? '—'}</TableCell>
                       <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
-                      <TableCell sx={{ textAlign: 'right' }}>${((inv.total_amount || 0) - (inv.paid_amount || 0)).toLocaleString()}</TableCell>
+                      {/* /upcoming already excludes status='paid'; the DTO carries no
+                          paid_amount, so the amount due IS the invoice amount. */}
+                      <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(inv.amount || 0, inv.currency)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

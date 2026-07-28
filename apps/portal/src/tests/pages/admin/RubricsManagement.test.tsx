@@ -4,6 +4,12 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { toastSuccess, toastError } = vi.hoisted(() => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
+vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -75,6 +81,8 @@ describe('RubricsManagement', () => {
   beforeEach(() => {
     createMutate.mockClear();
     updateMutate.mockClear();
+    toastSuccess.mockClear();
+    toastError.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -101,5 +109,28 @@ describe('RubricsManagement', () => {
       expect.objectContaining({ id: 'r1', name: 'Essay Rubric', max_points: 100 })
     );
     expect(createMutate).not.toHaveBeenCalled();
+  });
+
+  it('routes duplicate feedback through the settled mutation instead of toasting eagerly', () => {
+    wrap(<RubricsManagement />);
+
+    fireEvent.click(screen.getByLabelText('Duplicate Essay Rubric'));
+
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({
+      toastMessages: {
+        success: 'Duplicated "Essay Rubric"',
+        error: 'Failed to duplicate "Essay Rubric"',
+      },
+    }));
+    expect(toastError).not.toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('does not attach a second set of per-call toast callbacks', () => {
+    wrap(<RubricsManagement />);
+
+    fireEvent.click(screen.getByLabelText('Duplicate Essay Rubric'));
+
+    expect(createMutate.mock.calls[0]).toHaveLength(1);
   });
 });

@@ -533,6 +533,7 @@ describe('ExamsService', () => {
       expect(mockPrismaService.exam_seating.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
+          students: { deleted_at: null },
           exam_timetable_entries: { exam_session_id: 'session-1' },
         },
       });
@@ -671,6 +672,36 @@ describe('ExamsService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].exam_seating).toEqual({ count: 30 });
       expect(result[0].invigilator_assignments).toEqual({ count: 2 });
+      const query =
+        mockPrismaService.exam_timetable_entries.findMany.mock.calls[0][0];
+      expect(query.where).toEqual({
+        exam_session_id: 'session-1',
+        tenant_id: 'tenant-1',
+      });
+      const countSelect = query.include._count.select;
+      expect(countSelect.exam_seating).toEqual({
+        where: { students: { deleted_at: null } },
+      });
+    });
+
+    it('limits learner-only timetable reads to released lifecycle statuses', async () => {
+      mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([]);
+
+      await service.getTimetable('session-1', 'tenant-1', true);
+
+      expect(
+        mockPrismaService.exam_timetable_entries.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            exam_session_id: 'session-1',
+            tenant_id: 'tenant-1',
+            exam_sessions: {
+              status: { in: ['published', 'ongoing', 'completed'] },
+            },
+          },
+        }),
+      );
     });
 
     it('should return empty array when no entries exist', async () => {
@@ -699,7 +730,11 @@ describe('ExamsService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { exam_timetable_entry_id: 'entry-1', tenant_id: 'tenant-1' },
+          where: {
+            exam_timetable_entry_id: 'entry-1',
+            tenant_id: 'tenant-1',
+            students: { deleted_at: null },
+          },
         }),
       );
     });
@@ -824,6 +859,27 @@ describe('ExamsService', () => {
           'tenant-1',
         ),
       ).rejects.toThrow(/seat/i);
+      expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects when declared room capacity is smaller than its grid', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockAllStudentsOwned(['s1', 's2', 's3']);
+
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'entry-1',
+            student_ids: ['s1', 's2', 's3'],
+            // Physical grid has four coordinates, but the room is licensed for 2.
+            rooms: [{ name: 'Room A', capacity: 2, rows: 2, columns: 2 }],
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/usable seats/i);
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
     });
 
@@ -1033,6 +1089,7 @@ describe('ExamsService', () => {
         'student-1',
         'session-1',
         'tenant-1',
+        true,
       );
 
       expect(result).toHaveLength(1);
@@ -1041,6 +1098,12 @@ describe('ExamsService', () => {
           where: expect.objectContaining({
             student_id: 'student-1',
             tenant_id: 'tenant-1',
+            exam_timetable_entries: {
+              exam_session_id: 'session-1',
+              exam_sessions: {
+                status: { in: ['published', 'ongoing', 'completed'] },
+              },
+            },
           }),
         }),
       );

@@ -2,7 +2,7 @@
 --
 -- Both backend/src/entitlements/entitlements-quota.service.ts (incrementUsage /
 -- getCurrentUsage) and the public.increment_usage_counter RPC
--- (20260620090000_increment_usage_counter.sql) INSERT ... ON CONFLICT against
+-- (20260709130000_increment_usage_counter.sql) INSERT ... ON CONFLICT against
 -- public.usage_counters, but the table was never actually created in any prior
 -- migration — so POST /entitlements/quota/increment and the AI edge functions'
 -- metering both errored. This creates the table with the unique key those

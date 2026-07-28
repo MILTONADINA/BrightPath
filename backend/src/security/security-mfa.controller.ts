@@ -31,6 +31,9 @@ import {
   VerifyMfaResponseDto,
   RegenerateBackupCodesResponseDto,
 } from './dto/security.dto';
+import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { generateTotpEnrolment } from './security-mfa-enroll.helper';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -46,6 +49,11 @@ export class SecurityMfaController {
   ) {}
 
   // MFA
+  // NOT @AllowWithoutMfa: this route takes an arbitrary :userId and is
+  // ADMIN/PRINCIPAL/OWNER-only, so it is for inspecting OTHER users' status —
+  // not part of becoming compliant, and every exemption widens the surface that
+  // bypasses the MFA gate. Self-service status is GET /security/2fa/status
+  // (@SkipRoles + @AllowWithoutMfa), which every role can reach.
   @Get('mfa/:userId/status')
   @ApiOperation({ summary: 'Get MFA status for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -53,38 +61,26 @@ export class SecurityMfaController {
     return this.securityService.getMFAStatus(userId);
   }
 
+  @AllowWithoutMfa()
   @Post('mfa/:userId/enable')
   @ApiOperation({ summary: 'Enable MFA — returns QR code and backup codes' })
   @ApiOkResponse({ type: EnableMfaResponseDto })
   // R62-06: self-service enrollment (assertMfaSelfOrAdmin pins a non-admin to self).
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  // @SkipRoles, NOT a role list: MfaPolicyGuard 403s EVERY role under
+  // require_mfa, so enrolment must be reachable by every role or the tenant's
+  // nurses, librarians, bursars, wardens, HODs and lecturers are locked out of
+  // the platform with no way to become compliant. Object-level authz is
+  // unchanged — assertMfaSelfOrAdmin pins a non-admin caller to their OWN
+  // userId and SameTenantUserGuard enforces tenancy.
+  @SkipRoles()
   async enableMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: EnableMfaDto,
     @Req() req: Request,
   ): Promise<EnableMfaResponseDto> {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    const method = dto.method;
-    // Real TOTP implementation using otplib v13 API
-    const otplib = await import('otplib');
-    const QRCode = await import('qrcode');
-
-    const secret = otplib.generateSecret();
-    const otpauth = otplib.generateURI({
-      issuer: 'BrightPath',
-      label: userId,
-      secret,
-    });
-    const qrCode = await QRCode.toDataURL(otpauth);
-
-    await this.securityService.enableMFA(userId, method || 'totp', secret);
+    const { secret, qrCode } = await generateTotpEnrolment(userId);
+    await this.securityService.enableMFA(userId, dto.method || 'totp', secret);
 
     // Persist 10 single-use recovery codes (hashed) so losing the authenticator
     // is recoverable. Plaintext is returned ONCE here and never stored.
@@ -101,18 +97,18 @@ export class SecurityMfaController {
     };
   }
 
+  @AllowWithoutMfa()
   @Post('mfa/:userId/verify')
   @ApiOperation({ summary: 'Verify an MFA code (TOTP or recovery code)' })
   @ApiOkResponse({ type: VerifyMfaResponseDto })
   // Low-tier roles self-service their OWN MFA only (assertMfaSelfOrAdmin).
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  // @SkipRoles, NOT a role list: MfaPolicyGuard 403s EVERY role under
+  // require_mfa, so enrolment must be reachable by every role or the tenant's
+  // nurses, librarians, bursars, wardens, HODs and lecturers are locked out of
+  // the platform with no way to become compliant. Object-level authz is
+  // unchanged — assertMfaSelfOrAdmin pins a non-admin caller to their OWN
+  // userId and SameTenantUserGuard enforces tenancy.
+  @SkipRoles()
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: VerifyMfaDto,
@@ -122,6 +118,7 @@ export class SecurityMfaController {
     return this.backupCodes.verifyMfa(userId, dto.code);
   }
 
+  @AllowWithoutMfa()
   @Post('mfa/:userId/backup-codes/regenerate')
   @ApiOperation({ summary: 'Regenerate MFA backup codes (single-use)' })
   @ApiOkResponse({ type: RegenerateBackupCodesResponseDto })

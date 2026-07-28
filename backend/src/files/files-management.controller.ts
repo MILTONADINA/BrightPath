@@ -86,7 +86,10 @@ export class FilesManagementController {
   @ApiOperation({
     summary: 'Soft-delete a file',
     description:
-      'Marks a file as deleted. The file is not immediately removed from storage — a background job handles garbage collection after a retention period.',
+      'Marks a file as deleted and hides it from every read path. The stored ' +
+      'object is destroyed by the scheduled purge job 30 days later, so a file ' +
+      'deleted by mistake is recoverable until then. After the purge the bytes ' +
+      'and the metadata row are both gone permanently.',
   })
   @ApiParam({ name: 'id', description: 'File UUID', type: String })
   @ApiResponse({ status: 204, description: 'File soft-deleted successfully' })

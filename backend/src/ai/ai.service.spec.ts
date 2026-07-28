@@ -294,10 +294,48 @@ describe('AiService', () => {
       expect(mockCreate).toHaveBeenCalled();
     });
 
-    it('skips the toggle check when tenantId is empty (no tenant context)', async () => {
-      await service.suggestMessage('', 'event', 'parent', 'announcement');
-      expect(mockPrisma.tenant_settings.findFirst).not.toHaveBeenCalled();
-      expect(mockCreate).toHaveBeenCalled();
+    // CONTRACT CHANGE (was: "skips the toggle check when tenantId is empty").
+    // The old test asserted the BUG: an empty tenant short-circuited
+    // assertAllowed, so a principal with no profiles.tenant_id bypassed BOTH
+    // the feature toggle and the daily spend cap and could bill unlimited paid
+    // Anthropic calls to the platform. An unresolvable authorization/metering
+    // input must DENY, not grant.
+    it.each([
+      ['suggestMessage', () => service.suggestMessage('', 'e', 'parent', 'a')],
+      [
+        'generateHomework',
+        () =>
+          service.generateHomework('', {
+            subject: 'Math',
+            topic: 'Algebra',
+            gradeLevel: 'Grade 8',
+            difficulty: 'medium',
+          }),
+      ],
+      ['translate', () => service.translate('', 'Hello', 'en', 'sw')],
+    ])(
+      '%s DENIES (403 AI_TENANT_UNRESOLVED) when the caller has no tenant — no paid call, no unmetered spend',
+      async (_name, call) => {
+        await expect(call()).rejects.toThrow(ForbiddenException);
+        await expect(call()).rejects.toMatchObject({
+          response: { code: 'AI_TENANT_UNRESOLVED' },
+        });
+        // The paid provider call must never have been made...
+        expect(mockCreate).not.toHaveBeenCalled();
+        // ...and nothing was billed to a phantom tenant.
+        expect(mockPrisma.resource_usage_logs.create).not.toHaveBeenCalled();
+        expect(mockPrisma.resource_usage_logs.count).not.toHaveBeenCalled();
+        expect(mockPrisma.tenant_settings.findFirst).not.toHaveBeenCalled();
+      },
+    );
+
+    it('DENIES a whitespace-only tenant (blank string is not a tenant)', async () => {
+      await expect(
+        service.translate('   ', 'Hello', 'en', 'sw'),
+      ).rejects.toMatchObject({
+        response: { code: 'AI_TENANT_UNRESOLVED' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
     });
   });
 

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecuritySettingsService } from './security-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildEnforcement } from './security-enforcement';
 
 describe('SecuritySettingsService', () => {
   let service: SecuritySettingsService;
@@ -72,6 +73,9 @@ describe('SecuritySettingsService', () => {
         max_login_attempts: 3,
         lockout_duration_minutes: 20,
         ip_whitelist_enabled: true,
+        // The API now states which controls are actually enforced, instead of
+        // letting the UI infer it from "a value was saved".
+        enforcement: buildEnforcement(),
       });
     });
 
@@ -95,6 +99,7 @@ describe('SecuritySettingsService', () => {
         max_login_attempts: 5,
         lockout_duration_minutes: 15,
         ip_whitelist_enabled: false,
+        enforcement: buildEnforcement(),
       });
     });
   });
@@ -115,7 +120,7 @@ describe('SecuritySettingsService', () => {
         id: 's-1',
         user_id: 'u-1',
         tenant_id: 't-1',
-        session_token: 'tok',
+        session_token: 'sess-uuid',
         expires_at: new Date('2026-12-31T00:00:00Z'),
         started_at: new Date('2026-01-01T00:00:00Z'),
       });
@@ -124,7 +129,10 @@ describe('SecuritySettingsService', () => {
         id: 's-1',
         user_id: 'u-1',
         tenant_id: 't-1',
-        access_token: 'tok',
+        // Renamed: the column holds Supabase's session_id (an identifier), not
+        // a bearer token — exposing it as access_token invited callers to send
+        // a UUID in an Authorization header.
+        session_id: 'sess-uuid',
         expires_at: '2026-12-31T00:00:00.000Z',
         created_at: '2026-01-01T00:00:00.000Z',
       });

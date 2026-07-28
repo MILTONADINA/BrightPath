@@ -20,16 +20,17 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
 import {
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsDateString,
   IsUUID,
   IsIn,
-  Min,
-  Max,
 } from 'class-validator';
 import { PATCHABLE_INVOICE_STATUSES } from '../finance/invoice-status';
+import {
+  IsNonNegativeMoney,
+  IsPositiveMoney,
+} from './financial-money.decorator';
 
 // R21-02: the contract is a single scalar `amount`. The service
 // (financial-fees.createInvoice → buildInvoiceCreateData) anchors
@@ -39,7 +40,7 @@ import { PATCHABLE_INVOICE_STATUSES } from '../finance/invoice-status';
 // and student_id is validated in-tenant before the create (R9-07 parity).
 export class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
-  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
+  @IsNotEmpty() @IsPositiveMoney() amount!: number;
   // @IsDateString → 400 on a non-date instead of an Invalid Date → Prisma 500.
   @IsOptional() @IsDateString() due_date?: string;
   @IsOptional() @IsString() description?: string;
@@ -63,7 +64,7 @@ export class UpdateInvoiceDto {
   // model). The previous `paid_amount` field was whitelisted into the Prisma
   // `data` and made the whole PATCH throw PrismaClientValidationError (unknown
   // argument) → 500, so the bursar/admin invoice update never persisted.
-  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount_paid?: number;
+  @IsOptional() @IsNonNegativeMoney() amount_paid?: number;
   @IsOptional() @IsString() notes?: string;
 }
 

@@ -48,14 +48,23 @@ export function useRubricDetails(rubricId: string) {
 
 // ==================== RUBRIC MUTATIONS ====================
 
+type CreateRubricMutationInput = rubricsApi.CreateRubricInput & {
+  toastMessages?: {
+    success: string;
+    error: string;
+  };
+};
+
 export function useCreateRubric() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: rubricsApi.CreateRubricInput) => {
+    mutationFn: async (input: CreateRubricMutationInput) => {
       if (!profile?.tenant_id || !profile?.id)
         throw new Error("Not authenticated");
+
+      const { toastMessages: _toastMessages, ...data } = input;
 
       // Authorization check
       await requirePermission(profile.id, "create", "rubrics");
@@ -74,12 +83,15 @@ export function useCreateRubric() {
 
       return result;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["rubrics"] });
-      toast.success("Rubric created successfully");
+      toast.success(variables.toastMessages?.success ?? "Rubric created successfully");
     },
-    onError: (error: Error) => {
-      toast.error("Failed to create rubric: " + error.message);
+    onError: (error: Error, variables) => {
+      // Duplicate failures used to show a false success and then two competing toasts.
+      toast.error(
+        variables.toastMessages?.error ?? "Failed to create rubric: " + error.message
+      );
     },
   });
 }

@@ -8,17 +8,22 @@ import {
 import { corsHeaders } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
+  buildScheduledFeeReminderMessage,
+  invoicesWithOutstandingAmount,
+} from "../_shared/fee-reminder-content.ts";
+import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
   deliveryOutcomeFromInvoke,
 } from "./delivery-result.ts";
+import { fetchAllReminderInvoiceCandidates } from "./invoice-pagination.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
   dry_run?: boolean;
 }
 
-serve(async (req: Request) => {
+const handleProcessFeeReminders = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -91,27 +96,46 @@ serve(async (req: Request) => {
         // Find unpaid invoices for this rule's due_date window. The canonical
         // outstanding set is status IN ('pending','partial','overdue') (NOT
         // 'draft'/'paid'; 'sent' is a fee_reminder_logs status, never an
-        // invoice status) AND a positive remaining `balance` (the real Decimal
-        // column on invoices).
-        const { data: invoices } = await supabase
-          .from("invoices")
-          .select(
-            `
-            *,
-            student:students(
-              first_name,
-              last_name,
-              guardian_phone,
-              guardian_email,
-              profile:profiles(email, phone)
+        // invoice status). The live database does NOT generate or maintain the
+        // nullable `balance` column, so filtering it with `balance > 0` silently
+        // drops real debtors whose stored value is NULL. Fetch the maintained
+        // ledger columns and apply total_amount - COALESCE(amount_paid, 0)
+        // below instead.
+        // Page in stable id order: PostgREST caps one response at max_rows=1000,
+        // and derived filtering must not let zero-debt rows consume that cap and
+        // hide a later real debtor. The helper uses 100-row pages and surfaces
+        // resolved `{ error }` values.
+        const invoiceRows = await fetchAllReminderInvoiceCandidates<
+          InvoiceWithStudent
+        >((from, to) =>
+          supabase
+            .from("invoices")
+            .select(
+              `
+              id,
+              tenant_id,
+              total_amount,
+              amount_paid,
+              currency,
+              due_date,
+              student_id,
+              student:students(
+                first_name,
+                last_name,
+                guardian_phone,
+                guardian_email,
+                profile:profiles(email, phone)
+              )
+            `,
             )
-          `,
-          )
-          .eq("tenant_id", rule.tenant_id)
-          .is("deleted_at", null)
-          .in("status", ["pending", "partial", "overdue"])
-          .gt("balance", 0)
-          .eq("due_date", targetDueDate);
+            .eq("tenant_id", rule.tenant_id)
+            .is("deleted_at", null)
+            .in("status", ["pending", "partial", "overdue"])
+            .eq("due_date", targetDueDate)
+            .order("id", { ascending: true })
+            .range(from, to)
+        );
+        const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
 
         // Start-of-today (UTC) — the idempotency window for the same-day re-fire
         // guard below. fee_reminder_logs has no unique constraint, so this is the
@@ -193,7 +217,7 @@ serve(async (req: Request) => {
           // Skipped invoices had no send attempted (no contact on file); do
           // not fabricate a fee_reminder_logs row for them.
           if (status !== "skipped") {
-            await supabase.from("fee_reminder_logs").insert({
+            await persistReminderLog(supabase, {
               tenant_id: rule.tenant_id,
               rule_id: rule.id,
               invoice_id: invoice.id,
@@ -202,7 +226,7 @@ serve(async (req: Request) => {
               status,
               sent_at: status === "sent" ? now : null,
               created_at: now,
-            });
+            }, results.errors);
           }
         }
 
@@ -257,11 +281,19 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// persistReminderLog in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleProcessFeeReminders);
+}
 
 interface InvoiceWithStudent {
   id: string;
-  balance?: number | null;
+  total_amount: number | string;
+  amount_paid?: number | string | null;
   currency?: string | null;
   due_date?: string | null;
   student_id: string;
@@ -303,6 +335,57 @@ function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
   return target.toISOString().split("T")[0];
 }
 
+// Persist the fee_reminder_logs row that the same-day dedup guard reads.
+// supabase-js RESOLVES with { error } and never throws, so an unchecked
+// insert silently vanishes — and this row is the ONLY dedup backstop
+// (fee_reminder_logs has no unique constraint): a missing 'sent' row means
+// the next cron tick re-sends the same SMS/email to the parent and the
+// tenant is billed again for every repeat.
+//
+// Failure behaviour, justified: the send has ALREADY happened by the time we
+// get here, so failing the run with a 5xx would be WORSE — a cron retry would
+// re-send every reminder whose log row failed, i.e. cause the exact harm the
+// row exists to prevent. Instead: retry the insert once (covers the common
+// transient blip), and on persistent failure surface a CRITICAL entry in the
+// run's errors (returned in the response payload and logged) so the
+// duplicate-send risk is visible, never silent. Returns true only when the
+// row is CONFIRMED persisted.
+export async function persistReminderLog(
+  client: SupabaseClient,
+  row: {
+    tenant_id: string;
+    rule_id: string;
+    invoice_id: string;
+    student_id: string | null;
+    channel: string;
+    status: string;
+    sent_at: string | null;
+    created_at: string;
+  },
+  errors: string[],
+): Promise<boolean> {
+  let { error } = await client.from("fee_reminder_logs").insert(row);
+  if (error) {
+    // One immediate retry: this row is the only same-day dedup guard, so a
+    // transient write blip is worth absorbing in-process.
+    ({ error } = await client.from("fee_reminder_logs").insert(row));
+  }
+  if (error) {
+    console.error(
+      "[process-fee-reminders] fee_reminder_logs insert FAILED for invoice",
+      row.invoice_id,
+      error,
+    );
+    errors.push(
+      `CRITICAL: fee_reminder_logs insert failed for invoice ${row.invoice_id} ` +
+        `(status '${row.status}'): ${error.message ?? String(error)}. ` +
+        `This row is the only same-day dedup guard — the next run may re-send this reminder.`,
+    );
+    return false;
+  }
+  return true;
+}
+
 // Returns the real delivery outcome for ONE channel. "skipped" means no
 // send was attempted (no phone/email on file). "failed"/"delivered" reflect
 // what the downstream send-sms/send-email function actually reported — we do
@@ -321,18 +404,19 @@ async function sendReminder(
     invoice.student?.last_name || ""
   }`.trim();
   // Overdue when the rule fires AFTER the due date (days_after_due is set and
-  // no days_before_due). The real remaining amount is the `balance` column.
-  // Guard against a missing balance so the message never renders
-  // "KES undefined".
+  // no days_before_due). The real remaining amount comes from the maintained
+  // total_amount/amount_paid ledger fields; the nullable stored balance is not
+  // generated or updated in the live database.
   const isOverdue = rule.days_after_due != null && rule.days_before_due == null;
-  const balance = invoice.balance ?? 0;
   // 54-country platform: use the invoice's OWN stored currency, not a hardcoded
   // 'KES'. Fall back to 'KES' only when the column is null.
   const currency = invoice.currency || "KES";
-  const message =
-    `Dear Parent, this is a reminder that ${studentName}'s school fee of ${currency} ${balance} is ${
-      isOverdue ? "overdue" : "due"
-    }. Please make payment to avoid any inconvenience.`;
+  const message = buildScheduledFeeReminderMessage({
+    studentName,
+    currency,
+    invoice,
+    isOverdue,
+  });
 
   if (channel === "sms") {
     // Fee reminders are for the fee-payer: prefer the guardian's phone and

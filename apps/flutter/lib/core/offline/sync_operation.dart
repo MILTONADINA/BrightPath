@@ -40,6 +40,11 @@ class SyncOperation {
   /// attempt; falls back to [timestamp] when computing the next retry window.
   int? lastAttemptAt;
 
+  /// Wall-clock ms when a drain atomically claimed this op. A separate lease
+  /// prevents a second isolate's startup recovery from replaying a request that
+  /// is still genuinely in flight. Null identifies legacy unleased claims.
+  int? leaseAcquiredAt;
+
   SyncOperation({
     required this.id,
     required this.type,
@@ -54,6 +59,7 @@ class SyncOperation {
     this.superseded = false,
     this.lastError,
     this.lastAttemptAt,
+    this.leaseAcquiredAt,
     int? timestamp,
   }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -72,6 +78,7 @@ class SyncOperation {
     String? userId,
     String? lastError,
     int? lastAttemptAt,
+    int? leaseAcquiredAt,
   }) {
     return SyncOperation(
       id: id ?? this.id,
@@ -87,6 +94,7 @@ class SyncOperation {
       superseded: superseded ?? this.superseded,
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+      leaseAcquiredAt: leaseAcquiredAt ?? this.leaseAcquiredAt,
       timestamp: timestamp ?? this.timestamp,
     );
   }
@@ -106,6 +114,7 @@ class SyncOperation {
         'userId': userId,
         'lastError': lastError,
         'lastAttemptAt': lastAttemptAt,
+        'leaseAcquiredAt': leaseAcquiredAt,
       };
 
   factory SyncOperation.fromJson(Map<String, dynamic> json) => SyncOperation(
@@ -116,14 +125,15 @@ class SyncOperation {
         data: Map<String, dynamic>.from(json['data'] as Map),
         tenantId: json['tenantId'] as String,
         userId: (json['userId'] as String?) ?? '',
-        conflictStrategy: ConflictStrategy.values
-            .byName(json['conflictStrategy'] as String),
+        conflictStrategy:
+            ConflictStrategy.values.byName(json['conflictStrategy'] as String),
         retries: (json['retries'] as int?) ?? 0,
-        status: SyncStatus.values
-            .byName((json['status'] as String?) ?? 'pending'),
+        status:
+            SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
         superseded: (json['superseded'] as bool?) ?? false,
         lastError: json['lastError'] as String?,
         lastAttemptAt: json['lastAttemptAt'] as int?,
+        leaseAcquiredAt: json['leaseAcquiredAt'] as int?,
         timestamp: json['timestamp'] as int?,
       );
 }

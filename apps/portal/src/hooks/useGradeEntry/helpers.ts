@@ -10,6 +10,48 @@ export interface GradeData {
   remarks: string;
 }
 
+/**
+ * A `grades` row exactly as the BACKEND returns it from
+ * GET /assessments/:id/grades (AssessmentsGradesService.findGrades → raw
+ * prisma.grades rows).
+ *
+ * schema.prisma model grades:
+ *   marks_obtained Decimal @db.Decimal(6, 2)
+ *   letter_grade   String? @db.VarChar(5)
+ *
+ * There is NO `score` and NO `grade` column. Reading those (as this hook used
+ * to) yields undefined for EVERY saved row, so a teacher who entered 40 marks
+ * saw an empty sheet the next day and the progress card read 0/40.
+ * `@db.Decimal` serialises to JSON as a STRING ("45.00"), hence the Number()
+ * in {@link toGradeData} — without it the value flows into
+ * computeGradeOnScoreChange / percentage maths as a string.
+ */
+export interface ExistingGradeRow {
+  student_id?: string;
+  marks_obtained?: number | string | null;
+  letter_grade?: string | null;
+  remarks?: string | null;
+}
+
+/** The blank cell used for a student with no saved grade. */
+export const EMPTY_GRADE_DATA: GradeData = { score: null, grade: "", remarks: "" };
+
+/**
+ * Map a backend `grades` row onto the editor's GradeData cell. Returns a blank
+ * cell for a missing row, and tolerates the Decimal-as-string wire shape.
+ */
+export function toGradeData(row: ExistingGradeRow | undefined | null): GradeData {
+  if (!row) return { ...EMPTY_GRADE_DATA };
+  const raw = row.marks_obtained;
+  const parsed =
+    raw === null || raw === undefined || raw === "" ? null : Number(raw);
+  return {
+    score: parsed === null || Number.isNaN(parsed) ? null : parsed,
+    grade: row.letter_grade || "",
+    remarks: row.remarks || "",
+  };
+}
+
 export interface StudentInfo {
   id: string;
   name: string;
@@ -105,6 +147,78 @@ export function buildGradesToSave(
       if (gradeData.remarks) row.remarks = gradeData.remarks;
       return row;
     });
+}
+
+/**
+ * The shape POST /sync/record/grades actually accepts — the backend
+ * SyncPushGradeDto (backend/src/sync/dto/sync-push-grade.dto.ts), validated
+ * with `forbidNonWhitelisted: true`, so ANY extra key is a 400.
+ *
+ * Differences from {@link GradeUpsertRow} (the ONLINE /grades/bulk-upsert
+ * shape) that make a raw GradeUpsertRow un-syncable:
+ *  - `id` is REQUIRED (`@IsUUID() id!: string`) — client-generated record UUID.
+ *  - the class FK is named `class_section_id`, NOT `class_id`. The online
+ *    bulk-upsert does this same rename server-side
+ *    (grades-upsert.service.ts:113 `class_section_id: dto.class_id`).
+ */
+export interface OfflineGradeSyncRow {
+  id: string;
+  assessment_id: string;
+  student_id: string;
+  subject_id: string;
+  class_section_id: string;
+  term_id: string;
+  marks_obtained: number;
+  max_marks: number;
+  letter_grade?: string;
+  remarks?: string;
+}
+
+/** RFC-4122 v4 id for the client-generated `SyncPushGradeDto.id`. */
+function newRecordId(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function toOfflineGradeSyncRow(row: GradeUpsertRow): OfflineGradeSyncRow {
+  const { class_id, ...rest } = row;
+  return { id: newRecordId(), class_section_id: class_id, ...rest };
+}
+
+/** Minimal structural view of useOfflineSync's `queueOperation`. */
+export type QueueOperationFn = (operation: {
+  type: "create" | "update" | "delete";
+  table: string;
+  data: unknown;
+}) => unknown;
+
+/**
+ * Queue a grade batch for offline sync as ONE OPERATION PER RECORD.
+ *
+ * The whole array used to be queued as a single operation. On reconnect
+ * useOfflineSync/helpers.ts::processSingleOperation treats `operation.data` as
+ * ONE record and POSTs it to /sync/record/grades, so the array 400'd at the
+ * ValidationPipe; after 3 retries the op was marked permanently failed and the
+ * teacher's whole batch was discarded — having been told "saved offline".
+ */
+export async function queueGradesOffline(
+  queueOperation: QueueOperationFn,
+  rows: GradeUpsertRow[]
+): Promise<void> {
+  for (const row of rows) {
+    await queueOperation({
+      type: "create",
+      table: "grades",
+      data: toOfflineGradeSyncRow(row),
+    });
+  }
 }
 
 /**

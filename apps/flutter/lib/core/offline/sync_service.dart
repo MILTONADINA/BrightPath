@@ -4,37 +4,40 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
-import '../auth/auth_service.dart';
+import '../auth/sync_session_fence.dart';
 import '../../features/messaging/data/message_replay.dart'
     show MessageReplay, messageReplayProvider;
 import '../services/file_upload_service.dart'
-    show FileUploadReplay, FileUploadNonRetryableException, fileUploadServiceProvider;
+    show
+        FileUploadReplay,
+        FileUploadNonRetryableException,
+        fileUploadServiceProvider;
 import 'sync_queue.dart';
+import 'sync_replay_scope.dart';
 import 'sync_retry_policy.dart';
-import 'sync_ordering.dart' show blockedByEarlierMessage;
+import 'sync_ordering.dart'
+    show blockedByEarlierMessage, blockedBySyncingSameOwnerEntity;
 
 // SyncState/syncStateProvider live in sync_state.dart; re-exported so existing
 // `import '.../sync_service.dart'` sites keep working.
 export 'sync_state.dart' show SyncState, syncStateProvider;
-
-/// Resolves the id of the currently signed-in user, or null when signed out.
-/// F-008: the drain fences on this so a second user on a shared device never
-/// replays the previous user's ops under their own JWT.
-typedef CurrentUserIdProvider = String? Function();
+part 'sync_service_providers.dart';
 
 /// Sync service — drains the offline queue (API_DESIGN_SPEC.md §4) on a 30s
 /// timer + connectivity listener. Backoff anchored to the LAST ATTEMPT (F-007).
 /// After maxRetries (5) → `failed`; 409 → `conflicted`; non-retryable upload
-/// replay → dead-lettered `failed` (R4-44). Fenced to the signed-in user
+/// replay → dead-lettered `failed` (R4-44). Fenced to signed-in user + tenant
 /// (F-008). R4-05: `file_uploads`/`messages` replay via [_uploadReplay]/
 /// [_messageReplay] (the backend's generic `/sync/record` rejects both).
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
 
-  /// When null, per-user fencing is disabled (legacy/test/tray instances);
-  /// when supplied, the drain pauses while signed out + skips foreign-user ops.
+  /// A null resolver disables that identity dimension for legacy/test callers;
+  /// production supplies both so signed-out/foreign-scope work never drains.
   final CurrentUserIdProvider? _currentUserId;
+  final CurrentTenantIdProvider? _currentTenantId;
+  final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
   Timer? _periodicSync;
@@ -46,11 +49,15 @@ class SyncService {
     required ApiClient api,
     required SyncQueueManager queue,
     CurrentUserIdProvider? currentUserId,
+    CurrentTenantIdProvider? currentTenantId,
+    bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
+        _currentTenantId = currentTenantId,
+        _allowLegacyUnownedOperations = allowLegacyUnownedOperations,
         _uploadReplay = uploadReplay,
         _messageReplay = messageReplay;
 
@@ -89,17 +96,27 @@ class SyncService {
     int processed = 0;
 
     try {
-      final pending = _queue.pending;
+      final pending = await _queue.recoverStaleClaimsAndGetPending();
       final now = DateTime.now().millisecondsSinceEpoch;
 
       // F-008: when fencing is wired, drain only the signed-in user's ops.
       // Signed out (sessionUser == null) → drain nothing (post-logout safety).
       final fencing = _currentUserId != null;
+      final tenantFencing = _currentTenantId != null;
       final sessionUser = _currentUserId?.call();
+      final sessionTenant = _currentTenantId?.call();
       if (fencing && sessionUser == null) return processed; // logged out
+      if (tenantFencing && sessionTenant == null) return processed;
 
       for (final op in pending) {
-        if (fencing && op.userId.isNotEmpty && op.userId != sessionUser) {
+        if (fencing &&
+            ((op.userId.isEmpty && !_allowLegacyUnownedOperations) ||
+                (op.userId.isNotEmpty && op.userId != sessionUser))) {
+          continue;
+        }
+        if (tenantFencing &&
+            ((op.tenantId.isEmpty && !_allowLegacyUnownedOperations) ||
+                (op.tenantId.isNotEmpty && op.tenantId != sessionTenant))) {
           continue;
         }
         // F-007: backoff anchored to the LAST ATTEMPT, not creation time, so a
@@ -109,12 +126,7 @@ class SyncService {
         if (op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.
-        final blocked = _queue.all.any(
-          (o) => o.id != op.id &&
-              o.status == SyncStatus.syncing &&
-              o.table == op.table &&
-              o.entityId == op.entityId,
-        );
+        final blocked = blockedBySyncingSameOwnerEntity(op, _queue.all);
         if (blocked) continue;
         // R68: preserve per-conversation chat order (hold behind earlier msg).
         if (blockedByEarlierMessage(op, _queue.all)) continue;
@@ -126,13 +138,21 @@ class SyncService {
           continue;
         }
         try {
-          await _executeOperation(op);
+          await runInSyncReplayScope(op, () => _executeOperation(op));
           await _queue.markCompleted(op.id);
           processed++;
         } on DioException catch (e) {
-          if (e.response?.statusCode == 409) {
+          if (e.response?.statusCode == 401) {
+            // AuthInterceptor has exhausted refresh and cleared the durable
+            // session fence. Preserve this edit's retry budget and stop NOW;
+            // continuing would charge every sibling op for the same logout.
+            await _queue.touchAttempt(op.id, 'authentication required');
+            break;
+          } else if (e.response?.statusCode == 409) {
             await _queue.markConflicted(
-                op.id, 'Server value newer — conflict auto-resolved',);
+              op.id,
+              'Server value newer — conflict auto-resolved',
+            );
           } else if (SyncRetryPolicy.isConnectivityError(e)) {
             // F-007: offline → re-anchor backoff; a superseded op is dropped by
             // the pre-execute guard on the next drain (no re-clobber).
@@ -173,28 +193,3 @@ class SyncService {
     stopPeriodicSync(); // Cancels both timer and connectivity listener
   }
 }
-
-/// [syncQueueProvider] is overridden in [ProviderScope] at startup (main.dart)
-/// with an initialized [SyncQueueManager]; this default must never be used.
-final syncQueueProvider = Provider<SyncQueueManager>((ref) {
-  throw UnimplementedError(
-    'syncQueueProvider must be overridden with an initialized SyncQueueManager. '
-    'Check that main.dart includes it in ProviderScope overrides.',
-  );
-});
-
-final syncServiceProvider = Provider<SyncService>((ref) {
-  final api = ref.read(apiClientProvider);
-  final queue = ref.watch(syncQueueProvider);
-  final service = SyncService(
-    api: api,
-    queue: queue,
-    // F-008: fence the drain to the signed-in user (shared-device safety).
-    currentUserId: () => ref.read(authProvider).user?.id,
-    uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
-    messageReplay: ref.read(messageReplayProvider), // offline chat send replay
-  );
-  ref.onDispose(() => service.dispose());
-  return service;
-});
-

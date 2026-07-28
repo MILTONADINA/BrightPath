@@ -19,7 +19,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RespondToConsentDto } from './dto/respond-to-consent.dto';
-import { GrantConsentDto } from './dto/grant-consent.dto';
+import { ParentGrantConsentDto } from './dto/grant-consent.dto';
 
 /** Roles that bypass the parent-owns-own-data check */
 const ADMIN_BYPASS_ROLES: readonly string[] = [
@@ -129,7 +129,7 @@ export class ParentsConsentsController {
   async grantConsent(
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
-    @Body() dto: GrantConsentDto,
+    @Body() dto: ParentGrantConsentDto,
   ) {
     this.validateParentAccess(
       req.user?.sub ?? '',

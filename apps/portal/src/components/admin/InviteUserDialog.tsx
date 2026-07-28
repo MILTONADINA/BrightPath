@@ -32,7 +32,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
       {
         username: data.username,
         display_name: data.display_name,
-        email: data.email || undefined,
+        email: data.email,
         phone: data.phone,
         role: data.role,
         tenant_note: data.tenant_note,
@@ -69,7 +69,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         <DialogHeader>
           <DialogTitle>Invite New User</DialogTitle>
           <DialogDescription>
-            Create a username-based invitation. Email is optional - users can login with username alone.
+            Create an invitation with a username and email. The email is required for account activation.
           </DialogDescription>
         </DialogHeader>
 

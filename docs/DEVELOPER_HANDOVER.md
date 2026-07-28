@@ -33,7 +33,7 @@ BrightPath is a **school management SaaS platform built specifically for African
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        CLIENTS                               │
-│  Portal (React/Vite)  │  Flutter (iOS/Android/Desktop)       │
+│  Portal (React/Vite)  │  Flutter (iOS/Android phones)        │
 │  Marketing (Next.js)  │  PWA (Service Worker)                │
 └────────────┬──────────┴─────────────┬────────────────────────┘
              │                         │

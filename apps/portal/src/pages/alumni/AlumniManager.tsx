@@ -19,7 +19,10 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Alumni { id: string; full_name: string; current_email?: string; graduation_year: number; alumni_employment?: { job_title?: string }[]; current_employer?: string; status?: string; }
+// `current_employer` dropped: no such column on the alumni table and nothing
+// derives it — the employer is the joined alumni_employment company_name, which
+// lib/api/alumni-mapper exposes as current_company.
+interface Alumni { id: string; full_name?: string | null; current_email?: string | null; graduation_year: number; alumni_employment?: { job_title?: string | null }[]; current_occupation?: string | null; current_company?: string | null; status?: string | null; }
 interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
 
 export default function AlumniManager() {
@@ -98,10 +101,14 @@ export default function AlumniManager() {
                   <TableBody>
                     {typedAlumni.slice(0, 30).map((alum) => (
                       <TableRow key={alum.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{alum.full_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{alum.full_name || "-"}</TableCell>
                         <TableCell>{alum.current_email || "-"}</TableCell>
                         <TableCell>{alum.graduation_year}</TableCell>
-                        <TableCell>{alum.alumni_employment?.[0]?.job_title || "-"}</TableCell>
+                        {/* current_occupation is the mapper's derived job title
+                            (it prefers the is_current employment row); the raw
+                            alumni_employment[0] fallback keeps this cell filled
+                            if an unmapped row ever reaches here. */}
+                        <TableCell>{alum.current_occupation || alum.alumni_employment?.[0]?.job_title || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[alum.status || "active"]}>{alum.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}

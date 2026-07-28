@@ -41,7 +41,7 @@ describe('OrganizationBillingReadService', () => {
           invoice_number: 'INV-1',
           amount: '10.00',
           total_amount: '11.50',
-          currency: 'KES',
+          currency: 'USD',
           status: 'paid',
           due_date: D('2026-01-10'),
           paid_at: D('2026-01-05T00:00:00Z'),
@@ -57,7 +57,7 @@ describe('OrganizationBillingReadService', () => {
       expect(rows[0]).toMatchObject({
         id: 'i1',
         amount: 11.5,
-        currency: 'KES',
+        currency: 'USD',
         status: 'paid',
       });
       expect(rows[0].paid_at).toBe(D('2026-01-05T00:00:00Z').toISOString());

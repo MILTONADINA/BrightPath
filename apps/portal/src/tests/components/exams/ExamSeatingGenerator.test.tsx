@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
+const mockGenerateSeating = vi.fn();
+
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   useGenerateExamSeating: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({}),
+    mutateAsync: mockGenerateSeating,
     isPending: false
   }),
   useExamSeating: () => ({ data: null, isLoading: false })
@@ -69,6 +71,7 @@ const MockRoomConfigDialog = ({ open }: any) => open ? React.createElement('div'
 (globalThis as any).RoomConfigDialog = MockRoomConfigDialog;
 
 import { ExamSeatingGenerator } from '@/components/exams/ExamSeatingGenerator';
+import { toast } from 'sonner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -80,6 +83,11 @@ describe('ExamSeatingGenerator', () => {
     examTimetableEntryId: 'entry-1',
     studentIds: ['s1', 's2', 's3']
   };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGenerateSeating.mockResolvedValue({});
+  });
 
   it('renders without crashing', () => {
     const { container } = wrap(<ExamSeatingGenerator {...defaultProps} />);
@@ -126,5 +134,17 @@ describe('ExamSeatingGenerator', () => {
     const manyStudents = Array.from({ length: 150 }, (_, i) => `s${i}`);
     const { getByText } = wrap(<ExamSeatingGenerator examTimetableEntryId="entry-1" studentIds={manyStudents} />);
     expect(getByText('⚠️ Insufficient capacity!')).toBeTruthy();
+  });
+
+  it('shows an error toast when seating generation is rejected', async () => {
+    mockGenerateSeating.mockRejectedValueOnce(new Error('Generation failed'));
+    const { getByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
+
+    fireEvent.click(getByText('Generate Seating'));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to generate seating arrangements');
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

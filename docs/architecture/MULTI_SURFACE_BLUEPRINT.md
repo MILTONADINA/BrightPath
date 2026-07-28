@@ -22,7 +22,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 │  ┌─────────────────────┐  ┌───┴───────────────────┐  ┌────────┴────────┐
 │  │  Web Admin Portal   │  │  Native Product Apps  │  │  PWA Fallback   │
 │  │  React 18 + MUI v7  │  │  Flutter (Dart)       │  │  Same React SPA │
-│  │  Desktop-optimized  │  │  iOS/Android/Win/Mac  │  │  SW + manifest  │
+│  │  Desktop-optimized  │  │  iOS/Android phones   │  │  SW + manifest  │
 │  │  apps/portal/       │  │  apps/flutter/        │  │  Supplemental   │
 │  └──────────┬──────────┘  └──────────┬────────────┘  └────────┬────────┘
 │             │                        │                         │
@@ -48,7 +48,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Key distinction from previous architecture:** Native apps are built with **Flutter (Dart)**, not WebView wrappers. The web portal and native app are separate codebases unified by a shared backend API contract.
+**Key distinction from previous architecture:** Native phone apps are built with **Flutter (Dart)**, not WebView wrappers. The web portal and native app are separate codebases unified by a shared backend API contract. Desktop users are served by the portal and its PWA mode.
 
 ---
 
@@ -86,10 +86,10 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 | **Users** | Teachers, parents, students, nurses, security, support staff |
 | **Tech** | Flutter 3.x (Dart) — truly native rendering, no WebView |
 | **UI** | Flutter Material 3 + Cupertino (platform-appropriate) |
-| **Platforms** | iOS, Android (Phase 2), Windows, macOS (Phase 3) |
+| **Platforms** | iOS and Android phones |
 | **Auth** | Supabase JWT via `supabase_flutter`; tokens in platform Keychain/Keystore |
 | **Offline** | **Mandatory** — Drift (SQLite) + sync queue + conflict resolution |
-| **Deployment** | App Store, Play Store, APK sideloading (Phase 2); Desktop download (Phase 3) |
+| **Deployment** | App Store, Play Store, APK sideloading |
 | **Location** | `apps/flutter/` |
 
 ### 2.4 PWA Fallback
@@ -272,7 +272,7 @@ Native:  packages/dart-sdk/lib/roles/ (Dart)
 ## 9. Analytics & Telemetry
 
 Every API request includes `X-BrightPath-Surface` header:
-- `marketing`, `portal`, `pwa`, `app-ios`, `app-android`, `app-windows`, `app-macos`
+- `marketing`, `portal`, `pwa`, `app-ios`, `app-android`
 
 This enables per-surface analytics, rate limiting, and debugging in the backend.
 
@@ -306,4 +306,4 @@ See `MIGRATION_ROADMAP.md` for details. High-level:
 1. **Phase 0 (Complete):** Documentation and alignment
 2. **Phase 1:** Monorepo setup + shared packages + OpenAPI/Swagger on backend + marketing site
 3. **Phase 2:** Flutter app (mobile: iOS + Android) + API versioning
-4. **Phase 3:** Flutter desktop (Windows + macOS) + advanced analytics
+4. **Phase 3:** Advanced analytics, offline refinement, and web portal refinement

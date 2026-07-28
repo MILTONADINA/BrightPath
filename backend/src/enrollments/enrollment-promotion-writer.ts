@@ -6,6 +6,7 @@ import {
   buildBatchPromoteResults,
   buildPromotionInserts,
 } from './enrollment-promotion-partition';
+import { assertSectionsHaveCapacity } from './enrollment-bulk-capacity-guard';
 
 // Post-claim write phase for batchPromote, extracted so the service stays under
 // the 200-line gate. The caller has ALREADY won the atomic enrolled→completed
@@ -44,8 +45,22 @@ export async function writePromotedEnrollments(
     select: { student_id: true },
   });
   const alreadyActive = new Set(preExisting.map((p) => p.student_id));
+  const inserts = buildPromotionInserts(
+    claimed,
+    alreadyActive,
+    target,
+    enrollmentDate,
+  );
+  // Promotion used to bypass class_sections.capacity entirely. Count only rows
+  // that will actually be inserted (pre-existing/duplicate students excluded)
+  // so a full target roster rolls back the source completions atomically.
+  await assertSectionsHaveCapacity(
+    tx,
+    tenantId,
+    inserts.map((row) => row.class_section_id),
+  );
   await tx.student_enrollments.createMany({
-    data: buildPromotionInserts(claimed, alreadyActive, target, enrollmentDate),
+    data: inserts,
   });
   const newEnrollments = await tx.student_enrollments.findMany({
     where: {

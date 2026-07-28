@@ -82,6 +82,314 @@ export function computeRefundReversal(
   return { delta, newReversed, fullyRefunded };
 }
 
+// A reconciled owner-subscription `subscription_payments` row. `amount` is the
+// running NET captured by this PaymentIntent: the original capture minus any
+// refund deltas already booked by earlier charge.refunded events (see
+// computeSubscriptionRefundBooking).
+export type SubscriptionPaymentRow = {
+  id: string;
+  tenant_id: string | null;
+  amount: number | string | null;
+  invoice_id: string | null;
+};
+
+// Book a Stripe refund on an owner-subscription payment by the amount ACTUALLY
+// refunded — never the full capture. Before this, the charge.refunded fallback
+// called reconcileSubscriptionPayment(completed -> refunded), which terminally
+// flipped the WHOLE payment to 'refunded' (and the invoice to 'refunded') on a
+// PARTIAL refund: every ledger consumer sums `amount` over status='completed'
+// rows (create-stripe-payment-intent's outstanding-balance, backend
+// settleSubscriptionPayment's coverage aggregate, finance listPayments), so a
+// 100-of-500 refund erased the full 500 of revenue and reopened the invoice's
+// entire balance.
+//
+// subscription_payments has NO metadata column (schema: id/tenant_id/invoice_id/
+// amount/currency/payment_method/payment_reference/status/processed_at only),
+// so unlike the fee path the prior reversed total cannot be persisted
+// separately. Instead the row's `amount` IS the running net: a partial refund
+// is booked by reducing `amount` by the newly-refunded delta, and the prior
+// reversed total is recovered as (original capture - stored amount). The delta
+// math is shared with the fee path via computeRefundReversal, so repeated
+// partial refunds (Stripe's `amount_refunded` is CUMULATIVE) each book only
+// their own increment, and a replay computes delta 0. All inputs are MAJOR
+// units — the caller converts Stripe's minor-unit integers via
+// fromStripeAmount. Only when the cumulative refund covers the whole capture
+// does the row terminally flip to 'refunded' (dropping out of every
+// completed-sum, i.e. zero net revenue — same end state as before).
+export function computeSubscriptionRefundBooking(
+  capturedOriginal: number,
+  storedAmount: number,
+  cumulativeRefunded: number,
+): { delta: number; newAmount: number; fullyRefunded: boolean } {
+  const stored = Number.isFinite(storedAmount) && storedAmount > 0
+    ? storedAmount
+    : 0;
+  // The original capture comes from the charge (amount_captured). If absent,
+  // fall back to the stored net — that degrades to "no prior partials" and can
+  // only under-reverse, never over-reverse.
+  const captured = Number.isFinite(capturedOriginal) && capturedOriginal > 0
+    ? capturedOriginal
+    : stored;
+  const priorReversed = Math.max(
+    Math.round((captured - stored) * 100) / 100,
+    0,
+  );
+  const { delta, fullyRefunded } = computeRefundReversal(
+    cumulativeRefunded,
+    priorReversed,
+    captured,
+  );
+  const newAmount = Math.max(Math.round((stored - delta) * 100) / 100, 0);
+  return { delta, newAmount, fullyRefunded };
+}
+
+// Minimal structural surface of the supabase client used by
+// applySubscriptionRefund — lets the regression test drive it with a fake that
+// records every table write. The real supabase-js client satisfies it.
+// deno-lint-ignore no-explicit-any
+export type SubscriptionRefundDb = { from(table: string): any };
+
+type CheckedWriteResult = {
+  data?: Array<{ id: string }> | null;
+  error?: { message?: string } | null;
+};
+
+/**
+ * Confirm that a compensating write both executed and matched the row it was
+ * meant to restore. Supabase resolves database failures in `{ error }`; merely
+ * awaiting a rollback can therefore leave a terminal payment state in place,
+ * causing the provider retry to no-op while its invoice remains wrong.
+ */
+export async function requireMatchedRollback(
+  write: PromiseLike<CheckedWriteResult>,
+  context: string,
+): Promise<void> {
+  const { data, error } = await write;
+  if (error || !data || data.length === 0) {
+    throw new Error(
+      `${context}: ${error?.message ?? "rollback matched no row"}`,
+    );
+  }
+}
+
+/**
+ * Reconcile a Stripe owner-subscription status flip and its linked invoice.
+ * The payment compare-and-set is the idempotency claim. Both its resolved
+ * `{ error }` and the compensating write are mandatory checks: otherwise a
+ * captured charge can remain pending (and be charged again) or a failed
+ * invoice update can leave a terminal payment that suppresses every retry.
+ */
+export async function reconcileStripeSubscriptionPayment(
+  db: SubscriptionRefundDb,
+  paymentRef: string,
+  fromStatus: string,
+  status: string,
+): Promise<boolean> {
+  const processedAt = new Date().toISOString();
+  const { data: subRows, error: subPaymentError } = await db
+    .from("subscription_payments")
+    .update({ status, processed_at: processedAt })
+    .eq("payment_reference", paymentRef)
+    .eq("status", fromStatus)
+    .select("id, tenant_id, invoice_id, amount");
+  if (subPaymentError) {
+    throw new Error(
+      `subscription_payments ${status}-flip failed for ${paymentRef}: ${
+        (subPaymentError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+
+  const subRow = subRows?.[0] as
+    | (SubscriptionPaymentRow & { tenant_id: string })
+    | undefined;
+  if (!subRow) return false;
+  if (status !== "completed" || !subRow.invoice_id) return true;
+
+  const { data: invoiceRows, error: invoiceError } = await db
+    .from("subscription_invoices")
+    .update({ status: "paid", paid_at: new Date().toISOString() })
+    .eq("id", subRow.invoice_id)
+    .eq("tenant_id", subRow.tenant_id)
+    .select("id");
+  if (!invoiceError && (invoiceRows?.length ?? 0) > 0) return true;
+
+  try {
+    await requireMatchedRollback(
+      db
+        .from("subscription_payments")
+        .update({ status: fromStatus, processed_at: null })
+        .eq("id", subRow.id)
+        .eq("tenant_id", subRow.tenant_id)
+        .eq("status", status)
+        .eq("amount", subRow.amount)
+        .select("id"),
+      `subscription payment ${status}->${fromStatus} rollback failed for ${paymentRef}`,
+    );
+  } catch (rollbackError) {
+    throw new Error(
+      `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}; ${
+        rollbackError instanceof Error
+          ? rollbackError.message
+          : String(rollbackError)
+      }`,
+    );
+  }
+  throw new Error(
+    `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}: ${
+      (invoiceError as { message?: string } | null)?.message ??
+        "invoice matched no row"
+    }`,
+  );
+}
+
+// Apply a charge.refunded event to the owner-subscription flow. Reads the
+// completed subscription_payments row for the PaymentIntent, computes the
+// newly-refunded delta (see computeSubscriptionRefundBooking) and books it:
+//   PARTIAL -> amount -= delta, row stays 'completed' (a later refund on the
+//              same charge still matches), linked invoice -> 'partial'
+//              (payable again per payable-status.ts, so the tenant can re-pay
+//              the refunded portion; paid_at cleared);
+//   FULL    -> row -> 'refunded' (terminal), linked invoice -> 'refunded'.
+// Every write is { error }-checked (supabase-js RESOLVES, never throws). The
+// payment write is guarded by status='completed' AND amount=<read value> so a
+// concurrent event that already booked a newer cumulative total makes this one
+// a 0-row no-op instead of clobbering it. If the invoice write fails AFTER the
+// payment write, the payment row is REVERTED and the error re-thrown so the
+// webhook returns 5xx WITHOUT recording the dedup marker — Stripe's retry then
+// re-books the whole refund; the webhook never ACKs an unpersisted state
+// change.
+export async function applySubscriptionRefund(
+  db: SubscriptionRefundDb,
+  intentId: string,
+  charge: {
+    amount_refunded?: number | null;
+    amount_captured?: number | null;
+    amount?: number | null;
+    currency?: string | null;
+  },
+): Promise<void> {
+  const { data: row, error: readError } = await db
+    .from("subscription_payments")
+    .select("id, tenant_id, amount, invoice_id")
+    .eq("payment_reference", intentId)
+    .eq("status", "completed")
+    .maybeSingle();
+  // Fail closed on an unreadable ledger — a silent null would drop the refund.
+  if (readError) {
+    throw new Error(
+      `subscription refund read failed for ${intentId}: ${
+        (readError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  // No completed row: no such subscription payment, or a replay after the
+  // terminal 'refunded' flip — nothing to book.
+  if (!row) return;
+
+  const currency = charge.currency ?? "";
+  const tenantId = (row as SubscriptionPaymentRow).tenant_id;
+  if (!tenantId) {
+    throw new Error(`subscription refund row ${intentId} has no tenant`);
+  }
+  const storedAmount = Number((row as SubscriptionPaymentRow).amount ?? 0);
+  const capturedOriginal = fromStripeAmount(
+    Number(charge.amount_captured ?? charge.amount ?? 0),
+    currency,
+  );
+  const cumulativeRefunded = fromStripeAmount(
+    Number(charge.amount_refunded ?? 0),
+    currency,
+  );
+  const { delta, newAmount, fullyRefunded } = computeSubscriptionRefundBooking(
+    capturedOriginal,
+    storedAmount,
+    cumulativeRefunded,
+  );
+  // Replay (this cumulative total is already booked) — nothing new to reverse.
+  if (delta <= 0 && !fullyRefunded) return;
+
+  const nowIso = new Date().toISOString();
+  const paymentWrite = fullyRefunded
+    ? { status: "refunded", processed_at: nowIso }
+    : { amount: newAmount, processed_at: nowIso };
+  const { data: updated, error: paymentError } = await db
+    .from("subscription_payments")
+    .update(paymentWrite)
+    .eq("id", (row as SubscriptionPaymentRow).id)
+    .eq("tenant_id", tenantId)
+    .eq("status", "completed")
+    .eq("amount", storedAmount)
+    .select("id");
+  if (paymentError) {
+    throw new Error(
+      `subscription refund booking failed for ${intentId}: ${
+        (paymentError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  // A zero-row optimistic-lock miss does NOT prove the winner booked a newer
+  // cumulative total: an older 100 refund can beat a concurrent 250 refund.
+  // Throw so Stripe retries and recomputes from the winner's stored amount;
+  // treating this as success used to ACK the 250 event while booking only 100.
+  if (!updated || updated.length === 0) {
+    throw new Error(
+      `subscription refund concurrent booking conflict for ${intentId}`,
+    );
+  }
+
+  const invoiceId = (row as SubscriptionPaymentRow).invoice_id;
+  if (!invoiceId) return;
+  const { data: invoiceRows, error: invoiceError } = await db
+    .from("subscription_invoices")
+    .update(
+      fullyRefunded
+        ? { status: "refunded", paid_at: null }
+        : { status: "partial", paid_at: null },
+    )
+    .eq("id", invoiceId)
+    .eq("tenant_id", tenantId)
+    .select("id");
+  if (invoiceError || !invoiceRows || invoiceRows.length === 0) {
+    // Revert the payment booking so Stripe's retry re-books BOTH writes.
+    const rollback = fullyRefunded
+      ? db
+        .from("subscription_payments")
+        .update({ status: "completed" })
+        .eq("id", (row as SubscriptionPaymentRow).id)
+        .eq("tenant_id", tenantId)
+        .eq("status", "refunded")
+        .select("id")
+      : db
+        .from("subscription_payments")
+        .update({ amount: storedAmount })
+        .eq("id", (row as SubscriptionPaymentRow).id)
+        .eq("tenant_id", tenantId)
+        .eq("amount", newAmount)
+        .select("id");
+    try {
+      await requireMatchedRollback(
+        rollback,
+        `subscription payment refund rollback failed for ${intentId}`,
+      );
+    } catch (rollbackError) {
+      throw new Error(
+        `subscription_invoices refund-flip failed for invoice ${invoiceId}; ${
+          rollbackError instanceof Error
+            ? rollbackError.message
+            : String(rollbackError)
+        }`,
+      );
+    }
+    throw new Error(
+      `subscription_invoices refund-flip failed for invoice ${invoiceId}: ${
+        (invoiceError as { message?: string } | null)?.message ??
+          "invoice matched no row"
+      }`,
+    );
+  }
+}
+
 // Minimal surface of the supabase client used by creditFeeInvoice — lets the
 // regression test drive it with a fake that records the rpc call.
 export interface InvoiceRpcClient {
@@ -137,6 +445,135 @@ export async function creditFeeInvoice(
       }`,
     );
   }
+  return true;
+}
+
+export type FeeRefundDb = SubscriptionRefundDb & InvoiceRpcClient;
+
+/**
+ * Book the newly-refunded portion of a Stripe student-fee payment.
+ *
+ * The metadata refunded_amount field is the optimistic-lock token. A partial
+ * refund deliberately leaves status='completed', so a status-only UPDATE let
+ * concurrent deliveries both win and both debit the invoice. Guarding the
+ * exact prior cumulative amount makes only one writer win; a loser throws so
+ * Stripe retries and recomputes its delta from the committed winner.
+ */
+export async function applyFeeRefund(
+  db: FeeRefundDb,
+  intentId: string,
+  eventId: string,
+  charge: {
+    amount_refunded?: number | null;
+    currency?: string | null;
+  },
+): Promise<boolean> {
+  const { data: feeRow, error: readError } = await db
+    .from("payments")
+    .select("id, tenant_id, amount, invoice_id, metadata")
+    .eq("payment_reference", intentId)
+    .eq("status", "completed")
+    .maybeSingle();
+  if (readError) {
+    throw new Error(
+      `fee refund read failed for ${intentId}: ${
+        (readError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  if (!feeRow) return false;
+
+  const row = feeRow as FeeRow & {
+    metadata: Record<string, unknown> | null;
+  };
+  if (!row.tenant_id) {
+    throw new Error(`fee refund row ${intentId} has no tenant`);
+  }
+  const priorMetadata = row.metadata &&
+      typeof row.metadata === "object" &&
+      !Array.isArray(row.metadata)
+    ? row.metadata
+    : null;
+  const rawPriorReversed = priorMetadata?.refunded_amount;
+  const priorReversed = Number(rawPriorReversed ?? 0);
+  const cumulativeRefunded = fromStripeAmount(
+    Number(charge.amount_refunded ?? 0),
+    charge.currency ?? "",
+  );
+  const { delta, newReversed, fullyRefunded } = computeRefundReversal(
+    cumulativeRefunded,
+    priorReversed,
+    Number(row.amount ?? 0),
+  );
+
+  // Sequential replay: this cumulative amount was already booked.
+  if (delta <= 0) return true;
+
+  const wroteStatus = fullyRefunded ? "refunded" : "completed";
+  const newMetadata = {
+    ...(priorMetadata ?? {}),
+    stripe_event_id: eventId,
+    refunded_amount: newReversed,
+  };
+  let booking = db
+    .from("payments")
+    .update({ status: wroteStatus, metadata: newMetadata })
+    .eq("id", row.id)
+    .eq("tenant_id", row.tenant_id)
+    .eq("status", "completed");
+  // JSON `eq` stringifies objects as "[object Object]" in postgrest-js. Filter
+  // the scalar JSON path instead, using IS NULL when no prior marker exists.
+  booking = rawPriorReversed == null
+    ? booking.is("metadata->>refunded_amount", null)
+    : booking.eq(
+      "metadata->>refunded_amount",
+      String(rawPriorReversed),
+    );
+  const { data: updated, error: bookingError } = await booking.select("id");
+  if (bookingError) {
+    throw new Error(
+      `fee refund booking failed for ${intentId}: ${
+        (bookingError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  if (!updated || updated.length === 0) {
+    throw new Error(`fee refund concurrent booking conflict for ${intentId}`);
+  }
+
+  try {
+    await creditFeeInvoice(db, row, -1, delta);
+  } catch (debitError) {
+    // Restore exactly the state this invocation replaced. Check both `{error}`
+    // and row count: an unchecked/zero-row rollback leaves refunded_amount
+    // advanced, so every retry computes delta=0 and the real refund is lost.
+    let rollback = db
+      .from("payments")
+      .update({ status: "completed", metadata: priorMetadata })
+      .eq("id", row.id)
+      .eq("tenant_id", row.tenant_id)
+      .eq("status", wroteStatus);
+    rollback = rollback.eq(
+      "metadata->>refunded_amount",
+      String(newReversed),
+    );
+    try {
+      await requireMatchedRollback(
+        rollback.select("id"),
+        `fee refund rollback failed for ${intentId}`,
+      );
+    } catch (rollbackError) {
+      throw new Error(
+        `invoice refund reversal failed for ${intentId}; ${
+          rollbackError instanceof Error
+            ? rollbackError.message
+            : String(rollbackError)
+        }`,
+      );
+    }
+    throw debitError;
+  }
+
   return true;
 }
 
@@ -257,68 +694,6 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         .eq("payment_reference", paymentRef)
         .maybeSingle();
       return !!row;
-    };
-
-    // Reconcile an owner-subscription payment by PaymentIntent id. Guarded by
-    // `fromStatus` for the same idempotency/monotonicity reason. Only real
-    // subscription_payments columns are written (no metadata column exists).
-    const reconcileSubscriptionPayment = async (
-      paymentRef: string,
-      fromStatus: string,
-      status: string,
-    ): Promise<void> => {
-      const { data: subRows } = await supabase
-        .from("subscription_payments")
-        .update({
-          status,
-          processed_at: new Date().toISOString(),
-        })
-        .eq("payment_reference", paymentRef)
-        .eq("status", fromStatus)
-        .select("id, invoice_id");
-      const subRow = subRows?.[0];
-      // Nothing transitioned (replay / wrong source state) — do not touch the
-      // invoice, or we would re-credit it.
-      if (!subRow) return;
-      // R75: the invoice write is the ONLY record that the tenant paid, and
-      // subscription_invoices has NO reconciliation cron (only the 4 webhooks
-      // touch it). supabase-js RESOLVES with { error } instead of throwing, so
-      // an unchecked write left a paying tenant's invoice permanently unpaid ->
-      // wrong dunning/suspension. On failure REVERT the subscription_payments
-      // transition back to `fromStatus` and throw: the dedup marker is only
-      // written after settlement, so Stripe's retry then re-drives the whole
-      // hand-off (without the revert the retry would match 0 rows and no-op).
-      const revertAndFail = async (invoiceError: { message?: string }) => {
-        await supabase
-          .from("subscription_payments")
-          .update({ status: fromStatus })
-          .eq("id", subRow.id)
-          .eq("status", status);
-        throw new Error(
-          `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}: ${invoiceError?.message ?? "unknown"}`,
-        );
-      };
-      // Credit the linked subscription invoice on success. subscription_invoices
-      // is a full-payment model (no incremental amount_paid column): mark paid.
-      if (status === "completed" && subRow.invoice_id) {
-        const { error: invoiceError } = await supabase
-          .from("subscription_invoices")
-          .update({ status: "paid", paid_at: new Date().toISOString() })
-          .eq("id", subRow.invoice_id);
-        if (invoiceError) await revertAndFail(invoiceError);
-      }
-      // Symmetric reversal on refund: without this the invoice stays 'paid'
-      // (paid_at set) after a full Stripe refund, so billing reads a refunded
-      // subscription as fully paid. Mirrors the student-fee creditFeeInvoice
-      // reversal. Runs only after the guarded subscription_payments transition
-      // succeeded (subRow present), so it fires exactly once per real refund.
-      if (status === "refunded" && subRow.invoice_id) {
-        const { error: invoiceError } = await supabase
-          .from("subscription_invoices")
-          .update({ status: "refunded", paid_at: null })
-          .eq("id", subRow.invoice_id);
-        if (invoiceError) await revertAndFail(invoiceError);
-      }
     };
 
     // ------------------------------------------------------------------------
@@ -461,11 +836,17 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
               `[Stripe Webhook] Invoice credit failed for ${paymentIntent.id}; reverting completed->pending:`,
               creditErr,
             );
-            await supabase
-              .from("payments")
-              .update({ status: "pending" })
-              .eq("id", feeRows[0].id)
-              .eq("status", "completed");
+            await requireMatchedRollback(
+              supabase
+                .from("payments")
+                .update({ status: "pending" })
+                .eq("id", feeRows[0].id)
+                .eq("tenant_id", feeRows[0].tenant_id)
+                .eq("status", "completed")
+                .eq("metadata->>stripe_event_id", event.id)
+                .select("id"),
+              `fee payment completed->pending rollback failed for ${paymentIntent.id}`,
+            );
             return new Response(
               JSON.stringify({ error: "Invoice credit failed" }),
               {
@@ -477,7 +858,8 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         } else if (!(await feePaymentExists(paymentIntent.id))) {
           // Only fall back to the subscription flow when there is genuinely no
           // fee row — not when the fee row exists but is already settled.
-          await reconcileSubscriptionPayment(
+          await reconcileStripeSubscriptionPayment(
+            supabase,
             paymentIntent.id,
             "pending",
             "completed",
@@ -499,7 +881,8 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         if (
           feeRows.length === 0 && !(await feePaymentExists(paymentIntent.id))
         ) {
-          await reconcileSubscriptionPayment(
+          await reconcileStripeSubscriptionPayment(
+            supabase,
             paymentIntent.id,
             "pending",
             "failed",
@@ -513,109 +896,24 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         const intentId = typeof charge.payment_intent === "string"
           ? charge.payment_intent
           : "";
-
-        // Read the completed fee payment first so we can reverse only the
-        // refunded DELTA. `charge.amount_refunded` is the CUMULATIVE refunded
-        // total across all refunds on this charge (in cents); reversing the
-        // full stored `amount` would over-debit a partial refund, and reversing
-        // the running total directly would double-debit on the 2nd partial.
-        const { data: feeRow } = await supabase
-          .from("payments")
-          .select("id, tenant_id, amount, invoice_id, metadata")
-          .eq("payment_reference", intentId)
-          .eq("status", "completed")
-          .maybeSingle();
-
-        if (feeRow) {
-          const row = feeRow as FeeRow & {
-            metadata: Record<string, unknown> | null;
-          };
-          const captured = Number(row.amount ?? 0);
-          const priorReversed = Number(
-            (row.metadata as { refunded_amount?: unknown } | null)
-              ?.refunded_amount ?? 0,
-          );
-          // Stripe reports `amount_refunded` in the currency's SMALLEST unit,
-          // but the multiplier is not always 100 — Stripe ZERO-DECIMAL
-          // currencies (UGX, RWF, XOF, XAF, KMF, GNF, MGA, DJF, BIF, JPY, …)
-          // bill in the major unit, so a flat /100 under-records those refunds
-          // 100x. `charge.currency` is the charge's ISO code (already lowercase
-          // from Stripe). fromStripeAmount mirrors create-stripe-payment-intent's
-          // toStripeAmount so the value round-trips exactly.
-          const cumulativeRefunded = fromStripeAmount(
-            Number(charge.amount_refunded ?? 0),
-            charge.currency ?? "",
-          );
-          const { delta, newReversed, fullyRefunded } = computeRefundReversal(
-            cumulativeRefunded,
-            priorReversed,
-            captured,
-          );
-
-          // Flip to the terminal 'refunded' state ONLY when the whole capture
-          // is refunded. A partial refund leaves the row 'completed' so a LATER
-          // partial refund on the same charge still matches this source-state
-          // guard and reverses its own delta. (The webhook_logs unique-event
-          // gate above already drops exact event replays, so leaving the row
-          // 'completed' does not re-credit on a redelivery.) The status guard
-          // on the UPDATE makes the read->compute->write sequence safe against
-          // a concurrent settlement: a racing event that already moved the row
-          // matches 0 rows and is a no-op.
-          const wroteStatus = fullyRefunded ? "refunded" : "completed";
-          const { data: updated } = await supabase
-            .from("payments")
-            .update({
-              status: wroteStatus,
-              metadata: {
-                ...(row.metadata ?? {}),
-                stripe_event_id: event.id,
-                refunded_amount: newReversed,
-              },
-            })
-            .eq("id", row.id)
-            .eq("status", "completed")
-            .select("id");
-
-          if ((updated?.length ?? 0) > 0 && delta > 0) {
-            // Symmetric reversal: debit only the newly-refunded delta off the
-            // invoice (sign=-1) so amount_paid + balance stay truthful instead
-            // of reporting revenue that was handed back.
-            try {
-              await creditFeeInvoice(supabase, row, -1, delta);
-            } catch (debitErr) {
-              // The debit RPC failed AFTER the refund state (status +
-              // refunded_amount) was written. REVERT the row to its pre-event
-              // values (status 'completed', prior refunded_amount) so the
-              // reversal is re-applied on Stripe's retry instead of being lost
-              // — a re-delivery would otherwise match 0 rows (full refund) or
-              // compute delta 0 (partial), never re-issuing the debit. Return
-              // 5xx WITHOUT recording the dedup marker so Stripe retries.
-              console.error(
-                `[Stripe Webhook] Refund debit failed for ${intentId}; reverting ${wroteStatus}->completed:`,
-                debitErr,
-              );
-              await supabase
-                .from("payments")
-                .update({
-                  status: "completed",
-                  metadata: { ...(row.metadata ?? {}) },
-                })
-                .eq("id", row.id)
-                .eq("status", wroteStatus);
-              return new Response(
-                JSON.stringify({ error: "Invoice refund reversal failed" }),
-                {
-                  status: 500,
-                  headers: {
-                    ...corsHeaders,
-                    "Content-Type": "application/json",
-                  },
-                },
-              );
-            }
-          }
-        } else if (!(await feePaymentExists(intentId))) {
-          await reconcileSubscriptionPayment(intentId, "completed", "refunded");
+        const feeRefundFound = await applyFeeRefund(
+          supabase,
+          intentId,
+          event.id,
+          {
+            amount_refunded: charge.amount_refunded,
+            currency: charge.currency,
+          },
+        );
+        if (!feeRefundFound && !(await feePaymentExists(intentId))) {
+          // Subscription fallback: book EXACTLY the refunded amount (partial
+          // refunds reduce the payment's net; only a full refund is terminal).
+          await applySubscriptionRefund(supabase, intentId, {
+            amount_refunded: charge.amount_refunded,
+            amount_captured: charge.amount_captured,
+            amount: charge.amount,
+            currency: charge.currency,
+          });
         }
         break;
       }

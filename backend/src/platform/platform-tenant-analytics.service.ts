@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { emptyConvertedRevenue } from './platform-revenue-currency.helper';
 
 /**
  * Platform-admin cross-tenant analytics. Powers the Tenant Analytics Comparison
@@ -11,14 +13,23 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Injectable()
 export class PlatformTenantAnalyticsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly fx: PlatformRevenueFxService,
+  ) {}
 
   /**
    * One row per tenant: enrolment, staff, collected revenue, and an engagement
    * proxy (share of enrolled students currently active, 0..100).
+   *
+   * Revenue is converted to ONE reporting currency because this table exists to
+   * COMPARE tenants (the page even highlights rows above the average): a raw
+   * SUM(payments.amount) put a school that collected 500,000 NGN (~USD 320)
+   * level with one that collected 500,000 KES (~USD 3,850), and the portal
+   * printed both as "KES 500,000".
    */
   async getTenantAnalyticsComparison() {
-    const [tenants, studentGroups, activeGroups, staffGroups, revenueGroups] =
+    const [tenants, studentGroups, activeGroups, staffGroups, revenueByTenant] =
       await Promise.all([
         this.prisma.tenants.findMany({
           orderBy: { name: 'asc' },
@@ -40,10 +51,11 @@ export class PlatformTenantAnalyticsService {
           where: { deleted_at: null },
           _count: { _all: true },
         }),
-        this.prisma.payments.groupBy({
-          by: ['tenant_id'],
-          where: { status: 'completed' },
-          _sum: { amount: true },
+        // deleted_at: null matches every sibling revenue query — a soft-deleted
+        // (reversed) payment must not keep counting as collected revenue.
+        this.fx.paymentRevenueByTenant({
+          status: 'completed',
+          deleted_at: null,
         }),
       ]);
 
@@ -56,22 +68,23 @@ export class PlatformTenantAnalyticsService {
     const staffBy = new Map(
       staffGroups.map((g) => [g.tenant_id, g._count._all]),
     );
-    const revenueBy = new Map(
-      revenueGroups.map((g) => [g.tenant_id, Number(g._sum.amount ?? 0)]),
-    );
 
     return tenants.map((t) => {
       const students = studentBy.get(t.id) ?? 0;
       const active = activeBy.get(t.id) ?? 0;
       const engagement =
         students > 0 ? Math.round((active / students) * 100) : 0;
+      const revenue = revenueByTenant.get(t.id) ?? emptyConvertedRevenue();
       return {
         id: t.id,
         name: t.name,
         level: t.type,
         students,
         staff: staffBy.get(t.id) ?? 0,
-        revenue: revenueBy.get(t.id) ?? 0,
+        revenue: revenue.revenue,
+        revenueCurrency: revenue.currency,
+        revenueByCurrency: revenue.byCurrency,
+        revenueUnconvertedCurrencies: revenue.unconvertedCurrencies,
         engagement,
       };
     });

@@ -83,7 +83,9 @@ describe('IdempotencyInterceptor', () => {
     // prefix). Reading only `x-idempotency-key` made this net inert for 100% of
     // real traffic — it must now honor the un-prefixed header.
     it('honors the un-prefixed `idempotency-key` header on a mutation', async () => {
-      const ctx = mockExecutionContext('POST', { 'idempotency-key': 'plain-1' });
+      const ctx = mockExecutionContext('POST', {
+        'idempotency-key': 'plain-1',
+      });
       const result = await lastValueFrom(
         interceptor.intercept(ctx, mockCallHandler({ ok: true })),
       );

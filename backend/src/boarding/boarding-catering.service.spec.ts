@@ -62,7 +62,12 @@ describe('BoardingCateringService (R5-03)', () => {
     // so an east-of-UTC tenant near local midnight counted the wrong day. The
     // service must resolve the tenant timezone and bind a YYYY-MM-DD string.
     queryRaw.mockResolvedValue([
-      { daily_meals: 0n, scheduled_meals: 0n, low_stock: 0n, pending_orders: 0n },
+      {
+        daily_meals: 0n,
+        scheduled_meals: 0n,
+        low_stock: 0n,
+        pending_orders: 0n,
+      },
     ]);
 
     await service.getStats('tenant-1');

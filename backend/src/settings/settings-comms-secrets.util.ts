@@ -63,8 +63,7 @@ export function safeMpesaView<
 >(
   row: T | null,
 ):
-  | (Omit<T, 'consumer_secret' | 'passkey'> & { is_configured: boolean })
-  | null {
+  (Omit<T, 'consumer_secret' | 'passkey'> & { is_configured: boolean }) | null {
   if (!row) return null;
   const isConfigured = !!row.consumer_secret;
   // Drop both secret columns; never return them to the client.

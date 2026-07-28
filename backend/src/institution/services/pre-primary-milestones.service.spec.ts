@@ -12,6 +12,10 @@ describe('PrePrimaryMilestonesService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     developmental_milestones: { findFirst: jest.fn() },
@@ -170,6 +174,98 @@ describe('PrePrimaryMilestonesService', () => {
           data: expect.objectContaining({ assessed_by: null }),
         }),
       );
+    });
+
+    // observed_date is @db.Date — the fallback must store the TENANT-LOCAL
+    // calendar day (via resolveTenantLocalDate), not the raw UTC instant which
+    // truncates to the previous UTC day near tenant-local midnight.
+    describe('observed_date @db.Date tenant-local stamping', () => {
+      // 22:30 UTC = 01:30 the NEXT day in Africa/Nairobi (UTC+3): the UTC
+      // calendar day (07-24) and the tenant-local day (07-25) DIFFER, so a raw
+      // new Date() fallback is caught red-handed.
+      const nearMidnightUtc = new Date('2026-07-24T22:30:00Z');
+
+      const arrangeInTenantStudentAndMilestone = () => {
+        mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+        mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+        mockPrisma.students.findFirst.mockResolvedValue({ id: dto.student_id });
+        mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
+          id: dto.milestone_id,
+        });
+      };
+
+      beforeEach(() => {
+        jest.useFakeTimers({ now: nearMidnightUtc });
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('create path: stamps the tenant-local calendar day, not the UTC instant, when observed_date is omitted', async () => {
+        arrangeInTenantStudentAndMilestone();
+        mockPrisma.child_milestone_progress.findFirst.mockResolvedValue(null);
+        mockPrisma.child_milestone_progress.create.mockResolvedValue({
+          id: 'progress-new',
+        });
+
+        await service.recordMilestoneProgress(userId, dto);
+
+        // Timezone must be resolved for THIS tenant.
+        expect(mockPrisma.tenants.findUnique).toHaveBeenCalledWith({
+          where: { id: tenantId },
+          select: { timezone: true },
+        });
+        // Tenant-local (Nairobi) day is 2026-07-25; the raw instant would have
+        // truncated to 2026-07-24 in the @db.Date column.
+        expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ observed_date: '2026-07-25' }),
+          }),
+        );
+      });
+
+      it('update path: stamps the tenant-local calendar day when observed_date is omitted', async () => {
+        arrangeInTenantStudentAndMilestone();
+        mockPrisma.child_milestone_progress.findFirst.mockResolvedValue({
+          id: 'progress-1',
+        });
+        mockPrisma.child_milestone_progress.update.mockResolvedValue({
+          id: 'progress-1',
+        });
+
+        await service.recordMilestoneProgress(userId, dto);
+
+        expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: 'progress-1' },
+            data: expect.objectContaining({ observed_date: '2026-07-25' }),
+          }),
+        );
+      });
+
+      it('honors an explicit client-supplied observed_date without a timezone lookup', async () => {
+        arrangeInTenantStudentAndMilestone();
+        mockPrisma.child_milestone_progress.findFirst.mockResolvedValue(null);
+        mockPrisma.child_milestone_progress.create.mockResolvedValue({
+          id: 'progress-new',
+        });
+
+        await service.recordMilestoneProgress(userId, {
+          ...dto,
+          observed_date: '2026-07-01',
+        });
+
+        expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              observed_date: new Date('2026-07-01'),
+            }),
+          }),
+        );
+        // No fallback -> no tenant timezone resolution.
+        expect(mockPrisma.tenants.findUnique).not.toHaveBeenCalled();
+      });
     });
 
     it('throws Forbidden when the caller has no tenant', async () => {

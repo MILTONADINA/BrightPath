@@ -8,10 +8,12 @@ import '../models/grade_entry.dart';
 import 'grade_base_versions.dart';
 import 'grade_entry_state.dart';
 import 'grade_save_service.dart';
+import 'grade_section_resolver.dart';
 
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
 export 'grade_entry_state.dart' show GradeEntryState;
+export 'grade_classes_provider.dart' show gradeClassesProvider;
 
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;
@@ -23,7 +25,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   /// base version for 409 stale-write detection AND the entry rows can show
   /// the marks already recorded server-side.
   Map<String, GradeBaseRow> _baseVersions = const {};
-
+  Map<String, String> _classSectionByStudent = const {};
   @override
   GradeEntryState build() {
     _api = ref.read(apiClientProvider);
@@ -36,26 +38,29 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
   /// Load assessments for a given class.
   Future<void> loadAssessments(String classId) async {
+    _classSectionByStudent = const {};
     state = state.copyWith(
       isLoadingAssessments: true,
       error: null,
       selectedClassId: classId,
     );
     try {
-      // Deliberately unscoped: the backend's ?classId filter matches
-      // assessments.class_section_id, but classId here is a classes.id (from
-      // GET /classes) — sending it would return an EMPTY list for every real
-      // class. (The previously-sent snake_case class_id param was silently
-      // ignored, so this feed has always been tenant-wide; the save path
-      // scopes correctly via the selected assessment's own class_section_id.)
-      final response = await _api.get<dynamic>('/grades/assessments');
-      final assessments =
-          unwrapList(response.data).map(AssessmentInfo.fromJson).toList();
+      // The raw catalog omits subject names, making same-named assessments
+      // indistinguishable. The relation-enriched list route fixes that, but it
+      // cannot accept this classes.id because assessments store a
+      // misleading class_section_id that is actually this parent classes.id.
+      final response = await _api.get<dynamic>('/grades/assessments/list');
+      if (!ref.mounted) return;
+      final assessments = unwrapList(response.data)
+          .map(AssessmentInfo.fromJson)
+          .where((a) => a.parentClassId == null || a.parentClassId == classId)
+          .toList();
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
       );
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoadingAssessments: false,
         error: 'Failed to load assessments',
@@ -65,6 +70,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
   /// Load enrolled students for a class and prepare grade entry rows.
   Future<void> loadStudents(String classId, double maxMarks) async {
+    _classSectionByStudent = const {};
     state = state.copyWith(isLoadingStudents: true, error: null);
     try {
       // Roster comes from the real students list filtered by class. The
@@ -77,7 +83,10 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         // larger class rosters, so students 26+ could never be graded.
         queryParameters: {'class_id': classId, 'limit': 100},
       );
-      final entries = unwrapList(response.data)
+      if (!ref.mounted) return;
+      final roster = unwrapList(response.data);
+      _classSectionByStudent = resolveGradeSectionsByStudent(roster, classId);
+      final entries = roster
           .map((e) => GradeEntryModel.fromJson(e, maxMarks: maxMarks))
           .toList();
       // Seed rows with the marks already recorded server-side (fetched into
@@ -86,6 +95,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       hydrateEntriesWithBaseRows(entries, _baseVersions);
       state = state.copyWith(entries: entries, isLoadingStudents: false);
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoadingStudents: false,
         error: 'Failed to load students',
@@ -102,7 +112,9 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     // F-023: capture existing grades (server updated_at + marks) BEFORE the
     // roster loads, so rows render pre-filled with what is already recorded
     // and offline edits carry a base version for conflict detection.
-    _baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
+    final baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
+    if (!ref.mounted) return;
+    _baseVersions = baseVersions;
     await loadStudents(state.selectedClassId!, assessment.maxMarks);
   }
 
@@ -132,21 +144,17 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     if (state.selectedAssessmentId == null || state.selectedClassId == null) {
       return false;
     }
-
     final filledEntries =
         state.entries.where((e) => e.marksObtained != null).toList();
     if (filledEntries.isEmpty) return false;
-
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
-
     final assessment = state.selectedAssessment;
     final payload = GradeSaveService.buildPayload(
       assessmentId: state.selectedAssessmentId!,
-      classId: state.selectedClassId!,
       tenantId: _tenantId,
       filledEntries: filledEntries,
+      classSectionByStudent: _classSectionByStudent,
       subjectId: assessment?.subjectId,
-      classSectionId: assessment?.classSectionId,
       termId: assessment?.termId,
     );
     // F-023: tag each grade with the base version loaded for that student so a
@@ -166,6 +174,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     );
 
     final result = await service.save(payload);
+    if (!ref.mounted) return result.success;
     if (!result.success) {
       // Surface the service's actionable message (queue-full guidance,
       // missing-FK detail, the backend's rejection) instead of flattening
@@ -189,10 +198,3 @@ final gradeEntryProvider =
     NotifierProvider.autoDispose<GradeEntryNotifier, GradeEntryState>(
   GradeEntryNotifier.new,
 );
-
-/// Classes provider reused from attendance -- teacher's assigned classes.
-final gradeClassesProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final response = await ref.read(apiClientProvider).get<dynamic>('/classes');
-  return unwrapList(response.data);
-});

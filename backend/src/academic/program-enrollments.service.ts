@@ -30,7 +30,10 @@ export class ProgramEnrollmentsService {
   async findAll(userId: string) {
     const tenantId = await this.resolveTenant(userId);
     return this.prisma.student_program_enrollments.findMany({
-      where: { tenant_id: tenantId },
+      // Program enrollment rows are retained as academic history when a
+      // student is soft-deleted. Exclude that relation from this operational
+      // dropdown or withdrawn students remain selectable for new projects.
+      where: { tenant_id: tenantId, students: { deleted_at: null } },
       select: {
         id: true,
         registration_number: true,

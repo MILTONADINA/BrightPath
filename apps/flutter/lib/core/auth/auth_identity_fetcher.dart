@@ -7,11 +7,29 @@
 /// without a Riverpod ProviderScope.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../offline/offline_error.dart';
 
 /// One-shot fetch of the user's identity. The two raw response payloads
 /// from `GET /auth/roles` and `GET /users/me/profile`.
 typedef IdentityGet = Future<dynamic> Function(String path);
+
+/// A week keeps a 3G-dead campus usable across several school days, while
+/// bounding the concrete symptoms: a revoked role must not keep passing route
+/// guards, nor an old tenant keep selecting offline caches, for an entire term.
+const offlineAuthIdentityMaxAge = Duration(days: 7);
+
+/// Five minutes permits ordinary manual/NTP drift around save and reload, while
+/// treating an RTC reset or a materially future cache timestamp as expired.
+const offlineAuthIdentityClockSkewTolerance = Duration(minutes: 5);
+
+typedef UtcNow = DateTime Function();
+
+DateTime _utcNow() => DateTime.now().toUtc();
 
 class AuthIdentity {
   final List<String> roles;
@@ -51,8 +69,18 @@ String? parseTenantId(dynamic data) {
 
 class AuthIdentityFetcher {
   final IdentityGet _get;
+  final FlutterSecureStorage? _storage;
+  final String? _userId;
+  final UtcNow _now;
 
-  AuthIdentityFetcher(this._get);
+  AuthIdentityFetcher(
+    this._get, {
+    FlutterSecureStorage? storage,
+    String? userId,
+    UtcNow? now,
+  })  : _storage = storage,
+        _userId = userId,
+        _now = now ?? _utcNow;
 
   /// Fetches roles and tenant id. Returns [AuthIdentity.empty] on
   /// failure — auth context is missing, but the caller should keep the
@@ -61,13 +89,76 @@ class AuthIdentityFetcher {
     try {
       final rolesData = await _get('/auth/roles');
       final profileData = await _get('/users/me/profile');
-      return AuthIdentity(
+      final identity = AuthIdentity(
         roles: parseRoles(rolesData),
         tenantId: parseTenantId(profileData),
       );
+      await _persist(identity);
+      return identity;
     } catch (e) {
       debugPrint('[Auth] Failed to fetch roles/profile: $e');
+      if (isOfflineDioError(e)) {
+        final cached = await _readPersisted();
+        if (cached != null) {
+          // Without this fallback an offline cold start has roles=[] and
+          // tenantId=null: the router redirects a teacher away from Attendance,
+          // and every tenant-keyed class/roster cache lookup becomes empty.
+          return cached;
+        }
+      }
       return AuthIdentity.empty;
+    }
+  }
+
+  String? get _cacheKey {
+    final userId = _userId;
+    return userId == null ? null : 'auth_identity_$userId';
+  }
+
+  Future<void> _persist(AuthIdentity identity) async {
+    final key = _cacheKey;
+    final storage = _storage;
+    if (key == null || storage == null) return;
+    try {
+      await storage.write(
+        key: key,
+        value: jsonEncode({
+          'roles': identity.roles,
+          'tenant_id': identity.tenantId,
+          'saved_at': _now().toUtc().toIso8601String(),
+        }),
+      );
+    } catch (error) {
+      // Secure-storage trouble must not discard a valid live backend identity.
+      debugPrint('[Auth] Failed to persist offline identity: $error');
+    }
+  }
+
+  Future<AuthIdentity?> _readPersisted() async {
+    final key = _cacheKey;
+    final storage = _storage;
+    if (key == null || storage == null) return null;
+    try {
+      final raw = await storage.read(key: key);
+      if (raw == null) return null;
+      final data = jsonDecode(raw);
+      if (data is! Map || data['roles'] is! List) return null;
+      final savedAtRaw = data['saved_at'];
+      if (savedAtRaw is! String) return null;
+      final savedAt = DateTime.tryParse(savedAtRaw);
+      if (savedAt == null) return null;
+      final age = _now().toUtc().difference(savedAt.toUtc());
+      if (age > offlineAuthIdentityMaxAge ||
+          age < -offlineAuthIdentityClockSkewTolerance) {
+        return null;
+      }
+      return AuthIdentity(
+        roles: (data['roles'] as List).map((role) => role.toString()).toList(),
+        tenantId: data['tenant_id']?.toString(),
+      );
+    } catch (error) {
+      debugPrint('[Auth] Failed to read offline identity: $error');
+      return null;
     }
   }
 }

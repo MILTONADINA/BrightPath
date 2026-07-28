@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const STAFF_ROLES = [
   UserRole.TEACHER,
@@ -82,8 +83,16 @@ export class GradesAcademicReportsController {
   withAssessments(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: WithAssessmentsQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    if (isLearnerOnly(req.userRoles)) {
+      return this.service.recentGradesWithAssessments(
+        req.user.sub,
+        studentId,
+        query.limit ?? 5,
+        true,
+      );
+    }
     return this.service.recentGradesWithAssessments(
       req.user.sub,
       studentId,

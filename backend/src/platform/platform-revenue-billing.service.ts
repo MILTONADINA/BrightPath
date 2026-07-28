@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { round2, toIso } from './revenue-math.util';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { CurrencyBucket } from './platform-revenue-currency.helper';
 
 /**
  * A top-paying tenant by completed-payment total.
@@ -21,6 +23,12 @@ export interface TopTenantData {
   revenue: number;
   plan: string;
   joined_date: string;
+  /** Currency `monthlyRevenue`/`revenue` are denominated in (the reporting one). */
+  currency: string;
+  /** What the tenant actually collected, per collected currency. */
+  byCurrency: CurrencyBucket[];
+  /** Collected currencies with no rate — excluded from the ranked figure. */
+  unconvertedCurrencies: string[];
 }
 
 /** An outstanding (unpaid) invoice rolled up per tenant. */
@@ -35,6 +43,7 @@ export interface OutstandingData {
 
 const UNPAID_INVOICE_STATUSES = ['unpaid', 'overdue', 'partial', 'pending'];
 const DAY_MS = 1000 * 60 * 60 * 24;
+const TOP_TENANT_LIMIT = 10;
 
 /**
  * Tenant-billing revenue views (top payers + outstanding balances). Split from
@@ -43,17 +52,28 @@ const DAY_MS = 1000 * 60 * 60 * 24;
  */
 @Injectable()
 export class PlatformRevenueBillingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly fx: PlatformRevenueFxService,
+  ) {}
 
   /** GET /platform/revenue/top-tenants — tenants ranked by completed payments. */
   async getTopTenants(): Promise<TopTenantData[]> {
-    const grouped = await this.prisma.payments.groupBy({
-      by: ['tenant_id'],
-      _sum: { amount: true },
-      where: { status: 'completed', deleted_at: null },
-      orderBy: { _sum: { amount: 'desc' } },
-      take: 10,
+    // The ranking has to compare CONVERTED revenue. Ordering by a raw
+    // SUM(payments.amount) placed a school that collected 500,000 NGN
+    // (~USD 320) at the same rank as one that collected 500,000 KES
+    // (~USD 3,850), because the sum ignored payments.currency entirely.
+    // Postgres cannot ORDER BY the converted expression (rates live in another
+    // table, per currency), so the fold + sort happens here — bounded by the
+    // tenant count, exactly like getRevenueByCountry.
+    const byTenant = await this.fx.paymentRevenueByTenant({
+      status: 'completed',
+      deleted_at: null,
     });
+    const grouped = [...byTenant.entries()]
+      .map(([tenant_id, converted]) => ({ tenant_id, converted }))
+      .sort((a, b) => b.converted.revenue - a.converted.revenue)
+      .slice(0, TOP_TENANT_LIMIT);
     if (grouped.length === 0) return [];
 
     const [tenants, presets] = await Promise.all([
@@ -81,7 +101,7 @@ export class PlatformRevenueBillingService {
 
     return grouped.map((g) => {
       const t = byId.get(g.tenant_id);
-      const revenue = round2(Number(g._sum.amount ?? 0));
+      const revenue = round2(g.converted.revenue);
       const code = t?.country_code ?? '';
       const country = code ? (countryByCode.get(code) ?? code) : '';
       return {
@@ -95,6 +115,9 @@ export class PlatformRevenueBillingService {
         revenue,
         plan: t?.tenant_subscription?.plan_catalog?.display_name ?? '',
         joined_date: t ? toIso(t.created_at) : '',
+        currency: g.converted.currency,
+        byCurrency: g.converted.byCurrency,
+        unconvertedCurrencies: g.converted.unconvertedCurrencies,
       };
     });
   }

@@ -32,6 +32,9 @@ import {
 } from './dto/security-onprem.dto';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+/** Supabase `session_id` claim — identifies the CALLER'S device session. */
+const sid = (req: Request) =>
+  (req.user as { sessionId?: string | null })?.sessionId ?? null;
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -118,7 +121,7 @@ export class SecurityOnpremController {
   @SkipRoles()
   @ApiOperation({ summary: 'Get the current auth session for the caller' })
   getCurrentSession(@Req() req: Request) {
-    return this.settings.getCurrentSession(sub(req));
+    return this.settings.getCurrentSession(sub(req), sid(req));
   }
 
   @Get('session-settings')

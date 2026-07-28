@@ -60,16 +60,20 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     updateMany.mockResolvedValueOnce({ count: 0 }); // gte guard fails
     const status = await creditInvoice(tx as never, T, INV, -5000);
     expect(status).toBeNull();
-    expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({ gte: 5000 });
+    expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({
+      gte: 5000,
+    });
   });
 
   it('setInvoiceStatusFromCurrentPaid is unaffected (recomputes from post-credit total)', async () => {
     const status = await setInvoiceStatusFromCurrentPaid(tx as never, T, INV);
     expect(status).toBe('partial'); // 500 of 1000
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { id: INV, tenant_id: T },
-      data: { status: 'partial' },
-    });
+    const postWrite = updateMany.mock.calls.at(-1)![0];
+    expect(postWrite.where).toEqual({ id: INV, tenant_id: T });
+    expect(postWrite.data.status).toBe('partial');
+    // Every direct increment/decrement caller funnels through this write, so
+    // the stored balance is repaired even when the pre-existing value was NULL.
+    expect(postWrite.data.balance.toString()).toBe('500');
   });
 
   // R77: over-credit backstop (concurrent credits push amount_paid past total).
@@ -85,6 +89,16 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     findFirst.mockResolvedValue({ amount_paid: 1000, total_amount: 1000 });
     const status = await creditInvoice(tx as never, T, INV, 500);
     expect(status).toBe('paid');
+  });
+
+  it('R77: rejects even a one-cent post-increment over-credit', async () => {
+    findFirst.mockResolvedValue({
+      amount_paid: '1000.01',
+      total_amount: '1000.00',
+    });
+    await expect(creditInvoice(tx as never, T, INV, 0.01)).rejects.toThrow(
+      /over-credit/i,
+    );
   });
 
   it('R77: setInvoiceStatusFromCurrentPaid does NOT enforce the cap unless asked', async () => {

@@ -40,6 +40,7 @@ describe('GradesAssessmentReadsService', () => {
             deleted_at: null,
             tenant_id: 't1',
             assessment_id: { in: ['a1', 'a2'] },
+            students: { deleted_at: null },
           },
         }),
       );
@@ -67,6 +68,7 @@ describe('GradesAssessmentReadsService', () => {
             tenant_id: 't1',
             class_section_id: 'cs1',
             subject_id: 'sub1',
+            students: { deleted_at: null },
           },
         }),
       );

@@ -1,10 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import type { InvoiceItemDto } from './invoices.service';
 
-/** Round to 2 decimal places (cents) to avoid float drift in money math. */
-function money(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100;
-}
+/** Convert through integer cents so a 0.01 mismatch cannot become 0.009999… */
+const cents = (n: number): number => Math.round((Number(n) || 0) * 100);
+const money = (n: number): number => cents(n) / 100;
 
 export interface DerivedInvoiceTotals {
   subtotal: number;
@@ -51,13 +50,10 @@ export function deriveInvoiceTotals(
 
   const derivedTotal = money(subtotal - discount);
 
-  // If the client also sent a total_amount, it must agree with the derived one
-  // (within a 1-cent epsilon). A mismatch means the client is trying to under-
-  // or over-bill relative to the line items / subtotal — reject it.
-  if (
-    clientTotal !== undefined &&
-    Math.abs(money(clientTotal) - derivedTotal) >= 0.01
-  ) {
+  // If the client also sent a total_amount, it must agree after both values are
+  // normalized to integer cents. A mismatch means the client is trying to
+  // under- or over-bill relative to the line items / subtotal — reject it.
+  if (clientTotal !== undefined && cents(clientTotal) !== cents(derivedTotal)) {
     throw new BadRequestException(
       `total_amount (${money(clientTotal)}) is inconsistent with subtotal - discount_amount (${derivedTotal})`,
     );
@@ -67,7 +63,7 @@ export function deriveInvoiceTotals(
   if (
     itemsSum !== undefined &&
     clientSubtotal !== undefined &&
-    Math.abs(money(clientSubtotal) - itemsSum) >= 0.01
+    cents(clientSubtotal) !== cents(itemsSum)
   ) {
     throw new BadRequestException(
       `subtotal (${money(clientSubtotal)}) does not match the sum of line items (${itemsSum})`,

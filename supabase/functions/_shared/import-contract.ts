@@ -28,6 +28,8 @@ export interface NormalizedImport {
   data: Record<string, unknown>[];
   options: ImportOptions;
   idempotencyKey: string | null;
+  /** The portal's column->field map; part of the idempotency identity. */
+  mapping?: Record<string, unknown>;
 }
 
 /**
@@ -65,7 +67,17 @@ export function normalizeImportEnvelope(
       ? body.idempotencyKey
       : null;
 
-  return { type, data, options, idempotencyKey };
+  // The portal sends `mapping` (its column->field map) and the envelope docs
+  // above list it, but it was dropped here — so the idempotency key could not
+  // include it and two imports of the same file under DIFFERENT mappings
+  // collided. Surfaced now so buildIdempotencyKey can fold it in.
+  const mapping =
+    body.mapping && typeof body.mapping === "object" &&
+      !Array.isArray(body.mapping)
+      ? (body.mapping as Record<string, unknown>)
+      : undefined;
+
+  return { type, data, options, idempotencyKey, mapping };
 }
 
 /** Coerce a row value to a non-empty trimmed string, or null. */

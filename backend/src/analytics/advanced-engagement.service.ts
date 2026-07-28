@@ -1,11 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { computeAtRiskStudents } from './engagement-risk.util';
+import { scanAtRiskStudents } from './advanced-engagement-risk.helper';
 
 @Injectable()
 export class AdvancedEngagementService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Worst-N at-risk students across the tenant's ENTIRE active population.
+   *
+   * The cap is on the OUTPUT, never the input: the old code scored one arbitrary
+   * unordered `take: 100` page of students, so in any school with more than 100
+   * active students the rest were never scored (a 40%-attendance student was
+   * silently never flagged) and the list churned between refreshes. The scan
+   * walks every student in bounded keyset pages, aggregates DB-side, ranks by
+   * risk, and discloses the true total on each row (`totalAtRisk`/`limit`).
+   */
   async getStudentsAtRisk(userId: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -14,37 +24,7 @@ export class AdvancedEngagementService {
 
     if (!user?.tenant_id) return [];
 
-    const students = await this.prisma.students.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        current_status: 'active',
-      },
-      include: { profiles: { select: { full_name: true } } },
-      take: 100,
-    });
-
-    const studentIds = students.map((s) => s.id);
-
-    // Aggregate each student's FULL grade/attendance set DB-side. A single global
-    // take:500 window silently dropped every row for students past the cap, so
-    // their average collapsed to 0 and they were false-flagged 'Low academic
-    // performance'. groupBy computes per-student figures over every matching row
-    // with no cap; computeAtRiskStudents scores each student from their own data.
-    const [gradeAgg, attendanceAgg] = await Promise.all([
-      this.prisma.grades.groupBy({
-        by: ['student_id'],
-        where: { deleted_at: null, student_id: { in: studentIds } },
-        _avg: { marks_obtained: true },
-      }),
-      this.prisma.attendance_entries.groupBy({
-        by: ['student_id', 'status'],
-        where: { student_id: { in: studentIds } },
-        _count: { _all: true },
-      }),
-    ]);
-
-    return computeAtRiskStudents(students, gradeAgg, attendanceAgg);
+    return scanAtRiskStudents(this.prisma, user.tenant_id);
   }
 
   async getStudentEngagement(userId: string) {
@@ -61,6 +41,13 @@ export class AdvancedEngagementService {
 
     if (!user?.tenant_id) return emptyResult;
 
+    // Cheap existence probe ONLY (take: 1) — it decides whether the tenant has
+    // any active students at all. It must never gate WHICH students count:
+    // the old code fed an arbitrary `take: 500` page of ids into every
+    // aggregate below, so a school with 900 active students computed its
+    // engagement from ~500 of them. The aggregates now select the population
+    // with a DB-side relation filter (students.current_status/deleted_at), so
+    // they cover EVERY active student with no cap and no id round-trip.
     const students = await this.prisma.students.findMany({
       where: {
         tenant_id: user.tenant_id,
@@ -68,18 +55,22 @@ export class AdvancedEngagementService {
         current_status: 'active',
       },
       select: { id: true },
-      take: 500,
+      take: 1,
     });
 
-    const studentIds = (students || []).map((s) => s.id);
-    if (studentIds.length === 0) return emptyResult;
+    if ((students || []).length === 0) return emptyResult;
 
-    // Count present/total attendance over the FULL matching set DB-side. A
-    // take:500 page of a large tenant is an arbitrary, often-unordered sample
-    // that skews the rate; count() aggregates every row with no cap.
+    // students.deleted_at / current_status here are the STUDENT columns
+    // (students.deleted_at @db.Timestamptz(6), current_status @db.VarChar(50)),
+    // not the entry's — withdrawn/soft-deleted students stay excluded exactly
+    // as before, but no student is dropped for being past a page boundary.
+    const activeStudentFilter = {
+      current_status: 'active',
+      deleted_at: null,
+    };
     const attendanceWhere = {
       tenant_id: user.tenant_id,
-      student_id: { in: studentIds },
+      students: activeStudentFilter,
     };
     const [presentCount, totalAttendance] = await Promise.all([
       this.prisma.attendance_entries.count({
@@ -98,7 +89,7 @@ export class AdvancedEngagementService {
       where: {
         deleted_at: null,
         tenant_id: user.tenant_id,
-        student_id: { in: studentIds },
+        students: activeStudentFilter,
       },
     });
 

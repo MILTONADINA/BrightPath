@@ -1,0 +1,565 @@
+#!/bin/sh
+# Regression coverage for the custom-invariant and registry Semgrep ratchets.
+# Run with: sh scripts/tests/semgrep-gates-regression.sh
+set -u
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+TEST_ROOT=$(mktemp -d)
+FAILURES=0
+
+cleanup() {
+  rm -rf "$TEST_ROOT"
+}
+trap cleanup EXIT
+
+pass() {
+  printf 'PASS: %s\n' "$1"
+}
+
+fail() {
+  printf 'FAIL: %s\n' "$1" >&2
+  FAILURES=$((FAILURES + 1))
+}
+
+make_semgrep_report() {
+  report_path=$1
+  float_count=$2
+  supabase_count=$3
+  console_count=$4
+  replacement_path=${5:-}
+  python3 - \
+    "$report_path" \
+    "$FIXTURE_REPO" \
+    "$float_count" \
+    "$supabase_count" \
+    "$console_count" \
+    "$replacement_path" <<'PY'
+import json
+import pathlib
+import sys
+
+(
+    report_path,
+    fixture_repo,
+    float_count,
+    supabase_count,
+    console_count,
+    replacement_path,
+) = sys.argv[1:]
+fixture_repo = pathlib.Path(fixture_repo)
+results = []
+
+def add(rule, count, path_prefix, source_template, matched_source):
+    for index in range(int(count)):
+        finding_path = f"{path_prefix}/fixture-{index}.ts"
+        if rule == "brightpath-no-float-money" and index == int(count) - 1 and replacement_path:
+            finding_path = replacement_path
+        source = source_template.format(index=index)
+        source_path = fixture_repo / finding_path
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        source_path.write_text(source, encoding="utf-8")
+        start_offset = source.index(matched_source)
+        end_offset = start_offset + len(matched_source)
+        results.append({
+            "check_id": rule,
+            "path": finding_path,
+            "start": {"line": 1, "col": start_offset + 1, "offset": start_offset},
+            "end": {"line": 1, "col": end_offset + 1, "offset": end_offset},
+            "extra": {"severity": "ERROR"},
+        })
+
+add(
+    "brightpath-no-float-money",
+    float_count,
+    "backend/src",
+    "export type Money{index} = {{ amount: number; }};\n",
+    "amount: number",
+)
+add(
+    "brightpath-no-supabase-from-in-clients",
+    supabase_count,
+    "apps/portal/src",
+    'const result{index} = supabase.from("fixture");\n',
+    'supabase.from("fixture")',
+)
+add(
+    "brightpath-no-unguarded-console-log",
+    console_count,
+    "apps/portal/src/console",
+    'console.log("fixture-{index}");\n',
+    'console.log("fixture-0")',
+)
+with open(report_path, "w", encoding="utf-8") as handle:
+    json.dump({"results": results, "errors": []}, handle)
+PY
+}
+
+make_fingerprint_manifest() {
+  report_path=$1
+  manifest_path=$2
+  python3 - "$report_path" "$FIXTURE_REPO" "$manifest_path" <<'PY'
+from collections import Counter
+import hashlib
+import json
+import pathlib
+import re
+import sys
+
+report_path, fixture_repo, manifest_path = sys.argv[1:]
+fixture_repo = pathlib.Path(fixture_repo)
+report = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
+fingerprints = Counter()
+metadata = {}
+
+for result in report["results"]:
+    rule = result["check_id"].rsplit(".", 1)[-1]
+    path = pathlib.PurePosixPath(result["path"]).as_posix()
+    source_lines = (fixture_repo / path).read_text(
+        encoding="utf-8"
+    ).splitlines(keepends=True)
+    start, end = result["start"], result["end"]
+    if start["line"] == end["line"]:
+        matched = source_lines[start["line"] - 1][start["col"] - 1:end["col"] - 1]
+    else:
+        matched = "".join(
+            [
+                source_lines[start["line"] - 1][start["col"] - 1:],
+                *source_lines[start["line"]:end["line"] - 1],
+                source_lines[end["line"] - 1][:end["col"] - 1],
+            ]
+        )
+    normalized = re.sub(r"\s+", " ", matched).strip()
+    source_hash = hashlib.sha256(normalized.encode()).hexdigest()
+    fingerprint = hashlib.sha256(
+        f"{rule}\0{path}\0{start['line']}:{start['col']}\0{normalized}".encode()
+    ).hexdigest()
+    fingerprints[fingerprint] += 1
+    metadata[fingerprint] = {
+        "fingerprint": fingerprint,
+        "rule": rule,
+        "path": path,
+        "line": start["line"],
+        "col": start["col"],
+        "source_sha256": source_hash,
+    }
+
+entries = []
+for fingerprint in sorted(fingerprints):
+    entry = metadata[fingerprint]
+    entry["count"] = fingerprints[fingerprint]
+    entries.append(entry)
+
+manifest = {
+    "version": 1,
+    "algorithm": "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match",
+    "total": sum(fingerprints.values()),
+    "entries": entries,
+}
+pathlib.Path(manifest_path).write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+    encoding="utf-8",
+)
+PY
+}
+
+make_line_moved_report() {
+  source_report=$1
+  moved_report=$2
+  python3 - "$source_report" "$moved_report" "$FIXTURE_REPO" <<'PY'
+import json
+import pathlib
+import sys
+
+source_report, moved_report, fixture_repo = sys.argv[1:]
+report = json.loads(pathlib.Path(source_report).read_text(encoding="utf-8"))
+finding = next(
+    result
+    for result in report["results"]
+    if result["path"] == "backend/src/fixture-52.ts"
+)
+source_path = pathlib.Path(fixture_repo) / finding["path"]
+original = source_path.read_text(encoding="utf-8")
+source_path.write_text("\n\n" + original, encoding="utf-8")
+finding["start"]["line"] += 2
+finding["end"]["line"] += 2
+pathlib.Path(moved_report).write_text(
+    json.dumps(report),
+    encoding="utf-8",
+)
+PY
+}
+
+make_same_file_changed_context_report() {
+  source_report=$1
+  changed_report=$2
+  python3 - "$source_report" "$changed_report" "$FIXTURE_REPO" <<'PY'
+import json
+import pathlib
+import sys
+
+source_report, changed_report, fixture_repo = sys.argv[1:]
+report = json.loads(pathlib.Path(source_report).read_text(encoding="utf-8"))
+finding = next(
+    result
+    for result in report["results"]
+    if result["path"] == "backend/src/fixture-52.ts"
+)
+source = "export interface ReplacementMoney { amount: number; }\n"
+matched = "amount: number"
+source_path = pathlib.Path(fixture_repo) / finding["path"]
+source_path.write_text(source, encoding="utf-8")
+start = source.index(matched)
+finding["start"].update({"line": 1, "col": start + 1, "offset": start})
+finding["end"].update(
+    {"line": 1, "col": start + len(matched) + 1, "offset": start + len(matched)}
+)
+pathlib.Path(changed_report).write_text(json.dumps(report), encoding="utf-8")
+PY
+}
+
+extract_workflow_run_script() {
+  marker=$1
+  output_path=$2
+  python3 - "$REPO_ROOT/.github/workflows/security.yml" "$marker" "$output_path" <<'PY'
+import re
+import sys
+
+workflow_path, marker, output_path = sys.argv[1:]
+lines = open(workflow_path, encoding="utf-8").read().splitlines()
+marker_index = next(
+    (index for index, line in enumerate(lines) if marker in line),
+    None,
+)
+if marker_index is None:
+    raise SystemExit(f"marker not found: {marker}")
+
+line = lines[marker_index]
+inline = re.match(r"^\s*-\s+run:\s*(.+)$", line)
+if inline:
+    script = inline.group(1) + "\n"
+else:
+    if re.search(r"\bname:\s*", line):
+        candidates = range(marker_index, min(marker_index + 12, len(lines)))
+    else:
+        candidates = range(marker_index, max(-1, marker_index - 12), -1)
+    run_index = next(
+        (index for index in candidates if re.match(r"^\s+run:\s*\|\s*$", lines[index])),
+        None,
+    )
+    if run_index is None:
+        raise SystemExit(f"run block not found after marker: {marker}")
+    run_indent = len(lines[run_index]) - len(lines[run_index].lstrip())
+    body_indent = run_indent + 2
+    body = []
+    for body_line in lines[run_index + 1:]:
+        if body_line.strip():
+            indent = len(body_line) - len(body_line.lstrip())
+            if indent < body_indent:
+                break
+            body.append(body_line[body_indent:])
+        else:
+            body.append("")
+    script = "\n".join(body) + "\n"
+
+with open(output_path, "w", encoding="utf-8") as handle:
+    handle.write(script)
+PY
+}
+
+FIXTURE_REPO="$TEST_ROOT/custom-ratchet"
+mkdir -p \
+  "$FIXTURE_REPO/scripts" \
+  "$FIXTURE_REPO/backend/src" \
+  "$FIXTURE_REPO/backend/prisma" \
+  "$FIXTURE_REPO/apps/portal/src" \
+  "$FIXTURE_REPO/apps/marketing/src" \
+  "$FIXTURE_REPO/apps/flutter/lib" \
+  "$FIXTURE_REPO/.claude/semgrep" \
+  "$FIXTURE_REPO/fake-bin"
+cp "$REPO_ROOT/scripts/semgrep-invariants-ratchet.sh" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$FIXTURE_REPO/scripts/"
+printf '54\n' >"$FIXTURE_REPO/.semgrep-baseline"
+printf 'rules: []\n' >"$FIXTURE_REPO/.claude/semgrep/brightpath-invariants.yml"
+cat >"$FIXTURE_REPO/fake-bin/semgrep" <<'SH'
+#!/bin/sh
+printf '%s\n' "$@" >"$FAKE_SEMGREP_ARGS"
+cat "$FAKE_SEMGREP_REPORT"
+exit "${FAKE_SEMGREP_STATUS:-0}"
+SH
+chmod +x "$FIXTURE_REPO/fake-bin/semgrep"
+
+GOOD_REPORT="$TEST_ROOT/good-report.json"
+SWAPPED_REPORT="$TEST_ROOT/swapped-report.json"
+SAME_RULE_SWAPPED_REPORT="$TEST_ROOT/same-rule-swapped-report.json"
+make_semgrep_report "$GOOD_REPORT" 53 1 0
+make_semgrep_report "$SWAPPED_REPORT" 52 1 1
+make_semgrep_report \
+  "$SAME_RULE_SWAPPED_REPORT" 53 1 0 \
+  "backend/src/replacement-float.ts"
+make_fingerprint_manifest \
+  "$GOOD_REPORT" \
+  "$FIXTURE_REPO/scripts/semgrep-invariants-baseline.json"
+python3 "$FIXTURE_REPO/scripts/check-semgrep-errors.py" \
+  "$GOOD_REPORT" \
+  "$FIXTURE_REPO/scripts/semgrep-errors-baseline.json" \
+  --update >/dev/null
+
+cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
+model Invoice {
+  id     String  @id
+  amount Decimal @db.Decimal(12, 2)
+}
+PRISMA
+
+CUSTOM_OUTPUT="$TEST_ROOT/custom-output.txt"
+CUSTOM_ARGS="$TEST_ROOT/custom-args.txt"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  if grep -Fxq "apps/marketing/src" "$CUSTOM_ARGS"; then
+    pass "custom scan walks marketing source"
+  else
+    fail "custom scan omitted apps/marketing/src"
+  fi
+  if grep -Fxq "backend/prisma" "$CUSTOM_ARGS"; then
+    pass "custom scan walks backend/prisma"
+  else
+    fail "custom scan omitted backend/prisma"
+  fi
+else
+  fail "documented 53/1 legacy baseline should pass"
+  sed 's/^/  /' "$CUSTOM_OUTPUT" >&2
+fi
+
+LINE_MOVED_REPORT="$TEST_ROOT/line-moved-report.json"
+make_line_moved_report "$GOOD_REPORT" "$LINE_MOVED_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$LINE_MOVED_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "moving a known match must not transfer its allowance to a new position"
+else
+  pass "custom-invariant fingerprints bind allowances to source positions"
+fi
+# Restore the good fixture source positions for the remaining cases.
+make_semgrep_report "$GOOD_REPORT" 53 1 0
+
+cp "$REPO_ROOT/backend/prisma/schema.prisma" "$FIXTURE_REPO/backend/prisma/schema.prisma"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  pass "current Prisma schema satisfies the monetary Float zero gate"
+else
+  fail "current Prisma schema unexpectedly violates the monetary Float zero gate"
+  sed 's/^/  /' "$CUSTOM_OUTPUT" >&2
+fi
+
+cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
+model Invoice {
+  id     String @id
+  amount Float
+}
+PRISMA
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "Prisma monetary Float must fail even though the TypeScript Semgrep rule cannot parse .prisma"
+else
+  pass "Prisma monetary Float fails the custom-invariant gate"
+fi
+
+cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
+model Payroll {
+  id          String @id
+  totalSalary Float // justified: an inline comment must not bypass Decimal
+  fees        Float
+  balances    Float
+  salaries    Float
+}
+PRISMA
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "Prisma singular/plural money Float must not bypass the Decimal gate"
+else
+  pass "Prisma singular/plural money Float remains a hard Decimal invariant"
+fi
+
+cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
+model Invoice
+{
+  id    String @id
+  total Float
+}
+
+view PayrollProjection
+{
+  id     String @unique
+  salary Float
+}
+PRISMA
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "multiline Prisma model/view declarations must not bypass the Float gate"
+else
+  pass "multiline Prisma model/view declarations remain covered"
+fi
+
+cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
+model Invoice {
+  id     String  @id
+  amount Decimal @db.Decimal(12, 2)
+}
+PRISMA
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$SWAPPED_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "a reduction in one rule must not mask a new violation of another rule"
+else
+  pass "custom-invariant baseline is isolated per rule"
+fi
+
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$SAME_RULE_SWAPPED_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "removing one known finding must not mask a new fingerprint in the same rule"
+else
+  pass "custom-invariant baseline is isolated per fingerprint"
+fi
+
+SAME_FILE_CHANGED_CONTEXT_REPORT="$TEST_ROOT/same-file-changed-context-report.json"
+make_same_file_changed_context_report \
+  "$GOOD_REPORT" "$SAME_FILE_CHANGED_CONTEXT_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$SAME_FILE_CHANGED_CONTEXT_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "an identical short match moved to different code in one file must be new"
+else
+  pass "same-file identical matches cannot exchange positional allowances"
+fi
+# Restore the source read by subsequent scan-error checks.
+make_semgrep_report "$GOOD_REPORT" 53 1 0
+
+CUSTOM_ERROR_REPORT="$TEST_ROOT/custom-error-report.json"
+printf 'const broken = true;\n' >"$FIXTURE_REPO/apps/marketing/src/broken.ts"
+printf '%s\n' \
+  '{"results":[],"errors":[{"type":"PartialParsing","path":"apps/marketing/src/broken.ts","start":{"line":1,"col":1}}]}' \
+  >"$CUSTOM_ERROR_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$CUSTOM_ERROR_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "custom-invariant partial scan must not pass as an improved result"
+else
+  pass "custom-invariant gate rejects reported scan errors"
+fi
+
+WORKFLOW_FIXTURE="$TEST_ROOT/workflow"
+mkdir -p "$WORKFLOW_FIXTURE/fake-bin"
+cat >"$WORKFLOW_FIXTURE/fake-bin/semgrep" <<'SH'
+#!/bin/sh
+printf '{"results":[],"errors":[]}\n'
+exit "${FAKE_SEMGREP_STATUS:-2}"
+SH
+chmod +x "$WORKFLOW_FIXTURE/fake-bin/semgrep"
+
+SCAN_SCRIPT="$TEST_ROOT/registry-scan-step.sh"
+if extract_workflow_run_script "semgrep scan --config=p/typescript" "$SCAN_SCRIPT"; then
+  if (
+    cd "$WORKFLOW_FIXTURE" &&
+      PATH="$WORKFLOW_FIXTURE/fake-bin:$PATH" \
+      FAKE_SEMGREP_STATUS=2 \
+      sh "$SCAN_SCRIPT" >"$TEST_ROOT/registry-scan-output.txt" 2>&1
+  ) && [ "$(cat "$WORKFLOW_FIXTURE/semgrep-status.txt" 2>/dev/null || true)" = "2" ]; then
+    pass "registry scan preserves Semgrep's exit status for the ratchet"
+  else
+    fail "registry scan discarded Semgrep's fatal exit status"
+  fi
+else
+  fail "could not extract registry Semgrep scan step"
+fi
+
+RATCHET_SCRIPT="$TEST_ROOT/registry-ratchet-step.sh"
+if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_SCRIPT"; then
+  run_registry_case() {
+    case_name=$1
+    status_value=$2
+    report_json=$3
+    expected=$4
+    case_dir="$TEST_ROOT/registry-$case_name"
+    mkdir -p "$case_dir/scripts"
+    cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$case_dir/scripts/"
+    printf '%s\n' \
+      '{"algorithm":"sha256-v2:type-null-posix-path-null-line-col-null-collapsed-source-context","entries":[],"total":0,"version":1}' \
+      >"$case_dir/scripts/semgrep-errors-baseline.json"
+    printf '0\n' >"$case_dir/.semgrep-registry-baseline"
+    printf '%s\n' "$status_value" >"$case_dir/semgrep-status.txt"
+    printf '%s\n' "$report_json" >"$case_dir/semgrep-report.json"
+    if (cd "$case_dir" && sh "$RATCHET_SCRIPT" >output.txt 2>&1); then
+      actual=pass
+    else
+      actual=fail
+    fi
+    if [ "$actual" = "$expected" ]; then
+      pass "$case_name registry report is handled as $expected"
+    else
+      fail "$case_name registry report unexpectedly returned $actual"
+      sed 's/^/  /' "$case_dir/output.txt" >&2
+    fi
+  }
+
+  run_registry_case "fatal-status" 2 \
+    '{"results":[],"errors":[]}' fail
+  run_registry_case "reported-scan-error" 0 \
+    '{"results":[],"errors":[{"type":"ParseError","message":"fixture parse failed"}]}' fail
+  run_registry_case "complete-clean-scan" 0 \
+    '{"results":[],"errors":[]}' pass
+else
+  fail "could not extract registry ratchet step"
+fi
+
+if [ "$FAILURES" -ne 0 ]; then
+  printf '\n%d regression assertion(s) failed\n' "$FAILURES" >&2
+  exit 1
+fi
+
+printf '\nAll Semgrep gate regression assertions passed\n'

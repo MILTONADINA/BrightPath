@@ -21,16 +21,47 @@ jobs:
 
       - name: Determine target URL
         id: target
+        env:
+          DISPATCH_TARGET_URL: ${{ github.event.inputs.target_url }}
+          CONFIGURED_TARGET_URL: ${{ vars.DAST_TARGET_URL }}
         run: |
-          TARGET="${{ github.event.inputs.target_url }}"
+          set -euo pipefail
+          # `github.event.inputs` is populated ONLY on workflow_dispatch. On the
+          # weekly `schedule` run it interpolates to "", so the old code set
+          # skip=true and EVERY remaining step was skipped by
+          # `if: steps.target.outputs.skip != 'true'` — the job went green each
+          # Sunday having scanned nothing. A security scan that reports success
+          # without running is worse than no scan: it manufactures assurance.
+          #
+          # Falls back to the DAST_TARGET_URL repo variable. Deliberately NOT
+          # defaulted to the production URL — DAST belongs against LOCAL or
+          # STAGING targets (see the pentest-operator agent, which refuses
+          # production). If neither is configured this now FAILS loudly, which
+          # is an actionable red rather than a decorative green.
+          TARGET="$DISPATCH_TARGET_URL"
           if [ -z "$TARGET" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "No target URL provided — skipping scan."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "url=$TARGET" >> "$GITHUB_OUTPUT"
-            echo "Scanning target: $TARGET"
+            TARGET="$CONFIGURED_TARGET_URL"
           fi
+          if [ -z "$TARGET" ]; then
+            echo "::error::No scan target. Set the DAST_TARGET_URL repository variable to a STAGING url (Settings -> Secrets and variables -> Actions -> Variables), or pass target_url when dispatching manually. Refusing to report success without scanning."
+            exit 1
+          fi
+          # GITHUB_OUTPUT is line-oriented. Reject control characters so a
+          # write-authorized dispatcher cannot inject additional step outputs.
+          if [[ "$TARGET" == *$'\n'* || "$TARGET" == *$'\r'* ]]; then
+            echo "::error::Scan target must be a single-line URL."
+            exit 1
+          fi
+          case "$TARGET" in
+            http://*|https://*) ;;
+            *)
+              echo "::error::Scan target must use http:// or https://."
+              exit 1
+              ;;
+          esac
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "url=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Scanning target: $TARGET"
 
       - name: Install Nuclei
         if: steps.target.outputs.skip != 'true'
@@ -44,9 +75,12 @@ jobs:
 
       - name: Run Nuclei scan
         if: steps.target.outputs.skip != 'true'
+        env:
+          NUCLEI_TARGET: ${{ steps.target.outputs.url }}
         run: |
+          set -euo pipefail
           nuclei \
-            -u "${{ steps.target.outputs.url }}" \
+            -u "$NUCLEI_TARGET" \
             -t cves/ \
             -t vulnerabilities/ \
             -t misconfiguration/ \
@@ -54,10 +88,12 @@ jobs:
             -severity critical,high,medium,low \
             -o nuclei-report.txt \
             -stats \
-            -silent || true
+            -silent
 
-          # Always create the report file even if no findings
-          touch nuclei-report.txt
+          if [ ! -f nuclei-report.txt ]; then
+            echo "::error::No report file found — the Nuclei scan did not complete."
+            exit 1
+          fi
           echo "--- Scan Summary ---"
           echo "Total findings: $(wc -l < nuclei-report.txt)"
           cat nuclei-report.txt
@@ -74,8 +110,8 @@ jobs:
         if: steps.target.outputs.skip != 'true'
         run: |
           if [ ! -f nuclei-report.txt ]; then
-            echo "No report file found — scan may have been skipped."
-            exit 0
+            echo "::error::No report file found — the Nuclei scan did not complete."
+            exit 1
           fi
 
           CRITICAL_HIGH=$(grep -iE '\[critical\]|\[high\]' nuclei-report.txt | wc -l || true)

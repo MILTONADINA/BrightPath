@@ -2,6 +2,11 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  isSessionRevoked,
+  sessionIdFromPayload,
+} from './session-tracking.helper';
+import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -103,15 +108,18 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       tenant_id = profile?.tenant_id ?? null;
       mustChangePassword = profile?.must_change_password === true;
 
-      // Reject locked accounts — but check for auto-unlock first (30 min)
+      // Reject locked accounts — but check the tenant's configured unlock time.
       if (profile?.status === 'locked') {
-        const AUTO_UNLOCK_MINUTES = 30;
+        const { autoUnlockMinutes } = await resolveLockoutPolicy(
+          this.prisma,
+          userId,
+        );
         const lockTime = (profile as { updated_at?: Date }).updated_at;
         const minutesSinceLock = lockTime
           ? (Date.now() - new Date(lockTime).getTime()) / 60000
           : 0;
 
-        if (minutesSinceLock < AUTO_UNLOCK_MINUTES) {
+        if (minutesSinceLock < autoUnlockMinutes) {
           this.logger.warn(
             `Locked account attempted API access: userId=${userId}`,
           );
@@ -145,6 +153,28 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
           'Account is not active. Please contact your administrator.',
         );
       }
+
+      // Device-session revocation. "Sign out everywhere", the lockout path and
+      // staff offboarding all deactivate user_sessions rows; without this check
+      // a revoked session's still-valid Bearer token kept working until it
+      // expired, so those controls did nothing. Fail-OPEN on a missing row (no
+      // opinion — sessions predating tracking, and clients that never call the
+      // login hook, must keep working); fail-closed only on a row someone
+      // deliberately revoked.
+      if (
+        await isSessionRevoked(
+          this.prisma,
+          userId,
+          sessionIdFromPayload(payload),
+        )
+      ) {
+        this.logger.warn(
+          `Revoked session attempted API access: userId=${userId}`,
+        );
+        throw new UnauthorizedException(
+          'This session has been signed out. Please sign in again.',
+        );
+      }
     } catch (error) {
       // Re-throw UnauthorizedException (account locked / suspended / archived)
       if (error instanceof UnauthorizedException) {
@@ -166,6 +196,10 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       role: payload.role as string,
       tenant_id,
       mustChangePassword,
+      // Supabase's required session_id claim — lets the login hook record this
+      // device session and lets revocation target one device.
+      sessionId: sessionIdFromPayload(payload),
+      exp: typeof payload.exp === 'number' ? payload.exp : undefined,
       appMetadata: payload.app_metadata,
       userMetadata: payload.user_metadata,
     };

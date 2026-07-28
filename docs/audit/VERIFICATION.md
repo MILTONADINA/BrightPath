@@ -135,7 +135,7 @@ grep -rEn '\bfetch\(|axios\.' apps/portal/src --include='*.ts' --include='*.tsx'
 | S1 | Secret scan (history) ⏱ | `gitleaks detect --source . --log-opts="--all" --no-banner` | no leaks |
 | S2 | Dependency CVEs | `cd backend && npm audit --omit=dev` and `cd apps/portal && npm audit --omit=dev` | 0 high/critical (document triage for low/moderate) |
 | S3 | Flutter deps | `cd apps/flutter && flutter pub outdated` | no security-flagged majors unaddressed |
-| S4 | semgrep invariants | `semgrep --config .claude/semgrep/ backend/src apps/portal/src apps/flutter/lib` | 0 findings |
+| S4 | semgrep invariants | `bash scripts/semgrep-invariants-ratchet.sh` | count must not exceed `.semgrep-baseline` (54) |
 | S5 | Supabase advisor | Supabase MCP `get_advisors(security)` | 0 ERROR-level |
 | S6 | CodeQL | GitHub → Security tab on the PR | 0 unresolved alerts |
 

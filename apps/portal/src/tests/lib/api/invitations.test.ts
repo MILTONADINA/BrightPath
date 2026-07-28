@@ -20,7 +20,9 @@ import {
   resendInvitation,
   cancelInvitation,
   getInvitationByToken,
+  type InvitationData,
 } from '@/lib/api/invitations';
+import { INVITATION_EMAIL_REQUIRED_MESSAGE } from '@/lib/invitations/invitationEmail';
 
 describe('api/invitations', () => {
   beforeEach(() => {
@@ -90,20 +92,37 @@ describe('api/invitations', () => {
       expect(payload).not.toHaveProperty('expires_in_hours');
     });
 
-    it('omits email entirely for a username-only invitation (no empty string)', async () => {
-      await createInvitation({
+    it('rejects a blank email before posting an unredeemable invitation', async () => {
+      await expect(createInvitation({
         username: 'jdoe',
         display_name: 'John Doe',
         email: '',
         role: 'teacher',
-      });
-      const payload = mockPost.mock.calls[0][1];
-      expect(payload).not.toHaveProperty('email');
-      expect(payload).toMatchObject({
+      })).rejects.toThrow(INVITATION_EMAIL_REQUIRED_MESSAGE);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing email even when a caller bypasses the TypeScript type', async () => {
+      const invitation = {
         username: 'jdoe',
         display_name: 'John Doe',
         role: 'teacher',
-      });
+      } as unknown as InvitationData;
+
+      await expect(createInvitation(invitation)).rejects.toThrow(
+        INVITATION_EMAIL_REQUIRED_MESSAGE,
+      );
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid email before posting', async () => {
+      await expect(createInvitation({
+        username: 'jdoe',
+        display_name: 'John Doe',
+        email: 'not-an-email',
+        role: 'teacher',
+      })).rejects.toThrow(INVITATION_EMAIL_REQUIRED_MESSAGE);
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
     it('returns invitation result', async () => {

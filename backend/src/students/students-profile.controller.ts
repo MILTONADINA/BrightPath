@@ -15,7 +15,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
+import { Request as ExpressRequest } from 'express';
+import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,13 +24,21 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { AuditService } from '../audit/audit.service';
+import {
+  COUNSELING_ROLES,
+  auditCounseling,
+} from '../counseling/counseling.access';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsProfileController {
-  constructor(private readonly studentsService: StudentsService) {}
+  constructor(
+    private readonly studentsService: StudentsService,
+    private readonly auditService: AuditService,
+  ) {}
 
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
@@ -65,14 +74,17 @@ export class StudentsProfileController {
   // collides with StudentsController's GET :id (ParseUUIDPipe) which is
   // registered first, so the literal was rejected with HTTP 400. Nesting under
   // 'counseling/sessions' makes it collision-free.
+  // R78: second door onto confidential counseling notes — must carry the SAME
+  // gate as /counseling/* (COUNSELING_ROLES, never blanket TEACHER) + audit row.
   @Get('counseling/sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
   getCounselingSessions(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: ExpressRequest,
     @Query('studentId') studentId?: string,
     @Query('counselorId') counselorId?: string,
   ) {
+    auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
       req.user?.tenant_id ?? '',
       studentId,
@@ -103,14 +115,18 @@ export class StudentsProfileController {
   }
 
   @Post('counseling/sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Create a counseling session for a student' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
   createCounselingSession(
-    @Body() dto: CreateCounselingSessionDto,
-    @Request() req: { user: { sub: string } },
+    @Body() dto: StudentCreateCounselingSessionDto,
+    @Request() req: ExpressRequest,
   ) {
-    return this.studentsService.createCounselingSession(dto, req.user.sub);
+    auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
+    return this.studentsService.createCounselingSession(
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('bulk-import')

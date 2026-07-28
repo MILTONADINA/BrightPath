@@ -12,6 +12,7 @@ import {
   CreateMaintenanceRequestDto,
   UpdateMaintenanceRequestDto,
 } from './dto/maintenance.dto';
+import { updateMaintenanceRequestGuarded } from './maintenance-request-update.helper';
 
 export interface MaintenanceStats {
   pending: number;
@@ -160,28 +161,12 @@ export class MaintenanceRequestsService {
       }
     }
 
-    // Derive lifecycle timestamps from a status transition.
-    const now = new Date();
-    const startedAt =
-      dto.status === 'in_progress' ? { started_at: now } : undefined;
-    const completedAt =
-      dto.status === 'completed' ? { completed_at: now } : undefined;
-
-    return this.prisma.maintenance_requests.update({
-      where: { id },
-      data: {
-        ...(dto.status !== undefined && { status: dto.status }),
-        ...(dto.title !== undefined && { title: dto.title }),
-        ...(dto.description !== undefined && { description: dto.description }),
-        ...(dto.category !== undefined && { category: dto.category }),
-        ...(dto.priority !== undefined && { priority: dto.priority }),
-        ...(dto.location !== undefined && { location: dto.location }),
-        ...(dto.assigned_to !== undefined && { assigned_to: dto.assigned_to }),
-        ...(dto.notes !== undefined && { notes: dto.notes }),
-        ...startedAt,
-        ...completedAt,
-        updated_at: now,
-      },
-    });
+    return updateMaintenanceRequestGuarded(
+      this.prisma,
+      id,
+      tenantId,
+      existing.status,
+      dto,
+    );
   }
 }

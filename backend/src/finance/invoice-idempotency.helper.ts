@@ -69,17 +69,18 @@ export async function findExistingFinanceInvoice(
 
 /**
  * client-FK-on-write guard for POST /finance/invoices: academic_year_id
- * (REQUIRED NOT-NULL FK) and term_id (optional FK) are client-supplied; the
- * Prisma `postgres` role bypasses RLS, so a tenant-A caller could otherwise
- * reference a tenant-B academic_year/term. Validate both belong to the caller
- * tenant BEFORE the create. Extracted from InvoicesService.create to keep the
- * service under the 200-line cap (R72-13).
+ * (REQUIRED NOT-NULL FK), term_id (optional FK), and line fee_profile_id are
+ * client-supplied. The Prisma `postgres` role bypasses RLS, so a tenant-A caller
+ * could otherwise reference tenant-B academic/fee records. Validate them before
+ * create. Extracted from InvoicesService.create to keep the service under the
+ * 200-line cap (R72-13).
  */
 export async function assertInvoiceFksInTenant(
   prisma: PrismaService,
   tenantId: string,
   academicYearId: string,
   termId?: string,
+  items?: Array<{ fee_profile_id?: string }>,
 ): Promise<void> {
   const academicYear = await prisma.academic_years.findFirst({
     where: { id: academicYearId, tenant_id: tenantId },
@@ -95,6 +96,30 @@ export async function assertInvoiceFksInTenant(
     });
     if (!term) {
       throw new NotFoundException('Term not found');
+    }
+  }
+  const feeIds = [
+    ...new Set(
+      (items ?? []).flatMap((item) =>
+        item.fee_profile_id ? [item.fee_profile_id] : [],
+      ),
+    ),
+  ];
+  if (feeIds.length > 0) {
+    // The FK accepts another tenant's or retired structure under service_role;
+    // that would make the invoice attribute a live charge to the wrong fee.
+    const fees = await prisma.fee_structures.findMany({
+      where: {
+        id: { in: feeIds },
+        tenant_id: tenantId,
+        is_active: true,
+        deleted_at: null,
+      },
+      select: { id: true },
+      take: feeIds.length,
+    });
+    if (fees.length !== feeIds.length) {
+      throw new NotFoundException('Fee structure not found');
     }
   }
 }

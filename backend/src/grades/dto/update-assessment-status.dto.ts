@@ -8,7 +8,9 @@ const ASSESSMENT_STATUSES = [
   'released',
 ] as const;
 
-export class UpdateAssessmentStatusDto {
+// The qualified name keeps Swagger from advertising the assessments module's
+// extra "submitted" state on this grades route, whose validator rejects it.
+export class GradesUpdateAssessmentStatusDto {
   @ApiProperty({
     description: 'New status for the assessment',
     enum: ASSESSMENT_STATUSES,

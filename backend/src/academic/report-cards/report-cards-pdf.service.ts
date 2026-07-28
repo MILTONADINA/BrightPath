@@ -15,6 +15,7 @@ export interface ReportCardData {
     grade: string;
     remarks?: string;
   }>;
+  overallGrade?: string;
   attendance: {
     present: number;
     absent: number;
@@ -118,7 +119,12 @@ export class ReportCardsPdfService {
         doc.fontSize(12).font('Helvetica-Bold');
         doc.text(`Total Score: ${totalScore}`, 50);
         doc.text(`Average: ${average.toFixed(1)}%`, 50);
-        doc.text(`Overall Grade: ${this.calculateLetterGrade(average)}`, 50);
+        // buildCardData supplies the tenant-configured result. Keep the legacy
+        // ladder only as a fallback for callers without grading-system config.
+        doc.text(
+          `Overall Grade: ${data.overallGrade ?? this.calculateLetterGrade(average)}`,
+          50,
+        );
         doc.moveDown(1);
 
         doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();

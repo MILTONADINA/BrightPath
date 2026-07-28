@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 /**
  * Soft-delete a student AND cascade to every "active membership" that would
@@ -28,7 +29,15 @@ export async function softDeleteStudentCascade(
       data: { deleted_at: now, updated_at: now },
     });
     await tx.student_enrollments.updateMany({
-      where: { student_id: id, tenant_id: tenantId, deleted_at: null },
+      // Only the live membership is tombstoned. Completed / withdrawn /
+      // transferred rows are academic history; deleting them makes the
+      // student's prior placements disappear from history readers.
+      where: {
+        student_id: id,
+        tenant_id: tenantId,
+        status: { in: ENROLLED_STATUSES },
+        deleted_at: null,
+      },
       data: { deleted_at: now, updated_at: now },
     });
     // R67: release the student's active boarding bed. bed_allocations has no

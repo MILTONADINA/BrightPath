@@ -150,7 +150,12 @@ export class TeacherGradesService {
     const sectionByStudent = await resolveEnrolledSections(
       this.prisma,
       grades.map((g) => g.student_id),
-      classId,
+      {
+        id: assessmentId,
+        subject_id: subjectId,
+        term_id: termId,
+        class_id: classId,
+      },
       tenantId,
     );
     // Grade-immutability: verified-lock check INSIDE a Serializable tx so a

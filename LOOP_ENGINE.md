@@ -85,7 +85,7 @@ African countries. It is a four-surface monorepo:
 
   apps/portal/        → React 18 + Vite + MUI v7 SPA (admin portal)
   apps/marketing/     → Next.js SSR/SSG (public marketing website)
-  apps/flutter/       → Flutter 3.x native app (Android-first; iOS/Desktop ready)
+  apps/flutter/       → Flutter 3.x native app (iOS + Android phones)
   backend/            → NestJS REST API (72 controllers, 907 endpoints, Prisma)
   supabase/           → PostgreSQL + 60 Edge Functions + RLS + 46 migrations
   packages/shared/    → TypeScript types shared across web surfaces

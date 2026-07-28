@@ -1,6 +1,5 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -17,7 +16,12 @@ interface AuthenticatedRequest extends Request {
  * Provides admin-only health check endpoints (RLS, data integrity, performance)
  */
 @ApiTags('Health')
-@SkipThrottle()
+// Deliberately NOT @SkipThrottle: these are ADMIN-triggered DIAGNOSTICS, not
+// the liveness probe. Each route fires several raw queries, so exempting them
+// from rate limiting turned an authenticated admin session (or a stolen admin
+// token) into an unbounded DB-load generator against production. Nothing
+// monitors these paths — the frequently-polled probe is health.controller.ts,
+// which keeps its exemption.
 @SkipSubscription()
 @Controller('health')
 export class HealthAdminController {

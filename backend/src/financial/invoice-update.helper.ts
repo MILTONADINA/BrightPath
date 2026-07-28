@@ -1,10 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertGenericInvoiceTransition,
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from '../finance/invoice-status';
+import { deriveInvoiceBalance } from './invoice-balance.helper';
 
 /**
  * R18-03: builds the Prisma `data` payload for a tenant-scoped invoice PATCH.
@@ -58,23 +60,33 @@ export async function buildInvoiceUpdateData(
   if (rawPaid === undefined) {
     return { ...rest, updated_at: new Date() };
   }
-  const rawNewPaid = Math.round((Number(rawPaid) || 0) * 100) / 100;
-  const total = Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+  // ValidationPipe restricts UpdateInvoiceDto.amount_paid to a finite number.
+  const rawNewPaid = new Prisma.Decimal(rawPaid as number).toDecimalPlaces(2);
+  const total = new Prisma.Decimal(invoice.total_amount ?? 0).toDecimalPlaces(
+    2,
+  );
   // Cap the directly-set paid amount at the invoice total. Every other credit
   // path enforces amount_paid <= total_amount (recordPayment lte-guard,
   // assertNoOverCollection, validateReconcileAmount); without this clamp a
   // bursar/admin PATCH could set amount_paid past the balance, permanently
   // breaking the paid<=total invariant and overstating collected revenue
   // (getFeeStats sums amount_paid). A fat-finger no longer corrupts the ledger.
-  const newPaid = total > 0 ? Math.min(rawNewPaid, total) : rawNewPaid;
+  const newPaid =
+    total.greaterThan(0) && rawNewPaid.greaterThan(total) ? total : rawNewPaid;
   const updateData: Record<string, unknown> = {
     ...rest,
     amount_paid: newPaid,
+    // A direct bursar PATCH bypasses the increment helpers, so maintain the
+    // stored debt here too; otherwise the manual reminder can still say KES 0.
+    balance: deriveInvoiceBalance(total, newPaid),
     updated_at: new Date(),
   };
   // Caller-supplied status wins; otherwise derive it from the new paid total.
   if (rest.status === undefined) {
-    updateData.status = invoiceStatusForPaid(newPaid, total);
+    updateData.status = invoiceStatusForPaid(
+      newPaid.toNumber(),
+      total.toNumber(),
+    );
   }
   return updateData;
 }

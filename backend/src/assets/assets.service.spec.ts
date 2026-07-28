@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
@@ -18,7 +22,9 @@ describe('AssetsService', () => {
       // R73-17: transferAssets now batches validation with one findMany per
       // table (asset + recipient staff) instead of a findFirst pair per row.
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     staff: {
       findMany: jest.fn(),
@@ -33,6 +39,7 @@ describe('AssetsService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -728,13 +735,12 @@ describe('AssetsService', () => {
       mockPrismaService.assets.findFirst.mockResolvedValue({
         id: 'asset-1',
         tenant_id: tenantId,
+        assigned_to: null,
+        status: 'available',
+        updated_at: new Date('2026-01-01'),
       });
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'user-2' });
-      mockPrismaService.assets.update.mockResolvedValue({
-        id: 'asset-1',
-        status: 'assigned',
-        assigned_to: 'user-2',
-      });
+      mockPrismaService.assets.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.assignAsset(
         'asset-1',
@@ -747,8 +753,13 @@ describe('AssetsService', () => {
         where: { id: 'user-2', tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
-      expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
+      expect(mockPrismaService.assets.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          assigned_to: null,
+          status: 'available',
+        },
         data: expect.objectContaining({
           assigned_to: 'user-2',
           status: 'assigned',
@@ -775,7 +786,45 @@ describe('AssetsService', () => {
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
-      expect(mockPrismaService.assets.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.assets.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects overwriting an existing assignee; callers must transfer', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+        assigned_to: 'user-original',
+        status: 'assigned',
+        updated_at: new Date('2026-01-01'),
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'user-2' });
+
+      await expect(
+        service.assignAsset('asset-1', { assigned_to: 'user-2' }, userId),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrismaService.assets.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('409s when another admin assigns the asset before the CAS', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+        assigned_to: null,
+        status: 'available',
+        updated_at: new Date('2026-01-01'),
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'user-2' });
+      mockPrismaService.assets.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.assignAsset('asset-1', { assigned_to: 'user-2' }, userId),
+      ).rejects.toThrow('changed concurrently');
     });
   });
 
@@ -787,24 +836,46 @@ describe('AssetsService', () => {
       mockPrismaService.assets.findFirst.mockResolvedValue({
         id: 'asset-1',
         tenant_id: tenantId,
+        assigned_to: 'user-2',
+        status: 'assigned',
+        updated_at: new Date('2026-01-01'),
       });
-      mockPrismaService.assets.update.mockResolvedValue({
-        id: 'asset-1',
-        status: 'available',
-        assigned_to: null,
-      });
+      mockPrismaService.assets.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.unassignAsset('asset-1', userId);
 
       expect(result.status).toBe('available');
       expect(result.assigned_to).toBeNull();
-      expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
+      expect(mockPrismaService.assets.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          assigned_to: 'user-2',
+          status: 'assigned',
+        },
         data: expect.objectContaining({
           assigned_to: null,
           status: 'available',
         }),
       });
+    });
+
+    it('409s rather than erasing a concurrent transfer', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+        assigned_to: 'user-original',
+        status: 'assigned',
+        updated_at: new Date('2026-01-01'),
+      });
+      mockPrismaService.assets.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.unassignAsset('asset-1', userId)).rejects.toThrow(
+        'changed concurrently',
+      );
     });
   });
 
@@ -819,14 +890,29 @@ describe('AssetsService', () => {
       );
       // R73-17: one batched findMany per table replaces the per-row findFirst.
       mockTx.assets.findMany.mockResolvedValue([
-        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
-        { id: 'asset-2', tenant_id: tenantId, location: 'Lab B' },
+        {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          location: 'Lab A',
+          assigned_to: 'user-old-1',
+          status: 'assigned',
+        },
+        {
+          id: 'asset-2',
+          tenant_id: tenantId,
+          location: 'Lab B',
+          assigned_to: 'user-old-2',
+          status: 'assigned',
+        },
       ]);
       mockTx.staff.findMany.mockResolvedValue([
         { id: 'user-2' },
         { id: 'user-3' },
       ]);
-      mockTx.assets.update
+      mockTx.assets.updateMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 1 });
+      mockTx.assets.findFirst
         .mockResolvedValueOnce({
           id: 'asset-1',
           assigned_to: 'user-2',
@@ -865,18 +951,30 @@ describe('AssetsService', () => {
         },
         select: { id: true },
       });
-      expect(mockTx.assets.update).toHaveBeenCalledTimes(2);
+      expect(mockTx.assets.updateMany).toHaveBeenCalledTimes(2);
       // First transfer: uses provided to_location
-      expect(mockTx.assets.update).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
+      expect(mockTx.assets.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          assigned_to: 'user-old-1',
+          location: 'Lab A',
+          status: 'assigned',
+        },
         data: expect.objectContaining({
           assigned_to: 'user-2',
           location: 'Lab C',
         }),
       });
       // Second transfer: keeps existing location
-      expect(mockTx.assets.update).toHaveBeenCalledWith({
-        where: { id: 'asset-2' },
+      expect(mockTx.assets.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'asset-2',
+          tenant_id: tenantId,
+          assigned_to: 'user-old-2',
+          location: 'Lab B',
+          status: 'assigned',
+        },
         data: expect.objectContaining({
           assigned_to: 'user-3',
           location: 'Lab B',
@@ -898,7 +996,7 @@ describe('AssetsService', () => {
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
-      expect(mockTx.assets.update).not.toHaveBeenCalled();
+      expect(mockTx.assets.updateMany).not.toHaveBeenCalled();
     });
 
     // R21-01: the recipient (to_user) staff id was previously written
@@ -910,7 +1008,13 @@ describe('AssetsService', () => {
       // R73-17: asset resolves, but the batched staff findMany returns no row
       // for the foreign-tenant recipient — still 404 before any write.
       mockTx.assets.findMany.mockResolvedValue([
-        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
+        {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          location: 'Lab A',
+          assigned_to: 'user-old',
+          status: 'assigned',
+        },
       ]);
       mockTx.staff.findMany.mockResolvedValue([]);
 
@@ -920,7 +1024,50 @@ describe('AssetsService', () => {
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
-      expect(mockTx.assets.update).not.toHaveBeenCalled();
+      expect(mockTx.assets.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a duplicate asset in one batch before any write', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.transferAssets(
+          [
+            { asset_id: 'asset-1', to_user: 'user-2' },
+            { asset_id: 'asset-1', to_user: 'user-3' },
+          ],
+          userId,
+        ),
+      ).rejects.toThrow('only once');
+      expect(mockTx.assets.findMany).not.toHaveBeenCalled();
+      expect(mockTx.assets.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('409s when the assignee changes after the batch read', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockTx.assets.findMany.mockResolvedValue([
+        {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          location: 'Lab A',
+          assigned_to: 'user-old',
+          status: 'assigned',
+        },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([{ id: 'user-2' }]);
+      mockTx.assets.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.transferAssets(
+          [{ asset_id: 'asset-1', to_user: 'user-2' }],
+          userId,
+        ),
+      ).rejects.toThrow('changed concurrently');
+      expect(mockTx.assets.findFirst).not.toHaveBeenCalled();
     });
   });
 

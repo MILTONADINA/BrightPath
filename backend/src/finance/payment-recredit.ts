@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
 import { assertNoOverCollection } from './payments-invoice-guards';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 type Tx = Prisma.TransactionClient;
 
@@ -19,7 +20,7 @@ function contributesToInvoice(status: string | null | undefined): boolean {
  * reconciler) into a clean list of {invoice_id, amount>0}. Empty for a
  * single-invoice payment or any malformed/legacy metadata.
  */
-function readInvoiceAllocations(
+export function readInvoiceAllocations(
   metadata: unknown,
 ): Array<{ invoice_id: string; amount: number }> {
   if (!metadata || typeof metadata !== 'object') return [];
@@ -69,6 +70,7 @@ export async function applyPaymentUpdate(
       invoice_id: true,
       student_id: true,
       metadata: true,
+      currency: true,
     },
   });
   if (!existing) throw new NotFoundException('Payment not found');
@@ -106,7 +108,7 @@ export async function applyPaymentUpdate(
   if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
-      select: { id: true, student_id: true },
+      select: { id: true, student_id: true, currency: true },
     });
     if (!target) throw new NotFoundException('Invoice not found');
     // R118: mirror the create-path invariant (payments-write) — a payment may
@@ -115,6 +117,16 @@ export async function applyPaymentUpdate(
     if (target.student_id !== existing.student_id) {
       throw new BadRequestException(
         'Payment student_id does not match the invoice student',
+      );
+    }
+    // Re-pointing must preserve the currency invariant too. Without this, a
+    // KES payment can numerically settle a USD invoice for the same student.
+    if (
+      (target.currency || DEFAULT_CURRENCY) !==
+      (existing.currency || DEFAULT_CURRENCY)
+    ) {
+      throw new BadRequestException(
+        'Payment currency does not match the invoice currency',
       );
     }
   }
@@ -162,6 +174,34 @@ export async function applyPaymentUpdate(
   }
 
   // 2. Persist the patch (tenant-scoped).
+  // R79: when the recorded split is NO LONGER VALID (an amount change or a
+  // re-point makes useAllocations false), step 3 below re-credits a SINGLE
+  // invoice — but metadata.invoice_allocations was left describing the OLD
+  // multi-invoice split. The NEXT correction then reversed against that stale
+  // split, clawing back money from invoices this payment no longer credits and
+  // leaving phantom credit behind. Rewrite the split in the same write so
+  // metadata always describes what the payment actually funds. A caller that
+  // explicitly supplied its own metadata is left untouched.
+  if (
+    allocations.length > 0 &&
+    !useAllocations &&
+    data.metadata === undefined
+  ) {
+    const base =
+      existing.metadata && typeof existing.metadata === 'object'
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
+    data = {
+      ...data,
+      metadata: {
+        ...base,
+        invoice_allocations:
+          newCredits && newInvoiceId
+            ? [{ invoice_id: newInvoiceId, amount: newAmount }]
+            : [],
+      },
+    };
+  }
   const updated = await tx.payments.update({
     where: { id, tenant_id: tenantId },
     data,

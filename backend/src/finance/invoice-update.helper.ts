@@ -14,7 +14,7 @@ function targetStatusOf(
 ): string | undefined {
   if (typeof raw === 'string') return raw;
   if (raw && typeof raw === 'object' && 'set' in raw) {
-    return (raw as { set?: string }).set;
+    return raw.set;
   }
   return undefined;
 }
@@ -57,7 +57,10 @@ export async function updateInvoice(
     select: { status: true, amount_paid: true },
   });
   if (!current) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Invoice not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Invoice not found',
+    );
   }
   assertGenericInvoiceTransition(
     current.status,

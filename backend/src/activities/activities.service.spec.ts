@@ -1563,14 +1563,18 @@ describe('ActivitiesService', () => {
   describe('deleteActivity (R72 cascade guard)', () => {
     it('blocks (409) when participation or session records reference it', async () => {
       const { ConflictException } = require('@nestjs/common');
-      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue({
-        id: 'a1',
-      });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
       // Assign fresh count fns (a prior test may have reassigned these tables).
       mockPrismaService.activity_participation.count = jest
         .fn()
         .mockResolvedValue(5);
-      mockPrismaService.activity_sessions.count = jest.fn().mockResolvedValue(0);
+      mockPrismaService.activity_sessions.count = jest
+        .fn()
+        .mockResolvedValue(0);
       await expect(service.deleteActivity('a1', 't1')).rejects.toBeInstanceOf(
         ConflictException,
       );
@@ -1580,16 +1584,22 @@ describe('ActivitiesService', () => {
     });
 
     it('deletes when there are no dependents', async () => {
-      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue({
-        id: 'a1',
-      });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
       mockPrismaService.activity_participation.count = jest
         .fn()
         .mockResolvedValue(0);
-      mockPrismaService.activity_sessions.count = jest.fn().mockResolvedValue(0);
-      mockPrismaService.extra_curricular_activities.deleteMany.mockResolvedValue({
-        count: 1,
-      });
+      mockPrismaService.activity_sessions.count = jest
+        .fn()
+        .mockResolvedValue(0);
+      mockPrismaService.extra_curricular_activities.deleteMany.mockResolvedValue(
+        {
+          count: 1,
+        },
+      );
       await service.deleteActivity('a1', 't1');
       expect(
         mockPrismaService.extra_curricular_activities.deleteMany,

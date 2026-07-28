@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../shared/utils/uuid_validation.dart';
-import 'attendance_base_version.dart';
+import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
+import '../data/attendance_roster_loader.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
@@ -62,46 +63,36 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
     if (_searchQuery.isEmpty) return _students;
     final q = _searchQuery.toLowerCase();
     return _students
-        .where((s) =>
-            s.name.toLowerCase().contains(q) ||
-            s.admissionNumber.toLowerCase().contains(q),)
+        .where(
+          (s) =>
+              s.name.toLowerCase().contains(q) ||
+              s.admissionNumber.toLowerCase().contains(q),
+        )
         .toList();
   }
 
   Future<void> _loadStudents() async {
     try {
-      final api = ref.read(apiClientProvider);
-      // Roster via GET /students?class_id= (like the grades roster). The old
-      // GET /enrollments/class/:id expects a class_sections.id but got a
-      // classes.id — roster always EMPTY. limit=100 (25 truncated classes).
-      final response = await api.get<dynamic>(
-        '/students',
-        queryParameters: {'class_id': widget.classId, 'limit': 100},
+      final result = await loadAttendanceRoster(
+        api: ref.read(apiClientProvider),
+        dao: ref.read(studentsDaoProvider),
+        tenantId: ref.read(authProvider).tenantId,
+        classId: widget.classId,
       );
-      final data = response.data;
-      // Unwrap the backend {success,data,meta} envelope.
-      final list = data is List
-          ? data
-          : (data is Map && data['data'] is List
-              ? data['data'] as List
-              : <dynamic>[]);
-      _students = list.whereType<Map<String, dynamic>>().map((s) {
-        return AttendanceStudent(
-          id: s['id']?.toString() ?? '',
-          name: '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim(),
-          admissionNumber: s['admission_number']?.toString() ?? '',
-        );
-        // Drop non-UUID ids — they could never sync (@IsUUID on the replay).
-      }).where((s) => isUuid(s.id)).toList();
-      _attendance = {for (final s in _students) s.id: true};
-      // F-023: capture today's record's server updated_at (if any) so an
-      // offline edit carries a base version for 409 stale-write detection.
-      _baseUpdatedAt = await fetchAttendanceBaseVersion(api, widget.classId);
-      if (mounted) setState(() => _isLoadingStudents = false);
+      if (!mounted) return;
+      setState(() {
+        _students = result.students;
+        _attendance = {for (final student in _students) student.id: true};
+        _baseUpdatedAt = result.baseUpdatedAt;
+        _isLoadingStudents = false;
+      });
     } catch (e) {
       debugPrint('[Attendance] Failed to load students: $e');
       if (mounted) {
-        setState(() { _isLoadingStudents = false; _loadError = e.toString(); });
+        setState(() {
+          _isLoadingStudents = false;
+          _loadError = e.toString();
+        });
       }
     }
   }
@@ -160,8 +151,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
               return AttendanceStudentRow(
                 student: s,
                 isPresent: present,
-                onToggle: () =>
-                    setState(() => _attendance[s.id] = !present),
+                onToggle: () => setState(() => _attendance[s.id] = !present),
               );
             },
           ),
@@ -188,7 +178,10 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: () {
-              setState(() { _isLoadingStudents = true; _loadError = null; });
+              setState(() {
+                _isLoadingStudents = true;
+                _loadError = null;
+              });
               _loadStudents();
             },
             child: const Text('Retry'),

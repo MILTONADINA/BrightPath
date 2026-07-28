@@ -4,6 +4,7 @@
 > Scope: `apps/flutter/lib/**`, `apps/flutter/test/**`, `apps/flutter/integration_test/**`, `android/` (read-only)
 > Baseline evidence: `FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/offline/ test/core/sync/ test/integration/` → **158 tests, all passed** (Flutter 3.41.5 / Dart 3.11.3).
 > Per charter, the following documented deferrals were NOT re-litigated: 500-op queue cap → drift migration (`NATIVE_LAUNCH_PENDING.md` #9), cert pinning (pending stable domain), on-device E2E / low-end-device / store submission (owner-blocked #1/#2/#4).
+> Desktop window/tray references below are historical audit evidence from the former target set. As of 2026-07-27 Flutter targets iOS and Android phones only; any remaining desktop coupling in `lib/` is cleanup debt, not a supported platform.
 
 ---
 

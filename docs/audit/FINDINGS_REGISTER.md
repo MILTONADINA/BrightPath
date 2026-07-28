@@ -1573,7 +1573,7 @@ vercel.json:46 "key":"X-XSS-Protection","value":"1; mode=block"  alongside a str
 - [frontend-wiring] vitest after edits — N/A: read-only audit, zero edits applied (constraint honored)
 - [flutter-native] On-device E2E per role + airplane-mode offline→sync→drain (NATIVE_LAUNCH_PENDING.md #1 — emulator has no HW accel in this environment; integration_test/* requires flutter drive on a real device; owner/hardware-blocked)
 - [flutter-native] Low-end Android (2GB) + 3G load/perf pass incl. SyncQueueManager startup-decrypt stall with a large queue (NATIVE_LAUNCH_PENDING.md #2 — needs an A03-class device/AVD; owner-blocked)
-- [flutter-native] Release signing + store build with the real keystore and the iOS ipa build (NATIVE_LAUNCH_PENDING.md #4 — keystore/accounts are owner identity; also TECH_DEBT M4: iOS/macOS CI jobs continue-on-error pending sentry_flutter+workmanager CocoaPods compat)
+- [flutter-native] Release signing + store build with the real keystore and the iOS ipa build (NATIVE_LAUNCH_PENDING.md #4 — keystore/accounts are owner identity; also TECH_DEBT M4: the iOS CI job continues-on-error pending sentry_flutter+workmanager CocoaPods compat)
 - [flutter-native] Sentry END-TO-END delivery (event visible on dashboard with role context) — config verified static-only; requires owner SENTRY_DSN secret + a release build + device (STACK_GAPS SG-5, STILL-OPEN)
 - [flutter-native] WorkManager background flush actually executing on-device (platform-channel dependent — charter forbids platform-channel tests headless; only registration code + unit-tested runQueueFlush verified)
 - [flutter-native] Push notification delivery + tap behavior on-device (FCM needs google-services config + device; the empty-handler finding F4 is static evidence only)

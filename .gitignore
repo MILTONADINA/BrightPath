@@ -14,7 +14,15 @@ k6/results/
 !k6/results/.gitkeep
 playwright-report/
 .playwright-mcp/
-reports/
+# Generated report output ONLY. This was a bare `reports/`, which matches a
+# directory of that name ANYWHERE — it silently swallowed live source and tests:
+# apps/portal/src/components/reports/, apps/portal/src/pages/reports/ and both
+# apps/portal/src/tests/**/reports/ suites. Files added to those dirs before the
+# rule stayed tracked, so it looked fine, while anything added AFTER vanished:
+# ClassReportCard.tsx (tracked) imported ./classReportExport (never committed),
+# so a clean checkout could not build the portal. Anchor these to the repo root.
+/reports/
+/backend/reports/
 
 # Production
 dist/
@@ -107,6 +115,7 @@ key.properties
 .audit/
 .qa/
 .shots/
+/.loop-graph/
 
 # rotated key drop (never commit)
 service role key.txt

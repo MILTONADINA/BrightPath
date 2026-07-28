@@ -33,6 +33,19 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
 
+  /// Returns the last successful roster for one class.
+  Future<List<CachedStudent>> getRosterForClass(
+    String tenantId,
+    String classId,
+  ) =>
+      (select(cachedStudents)
+            ..where(
+              (row) =>
+                  row.tenantId.equals(tenantId) & row.classId.equals(classId),
+            )
+            ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+          .get();
+
   /// Watches cached student records for [tenantId] as a reactive stream.
   /// Use this in Riverpod StreamProviders so the UI updates automatically
   /// when records are inserted or updated during a background sync.
@@ -45,8 +58,7 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
   /// Returns all records that have been mutated locally and need to be
   /// uploaded to the server on the next sync cycle.
   Future<List<CachedStudent>> getLocallyModified() =>
-      (select(cachedStudents)
-            ..where((t) => t.locallyModified.equals(true)))
+      (select(cachedStudents)..where((t) => t.locallyModified.equals(true)))
           .get();
 
   /// Searches student records by name within a [tenantId].
@@ -65,16 +77,13 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
     return all.where((student) {
       try {
         final decoded = jsonDecode(student.data) as Map<String, dynamic>;
-        final firstName =
-            (decoded['firstName'] ?? decoded['first_name'] ?? '')
-                .toString()
-                .toLowerCase();
-        final lastName =
-            (decoded['lastName'] ?? decoded['last_name'] ?? '')
-                .toString()
-                .toLowerCase();
-        final fullName =
-            (decoded['name'] ?? '').toString().toLowerCase();
+        final firstName = (decoded['firstName'] ?? decoded['first_name'] ?? '')
+            .toString()
+            .toLowerCase();
+        final lastName = (decoded['lastName'] ?? decoded['last_name'] ?? '')
+            .toString()
+            .toLowerCase();
+        final fullName = (decoded['name'] ?? '').toString().toLowerCase();
         return firstName.contains(lowerQuery) ||
             lastName.contains(lowerQuery) ||
             fullName.contains(lowerQuery) ||
@@ -91,9 +100,9 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
 
   /// Inserts or replaces a batch of student records received from the API.
   ///
-  /// Each [record] is a [CachedStudentsCompanion] built from the API response
-  /// JSON. Existing rows are fully replaced (upsert semantics) so callers do
-  /// not need to diff before saving.
+  /// A clinic companion leaves `classId` absent, so Drift's partial upsert
+  /// preserves existing roster membership instead of making that student
+  /// disappear from Attendance offline.
   Future<void> upsertFromApi(List<CachedStudentsCompanion> records) =>
       batch((b) {
         b.insertAllOnConflictUpdate(cachedStudents, records);
@@ -128,4 +137,32 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
   /// delete operation was applied.
   Future<int> deleteById(String id) =>
       (delete(cachedStudents)..where((t) => t.id.equals(id))).go();
+
+  /// Atomically replace one class roster while retaining the underlying
+  /// student rows used by clinic lookup. Removed students have only their
+  /// roster discriminator cleared: deleting the shared row would make them
+  /// vanish from the nurse's offline student search.
+  Future<void> replaceRosterForClass(
+    String tenantId,
+    String classId,
+    List<CachedStudentsCompanion> records,
+  ) =>
+      transaction(() async {
+        final existing = await getRosterForClass(tenantId, classId);
+        final incomingIds = records.map((record) => record.id.value).toSet();
+        await batch((batch) {
+          for (final row in existing) {
+            if (incomingIds.contains(row.id)) continue;
+            batch.update(
+              cachedStudents,
+              const CachedStudentsCompanion(classId: Value(null)),
+              where: (candidate) =>
+                  candidate.id.equals(row.id) &
+                  candidate.tenantId.equals(tenantId) &
+                  candidate.classId.equals(classId),
+            );
+          }
+          batch.insertAllOnConflictUpdate(cachedStudents, records);
+        });
+      });
 }

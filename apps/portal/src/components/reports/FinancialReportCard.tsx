@@ -28,7 +28,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
-import { Box } from "@mui/material";
+import { Alert, Box } from "@mui/material";
+import { formatCurrency } from "@/lib/utils";
 
 export function FinancialReportCard() {
   const { profile } = useAuth();
@@ -49,6 +50,15 @@ export function FinancialReportCard() {
     enabled: !!selectedTerm && !!profile?.school_id,
   });
 
+  // The report's amounts are denominated in the school ledger's currency, which
+  // the backend now sends (invoices.currency, `String? @default("KES")`). This
+  // card used to format every figure as Intl "en-US"/USD, so a KES 250,000 term
+  // bill was shown to a Kenyan bursar as "$250,000.00" — off by ~130x and in
+  // the wrong denomination. formatCurrency already knows the African
+  // currencies; there is no reason for this card to hand-roll a fourth one.
+  const fmtMoney = (amount: number) =>
+    formatCurrency(amount, financialData?.currency ?? "KES");
+
   const handleExport = async () => {
     if (!financialData || !financialData.invoices) {
       toast.error("No data to export");
@@ -56,11 +66,17 @@ export function FinancialReportCard() {
     }
 
     const invoices = financialData.invoices;
+    // due_date is a CALENDAR DAY (invoices.due_date is @db.Date), so compare it
+    // as a day string against today's local day. `new Date(due) < new Date()`
+    // parsed "2026-07-26" as UTC midnight and compared it to the current
+    // instant, marking an invoice overdue for the whole of its own due date.
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const isOverdue = (inv: (typeof invoices)[number]) =>
       inv.status === "overdue" ||
       (!!inv.due_date &&
-        new Date(inv.due_date) < new Date() &&
-        inv.total_amount - (inv.paid_amount || 0) > 0);
+        inv.due_date < todayKey &&
+        inv.total_amount - (inv.amount_paid || 0) > 0);
 
     // The "Report Type" selector drives what we export:
     //  - summary  → one aggregate row of the term totals
@@ -74,6 +90,7 @@ export function FinancialReportCard() {
           "Total Expected": financialData.totalExpected,
           Collected: financialData.totalCollected,
           Outstanding: financialData.totalOutstanding,
+          Currency: financialData.currency,
           "Collection Rate": `${financialData.collectionRate}%`,
           Invoices: invoices.length,
           Pending: financialData.pendingCount,
@@ -85,11 +102,14 @@ export function FinancialReportCard() {
       const rows =
         reportType === "overdue" ? invoices.filter(isOverdue) : invoices;
       exportData = rows.map((inv) => ({
-        Student: inv.students?.profiles?.full_name || "N/A",
+        Student: inv.student_name || "N/A",
+        "Admission No.": inv.admission_number || "N/A",
+        "Invoice No.": inv.invoice_number || "N/A",
+        Currency: financialData.currency,
         "Total Amount": inv.total_amount,
-        "Paid Amount": inv.paid_amount || 0,
-        Outstanding: inv.total_amount - (inv.paid_amount || 0),
-        Status: inv.status,
+        "Paid Amount": inv.amount_paid || 0,
+        Outstanding: inv.total_amount - (inv.amount_paid || 0),
+        Status: inv.status ?? "",
         "Due Date": inv.due_date || "N/A",
       }));
       sheetName = reportType === "overdue" ? "Overdue Invoices" : "Financial Report";
@@ -169,6 +189,14 @@ export function FinancialReportCard() {
         </CardContent>
       </Card>
 
+      {financialData?.mixedCurrency && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          This term has invoices in more than one currency. The totals below are
+          a plain sum and are shown in {financialData.currency}, so they do not
+          represent a real amount. Filter by currency before relying on them.
+        </Alert>
+      )}
+
       {financialData && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
           <Card>
@@ -182,10 +210,7 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {new Intl.NumberFormat("en-US", {
-                  style: "currency",
-                  currency: "USD",
-                }).format(financialData.totalExpected)}
+                {fmtMoney(financialData.totalExpected)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.invoices.length} invoices
@@ -202,10 +227,7 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
-                {new Intl.NumberFormat("en-US", {
-                  style: "currency",
-                  currency: "USD",
-                }).format(financialData.totalCollected)}
+                {fmtMoney(financialData.totalCollected)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.collectionRate}% collection rate
@@ -224,10 +246,7 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
-                {new Intl.NumberFormat("en-US", {
-                  style: "currency",
-                  currency: "USD",
-                }).format(financialData.totalOutstanding)}
+                {fmtMoney(financialData.totalOutstanding)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.pendingCount} pending

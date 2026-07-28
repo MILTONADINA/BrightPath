@@ -1,5 +1,7 @@
 import {
   Controller,
+  ExecutionContext,
+  ForbiddenException,
   Get,
   Query,
   Sse,
@@ -8,14 +10,19 @@ import {
   Logger,
   Req,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Observable, merge, interval } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request } from 'express';
 import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../cache/cache.service';
 import { EventsService } from './events.service';
 import { Public } from '../auth/public.decorator';
+import { MustChangePasswordGuard } from '../auth/must-change-password.guard';
+import { MfaPolicyGuard } from '../auth/mfa-policy.guard';
+import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -42,11 +49,34 @@ import * as jwt from 'jsonwebtoken';
 export class EventsGateway {
   private readonly logger = new Logger(EventsGateway.name);
 
+  /**
+   * R78: the REAL global policy guards (subscription paywall, forced password
+   * change, mandatory MFA) — instantiated here so the @Public() SSE stream can
+   * run the exact same policy code every REST route runs. All three global
+   * APP_GUARDs short-circuit on @Public(), so this live tenant-data feed was
+   * exempt from the paywall/temp-credential/MFA blocks. Reusing the guard
+   * classes (instead of re-implementing their rules) means the stream can never
+   * drift from the canonical policy semantics.
+   */
+  private readonly policyGuards: ReadonlyArray<
+    SubscriptionGuard | MustChangePasswordGuard | MfaPolicyGuard
+  >;
+
   constructor(
     private readonly eventsService: EventsService,
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
-  ) {}
+    cache: CacheService,
+  ) {
+    // Same order as the APP_GUARD registration in app.module.ts, so a caller
+    // failing several policies sees the same error the REST API would return.
+    const reflector = new Reflector();
+    this.policyGuards = [
+      new SubscriptionGuard(reflector, prisma, cache),
+      new MustChangePasswordGuard(reflector, prisma),
+      new MfaPolicyGuard(reflector, prisma),
+    ];
+  }
 
   /**
    * SSE stream endpoint.
@@ -54,10 +84,11 @@ export class EventsGateway {
    * Authentication is handled manually via query param because EventSource
    * does not support Authorization headers. The endpoint is marked @Public()
    * to skip the SupabaseGuard (which reads from Authorization header), and
-   * we validate the JWT ourselves.
+   * we validate the JWT ourselves — INCLUDING the global access policies
+   * (subscription paywall, forced password change, mandatory MFA) that
+   * @Public() would otherwise exempt (see enforceGlobalAccessPolicies).
    */
   @Public()
-  @SkipSubscription()
   @Get('stream')
   @Sse()
   @ApiOperation({ summary: 'SSE event stream for real-time portal updates' })
@@ -123,6 +154,14 @@ export class EventsGateway {
     if (payload.role !== 'authenticated') {
       throw new UnauthorizedException('Token is not authenticated');
     }
+
+    // R78: apply the same global access policies every REST route gets. A
+    // principal holding an unrotated temp credential, missing their tenant's
+    // mandatory MFA, or belonging to a delinquent tenant is 402/403'd on every
+    // other endpoint — the live tenant-data feed must not be the one exception.
+    // Throws BEFORE the SSE observable is returned, so the client receives a
+    // clean HTTP error response instead of a hanging stream.
+    await this.enforceGlobalAccessPolicies(token);
 
     // Look up tenant_id from profiles
     let tenantId: string | null = null;
@@ -195,5 +234,36 @@ export class EventsGateway {
     return {
       connectedClients: this.eventsService.getClientCount(),
     };
+  }
+
+  /**
+   * Run the real global policy guards against the (already signature-verified)
+   * stream token. The guards resolve the principal from a verified Bearer JWT
+   * themselves, so the token is handed to them as an Authorization header on a
+   * synthetic request — it is never logged. The synthetic handler/class targets
+   * carry NO route metadata, so the guards' @Public()/@SkipSubscription()/
+   * @AllowPasswordChange()/@AllowWithoutMfa() short-circuits cannot fire and
+   * each guard actually evaluates its policy. Each guard throws its own
+   * 402 PAYMENT_REQUIRED / 403 FORCE_PASSWORD_CHANGE / 403 MFA_REQUIRED —
+   * identical to what the caller would receive from any REST route.
+   */
+  private async enforceGlobalAccessPolicies(token: string): Promise<void> {
+    const bareHandler = () => undefined;
+    class SseStreamPolicyTarget {}
+    const request = { headers: { authorization: `Bearer ${token}` } };
+    const context = {
+      getHandler: () => bareHandler,
+      getClass: () => SseStreamPolicyTarget,
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+
+    for (const guard of this.policyGuards) {
+      const allowed = await guard.canActivate(context);
+      // Defensive: these guards deny by THROWING, but fail closed if one ever
+      // returns false instead.
+      if (!allowed) {
+        throw new ForbiddenException('Access policy denied');
+      }
+    }
   }
 }

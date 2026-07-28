@@ -89,15 +89,13 @@ KEY BENEFITS
 
 - Secure and Private: Tenant-isolated data, encrypted storage, and role-based access ensure only authorised users see sensitive information.
 
-MULTI-PLATFORM
+MOBILE PLATFORM SUPPORT
 
 BrightPath is available on:
-- Android phones and tablets
-- iOS (iPhone and iPad)
-- Windows desktop
-- macOS desktop
+- Android phones
+- iPhone
 
-All platforms share the same account, data, and features. Start on your phone, continue on your laptop.
+Desktop users use the BrightPath web portal or its PWA mode with the same account and data.
 
 Get started free. Set up your school in minutes.
 ```

@@ -30,10 +30,29 @@ export class BoardingWardenService {
            WHERE tenant_id = ${tenantId}::uuid) AS hostels,
         (SELECT COALESCE(sum(capacity), 0) FROM public.boarding_houses
            WHERE tenant_id = ${tenantId}::uuid) AS capacity,
-        (SELECT count(*) FROM public.boarding_house_allocations
-           WHERE tenant_id = ${tenantId}::uuid AND status = 'active') AS occupancy,
-        (SELECT count(*) FROM public.boarding_house_allocations
-           WHERE tenant_id = ${tenantId}::uuid AND status = 'pending') AS pending_requests
+        -- Student soft-delete and year rollover do not mutate this raw-SQL
+        -- subsystem. Join live students/current year or withdrawn and prior-year
+        -- rows keep occupying houses and pending slots on today's dashboard.
+        (SELECT count(*) FROM public.boarding_house_allocations a
+           JOIN public.students s
+             ON s.id = a.student_id
+            AND s.tenant_id = a.tenant_id
+            AND s.deleted_at IS NULL
+           JOIN public.academic_years y
+             ON y.id = a.academic_year_id
+            AND y.tenant_id = a.tenant_id
+            AND y.is_current = true
+           WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'active') AS occupancy,
+        (SELECT count(*) FROM public.boarding_house_allocations a
+           JOIN public.students s
+             ON s.id = a.student_id
+            AND s.tenant_id = a.tenant_id
+            AND s.deleted_at IS NULL
+           JOIN public.academic_years y
+             ON y.id = a.academic_year_id
+            AND y.tenant_id = a.tenant_id
+            AND y.is_current = true
+           WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending') AS pending_requests
     `);
     return {
       hostels: Number(stats?.hostels ?? 0),
@@ -52,7 +71,20 @@ export class BoardingWardenService {
         ) AS boarding_allocations
       FROM public.boarding_houses h
       LEFT JOIN public.boarding_house_allocations a
-        ON a.boarding_house_id = h.id AND a.tenant_id = h.tenant_id
+        ON a.boarding_house_id = h.id
+       AND a.tenant_id = h.tenant_id
+       AND EXISTS (
+         SELECT 1 FROM public.students s
+         WHERE s.id = a.student_id
+           AND s.tenant_id = a.tenant_id
+           AND s.deleted_at IS NULL
+       )
+       AND EXISTS (
+         SELECT 1 FROM public.academic_years y
+         WHERE y.id = a.academic_year_id
+           AND y.tenant_id = a.tenant_id
+           AND y.is_current = true
+       )
       WHERE h.tenant_id = ${tenantId}::uuid
       GROUP BY h.id
       ORDER BY h.name ASC

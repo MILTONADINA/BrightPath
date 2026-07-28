@@ -13,7 +13,7 @@ export interface TimetableEntryWithDetails {
   subject_id?: string | null; teacher_id?: string | null; day_of_week: string;
   start_time: string; end_time: string; room?: string | null; period_number?: number | null;
   created_at: string; updated_at: string;
-  classes?: { id: string; name: string; grade_levels?: { name: string } | null } | null;
+  class_sections?: { id: string; name: string; grade_levels?: { name: string } | null } | null;
   subjects?: { id: string; name: string; code: string } | null;
   staff?: { id: string; profile_id: string | null; profiles?: { id: string; full_name: string; email: string } | null } | null;
 }

@@ -410,8 +410,9 @@ describe('ParentsService', () => {
       );
 
       expect(result.id).toBe('consent-new');
-      const sql = (mockPrismaService.$executeRaw.mock.calls[0][0] as string[])
-        .join('');
+      const sql = (
+        mockPrismaService.$executeRaw.mock.calls[0][0] as string[]
+      ).join('');
       expect(sql).toContain('INSERT INTO parental_consents');
       expect(sql).toContain('WHERE NOT EXISTS');
       // Never the old non-atomic create().

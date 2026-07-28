@@ -15,7 +15,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { IncrementUsageDto } from './dto/increment-usage.dto';
+import { EntitlementsIncrementUsageDto } from './dto/increment-usage.dto';
 import { LogEntitlementDenialDto } from './dto/log-denial.dto';
 
 /**
@@ -64,7 +64,7 @@ export class EntitlementsQuotaController {
   @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(
     @Req() req: Request,
-    @Body() dto: IncrementUsageDto,
+    @Body() dto: EntitlementsIncrementUsageDto,
   ): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
     // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false.

@@ -1,0 +1,83 @@
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+
+/**
+ * Bulk-path mirror of assertSectionHasCapacity (enrollment-capacity-guard):
+ * the bulk enrol paths insert N rows per section in ONE createMany, so the
+ * single-row "active >= capacity" gate is insufficient — a batch must satisfy
+ * active + additions <= capacity per section (class_sections.capacity is
+ * `Int? @default(40)`; null = unlimited → skip). Runs inside the caller's
+ * transaction so the recount is authoritative against the insert; callers pass
+ * a Serializable transaction (parity with insertEnrollmentWithCapacity) so two
+ * concurrent last-slot batches cannot both read under-capacity (TOCTOU).
+ *
+ * `enrolleeSectionIds` is one section id PER ROW BEING INSERTED (duplicates
+ * meaningful — they are counted as the number of additions to that section).
+ */
+export async function assertSectionsHaveCapacity(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  enrolleeSectionIds: string[],
+): Promise<void> {
+  const additions = new Map<string, number>();
+  for (const id of enrolleeSectionIds) {
+    additions.set(id, (additions.get(id) ?? 0) + 1);
+  }
+  if (additions.size === 0) return;
+  const sections = await tx.class_sections.findMany({
+    where: { id: { in: [...additions.keys()] }, tenant_id: tenantId },
+    select: { id: true, capacity: true },
+    take: additions.size,
+  });
+  for (const section of sections) {
+    if (section.capacity == null) continue; // null capacity = unlimited
+    const active = await tx.student_enrollments.count({
+      where: {
+        deleted_at: null,
+        class_section_id: section.id,
+        status: { in: ENROLLED_STATUSES },
+        tenant_id: tenantId,
+      },
+    });
+    if (active + (additions.get(section.id) ?? 0) > section.capacity) {
+      throw new BadRequestException('Class section is at full capacity');
+    }
+  }
+}
+
+/**
+ * Capacity-gated createMany for the bulk enrol paths — asserts every target
+ * section still has room for its share of `rows`, then inserts them
+ * (skipDuplicates preserved from the original call sites). Keeps
+ * EnrollmentsBulkService under its 200-line cap.
+ */
+export async function createEnrollmentsWithCapacity(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  rows: Prisma.student_enrollmentsCreateManyInput[],
+): Promise<{ count: number }> {
+  await assertSectionsHaveCapacity(
+    tx,
+    tenantId,
+    rows.map((r) => r.class_section_id),
+  );
+  return tx.student_enrollments.createMany({
+    data: rows,
+    skipDuplicates: true,
+  });
+}
+
+/**
+ * enrollment_date is @db.Date: store the tenant-local calendar date, NOT the
+ * UTC instant (new Date() truncates to the UTC day = off-by-one east of UTC
+ * near local midnight). Extracted from EnrollmentsBulkService (line-cap).
+ */
+export async function resolveBulkEnrollDate(
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<Date> {
+  return new Date(await resolveTenantLocalDate(prisma, tenantId));
+}

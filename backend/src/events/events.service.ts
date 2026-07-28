@@ -6,10 +6,7 @@ import { filter, map } from 'rxjs/operators';
  * Event types that can be streamed to portal clients via SSE.
  */
 export type SseEventType =
-  | 'new_notification'
-  | 'new_message'
-  | 'attendance_update'
-  | 'grade_posted';
+  'new_notification' | 'new_message' | 'attendance_update' | 'grade_posted';
 
 export interface SseEvent {
   /** Event type discriminator */

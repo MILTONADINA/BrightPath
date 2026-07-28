@@ -13,8 +13,10 @@ import {
  * (POST /academic/enrollment). Mirrors the portal CreateEnrollmentData shape
  * (apps/portal/src/lib/enrollmentHistory.ts). Writes a row into
  * enrollment_history; tenant is resolved from the JWT, never the client.
+ * Its qualified class name keeps Swagger from substituting the separate
+ * class-section enrollment schema and omitting class_id.
  */
-export class CreateEnrollmentDto {
+export class AcademicCreateEnrollmentDto {
   @ApiProperty({ description: 'Student id', format: 'uuid' })
   @IsUUID()
   student_id!: string;

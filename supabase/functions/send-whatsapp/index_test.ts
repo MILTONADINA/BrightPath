@@ -93,6 +93,31 @@ Deno.test("surfaces a `simulation` flag in the response so consumers can report 
   );
 });
 
+Deno.test("resolves the country code from the tenant, never a hardcoded Kenya default", () => {
+  // Pre-fix, formatPhoneNumber lived here and prepended "254" to anything that
+  // did not already look Kenyan. Behavioral coverage is in phone-format_test.ts;
+  // these assertions lock in that index.ts WIRES the tenant-derived code.
+  assert(
+    !/Assume Kenya|default to Kenya \+254/.test(src) &&
+      !/cleaned = "254"/.test(src),
+    "the hardcoded +254 defaulting must be gone from send-whatsapp",
+  );
+  assert(
+    src.includes('from "./phone-format.ts"') &&
+      src.includes("callingCodeFor(tenant.country_code)"),
+    "the default calling code must come from tenants.country_code",
+  );
+  assert(
+    src.includes('.select("settings, name, country_code")'),
+    "the tenant config load must fetch country_code",
+  );
+  // Unresolvable numbers are reported and skipped, never dispatched to a guess.
+  assert(
+    src.includes("unable to resolve country code"),
+    "recipients whose country cannot be resolved must be skipped with an error",
+  );
+});
+
 Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexistent increment_usage", () => {
   // The nonexistent `increment_usage` RPC (with p_key/p_amount) silently
   // no-op'd, so WhatsApp usage never metered. The fix uses the canonical

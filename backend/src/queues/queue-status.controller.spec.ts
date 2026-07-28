@@ -3,9 +3,11 @@ import { QueueStatusController } from './queue-status.controller';
 import { QueueStatusService } from './queue-status.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { APP_ROLES } from '../auth/app-roles';
 
 // Authorization is enforced by SupabaseGuard + RolesGuard; this spec covers the
-// controller's tenant-aware delegation to QueueStatusService.
+// controller's delegation of BOTH authorization inputs (tenant + normalized
+// roles) to QueueStatusService, which decides the scope fail-closed.
 describe('QueueStatusController', () => {
   let controller: QueueStatusController;
   const getStatus = jest.fn();
@@ -48,15 +50,51 @@ describe('QueueStatusController', () => {
   });
 
   it('scopes the status to the caller tenant and returns the snapshot', async () => {
-    const req = { user: { sub: 'u1', tenant_id: 'tenant-1' } } as never;
+    const req = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      userRoles: [APP_ROLES.ADMIN],
+    } as never;
     const result = await controller.getStatus(req);
-    expect(getStatus).toHaveBeenCalledWith('tenant-1');
+    expect(getStatus).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      roles: [APP_ROLES.ADMIN],
+      userId: 'u1',
+    });
     expect(result).toBe(snapshot);
   });
 
-  it('passes undefined tenant for platform-level callers', async () => {
+  // The controller must NOT collapse a tenant-less caller into "global scope".
+  // It forwards the roles so the service can deny a non-platform-admin.
+  it('forwards the caller roles for a tenant-less caller', async () => {
+    const req = { user: { sub: 'u1' }, userRoles: [APP_ROLES.ADMIN] } as never;
+    await controller.getStatus(req);
+    expect(getStatus).toHaveBeenCalledWith({
+      tenantId: undefined,
+      roles: [APP_ROLES.ADMIN],
+      userId: 'u1',
+    });
+  });
+
+  it('forwards platform_admin for the legitimate global-view caller', async () => {
+    const req = {
+      user: { sub: 'u-platform' },
+      userRoles: [APP_ROLES.PLATFORM_ADMIN],
+    } as never;
+    await controller.getStatus(req);
+    expect(getStatus).toHaveBeenCalledWith({
+      tenantId: undefined,
+      roles: [APP_ROLES.PLATFORM_ADMIN],
+      userId: 'u-platform',
+    });
+  });
+
+  it('never invents a role set when RolesGuard attached none', async () => {
     const req = { user: { sub: 'u1' } } as never;
     await controller.getStatus(req);
-    expect(getStatus).toHaveBeenCalledWith(undefined);
+    expect(getStatus).toHaveBeenCalledWith({
+      tenantId: undefined,
+      roles: undefined,
+      userId: 'u1',
+    });
   });
 });

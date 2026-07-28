@@ -15,6 +15,7 @@
  */
 
 import { test, expect, request, type Page, type APIRequestContext } from '@playwright/test';
+import { requireApi } from './require-api';
 
 const APP_URL = process.env.APP_URL ?? 'http://localhost:8080';
 const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
@@ -85,10 +86,7 @@ test.describe('XSS Prevention', () => {
 
   test('Content-Type is application/json for API responses (prevents MIME sniffing XSS)', async ({ request: req }: { request: APIRequestContext }) => {
     const response = await req.get(`${API_URL}/health`).catch(() => null);
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
     const contentType = response.headers()['content-type'] ?? '';
     expect(contentType).toContain('application/json');
   });
@@ -135,8 +133,10 @@ test.describe('CSRF Protection', () => {
     }).catch(() => null);
 
     if (!response) {
+      // Close the page BEFORE the guard: requireApi throws under
+      // E2E_REQUIRE_API, which would otherwise leak this browser context.
       await attackPage.close();
-      test.skip(true, 'API not reachable — skipping');
+      requireApi(response, test.info().title);
       return;
     }
 
@@ -205,10 +205,7 @@ test.describe('Authentication Bypass', () => {
       failOnStatusCode: false,
     }).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     expect(
       [401, 403],
@@ -233,10 +230,7 @@ test.describe('Authentication Bypass', () => {
       failOnStatusCode: false,
     }).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     expect(
       [401, 403],
@@ -315,10 +309,7 @@ test.describe('Clickjacking Prevention', () => {
   test('API endpoint returns X-Frame-Options: DENY', async ({ request: req }) => {
     const response = await req.get(`${API_URL}/health`, { failOnStatusCode: false }).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     const xFrameOptions = response.headers()['x-frame-options'] ?? '';
     expect(
@@ -393,10 +384,7 @@ test.describe('Sensitive Data Exposure', () => {
   test('API /health endpoint does not expose internal version or DB connection strings', async ({ request: req }) => {
     const response = await req.get(`${API_URL}/health`, { failOnStatusCode: false }).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     const body = await response.text();
     const SENSITIVE_PATTERNS = [

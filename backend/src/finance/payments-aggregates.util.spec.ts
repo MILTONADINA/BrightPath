@@ -14,13 +14,15 @@ describe('payments-aggregates.util', () => {
 
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    payments: { groupBy: jest.Mock; findFirst: jest.Mock };
+    payments: { findFirst: jest.Mock };
+    $queryRaw: jest.Mock;
   };
 
   beforeEach(() => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      payments: { groupBy: jest.fn(), findFirst: jest.fn() },
+      payments: { findFirst: jest.fn() },
+      $queryRaw: jest.fn(),
     };
   });
 
@@ -33,7 +35,7 @@ describe('payments-aggregates.util', () => {
       const result = await paymentsByMethod(svc(), userId);
 
       expect(result).toEqual([]);
-      expect(prisma.payments.groupBy).not.toHaveBeenCalled();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     // R9-12-sib: a payment-method breakdown is a collected-money rollup, so it
@@ -41,30 +43,23 @@ describe('payments-aggregates.util', () => {
     // rows must never inflate a method's total.
     it('restricts the breakdown to settled (completed) payments, tenant-scoped', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      prisma.payments.groupBy.mockResolvedValue([
-        { payment_method: 'mpesa', _sum: { amount: 50000 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { method: 'mpesa', amount: 50000, count: 1 },
       ]);
 
       const result = await paymentsByMethod(svc(), userId);
 
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          by: ['payment_method'],
-          where: expect.objectContaining({
-            tenant_id: tenantId,
-            status: 'completed',
-            deleted_at: null,
-          }),
-          _sum: { amount: true },
-        }),
-      );
+      const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+      expect(sql).toContain('p.tenant_id');
+      expect(sql).toContain("p.status = 'completed'");
+      expect(sql).toContain('GROUP BY p.payment_method');
       expect(result).toEqual([{ method: 'mpesa', amount: 50000 }]);
     });
 
     it('coerces a null _sum.amount to 0', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      prisma.payments.groupBy.mockResolvedValue([
-        { payment_method: 'cash', _sum: { amount: null } },
+      prisma.$queryRaw.mockResolvedValue([
+        { method: 'cash', amount: null, count: 1 },
       ]);
 
       const result = await paymentsByMethod(svc(), userId);
@@ -74,20 +69,19 @@ describe('payments-aggregates.util', () => {
 
     it('applies start/end date filters when provided', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
 
       await paymentsByMethod(svc(), userId, '2026-01-01', '2026-06-30');
 
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            status: 'completed',
-            created_at: expect.objectContaining({
-              gte: expect.any(Date),
-              lte: expect.any(Date),
-            }),
-          }),
-        }),
+      const query = prisma.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const sql = query.strings.join('?');
+      expect(sql).toContain('p.created_at >=');
+      expect(sql).toContain('p.created_at <=');
+      expect(query.values).toEqual(
+        expect.arrayContaining([expect.any(Date), expect.any(Date)]),
       );
     });
   });

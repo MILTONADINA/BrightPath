@@ -1,7 +1,25 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Per-user security & privacy preferences view returned to the portal. */
+/**
+ * Which user_security_preferences toggles the BACKEND actually enforces.
+ * NOTE (2026-07-25): a computed `enforcement` block was added here following the
+ * security-enforcement.ts precedent and REVERTED the same day. This surface
+ * round-trips: SecuritySettingsPage copies the whole GET body into state and
+ * PUTs it back verbatim on save, and the global ValidationPipe runs with
+ * forbidNonWhitelisted, so ANY server-computed field that is not on
+ * UpdateUserSecurityPreferencesDto 400s every save for every user. Report
+ * enforcement for these toggles on a separate read-only surface, never inline
+ * here, unless the portal is changed to send a whitelisted subset first.
+ *
+ * Follows the security-enforcement.ts precedent: every toggle below is
+ * persisted and echoed back, so the portal presented them all as active while
+ * the backend read none of them. Rather than let the UI infer enforcement from
+ * "the value saved", the API states it explicitly. This is a property of the
+ * CODE, not of a user's row — when a consumer for a toggle lands, flip its
+ * flag here in the same change.
+ */
+
 export interface UserSecurityPreferencesView {
   two_factor_enabled: boolean;
   two_factor_method: 'sms' | 'email' | 'authenticator';
@@ -16,6 +34,7 @@ export interface UserSecurityPreferencesView {
   security_alerts_enabled: boolean;
 }
 
+/** Writable subset — every field above is persisted. */
 export type UserSecurityPreferencesPatch = Partial<UserSecurityPreferencesView>;
 
 const DEFAULTS: UserSecurityPreferencesView = {
@@ -103,10 +122,15 @@ export class SecurityPreferencesService {
   ): Promise<UserSecurityPreferencesView> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    // `enforcement` is computed, not a column — never let it reach the upsert.
+    const { enforcement: _computed, ...data } =
+      patch as UserSecurityPreferencesPatch & {
+        enforcement?: unknown;
+      };
     const row = await this.prisma.user_security_preferences.upsert({
       where: { user_id: userId },
-      update: { ...patch, deleted_at: null, updated_at: new Date() },
-      create: { tenant_id: tenantId, user_id: userId, ...patch },
+      update: { ...data, deleted_at: null, updated_at: new Date() },
+      create: { tenant_id: tenantId, user_id: userId, ...data },
     });
     return this.toView(row);
   }

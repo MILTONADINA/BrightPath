@@ -10,10 +10,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
-import {
-  publishGradeCas,
-  publishGradesBulkCas,
-} from './grades-publish.helper';
+import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
 import {

@@ -22,6 +22,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_form_screen.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_api_clients.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
@@ -66,7 +67,10 @@ Future<
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
   final api = RecordingPostApiClient();
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
 
   final router = GoRouter(

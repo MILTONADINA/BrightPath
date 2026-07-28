@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TransportFleetService } from './transport-fleet.service';
 import { TransportRoutesService } from './transport-routes.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
+import { VehicleListFilters } from './vehicle-service-due.helper';
 
 @Injectable()
 export class TransportService {
@@ -16,10 +17,7 @@ export class TransportService {
   createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
     return this.fleet.createVehicle(data);
   }
-  findAllVehicles(
-    tenantId: string,
-    filters?: { status?: string; search?: string },
-  ) {
+  findAllVehicles(tenantId: string, filters?: VehicleListFilters) {
     return this.fleet.findAllVehicles(tenantId, filters);
   }
   findVehicleById(id: string, tenantId: string) {

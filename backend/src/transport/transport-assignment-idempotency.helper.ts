@@ -1,5 +1,45 @@
-import { BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, PrismaClient } from '@prisma/client';
+
+const SERIALIZABLE_ATTEMPTS = 3;
+
+/**
+ * Prisma surfaces a PostgreSQL serialisation abort as P2034. Retrying is
+ * required here: without it, two students contending for the last route seat
+ * produce an HTTP 500 for the loser instead of a clean "full capacity" 400.
+ * The failed transaction was rolled back, so replaying the callback is safe.
+ */
+export async function runSerializableTransportTransaction<T>(
+  prisma: Pick<PrismaClient, '$transaction'>,
+  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  let attempts = 0;
+  for (;;) {
+    try {
+      return await prisma.$transaction(operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (error) {
+      attempts += 1;
+      const retryable =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034';
+      if (!retryable) throw error;
+      if (attempts >= SERIALIZABLE_ATTEMPTS) {
+        // P2034 is not mapped by the global Prisma error mapper. Leaking the
+        // final abort would turn ordinary seat/driver contention into HTTP 500;
+        // after bounded retries, tell the client the write conflicted (409).
+        throw new ConflictException(
+          'Transport assignment changed concurrently; retry the request',
+        );
+      }
+    }
+  }
+}
 
 /**
  * R77-05: the open (end_date null) driver↔vehicle assignment for a tenant, used
@@ -19,6 +59,38 @@ export function findOpenDriverVehicle(
       vehicle_id: vehicleId,
       tenant_id: tenantId,
       end_date: null,
+    },
+  });
+}
+
+export async function assignDriverVehicleGuarded(
+  tx: Prisma.TransactionClient,
+  data: { driverId: string; vehicleId: string; tenantId: string },
+  today: string,
+) {
+  // R77-05 idempotency: skip if this driver+vehicle is already open.
+  const open = await findOpenDriverVehicle(
+    tx,
+    data.driverId,
+    data.vehicleId,
+    data.tenantId,
+  );
+  if (open) return open;
+  await tx.driver_vehicle_assignments.updateMany({
+    where: {
+      driver_id: data.driverId,
+      tenant_id: data.tenantId,
+      end_date: null,
+    },
+    data: { end_date: today },
+  });
+
+  return tx.driver_vehicle_assignments.create({
+    data: {
+      driver_id: data.driverId,
+      vehicle_id: data.vehicleId,
+      assignment_date: today,
+      tenant_id: data.tenantId,
     },
   });
 }
@@ -67,6 +139,19 @@ export async function createStudentAssignmentGuarded(
     tenantId: string;
   },
 ) {
+  // Repeat the live-student check inside the serializable transaction. If a
+  // withdrawal commits after the service's preflight guard, its deactivation
+  // sweep has already run; creating afterward would leave a hidden active row
+  // that still consumes a route seat and inflates transport stats.
+  const [liveStudent] = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT id FROM public.students
+    WHERE id = ${data.studentId}::uuid
+      AND tenant_id = ${data.tenantId}::uuid
+      AND deleted_at IS NULL
+    FOR UPDATE
+  `);
+  if (!liveStudent) throw new NotFoundException('Student not found');
+
   // academic_year_id is a required NOT-NULL FK with no DB default and the portal
   // never sends it, so resolve the tenant's current year server-side inside the
   // same transaction. A missing value would otherwise be a Prisma 500 on create.

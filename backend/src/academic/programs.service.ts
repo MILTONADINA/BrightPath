@@ -102,7 +102,14 @@ export class ProgramsService {
 
     const grouped = await this.prisma.student_program_enrollments.groupBy({
       by: ['program_id'],
-      where: { tenant_id: user.tenant_id, status: 'active' },
+      // The program-enrollment history survives student soft-delete. Scope the
+      // active count through the live student or withdrawn students inflate
+      // both the per-program column and the Total Enrollments dashboard card.
+      where: {
+        tenant_id: user.tenant_id,
+        status: 'active',
+        students: { deleted_at: null },
+      },
       _count: { _all: true },
     });
 

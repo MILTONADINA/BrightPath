@@ -52,10 +52,13 @@ describe('api/alumni', () => {
   });
 
   it('updateAlumni calls PATCH /alumni/:id', async () => {
-    mockPatch.mockResolvedValue({ data: { id: 'al1', current_occupation: 'Engineer' } });
-    const result = await updateAlumni('al1', { current_occupation: 'Engineer' });
-    expect(mockPatch).toHaveBeenCalledWith('/alumni/al1', { current_occupation: 'Engineer' });
-    expect(result.current_occupation).toBe('Engineer');
+    // is_contactable is a real alumni column AND an UpdateAlumniDto field.
+    // (current_occupation is neither — the DTO runs whitelist +
+    // forbidNonWhitelisted, so sending it would 400.)
+    mockPatch.mockResolvedValue({ data: { id: 'al1', is_contactable: false } });
+    const result = await updateAlumni('al1', { is_contactable: false });
+    expect(mockPatch).toHaveBeenCalledWith('/alumni/al1', { is_contactable: false });
+    expect(result.is_contactable).toBe(false);
   });
 
   it('fetchAlumni calls GET /alumni with params', async () => {
@@ -65,17 +68,49 @@ describe('api/alumni', () => {
     expect(result).toHaveLength(1);
   });
 
+  it('fetchAlumni maps the real columns onto what the alumni screens read', async () => {
+    // Regression: GET /alumni returns raw Prisma rows, so occupation/company/
+    // location/degree were undefined on every card and the admin table printed
+    // "-" in Occupation / Employer / Location for every alumnus.
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'al1',
+          degree_obtained: 'BEd',
+          current_city: 'Kampala',
+          current_country: 'UG',
+          full_name: null,
+          students: { first_name: 'Ada', last_name: 'Ola' },
+          alumni_employment: [{ company_name: 'MTN', job_title: 'Analyst', is_current: true }],
+        },
+      ],
+    });
+    const [row] = await fetchAlumni();
+    expect(row.current_occupation).toBe('Analyst');
+    expect(row.current_company).toBe('MTN');
+    expect(row.current_location).toBe('Kampala, UG');
+    expect(row.degree_earned).toBe('BEd');
+    expect(row.full_name).toBe('Ada Ola');
+  });
+
   it('fetchAlumni works with no params', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchAlumni();
     expect(mockGet).toHaveBeenCalledWith('/alumni', { params: {} });
   });
 
-  it('fetchAlumniById calls GET /alumni/:id', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'al1', graduation_year: 2022 } });
+  it('fetchAlumniById calls GET /alumni/:id and maps the row', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        id: 'al1',
+        graduation_year: 2022,
+        alumni_employment: [{ company_name: 'Equity Bank', job_title: 'Teller', is_current: true }],
+      },
+    });
     const result = await fetchAlumniById('al1');
     expect(mockGet).toHaveBeenCalledWith('/alumni/al1');
     expect(result.graduation_year).toBe(2022);
+    expect(result.current_company).toBe('Equity Bank');
   });
 
   // ---- Employment ----

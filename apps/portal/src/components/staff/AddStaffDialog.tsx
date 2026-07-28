@@ -75,15 +75,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         return;
       }
 
-      if (data.email && data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-        toast({
-          title: "Invalid Email",
-          description: "Please provide a valid email address or leave it empty.",
-          variant: "destructive",
-        });
-        return;
-      }
-
       const username = data.full_name
         .toLowerCase()
         .replace(/\s+/g, ".")
@@ -91,7 +82,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
       prodConsole.log("Creating staff with data:", {
         full_name: data.full_name,
-        email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
+        email: data.email,
         phone: data.phone || "",
         role: data.role,
         department_id: data.department_id || null,
@@ -103,7 +94,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       const inviteData = {
         username,
         display_name: data.full_name,
-        email: data.email || undefined,
+        email: data.email,
         phone: data.phone || undefined,
         role: data.role,
         department_id: data.department_id || undefined,
@@ -130,7 +121,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           // (forbidNonWhitelisted) 400s on snake_case keys. departmentId is an
           // optional @IsUUID — send undefined (not null) when unset.
           fullName: data.full_name,
-          email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
+          email: data.email,
           // phone is an optional @IsString — send undefined (never "") when
           // blank so the global ValidationPipe doesn't reject an empty string.
           phone: data.phone?.trim() || undefined,

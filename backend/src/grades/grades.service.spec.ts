@@ -41,6 +41,9 @@ describe('GradesService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
     },
+    student_enrollments: {
+      findMany: jest.fn(),
+    },
     profiles: {
       findUnique: jest.fn(),
     },
@@ -151,6 +154,37 @@ describe('GradesService', () => {
         }
         return undefined;
       });
+    // Grade writes derive the real class_sections.id per student from the
+    // assessment's parent classes.id. Default every requested student to one
+    // active section under every requested parent; focused tests override this
+    // to cover missing/ambiguous enrollment.
+    mockPrismaService.student_enrollments.findMany = jest
+      .fn()
+      .mockImplementation((args: any) => {
+        const studentIds: string[] = args?.where?.student_id?.in ?? [];
+        const parentIds: string[] =
+          args?.where?.class_sections?.class_id?.in ?? [];
+        const sectionForParent = (parentId: string) => {
+          if (parentId === 'parent-assessment-1') return 'class-1';
+          if (parentId === 'parent-a2') return 'c2';
+          return 'c1';
+        };
+        const termForParent = (parentId: string) => {
+          if (parentId === 'parent-assessment-1') return 'term-1';
+          if (parentId === 'parent-a2') return 'term2';
+          return 'term1';
+        };
+        return Promise.resolve(
+          studentIds.flatMap((studentId) =>
+            parentIds.map((parentId) => ({
+              student_id: studentId,
+              class_section_id: sectionForParent(parentId),
+              term_id: termForParent(parentId),
+              class_sections: { class_id: parentId },
+            })),
+          ),
+        );
+      });
     // FK-ownership guard (assertGradeRefsToCaller): every referenced
     // subject/assessment/class_section/term is owned by the caller tenant by
     // default, so the ref check passes. Its query shape is a tenant-scoped
@@ -179,6 +213,40 @@ describe('GradesService', () => {
     mockPrismaService.assessments.findMany = jest
       .fn()
       .mockImplementation((args: any) => {
+        const contextLookup =
+          args?.select?.id === true &&
+          args?.select?.subject_id === true &&
+          args?.select?.term_id === true &&
+          args?.select?.class_section_id === true;
+        if (contextLookup) {
+          const ids: string[] = args?.where?.id?.in ?? [];
+          return Promise.resolve(
+            ids.map((id) => {
+              if (id === 'assessment-1') {
+                return {
+                  id,
+                  subject_id: 'subject-1',
+                  term_id: 'term-1',
+                  class_section_id: 'parent-assessment-1',
+                };
+              }
+              if (id === 'a2') {
+                return {
+                  id,
+                  subject_id: 'sub2',
+                  term_id: 'term2',
+                  class_section_id: 'parent-a2',
+                };
+              }
+              return {
+                id,
+                subject_id: 'sub1',
+                term_id: 'term1',
+                class_section_id: 'parent-a1',
+              };
+            }),
+          );
+        }
         const idOnly =
           args?.select?.id === true &&
           args?.select?.weight === undefined &&
@@ -372,7 +440,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert
         .mockReturnValueOnce({ id: 'g1' })
@@ -414,7 +488,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert
         .mockReturnValueOnce({
@@ -475,7 +555,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       const createManySpy = jest.fn();
       (mockPrismaService as any).grades.createMany = createManySpy;
@@ -516,7 +602,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
 
       await expect(service.createBulk(grades as any, 'user-1')).rejects.toThrow(
@@ -542,7 +634,13 @@ describe('GradesService', () => {
 
     beforeEach(() => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
@@ -622,7 +720,13 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
@@ -700,12 +804,13 @@ describe('GradesService', () => {
       expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
     });
 
-    it('dedupes repeated (class,subject) pairs — one lookup per distinct pair', async () => {
+    it('canonicalizes repeated client pairs to the assessment pair before auth', async () => {
       mockPrismaService.class_subjects.findFirst.mockClear();
       mockPrismaService.class_subjects.findFirst.mockResolvedValue({
         id: 'cs-assigned',
       });
-      // Two rows share (c1, sub1); a third uses a distinct pair (c2, sub2).
+      // All rows reference assessment a1. A forged client pair on row three is
+      // replaced by a1's subject and the student's enrolled section.
       await service.bulkUpsert(
         [
           { ...dto, student_id: 's1' },
@@ -715,9 +820,37 @@ describe('GradesService', () => {
         'teacher-1',
         ['teacher'],
       );
-      // 2 distinct pairs → exactly 2 assignment lookups (not 3).
+      // One authoritative assessment pair → one assignment lookup, not the two
+      // client-claimed pairs.
       expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
-        2,
+        1,
+      );
+    });
+
+    it('persists the per-student section and assessment-owned subject/term', async () => {
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      await service.bulkUpsert(
+        [
+          {
+            ...dto,
+            // This is the parent classes.id exposed by the assessment row,
+            // not a class_sections.id.
+            class_id: 'parent-a1',
+            subject_id: 'client-wrong-subject',
+            term_id: 'client-wrong-term',
+          },
+        ] as any,
+        'admin-1',
+        ['admin'],
+      );
+
+      const create = mockPrismaService.grades.upsert.mock.calls[0][0].create;
+      expect(create).toEqual(
+        expect.objectContaining({
+          class_section_id: 'c1',
+          subject_id: 'sub1',
+          term_id: 'term1',
+        }),
       );
     });
   });
@@ -736,7 +869,13 @@ describe('GradesService', () => {
 
     it('forces the caller tenant onto createBulk, ignoring the body tenant_id', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
@@ -1376,7 +1515,13 @@ describe('GradesService', () => {
     // guard now rejects it (GRADE_OUT_OF_RANGE, 4xx) BEFORE any write.
     it('rejects upsert when marks exceed the assessment max — no write (4xx not 5xx)', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 10 },
+        {
+          id: 'a1',
+          max_marks: 10,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       const txGrades = {
         findFirst: jest.fn(),
@@ -1545,7 +1690,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 10 },
+        {
+          id: 'a1',
+          max_marks: 10,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
 
@@ -1714,13 +1865,20 @@ describe('GradesService', () => {
   });
 
   describe('setupGradingSystems', () => {
-    it('should delete existing and create new grading systems', async () => {
-      const mockTx = {
-        grading_systems: {
-          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-          createMany: jest.fn().mockResolvedValue({ count: 2 }),
-        },
-      };
+    // R78: these tests previously locked the delete+recreate behaviour, which
+    // dropped the tenant's configured grade_ranges JSON. The contract is now
+    // upsert-the-submitted / deactivate-the-omitted, never delete.
+    const gradingSystemsTx = () => ({
+      grading_systems: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        upsert: jest.fn().mockResolvedValue({ id: 'gs-1' }),
+      },
+    });
+
+    it('upserts submitted systems without deleting (preserves grade_ranges)', async () => {
+      const mockTx = gradingSystemsTx();
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => fn(mockTx));
@@ -1739,17 +1897,54 @@ describe('GradesService', () => {
       );
 
       expect(result).toEqual({ success: true });
-      expect(mockTx.grading_systems.deleteMany).toHaveBeenCalled();
-      expect(mockTx.grading_systems.createMany).toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
+      const letterCall = mockTx.grading_systems.upsert.mock.calls[0][0];
+      expect(letterCall.where).toEqual({
+        tenant_id_system_type: {
+          tenant_id: 'tenant-1',
+          system_type: 'letter',
+        },
+      });
+      // grade_ranges must never appear in the update payload.
+      expect(letterCall.update).not.toHaveProperty('grade_ranges');
+      expect(letterCall.update).toMatchObject({
+        is_active: true,
+        is_default: true,
+      });
+      expect(letterCall.create).toMatchObject({
+        tenant_id: 'tenant-1',
+        system_type: 'letter',
+      });
+    });
+
+    it('deactivates omitted systems instead of deleting them', async () => {
+      const mockTx = gradingSystemsTx();
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      await service.setupGradingSystems(
+        {
+          grading_systems: [{ system_type: 'points', is_active: true }],
+        } as any,
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          system_type: { notIn: ['points'] },
+        },
+        data: expect.objectContaining({ is_active: false, is_default: false }),
+      });
     });
 
     it('should handle empty grading systems array', async () => {
-      const mockTx = {
-        grading_systems: {
-          deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-          createMany: jest.fn(),
-        },
-      };
+      const mockTx = gradingSystemsTx();
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => fn(mockTx));
@@ -1761,7 +1956,9 @@ describe('GradesService', () => {
       );
 
       expect(result).toEqual({ success: true });
+      expect(mockTx.grading_systems.upsert).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -2705,6 +2902,7 @@ describe('GradesService', () => {
             assessment_id: 'a1',
             tenant_id: 'tenant-1',
             deleted_at: null,
+            students: { deleted_at: null },
           },
           select: { marks_obtained: true },
         }),
@@ -2919,6 +3117,86 @@ describe('GradesService', () => {
       ]);
       expect(res.imported_count).toBe(0);
       expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    // The test above passes an EMPTY grade list, so it never reaches the
+    // per-row write — which is exactly where the bug lived. importGrades
+    // authorized ONCE with the real roles and then built its per-row context
+    // WITHOUT them, so GradesCrudService.upsert re-authorized as
+    // `roles === undefined`: not privileged, not HOD-bound, therefore it fell
+    // through to the "are you the assigned teacher?" lookup and threw
+    // Forbidden on every row. An ADMIN's 120-row import persisted 0 rows and
+    // still answered 201 { success: true }. This drives real rows.
+    it('threads the caller roles into the PER-ROW upsert (admin import persists)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      // The admin is NOT an assigned teacher anywhere: if roles fail to reach
+      // the row-level check, every row throws Forbidden.
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      const create = jest.fn().mockResolvedValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) =>
+          fn({
+            grades: { findFirst: jest.fn().mockResolvedValue(null), create },
+          }),
+        );
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: 80 },
+          { student_id: 's2', score: 70 },
+        ],
+        't1',
+        'admin-user',
+        ['admin'],
+      );
+
+      expect(result.imported_count).toBe(2);
+      expect(result.error_count).toBe(0);
+      expect(result.success).toBe(true);
+      expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    // A submitted import in which every row failed must NOT answer success.
+    it('does not report success when every submitted row failed', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockRejectedValue(new Error('DB error'));
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: 80 },
+          { student_id: 's2', score: 70 },
+        ],
+        't1',
+        'admin-user',
+        ['admin'],
+      );
+
+      expect(result.imported_count).toBe(0);
+      expect(result.error_count).toBe(2);
+      expect(result.success).toBe(false);
     });
 
     it('should import grades and return counts', async () => {
@@ -3260,8 +3538,9 @@ describe('GradesService', () => {
       };
       const text = sql.strings.join(' ');
       expect(text).toContain('GROUP BY');
-      expect(text).toContain('SUM(g.marks_obtained)');
-      expect(text).toContain('SUM(g.max_marks)');
+      expect(text).toContain('COALESCE(a.weight, 1)');
+      expect(text).toContain('JOIN assessments a');
+      expect(text).toContain('g.verified_at IS NOT NULL');
       expect(text).not.toMatch(/take|LIMIT/i);
       expect(sql.values).toContain('tenant-1');
       expect(sql.values).toContain('s1');
@@ -3833,11 +4112,14 @@ describe('GradesService', () => {
   });
 
   describe('setupGradingSystems', () => {
-    it('should delete existing and insert new grading systems', async () => {
+    // R78: upsert-not-replace, so the tenant's grade_ranges JSON survives.
+    it('should upsert the submitted grading systems', async () => {
       const mockTx = {
         grading_systems: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          upsert: jest.fn().mockResolvedValue({ id: 'gs-1' }),
         },
       };
       mockPrismaService.$transaction.mockImplementation(async (fn: Function) =>
@@ -3856,8 +4138,8 @@ describe('GradesService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(mockTx.grading_systems.deleteMany).toHaveBeenCalled();
-      expect(mockTx.grading_systems.createMany).toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
     });
 
     it('should handle empty grading_systems array', async () => {
@@ -3865,6 +4147,8 @@ describe('GradesService', () => {
         grading_systems: {
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
           createMany: jest.fn(),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          upsert: jest.fn(),
         },
       };
       mockPrismaService.$transaction.mockImplementation(async (fn: Function) =>
@@ -3879,6 +4163,7 @@ describe('GradesService', () => {
 
       expect(result.success).toBe(true);
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).not.toHaveBeenCalled();
     });
   });
 
@@ -4124,9 +4409,13 @@ describe('GradesService', () => {
     });
 
     it('setupGradingSystems — is_active undefined → defaults to true', async () => {
+      const upsert = jest.fn().mockResolvedValue({ id: 'gs-1' });
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn({
-          grading_systems: { deleteMany: jest.fn(), createMany: jest.fn() },
+          grading_systems: {
+            upsert,
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          },
         }),
       );
       await service.setupGradingSystems(
@@ -4138,6 +4427,7 @@ describe('GradesService', () => {
         't1',
         'u1',
       );
+      expect(upsert.mock.calls[0][0].update.is_active).toBe(true);
     });
 
     it('calculateStudentAverage — no grades → average 0 (totalWeight=0)', async () => {

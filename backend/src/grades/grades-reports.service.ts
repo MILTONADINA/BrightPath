@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
+import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { calculateWeightedAverage } from './grades-average.helper';
 
 interface SubjectResult {
   subject: string | null;
@@ -15,6 +18,12 @@ interface SubjectResult {
   }>;
   totalPoints: number;
   totalMaxMarks: number;
+  weightedGrades: Array<{
+    marks_obtained: number | string;
+    max_marks: number;
+    assessment_id: string;
+  }>;
+  assessmentWeights: Map<string, number | string | null>;
 }
 
 @Injectable()
@@ -61,11 +70,18 @@ export class GradesReportsService {
         student_id: studentId,
         term_id: termId,
         tenant_id: tenantId,
+        ...learnerGradeVisibilityWhere(true),
       },
       include: {
         subjects: { select: { id: true, name: true, code: true } },
         assessments: {
-          select: { id: true, name: true, type: true, max_marks: true },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            max_marks: true,
+            weight: true,
+          },
         },
       },
       orderBy: { subjects: { name: 'asc' } },
@@ -84,6 +100,8 @@ export class GradesReportsService {
           assessments: [],
           totalPoints: 0,
           totalMaxMarks: 0,
+          weightedGrades: [],
+          assessmentWeights: new Map(),
         });
       }
       const entry = subjectResults.get(subjectId)!;
@@ -95,31 +113,57 @@ export class GradesReportsService {
       });
       entry.totalPoints += Number(grade.marks_obtained);
       entry.totalMaxMarks += Number(grade.max_marks);
+      entry.weightedGrades.push({
+        marks_obtained: grade.marks_obtained.toString(),
+        max_marks: grade.max_marks,
+        assessment_id: grade.assessment_id,
+      });
+      entry.assessmentWeights.set(
+        grade.assessment_id,
+        grade.assessments?.weight?.toString() ?? 1,
+      );
     }
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
 
-    const reportCardSubjects = Array.from(subjectResults.values()).map(
+    const calculatedSubjects = Array.from(subjectResults.values()).map(
       (subj) => {
-        const percentage =
-          subj.totalMaxMarks > 0
-            ? (subj.totalPoints / subj.totalMaxMarks) * 100
-            : 0;
+        // A 10/10 quiz at weight 30 and 50/100 exam at weight 70 is 65%,
+        // not SUM(marks)/SUM(max)=54.55%. Keep Decimal math in the canonical
+        // helper and strip its internal inputs from the JSON response.
+        const { weightedGrades, assessmentWeights, ...publicSubject } = subj;
+        const percentage = calculateWeightedAverage(
+          weightedGrades,
+          assessmentWeights,
+        );
         return {
-          ...subj,
-          percentage: Math.round(percentage * 100) / 100,
-          grade: this.gradesCrud.calculateLetterGrade(percentage, gradeRanges),
+          exactPercentage: new Prisma.Decimal(
+            percentage.exactAverage.toString(),
+          ),
+          subject: {
+            ...publicSubject,
+            percentage: percentage.average,
+            grade: this.gradesCrud.calculateLetterGrade(
+              percentage.exactAverage,
+              gradeRanges,
+            ),
+          },
         };
       },
     );
-
-    const totalPercentage = reportCardSubjects.reduce(
-      (acc, s) => acc + s.percentage,
-      0,
-    );
+    const reportCardSubjects = calculatedSubjects.map(({ subject }) => subject);
+    // Decimal half-up avoids the visible 64.22 result from Number arithmetic
+    // when exact subject percentages average to the midpoint 64.225.
     const overallAverage =
-      reportCardSubjects.length > 0
-        ? Math.round((totalPercentage / reportCardSubjects.length) * 100) / 100
+      calculatedSubjects.length > 0
+        ? calculatedSubjects
+            .reduce(
+              (sum, subject) => sum.add(subject.exactPercentage),
+              new Prisma.Decimal(0),
+            )
+            .div(calculatedSubjects.length)
+            .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+            .toNumber()
         : 0;
 
     return {

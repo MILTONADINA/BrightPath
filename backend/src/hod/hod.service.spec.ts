@@ -161,10 +161,31 @@ describe('HodService', () => {
           where: {
             tenant_id: 'tenant-1',
             deleted_at: null,
-            department: 'Mathematics',
+            // Was `department: 'Mathematics'` (name only) — that hid every staff
+            // row created through POST /staff, which stores the department UUID.
+            department: { in: ['dept-1', 'Mathematics'] },
           },
         }),
       );
+    });
+
+    it('matches staff stored by department UUID (POST /staff) as well as by name (legacy import)', async () => {
+      // Regression: staff-core.service.ts writes `department: createStaffDto.departmentId`
+      // (an @IsUUID()), so a name-only predicate returned an EMPTY roster for
+      // every API-created staff member.
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
+
+      await service.findDepartmentStaff('dept-1', 'tenant-1');
+
+      const where = mockPrismaService.staff.findMany.mock.calls[0][0].where;
+      expect(where.department).toEqual({ in: ['dept-1', 'Mathematics'] });
+      expect(where.tenant_id).toBe('tenant-1');
+      expect(where.deleted_at).toBeNull();
     });
 
     it('PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/tax/DOB)', async () => {
@@ -513,6 +534,30 @@ describe('HodService', () => {
       expect(result.activeDelegations).toBe(0);
       expect(result.pendingGrades).toBe(0);
     });
+
+    it('counts staff by department UUID as well as name (so /stats agrees with /departments/:id/stats)', async () => {
+      // Regression: the HOD stats card counted `department: <name>` only while
+      // GET /departments/:id/stats counts `department: <id>` — the two screens
+      // reported different headcounts for the same department.
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff.count.mockResolvedValue(3);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+
+      await service.getStats('dept-1', 'tenant-1');
+
+      expect(mockPrismaService.staff.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          department: { in: ['dept-1', 'Mathematics'] },
+        },
+      });
+    });
   });
 
   describe('countDepartmentStaff', () => {
@@ -532,7 +577,9 @@ describe('HodService', () => {
         where: {
           tenant_id: 'tenant-1',
           deleted_at: null,
-          department: 'Mathematics',
+          // Was `department: 'Mathematics'` (name only) — counted 0 for every
+          // staff row created through POST /staff (which stores the dept UUID).
+          department: { in: ['dept-1', 'Mathematics'] },
         },
       });
     });

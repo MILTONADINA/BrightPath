@@ -51,7 +51,7 @@ describe('payments-invoice-guards (R44 — overpayment TOCTOU)', () => {
           's1',
           60,
         ),
-      ).resolves.toBeUndefined();
+      ).resolves.toBe('KES');
     });
   });
 
@@ -68,6 +68,16 @@ describe('payments-invoice-guards (R44 — overpayment TOCTOU)', () => {
       await expect(
         assertNoOverCollection(
           tx({ amount_paid: 1600, total_amount: 1000 }),
+          't1',
+          'inv1',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('throws when the post-increment paid exceeds total by exactly one cent', async () => {
+      await expect(
+        assertNoOverCollection(
+          tx({ amount_paid: '100.01', total_amount: '100.00' }),
           't1',
           'inv1',
         ),

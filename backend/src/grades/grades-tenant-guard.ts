@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { GradesOwnershipService } from './grades-ownership.service';
+import { canonicalizeAssessmentGradeRefs } from './grades-assessment-context.helper';
 
 /**
  * Server-authoritative tenant enforcement for grade writes.
@@ -53,6 +54,17 @@ export async function scopeGradesToCaller(
       );
     }
   }
+
+  // The assessment owns subject/term/parent-class. Resolve the real
+  // class_sections.id per student from their active enrollment before the FK
+  // and teacher-assignment guards run. Never trust the redundant client ids:
+  // assessments.class_section_id is actually a classes.id, while grades needs
+  // a class_sections.id.
+  await canonicalizeAssessmentGradeRefs(prisma, dtos, tenantId, {
+    sectionField: 'class_id',
+    assessmentErrorCode: ErrorCode.AUTH_TENANT_MISMATCH,
+    contextErrorCode: ErrorCode.VALIDATION_FIELD_REQUIRED,
+  });
 
   // R7-07 sibling: the student check above is not enough. The subject_id /
   // assessment_id / class_id / term_id on each dto are equally client-supplied,

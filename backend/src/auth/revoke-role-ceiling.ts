@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { resolveRoleForMutation } from './role-mutation-policy';
 
 /**
  * R30-04: revoking a role is ceiling-bound exactly like granting one.
@@ -32,5 +32,5 @@ export async function assertActorCanRevokeRoleContext(
     select: { role: true },
   });
   if (!target) throw new NotFoundException('Role context not found');
-  await assertInviterCanGrant(prisma, tenantId, actorUserId, target.role);
+  await resolveRoleForMutation(prisma, tenantId, actorUserId, target.role);
 }

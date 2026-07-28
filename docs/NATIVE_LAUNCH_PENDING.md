@@ -30,7 +30,7 @@ hardware acceleration), and Flutter's `integration_test/*` suites require
   offline-sync — 18 tests).
 - Save-service unit tests cover the online + offline-queue paths for attendance,
   grades, clinic visits, and security rounds.
-- The app builds for Android/iOS/macOS/Windows (CI workflows confirm).
+- Android build readiness is proven in CI; the iOS project and build workflow remain, with signing/store validation owner-gated.
 
 **What's needed to close it (pick one):**
 - [ ] Run on a connected Android phone or a working emulator:
@@ -125,8 +125,8 @@ backup an attacker can read the raw file.
 **Why deferred (external blocker, not a shortcut):** the fix is a native dependency swap
 (`sqlite3_flutter_libs` → `sqlcipher_flutter_libs`) + `PRAGMA key`. Host `flutter test`
 links the *system* libsqlite3, NOT the SQLCipher build, so a green host test would be a
-FALSE positive — encryption-at-rest is only meaningfully verifiable on a real device/desktop
-build. Shipping it unverified also risks bricking every user's offline DB (a plaintext legacy
+FALSE positive — encryption-at-rest is only meaningfully verifiable on a supported mobile
+device build. Shipping it unverified also risks bricking every user's offline DB (a plaintext legacy
 file can't be opened with a key). Requires on-device verification Milton must run.
 
 **Implementation plan (ready to execute on device hardware):**
@@ -163,3 +163,36 @@ the Supabase auth layer + edge, not a code-hardening change — needs owner/arch
 **Related (fixed in R59):** `must_change_password` was a similar portal-only enforcement
 gap and IS enforceable server-side (a real `profiles` column) — fixed via a global guard +
 allowlist. Session revocation differs only because its backing table is unpopulated.
+
+## Owner action — enable account lockout (added 2026-07-25)
+
+Account lockout is implemented but reports itself INACTIVE until you switch on
+the attested login-attempt ingest. `GET /security/settings` now returns an
+`enforcement` block; `enforcement.lockout` is `false` while this is unset, and
+the compliance screen must not claim lockout protection in that state.
+
+Why it needs you: the backend never observes a failed sign-in — Supabase Auth
+performs the credential check, and `POST /auth/session/login` fires only after a
+success. Letting the portal report its own failures would create an
+unauthenticated "user X failed to log in" endpoint, i.e. a button that locks any
+account on demand. So the report must come from the identity provider, proving
+itself with a shared secret no client holds.
+
+1. Generate a strong secret and set `AUTH_HOOK_SECRET` on the backend project.
+2. Point the Supabase password-verification auth hook at
+   `POST /api/v1/internal/auth-hooks/login-attempt` with header
+   `Authorization: Bearer <AUTH_HOOK_SECRET>`.
+3. Confirm the provider's payload field names against `LoginAttemptHookDto`
+   (`user_id`, `success`, `ip_address`) and add a thin mapping if they differ —
+   the DTO is deliberately our own shape rather than an assumed provider schema.
+4. Re-check `GET /security/settings` → `enforcement.lockout` should now be true.
+
+Until step 1 is done, thresholds are still honoured for any attempt that IS
+recorded, but nothing records failures, so no account will lock.
+
+**MFA is enforced from this deploy.** Any tenant whose saved `require_mfa` is
+already true will start 403-ing (`code: MFA_REQUIRED`) callers with no verified
+second factor. The portal redirects those users to `/security/mfa` to enrol, and
+the enrolment endpoints plus own-profile read are exempt so nobody is locked out
+of becoming compliant. Worth confirming which tenants have `require_mfa = true`
+before deploying, since for them this changes from a no-op to a real gate.

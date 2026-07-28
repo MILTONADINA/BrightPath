@@ -8,6 +8,10 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # Xcode's generated Swift-package checkout contains third-party Dart examples;
+  # analyzing build/ reports dependency errors that are not BrightPath source.
+  exclude:
+    - build/**
   errors:
     missing_return: error
     dead_code: warning

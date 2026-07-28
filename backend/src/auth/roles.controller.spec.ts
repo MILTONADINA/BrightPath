@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { RolesController } from './roles.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
@@ -65,6 +66,11 @@ describe('RolesController', () => {
     permissionsController = module.get<RolesPermissionsController>(
       RolesPermissionsController,
     );
+    mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'user-2' });
+    mockPrismaService.user_roles.findFirst.mockReset();
+    mockPrismaService.user_roles.findFirst.mockResolvedValue({
+      role: 'teacher',
+    });
   });
 
   afterEach(() => {
@@ -163,6 +169,20 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ tenant_id: 'tenant-1' }),
       });
+    });
+
+    it('rejects a target with no profile in the caller tenant', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'orphan-user',
+          role: 'teacher',
+        } as any),
+      ).rejects.toThrow('User not found in tenant');
+
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant', async () => {
@@ -269,6 +289,19 @@ describe('RolesController', () => {
         data: expect.objectContaining({ role: 'platform_admin' }),
       });
     });
+
+    it('rejects an OWNER actor minting a platform_admin context', async () => {
+      asActorRoles('owner');
+
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'user-2',
+          role: 'platform_admin',
+        } as any),
+      ).rejects.toThrow('Only a platform admin may grant or revoke');
+
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateRoleContext', () => {
@@ -286,7 +319,7 @@ describe('RolesController', () => {
       );
       expect(result?.role).toBe('principal');
       expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
-        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        where: { id: 'rc-1', tenant_id: 'tenant-1', role: 'teacher' },
         data: { role: 'principal' },
       });
     });
@@ -322,7 +355,7 @@ describe('RolesController', () => {
         title: 'Head',
       } as any);
       expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
-        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        where: { id: 'rc-1', tenant_id: 'tenant-1', role: 'teacher' },
         data: { role: 'admin', title: 'Head' },
       });
     });
@@ -351,6 +384,24 @@ describe('RolesController', () => {
       );
       expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
+
+    it.each(['owner', 'platform_admin'])(
+      'rejects an ADMIN demoting an existing %s context to teacher',
+      async (currentRole) => {
+        mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+          role: currentRole,
+        });
+        asActorRoles('admin');
+
+        await expect(
+          contextsController.updateRoleContext(mockReq, 'rc-privileged', {
+            role: 'teacher',
+          } as any),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+
+        expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('deleteRoleContext', () => {
@@ -408,6 +459,19 @@ describe('RolesController', () => {
         'rc-owner',
       );
       expect(result).toEqual({ success: true });
+    });
+
+    it('rejects an OWNER deleting a platform_admin role row', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'platform_admin',
+      });
+      asActorRoles('owner');
+
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-pa'),
+      ).rejects.toThrow('Only a platform admin may grant or revoke');
+
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
   });
 

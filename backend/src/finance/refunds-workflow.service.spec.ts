@@ -17,7 +17,9 @@ describe('RefundsWorkflowService', () => {
 
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
+    $queryRaw: jest.fn(),
     refunds: {
+      aggregate: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -26,6 +28,15 @@ describe('RefundsWorkflowService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+    },
+    // R79: process() now also flips the PAYMENT to 'refunded' (so the gateway
+    // refund endpoint cannot disburse the same money a second time).
+    payments: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    credit_notes: {
+      create: jest.fn(),
     },
   };
 
@@ -55,6 +66,24 @@ describe('RefundsWorkflowService', () => {
 
     service = module.get<RefundsWorkflowService>(RefundsWorkflowService);
     jest.clearAllMocks();
+    mockTx.$queryRaw.mockResolvedValue([{ id: 'locked-payment' }]);
+    mockTx.payments.findFirst.mockImplementation(async () => {
+      const loadedRefund =
+        await mockTx.refunds.findFirst.mock.results[0]?.value;
+      return {
+        id: loadedRefund?.payment_id ?? 'pay-1',
+        amount: loadedRefund?.payments?.amount ?? 10000,
+        status: loadedRefund?.payments?.status ?? 'completed',
+        invoice_id: loadedRefund?.payments?.invoice_id ?? null,
+        metadata: loadedRefund?.payments?.metadata ?? null,
+      };
+    });
+    mockTx.refunds.aggregate.mockImplementation(async () => {
+      const loadedRefund =
+        await mockTx.refunds.findFirst.mock.results[0]?.value;
+      return { _sum: { amount: loadedRefund?.amount ?? 0 } };
+    });
+    mockTx.credit_notes.create.mockResolvedValue({ id: 'credit-note-1' });
   });
 
   it('should be defined', () => {
@@ -312,7 +341,7 @@ describe('RefundsWorkflowService', () => {
       // 700 of 1000 -> partial, derived from the re-read (not the pre-read).
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -335,7 +364,7 @@ describe('RefundsWorkflowService', () => {
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-2', tenant_id: tenantId },
-        data: { status: 'pending' },
+        data: expect.objectContaining({ status: 'pending' }),
       });
     });
 
@@ -364,18 +393,25 @@ describe('RefundsWorkflowService', () => {
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-5', tenant_id: tenantId },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale partial/pending.
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'partial' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'partial' }),
+        }),
       );
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'pending' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'pending' }),
+        }),
       );
     });
 
-    it('does not recompute status when the decrement claims no row (already reversed below the refund amount)', async () => {
+    // R79: an attempted-but-failed reversal now BLOCKS the refund. Committing it
+    // as 'processed' is exactly how cash left the school while the invoice still
+    // read "paid" — the tx rolls back so the operator sees the inconsistency.
+    it('R79: REFUSES to process when the linked invoice decrement claims no row', async () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-4',
         status: 'approved',
@@ -387,11 +423,206 @@ describe('RefundsWorkflowService', () => {
       // amount_paid < refundAmount → the `gte` guard matches 0 rows.
       mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
 
-      await service.process('ref-4', tenantId, userId);
+      await expect(service.process('ref-4', tenantId, userId)).rejects.toThrow(
+        /could not be reversed/i,
+      );
 
-      // Decrement attempted once; status recompute (findFirst) never runs.
+      // Decrement attempted once; status recompute (findFirst) never runs, and
+      // the payment is NOT flipped because the whole tx is rejected.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
       expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('keeps a PARTIAL payment completed and records its cumulative manual refund', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-7',
+        status: 'approved',
+        amount: 250,
+        payment_id: 'pay-7',
+        payments: {
+          amount: 1000,
+          status: 'completed',
+          invoice_id: 'inv-7',
+          metadata: { provider: 'cash' },
+        },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 750,
+        total_amount: 1000,
+      });
+
+      await service.process('ref-7', tenantId, userId);
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'pay-7',
+            tenant_id: tenantId,
+            status: 'completed',
+          }),
+          data: expect.objectContaining({
+            status: 'completed',
+            metadata: expect.objectContaining({
+              provider: 'cash',
+              manual_refunded_amount: 250,
+            }),
+          }),
+        }),
+      );
+      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockTx.$queryRaw.mock.calls[0][0].join(' ')).toContain(
+        'FOR UPDATE',
+      );
+      expect(mockTx.refunds.aggregate).toHaveBeenCalledWith({
+        _sum: { amount: true },
+        where: {
+          tenant_id: tenantId,
+          payment_id: 'pay-7',
+          status: 'processed',
+          deleted_at: null,
+        },
+      });
+    });
+
+    it('terminalizes the payment only when cumulative processed refunds equal the capture', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-full',
+        status: 'approved',
+        amount: 400,
+        payment_id: 'pay-full',
+        payments: {
+          amount: 1000,
+          status: 'completed',
+          invoice_id: 'inv-full',
+          metadata: {
+            manual_refunded_amount: 200,
+            refunded_amount: 400,
+          },
+        },
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: 600 },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 1000,
+      });
+
+      await service.process('ref-full', tenantId, userId);
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'refunded',
+            metadata: expect.objectContaining({
+              refunded_amount: 400,
+              manual_refunded_amount: 600,
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('creates an active credit note atomically for a credit_note refund', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-credit',
+        status: 'approved',
+        amount: 125.5,
+        payment_id: 'pay-credit',
+        student_id: 'student-1',
+        currency: 'KES',
+        refund_method: 'credit_note',
+        reason: 'Retain funds as family credit',
+        payments: {
+          amount: 500,
+          status: 'completed',
+          invoice_id: null,
+          metadata: null,
+        },
+      });
+
+      await service.process('ref-credit', tenantId, userId);
+
+      expect(mockTx.credit_notes.create).toHaveBeenCalledTimes(1);
+      expect(mockTx.credit_notes.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: tenantId,
+          student_id: 'student-1',
+          refund_id: 'ref-credit',
+          amount: 125.5,
+          remaining_balance: 125.5,
+          currency: 'KES',
+          reason: 'Retain funds as family credit',
+          status: 'active',
+          created_by: userId,
+        },
+      });
+    });
+
+    it('rolls back before ledger reversal when credit-note creation fails', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-credit-fail',
+        status: 'approved',
+        amount: 50,
+        payment_id: 'pay-credit',
+        student_id: 'student-1',
+        currency: 'USD',
+        refund_method: 'credit_note',
+        reason: 'Return as credit',
+        payments: {
+          amount: 500,
+          status: 'completed',
+          invoice_id: 'inv-1',
+          metadata: null,
+        },
+      });
+      mockTx.credit_notes.create.mockRejectedValue(new Error('write failed'));
+
+      await expect(
+        service.process('ref-credit-fail', tenantId, userId),
+      ).rejects.toThrow('write failed');
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('R79: reverses across the RECORDED multi-invoice split, not just invoice #1', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-8',
+        status: 'approved',
+        amount: 5000,
+        payment_id: 'pay-8',
+        payments: {
+          invoice_id: 'inv-A',
+          metadata: {
+            invoice_allocations: [
+              { invoice_id: 'inv-A', amount: 3000 },
+              { invoice_id: 'inv-B', amount: 2000 },
+            ],
+          },
+        },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 3000,
+      });
+
+      await service.process('ref-8', tenantId, userId);
+
+      // BOTH invoices reversed, each by its own allocated share. (Filter to the
+      // DECREMENT calls — setInvoiceStatusFromCurrentPaid also uses updateMany
+      // to write the recomputed status.)
+      const targets = mockTx.invoices.updateMany.mock.calls
+        .filter((c) => c[0]?.data?.amount_paid?.decrement !== undefined)
+        .map((c) => [c[0].where.id, c[0].data.amount_paid.decrement]);
+      expect(targets).toEqual(
+        expect.arrayContaining([
+          ['inv-A', 3000],
+          ['inv-B', 2000],
+        ]),
+      );
     });
 
     it('does not touch any invoice when the payment is not linked to one', async () => {

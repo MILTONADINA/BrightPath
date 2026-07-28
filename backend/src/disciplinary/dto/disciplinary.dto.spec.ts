@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   CreateHearingDto,
   UpdateHearingDto,
-  CreateIncidentDto,
+  DisciplinaryCreateIncidentDto,
   CreateActionDto,
   CreateSanctionDto,
 } from './disciplinary.dto';
@@ -118,12 +118,12 @@ describe('disciplinary free-text @MaxLength bounds', () => {
   };
 
   it('accepts a valid incident', async () => {
-    const dto = plainToInstance(CreateIncidentDto, incidentBase);
+    const dto = plainToInstance(DisciplinaryCreateIncidentDto, incidentBase);
     expect(await propsWithErrors(dto)).toEqual([]);
   });
 
   it('rejects an over-length incident description (>5000)', async () => {
-    const dto = plainToInstance(CreateIncidentDto, {
+    const dto = plainToInstance(DisciplinaryCreateIncidentDto, {
       ...incidentBase,
       description: 'a'.repeat(5001),
     });
@@ -131,7 +131,7 @@ describe('disciplinary free-text @MaxLength bounds', () => {
   });
 
   it('rejects an over-length incident_type (>100)', async () => {
-    const dto = plainToInstance(CreateIncidentDto, {
+    const dto = plainToInstance(DisciplinaryCreateIncidentDto, {
       ...incidentBase,
       incident_type: 'a'.repeat(101),
     });
@@ -139,7 +139,7 @@ describe('disciplinary free-text @MaxLength bounds', () => {
   });
 
   it('rejects over-length witnesses (>5000)', async () => {
-    const dto = plainToInstance(CreateIncidentDto, {
+    const dto = plainToInstance(DisciplinaryCreateIncidentDto, {
       ...incidentBase,
       witnesses: 'a'.repeat(5001),
     });

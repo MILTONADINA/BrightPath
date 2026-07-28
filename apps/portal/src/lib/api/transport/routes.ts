@@ -3,6 +3,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { mapRouteRow, mapRouteRows } from './route-row-mapper';
+import type { RawRouteWireRow, RouteRow } from './route-row-mapper';
 
 // ============================================
 // Types
@@ -62,8 +64,11 @@ export interface TransportOfficerStats { totalVehicles: number; activeRoutes: nu
 // Transport Route Functions
 // ============================================
 
-export async function fetchTransportRoutes(_tenantId?: string): Promise<TransportRoute[]> { const { data } = await backendApi.get<TransportRoute[]>('/transport/routes'); return data; }
-export async function fetchTransportRoute(routeId: string): Promise<TransportRoute> { const { data } = await backendApi.get<TransportRoute>(`/transport/routes/${routeId}`); return data; }
+// Both route reads go through mapRouteRow(s): TransportRoutesService includes the
+// stops relation under its Prisma name `route_stops`, not the `stops` this
+// interface declares — see route-row-mapper.ts for the duplicate-stops symptom.
+export async function fetchTransportRoutes(_tenantId?: string): Promise<RouteRow[]> { const { data } = await backendApi.get<RawRouteWireRow[]>('/transport/routes'); return mapRouteRows(data); }
+export async function fetchTransportRoute(routeId: string): Promise<RouteRow> { const { data } = await backendApi.get<RawRouteWireRow>(`/transport/routes/${routeId}`); return mapRouteRow(data); }
 /**
  * Build a CreateRouteDto-only body. The form carries legacy `vehicle_number` /
  * `fee_amount` keys that the DTO does not whitelist (forbidNonWhitelisted would

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { QueueStatusService } from './queue-status.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 describe('QueueStatusService', () => {
   let service: QueueStatusService;
@@ -44,7 +46,7 @@ describe('QueueStatusService', () => {
   });
 
   it('returns pending/processing/failed counts + recent failures', async () => {
-    const result = await service.getStatus('tenant-1');
+    const result = await service.getStatus({ tenantId: 'tenant-1' });
     expect(result).toEqual({
       pending: 5,
       processing: 2,
@@ -54,7 +56,7 @@ describe('QueueStatusService', () => {
   });
 
   it('scopes every query by tenant_id when a tenant is given', async () => {
-    await service.getStatus('tenant-1');
+    await service.getStatus({ tenantId: 'tenant-1' });
     for (const call of count.mock.calls) {
       expect(call[0].where).toEqual(
         expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -65,22 +67,90 @@ describe('QueueStatusService', () => {
     );
   });
 
-  it('omits tenant scoping for platform-level callers', async () => {
-    await service.getStatus(undefined);
+  it('tenant scope wins even for a platform admin who has a tenant', async () => {
+    await service.getStatus({
+      tenantId: 'tenant-1',
+      roles: [APP_ROLES.PLATFORM_ADMIN],
+    });
+    for (const call of count.mock.calls) {
+      expect(call[0].where).toEqual(
+        expect.objectContaining({ tenant_id: 'tenant-1' }),
+      );
+    }
+  });
+
+  // Global scope is granted by the PLATFORM_ADMIN role, never by the mere
+  // absence of a tenant id.
+  it('omits tenant scoping for a platform admin with no tenant', async () => {
+    await service.getStatus({
+      roles: [APP_ROLES.PLATFORM_ADMIN],
+      userId: 'u-platform',
+    });
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }
     expect(findMany.mock.calls[0][0].where).not.toHaveProperty('tenant_id');
   });
 
+  it('accepts the super_admin alias as platform admin (role normalization)', async () => {
+    await service.getStatus({ roles: ['super_admin'] });
+    for (const call of count.mock.calls) {
+      expect(call[0].where).not.toHaveProperty('tenant_id');
+    }
+  });
+
+  // REGRESSION GUARD (fail-closed): a tenant-less, non-platform-admin caller
+  // used to receive the unscoped, ALL-TENANTS queue view.
+  it('DENIES a tenant-less ADMIN instead of returning the global view', async () => {
+    await expect(
+      service.getStatus({ roles: [APP_ROLES.ADMIN], userId: 'u-admin' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(count).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('DENIES a tenant-less OWNER and a caller with no roles at all', async () => {
+    await expect(
+      service.getStatus({ roles: [APP_ROLES.OWNER], userId: 'u-owner' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getStatus({})).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(service.getStatus()).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(count).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('makes the denial observable in the log', async () => {
+    const warn = jest
+      .spyOn(
+        (service as unknown as { logger: { warn: (m: string) => void } })
+          .logger,
+        'warn',
+      )
+      .mockImplementation(() => undefined);
+
+    await expect(
+      service.getStatus({ roles: [APP_ROLES.ADMIN], userId: 'u-admin' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('u-admin'));
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Queue status denied'),
+    );
+    warn.mockRestore();
+  });
+
   it('clamps the failure limit to [1, 100]', async () => {
-    await service.getStatus('tenant-1', 500);
+    await service.getStatus({ tenantId: 'tenant-1' }, 500);
     expect(findMany.mock.calls[0][0].take).toBe(100);
 
     jest.clearAllMocks();
     count.mockResolvedValue(0);
     findMany.mockResolvedValue([]);
-    await service.getStatus('tenant-1', 0);
+    await service.getStatus({ tenantId: 'tenant-1' }, 0);
     expect(findMany.mock.calls[0][0].take).toBe(1);
   });
 });

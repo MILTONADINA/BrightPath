@@ -216,6 +216,31 @@ describe('useRubrics hooks', () => {
       );
     });
 
+    it('shows one duplicate-specific error only after a rejected write', async () => {
+      mockCreateRubric.mockRejectedValue(new Error('write failed'));
+
+      const { result } = renderHook(() => useCreateRubric(), {
+        wrapper: makeWrapper(),
+      });
+
+      await act(async () => {
+        result.current.mutate({
+          name: 'Essay Rubric (Copy)',
+          max_points: 100,
+          toastMessages: {
+            success: 'Duplicated "Essay Rubric"',
+            error: 'Failed to duplicate "Essay Rubric"',
+          },
+        });
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith('Failed to duplicate "Essay Rubric"');
+      });
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
     it('throws when not authenticated', async () => {
       vi.mocked(useAuth).mockReturnValue({ profile: null } as never);
 

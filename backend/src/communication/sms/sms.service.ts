@@ -4,6 +4,7 @@ import {
   SmsRecipientsService,
   type SmsRecipient,
 } from './sms-recipients.service';
+import type { SmsBroadcastIntent } from './sms-broadcast-intent';
 
 export type { SendSmsResult };
 
@@ -36,25 +37,37 @@ export class SmsService {
     message: string,
     tenantId: string,
     filterIds?: string[],
+    intent: SmsBroadcastIntent = 'routine',
   ): Promise<{ sent: number; failed: number }> {
     let recipientList: SmsRecipient[] = [];
 
     switch (recipientType) {
       case 'all_parents':
-        recipientList = await this.recipients.getAllParentPhones(tenantId);
+        recipientList = await this.recipients.getAllParentPhones(
+          tenantId,
+          intent,
+        );
         break;
       case 'class':
         // Fan out across EVERY selected class, not just the first id.
         for (const id of filterIds ?? []) {
           recipientList.push(
-            ...(await this.recipients.getClassParentPhones(tenantId, id)),
+            ...(await this.recipients.getClassParentPhones(
+              tenantId,
+              id,
+              intent,
+            )),
           );
         }
         break;
       case 'grade_level':
         for (const id of filterIds ?? []) {
           recipientList.push(
-            ...(await this.recipients.getGradeLevelParentPhones(tenantId, id)),
+            ...(await this.recipients.getGradeLevelParentPhones(
+              tenantId,
+              id,
+              intent,
+            )),
           );
         }
         break;

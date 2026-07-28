@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -15,6 +14,13 @@ import {
   findDuplicateSubscriptionPayment,
   findSubscriptionPaymentByReference,
 } from './subscription-payment-idempotency.helper';
+import { assertPlatformAdminCaller } from './credit-note-apply.helper';
+import {
+  applySubscriptionCoverage,
+  assertSubscriptionPaymentWithinBalance,
+  lockSubscriptionInvoice,
+} from './subscription-invoice-lock.helper';
+import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
 
 /**
  * Fee-profile creation (tenant-scoped) + platform-admin subscription writes
@@ -80,48 +86,36 @@ export class FinancePlatformWritesService {
     dto: CreateTenantInvoiceDto,
     stamp: number,
   ) {
-    // `SUB-${stamp}` collided when two invoices were minted in the same
-    // millisecond (Date.now()); append a UUID-derived segment so concurrent
-    // platform-admin invoices never share a number.
-    const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
-    const inv = await this.prisma.subscription_invoices.create({
-      data: {
-        tenant_id: tenantId,
-        invoice_number: `SUB-${stamp.toString(36).toUpperCase()}-${suffix}`,
-        amount: dto.amount,
-        total_amount: dto.amount,
-        billing_period_start: new Date(stamp),
-        billing_period_end: new Date(dto.due_date),
-        due_date: new Date(dto.due_date),
-        status: 'pending',
-        line_items: [{ description: dto.description, amount: dto.amount }],
-      },
-      select: { id: true },
-    });
-    return { invoiceId: inv.id };
+    return createTenantSubscriptionInvoice(this.prisma, tenantId, dto, stamp);
   }
 
   /**
-   * Record a payment against a subscription invoice for the CURRENT tenant. The
-   * invoice is asserted to belong to the caller's tenant (else 404), the payment
-   * is written, and the invoice balance/status is recomputed server-side: once
-   * cumulative completed payments cover total_amount the invoice flips to 'paid'
-   * (paid_at stamped), otherwise it is 'partial'. The client never sets status.
+   * Record a payment against a tenant's platform-subscription invoice —
+   * platform-side ONLY. These invoices are the PLATFORM billing the tenant, so
+   * the billed tenant's own ADMIN/FINANCE must never settle them (a fabricated
+   * 'payment' would zero their own bill); the shared route @Roles admits tenant
+   * roles, so the platform_admin gate is enforced here. Balance/status stays
+   * server-side: completed payments covering total_amount → 'paid' (paid_at
+   * stamped, client never sets status).
    */
   async recordSubscriptionPayment(
     userId: string,
     invoiceId: string,
     dto: RecordSubscriptionPaymentDto,
   ) {
-    const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    await assertPlatformAdminCaller(this.prisma, userId);
+    // Cross-tenant by design: the billed tenant comes from the invoice row.
+    const inv = await this.prisma.subscription_invoices.findFirst({
+      where: { id: invoiceId },
+      select: { tenant_id: true },
+    });
+    if (!inv) throw new NotFoundException('Subscription invoice not found');
+    const t = inv.tenant_id;
     try {
       return await this.settleSubscriptionPayment(t, invoiceId, dto);
     } catch (e) {
-      // Two truly-concurrent submits can both clear the pre-insert dedup read
-      // before either commits; the proposed partial unique index on
-      // (tenant_id, invoice_id, payment_reference) turns the loser into a P2002
-      // — return the prior row so the guard is authoritative, not best-effort.
+      // Two concurrent submits can both miss the pre-insert dedup read; the
+      // partial unique index P2002s the loser — return the winner's row.
       if ((e as { code?: string })?.code === 'P2002' && dto.transactionId) {
         const existing = await findSubscriptionPaymentByReference(
           this.prisma,
@@ -141,9 +135,14 @@ export class FinancePlatformWritesService {
     dto: RecordSubscriptionPaymentDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      // Serialize concurrent settlements of the SAME invoice: the coverage
+      // recompute below is READ COMMITTED, so two partials each miss the
+      // other's insert and leave a fully-covered invoice 'partial' forever.
+      // Taken BEFORE the read. See subscription-invoice-lock.helper.ts.
+      await lockSubscriptionInvoice(tx, invoiceId, t);
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
-        select: { id: true, total_amount: true },
+        select: { id: true, total_amount: true, currency: true },
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
@@ -157,11 +156,19 @@ export class FinancePlatformWritesService {
         now,
       });
       if (dup) return { paymentId: dup.id };
+      const currency = await assertSubscriptionPaymentWithinBalance(tx, {
+        tenantId: t,
+        invoiceId,
+        total: inv.total_amount,
+        amount: dto.amount,
+        currency: inv.currency,
+      });
       const payment = await tx.subscription_payments.create({
         data: {
           tenant_id: t,
           invoice_id: invoiceId,
           amount: dto.amount,
+          currency,
           payment_method: dto.method,
           payment_reference: dto.transactionId ?? null,
           status: 'completed',
@@ -169,22 +176,12 @@ export class FinancePlatformWritesService {
         },
         select: { id: true },
       });
-      // Recompute coverage from ALL completed payments (not just this one) so a
-      // sequence of partials correctly settles the invoice exactly when covered.
-      const agg = await tx.subscription_payments.aggregate({
-        where: { tenant_id: t, invoice_id: invoiceId, status: 'completed' },
-        _sum: { amount: true },
-      });
-      const paid = Number(agg._sum.amount ?? 0);
-      const total = Number(inv.total_amount ?? 0);
-      const settled = paid + 1e-9 >= total;
-      await tx.subscription_invoices.updateMany({
-        where: { id: invoiceId, tenant_id: t },
-        data: {
-          status: settled ? 'paid' : 'partial',
-          paid_at: settled ? now : null,
-          updated_at: now,
-        },
+      await applySubscriptionCoverage(tx, {
+        tenantId: t,
+        invoiceId,
+        total: inv.total_amount,
+        currency,
+        now,
       });
       return { paymentId: payment.id };
     });

@@ -209,6 +209,14 @@ serve(async (req: Request) => {
             const { data, error } = await supabase.functions.invoke(
               "send-invitation-email",
               {
+                // send-invitation-email intentionally rejects ordinary user
+                // JWTs because its recipient and URL are body-supplied. Override
+                // this client's caller JWT only for the internal dispatch;
+                // otherwise every legitimate bulk invitation records a false
+                // delivery failure after the service-only boundary is enforced.
+                headers: {
+                  Authorization: `Bearer ${supabaseServiceKey}`,
+                },
                 body: {
                   email: inv.email,
                   invitation_url: `${frontendUrl}/accept-invitation?token=${token}`,

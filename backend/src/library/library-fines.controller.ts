@@ -76,6 +76,7 @@ export class LibraryFinesController {
       id,
       req.user?.tenant_id ?? '',
       data.reason,
+      req.user?.sub ?? '',
     );
   }
 }

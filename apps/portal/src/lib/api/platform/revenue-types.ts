@@ -8,9 +8,24 @@
  * `percentage`, …) are kept for backwards compatibility with other consumers.
  */
 
+/**
+ * A revenue subtotal in the currency it was actually collected in.
+ * Platform figures span tenants that bill in different currencies
+ * (KES/UGX/TZS/RWF/ETB/NGN/GHS/ZAR), so every total now travels with its
+ * currency plus the native buckets it was built from.
+ */
+export interface CurrencyBucket {
+  currency: string;
+  revenue: number;
+}
+
 export interface MrrData {
   current_mrr: number;
   previous_mrr: number;
+  /** Currency `previous_mrr` (last month's collected payments) is denominated in. */
+  previous_mrr_currency?: string;
+  /** Currencies with no rate — excluded from `previous_mrr`, never at parity. */
+  previous_mrr_unconverted_currencies?: string[];
   growth_rate: number;
   projected_arr: number;
 }
@@ -20,6 +35,11 @@ export interface MonthlyRevenueData {
   revenue: number;
   new_revenue: number;
   churned_revenue: number;
+  /** Reporting currency `revenue` is denominated in. */
+  currency?: string;
+  byCurrency?: CurrencyBucket[];
+  mixedCurrency?: boolean;
+  unconvertedCurrencies?: string[];
 }
 
 export interface RevenueByPlanData {
@@ -40,6 +60,10 @@ export interface RevenueByCountryData {
   country_code: string;
   tenant_count: number;
   percentage: number;
+  /** Reporting currency `revenue` is denominated in. */
+  currency?: string;
+  byCurrency?: CurrencyBucket[];
+  unconvertedCurrencies?: string[];
 }
 
 export interface TopTenantData {
@@ -53,6 +77,14 @@ export interface TopTenantData {
   revenue: number;
   plan: string;
   joined_date: string;
+  /**
+   * Reporting currency `monthlyRevenue`/`revenue` are converted to. The table
+   * used to hardcode "KES", which mislabelled every non-Kenyan tenant's total.
+   */
+  currency?: string;
+  byCurrency?: CurrencyBucket[];
+  /** Collected currencies with no rate — excluded from the ranked figure. */
+  unconvertedCurrencies?: string[];
 }
 
 export interface OutstandingData {

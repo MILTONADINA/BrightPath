@@ -1,5 +1,6 @@
 import { useDebounce } from '@/hooks/useDebounce';
-import { useStudents, type Student } from '@/hooks/useStudents';
+import { useStudents } from '@/hooks/useStudents';
+import type { Student } from '@/lib/api/students';
 import { filterStudentsBySearch } from './studentsSearchFilter';
 
 /**

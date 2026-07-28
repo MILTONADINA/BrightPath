@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
-import { processSingleOperation, applyConflictChoice } from "./helpers";
+import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, claimTenantSync, releaseTenantSync } from "./helpers";
 
 export interface QueueOperationOptions {
   description?: string;
@@ -77,7 +77,7 @@ export function useOfflineSync() {
   };
 
   const syncQueue = useCallback(async () => {
-    if (isSyncing || !isOnline) return;
+    if (!navigator.onLine || isOffline()) return;
     if (!profile?.tenant_id) {
       toast({
         title: "Sync Failed",
@@ -86,21 +86,21 @@ export function useOfflineSync() {
       });
       return;
     }
-
-    const ops = await offlineQueue.getPendingOperations(profile.tenant_id);
-    if (ops.length === 0) {
-      setQueuedOperations([]);
-      return;
-    }
+    if (!claimTenantSync(profile.tenant_id)) return;
 
     setIsSyncing(true);
-    setSyncProgress({ current: 0, total: ops.length });
-
     const processed: string[] = [];
     const failed: string[] = [];
     const conflicted: string[] = [];
 
     try {
+      const ops = await offlineQueue.getPendingOperations(profile.tenant_id);
+      if (ops.length === 0) {
+        setQueuedOperations([]);
+        return;
+      }
+      setSyncProgress({ current: 0, total: ops.length });
+
       for (let i = 0; i < ops.length; i++) {
         const operation = ops[i];
         setSyncProgress({ current: i + 1, total: ops.length });
@@ -161,29 +161,36 @@ export function useOfflineSync() {
         variant: "destructive",
       });
     } finally {
+      releaseTenantSync(profile.tenant_id);
       setIsSyncing(false);
       setSyncProgress({ current: 0, total: 0 });
     }
-  }, [isOnline, profile?.tenant_id, toast, isSyncing, loadQueuedOperations]);
+  }, [profile?.tenant_id, toast, loadQueuedOperations]);
 
   useEffect(() => {
     let isMounted = true;
 
-    loadQueuedOperations();
+    const refreshQueue = async () => {
+      try {
+        if (profile?.tenant_id) await recoverInterruptedOperations(profile.tenant_id);
+        await loadQueuedOperations();
+        if (profile?.tenant_id && navigator.onLine && !isOffline()) await syncQueue();
+      } catch (error) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Failed to refresh offline sync queue:", error);
+      }
+    };
+    void refreshQueue();
 
     const refreshInterval = setInterval(() => {
-      if (isMounted) {
-        loadQueuedOperations();
-      }
+      if (isMounted) void refreshQueue();
     }, 5000);
 
     const handleOnline = () => {
       if (!isMounted) return;
       setIsOnline(true);
       toast({ title: "Back online", description: "Syncing pending changes..." });
-      setTimeout(() => {
-        syncQueue();
-      }, 1000);
+      void syncQueue();
     };
 
     const handleOffline = () => {
@@ -207,7 +214,7 @@ export function useOfflineSync() {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, [loadQueuedOperations, syncQueue, toast]);
+  }, [loadQueuedOperations, profile?.tenant_id, syncQueue, toast]);
 
   const [counts, setCounts] = useState({ pending: 0, failed: 0, conflicted: 0 });
 

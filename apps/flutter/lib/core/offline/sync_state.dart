@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../auth/sync_session_fence.dart';
+import 'sync_operation.dart' show SyncOperation, SyncStatus;
 import 'sync_service.dart' show syncQueueProvider;
 
 /// Sync status for UI (badge/banner). Extracted from sync_service.dart to keep
@@ -24,9 +26,19 @@ final syncStateProvider = Provider<SyncState>((ref) {
   void onChange() => ref.invalidateSelf();
   queue.addListener(onChange);
   ref.onDispose(() => queue.removeListener(onChange));
+  final userId = SyncSessionFence.userId;
+  final tenantId = SyncSessionFence.tenantId;
+  final visible = !SyncSessionFence.hasKnownSessionScope
+      ? queue.all
+      : userId != null && tenantId != null
+          ? queue.all
+              .where((op) => op.userId == userId && op.tenantId == tenantId)
+              .toList()
+          : const <SyncOperation>[];
   return SyncState(
-    pendingCount: queue.pendingCount,
-    failedCount: queue.failedCount,
-    conflictedCount: queue.conflictedCount,
+    pendingCount: visible.where((op) => op.status == SyncStatus.pending).length,
+    failedCount: visible.where((op) => op.status == SyncStatus.failed).length,
+    conflictedCount:
+        visible.where((op) => op.status == SyncStatus.conflicted).length,
   );
 });

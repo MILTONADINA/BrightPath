@@ -57,6 +57,7 @@ const baseInvoice = {
   student_id: 'stu-1',
   total_amount: 10000,
   amount_paid: 4000,
+  currency: 'KES',
   status: 'pending',
   due_date: '2026-03-01',
   students: { first_name: 'Alice', last_name: 'Wanjiku', admission_number: 'ADM001' },
@@ -83,12 +84,27 @@ describe('InvoiceDesktopRow', () => {
 
   it('displays total amount', () => {
     wrap(<InvoiceDesktopRow invoice={baseInvoice} onView={vi.fn()} onDelete={vi.fn()} onDownload={vi.fn()} />);
-    expect(screen.getByText('$10,000')).toBeTruthy();
+    expect(screen.getByText('KSh 10,000')).toBeTruthy();
   });
 
   it('displays paid amount', () => {
     wrap(<InvoiceDesktopRow invoice={baseInvoice} onView={vi.fn()} onDelete={vi.fn()} onDownload={vi.fn()} />);
-    expect(screen.getByText('$4,000')).toBeTruthy();
+    expect(screen.getByText('KSh 4,000')).toBeTruthy();
+  });
+
+  it('formats reusable desktop-row amounts in the invoice currency', () => {
+    wrap(
+      <InvoiceDesktopRow
+        invoice={{ ...baseInvoice, currency: 'GHS' }}
+        onView={vi.fn()}
+        onDelete={vi.fn()}
+        onDownload={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('GH₵ 10,000')).toBeTruthy();
+    expect(screen.getByText('GH₵ 4,000')).toBeTruthy();
+    expect(screen.getByText('GH₵ 6,000')).toBeTruthy();
   });
 
   it('calls onView when view button clicked', () => {

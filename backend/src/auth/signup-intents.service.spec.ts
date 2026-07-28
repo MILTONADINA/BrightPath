@@ -11,7 +11,7 @@ function makeRow(over: Record<string, unknown> = {}) {
     choice: 'standalone',
     token: TOKEN,
     status: 'pending',
-    expires_at: new Date('2026-02-01T00:00:00Z'),
+    expires_at: new Date('2099-02-01T00:00:00Z'),
     created_at: new Date('2026-01-01T00:00:00Z'),
     ...over,
   };
@@ -19,7 +19,7 @@ function makeRow(over: Record<string, unknown> = {}) {
 
 describe('SignupIntentsService', () => {
   let prisma: {
-    signup_intents: { findUnique: jest.Mock; findFirst: jest.Mock };
+    signup_intents: { findFirst: jest.Mock };
   };
   let config: { get: jest.Mock };
   let email: { sendEmail: jest.Mock };
@@ -27,7 +27,7 @@ describe('SignupIntentsService', () => {
 
   beforeEach(() => {
     prisma = {
-      signup_intents: { findUnique: jest.fn(), findFirst: jest.fn() },
+      signup_intents: { findFirst: jest.fn() },
     };
     config = { get: jest.fn().mockReturnValue('https://portal.example') };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
@@ -39,18 +39,39 @@ describe('SignupIntentsService', () => {
   });
 
   it('findByToken returns the mapped intent', async () => {
-    prisma.signup_intents.findUnique.mockResolvedValue(makeRow());
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
     const res = await service.findByToken(TOKEN);
     expect(res.token).toBe(TOKEN);
-    expect(res.expires_at).toBe('2026-02-01T00:00:00.000Z');
+    expect(res.expires_at).toBe('2099-02-01T00:00:00.000Z');
+    expect(prisma.signup_intents.findFirst).toHaveBeenCalledWith({
+      where: {
+        token: TOKEN,
+        status: 'pending',
+        OR: [{ expires_at: null }, { expires_at: { gt: expect.any(Date) } }],
+      },
+    });
   });
 
   it('findByToken throws NotFound when missing', async () => {
-    prisma.signup_intents.findUnique.mockResolvedValue(null);
+    prisma.signup_intents.findFirst.mockResolvedValue(null);
     await expect(service.findByToken(TOKEN)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
+
+  it.each([
+    ['expired', makeRow({ expires_at: new Date(Date.now() - 60_000) })],
+    ['consumed', makeRow({ status: 'confirmed' })],
+  ])(
+    'findByToken rejects an %s credential returned by the datastore',
+    async (_, row) => {
+      prisma.signup_intents.findFirst.mockResolvedValue(row);
+
+      await expect(service.findByToken(TOKEN)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    },
+  );
 
   it('exposes no findByEmail (intent payload must not be fetchable by email)', () => {
     // Removed with the public lookup-by-email route (PR #161 review, P1):
@@ -74,6 +95,14 @@ describe('SignupIntentsService', () => {
     expect(arg.html).not.toContain('/signup/resume');
     // email param prefills the ResumeSignup form (it reads ?email=, not ?token=)
     expect(arg.html).toContain('email=jane%40example.com');
+    expect(prisma.signup_intents.findFirst).toHaveBeenCalledWith({
+      where: {
+        email: 'jane@example.com',
+        status: 'pending',
+        OR: [{ expires_at: null }, { expires_at: { gt: expect.any(Date) } }],
+      },
+      orderBy: { created_at: 'desc' },
+    });
   });
 
   it('sendResume silently succeeds (no email) when no pending intent exists', async () => {
@@ -82,6 +111,21 @@ describe('SignupIntentsService', () => {
     expect(res.success).toBe(true);
     expect(email.sendEmail).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['expired', makeRow({ expires_at: new Date(Date.now() - 60_000) })],
+    ['consumed', makeRow({ status: 'confirmed' })],
+  ])(
+    'sendResume anti-enumerates an %s intent without emailing it',
+    async (_, row) => {
+      prisma.signup_intents.findFirst.mockResolvedValue(row);
+
+      await expect(service.sendResume('jane@example.com')).resolves.toEqual({
+        success: true,
+      });
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    },
+  );
 
   it('sendResume falls back to the default portal URL when unset', async () => {
     config.get.mockReturnValue(undefined);
@@ -94,9 +138,8 @@ describe('SignupIntentsService', () => {
   });
 
   it('toResponse handles string/null timestamps and missing status', async () => {
-    prisma.signup_intents.findUnique.mockResolvedValue(
+    prisma.signup_intents.findFirst.mockResolvedValue(
       makeRow({
-        status: null,
         expires_at: null,
         created_at: '2026-03-03T03:03:03.000Z',
       }),
@@ -104,14 +147,14 @@ describe('SignupIntentsService', () => {
 
     const res = await service.findByToken(TOKEN);
 
-    expect(res.status).toBe('pending'); // null -> default
+    expect(res.status).toBe('pending');
     expect(res.expires_at).toBeNull(); // null stays null
     // non-Date created_at carries through as the supplied string.
     expect(res.created_at).toBe('2026-03-03T03:03:03.000Z');
   });
 
   it('toResponse defaults created_at to the epoch when entirely absent', async () => {
-    prisma.signup_intents.findUnique.mockResolvedValue(
+    prisma.signup_intents.findFirst.mockResolvedValue(
       makeRow({ created_at: undefined }),
     );
 

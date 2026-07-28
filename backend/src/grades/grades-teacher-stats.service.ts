@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 
 export interface TeacherAssessmentStats {
   ungradedSubmissions: number;
@@ -82,7 +83,12 @@ export class GradesTeacherStatsService {
           },
         }),
         this.prisma.grades.aggregate({
-          where: { tenant_id: tenantId, OR: pairOr, deleted_at: null },
+          where: {
+            tenant_id: tenantId,
+            OR: pairOr,
+            deleted_at: null,
+            ...currentStudentGradeWhere(),
+          },
           _avg: { percentage: true },
         }),
       ]);

@@ -25,6 +25,7 @@ import { TimetableEntriesService } from './timetable-entries.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiBulkTimetableEntriesBody } from './timetable-entry-bulk-api.decorator';
 import {
   CreateTimetableEntryDto,
   BulkTimetableEntriesArrayPipe,
@@ -65,6 +66,7 @@ export class TimetableEntriesCrudController {
   @Post('entries/bulk')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Bulk create timetable entries' })
+  @ApiBulkTimetableEntriesBody()
   @ApiResponse({ status: 201, description: 'Entries created' })
   bulkCreateEntries(
     @Body(BulkTimetableEntriesArrayPipe) dtos: CreateTimetableEntryDto[],

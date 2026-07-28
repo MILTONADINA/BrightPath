@@ -46,9 +46,16 @@ Deno.test("empty-string currency fails closed (not silently treated as UGX)", ()
 const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 
 Deno.test("index.ts selects invoice.currency and applies the guard", () => {
+  // Assert the INVARIANT (currency is among the selected columns), not one
+  // exact column ordering. The literal-string form of this assertion went red
+  // the moment `status` was legitimately added to the same select, and because
+  // nothing in CI ran the Deno suite, it stayed red and unnoticed instead of
+  // being corrected.
+  const invoiceSelect = src.match(/\.select\("total_amount[^"]*"\)/);
+  assert(invoiceSelect, "the invoice select must fetch total_amount");
   assert(
-    src.includes('.select("total_amount, currency")'),
-    "the invoice select must include currency",
+    invoiceSelect[0].includes("currency"),
+    `the invoice select must include currency, got: ${invoiceSelect[0]}`,
   );
   assert(
     src.includes("isMtnSupportedCurrency(invoice.currency)"),

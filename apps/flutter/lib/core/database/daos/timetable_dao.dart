@@ -33,6 +33,19 @@ class TimetableDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
 
+  /// Returns the newest successful sync timestamp for [tenantId].
+  ///
+  /// The timetable screen uses this aggregate to disclose the age of an
+  /// offline schedule; dropping the timestamp made stale cached slots look
+  /// indistinguishable from a live response.
+  Future<DateTime?> getLatestSyncedAt(String tenantId) async {
+    final latest = cachedTimetableSlots.syncedAt.max();
+    final query = selectOnly(cachedTimetableSlots)
+      ..addColumns([latest])
+      ..where(cachedTimetableSlots.tenantId.equals(tenantId));
+    return (await query.getSingle()).read(latest);
+  }
+
   /// Watches cached timetable slots for [tenantId] as a reactive stream.
   /// Use this in Riverpod StreamProviders so the UI updates automatically
   /// when records are inserted or updated during a background sync.
@@ -65,7 +78,10 @@ class TimetableDao extends DatabaseAccessor<AppDatabase>
     return all.where((slot) {
       try {
         final decoded = jsonDecode(slot.data) as Map<String, dynamic>;
-        final day = (decoded['dayOfWeek'] ?? decoded['day_of_week'] ?? decoded['day'] ?? '')
+        final day = (decoded['dayOfWeek'] ??
+                decoded['day_of_week'] ??
+                decoded['day'] ??
+                '')
             .toString()
             .toLowerCase();
         return day == lowerDay;

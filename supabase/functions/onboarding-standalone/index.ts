@@ -3,7 +3,9 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { createStandaloneOnboardingClients } from "./clients.ts";
 import { buildOnboardingProfileUpdate } from "./profile-payload.ts";
+import { rollbackStandaloneOnboarding } from "./rollback.ts";
 
 interface OnboardingRequest {
   school_name: string;
@@ -41,16 +43,23 @@ serve(async (req: Request) => {
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+      Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const { authClient, serviceClient: supabase } =
+      createStandaloneOnboardingClients(
+        createClient,
+        supabaseUrl,
+        supabaseAnonKey,
+        supabaseServiceKey,
+        authHeader,
+      );
 
     // Get authenticated user
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await authClient.auth.getUser();
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -148,8 +157,11 @@ serve(async (req: Request) => {
       .eq("id", user.id);
 
     if (profileError) {
-      // Rollback tenant creation
-      await supabase.from("tenants").delete().eq("id", tenant.id);
+      await rollbackStandaloneOnboarding(supabase, {
+        tenantId: tenant.id,
+        userId: user.id,
+        resetProfile: false,
+      });
       throw new Error(`Failed to update profile: ${profileError.message}`);
     }
 
@@ -165,12 +177,11 @@ serve(async (req: Request) => {
       role: "admin",
     });
     if (roleError) {
-      // Reset the profile FIRST (its tenant_id FKs the tenant), THEN delete the tenant.
-      await supabase
-        .from("profiles")
-        .update({ tenant_id: null, onboarding_complete: false })
-        .eq("id", user.id);
-      await supabase.from("tenants").delete().eq("id", tenant.id);
+      await rollbackStandaloneOnboarding(supabase, {
+        tenantId: tenant.id,
+        userId: user.id,
+        resetProfile: true,
+      });
       throw new Error(`Failed to assign admin role: ${roleError.message}`);
     }
 

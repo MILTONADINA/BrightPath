@@ -39,10 +39,7 @@ describe('MustChangePasswordGuard', () => {
   beforeEach(() => {
     reflector = new Reflector();
     prisma = { profiles: { findUnique: jest.fn() } };
-    guard = new MustChangePasswordGuard(
-      reflector,
-      prisma as never,
-    );
+    guard = new MustChangePasswordGuard(reflector, prisma as never);
     jest
       .spyOn(resolver, 'resolveAuthenticatedUserId')
       .mockReturnValue('flagged-user');
@@ -96,8 +93,8 @@ describe('MustChangePasswordGuard', () => {
   });
 
   it('lets @Public() routes through', async () => {
-    await expect(
-      guard.canActivate(context({ isPublic: true })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(context({ isPublic: true }))).resolves.toBe(
+      true,
+    );
   });
 });

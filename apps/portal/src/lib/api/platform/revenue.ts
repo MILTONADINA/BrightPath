@@ -11,6 +11,7 @@ import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from '.
 // ============================================================================
 
 export type {
+  CurrencyBucket,
   MrrData,
   MonthlyRevenueData,
   RevenueByPlanData,
@@ -20,6 +21,7 @@ export type {
 } from './revenue-types';
 
 import type {
+  CurrencyBucket,
   MrrData,
   MonthlyRevenueData,
   RevenueByPlanData,
@@ -66,7 +68,16 @@ export interface PlatformDashboardMetrics {
   totalTenants: number;
   totalActiveUsers: number;
   totalStudentsManaged: number;
+  /**
+   * Denominated in `revenueCurrency`. Tenants bill in different currencies, so
+   * this figure is converted; currencies without a rate are listed in
+   * `revenueUnconvertedCurrencies` and are NOT included in the number.
+   */
   revenueThisMonth: number;
+  revenueCurrency?: string;
+  revenueByCurrency?: CurrencyBucket[];
+  revenueMixedCurrency?: boolean;
+  revenueUnconvertedCurrencies?: string[];
 }
 
 export interface PlatformDashboardTenant {

@@ -6,9 +6,14 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { reverseInvoiceCreditForRefund } from './refund-invoice-reversal.helper';
+import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
 import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
+import {
+  lockRefundPayment,
+  mintCreditNote,
+  recordManualRefundOnPayment,
+} from './refund-payment-state.helper';
 
 @Injectable()
 export class RefundsWorkflowService {
@@ -110,6 +115,7 @@ export class RefundsWorkflowService {
           `Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`,
         );
       }
+      const payment = await lockRefundPayment(tx, tenantId, refund.payment_id);
 
       // Atomic terminal transition: flip approved→processed only if still
       // 'approved'. Under concurrency the row lock serializes the two callers;
@@ -142,11 +148,30 @@ export class RefundsWorkflowService {
       // `amount_paid: { gte }` so it can't underflow, then recompute status).
       // The atomic approved→processed claim above makes the reversal exactly-once.
       const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
-      const invoiceBalanceReversed = await reverseInvoiceCreditForRefund(
+      await mintCreditNote(tx, tenantId, refund, refundAmount, processedBy);
+      // R79: reverse against the invoice(s) the payment was ACTUALLY credited
+      // to. A multi-invoice reconciled payment records its split in
+      // metadata.invoice_allocations, not in the scalar invoice_id, so the old
+      // single-invoice reversal silently reversed NOTHING (refunded cash stayed
+      // booked as collected revenue) or over-reversed invoice #1.
+      const invoiceBalanceReversed = await reverseRefundAcrossAllocations(
         tx,
         tenantId,
-        refund.payments?.invoice_id,
+        payment,
         refundAmount,
+      );
+      // R79: a refund whose credit could not be reversed must NOT commit as
+      // processed — that is exactly how cash left the school while the invoice
+      // still read "paid". Roll the whole transaction back instead.
+      if (!invoiceBalanceReversed) {
+        throw new BadRequestException(
+          'Refund could not be reversed against the original invoice(s); the payment may already be reversed or its allocations are inconsistent. No refund was recorded.',
+        );
+      }
+      const paymentRefundState = await recordManualRefundOnPayment(
+        tx,
+        tenantId,
+        payment,
       );
 
       this.auditService.log({
@@ -161,6 +186,8 @@ export class RefundsWorkflowService {
           amount: Number(refund.amount),
           paymentId: refund.payment_id,
           invoiceBalanceReversed,
+          cumulativeRefunded: paymentRefundState.cumulativeAmount,
+          fullyRefunded: paymentRefundState.fullyRefunded,
         },
       });
       return updated;

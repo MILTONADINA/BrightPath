@@ -61,12 +61,7 @@ export class CommCreateAnnouncementDto {
   @IsOptional()
   @IsEnum(['all', 'students', 'parents', 'teachers', 'staff', 'class'])
   target_audience?:
-    | 'all'
-    | 'students'
-    | 'parents'
-    | 'teachers'
-    | 'staff'
-    | 'class';
+    'all' | 'students' | 'parents' | 'teachers' | 'staff' | 'class';
 
   @ApiPropertyOptional({
     description: 'Target class ID (if class-specific)',
@@ -115,12 +110,7 @@ export class CommUpdateAnnouncementDto {
   @IsOptional()
   @IsEnum(['all', 'students', 'parents', 'teachers', 'staff', 'class'])
   target_audience?:
-    | 'all'
-    | 'students'
-    | 'parents'
-    | 'teachers'
-    | 'staff'
-    | 'class';
+    'all' | 'students' | 'parents' | 'teachers' | 'staff' | 'class';
 
   @ApiPropertyOptional({
     description: 'Whether the announcement is published (publish/unpublish)',

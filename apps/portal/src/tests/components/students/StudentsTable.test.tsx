@@ -20,7 +20,10 @@ vi.mock('@/hooks/useMediaQuery', () => ({
   useIsMobile: () => mockMediaQuery.isMobile,
 }));
 
-// Mock students data
+// Mock students data — the REAL GET /students wire shape (STUDENTS_LIST_SELECT):
+// the class is nested student_enrollments[].class_sections.classes, the status
+// column is `current_status`, and the student's own email/phone are NOT
+// projected (PII clamp) — contact comes from student_guardians.
 const mockStudents = [
   {
     id: 'student1',
@@ -30,10 +33,16 @@ const mockStudents = [
     last_name: 'Doe',
     admissionNumber: 'ADM001',
     admission_number: 'ADM001',
-    email: 'john@school.com',
-    phone: '+254700000001',
-    status: 'active',
-    student_enrollments: [{ classes: { name: 'Form 1A' } }],
+    current_status: 'active',
+    student_enrollments: [
+      { id: 'enr1', class_sections: { id: 'sec1', classes: { id: 'class1', name: 'Form 1A' } } },
+    ],
+    student_guardians: [
+      {
+        id: 'sg1',
+        guardians: { id: 'g1', first_name: 'Mary', last_name: 'Doe', phone_primary: '+254700000001' },
+      },
+    ],
   },
   {
     id: 'student2',
@@ -43,10 +52,9 @@ const mockStudents = [
     last_name: 'Smith',
     admissionNumber: 'ADM002',
     admission_number: 'ADM002',
-    email: 'jane@school.com',
-    phone: null,
-    status: 'inactive',
+    current_status: 'inactive',
     student_enrollments: [],
+    student_guardians: [],
   },
   {
     id: 'student3',
@@ -56,10 +64,10 @@ const mockStudents = [
     last_name: 'Wilson',
     admissionNumber: 'ADM003',
     admission_number: 'ADM003',
-    email: null,
-    phone: null,
-    status: 'suspended',
-    student_enrollments: [{ classes: { name: 'Form 2B' } }],
+    current_status: 'suspended',
+    // Legacy already-flattened shape — the normaliser must still resolve it.
+    student_enrollments: [{ id: 'enr3', classes: { id: 'class2', name: 'Form 2B' } }],
+    student_guardians: null,
   },
 ];
 
@@ -182,9 +190,35 @@ describe('StudentsTable', () => {
     expect(screen.getByText('Actions')).toBeTruthy();
   });
 
-  it('shows class from enrollments', () => {
+  it('shows class from enrollments (nested class_sections.classes wire shape)', () => {
     renderTable();
+    // Regression: the column used to read student_enrollments[0].classes, one
+    // level too shallow, so every enrolled student rendered "N/A".
     expect(screen.getByText('Form 1A')).toBeTruthy();
+    // Legacy already-flattened row still resolves via the fallback.
+    expect(screen.getByText('Form 2B')).toBeTruthy();
+  });
+
+  it('filters by class id taken from class_sections.classes.id', () => {
+    renderTable({ classFilter: 'class1' });
+    expect(screen.getByText('John Doe')).toBeTruthy();
+    // Regression: the class filter compared undefined !== classFilter for every
+    // row, so choosing any class blanked the table.
+    expect(screen.queryByText('Bob Wilson')).toBeNull();
+    expect(screen.queryByText('Jane Smith')).toBeNull();
+  });
+
+  it('filters by the current_status column returned by the list endpoint', () => {
+    renderTable({ statusFilter: 'suspended' });
+    expect(screen.getByText('Bob Wilson')).toBeTruthy();
+    expect(screen.queryByText('John Doe')).toBeNull();
+  });
+
+  it('shows the primary guardian name and phone (student email/phone are not projected)', () => {
+    renderTable();
+    expect(screen.getByText('Guardian')).toBeTruthy();
+    expect(screen.getByText('Mary Doe')).toBeTruthy();
+    expect(screen.getByText('+254700000001')).toBeTruthy();
   });
 
   it('shows N/A when no enrollments', () => {

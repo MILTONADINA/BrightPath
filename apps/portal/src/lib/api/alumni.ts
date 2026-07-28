@@ -2,27 +2,14 @@
 // tenant context is derived from the token server-side.
 
 import { backendApi } from './backendApi';
+import { mapAlumniRows, mapAlumnusRow, type Alumni } from './alumni-mapper';
 
 // ---- Types ----
 
-export interface Alumni {
-  id: string;
-  tenant_id: string;
-  student_id: string;
-  graduation_year: number;
-  graduation_class?: string | null;
-  degree_earned?: string | null;
-  achievements?: string | null;
-  current_occupation?: string | null;
-  current_company?: string | null;
-  current_location?: string | null;
-  linkedin_url?: string | null;
-  is_willing_to_mentor: boolean;
-  is_public_profile: boolean;
-  bio?: string | null;
-  created_at: string;
-  updated_at: string;
-}
+// The Alumni row shape lives in ./alumni-mapper alongside the derivation rules
+// that produce it (this file is at its 300-line cap). Re-exported so existing
+// `import type { Alumni } from '@/lib/api/alumni'` consumers keep working.
+export type { Alumni } from './alumni-mapper';
 
 export interface AlumniEmployment {
   id: string;
@@ -98,19 +85,21 @@ export async function updateAlumni(id: string, input: UpdateAlumniInput): Promis
 
 export async function fetchAlumni(params: {
   graduationYear?: number;
-  isPublicProfile?: boolean;
-  isWillingToMentor?: boolean;
   search?: string;
   limit?: number;
   offset?: number;
-} = {}) {
+} = {}): Promise<Alumni[]> {
   const { data } = await backendApi.get('/alumni', { params });
-  return data;
+  // GET /alumni returns raw Prisma rows with no projection, so occupation /
+  // company / location / degree arrive only as their real column names or on
+  // the joined alumni_employment rows. Map them here — the same boundary
+  // mapping fetchAlumniEvents and fetchAlumniDonations below already do.
+  return mapAlumniRows(data);
 }
 
-export async function fetchAlumniById(id: string) {
-  const { data } = await backendApi.get(`/alumni/${id}`);
-  return data;
+export async function fetchAlumniById(id: string): Promise<Alumni> {
+  const { data } = await backendApi.get<Record<string, unknown>>(`/alumni/${id}`);
+  return mapAlumnusRow(data ?? {});
 }
 
 // ============================================

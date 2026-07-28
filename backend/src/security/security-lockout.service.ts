@@ -1,10 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_WINDOW_MINUTES = 15;
-const AUTO_UNLOCK_MINUTES = 30;
+import { resolveLockoutPolicy } from './lockout-policy.helper';
 
 @Injectable()
 export class SecurityLockoutService {
@@ -12,14 +9,40 @@ export class SecurityLockoutService {
 
   constructor(private prisma: PrismaService) {}
 
-  /** Throws on DB error — caller is responsible for catching and logging */
+  /**
+   * Throws on DB error — caller is responsible for catching and logging.
+   *
+   * `tenantId` is REQUIRED for the row to be visible. `login_attempts.tenant_id`
+   * is nullable (schema.prisma: `tenant_id String? @db.Uuid`) and both readers in
+   * security-login-attempts.service.ts filter on an exact `tenant_id` match, so
+   * a row written without one is invisible forever: the security console's login
+   * history returned [] for every user and the failed-login counter sat at 0
+   * while the rows existed in the table. An incident responder reads that as
+   * "no logins recorded". Falls back to the caller's profile when the caller
+   * could not supply one, so the row is still attributable.
+   */
   async recordLoginAttempt(
     userId: string,
     ip: string,
     success: boolean,
+    tenantId?: string,
   ): Promise<void> {
+    const resolvedTenantId =
+      tenantId ||
+      (
+        await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      )?.tenant_id ||
+      null;
     await this.prisma.login_attempts.create({
-      data: { user_id: userId, ip_address: ip, success },
+      data: {
+        user_id: userId,
+        ip_address: ip,
+        success,
+        tenant_id: resolvedTenantId,
+      },
     });
   }
 
@@ -28,9 +51,17 @@ export class SecurityLockoutService {
     userId: string,
     ip: string,
   ): Promise<{ locked: boolean }> {
+    // Thresholds come from the tenant's OWN saved policy. They used to be
+    // hardcoded 5/15/30, so a school that configured "lock after 3 attempts for
+    // 60 minutes" had its setting stored, echoed back as active, and ignored.
+    const {
+      maxFailedAttempts: MAX_FAILED_ATTEMPTS,
+      windowMinutes: LOCKOUT_WINDOW_MINUTES,
+      autoUnlockMinutes: AUTO_UNLOCK_MINUTES,
+    } = await resolveLockoutPolicy(this.prisma, userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: { status: true, updated_at: true },
+      select: { status: true, updated_at: true, tenant_id: true },
     });
 
     if (profile?.status === 'locked') {
@@ -59,6 +90,9 @@ export class SecurityLockoutService {
     const failedAttempts = await this.prisma.login_attempts.count({
       where: {
         user_id: userId,
+        // A forged/history row stamped for another tenant must never count
+        // toward this profile's lockout threshold.
+        tenant_id: profile?.tenant_id ?? null,
         success: false,
         created_at: { gte: windowStart },
       },

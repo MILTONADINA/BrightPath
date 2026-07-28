@@ -6,7 +6,12 @@ import { ExamsPdfService, ExamPdfData } from './exams-pdf.service';
 function captureText(fn: () => Promise<Buffer>): Promise<string[]> {
   const texts: string[] = [];
   const spy = jest
-    .spyOn(PDFDocument.prototype as unknown as { text: (...a: unknown[]) => unknown }, 'text')
+    .spyOn(
+      PDFDocument.prototype as unknown as {
+        text: (...a: unknown[]) => unknown;
+      },
+      'text',
+    )
     .mockImplementation(function (this: unknown, ...args: unknown[]) {
       if (typeof args[0] === 'string') texts.push(args[0]);
       return this;
@@ -38,7 +43,9 @@ describe('ExamsPdfService generated date', () => {
   afterEach(() => jest.useRealTimers());
 
   it('renders a locale-neutral ISO (YYYY-MM-DD) date, not en-US month names', async () => {
-    const texts = await captureText(() => service.createExamPdf(baseData, 'UTC'));
+    const texts = await captureText(() =>
+      service.createExamPdf(baseData, 'UTC'),
+    );
     const line = texts.find((t) => t.startsWith('Generated: '));
     expect(line).toBeDefined();
     expect(line).toMatch(/^Generated: \d{4}-\d{2}-\d{2}$/);

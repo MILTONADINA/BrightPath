@@ -2,9 +2,16 @@ name: Flutter CI
 on:
   push:
     branches: [main]
-    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
+    # A workflow-only correction must exercise the gate it changes.
+    paths:
+      - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/flutter-ci.yml'
   pull_request:
-    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
+    paths:
+      - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/flutter-ci.yml'
   workflow_dispatch:
 
 jobs:
@@ -80,3 +87,24 @@ jobs:
 
       - name: Build APK (verify compilability)
         run: flutter build apk --debug --no-pub
+
+      # The AAB is the ONLY format Play accepts for new apps, and it is built by
+      # a different Gradle task than the APK. Only `flutter build apk` ever ran
+      # here, so `bundleRelease` stayed broken and invisible: unconditional ABI
+      # splits made it emit one shrunk-resources file per ABI and fail outright
+      # (https://issuetracker.google.com/402800800). The app could not be
+      # uploaded to Play at all while this job reported green.
+      #
+      # MUST be --release. An earlier version of this step used --debug and was
+      # INERT: build.gradle.kts sets debug{isMinifyEnabled=false;
+      # isShrinkResources=false}, and the break it exists to catch is
+      # "Multiple shrunk-resources files found" — an error only the shrinker
+      # can emit. A --debug bundle never reaches R8, so that gate could not
+      # fail for the reason it was written. This repo has six prior instances
+      # of a check wired to nothing; that step was the seventh.
+      #
+      # --release needs no keystore here: build.gradle.kts falls back to debug
+      # signing when android/key.properties is absent, so CI still exercises
+      # the real R8 + resource-shrinking path.
+      - name: Build App Bundle (the format Play actually requires)
+        run: flutter build appbundle --release --no-pub

@@ -5,8 +5,11 @@ import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
-import { insertEnrollmentWithCapacity, assertSectionHasCapacity } from './enrollment-capacity-guard';
+import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { transferEnrollment } from './enrollments-mutations-transfer.helper';
+import { EnrollmentUpdateInput } from './enrollment-update-input';
+import { applyEnrollmentUpdate } from './enrollment-update-transition.helper';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -88,23 +91,12 @@ export class EnrollmentsMutationsService {
     }
   }
 
-  async update(tenantId: string, id: string, updates: { status?: string }) {
-    await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    // R86 state-machine: the generic PATCH could otherwise re-stamp a terminal
-    // (withdrawn/completed/transferred) enrolment back to an active status,
-    // bypassing the compare-and-set that withdraw/transfer/complete enforce.
-    // Route any status change through the same status-scoped claim so a
-    // terminal→active revive matches 0 rows → 409. Non-status field updates
-    // (none today, but future-proof) stay a plain in-tenant update.
-    if (updates.status !== undefined) {
-      return applyActiveTransition(this.prisma, tenantId, id, {
-        status: updates.status,
-      });
-    }
-    return this.prisma.student_enrollments.update({
-      where: { id },
-      data: { status: updates.status },
-    });
+  async update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
+    const existing = await this.querySvc.verifyEnrollmentOwnership(
+      id,
+      tenantId,
+    );
+    return applyEnrollmentUpdate(this.prisma, tenantId, id, updates, existing);
   }
 
   async delete(tenantId: string, id: string) {
@@ -135,56 +127,14 @@ export class EnrollmentsMutationsService {
     newClassSectionId: string,
     newGradeLevelId?: string,
   ) {
-    const existing = await this.querySvc.verifyEnrollmentOwnership(
+    return transferEnrollment(
+      this.prisma,
+      this.querySvc,
+      tenantId,
       id,
-      tenantId,
-    );
-    // R9-02: the transfer target section/grade are client-supplied — validate
-    // they belong to the caller's tenant before creating the new enrollment
-    // (student_id/academic_year_id are carried over from the verified `existing`
-    // row, so they are already in-tenant).
-    await assertEnrollmentTargetsInTenant(this.prisma, tenantId, {
-      classSectionId: newClassSectionId,
-      gradeLevelId: newGradeLevelId,
-    });
-    // R86 idempotency: a retry / double-click / offline-sync replay of the same
-    // transfer must not create a second active enrolment in the target section.
-    // If an active enrolment for this student+target-section+year already
-    // exists, return it instead of inserting a duplicate (mirrors create()).
-    const existingTarget = await this.querySvc.checkExisting(
-      tenantId,
-      existing.student_id,
       newClassSectionId,
-      existing.academic_year_id,
+      newGradeLevelId,
     );
-    if (existingTarget) return existingTarget;
-    // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
-    const enrollDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
-    return this.prisma.$transaction(async (tx) => {
-      // R86 state-machine: guarded compare-and-set so an already-terminal
-      // source enrolment cannot be re-transferred (which would mint another
-      // active row). Throws Conflict when the source is no longer active.
-      await applyActiveTransition(tx, tenantId, id, {
-        status: 'transferred',
-        transfer_details: {
-          transferred_to: newClassSectionId,
-          transferred_at: new Date().toISOString(),
-        },
-      });
-      // Same capacity guard as create(): the target section's cap must hold.
-      await assertSectionHasCapacity(tx, tenantId, newClassSectionId);
-      return tx.student_enrollments.create({
-        data: {
-          student_id: existing.student_id,
-          class_section_id: newClassSectionId,
-          grade_level_id: newGradeLevelId ?? existing.grade_level_id,
-          academic_year_id: existing.academic_year_id,
-          tenant_id: existing.tenant_id,
-          enrollment_date: enrollDate,
-          status: 'enrolled',
-        },
-      });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async complete(tenantId: string, id: string) {
@@ -194,7 +144,9 @@ export class EnrollmentsMutationsService {
     // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
     return applyActiveTransition(this.prisma, tenantId, id, {
       status: 'completed',
-      completion_date: new Date(await resolveTenantLocalDate(this.prisma, tenantId)),
+      completion_date: new Date(
+        await resolveTenantLocalDate(this.prisma, tenantId),
+      ),
     });
   }
 }

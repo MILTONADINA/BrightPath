@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 
 /**
  * GradesAssessmentsListService — read-only aggregates that back the portal's
@@ -135,6 +136,7 @@ export class GradesAssessmentsListService {
         deleted_at: null,
         tenant_id: tenantId,
         assessment_id: { in: assessmentIds },
+        ...currentStudentGradeWhere(),
       },
       _count: { _all: true },
     });

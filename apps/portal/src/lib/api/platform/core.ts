@@ -9,6 +9,7 @@ import type {
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
   TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
   TenantAnalyticsComparisonRow,
+  PlatformRevenueTotal,
 } from './types';
 import { PlanTemplate } from "@/types/common";
 
@@ -58,8 +59,10 @@ export async function upsertSubscriptionPlan(plan: Partial<SubscriptionPlan>) {
     await backendApi.post('/platform/subscription-plans', plan);
 }
 
-export async function fetchPlatformRevenue(startDate: string, endDate: string) {
-    const { data } = await backendApi.get<number>('/platform/revenue', {
+// Returns a currency-qualified total, not a bare number: the endpoint used to
+// sum payments.amount across tenants billing in different currencies.
+export async function fetchPlatformRevenue(startDate: string, endDate: string): Promise<PlatformRevenueTotal> {
+    const { data } = await backendApi.get<PlatformRevenueTotal>('/platform/revenue', {
         params: { startDate, endDate }
     });
     return data;

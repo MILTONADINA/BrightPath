@@ -98,7 +98,7 @@ describe('Students API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 's1' }] } as never);
       const result = await fetchStudents();
       expect(mockGet).toHaveBeenCalledWith('/students', {
-        params: { page: 1, limit: undefined, search: undefined, status: undefined, class_id: undefined },
+        params: { page: 1, limit: 100, search: undefined, status: undefined, class_id: undefined },
       });
       expect(result).toEqual({ students: [{ id: 's1' }], total: 1 });
     });
@@ -217,10 +217,19 @@ describe('Students API', () => {
   describe('fetchStudentsBasicList', () => {
     it('derives the basic list from the paginated /students endpoint', async () => {
       mockGet.mockResolvedValue({
-        data: { data: [{ id: '1', admission_number: 'A1', first_name: 'Test', last_name: 'User' }] },
+        data: [{ id: '1', admission_number: 'A1', first_name: 'Test', last_name: 'User' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
       } as never);
       const result = await fetchStudentsBasicList();
-      expect(mockGet).toHaveBeenCalledWith('/students', { params: { limit: 100 } });
+      expect(mockGet).toHaveBeenCalledWith('/students', {
+        params: {
+          page: 1,
+          limit: 100,
+          search: undefined,
+          status: undefined,
+          class_id: undefined,
+        },
+      });
       expect(result).toEqual([{ id: '1', admission_number: 'A1', full_name: 'Test User' }]);
     });
 

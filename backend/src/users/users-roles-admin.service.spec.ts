@@ -14,6 +14,9 @@ describe('UsersRolesAdminService', () => {
       createMany: jest.fn(),
       deleteMany: jest.fn(),
     },
+    profiles: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
@@ -33,6 +36,7 @@ describe('UsersRolesAdminService', () => {
       ],
     }).compile();
     service = module.get(UsersRolesAdminService);
+    mockPrisma.profiles.findFirst.mockResolvedValue({ id: 'user-1' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -60,6 +64,20 @@ describe('UsersRolesAdminService', () => {
       await expect(
         service.assignRole('user-1', 'not-a-real-role', 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects a target that is not provisioned in the caller tenant', async () => {
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignRole('orphan-user', 'teacher', 'tenant-1', 'admin-1'),
+      ).rejects.toThrow('User not found in tenant');
+
+      expect(mockPrisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'orphan-user', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('creates a tenant-scoped role row when none exists', async () => {
@@ -126,6 +144,41 @@ describe('UsersRolesAdminService', () => {
         select: { id: true, role: true, tenant_id: true },
       });
     });
+
+    it('rejects an OWNER actor granting platform_admin', async () => {
+      asActorRoles('owner');
+
+      await expect(
+        service.assignRole('user-1', 'platform_admin', 'tenant-1', 'owner-1'),
+      ).rejects.toThrow('Only a platform admin may grant or revoke');
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('allows PLATFORM_ADMIN to grant platform_admin to a tenant member', async () => {
+      asActorRoles('platform_admin');
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.create.mockResolvedValue({
+        id: 'r-pa',
+        role: 'platform_admin',
+        tenant_id: 'tenant-1',
+      });
+
+      await service.assignRole(
+        'user-1',
+        'platform_admin',
+        'tenant-1',
+        'platform-1',
+      );
+
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          role: 'platform_admin',
+        },
+        select: { id: true, role: true, tenant_id: true },
+      });
+    });
   });
 
   describe('setRoles', () => {
@@ -133,6 +186,17 @@ describe('UsersRolesAdminService', () => {
       await expect(
         service.setRoles('user-1', ['teacher'], undefined, 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('rejects replacing roles for a target outside the caller tenant', async () => {
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.setRoles('foreign-user', ['teacher'], 'tenant-1', 'admin-1'),
+      ).rejects.toThrow('User not found in tenant');
+
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('adds missing and removes obsolete roles within the tenant', async () => {

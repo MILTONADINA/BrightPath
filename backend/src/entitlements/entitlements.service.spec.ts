@@ -5,6 +5,7 @@ import { EntitlementsPlansService } from './entitlements-plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { lastKnownGoodEntitlements } from './entitlements-failclosed.helper';
 
 describe('EntitlementsService', () => {
   let service: EntitlementsService;
@@ -12,6 +13,9 @@ describe('EntitlementsService', () => {
   const mockPrismaService = {
     subscriptions: {
       findFirst: jest.fn(),
+    },
+    tenant_subscription: {
+      findUnique: jest.fn(),
     },
     subscription_entitlements: {
       findMany: jest.fn(),
@@ -55,6 +59,9 @@ describe('EntitlementsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    // The last-known-good store is a module-level singleton — a leaked entry
+    // would make a fail-closed assertion pass for the wrong reason.
+    lastKnownGoodEntitlements.clear();
   });
 
   it('should be defined', () => {
@@ -89,7 +96,15 @@ describe('EntitlementsService', () => {
       });
     });
 
-    it('should return defaults when Supabase RPC fails', async () => {
+    // NOTE (R79): this test previously asserted the OPPOSITE — that an RPC
+    // failure returns a hardcoded all-enabled/unlimited set of 5 features. That
+    // encoded the bug (one RPC blip disabled the paywall for every tenant), so
+    // the assertion has been INVERTED to the fail-closed contract rather than
+    // weakened.
+    it('must NOT invent an all-enabled entitlement set when the RPC fails', async () => {
+      mockPrismaService.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
       const mockRpc = jest.fn().mockResolvedValue({
         data: null,
         error: { message: 'function not found' },
@@ -98,9 +113,56 @@ describe('EntitlementsService', () => {
 
       const result = await service.getTenantEntitlements('tenant-1');
 
-      expect(result).toHaveLength(5);
-      expect(result[0].feature_key).toBe('student_management');
-      expect(result.every((e) => e.is_enabled === true)).toBe(true);
+      expect(result).toEqual([]);
+      expect(result.some((e) => e.feature_key === 'student_management')).toBe(
+        false,
+      );
+    });
+
+    it('serves the tenant PLAN-DERIVED entitlements when the RPC fails', async () => {
+      mockPrismaService.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'active',
+          current_period_end: new Date(Date.now() + 86_400_000),
+          plan_catalog: { features: { finance: true, students: 500 } },
+        }),
+      };
+      const mockRpc = jest.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'connection reset' },
+      });
+      mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
+
+      const result = await service.getTenantEntitlements('tenant-1');
+
+      expect(result).toEqual([
+        { feature_key: 'finance', is_enabled: true, limit_value: null },
+        { feature_key: 'students', is_enabled: true, limit_value: 500 },
+      ]);
+    });
+
+    it('replays the last-known-good set (not an invented one) after a success', async () => {
+      const real = [
+        { feature_key: 'finance', is_enabled: true, limit_value: 10 },
+      ];
+      const okRpc = jest.fn().mockResolvedValue({ data: real, error: null });
+      mockSupabaseService.getClient.mockReturnValue({ rpc: okRpc });
+      await service.getTenantEntitlements('tenant-lkg');
+
+      mockPrismaService.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
+      const failRpc = jest
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: 'blip' } });
+      mockSupabaseService.getClient.mockReturnValue({ rpc: failRpc });
+
+      const result = await service.getTenantEntitlements('tenant-lkg');
+
+      expect(result).toEqual(real);
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).not.toHaveBeenCalled();
     });
 
     it('should return empty array when RPC returns null data with no error', async () => {
@@ -566,7 +628,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-1', false),
       ).rejects.toThrow(/only start a trial/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('R78: REFUSES a second trial when one already exists (no trial farming)', async () => {
@@ -585,7 +649,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-2', true),
       ).rejects.toThrow(/already has a subscription/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('R78: REFUSES to self-clear a past_due subscription into a fresh trial', async () => {
@@ -604,7 +670,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-1', true),
       ).rejects.toThrow(/past_due/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent plan', async () => {

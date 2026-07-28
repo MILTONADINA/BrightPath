@@ -23,6 +23,8 @@ export interface AssetTransferRow {
 interface AssetLookupRow {
   id: string;
   location: string | null;
+  assigned_to: string | null;
+  status: string | null;
 }
 
 export interface TransferValidationMaps {
@@ -58,7 +60,15 @@ export async function loadTransferValidationMaps(
   ]);
   return {
     assetById: new Map(
-      assetRows.map((a) => [a.id, { id: a.id, location: a.location }]),
+      assetRows.map((a) => [
+        a.id,
+        {
+          id: a.id,
+          location: a.location,
+          assigned_to: a.assigned_to ?? null,
+          status: a.status ?? null,
+        },
+      ]),
     ),
     staffById: new Map(staffRows.map((s) => [s.id, s])),
   };

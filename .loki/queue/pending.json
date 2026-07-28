@@ -25,21 +25,6 @@
       "spec": "API_DESIGN_SPEC.md section 2"
     },
     {
-      "id": "11.1",
-      "phase": 11,
-      "title": "Flutter Desktop Scaffold - Windows + macOS platform support",
-      "status": "pending",
-      "priority": 4
-    },
-    {
-      "id": "11.2",
-      "phase": 11,
-      "title": "Desktop-Specific Layouts - responsive layouts for desktop screens",
-      "status": "pending",
-      "priority": 5,
-      "depends_on": "11.1"
-    },
-    {
       "id": "11.3",
       "phase": 11,
       "title": "Forced Update Mechanism - version check on app launch",

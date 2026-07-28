@@ -34,6 +34,35 @@ const _roleGuards = <String, List<String>>{
   '/security': ['security', 'security_officer', 'admin', 'principal'],
 };
 
+/// Pure redirect decision shared by the router and offline cold-start tests.
+@visibleForTesting
+String? redirectForAuthState(AuthState authState, String location) {
+  final isHydratingSession =
+      authState.status == AuthStatus.unknown && authState.user != null;
+  // R89 only needs to retain the deep link when a real session has no roles to
+  // judge yet. A blanket `unknown` grant let signed-out users skip login and
+  // let every token refresh bypass role guards for its hydration window.
+  if (isHydratingSession && authState.roles.isEmpty) return null;
+
+  final isLoggedIn =
+      authState.status == AuthStatus.authenticated || isHydratingSession;
+  final isLoginRoute = location == '/login';
+
+  if (!isLoggedIn && !isLoginRoute) return '/login';
+  if (isLoggedIn && isLoginRoute) return '/home';
+
+  // Role guards also apply while a known session refreshes with retained roles.
+  if (isLoggedIn) {
+    for (final entry in _roleGuards.entries) {
+      if (matchesRoute(location, entry.key)) {
+        final hasRole = authState.roles.any((r) => entry.value.contains(r));
+        if (!hasRole) return '/home';
+      }
+    }
+  }
+  return null;
+}
+
 /// Returns true when [location] matches or is a child of [pattern].
 @visibleForTesting
 bool matchesRoute(String location, String pattern) {
@@ -63,24 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       // Read the CURRENT auth state at redirect time (the router is stable).
       final authState = ref.read(authProvider);
-      final isLoggedIn = authState.status == AuthStatus.authenticated;
-      final isLoginRoute = state.matchedLocation == '/login';
-
-      if (!isLoggedIn && !isLoginRoute) return '/login';
-      if (isLoggedIn && isLoginRoute) return '/home';
-
-      // Role-based guards — only enforce for authenticated users
-      if (isLoggedIn) {
-        final location = state.matchedLocation;
-        for (final entry in _roleGuards.entries) {
-          if (matchesRoute(location, entry.key)) {
-            final hasRole = authState.roles.any((r) => entry.value.contains(r));
-            if (!hasRole) return '/home';
-          }
-        }
-      }
-
-      return null;
+      return redirectForAuthState(authState, state.matchedLocation);
     },
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),

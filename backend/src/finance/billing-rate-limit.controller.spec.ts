@@ -90,7 +90,9 @@ describe('BillingRateLimitController', () => {
         count: 1,
       } as any);
       expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
-      expect(String((r as { reason?: string }).reason)).toMatch(/could not be verified/i);
+      expect(String((r as { reason?: string }).reason)).toMatch(
+        /could not be verified/i,
+      );
     });
   });
 

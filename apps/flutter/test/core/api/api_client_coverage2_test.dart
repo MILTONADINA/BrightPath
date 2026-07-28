@@ -23,7 +23,7 @@
 //      is opened: HttpClient() construction and property assignment are inert
 //      until an actual request runs, which we never trigger.
 //
-//   2. The no-argument constructor path `storage ?? const FlutterSecureStorage()`
+//   2. The no-argument constructor path `storage ?? appSecureStorage`
 //      (lib line 36) — exercised explicitly at the unit level (the existing
 //      provider test reaches it only transitively).
 //
@@ -158,8 +158,7 @@ void main() {
         // The factory must exist so the badCertificateCallback /
         // connectionFactory.onBadCertificate gate runs on every connection.
         final client = ApiClient(storage: FakeSecureStorage());
-        final ioAdapter =
-            client.dio.httpClientAdapter as IOHttpClientAdapter;
+        final ioAdapter = client.dio.httpClientAdapter as IOHttpClientAdapter;
         expect(ioAdapter.createHttpClient, isNotNull);
         final httpClient = ioAdapter.createHttpClient!();
         expect(httpClient, isA<HttpClient>());
@@ -183,9 +182,9 @@ void main() {
 
   group('ApiClient — default secure storage fallback', () {
     test(
-      'no-arg constructor uses the const FlutterSecureStorage default',
+      'no-arg constructor uses the shared secure-storage policy',
       () {
-        // Exercises `storage ?? const FlutterSecureStorage()` (lib line 36) at
+        // Exercises `storage ?? appSecureStorage` at
         // the unit level: omitting the storage argument must still produce a
         // fully-configured client without throwing.
         final client = ApiClient();

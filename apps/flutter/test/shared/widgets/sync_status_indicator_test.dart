@@ -8,6 +8,8 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../core/offline/sync_queue_extended_helpers.dart';
+import '../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
 
 void main() {
   Widget buildWidget({
@@ -61,7 +63,8 @@ void main() {
   testWidgets('shows sync_problem icon with badge when failures exist',
       (tester) async {
     await tester.pumpWidget(
-        buildWidget(isOnline: true, failedCount: 2),);
+      buildWidget(isOnline: true, failedCount: 2),
+    );
     expect(find.byIcon(Icons.sync_problem), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
   });
@@ -69,8 +72,10 @@ void main() {
   testWidgets('offline tooltip message is correct', (tester) async {
     await tester.pumpWidget(buildWidget(isOnline: false));
     final tooltip = tester.widget<Tooltip>(find.byType(Tooltip).first);
-    expect(tooltip.message,
-        'Offline — changes will sync when connected',);
+    expect(
+      tooltip.message,
+      'Offline — changes will sync when connected',
+    );
   });
 
   testWidgets('all synced tooltip message is correct', (tester) async {
@@ -122,7 +127,10 @@ void main() {
 
   testWidgets('R7-14: tapping the conflict badge opens the resolution sheet',
       (tester) async {
-    final manager = SyncQueueManager(storage: FakeSecureStorage());
+    final manager = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await manager.init();
     await manager.enqueue(
       makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),
@@ -151,10 +159,12 @@ void main() {
     expect(find.text('Use the server version'), findsOneWidget);
   });
 
-  testWidgets(
-      'R7-14: "Use the server version" discards the conflicted op',
+  testWidgets('R7-14: "Use the server version" discards the conflicted op',
       (tester) async {
-    final manager = SyncQueueManager(storage: FakeSecureStorage());
+    final manager = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await manager.init();
     await manager.enqueue(
       makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),
@@ -186,10 +196,12 @@ void main() {
     expect(manager.all, isEmpty);
   });
 
-  testWidgets(
-      'R7-14: "Keep my changes" re-queues the conflicted op as pending',
+  testWidgets('R7-14: "Keep my changes" re-queues the conflicted op as pending',
       (tester) async {
-    final manager = SyncQueueManager(storage: FakeSecureStorage());
+    final manager = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await manager.init();
     await manager.enqueue(
       makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),

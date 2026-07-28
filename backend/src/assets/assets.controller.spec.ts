@@ -1,10 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { AssetsController } from './assets.controller';
 import { AssetsAssignmentsController } from './assets-assignments.controller';
 import { AssetCategoriesController } from './asset-categories.controller';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
 
 describe('AssetsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -256,6 +259,23 @@ describe('AssetsController', () => {
       mockAssetsService.getStats.mockResolvedValue({ total: 50 });
       const result = await controller.getStats(req);
       expect(result).toEqual({ total: 50 });
+    });
+  });
+
+  describe('asset mutation RBAC', () => {
+    // Teachers can read the register, but these broad mutations can zero prices,
+    // dispose a principal's laptop, or strip its assignee. Keep them aligned
+    // with the module's ADMIN-only create/delete policy.
+    const reflector = new Reflector();
+
+    it.each([
+      ['update', AssetsController.prototype.update],
+      ['assignAsset', AssetsAssignmentsController.prototype.assignAsset],
+      ['unassignAsset', AssetsAssignmentsController.prototype.unassignAsset],
+    ])('%s is ADMIN-only', (_name, handler) => {
+      const roles = reflector.get<AppRole[]>(ROLES_KEY, handler);
+      expect(roles).toEqual([UserRole.ADMIN]);
+      expect(roles).not.toContain(UserRole.TEACHER);
     });
   });
 

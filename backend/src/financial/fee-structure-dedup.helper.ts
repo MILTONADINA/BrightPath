@@ -49,6 +49,7 @@ export function buildFeeStructureCreateData(
     amount: data.amount as number,
     billing_frequency: (data.billing_frequency as string) || '',
     grade_level_id: (data.grade_level_id as string) || undefined,
+    fee_type: data.fee_type as string | undefined,
     is_mandatory: (data.is_mandatory as boolean) ?? true,
     is_active: (data.is_active as boolean) ?? true,
   };

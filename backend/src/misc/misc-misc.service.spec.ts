@@ -251,7 +251,9 @@ describe('MiscCourseUnitsImportService', () => {
     expect(res.errors[0]).toMatchObject({ row: 1, field: 'unit_code' });
     // Generic, non-leaking message — no column/constraint/SQL detail.
     expect(res.errors[0].message).toBe('Row 1 could not be imported');
-    expect(res.errors[0].message).not.toMatch(/constraint|course_units|unit_code_key/i);
+    expect(res.errors[0].message).not.toMatch(
+      /constraint|course_units|unit_code_key/i,
+    );
   });
 
   it('maps a known Prisma P2002 error to a friendly, non-leaking message', async () => {

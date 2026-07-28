@@ -35,15 +35,12 @@ class PushNotificationService {
   static bool Function()? _isAuthenticated;
 
   /// Resolves the current platform string for the device-token registration
-  /// payload.  Falls back to 'desktop' for macOS/Windows/Linux.
-  // Concrete OS (not a bare 'desktop') — must match the backend device-token
-  // @IsIn enum or registration 400s (silent no-push) on desktop builds.
+  /// payload. Native builds support Android and iOS only.
   static String get _platform {
     if (kIsWeb) return 'web';
     if (Platform.isAndroid) return 'android';
     if (Platform.isIOS) return 'ios';
-    if (Platform.isMacOS) return 'macos';
-    return Platform.isWindows ? 'windows' : 'linux';
+    throw UnsupportedError('Push notifications require Android or iOS');
   }
 
   /// Initialize Firebase + notification channels. Missing config files
@@ -195,6 +192,6 @@ class PushNotificationService {
 /// Background message handler — must be top-level function
 @pragma('vm:entry-point')
 Future<void> _handleBackgroundMessage(RemoteMessage message) async {
-  // Background messages are handled by the system tray notification
-  // No additional processing needed unless we want to trigger sync
+  // Background messages are handled by the operating system notification UI.
+  // No additional processing is needed unless we want to trigger sync.
 }

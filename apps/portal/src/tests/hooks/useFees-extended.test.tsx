@@ -80,9 +80,14 @@ vi.mock('@/hooks/usePdf', () => ({
   useGenerateReceiptPDF: vi.fn(),
 }));
 
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn() },
+}));
+
 // ---------- imports ----------
 
 import * as financialApi from '@/lib/api/financial';
+import { toast } from 'sonner';
 
 import {
   useReconcilePayment,
@@ -151,6 +156,29 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => useInvoices(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+  });
+
+  // Contract test: fetchInvoices takes ONE argument — the axios `params` object.
+  // Passing the tenant id as that argument made axios throw
+  // "target must be an object" before the request was sent (every invoice list
+  // 500'd in the UI) and dropped the filters. Wire names must be snake_case so
+  // the backend InvoicesQueryDto whitelist does not 400 them.
+  it('useInvoices calls fetchInvoices with a single snake_case params object', async () => {
+    const { result } = renderHook(
+      () => useInvoices({ status: 'pending', student_id: 'stu1' }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(financialApi.fetchInvoices).toHaveBeenCalledWith({
+      status: 'pending',
+      student_id: 'stu1',
+    });
+  });
+
+  it('useInvoice calls fetchInvoiceById with the id only (tenant comes from the JWT)', async () => {
+    const { result } = renderHook(() => useInvoice('inv1'), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(financialApi.fetchInvoiceById).toHaveBeenCalledWith('inv1');
   });
 
   it('usePayments fetches list', async () => {
@@ -238,11 +266,27 @@ describe('useFees extended hooks', () => {
     expect(financialApi.createInvoiceFromHook).toHaveBeenCalled();
   });
 
+  it('useCreateInvoice shows an error toast when invoice creation is rejected', async () => {
+    vi.mocked(financialApi.createInvoiceFromHook).mockRejectedValueOnce(new Error('API unavailable'));
+    const { result } = renderHook(() => useCreateInvoice(), { wrapper: createWrapper() });
+
+    await expect(result.current.mutateAsync({
+      student_id: 's1', due_date: '2026-12-31', school_id: 'school1', academic_year_id: 'ay1',
+      items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
+    })).rejects.toThrow('API unavailable');
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to create invoice: API unavailable');
+    });
+  });
+
   it('useDeleteInvoice cancels invoice', async () => {
     const { result } = renderHook(() => useDeleteInvoice(), { wrapper: createWrapper() });
 
     await result.current.mutateAsync('inv1');
-    expect(financialApi.cancelInvoice).toHaveBeenCalledWith('inv1', 'tenant1');
+    // Single-arg: POST /finance/invoices/:id/cancel derives the tenant from the
+    // JWT — the old second argument was accepted and thrown away.
+    expect(financialApi.cancelInvoice).toHaveBeenCalledWith('inv1');
   });
 
   it('useRecordPayment records payment', async () => {
@@ -251,7 +295,10 @@ describe('useFees extended hooks', () => {
     await result.current.mutateAsync({
       invoice_id: 'inv1', student_id: 's1', amount: 500, payment_method: 'mpesa',
     });
-    expect(financialApi.recordPaymentFromHook).toHaveBeenCalled();
+    // Single-arg: the tenant/actor are derived from the JWT server-side.
+    expect(financialApi.recordPaymentFromHook).toHaveBeenCalledWith({
+      invoice_id: 'inv1', student_id: 's1', amount: 500, payment_method: 'mpesa',
+    });
   });
 
   it('useSendReceiptEmail sends receipt', async () => {

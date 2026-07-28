@@ -111,6 +111,21 @@ describe('AlumniService', () => {
 
       expect(result[0].graduation_year).toBe(2024);
     });
+
+    it('prefers a current employer and pushes unknown start dates last', async () => {
+      mockPrismaService.alumni.findMany.mockResolvedValue([]);
+
+      await service.findAllAlumni('tenant-1');
+
+      const query = mockPrismaService.alumni.findMany.mock.calls[0][0];
+      expect(query.include.alumni_employment).toEqual({
+        orderBy: [
+          { is_current: 'desc' },
+          { start_date: { sort: 'desc', nulls: 'last' } },
+        ],
+        take: 1,
+      });
+    });
   });
 
   describe('getAlumniStats', () => {
@@ -648,7 +663,9 @@ describe('AlumniService', () => {
 
     it('R65: reactivates a cancelled registration on re-register (not a fresh insert)', async () => {
       mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
-      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+      });
       mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({
         id: 'reg-old',
         attendance_status: 'cancelled',

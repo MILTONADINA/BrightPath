@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import {
+  deriveInvoiceBalance,
   withRecomputedBalance,
   withRecomputedBalances,
 } from './invoice-balance.helper';
@@ -9,6 +10,14 @@ import {
 // reading it overstates what is owed. These helpers overwrite `balance` with
 // the maintained outstanding (total_amount - amount_paid, Decimal, clamp >= 0).
 describe('invoice-balance.helper', () => {
+  describe('deriveInvoiceBalance', () => {
+    it('subtracts Decimal strings exactly for application writes', () => {
+      expect(deriveInvoiceBalance('1000.30', '250.10').toString()).toBe(
+        '750.2',
+      );
+    });
+  });
+
   describe('withRecomputedBalance', () => {
     it('unpaid invoice reports its full total as balance', () => {
       const out = withRecomputedBalance({ total_amount: 1000, amount_paid: 0 });

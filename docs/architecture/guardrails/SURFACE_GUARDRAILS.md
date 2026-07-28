@@ -67,6 +67,7 @@
 | Rule | Rationale | How to Verify |
 |------|-----------|--------------|
 | Use Flutter with Dart — truly native rendering | Product requirement; no WebView | Build output is native ARM binary, not WebView |
+| Target iOS and Android phones only | Desktop users are served by the portal/PWA | Only `android/` and `ios/` platform projects exist |
 | Use Material 3 widgets (Android) / Cupertino (iOS) | Platform-appropriate native feel | Review widget imports |
 | Use **Riverpod** for state management | Compile-safe, testable, no BuildContext dependency | Check for `Provider`, `ConsumerWidget` usage |
 | Use **Drift** (SQLite) for offline storage | Type-safe ORM with migration support | Check `@DriftDatabase` annotations |
@@ -87,6 +88,7 @@
 |------|-----|-------------------|
 | Use WebView to render web content | Defeats the purpose of native | `WebView(initialUrl: 'https://app.brightpath...')` |
 | Use Capacitor, Cordova, or any wrapper | Not truly native | `@capacitor/*` in `pubspec.yaml` |
+| Add Windows or macOS Flutter targets | Duplicates the existing desktop portal/PWA | `windows/` or `macos/` under `apps/flutter/` |
 | Import React, MUI, or web frameworks | Flutter is Dart, not JavaScript | Any npm package reference |
 | Call Supabase directly for business data | Must go through NestJS backend | `Supabase.instance.client.from('students')` |
 | Store tokens in `SharedPreferences` | Not encrypted; insecure | `SharedPreferences.getInstance().setString('jwt', ...)` |
@@ -343,7 +345,7 @@ packages/*       → may import → apps/*                  ❌ INVERTED DEPENDE
 |-----------|-------|---------------------|-----------|
 | `apps/marketing/` | Frontend team | Architecture (for token/theme changes) | Lighthouse, build, lint |
 | `apps/portal/` | Frontend team | — | Build, test, lint, typecheck |
-| `apps/flutter/` | Flutter/mobile team | Architecture (for API contract changes) | Flutter test, analyze, build APK |
+| `apps/flutter/` | Flutter/mobile team | Architecture (for API contract changes) | Flutter test, analyze, build Android and iOS |
 | `packages/shared/` | Architecture lead | Architecture lead (any change) | Build, test, typecheck |
 | `packages/dart-sdk/` | Architecture lead | Auto-generated from OpenAPI; manual edits need arch review | Dart test, analyze |
 | `backend/` | Backend team | Architecture (for DTO/Swagger changes) | Build, test, lint, Swagger export |

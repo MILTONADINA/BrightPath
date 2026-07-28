@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
+import { softDeleteStudentCascade } from '../students/student-soft-delete.helper';
 
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
@@ -74,10 +75,24 @@ export class SyncHelperService {
         await this.prisma
           .$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND verified_at IS NULL`;
         break;
-      case 'students':
-        await this.prisma
-          .$executeRaw`UPDATE students SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+      case 'students': {
+        // Parity with the REST sibling StudentsCoreService.remove(): a bare
+        // deleted_at UPDATE left the student's ACTIVE MEMBERSHIPS live forever
+        // — enrolments stayed on rosters/attendance-eligible, an occupied
+        // boarding bed could never be reallocated, transport assignments kept
+        // inflating route rosters (those readers filter the membership rows,
+        // not students.deleted_at). softDeleteStudentCascade is the canonical
+        // cascade; financial and academic history is retained BY DESIGN.
+        // Its students.update({ where: { id } }) is NOT tenant-scoped, so
+        // verify ownership first — an unknown/foreign id stays a silent no-op,
+        // exactly like the old 0-row tenant-scoped UPDATE.
+        const owned = await this.prisma.students.findFirst({
+          where: { id, tenant_id: tenantId },
+          select: { id: true },
+        });
+        if (owned) await softDeleteStudentCascade(this.prisma, id, tenantId);
         break;
+      }
       case 'attendance_records':
         await this.prisma
           .$executeRaw`DELETE FROM attendance_records WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;

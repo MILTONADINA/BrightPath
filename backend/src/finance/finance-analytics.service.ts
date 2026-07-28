@@ -11,6 +11,10 @@ import {
   AvgRow,
   Breakdown,
 } from './finance-analytics.util';
+import {
+  netCompletedPaymentsByMethod,
+  sumNetCompletedPayments,
+} from './net-payment-analytics.helper';
 
 /**
  * Finance dashboard analytics — aggregates over invoices/payments in the exact
@@ -59,22 +63,19 @@ export class FinanceAnalyticsService {
     const now = new Date();
     const curStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const sum = (gte: Date, lt?: Date) =>
-      this.prisma.payments.aggregate({
-        where: {
-          tenant_id: t,
-          status: 'completed',
-          deleted_at: null,
-          payment_date: lt ? { gte, lt } : { gte },
-        },
-        _sum: { amount: true },
-      });
     const [cur, prev] = await Promise.all([
-      sum(curStart),
-      sum(prevStart, curStart),
+      sumNetCompletedPayments(this.prisma, {
+        tenantId: t,
+        paymentDateGte: curStart,
+      }),
+      sumNetCompletedPayments(this.prisma, {
+        tenantId: t,
+        paymentDateGte: prevStart,
+        paymentDateLt: curStart,
+      }),
     ]);
-    const current_mrr = n(cur._sum.amount);
-    const previous_mrr = n(prev._sum.amount);
+    const current_mrr = cur;
+    const previous_mrr = prev;
     return {
       current_mrr,
       previous_mrr,
@@ -114,18 +115,15 @@ export class FinanceAnalyticsService {
     const t = await this.tenant(userId);
     if (!t) return [];
     // Method rollup: only settled rows (mirrors mrr) so pending/failed don't inflate.
-    const groups = await this.prisma.payments.groupBy({
-      by: ['payment_method'],
-      where: { tenant_id: t, status: 'completed', deleted_at: null },
-      _count: { _all: true },
-      _sum: { amount: true },
+    const groups = await netCompletedPaymentsByMethod(this.prisma, {
+      tenantId: t,
     });
-    const total = groups.reduce((s, g) => s + n(g._sum.amount), 0);
+    const total = groups.reduce((sum, group) => sum + group.amount, 0);
     return groups.map((g) => ({
-      method: g.payment_method,
-      count: g._count._all,
-      total_amount: n(g._sum.amount),
-      percentage: pct(n(g._sum.amount), total),
+      method: g.method,
+      count: g.count,
+      total_amount: g.amount,
+      percentage: pct(g.amount, total),
     }));
   }
 
@@ -156,11 +154,8 @@ export class FinanceAnalyticsService {
         where: { ...base, status: 'overdue' },
         _sum: { total_amount: true, amount_paid: true },
       }),
-      this.prisma.payments.groupBy({
-        by: ['payment_method'],
-        where: { ...base, status: 'completed' },
-        _count: { _all: true },
-        _sum: { amount: true },
+      netCompletedPaymentsByMethod(this.prisma, {
+        tenantId: t,
       }),
       this.prisma.$queryRaw<Array<{ days: unknown }>>(Prisma.sql`
         SELECT COALESCE(AVG(p.payment_date - i.issue_date), 0) AS days
@@ -181,9 +176,9 @@ export class FinanceAnalyticsService {
       collection_rate: pct(total_collected, invoiced),
       avg_payment_time_days: Math.round(n(timing[0]?.days) * 10) / 10,
       payment_method_breakdown: methods.map((g) => ({
-        method: g.payment_method,
-        amount: n(g._sum.amount),
-        count: g._count._all,
+        method: g.method ?? '',
+        amount: g.amount,
+        count: g.count,
       })),
     };
   }

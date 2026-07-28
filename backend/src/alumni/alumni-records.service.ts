@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -49,12 +50,11 @@ export class AlumniRecordsService {
         { current_email: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-
     return this.prisma.alumni.findMany({
       where,
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
-        alumni_employment: { orderBy: { start_date: 'desc' }, take: 1 },
+        alumni_employment: { orderBy: ALUMNI_EMPLOYMENT_ORDER, take: 1 },
       },
       orderBy: { graduation_year: 'desc' },
       take: 100,
@@ -72,7 +72,7 @@ export class AlumniRecordsService {
       where: { id, tenant_id: tenantId },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
-        alumni_employment: { orderBy: { start_date: 'desc' } },
+        alumni_employment: { orderBy: ALUMNI_EMPLOYMENT_ORDER },
         alumni_event_registrations: { include: { alumni_events: true } },
       },
     });

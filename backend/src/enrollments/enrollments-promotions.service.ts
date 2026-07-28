@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 import {
   partitionPromotable,
   markAllAlreadyPromoted,
+  markUnclaimed,
 } from './enrollment-promotion-partition';
 import { writePromotedEnrollments } from './enrollment-promotion-writer';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  assertPromotionChangesSection,
+  excludeTargetSectionEnrollments,
+} from './enrollment-promotion-target-guard';
+import { assertPromotionTargetInTenant } from './enrollment-promotion-fk-guard';
+import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -18,24 +24,6 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 export class EnrollmentsPromotionsService {
   constructor(private prisma: PrismaService) {}
 
-  /**
-   * Promotion targets (destination section + grade + academic year, R18-05) must
-   * belong to the caller's tenant. No client student_id here — the source roster
-   * is already tenant-scoped. 404s on a cross-tenant/invalid target.
-   */
-  private async assertTargetInTenant(
-    tenantId: string,
-    toClassSectionId: string,
-    toGradeLevelId: string,
-    academicYearId: string,
-  ) {
-    await assertBulkEnrollmentTargetsInTenant(this.prisma, tenantId, {
-      classSectionIds: [toClassSectionId],
-      gradeLevelIds: [toGradeLevelId],
-      academicYearIds: [academicYearId],
-    });
-  }
-
   async promote(
     tenantId: string,
     fromClassSectionId: string,
@@ -43,7 +31,9 @@ export class EnrollmentsPromotionsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
-    await this.assertTargetInTenant(
+    assertPromotionChangesSection(fromClassSectionId, toClassSectionId);
+    await assertPromotionTargetInTenant(
+      this.prisma,
       tenantId,
       toClassSectionId,
       toGradeLevelId,
@@ -67,62 +57,42 @@ export class EnrollmentsPromotionsService {
     const enrollmentDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
-    return this.prisma.$transaction(async (tx) => {
+    return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
       const oldIds = enrollments.map((e) => e.id);
       // TOCTOU: re-claim the source roster atomically inside the tx — flip
       // enrolled→completed ONLY for rows still 'enrolled'. A concurrent
-      // promotion that already completed them makes count===0, so we gate the
-      // createMany on the claim and bail instead of duplicating the new roster.
-      const claim = await tx.student_enrollments.updateMany({
+      // promotion that already completed them returns zero rows, so we gate the
+      // createMany on the exact claimed set and bail instead of duplicating the
+      // new roster. updateManyAndReturn is essential: a status='completed'
+      // re-read cannot distinguish our claim from another workflow's completion.
+      const claimed = await tx.student_enrollments.updateManyAndReturn({
         where: {
           id: { in: oldIds },
           tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-        },
-        data: { status: 'completed' },
-      });
-      if (claim.count === 0) return { promoted: 0, failed: enrollments.length };
-      await tx.student_enrollments.createMany({
-        data: enrollments.map((e) => ({
-          student_id: e.student_id,
-          class_section_id: toClassSectionId,
-          grade_level_id: toGradeLevelId,
-          academic_year_id: academicYearId,
-          tenant_id: e.tenant_id,
-          enrollment_date: enrollmentDate,
-          status: 'enrolled',
-        })),
-      });
-      const newEnrollments = await tx.student_enrollments.findMany({
-        where: {
           deleted_at: null,
-          class_section_id: toClassSectionId,
-          academic_year_id: academicYearId,
-          tenant_id: tenantId,
           status: { in: ENROLLED_STATUSES },
-          student_id: { in: enrollments.map((e) => e.student_id) },
         },
-        // prisma-scan-allow-unbounded: one row per just-promoted student in this
-        // section/year; matches the (uncapped) source query above.
-        select: { id: true, student_id: true },
+        data: { status: 'completed', completion_date: enrollmentDate },
+        select: { id: true, student_id: true, tenant_id: true },
       });
-      const newEnrollmentMap = new Map(
-        newEnrollments.map((ne) => [ne.student_id, ne.id]),
+      if (claimed.length === 0)
+        return { promoted: 0, failed: enrollments.length };
+      // Only the rows we actually claimed may be written — a concurrent
+      // promotion can have taken part of the roster (claimed.length < oldIds
+      // length). Hand the returned claimed subset to the SAME writer
+      // batchPromote uses, so the partial-overlap dedupe (students already
+      // holding an active target enrollment) applies to both paths. Without it
+      // createMany inserts a duplicate active row and the partial unique index
+      // student_enrollments_active_unique aborts the whole transaction.
+      const results = await writePromotedEnrollments(
+        tx,
+        tenantId,
+        claimed,
+        { toClassSectionId, toGradeLevelId, academicYearId },
+        enrollmentDate,
       );
-      await Promise.all(
-        enrollments.map((e) => {
-          const newId = newEnrollmentMap.get(e.student_id);
-          if (!newId) return Promise.resolve();
-          return tx.student_enrollments.update({
-            where: { id: e.id },
-            data: { promoted_to: newId },
-          });
-        }),
-      );
-      return {
-        promoted: newEnrollments.length,
-        failed: enrollments.length - newEnrollments.length,
-      };
+      const promoted = results.filter((r) => r.success).length;
+      return { promoted, failed: enrollments.length - promoted };
     });
   }
 
@@ -134,7 +104,8 @@ export class EnrollmentsPromotionsService {
     academicYearId: string,
   ) {
     if (enrollmentIds.length === 0) return [];
-    await this.assertTargetInTenant(
+    await assertPromotionTargetInTenant(
+      this.prisma,
       tenantId,
       toClassSectionId,
       toGradeLevelId,
@@ -144,7 +115,7 @@ export class EnrollmentsPromotionsService {
     const enrollmentDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
-    return this.prisma.$transaction(async (tx) => {
+    return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
         // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;
         // batch promotion must process EVERY requested id (no silent cap — see
@@ -156,35 +127,46 @@ export class EnrollmentsPromotionsService {
         },
       });
       // not-found + not-enrolled rows seed the envelope; only eligible written.
-      const { eligible: validEnrollments, results } = partitionPromotable(
+      const { eligible, results } = partitionPromotable(
         enrollmentIds,
         existingEnrollments,
+      );
+      const validEnrollments = excludeTargetSectionEnrollments(
+        eligible,
+        toClassSectionId,
+        results,
       );
       if (validEnrollments.length === 0) return results;
       const validIds = validEnrollments.map((e) => e.id);
       // TOCTOU: claim the source rows atomically FIRST (enrolled→completed only
       // while still 'enrolled'). A concurrent / replayed batchPromote that
-      // already completed them makes count===0, so we bail before createMany
+      // already completed them returns zero rows, so we bail before createMany
       // instead of inserting duplicate target enrollments. Mirrors promote().
-      const claim = await tx.student_enrollments.updateMany({
+      // Returning exact rows also prevents a partial claim from promoting an id
+      // that a concurrent complete/transfer workflow transitioned first.
+      const claimed = await tx.student_enrollments.updateManyAndReturn({
         where: {
           id: { in: validIds },
           tenant_id: tenantId,
+          deleted_at: null,
           status: { in: ENROLLED_STATUSES },
         },
-        data: { status: 'completed' },
+        data: { status: 'completed', completion_date: enrollmentDate },
+        select: { id: true, student_id: true, tenant_id: true },
       });
-      if (claim.count === 0) {
+      if (claimed.length === 0) {
         results.push(...markAllAlreadyPromoted(validEnrollments));
         return results;
       }
       // Claim won (>=1 row): create the target rows for the claimed subset,
       // dedupe partial-overlap students, wire back-links, emit per-item results.
+      const claimedIds = new Set(claimed.map((e) => e.id));
+      results.push(...markUnclaimed(validEnrollments, claimedIds));
       results.push(
         ...(await writePromotedEnrollments(
           tx,
           tenantId,
-          validEnrollments,
+          claimed,
           { toClassSectionId, toGradeLevelId, academicYearId },
           enrollmentDate,
         )),

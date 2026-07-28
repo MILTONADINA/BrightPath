@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { CreateAssessmentDto } from './dto/create-assessment.dto';
-import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
+import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -18,7 +18,8 @@ import {
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
-import { upsertImportedGrade } from './grades-import.helper';
+import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
+import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -28,7 +29,7 @@ export class GradesAssessmentsService {
     private ownership: GradesOwnershipService,
   ) {}
 
-  async createAssessment(data: CreateAssessmentDto, userId: string) {
+  async createAssessment(data: GradesCreateAssessmentDto, userId: string) {
     // R8-12: ignore body tenant_id (mass-assignment); resolve + FK-validate.
     const { tenantId, classSectionId } = await scopeAssessmentToCaller(
       this.prisma,
@@ -75,7 +76,7 @@ export class GradesAssessmentsService {
   async updateAssessment(
     id: string,
     tenantId: string,
-    data: UpdateAssessmentDto,
+    data: GradesUpdateAssessmentDto,
     caller?: AssessmentCaller,
   ) {
     const a = await this.findAssessmentById(id, tenantId);
@@ -129,7 +130,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentGrades(id: string, tenantId: string) {
     return this.prisma.grades.findMany({
-      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
+      where: currentAssessmentGradeWhere(id, tenantId),
       include: {
         students: {
           select: {
@@ -147,7 +148,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentScores(id: string, tenantId: string) {
     const rows = await this.prisma.grades.findMany({
-      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
+      where: currentAssessmentGradeWhere(id, tenantId),
       select: { marks_obtained: true },
       take: 1000,
     });
@@ -170,7 +171,12 @@ export class GradesAssessmentsService {
       roles,
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const ctx = { assessment, tenantId, userId, gradeRanges };
+    // `roles` MUST be threaded into the per-row upsert. Without it
+    // GradesCrudService.upsert authorizes as `roles === undefined`, which is
+    // neither privileged() nor isHodDeptBound(), so it falls through to the
+    // "are you the assigned teacher?" lookup and throws Forbidden for every
+    // row of an ADMIN's import — 120 rows in, 0 rows persisted, 201 returned.
+    const ctx = { assessment, tenantId, userId, gradeRanges, roles };
     let imported = 0;
     let errors = 0;
     const errorList: Array<{ row: number; message: string }> = [];
@@ -186,11 +192,6 @@ export class GradesAssessmentsService {
         errorList.push({ row: imported + errors, message });
       }
     }
-    return {
-      success: true,
-      imported_count: imported,
-      error_count: errors,
-      errors: errorList,
-    };
+    return buildImportResult(imported, errorList, grades.length);
   }
 }

@@ -1,6 +1,6 @@
 /**
  * House System Management Components
- * 
+ *
  * UI for British curriculum house system management
  */
 
@@ -8,7 +8,6 @@ import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import StarIcon from "@mui/icons-material/Star";
-
 import {
     Dialog,
     DialogContent,
@@ -21,13 +20,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useHouses, useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
-
 interface House {
   id: string;
   name: string;
@@ -35,16 +32,13 @@ interface House {
   motto?: string;
   points_total: number;
 }
-
 type PointsCategory = 'academic' | 'sports' | 'conduct' | 'service' | 'arts' | 'other';
 
 export function HouseManagementPage() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [awardPointsDialogOpen, setAwardPointsDialogOpen] = useState(false);
-
     const { data: houses, isLoading } = useHouses();
     useHouseLeaderboard();
-
     if (isLoading) {
         return <div>Loading houses...</div>;
     }
@@ -146,13 +140,16 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     });
 
     const createMutation = useCreateHouse();
-
     const handleSubmit = async () => {
-        // organization_id is derived server-side from the JWT tenant.
-        await createMutation.mutateAsync({ ...formData });
-        toast.success('House created successfully!');
-        onOpenChange(false);
-        setFormData({ name: '', color: '#3B82F6', motto: '' });
+        try {
+            // organization_id is derived server-side from the JWT tenant.
+            await createMutation.mutateAsync({ ...formData });
+            toast.success('House created successfully!');
+            onOpenChange(false);
+            setFormData({ name: '', color: '#3B82F6', motto: '' });
+        } catch {
+            // The shared hook reports the write failure; keep the dialog open instead of claiming success.
+        }
     };
 
     return (
@@ -216,18 +213,22 @@ function AwardPointsDialog({
     const awardMutation = useAwardHousePoints();
 
     const handleSubmit = async () => {
-        await awardMutation.mutateAsync({
-            ...formData,
-            awarded_by: 'current-user-id', // Should come from auth context
-        });
-        const magnitude = Math.abs(formData.points);
-        toast.success(
-            formData.points < 0
-                ? `${magnitude} points deducted successfully!`
-                : `${magnitude} points awarded successfully!`
-        );
-        onOpenChange(false);
-        setFormData({ house_id: '', points: 10, reason: '', category: 'academic' });
+        try {
+            await awardMutation.mutateAsync({
+                ...formData,
+                awarded_by: 'current-user-id', // Should come from auth context
+            });
+            const magnitude = Math.abs(formData.points);
+            toast.success(
+                formData.points < 0
+                    ? `${magnitude} points deducted successfully!`
+                    : `${magnitude} points awarded successfully!`
+            );
+            onOpenChange(false);
+            setFormData({ house_id: '', points: 10, reason: '', category: 'academic' });
+        } catch {
+            // The shared hook reports the write failure; keep the dialog open instead of claiming success.
+        }
     };
 
     return (

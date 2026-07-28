@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -42,6 +46,12 @@ export async function createStoreTransactionAtomic(
     // reference sees the first request's already-committed transaction row here
     // and returns it WITHOUT re-adjusting current_quantity (which would silently
     // drift inventory by applying the movement twice).
+    //
+    // `reference` is free text a storekeeper types, NOT a generated key, so the
+    // match is BOUNDED: same quantity AND inside a short retry window. A
+    // recurring PO/delivery number reused weeks later is a genuine second
+    // movement and must still adjust stock — matching it would silently swallow
+    // the delivery behind a 201.
     if (data.reference) {
       const [existing] = await tx.$queryRaw<Array<Record<string, unknown>>>(
         Prisma.sql`
@@ -50,10 +60,34 @@ export async function createStoreTransactionAtomic(
             AND item_id = ${data.item_id}::uuid
             AND type = ${data.type}
             AND reference = ${data.reference}
+            AND quantity = ${data.quantity}
+            AND created_at > now() - interval '10 minutes'
+          ORDER BY created_at DESC
           LIMIT 1
         `,
       );
       if (existing) return existing;
+
+      // Same reference inside the window but a DIFFERENT quantity: this is not
+      // a retry of the previous request, it is the same label reused for a
+      // different movement. Refuse loudly rather than guess which one the
+      // storekeeper meant — either outcome silently misstates inventory.
+      const [clash] = await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`
+          SELECT id FROM public.store_transactions
+          WHERE tenant_id = ${tenantId}::uuid
+            AND item_id = ${data.item_id}::uuid
+            AND type = ${data.type}
+            AND reference = ${data.reference}
+            AND quantity <> ${data.quantity}
+            AND created_at > now() - interval '10 minutes'
+          LIMIT 1
+        `,
+      );
+      if (clash)
+        throw new ConflictException(
+          'reference already used for a different movement on this item — use a distinct reference',
+        );
     }
 
     const onHand = Number(item.current_quantity ?? 0);

@@ -44,6 +44,8 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
             ids.map((id: string) => ({
               student_id: id,
               class_section_id: 'sec1',
+              term_id: 'term1',
+              class_sections: { class_id: 'cls1' },
             })),
           );
         }),
@@ -181,6 +183,34 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     expect(upsertArg.create.class_section_id).toBe('sec1');
   });
 
+  it('uses the exact assessment-term section instead of a null-term fallback', async () => {
+    const { service, prisma } = makeService();
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        student_id: 's1',
+        class_section_id: 'current-section',
+        term_id: 'term1',
+        class_sections: { class_id: 'cls1' },
+      },
+      {
+        student_id: 's1',
+        class_section_id: 'legacy-section',
+        term_id: null,
+        class_sections: { class_id: 'cls1' },
+      },
+    ]);
+
+    await service.saveGrades(
+      'a1',
+      [{ student_id: 's1', marks: 90 }],
+      'teacher1',
+      't1',
+    );
+
+    const upsertArg = prisma.grades.upsert.mock.calls[0][0];
+    expect(upsertArg.create.class_section_id).toBe('current-section');
+  });
+
   // A student with no live section under the class can't be graded: fail closed
   // with STUDENT_NOT_ENROLLED before any partial write.
   it('rejects a student with no live section under the class and never writes', async () => {
@@ -194,8 +224,8 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         't1',
       ),
     ).rejects.toMatchObject({ code: ErrorCode.STUDENT_NOT_ENROLLED });
-    // The STUDENT_NOT_ENROLLED throw is raised inside the Serializable tx now
-    // (buildGradeUpserts) — the invariant is that NO grade is written.
+    // The shared section resolver rejects before the Serializable transaction;
+    // the invariant is that NO grade is written.
     expect(prisma.grades.upsert).not.toHaveBeenCalled();
   });
 

@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { loadSubscriptionBillingHistory } from './subscription-billing-history.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 
 type InvRow = {
   id: string;
   tenant_id: string;
+  invoice_number: string;
   amount: unknown;
   total_amount: unknown;
+  currency: string | null;
   status: string | null;
   due_date: Date | null;
   paid_at: Date | null;
@@ -35,7 +39,15 @@ export class FinanceSubscriptionsService {
     return {
       id: i.id,
       tenant_id: i.tenant_id,
+      // The portal Billing Dashboard renders an "Invoice" column; without this
+      // field it was blank on every row (the DTO omitted it even though
+      // subscription_invoices.invoice_number is NOT NULL, and billingHistory
+      // below already surfaces it).
+      invoice_number: i.invoice_number,
       amount: n(i.total_amount ?? i.amount),
+      // Without the invoice's denomination, KES/NGN subscription rows were
+      // rendered with a "$" in the Billing Dashboard and misstated what was due.
+      currency: i.currency ?? PLATFORM_DEFAULT_CURRENCY,
       status: i.status ?? 'pending',
       due_date: i.due_date,
       paid_date: i.paid_at ?? undefined,
@@ -130,43 +142,6 @@ export class FinanceSubscriptionsService {
   async billingHistory(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    const [invoices, payments] = await Promise.all([
-      this.prisma.subscription_invoices.findMany({
-        where: { tenant_id: t },
-        take: 250,
-        orderBy: { created_at: 'asc' },
-      }),
-      this.prisma.subscription_payments.findMany({
-        where: { tenant_id: t },
-        take: 250,
-        orderBy: { created_at: 'asc' },
-      }),
-    ]);
-    const items = [
-      ...invoices.map((i) => ({
-        id: i.id,
-        tenant_id: i.tenant_id,
-        type: 'invoice' as const,
-        description: `Invoice ${i.invoice_number}`,
-        amount: n(i.total_amount),
-        created_at: i.created_at,
-      })),
-      ...payments.map((p) => ({
-        id: p.id,
-        tenant_id: p.tenant_id,
-        type: 'payment' as const,
-        description: `Payment ${p.payment_reference ?? ''}`.trim(),
-        amount: -n(p.amount),
-        created_at: p.created_at,
-      })),
-    ].sort(
-      (a, b) => (a.created_at?.getTime() ?? 0) - (b.created_at?.getTime() ?? 0),
-    );
-    let balance = 0;
-    const withBalance = items.map((it) => {
-      balance += it.amount;
-      return { ...it, amount: Math.abs(it.amount), balance_after: balance };
-    });
-    return withBalance.reverse();
+    return loadSubscriptionBillingHistory(this.prisma, t);
   }
 }

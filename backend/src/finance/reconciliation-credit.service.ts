@@ -5,9 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
-import { assertNoOverCredit } from './credit-overcredit-guard';
+import { creditInvoiceOrFail } from './credit-note-apply.helper';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import {
+  DEFAULT_CURRENCY,
+  PLATFORM_DEFAULT_CURRENCY,
+} from './currency-default';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -98,7 +101,15 @@ export class ReconciliationCreditService {
             'Credit note student does not match the invoice student',
           );
         }
-        if ((creditNote.currency || 'USD') !== (invoice.currency || 'USD')) {
+        // Different models, different defaults: credit_notes.currency is
+        // `String @default("USD")` (NOT NULL, so the fallback never fires) and
+        // invoices.currency is `String? @default("KES")`. Coalescing both to one
+        // constant would make a legacy null-currency (KES) invoice compare equal
+        // to a USD credit note, or unequal to a KES one.
+        if (
+          (creditNote.currency || PLATFORM_DEFAULT_CURRENCY) !==
+          (invoice.currency || DEFAULT_CURRENCY)
+        ) {
           throw new BadRequestException(
             'Credit note currency does not match the invoice currency',
           );
@@ -166,29 +177,12 @@ export class ReconciliationCreditService {
         },
       });
 
-      // Atomic, tenant-scoped increment (no lost update), THEN derive the status
-      // from the post-increment paid total (R10-09 sibling). Deriving it from the
-      // pre-increment `invoice.amount_paid` lets a concurrent credit/payment race
-      // persist a status from a stale base (e.g. leaving a now fully-paid invoice
-      // 'partial'). Re-reading after the increment, inside this tx, is authoritative.
-      // Terminal filter in the WHERE too (race-safe with a concurrent cancel);
-      // 0 rows → skip the recompute (it would resurrect the write-off).
-      const credited = await tx.invoices.updateMany({
-        where: {
-          id: invoiceId,
-          tenant_id: tenantId,
-          status: { notIn: TERMINAL_CREDIT_STATUSES },
-        },
-        data: {
-          amount_paid: { increment: amt },
-          updated_at: new Date(),
-        },
-      });
-      if (credited.count > 0) {
-        // Cap: increment has no balance cap; fail closed if paid > total.
-        await assertNoOverCredit(tx, tenantId, invoiceId);
-        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
-      }
+      // Land the credit on the invoice or roll the WHOLE tx back. The old
+      // `if (count > 0)` skip let a 0-row landing (concurrent cancel/delete)
+      // COMMIT the note decrement + application row while the invoice was
+      // never credited — the money silently evaporated. creditInvoiceOrFail
+      // throws on 0 rows so the decrement above is undone with it.
+      await creditInvoiceOrFail(tx, tenantId, invoiceId, amt);
 
       return {
         success: true,

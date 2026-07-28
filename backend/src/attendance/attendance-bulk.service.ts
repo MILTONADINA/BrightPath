@@ -9,6 +9,7 @@ import {
   checkEntryRefsInTenant,
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
+import { assertEntriesEnrolledInRecordClasses } from './attendance-entries-enrollment.helper';
 
 @Injectable()
 export class AttendanceBulkService {
@@ -40,6 +41,10 @@ export class AttendanceBulkService {
             deleted_at: null,
           },
           select: { student_id: true },
+          // DISTINCT per student: >1 live enrolled row across the class's
+          // sections must not inflate the count past `take` and truncate a
+          // different student out (parity with sync-attendance-entries).
+          distinct: ['student_id'],
           take: studentIds.length,
         })
       : [];
@@ -80,6 +85,19 @@ export class AttendanceBulkService {
     // they are assigned to (direct-entry path; the mark path pre-asserts, so it
     // passes no userId and this is a no-op there). Privileged roles bypass.
     await assertCanMarkEntries(this.prisma, data, tenantId, userId, roles);
+    // Enrolment parity with the mark path, which pre-validates and passes no
+    // userId (same convention as assertCanMarkEntries): the direct-entry
+    // endpoints must not record attendance for a student who is not enrolled
+    // in the referenced record's class.
+    if (userId) {
+      await assertEntriesEnrolledInRecordClasses(
+        this.prisma,
+        data,
+        tenantId,
+        (ids, classId, tenant) =>
+          this.validateStudentEnrollments(ids, classId, tenant),
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const studentIds = data.map((e) => e.student_id);
       const recordIds = [...new Set(data.map((e) => e.attendance_record_id))];

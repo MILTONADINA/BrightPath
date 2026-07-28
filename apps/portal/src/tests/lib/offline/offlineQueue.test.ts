@@ -176,6 +176,32 @@ describe('OfflineQueueManager', () => {
     ).rejects.toThrow();
   });
 
+  it('persists a syncing lease and clears it when the operation leaves syncing', async () => {
+    const { offlineQueue } = await import('@/lib/offline/offlineQueue');
+    vi.spyOn(offlineQueue as any, 'init').mockResolvedValue(idb.db);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(123_456);
+    idb.store.set('op-lease', {
+      id: 'op-lease',
+      type: 'update',
+      table: 'students',
+      data: { id: 'student-1' },
+      timestamp: 1,
+      retries: 0,
+      status: 'pending',
+    });
+
+    await offlineQueue.updateOperationStatus('op-lease', 'syncing');
+    expect(idb.store.get('op-lease')).toMatchObject({
+      status: 'syncing',
+      retries: 1,
+      syncStartedAt: 123_456,
+    });
+
+    await offlineQueue.updateOperationStatus('op-lease', 'pending');
+    expect(idb.store.get('op-lease').syncStartedAt).toBeUndefined();
+    now.mockRestore();
+  });
+
   it('updateOperation read-modify-writes the record, merging the patch', async () => {
     const { offlineQueue } = await import('@/lib/offline/offlineQueue');
     vi.spyOn(offlineQueue as any, 'init').mockResolvedValue(idb.db);

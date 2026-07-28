@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+
+class _FakeAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
 
 // Helper: build the body and pump until the API call fails (it always does in
 // test environment since there is no server). After pumpAndSettle the widget
@@ -20,9 +33,13 @@ Widget _buildBody({
   bool useAllPresentLabel = false,
 }) {
   final fakeStorage = FakeSecureStorage();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      studentsDaoProvider.overrideWithValue(db.studentsDao),
+      authProvider.overrideWith(_FakeAuth.new),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
@@ -87,7 +104,8 @@ void main() {
       expect(find.text('Save Attendance'), findsNothing);
     });
 
-    testWidgets('useSafeArea parameter accepted without throwing', (tester) async {
+    testWidgets('useSafeArea parameter accepted without throwing',
+        (tester) async {
       await tester.pumpWidget(_buildBody(useSafeArea: true));
       await tester.pumpAndSettle(const Duration(seconds: 5));
       expect(find.text('Failed to load students'), findsOneWidget);

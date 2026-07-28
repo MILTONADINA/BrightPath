@@ -32,6 +32,9 @@ export interface AuthUser extends JwtPayload {
   userId?: string;
   /** Tenant ID from public_users table */
   tenant_id?: string;
+
+  /** Supabase `session_id` claim — identifies this device session. */
+  sessionId?: string | null;
 }
 
 /**

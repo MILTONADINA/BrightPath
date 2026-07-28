@@ -57,6 +57,12 @@ describe('SecurityService', () => {
               findMany: jest.fn(),
               create: jest.fn(),
             },
+            // recordLoginAttempt resolves the row's tenant from the profile
+            // when the caller does not supply one — a row with tenant_id NULL
+            // is invisible to both security-console readers.
+            profiles: {
+              findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-prof' }),
+            },
             backup_codes: {
               findFirst: jest.fn(),
               create: jest.fn(),
@@ -274,13 +280,16 @@ describe('SecurityService', () => {
     it('should create a login attempt record on success', async () => {
       prisma.login_attempts.create.mockResolvedValue({ id: 'la1' });
 
-      await service.recordLoginAttempt('u1', '192.168.1.1', true);
+      await service.recordLoginAttempt('u1', '192.168.1.1', true, 't1');
 
+      // tenant_id is REQUIRED: both readers filter on an exact match, so a
+      // NULL-tenant row never appears in the security console.
       expect(prisma.login_attempts.create).toHaveBeenCalledWith({
         data: {
           user_id: 'u1',
           ip_address: '192.168.1.1',
           success: true,
+          tenant_id: 't1',
         },
       });
     });
@@ -290,11 +299,13 @@ describe('SecurityService', () => {
 
       await service.recordLoginAttempt('u1', '10.0.0.1', false);
 
+      // No tenant supplied -> resolved from the profile rather than left NULL.
       expect(prisma.login_attempts.create).toHaveBeenCalledWith({
         data: {
           user_id: 'u1',
           ip_address: '10.0.0.1',
           success: false,
+          tenant_id: 't-prof',
         },
       });
     });
@@ -375,12 +386,21 @@ describe('SecurityService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         status: 'active',
         updated_at: new Date(),
+        tenant_id: 'tenant-1',
       });
       prisma.login_attempts.count = jest.fn().mockResolvedValue(3); // below 5
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
 
       expect(result).toEqual({ locked: false });
+      expect(prisma.login_attempts.count).toHaveBeenCalledWith({
+        where: {
+          user_id: 'u1',
+          tenant_id: 'tenant-1',
+          success: false,
+          created_at: { gte: expect.any(Date) },
+        },
+      });
     });
 
     it('should lock account when failed attempts reach threshold', async () => {
@@ -749,7 +769,12 @@ describe('SecurityService', () => {
         expect.objectContaining({
           where: { id: 'mfa-1' },
           // secret is encrypted at rest (mock prefixes 'enc:')
-          data: { is_enabled: true, secret_encrypted: 'enc:secret' },
+          data: {
+            is_enabled: true,
+            secret_encrypted: 'enc:secret',
+            verified_at: null,
+            updated_at: expect.any(Date),
+          },
         }),
       );
     });
@@ -781,6 +806,14 @@ describe('SecurityService', () => {
       prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
       const result = await service.disableMFA('u1');
       expect(result.count).toBe(1);
+      expect(prisma.user_mfa.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'u1' },
+        data: {
+          is_enabled: false,
+          verified_at: null,
+          updated_at: expect.any(Date),
+        },
+      });
     });
   });
 

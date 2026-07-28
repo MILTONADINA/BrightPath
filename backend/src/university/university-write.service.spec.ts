@@ -208,21 +208,21 @@ describe('UniversityWriteService', () => {
       const result = await service.createEnrollment(USER, enrollmentDto);
 
       expect(result).toEqual({ id: 'enr-1', cumulative_gpa: null });
-      expect(mockPrisma.student_program_enrollments.create).toHaveBeenCalledWith(
-        {
-          data: {
-            tenant_id: TENANT,
-            student_id: 's-1',
-            program_id: 'p-1',
-            admission_year: 2026,
-            expected_completion_year: 2030,
-            registration_number: 'REG-1',
-            current_year_level: 1,
-            current_semester: 1,
-            status: 'active',
-          },
+      expect(
+        mockPrisma.student_program_enrollments.create,
+      ).toHaveBeenCalledWith({
+        data: {
+          tenant_id: TENANT,
+          student_id: 's-1',
+          program_id: 'p-1',
+          admission_year: 2026,
+          expected_completion_year: 2030,
+          registration_number: 'REG-1',
+          current_year_level: 1,
+          current_semester: 1,
+          status: 'active',
         },
-      );
+      });
     });
 
     it('honors supplied level/semester/status and numifies gpa', async () => {

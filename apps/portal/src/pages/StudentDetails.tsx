@@ -201,7 +201,9 @@ export default function StudentDetails() {
                         </Box>
                         <Box sx={{ textAlign: "right" }}>
                           <Box sx={{ fontWeight: 700 }}>{g.marks_obtained}{g.assessments?.max_marks ? `/${g.assessments.max_marks}` : ""}</Box>
-                          {g.grade && <Badge variant="outline">{g.grade}</Badge>}
+                          {/* letter_grade is the real column name on `grades`; the badge was
+                              guarded on a non-existent `grade` field, so it never appeared. */}
+                          {g.letter_grade && <Badge variant="outline">{g.letter_grade}</Badge>}
                         </Box>
                       </Box>
                     ))}

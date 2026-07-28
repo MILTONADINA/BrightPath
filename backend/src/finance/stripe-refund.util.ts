@@ -1,4 +1,5 @@
 import { toStripeMinorUnit } from './finance-gateway-invoice.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 /** A payment whose money has already been reversed must never be re-refunded. */
 export function refundStatusIsReversed(
@@ -27,7 +28,7 @@ export function buildStripeRefundRequest(
   const params = new URLSearchParams({ payment_intent: intentId });
   let amountKeyPart = 'full';
   if (amount != null) {
-    const minor = toStripeMinorUnit(amount, currency ?? 'USD');
+    const minor = toStripeMinorUnit(amount, currency ?? DEFAULT_CURRENCY);
     params.set('amount', String(minor));
     amountKeyPart = String(minor);
   }

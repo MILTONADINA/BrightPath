@@ -71,6 +71,21 @@ const kSubj = '44444444-4444-4444-8444-444444444444';
 const kSec = '55555555-5555-4555-8555-555555555555';
 const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
+const kClass = '88888888-8888-4888-8888-888888888888';
+
+Map<String, dynamic> _studentRow() => {
+      'id': kStu1,
+      'first_name': 'Alice',
+      'last_name': 'Learner',
+      'student_enrollments': [
+        {
+          'class_sections': {
+            'id': kSec,
+            'classes': {'id': kClass, 'name': 'Grade 5'},
+          },
+        },
+      ],
+    };
 
 class _FakeAuthNotifier extends AuthNotifier {
   @override
@@ -97,12 +112,10 @@ void main() {
         'max_marks': 100,
         'subject_id': kSubj,
         'term_id': kTerm,
-        'class_section_id': kSec,
+        'class_section_id': kClass,
       },
     ];
-    api.getResponses['/students'] = [
-      {'student_id': kStu1, 'student_name': 'Alice'},
-    ];
+    api.getResponses['/students'] = [_studentRow()];
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
@@ -135,7 +148,7 @@ void main() {
     // snapshot to false). Keep it alive across the async gaps (autoDispose).
     final notifier = container.read(gradeEntryProvider.notifier);
     container.listen(gradeEntryProvider, (_, __) {});
-    await notifier.loadAssessments('class-1');
+    await notifier.loadAssessments(kClass);
     await notifier.selectAssessment(kAssess);
     notifier.updateMarks(kStu1, 80);
 
@@ -150,8 +163,11 @@ void main() {
     expect(ok, isTrue);
     final state = container.read(gradeEntryProvider);
     // The crux: NOT a misleading "saved offline".
-    expect(state.savedOffline, isFalse,
-        reason: 'live connectivity read should route the save online',);
+    expect(
+      state.savedOffline,
+      isFalse,
+      reason: 'live connectivity read should route the save online',
+    );
     // The POST actually happened and nothing was queued.
     expect(api.posts, hasLength(1));
     expect(api.posts.single.path, '/grades/bulk-upsert');
@@ -169,12 +185,10 @@ void main() {
         'max_marks': 100,
         'subject_id': kSubj,
         'term_id': kTerm,
-        'class_section_id': kSec,
+        'class_section_id': kClass,
       },
     ];
-    api.getResponses['/students'] = [
-      {'student_id': kStu1, 'student_name': 'Alice'},
-    ];
+    api.getResponses['/students'] = [_studentRow()];
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
@@ -202,7 +216,7 @@ void main() {
 
     final notifier = container.read(gradeEntryProvider.notifier);
     container.listen(gradeEntryProvider, (_, __) {});
-    await notifier.loadAssessments('class-1');
+    await notifier.loadAssessments(kClass);
     await notifier.selectAssessment(kAssess);
     notifier.updateMarks(kStu1, 80);
 

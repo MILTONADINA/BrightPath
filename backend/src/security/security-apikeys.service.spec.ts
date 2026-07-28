@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
-import { SecurityApiKeysService } from './security-apikeys.service';
+import {
+  API_KEY_ENFORCEMENT,
+  SecurityApiKeysService,
+} from './security-apikeys.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('SecurityApiKeysService', () => {
@@ -74,8 +77,32 @@ describe('SecurityApiKeysService', () => {
         expires_at: '2027-01-01T00:00:00.000Z',
         last_used_at: '2026-06-01T00:00:00.000Z',
         is_active: true,
+        status: 'active',
         created_at: '2026-01-01T00:00:00.000Z',
       });
+    });
+
+    it('reports a key past its expires_at as status "expired", never "active"', async () => {
+      withTenant();
+      prisma.api_keys.findMany.mockResolvedValue([
+        { ...keyRow, expires_at: new Date(Date.now() - 60_000) },
+      ]);
+      const result = await service.listKeys('u-1');
+      expect(result[0].status).toBe('expired');
+    });
+
+    it('reports a soft-revoked key as status "revoked" even if also expired', async () => {
+      withTenant();
+      prisma.api_keys.findMany.mockResolvedValue([
+        {
+          ...keyRow,
+          is_active: false,
+          expires_at: new Date(Date.now() - 60_000),
+        },
+      ]);
+      const result = await service.listKeys('u-1');
+      expect(result[0].status).toBe('revoked');
+      expect(result[0].is_active).toBe(false);
     });
 
     it('applies defaults for null scopes/rate/timestamps', async () => {
@@ -122,6 +149,15 @@ describe('SecurityApiKeysService', () => {
       });
       expect(result.secret).toMatch(/^bp_[0-9a-f]{48}$/);
       expect(result.key.id).toBe('k-1');
+      // The creation response must state, at the moment of issuance, that the
+      // key authenticates nothing yet (security-enforcement.ts precedent) —
+      // rather than silently advertising scopes/rate-limit/expiry as controls.
+      expect(result.enforcement).toBe(API_KEY_ENFORCEMENT);
+      expect(result.enforcement.authenticates_requests).toBe(false);
+      expect(result.enforcement.scopes_enforced).toBe(false);
+      expect(result.enforcement.rate_limit_enforced).toBe(false);
+      expect(result.enforcement.expiry_enforced).toBe(false);
+      expect(result.enforcement.notes.length).toBeGreaterThan(0);
       const data = prisma.api_keys.create.mock.calls[0][0].data;
       expect(data.tenant_id).toBe('t-1');
       expect(data.scopes).toEqual(['read']);

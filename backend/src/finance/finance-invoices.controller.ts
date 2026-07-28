@@ -16,7 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
-import { UpdateInvoiceDto } from './dto/update-invoice.dto';
+import { FinanceUpdateInvoiceDto } from './dto/update-invoice.dto';
 import { InvoicesQueryDto } from './dto/invoices-query.dto';
 
 interface AuthenticatedRequest {
@@ -93,7 +93,7 @@ export class FinanceInvoicesController {
   updateInvoice(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateInvoiceDto,
+    @Body() data: FinanceUpdateInvoiceDto,
   ) {
     return this.invoiceService.update(req.user.sub, id, data);
   }

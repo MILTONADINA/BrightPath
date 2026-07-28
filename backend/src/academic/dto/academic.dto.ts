@@ -161,7 +161,9 @@ export class UpdateTermDto {
 
 // ============ GRADE LEVELS ============
 
-export class CreateGradeLevelDto {
+// Qualified so Swagger preserves is_active and the level <= 20 contract instead
+// of publishing the classes module's narrower grade-level payload.
+export class AcademicCreateGradeLevelDto {
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -212,7 +214,9 @@ export class CreateGradeLevelDto {
   is_active?: boolean;
 }
 
-export class UpdateGradeLevelDto {
+// Qualified so Swagger preserves is_active and the level bounds on this route
+// instead of collapsing the patch into the classes module DTO.
+export class AcademicUpdateGradeLevelDto {
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()

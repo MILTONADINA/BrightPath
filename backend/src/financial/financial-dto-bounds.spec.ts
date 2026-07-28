@@ -4,6 +4,14 @@ import {
   RecordPaymentDto,
   InitiateMpesaPaymentDto,
 } from './financial.controller';
+import {
+  CreateInvoiceDto,
+  UpdateInvoiceDto,
+} from './financial-invoices.controller';
+import {
+  CreateFeeStructureDto,
+  UpdateFeeStructureDto,
+} from './financial-fee-structures.controller';
 
 /**
  * Regression guard for audit finding BDB-1 (HIGH): RecordPaymentDto.amount had
@@ -41,6 +49,37 @@ describe('financial DTO money bounds (BDB-1/BDB-2)', () => {
   it('accepts a normal amount', async () => {
     const errors = await errorsFor(1500.5);
     expect(errors.filter((e) => e.property === 'amount')).toHaveLength(0);
+  });
+
+  it.each([
+    ['record payment', RecordPaymentDto, { ...base, amount: 1.005 }],
+    [
+      'create invoice',
+      CreateInvoiceDto,
+      {
+        student_id: base.invoice_id,
+        amount: 1.005,
+      },
+    ],
+    ['update invoice', UpdateInvoiceDto, { amount_paid: 1.005 }],
+    [
+      'create fee structure',
+      CreateFeeStructureDto,
+      {
+        name: 'Tuition',
+        academic_year_id: base.invoice_id,
+        category: 'tuition',
+        amount: 1.005,
+      },
+    ],
+    ['update fee structure', UpdateFeeStructureDto, { amount: 1.005 }],
+  ])('rejects sub-cent precision for %s', async (_name, dtoType, value) => {
+    const errors = await validate(plainToInstance(dtoType, value));
+    expect(
+      errors.some(
+        (e) => e.property === 'amount' || e.property === 'amount_paid',
+      ),
+    ).toBe(true);
   });
 
   it('bounds the M-Pesa initiation amount the same way', async () => {

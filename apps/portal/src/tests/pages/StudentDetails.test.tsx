@@ -107,6 +107,38 @@ describe('StudentDetails page', () => {
     expect(admCells.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('renders the letter_grade badge on the academics tab', async () => {
+    // GET /grades/student/:id returns raw `grades` rows, whose letter column is
+    // letter_grade (there is no `grade` column). The page guarded the badge on
+    // g.grade, so the A/B/C badge never appeared on Academic Records.
+    mockSearch = new URLSearchParams('tab=academics');
+    mockFetchGrades.mockResolvedValue([
+      {
+        id: 'gr-1',
+        marks_obtained: '85.50',
+        letter_grade: 'B+',
+        remarks: null,
+        created_at: '2026-05-01T00:00:00.000Z',
+        assessments: {
+          id: 'a1',
+          name: 'Mid-Term',
+          type: 'exam',
+          max_marks: 100,
+          due_date: null,
+          is_published: true,
+          terms: { id: 'tm1', name: 'Term 2' },
+        },
+        subjects: { id: 'sub1', name: 'Mathematics', code: 'MATH' },
+      },
+    ]);
+    wrap(<StudentDetails />);
+    // getByText/findByText throw when absent, so these are real assertions;
+    // toBeTruthy avoids the jest-dom matcher types this project has not wired up.
+    expect(await screen.findByText('Mathematics')).toBeTruthy();
+    expect(await screen.findByText('B+')).toBeTruthy();
+    expect(screen.getByText('85.50/100')).toBeTruthy();
+  });
+
   it('renders an honest empty state when the profile is not found', async () => {
     mockFetchStudentById.mockResolvedValueOnce(null);
     wrap(<StudentDetails />);

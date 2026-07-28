@@ -1,7 +1,4 @@
-import {
-  publishGradeCas,
-  publishGradesBulkCas,
-} from './grades-publish.helper';
+import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
 import { AuditService } from '../audit/audit.service';
 
 // R44: publish must not overwrite verification provenance of an already-verified

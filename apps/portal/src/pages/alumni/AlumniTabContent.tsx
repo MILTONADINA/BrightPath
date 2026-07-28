@@ -1,6 +1,6 @@
 /**
  * Tab content components for Alumni Dashboard:
- * AlumniDirectory, DonationsTable, AlumniEvents, MentorsList
+ * AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList
  */
 
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -10,16 +10,21 @@ import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
 
+// Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
+// neither is a column on the alumni table, so both were always undefined —
+// every card body short-circuited to empty and the mentorship badge never
+// rendered. See lib/api/alumni-mapper.ts for the derivation rules.
 export interface AlumnusRecord {
   id: string;
+  full_name?: string | null;
   graduation_year?: number;
-  current_occupation?: string;
-  current_company?: string;
-  current_location?: string;
-  is_willing_to_mentor?: boolean;
-  linkedin_url?: string;
-  bio?: string;
-  students?: { first_name?: string; last_name?: string };
+  degree_earned?: string | null;
+  current_occupation?: string | null;
+  current_company?: string | null;
+  current_location?: string | null;
+  is_contactable?: boolean;
+  linkedin_url?: string | null;
+  students?: { first_name?: string | null; last_name?: string | null };
 }
 
 export interface DonationRecord {
@@ -42,6 +47,14 @@ export interface EventRecord {
   location?: string;
 }
 
+/** Name from the alumni row, falling back to the joined student identity. */
+export function alumnusName(alumnus: AlumnusRecord): string {
+  const joined = [alumnus.students?.first_name, alumnus.students?.last_name]
+    .filter((p): p is string => !!p && p.trim().length > 0)
+    .join(' ');
+  return alumnus.full_name?.trim() || joined || 'Unnamed alumnus';
+}
+
 export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
@@ -49,7 +62,7 @@ export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
         <Card key={alumnus.id}>
           <CardHeader>
             <CardTitle sx={{ fontSize: '1.125rem' }}>
-              {alumnus.students?.first_name} {alumnus.students?.last_name}
+              {alumnusName(alumnus)}
             </CardTitle>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class of {alumnus.graduation_year}</Box>
           </CardHeader>
@@ -70,8 +83,20 @@ export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
                   <Box component="span" sx={{ fontWeight: 500 }}>Location:</Box> {alumnus.current_location}
                 </div>
               )}
-              {alumnus.is_willing_to_mentor && (
-                <Badge variant="secondary">Available for Mentorship</Badge>
+              {alumnus.degree_earned && (
+                <div>
+                  <Box component="span" sx={{ fontWeight: 500 }}>Degree:</Box> {alumnus.degree_earned}
+                </div>
+              )}
+              {/* Was `is_willing_to_mentor && "Available for Mentorship"` — a
+                  column that does not exist, so the badge never rendered. The
+                  honest signal the table DOES record is is_contactable, and it
+                  is only worth surfacing when it is FALSE: it warns an outreach
+                  officer off emailing someone who opted out. Badging the
+                  default-true case as "available for mentorship" would claim a
+                  consent no alumnus ever gave. */}
+              {alumnus.is_contactable === false && (
+                <Badge variant="outline">Opted out of contact</Badge>
               )}
             </Box>
           </CardContent>
@@ -145,20 +170,55 @@ export function AlumniEvents({ events }: { events: EventRecord[] }) {
   );
 }
 
-export function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
+/**
+ * Career-network list — formerly `MentorsList`, fed by `is_willing_to_mentor`.
+ *
+ * That column does not exist on the alumni table, so the predicate was
+ * undefined for every row and this tab showed nothing however many alumni the
+ * school had. It is NOT remapped onto `is_contactable`: that column is NOT NULL
+ * DEFAULT true and already means "reachable" (the backend counts it as
+ * activeAlumni), so treating it as mentorship consent would advertise every
+ * single alumnus as a mentor. Instead the tab now shows the alumni the school
+ * may contact who have employment on file — real rows, no invented consent. A
+ * mentorship programme needs its own opt-in column plus consent capture.
+ */
+export function CareerNetworkList({ alumni }: { alumni: AlumnusRecord[] }) {
+  if (alumni.length === 0) {
+    return (
+      <Card>
+        <CardContent sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+          <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>No career profiles yet</Box>
+          <Box component="p" sx={{ fontSize: '0.875rem' }}>
+            Alumni appear here once an employment record is added and they have
+            not opted out of contact.
+          </Box>
+        </CardContent>
+      </Card>
+    );
+  }
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
       {alumni.map((alumnus) => (
         <Card key={alumnus.id}>
           <CardHeader>
             <CardTitle sx={{ fontSize: '1.125rem' }}>
-              {alumnus.students?.first_name} {alumnus.students?.last_name}
+              {alumnusName(alumnus)}
             </CardTitle>
+            {alumnus.graduation_year && (
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class of {alumnus.graduation_year}</Box>
+            )}
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
-              <div><strong>Occupation:</strong> {alumnus.current_occupation}</div>
-              <div><strong>Company:</strong> {alumnus.current_company}</div>
+              {alumnus.current_occupation && (
+                <div><strong>Occupation:</strong> {alumnus.current_occupation}</div>
+              )}
+              {alumnus.current_company && (
+                <div><strong>Company:</strong> {alumnus.current_company}</div>
+              )}
+              {alumnus.current_location && (
+                <div><strong>Location:</strong> {alumnus.current_location}</div>
+              )}
               {/* Only render a live link for an http(s) URL — a user-set
                   linkedin_url of `javascript:…` would otherwise execute in the
                   portal origin on click (rel=noopener does not block it). */}
@@ -166,9 +226,6 @@ export function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
                 <a href={sanitizeUrl(alumnus.linkedin_url) as string} target="_blank" rel="noopener noreferrer">
                   LinkedIn Profile
                 </a>
-              )}
-              {alumnus.bio && (
-                <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>{alumnus.bio}</Box>
               )}
             </Box>
           </CardContent>

@@ -1,56 +1,87 @@
-name: Post-Deploy Smoke Tests
+name: Post-Deploy Portal Smoke Test
+# Deploy workflows call this by file path so renaming one cannot silently
+# disconnect the safety check, as the former workflow_run trigger did.
 on:
-  workflow_run:
-    workflows: ["Deploy Production", "Deploy Staging"]
-    types: [completed]
+  workflow_call:
+    inputs:
+      target_url:
+        description: "Exact Vercel deployment URL returned by the deploy job"
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
-      environment:
-        description: 'Target environment (production or staging)'
+      target_url:
+        description: "Portal Vercel URL to verify"
         required: true
-        default: 'staging'
-        type: choice
-        options:
-          - production
-          - staging
+        default: "https://bright-path-ten.vercel.app"
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   smoke:
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    name: Verify deployed portal
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Keep dispatch input out of the shell program: repository writers may
+      # supply it manually, and expression interpolation would turn it into code.
+      TARGET_URL: ${{ inputs.target_url }}
     steps:
-      - name: Resolve target URL
-        id: target
-        run: |
-          env="${{ github.event.inputs.environment || 'production' }}"
-          case "$env" in
-            production) echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
-            staging)    echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
-          esac
+      - uses: actions/checkout@v4
 
-      - name: Health endpoint responds 200
+      - name: Check portal shell and manifest
+        shell: bash
         run: |
-          status=$(curl -s -o /tmp/health.json -w "%{http_code}" "${{ steps.target.outputs.api }}/api/v1/health")
-          echo "Status: $status"
-          cat /tmp/health.json
-          [ "$status" = "200" ]
+          set -euo pipefail
 
-      - name: Health response shape contains status:ok
-        run: |
-          grep -q '"status":"ok"' /tmp/health.json
+          # Parse the URL instead of matching the full string with a shell glob:
+          # `*` spans `/`, so an attacker path ending in `.vercel.app` would
+          # otherwise masquerade as an allowed hostname.
+          target="$(python3 scripts/validate-vercel-deployment-url.py "$TARGET_URL")"
+          body="${RUNNER_TEMP}/brightpath-portal.html"
+          headers="${RUNNER_TEMP}/brightpath-portal.headers"
+          manifest="${RUNNER_TEMP}/brightpath-manifest.json"
 
-      - name: Auth endpoint rejects missing token (401)
-        run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${{ steps.target.outputs.api }}/api/v1/users/me")
-          echo "Status: $status"
-          [ "$status" = "401" ] || [ "$status" = "403" ]
+          status="$(
+            curl --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' --tlsv1.2 \
+              --retry 4 --retry-all-errors --retry-delay 3 \
+              --connect-timeout 15 --max-time 45 \
+              --dump-header "$headers" --output "$body" \
+              --write-out '%{http_code}' "$target/"
+          )"
+          echo "Portal status: $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Portal root returned HTTP $status"
+            exit 1
+          fi
 
-      - name: CORS headers present on OPTIONS preflight
-        run: |
-          headers=$(curl -s -I -X OPTIONS \
-            -H "Origin: https://bright-path-ten.vercel.app" \
-            -H "Access-Control-Request-Method: GET" \
-            "${{ steps.target.outputs.api }}/api/v1/health")
-          echo "$headers"
-          echo "$headers" | grep -qi "access-control-allow-origin"
+          grep -Eiq '^content-type:[[:space:]]*text/html([;[:space:]]|$)' "$headers" || {
+            echo "::error::Portal root did not return HTML"
+            exit 1
+          }
+          grep -Fq 'id="root"' "$body" || {
+            echo "::error::Response is not the BrightPath Vite portal shell"
+            exit 1
+          }
+
+          # The manifest assertion prevents a healthy backend or marketing page
+          # from satisfying a generic HTTP-200 smoke check.
+          curl --silent --show-error --location --fail-with-body \
+            --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --retry 4 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 15 --max-time 45 \
+            --output "$manifest" "$target/manifest.json"
+          python3 - "$manifest" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              manifest = json.load(handle)
+
+          expected_name = "BrightPath - School Management System"
+          if manifest.get("name") != expected_name or manifest.get("short_name") != "BrightPath":
+              raise SystemExit("deployed manifest is not the BrightPath portal manifest")
+          PY

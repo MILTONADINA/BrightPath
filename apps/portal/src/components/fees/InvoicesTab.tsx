@@ -34,20 +34,23 @@ import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
-// Define the shape of invoice data returned by the API
+// Keep this boundary aligned with the row mapper so a renamed money field
+// cannot silently make settled invoices look wholly unpaid again.
 interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
   total_amount: number;
-  amount_paid: number; // Corrected from paid_amount
+  paid_amount: number;
   status: string;
   due_date: string;
+  currency?: string | null;
   students?: {
-    id: string;
-    first_name: string;
-    last_name: string;
-    admission_number: string;
+    id?: string;
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
   } | null;
   terms?: {
     name: string;
@@ -69,9 +72,7 @@ export function InvoicesTab() {
   const deleteMutation = useDeleteInvoice();
   const navigate = useNavigate();
 
-  const handleDelete = async (id: string) => {
-    setDeleteConfirmation({ open: true, id });
-  };
+  const handleDelete = (id: string) => setDeleteConfirmation({ open: true, id });
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
@@ -81,6 +82,9 @@ export function InvoicesTab() {
         },
         onError: (error) => {
             prodConsole.error("Failed to delete invoice:", error);
+            // The cancel request previously failed behind a console-only error,
+            // leaving the finance user with no indication that the invoice stayed active.
+            toast.error(`Failed to cancel invoice: ${error instanceof Error ? error.message : "Unknown error"}`);
         }
       });
     }
@@ -101,8 +105,7 @@ export function InvoicesTab() {
     }
   };
 
-  // Cast the data to our interface since the hook might return a generic type
-  const typedInvoices = invoices as unknown as InvoiceWithDetails[] | undefined;
+  const typedInvoices: InvoiceWithDetails[] | undefined = invoices;
 
   return (
     <>
@@ -178,7 +181,7 @@ export function InvoicesTab() {
               </TableHeader>
               <TableBody>
                 {typedInvoices.map((invoice) => {
-                  const balance = invoice.total_amount - (invoice.amount_paid || 0);
+                  const balance = invoice.total_amount - invoice.paid_amount;
                   const studentName = invoice.students 
                     ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
                     : "Unknown Student";
@@ -196,12 +199,12 @@ export function InvoicesTab() {
                         </Button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
-                      {/* total_amount / amount_paid are @db.Decimal → JSON strings;
-                          coerce to Number so toLocaleString groups thousands
-                          consistently with the computed Balance column below. */}
+                      {/* The mapper coerces both Decimal strings before render;
+                          otherwise settled rows show "Paid KES 0" and the full
+                          face value as their balance. */}
                       <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
                       <TableCell sx={{ color: 'success.main' }}>
-                        KES {Number(invoice.amount_paid || 0).toLocaleString()}
+                        KES {invoice.paid_amount.toLocaleString()}
                       </TableCell>
                       <TableCell
                         sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
@@ -278,7 +281,7 @@ export function InvoicesTab() {
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
           currency={manualPaymentInvoice.currency || 'KES'}
-          outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.amount_paid || 0)}
+          outstandingAmount={manualPaymentInvoice.total_amount - manualPaymentInvoice.paid_amount}
         />
       )}
 

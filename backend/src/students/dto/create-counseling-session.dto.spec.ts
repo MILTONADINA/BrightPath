@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateCounselingSessionDto } from './create-counseling-session.dto';
+import { StudentCreateCounselingSessionDto } from './create-counseling-session.dto';
 
-describe('CreateCounselingSessionDto', () => {
+describe('StudentCreateCounselingSessionDto', () => {
   const validPayload = {
     student_id: '11111111-1111-4111-8111-111111111111',
     counselor_id: '22222222-2222-4222-8222-222222222222',
@@ -12,13 +12,16 @@ describe('CreateCounselingSessionDto', () => {
   };
 
   it('accepts the minimum required payload', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, validPayload);
+    const dto = plainToInstance(
+      StudentCreateCounselingSessionDto,
+      validPayload,
+    );
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
 
   it('accepts the payload with all optional fields populated', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       session_type: 'individual',
       notes: 'Follow up next week',
@@ -37,7 +40,7 @@ describe('CreateCounselingSessionDto', () => {
   ])('rejects when %s is missing', async (field, constraint) => {
     const payload = { ...validPayload };
     delete (payload as Record<string, unknown>)[field];
-    const dto = plainToInstance(CreateCounselingSessionDto, payload);
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, payload);
     const errors = await validate(dto);
     const fieldError = errors.find((e) => e.property === field);
     expect(fieldError).toBeDefined();
@@ -50,7 +53,7 @@ describe('CreateCounselingSessionDto', () => {
     ['session_date', 'not-a-date', 'isDateString'],
     ['reason', { obj: true }, 'isString'],
   ])('rejects when %s is invalid (%p)', async (field, badValue, constraint) => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       [field]: badValue,
     });
@@ -61,7 +64,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('rejects when optional session_type is the wrong type', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       session_type: 999,
     });
@@ -72,7 +75,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('rejects when optional notes is the wrong type', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       notes: [],
     });
@@ -83,7 +86,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('rejects an over-length reason (>5000 chars)', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       reason: 'a'.repeat(5001),
     });
@@ -94,7 +97,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('rejects an over-length notes (>5000 chars)', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       notes: 'b'.repeat(5001),
     });
@@ -105,7 +108,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('accepts a session_type at the VarChar(50) boundary (50 chars)', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       session_type: 'c'.repeat(50),
     });
@@ -114,7 +117,7 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('rejects an over-length session_type (>50 chars) to match VarChar(50)', async () => {
-    const dto = plainToInstance(CreateCounselingSessionDto, {
+    const dto = plainToInstance(StudentCreateCounselingSessionDto, {
       ...validPayload,
       session_type: 'c'.repeat(51),
     });
@@ -125,6 +128,6 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it('plain instantiation does not throw', () => {
-    expect(() => new CreateCounselingSessionDto()).not.toThrow();
+    expect(() => new StudentCreateCounselingSessionDto()).not.toThrow();
   });
 });

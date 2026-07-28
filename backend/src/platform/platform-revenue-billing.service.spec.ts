@@ -1,27 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformRevenueBillingService } from './platform-revenue-billing.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformRevenueBillingService', () => {
   let service: PlatformRevenueBillingService;
   let prisma: {
+    $queryRaw: jest.Mock;
     tenants: { findMany: jest.Mock };
-    payments: { groupBy: jest.Mock };
     invoices: { findMany: jest.Mock };
     country_presets: { findMany: jest.Mock };
   };
+  // The REAL fx service is used (only its rate SOURCE is mocked) so the ranking
+  // is verified through the actual conversion code path.
+  let rates: { getRate: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn(),
       tenants: { findMany: jest.fn() },
-      payments: { groupBy: jest.fn() },
       invoices: { findMany: jest.fn() },
       country_presets: { findMany: jest.fn() },
     };
+    rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformRevenueBillingService,
+        PlatformRevenueFxService,
+        { provide: BillingCurrencyRatesService, useValue: rates },
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -33,9 +41,9 @@ describe('PlatformRevenueBillingService', () => {
 
   describe('getTopTenants', () => {
     it('ranks tenants by completed payments', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't1', _sum: { amount: 500 } },
-        { tenant_id: 't2', _sum: { amount: 200 } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: 500 },
+        { tenant_id: 't2', currency: 'KES', revenue: 200 },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         {
@@ -74,6 +82,9 @@ describe('PlatformRevenueBillingService', () => {
           revenue: 500,
           plan: 'Pro',
           joined_date: '2026-01-01T00:00:00.000Z',
+          currency: 'KES',
+          byCurrency: [{ currency: 'KES', revenue: 500 }],
+          unconvertedCurrencies: [],
         },
         {
           id: 't2',
@@ -86,24 +97,132 @@ describe('PlatformRevenueBillingService', () => {
           revenue: 200,
           plan: '',
           joined_date: '2026-02-01T00:00:00.000Z',
+          currency: 'KES',
+          byCurrency: [{ currency: 'KES', revenue: 200 }],
+          unconvertedCurrencies: [],
         },
       ]);
-      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { status: 'completed', deleted_at: null },
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
+      expect(sql.strings.join(' ')).toContain(
+        'GROUP BY p.tenant_id, p.currency',
+      );
+      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
+      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
+    });
+
+    it('ranks by CONVERTED revenue, not by the raw cross-currency sum', async () => {
+      // The bug: ORDER BY SUM(amount) DESC ignored payments.currency, so a school
+      // that collected 500,000 NGN (~USD 320) outranked one that collected
+      // 100,000 KES (~USD 770) and tied one that collected 500,000 KES.
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'ng', currency: 'NGN', revenue: 500000 },
+        { tenant_id: 'ke', currency: 'KES', revenue: 100000 },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([
+        {
+          id: 'ng',
+          name: 'Lagos College',
+          type: 'primary',
+          country_code: 'NG',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          tenant_subscription: null,
+        },
+        {
+          id: 'ke',
+          name: 'Nairobi Academy',
+          type: 'primary',
+          country_code: 'KE',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          tenant_subscription: null,
+        },
+      ]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
+      // 1 NGN = 0.0836 KES -> 500,000 NGN = 41,800 KES < 100,000 KES.
+      rates.getRate.mockImplementation(({ from }: { from: string }) =>
+        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+      );
+
+      const result = await service.getTopTenants();
+
+      expect(result.map((r) => r.id)).toEqual(['ke', 'ng']);
+      expect(result[0].monthlyRevenue).toBe(100000);
+      expect(result[1].monthlyRevenue).toBe(41800);
+      expect(result[1].byCurrency).toEqual([
+        { currency: 'NGN', revenue: 500000 },
+      ]);
+    });
+
+    it('never ranks an unconvertible currency at parity — it is excluded and named', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 'gh', currency: 'GHS', revenue: 900000 },
+        { tenant_id: 'ke', currency: 'KES', revenue: 10 },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const result = await service.getTopTenants();
+
+      // 900,000 GHS must NOT be ranked as 900,000 KES.
+      expect(result.map((r) => r.id)).toEqual(['ke', 'gh']);
+      const ghana = result.find((r) => r.id === 'gh');
+      expect(ghana?.monthlyRevenue).toBe(0);
+      expect(ghana?.unconvertedCurrencies).toEqual(['GHS']);
+      expect(ghana?.byCurrency).toEqual([{ currency: 'GHS', revenue: 900000 }]);
+    });
+
+    it('sums a tenants OWN multi-currency collections into the reporting currency', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', currency: 'KES', revenue: 1000 },
+        { tenant_id: 't1', currency: 'UGX', revenue: 2000 },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
+      // Only the INVERSE pair exists (KES->UGX), which is how rate tables are
+      // usually populated; it must be inverted rather than dropped.
+      rates.getRate.mockImplementation(({ from, to }: Record<string, string>) =>
+        Promise.resolve({
+          rate: from === 'KES' && to === 'UGX' ? 4 : null,
         }),
       );
+
+      const result = await service.getTopTenants();
+
+      // 2000 UGX / 4 = 500 KES, plus 1000 KES.
+      expect(result[0].monthlyRevenue).toBe(1500);
+      expect(result[0].unconvertedCurrencies).toEqual([]);
+      expect(result[0].byCurrency).toEqual([
+        { currency: 'KES', revenue: 1000 },
+        { currency: 'UGX', revenue: 2000 },
+      ]);
+    });
+
+    it('caps the ranking at 10 tenants', async () => {
+      prisma.$queryRaw.mockResolvedValue(
+        Array.from({ length: 14 }, (_, i) => ({
+          tenant_id: `t${i}`,
+          currency: 'KES',
+          revenue: i,
+        })),
+      );
+      prisma.tenants.findMany.mockResolvedValue([]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopTenants();
+
+      expect(result).toHaveLength(10);
+      expect(result[0].id).toBe('t13');
     });
 
     it('returns empty when there are no payments', async () => {
-      prisma.payments.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
       expect(await service.getTopTenants()).toEqual([]);
       expect(prisma.tenants.findMany).not.toHaveBeenCalled();
     });
 
     it('handles a missing tenant row and null sum', async () => {
-      prisma.payments.groupBy.mockResolvedValue([
-        { tenant_id: 't9', _sum: { amount: null } },
+      prisma.$queryRaw.mockResolvedValue([
+        { tenant_id: 't9', currency: 'KES', revenue: null },
       ]);
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.country_presets.findMany.mockResolvedValue([]);
@@ -120,6 +239,9 @@ describe('PlatformRevenueBillingService', () => {
           revenue: 0,
           plan: '',
           joined_date: '',
+          currency: 'KES',
+          byCurrency: [{ currency: 'KES', revenue: 0 }],
+          unconvertedCurrencies: [],
         },
       ]);
     });

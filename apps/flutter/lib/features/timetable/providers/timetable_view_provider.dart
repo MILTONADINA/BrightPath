@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
 
 /// Roles permitted on the staff entries feed (`GET /timetables/entries`).
@@ -28,8 +29,8 @@ const _staffTimetableRoles = <String>{
 /// renders both without change. Parents have no class section of their own and
 /// the class-schedule route is student-scoped, so they get a calm empty
 /// schedule rather than a 403.
-final timetableProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final timetableFeedProvider =
+    FutureProvider.autoDispose<TimetableFeed>((ref) async {
   final api = ref.read(apiClientProvider);
   final auth = ref.watch(authProvider);
   final roles = auth.roles;
@@ -40,6 +41,14 @@ final timetableProvider =
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
   final isStaff = roles.any(_staffTimetableRoles.contains);
+  final feedKind = isStudent
+      ? 'student'
+      : isParent
+          ? 'parent'
+          : isStaff
+              ? 'staff'
+              : 'other';
+  final feedScope = userId == null ? null : '$userId:$feedKind';
 
   try {
     List<Map<String, dynamic>> rows;
@@ -49,24 +58,44 @@ final timetableProvider =
       rows = unwrapList(response.data);
     } else if (isStudent && userId != null) {
       final classSectionId = await resolveOwnClassSectionId(api, userId);
-      if (classSectionId == null) return const <Map<String, dynamic>>[];
+      if (classSectionId == null) {
+        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+      }
       final response =
           await api.get<dynamic>('/timetables/class/$classSectionId/schedule');
       rows = unwrapList(response.data);
     } else {
-      return const <Map<String, dynamic>>[];
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
     }
     // Offline-first (rule 6): cache the fresh schedule so it still renders when
     // the device later drops to no connectivity.
-    if (tenantId != null) await cacheTimetableRows(dao, tenantId, rows);
-    return rows;
+    if (tenantId != null && feedScope != null) {
+      await cacheTimetableRows(
+        dao,
+        tenantId,
+        rows,
+        feedScope: feedScope,
+      );
+    }
+    return TimetableFeed.live(rows);
   } on Object catch (e) {
     // Connectivity failure → serve the last-synced schedule instead of the
     // 'Failed to load timetable' error on a mandated offline daily-reference.
-    if (tenantId != null && isOfflineDioError(e)) {
-      final cached = await readCachedTimetable(dao, tenantId);
-      if (cached.isNotEmpty) return cached;
+    if (tenantId != null && feedScope != null && isOfflineDioError(e)) {
+      final cached = await readCachedTimetable(
+        dao,
+        tenantId,
+        feedScope: feedScope,
+      );
+      if (cached.rows.isNotEmpty) return cached;
     }
     rethrow;
   }
+});
+
+/// Rows-only compatibility view used by the teacher dashboard and existing
+/// consumers that do not render cache-source metadata.
+final timetableProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  return (await ref.watch(timetableFeedProvider.future)).rows;
 });

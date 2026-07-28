@@ -3,7 +3,17 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { Vehicle, TransportTrip, FuelLog, TransportOfficerStats } from './routes';
+import type { TransportTrip, FuelLog, TransportOfficerStats } from './routes';
+import {
+  mapVehicleRow,
+  mapVehicleRows,
+  toVehicleWritePayload,
+} from './vehicle-row-mapper';
+import type {
+  RawVehicleWireRow,
+  VehicleRow,
+  VehicleWriteInput,
+} from './vehicle-row-mapper';
 
 /**
  * Backend coverage note (honest-degradation flags):
@@ -46,11 +56,18 @@ async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T>
 // Vehicle Functions
 // ============================================
 
-export async function fetchVehicles(_tenantId?: string): Promise<Vehicle[]> { const { data } = await backendApi.get<Vehicle[]>('/transport/vehicles'); return data; }
-export async function fetchVehicle(vehicleId: string): Promise<Vehicle> { const { data } = await backendApi.get<Vehicle>(`/transport/vehicles/${vehicleId}`); return data; }
-export async function createVehicle(_tenantId: string, input: Omit<Vehicle, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<Vehicle> { const { data } = await backendApi.post<Vehicle>('/transport/vehicles', input); return data; }
-export async function updateVehicle(vehicleId: string, updates: Partial<Vehicle>): Promise<Vehicle> { const { data } = await backendApi.patch<Vehicle>(`/transport/vehicles/${vehicleId}`, updates); return data; }
-export async function fetchVehiclesDueService(_tenantId?: string): Promise<Vehicle[]> { const { data } = await backendApi.get<Vehicle[]>('/transport/vehicles', { params: { serviceDue: 'true' } }); return data; }
+// Every vehicle read goes through mapVehicleRow(s): the backend returns raw
+// transport_vehicles rows (vehicle_registration / vehicle_type /
+// next_service_due), which are NOT the names the portal's `Vehicle` interface
+// declares. See vehicle-row-mapper.ts for the symptoms this caused.
+export async function fetchVehicles(_tenantId?: string): Promise<VehicleRow[]> { const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles'); return mapVehicleRows(data); }
+export async function fetchVehicle(vehicleId: string): Promise<VehicleRow> { const { data } = await backendApi.get<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`); return mapVehicleRow(data); }
+export async function createVehicle(_tenantId: string, input: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.post<RawVehicleWireRow>('/transport/vehicles', toVehicleWritePayload(input, 'create')); return mapVehicleRow(data); }
+export async function updateVehicle(vehicleId: string, updates: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.patch<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`, toVehicleWritePayload(updates, 'update')); return mapVehicleRow(data); }
+// ?serviceDue=true is now a declared query param on GET /transport/vehicles and
+// filters server-side against the tenant-local day; it used to be dropped by the
+// controller, so this "due for service" view returned the ENTIRE fleet.
+export async function fetchVehiclesDueService(_tenantId?: string): Promise<VehicleRow[]> { const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles', { params: { serviceDue: 'true' } }); return mapVehicleRows(data); }
 
 // ============================================
 // Transport Trip Functions

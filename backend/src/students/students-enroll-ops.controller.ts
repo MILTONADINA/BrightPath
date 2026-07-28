@@ -54,7 +54,10 @@ export class StudentsEnrollOpsController {
 
   @Patch(':id/class')
   @HttpCode(200)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // This is a transfer lifecycle write: it closes every active enrollment
+  // before opening the target one. The CSV-import caller is an admin workflow;
+  // allowing any teacher here lets them move any tenant student between classes.
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Assign a student (by profile id) to a class' })
   @ApiParam({ name: 'id', description: 'Profile id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student assigned to class' })

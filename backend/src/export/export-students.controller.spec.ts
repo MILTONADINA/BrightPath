@@ -5,6 +5,10 @@ import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  EXPORT_PAGE_SIZE,
+  fetchAllPages,
+} from './export-students-paging.helper';
 
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
@@ -30,6 +34,9 @@ describe('ExportStudentsController', () => {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      // The read is paged (PostgREST max_rows) — .range() is the terminal call.
+      range: jest.fn(),
     };
     supabase = {
       getClient: jest.fn().mockReturnValue({
@@ -60,7 +67,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('exports students and writes correct response headers', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           admission_number: 'ADM001',
@@ -107,7 +114,7 @@ describe('ExportStudentsController', () => {
     // DELETE /enrollments/:id sets deleted_at but leaves status 'enrolled', so a
     // tombstoned row still matches ENROLLED_STATUSES — the export must ignore it
     // and use the live enrollment's grade level, not the deleted one's.
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           admission_number: 'ADM002',
@@ -148,7 +155,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('throws a scrubbed 500 without leaking the supabase error message', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: null,
       error: { message: 'rls violation' },
     });
@@ -161,7 +168,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('logs the full supabase error server-side on failure', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: null,
       error: { message: 'rls violation' },
     });
@@ -177,7 +184,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('selects an explicit student column allowlist (no SELECT *)', async () => {
-    chain.is.mockResolvedValue({ data: [], error: null });
+    chain.range.mockResolvedValue({ data: [], error: null });
     await controller.exportStudents('csv', req(), res);
     const selectArg = chain.select.mock.calls[0][0] as string;
     expect(selectArg).not.toContain('*');
@@ -188,13 +195,13 @@ describe('ExportStudentsController', () => {
   });
 
   it('falls back to empty tenant_id when missing', async () => {
-    chain.is.mockResolvedValue({ data: [], error: null });
+    chain.range.mockResolvedValue({ data: [], error: null });
     await controller.exportStudents('csv', { user: { sub: 'u1' } } as any, res);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', '');
   });
 
   it('asString helper coerces numbers and booleans, falls back for non-primitives', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           // first_name is a number — asString must coerce to '7'
@@ -225,7 +232,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('derives first/last name from profiles.full_name when student lacks them', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           admission_number: 'ADM002',
@@ -250,7 +257,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('skips enrollment when none has status=enrolled', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           admission_number: 'ADM003',
@@ -270,7 +277,7 @@ describe('ExportStudentsController', () => {
   });
 
   it('handles missing student_enrollments', async () => {
-    chain.is.mockResolvedValue({
+    chain.range.mockResolvedValue({
       data: [
         {
           admission_number: 'ADM004',
@@ -285,8 +292,69 @@ describe('ExportStudentsController', () => {
   });
 
   it('handles null data gracefully', async () => {
-    chain.is.mockResolvedValue({ data: null, error: null });
+    chain.range.mockResolvedValue({ data: null, error: null });
     await controller.exportStudents('csv', req(), res);
     expect(exportService.exportStudents).toHaveBeenCalledWith([], 'csv');
+  });
+
+  // Regression: an unbounded select is capped at PostgREST max_rows (1000) and
+  // returns error === null, so a 1,400-student register used to download as an
+  // official-looking file missing 400 students.
+  it('pages past max_rows instead of silently truncating the register', async () => {
+    const row = (n: number) => ({
+      admission_number: `ADM${n}`,
+      first_name: 'A',
+      last_name: 'B',
+      student_enrollments: [],
+    });
+    const firstPage = Array.from({ length: EXPORT_PAGE_SIZE }, (_, i) =>
+      row(i),
+    );
+    const secondPage = Array.from({ length: 400 }, (_, i) =>
+      row(EXPORT_PAGE_SIZE + i),
+    );
+    chain.range
+      .mockResolvedValueOnce({ data: firstPage, error: null })
+      .mockResolvedValueOnce({ data: secondPage, error: null });
+
+    await controller.exportStudents('csv', req(), res);
+
+    expect(chain.order).toHaveBeenCalledWith('id', { ascending: true });
+    expect(chain.range).toHaveBeenNthCalledWith(1, 0, EXPORT_PAGE_SIZE - 1);
+    expect(chain.range).toHaveBeenNthCalledWith(
+      2,
+      EXPORT_PAGE_SIZE,
+      EXPORT_PAGE_SIZE * 2 - 1,
+    );
+    const flat = exportService.exportStudents.mock.calls[0][0];
+    expect(flat).toHaveLength(EXPORT_PAGE_SIZE + 400);
+    expect(flat[EXPORT_PAGE_SIZE + 399].admission_number).toBe('ADM1399');
+  });
+
+  it('surfaces an error raised on a later page as a scrubbed 500', async () => {
+    chain.range
+      .mockResolvedValueOnce({
+        data: Array.from({ length: EXPORT_PAGE_SIZE }, () => ({
+          admission_number: 'ADM',
+          student_enrollments: [],
+        })),
+        error: null,
+      })
+      .mockResolvedValueOnce({ data: null, error: { message: 'timeout' } });
+
+    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
+      InternalServerErrorException,
+    );
+    expect(exportService.exportStudents).not.toHaveBeenCalled();
+  });
+
+  it('fetchAllPages fails loudly at the row ceiling rather than truncating', async () => {
+    const runPage = jest
+      .fn()
+      .mockResolvedValue({ data: [{ id: 1 }, { id: 2 }], error: null });
+    const result = await fetchAllPages<{ id: number }>(runPage, 2, 4);
+    expect(runPage).toHaveBeenCalledTimes(2);
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toContain('4-row ceiling');
   });
 });

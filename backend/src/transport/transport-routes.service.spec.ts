@@ -113,12 +113,12 @@ describe('TransportRoutesService', () => {
       expect(arg.where.vehicle_registration).toBeUndefined();
     });
 
-    it('R67: the passenger _count excludes soft-deleted students', async () => {
+    it('counts only active, non-deleted students as current passengers', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
       await service.findAllRoutes('tenant-1');
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.include._count.select.transport_assignments).toEqual({
-        where: { students: { deleted_at: null } },
+        where: { is_active: true, students: { deleted_at: null } },
       });
     });
   });
@@ -160,13 +160,14 @@ describe('TransportRoutesService', () => {
       expect(arg.include.transport_assignments).toBeDefined();
     });
 
-    it('R67: the roster include drops soft-deleted students', async () => {
+    it('the staff roster includes only active, non-deleted students', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
       await service.findRouteById('r1', 'tenant-1', true);
       const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
       expect(arg.include.transport_assignments.where).toEqual({
+        is_active: true,
         students: { deleted_at: null },
       });
     });
@@ -366,8 +367,10 @@ describe('TransportRoutesService', () => {
   });
 
   describe('deleteRouteStop', () => {
-    it('deletes the stop when it resolves through the tenant relation', async () => {
+    it('deletes the stop when it resolves through the tenant relation and nothing references it', async () => {
       mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      // Explicit: an unreferenced stop is still hard-deletable (data-entry fix).
+      mockPrismaService.transport_assignments.count.mockResolvedValue(0);
       mockPrismaService.route_stops.deleteMany.mockResolvedValue({ count: 1 });
       await service.deleteRouteStop('st1', 'tenant-1');
       expect(mockPrismaService.route_stops.deleteMany).toHaveBeenCalledWith({
@@ -380,6 +383,55 @@ describe('TransportRoutesService', () => {
       await expect(
         service.deleteRouteStop('st1', 'tenant-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // transport_assignments.stop_id is onDelete: SetNull (schema.prisma:5260) —
+    // an unguarded delete blanks the boarding point of every rider on the stop
+    // instead of failing, which is unrecoverable.
+    it('409s instead of SET-NULLing the boarding point of assigned students', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      // total = 4, active = 3 (the guard issues the unfiltered count first).
+      mockPrismaService.transport_assignments.count
+        .mockResolvedValueOnce(4)
+        .mockResolvedValueOnce(3);
+      await expect(
+        service.deleteRouteStop('st1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('reports the affected rider counts (active vs historical) in the 409', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.transport_assignments.count
+        .mockResolvedValueOnce(4)
+        .mockResolvedValueOnce(3);
+      await expect(service.deleteRouteStop('st1', 'tenant-1')).rejects.toThrow(
+        /4 student transport assignment\(s\)/,
+      );
+      // Both counts are tenant-scoped on the stop (Prisma bypasses RLS).
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenNthCalledWith(1, {
+        where: { stop_id: 'st1', tenant_id: 'tenant-1' },
+      });
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenNthCalledWith(2, {
+        where: { stop_id: 'st1', tenant_id: 'tenant-1', is_active: true },
+      });
+    });
+
+    // History-only case: every rider has moved on, but the record of where they
+    // boarded is exactly what SET NULL would erase — still refused.
+    it('409s when only ENDED assignments reference the stop', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.transport_assignments.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(0);
+      await expect(service.deleteRouteStop('st1', 'tenant-1')).rejects.toThrow(
+        /0 still active, 2 historical/,
+      );
       expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
     });
   });

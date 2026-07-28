@@ -2,7 +2,7 @@
  * Staff - core CRUD and queries
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
@@ -19,6 +19,12 @@ import {
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { staffKeys } from './keys';
+
+function invalidateStaffPageStats(queryClient: QueryClient) {
+    // The mounted Staff page uses this legacy key; omitting it leaves its four
+    // summary cards unchanged after the directory creates or deletes a member.
+    queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
+}
 
 export function useStaff(params: StaffListParams = {}) {
     return useQuery({
@@ -72,6 +78,7 @@ export function useCreateStaff() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: staffKeys.lists() });
             queryClient.invalidateQueries({ queryKey: staffKeys.stats() });
+            invalidateStaffPageStats(queryClient);
             toast.success("Staff member created successfully");
         },
         onError: (error: Error) => {
@@ -139,6 +146,7 @@ export function useDeleteStaff() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: staffKeys.all });
+            invalidateStaffPageStats(queryClient);
             toast.success("Staff member deleted successfully");
         },
         onError: (error: Error) => {

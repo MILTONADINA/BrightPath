@@ -17,6 +17,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiParam,
+  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -50,14 +51,27 @@ export class TransportController {
   @Get('vehicles')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all vehicles' })
+  @ApiQuery({
+    name: 'serviceDue',
+    required: false,
+    enum: ['true', 'false'],
+    description: 'Only vehicles whose next service date has arrived or passed',
+  })
   @ApiResponse({ status: 200, description: 'List of vehicles' })
   findAllVehicles(
     @Req() req: Request,
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('serviceDue') serviceDue?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findAllVehicles(tenantId, { status, search });
+    // The portal's "vehicles due service" view sends ?serviceDue=true; before it
+    // was declared here it was dropped and the endpoint returned the whole fleet.
+    return this.transportService.findAllVehicles(tenantId, {
+      status,
+      search,
+      serviceDue: serviceDue === 'true',
+    });
   }
 
   @Get('vehicles/:id')

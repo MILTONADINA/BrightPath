@@ -133,7 +133,9 @@ describe('SecurityOnpremController', () => {
   it('getCurrentSession delegates', async () => {
     settings.getCurrentSession.mockResolvedValue(null);
     await controller.getCurrentSession(req);
-    expect(settings.getCurrentSession).toHaveBeenCalledWith('u-1');
+    // 2nd arg = the caller's Supabase session_id, so "this device" resolves to
+    // the caller's OWN session rather than their most-recently-active one.
+    expect(settings.getCurrentSession).toHaveBeenCalledWith('u-1', null);
   });
 
   it('getSessionSettings delegates with caller sub', async () => {

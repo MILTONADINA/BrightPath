@@ -218,10 +218,7 @@ describe('ConversationsCrudService', () => {
         { created_at: { lt: ts } },
         { created_at: ts, id: { lt: 'cursor-msg' } },
       ]);
-      expect(call.orderBy).toEqual([
-        { created_at: 'desc' },
-        { id: 'desc' },
-      ]);
+      expect(call.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
     });
   });
 

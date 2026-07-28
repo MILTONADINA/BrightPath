@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesController } from './messages.controller';
 import { MessagesService } from './messages.service';
@@ -17,6 +19,7 @@ describe('MessagesController (communication)', () => {
     markAsRead: jest.fn(),
     markAsUnread: jest.fn(),
     getThread: jest.fn(),
+    getStats: jest.fn(),
   };
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
@@ -40,6 +43,46 @@ describe('MessagesController (communication)', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('GET stats', () => {
+    it('passes the caller sub + tenant from the JWT to the service', async () => {
+      const stats = { sent: 12, received: 34, unread: 5, total: 46 };
+      service.getStats.mockResolvedValue(stats);
+
+      await expect(controller.getStats(req)).resolves.toEqual(stats);
+      // Never trusts a client-supplied user/tenant id — both come off the JWT.
+      expect(service.getStats).toHaveBeenCalledWith('u1', 't1');
+    });
+
+    it('declares stats BEFORE every :id route so the literal segment wins', () => {
+      // Nest/Express match in declaration order. If `stats` slips below the
+      // `:id` handlers, CommunicationMessagesReadController's
+      // @Get('messages/:id') ParseUUIDPipe rejects "stats" with a 400 and the
+      // portal's four KPI cards silently fall back to 0 again.
+      const src = readFileSync(
+        join(__dirname, 'messages.controller.ts'),
+        'utf8',
+      );
+      const statsAt = src.indexOf("@Get('stats')");
+      expect(statsAt).toBeGreaterThan(-1);
+      for (const idRoute of [
+        "@Patch(':id/read')",
+        "@Post(':id/read')",
+        "@Post(':id/unread')",
+        "@Get(':id/thread')",
+      ]) {
+        expect(src.indexOf(idRoute)).toBeGreaterThan(statsAt);
+      }
+    });
+
+    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
+      service.getStats.mockResolvedValue({});
+      await controller.getStats({ user: { sub: 'u1' } } as any);
+      // The service turns '' into a 403 rather than letting '' hit a @db.Uuid
+      // column (Postgres cast error -> 500).
+      expect(service.getStats).toHaveBeenCalledWith('u1', '');
+    });
   });
 
   describe('read-state + thread routes', () => {

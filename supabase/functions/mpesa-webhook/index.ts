@@ -100,16 +100,110 @@ export interface FeeSettlementClient {
     ): Promise<unknown>
 }
 
+/** Narrow client surface used to undo a completed claim after credit fails. */
+export interface FeeClaimRevertClient {
+    from(table: string): {
+        update(values: Record<string, unknown>): {
+            eq(column: string, value: unknown): {
+                eq(
+                    column: string,
+                    value: unknown,
+                ): PromiseLike<{ error: unknown }>
+            }
+        }
+    }
+}
+
 /** Outcome of a settlement attempt — drives logging + the caller's no-op path. */
-export type SettlementResult = 'claimed-and-credited' | 'claimed' | 'already-processed'
+export type SettlementResult =
+    | 'claimed-and-credited'
+    | 'claimed'
+    | 'deferred-non-creditable'
+    | 'already-processed'
+
+export type PendingSubscriptionPayment = {
+    id: string
+    tenant_id: string
+    invoice_id: string | null
+}
+
+export class RetryableMpesaSettlementError extends Error {}
+
+/**
+ * Confirm and settle an owner-subscription callback.
+ *
+ * Supabase resolves update failures in `{ error }`. Ignoring the completed
+ * flip error let this function ACK a real Safaricom charge while the payment
+ * stayed pending; subsequent initiation ignores pending rows after its timeout
+ * and can charge the full invoice again. If the invoice write fails after the
+ * flip, restore pending and prove the compensation matched before rethrowing.
+ */
+export async function settleSubscriptionPayment(
+    client: { from(table: string): any },
+    pending: PendingSubscriptionPayment,
+    status: string,
+): Promise<boolean> {
+    const { data: claimed, error: claimError } = await client
+        .from('subscription_payments')
+        .update({ status, processed_at: new Date().toISOString() })
+        .eq('id', pending.id)
+        .eq('tenant_id', pending.tenant_id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+    if (claimError) {
+        throw new RetryableMpesaSettlementError(
+            `subscription_payments ${status}-flip failed for ${pending.id}: ${
+                claimError.message ?? 'unknown'
+            }`,
+        )
+    }
+    if (!claimed) return false
+
+    if (status !== 'completed' || !pending.invoice_id) return true
+
+    const { data: invoice, error: invoiceError } = await client
+        .from('subscription_invoices')
+        .update({ status: 'paid', paid_at: new Date().toISOString() })
+        .eq('id', pending.invoice_id)
+        .eq('tenant_id', pending.tenant_id)
+        .select('id')
+        .maybeSingle()
+    if (!invoiceError && invoice) return true
+
+    const { data: reverted, error: rollbackError } = await client
+        .from('subscription_payments')
+        .update({ status: 'pending', processed_at: null })
+        .eq('id', pending.id)
+        .eq('tenant_id', pending.tenant_id)
+        .eq('status', 'completed')
+        .select('id')
+        .maybeSingle()
+    if (rollbackError || !reverted) {
+        throw new Error(
+            `subscription invoice paid-flip failed for ${pending.invoice_id}; payment rollback failed: ${
+                rollbackError?.message ?? 'rollback matched no row'
+            }`,
+        )
+    }
+    throw new RetryableMpesaSettlementError(
+        `subscription_invoices paid-flip failed for invoice ${pending.invoice_id}: ${
+            invoiceError?.message ?? 'invoice matched no row'
+        }`,
+    )
+}
 
 /**
  * Atomically claim a still-pending fee payment and credit its invoice exactly
  * once. Returns:
  *  - 'already-processed' when the compare-and-set claim transitioned no row
  *    (a concurrent/replayed callback won) — NO credit is issued;
+ *  - 'deferred-non-creditable' when Daraja reports success without the
+ *    CallbackMetadata needed to validate/credit it — the row stays pending for
+ *    stale-payment reconciliation and the caller records a durable anomaly;
  *  - 'claimed' when this invocation won the claim but the payment is not a
- *    creditable completion (non-completed status / no invoice / no metadata);
+ *    creditable completion (non-completed status / no invoice / no tenant);
  *  - 'claimed-and-credited' when this invocation won the claim AND issued the
  *    single credit RPC for the validated stored amount.
  */
@@ -120,6 +214,16 @@ export async function settleFeePayment(
     receiptNumber: string | undefined,
     isCreditableCompletion: boolean,
 ): Promise<SettlementResult> {
+    // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
+    // provider amount/receipt to validate and therefore no invoice credit can
+    // follow. Crucially, do this BEFORE the pending->completed compare-and-set.
+    // Leaving the row pending keeps it visible to stale-payment reconciliation;
+    // the caller also writes a checked, durable webhook_logs anomaly while
+    // still ACKing Daraja so provider retries remain stopped.
+    if (status === 'completed' && !isCreditableCompletion) {
+        return 'deferred-non-creditable'
+    }
+
     const { data: claimedPayment, error: claimError } = await client
         .from('payments')
         .update({
@@ -175,6 +279,30 @@ export async function settleFeePayment(
     return 'claimed'
 }
 
+/**
+ * Re-arm reconciliation after the invoice credit RPC fails. Supabase writes
+ * resolve with `{ error }`, so awaiting this update without inspecting the
+ * result would silently leave the payment completed and suppress every retry.
+ */
+export async function revertClaimedFeePayment(
+    client: FeeClaimRevertClient,
+    paymentId: string,
+): Promise<void> {
+    const { error } = await client
+        .from('payments')
+        .update({ status: 'pending', updated_at: new Date().toISOString() })
+        .eq('id', paymentId)
+        .eq('status', 'completed')
+
+    if (error) {
+        throw new Error(
+            `Payment claim revert failed for ${paymentId}: ${
+                error instanceof Error ? error.message : String(error)
+            }`,
+        )
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Payload structural validation
 // ---------------------------------------------------------------------------
@@ -201,7 +329,7 @@ function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 // Main handler
 // ---------------------------------------------------------------------------
 
-serve(async (req) => {
+const handleMpesaWebhook = async (req: Request) => {
     // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
     // Daraja does not cryptographically sign its callbacks, so the IP allowlist
     // below is not sufficient on its own (x-forwarded-for can be spoofed when
@@ -374,7 +502,36 @@ serve(async (req) => {
         // webhook_logs with status 'error' BEFORE returning so it is always
         // recoverable for manual reconciliation — matching the MTN/Airtel
         // webhooks' durable-record guarantee.
-        await logError(supabase, rawForErrorLog, clientIP, error)
+        const persisted = await logError(supabase, rawForErrorLog, clientIP, error)
+
+        // This class is emitted only while the payment is still pending: its
+        // completed flip never landed, or a checked compensation restored it.
+        // No subscription reconciliation job exists, so a ResultCode-0 ACK
+        // here would stop Safaricom and let a later initiation charge again.
+        if (error instanceof RetryableMpesaSettlementError) {
+            return new Response(
+                JSON.stringify({ ResultCode: 1, ResultDesc: 'Retry settlement' }),
+                { status: 500, headers: JSON_HEADERS },
+            )
+        }
+
+        if (!persisted) {
+            // The durable recovery row did NOT land (supabase-js RESOLVES with
+            // { error } instead of throwing, so an unchecked insert used to
+            // pass for success here). ACKing now would combine a lost callback
+            // with a stopped retry schedule — the payment would be permanently
+            // unrecoverable. Return a NON-ACK so Safaricom retries. Redelivery
+            // is safe on every path that can reach this catch:
+            //  - fee path: settleFeePayment's compare-and-set claim credits
+            //    exactly once, and a failed credit reverts the flip to
+            //    'pending' before re-throwing, so the retry re-drives cleanly;
+            //  - subscription path: the top-of-handler idempotency guard sees
+            //    the non-pending row and ACKs without re-crediting.
+            return new Response(
+                JSON.stringify({ ResultCode: 1, ResultDesc: 'Server error' }),
+                { status: 500, headers: JSON_HEADERS }
+            )
+        }
 
         // Return success to M-Pesa so it does not schedule further retries for
         // errors that are on our side (e.g. DB temporarily unavailable). The
@@ -384,13 +541,20 @@ serve(async (req) => {
             { status: 200, headers: JSON_HEADERS }
         )
     }
-})
+}
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// settleFeePayment or logError in tests must not bind 0.0.0.0:8000: sibling
+// test imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+    serve(handleMpesaWebhook)
+}
 
 // ---------------------------------------------------------------------------
 // Payment processing
 // ---------------------------------------------------------------------------
 
-async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
+export async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     const { stkCallback } = callback.Body
     const { CheckoutRequestID, ResultCode } = stkCallback
 
@@ -411,6 +575,26 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
+        const hasUsableMetadata = hasUsableFeeMetadata(details)
+        if (status === 'completed' && !hasUsableMetadata) {
+            const anomaly = new Error(
+                `ResultCode 0 without usable CallbackMetadata for pending payment ${pendingPayment.id} ` +
+                `(CheckoutRequestID ${CheckoutRequestID}); left pending for reconciliation`,
+            )
+            // Check usability before amount mismatch handling: an amount with
+            // no receipt previously marked the payment failed instead of
+            // leaving the unverified success pending for reconciliation.
+            console.error('[M-Pesa Webhook] SUCCESS CALLBACK NOT CREDITABLE:', anomaly.message)
+            const persisted = await logError(supabase, callback, sourceIP, anomaly)
+            if (!persisted) {
+                console.error(
+                    '[M-Pesa Webhook] Anomaly log persistence failed; payment remains pending:',
+                    pendingPayment.id,
+                )
+            }
+            return
+        }
+
         // --- Amount validation (defence-in-depth) ----------------------------
         // The callback reports its own amount; never trust it to credit the
         // invoice. Verify it matches the stored pending amount (within 0.01
@@ -430,11 +614,20 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            await supabase
+            const { error: mismatchUpdateError } = await supabase
                 .from('payments')
                 .update({ status: 'failed', updated_at: new Date().toISOString() })
                 .eq('id', pendingPayment.id)
                 .eq('status', 'pending')
+            if (mismatchUpdateError) {
+                throw new Error(
+                    `Failed to mark amount-mismatched payment ${pendingPayment.id}: ${
+                        mismatchUpdateError instanceof Error
+                            ? mismatchUpdateError.message
+                            : String(mismatchUpdateError)
+                    }`,
+                )
+            }
 
             await logCallback(supabase, callback, sourceIP)
             return
@@ -464,7 +657,7 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 pendingPayment as PendingFeePayment,
                 status,
                 details?.mpesaReceiptNumber,
-                details !== null,
+                hasUsableMetadata,
             )
         } catch (creditErr) {
             // The credit failed AFTER the claim flipped the row to 'completed'.
@@ -478,11 +671,22 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 pendingPayment.id,
                 creditErr,
             )
-            await supabase
-                .from('payments')
-                .update({ status: 'pending', updated_at: new Date().toISOString() })
-                .eq('id', pendingPayment.id)
-                .eq('status', 'completed')
+            try {
+                await revertClaimedFeePayment(supabase, pendingPayment.id)
+            } catch (revertError) {
+                console.error(
+                    '[M-Pesa Webhook] CRITICAL: failed to revert completed->pending for',
+                    pendingPayment.id,
+                    revertError,
+                )
+                throw new Error(
+                    `Invoice credit failed and payment claim revert failed for ${pendingPayment.id}: ${
+                        revertError instanceof Error
+                            ? revertError.message
+                            : String(revertError)
+                    }`,
+                )
+            }
             throw creditErr
         }
 
@@ -500,7 +704,7 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
     // --- Owner-subscription flow ---------------------------------------------
     const { data: pendingSub } = await supabase
         .from('subscription_payments')
-        .select('id, invoice_id, status, amount')
+        .select('id, tenant_id, invoice_id, status, amount')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
         .maybeSingle()
@@ -525,55 +729,13 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            await supabase
-                .from('subscription_payments')
-                .update({ status: 'failed', processed_at: new Date().toISOString() })
-                .eq('id', pendingSub.id)
-                .eq('status', 'pending')
+            await settleSubscriptionPayment(supabase, pendingSub, 'failed')
 
             await logCallback(supabase, callback, sourceIP)
             return
         }
 
-        // Only real subscription_payments columns are written (no metadata col).
-        // R75: capture the result — this flip was previously fire-and-forget AND
-        // the invoice write below was gated on the LOCAL `status` string rather
-        // than on the flip actually landing. A silently-failed flip therefore
-        // still marked the invoice 'paid': the invoice showed paid while
-        // subscription_payments stayed 'pending' forever, so revenue reports
-        // (which count status='completed') undercounted real paid subscriptions.
-        // Gate on the confirmed DB write, matching airtel/mtn's optimistic lock.
-        const { data: subUpdated } = await supabase
-            .from('subscription_payments')
-            .update({
-                status,
-                processed_at: new Date().toISOString(),
-            })
-            .eq('id', pendingSub.id)
-            .eq('status', 'pending')
-            .select('id')
-            .maybeSingle()
-
-        // subscription_invoices is a full-payment model (no incremental
-        // amount_paid column): mark the linked invoice paid on success.
-        if (status === 'completed' && subUpdated && pendingSub.invoice_id) {
-            // R75: subscription_invoices has NO reconciliation cron (only the 4
-            // webhooks touch it) and supabase-js RESOLVES with { error } rather
-            // than throwing, so an unchecked write left a paying tenant's invoice
-            // permanently unpaid -> wrong dunning/suspension. Safaricom stops
-            // retrying once we answer ResultCode 0, so the recovery path here is
-            // NOT a 5xx but the durable webhook_logs 'error' row: throw and let
-            // the outer catch persist it via logError().
-            const { error: invoiceError } = await supabase
-                .from('subscription_invoices')
-                .update({ status: 'paid', paid_at: new Date().toISOString() })
-                .eq('id', pendingSub.invoice_id)
-            if (invoiceError) {
-                throw new Error(
-                    `subscription_invoices paid-flip failed for invoice ${pendingSub.invoice_id}: ${invoiceError.message}`,
-                )
-            }
-        }
+        await settleSubscriptionPayment(supabase, pendingSub, status)
 
         await logCallback(supabase, callback, sourceIP)
         return
@@ -602,9 +764,28 @@ function parsePaymentStatus(resultCode: number): string {
     }
 }
 
+function hasUsableFeeMetadata(details: ReturnType<typeof extractMetadata>): boolean {
+    if (!details) return false
+
+    const amount = details.amount
+    const receipt = details.mpesaReceiptNumber
+
+    // A present-but-empty metadata envelope is no safer than a missing one:
+    // without a finite provider amount and receipt, marking the fee completed
+    // would show money as settled even though no captured amount was verified.
+    return (
+        (typeof amount === 'number' || typeof amount === 'string') &&
+        String(amount).trim().length > 0 &&
+        Number.isFinite(Number(amount)) &&
+        Number(amount) > 0 &&
+        typeof receipt === 'string' &&
+        receipt.trim().length > 0
+    )
+}
+
 function extractMetadata(callback: MpesaCallback) {
     const metadata = callback.Body.stkCallback.CallbackMetadata
-    if (!metadata) return null
+    if (!metadata || !Array.isArray(metadata.Item)) return null
 
     const getValue = (name: string) => {
         const item = metadata.Item.find(i => i.Name === name)
@@ -670,17 +851,24 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
 // callback is silently dropped (money received, invoice never credited) once
 // we return ResultCode 0 and Safaricom stops retrying.
 //
+// Returns TRUE only when the webhook_logs row is CONFIRMED persisted.
+// supabase-js RESOLVES with { error } and never throws, so the insert result
+// MUST be inspected — an unchecked insert here silently "succeeded" while the
+// recovery row never existed, and the caller then ACKed ResultCode 0 over a
+// permanently lost payment. The caller gates its ACK on this flag and returns
+// a non-ACK (so Safaricom retries) when the durable record did not land.
+//
 // event_id is left null here to avoid colliding with the unique
 // (provider, event_id) index when a success-path row may already exist; the
 // CheckoutRequestID is still preserved in error_message and payload._meta so
 // the row remains findable for reconciliation. Wrapped in its own try/catch so
 // a logging failure can never escape the caller's catch.
-async function logError(
+export async function logError(
     supabase: any,
     rawBody: unknown,
     sourceIP: string,
     error: unknown,
-): Promise<void> {
+): Promise<boolean> {
     try {
         let checkoutRequestId: string | null = null
         if (isValidMpesaCallback(rawBody)) {
@@ -709,7 +897,7 @@ async function logError(
 
         const errorMessage = error instanceof Error ? error.message : String(error)
 
-        await supabase.from('webhook_logs').insert({
+        const { error: insertError } = await supabase.from('webhook_logs').insert({
             tenant_id: tenantId,
             provider: 'mpesa',
             event_type: 'stk_callback',
@@ -719,8 +907,14 @@ async function logError(
             error_message: errorMessage,
             processed_at: new Date().toISOString(),
         })
+        if (insertError) {
+            console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', insertError)
+            return false
+        }
+        return true
     } catch (logErr) {
         // Last-resort: never let logging failure mask the original error.
         console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', logErr)
+        return false
     }
 }

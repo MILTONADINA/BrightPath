@@ -85,8 +85,6 @@ class UpdateChecker {
   static String _defaultPlatformLabel() {
     if (defaultTargetPlatform == TargetPlatform.android) return 'android';
     if (defaultTargetPlatform == TargetPlatform.iOS) return 'ios';
-    if (defaultTargetPlatform == TargetPlatform.windows) return 'windows';
-    if (defaultTargetPlatform == TargetPlatform.macOS) return 'macos';
     return 'unknown';
   }
 

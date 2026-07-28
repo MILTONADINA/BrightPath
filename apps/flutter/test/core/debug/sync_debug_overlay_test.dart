@@ -6,6 +6,8 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
+import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -55,7 +57,8 @@ class _FakeSyncQueueManager extends SyncQueueManager {
     required int pendingCount,
     required int failedCount,
   })  : _pendingCount = pendingCount,
-        _failedCount = failedCount;
+        _failedCount = failedCount,
+        super(lock: InMemorySyncQueueLock());
 
   @override
   int get pendingCount => _pendingCount;
@@ -98,7 +101,8 @@ void main() {
       expect(find.textContaining('Online'), findsOneWidget);
     });
 
-    testWidgets('compact chip shows offline when not connected', (tester) async {
+    testWidgets('compact chip shows offline when not connected',
+        (tester) async {
       await tester.pumpWidget(_buildOverlay(isOnline: false));
       await tester.pump();
       expect(find.textContaining('Offline'), findsOneWidget);

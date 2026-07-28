@@ -106,9 +106,28 @@ describe('FinanceInvoiceOpsService', () => {
     expect(invoices.create).toHaveBeenCalledTimes(2);
     const dto = invoices.create.mock.calls[0][1];
     expect(dto.total_amount).toBe(10000);
+    expect(dto.status).toBe('pending');
     expect(dto.items).toHaveLength(2);
     // Per-run entropy segment guards @@unique([tenant_id, invoice_number]).
     expect(dto.invoice_number).toMatch(/^BULK-1700000000000-[0-9A-F]+-0$/);
+  });
+
+  it('rejects an empty or entirely retired fee selection instead of creating zero-value invoices', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([]);
+
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          feeStructureIds: ['retired-fee'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_000,
+      ),
+    ).rejects.toThrow('No active fee structures were selected');
+    expect(invoices.create).not.toHaveBeenCalled();
   });
 
   it('bulkGenerate: concurrent runs in the same millisecond mint distinct numbers (no @@unique collision)', async () => {

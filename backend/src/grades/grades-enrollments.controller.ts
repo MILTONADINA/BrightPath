@@ -17,8 +17,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
-import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
-import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
+import { GradesCreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { GradesUpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { TermFilterQueryDto } from './dto/term-filter-query.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -73,7 +73,7 @@ export class GradesEnrollmentsController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   createEnrollment(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Body() dto: CreateEnrollmentDto,
+    @Body() dto: GradesCreateEnrollmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.createEnrollment(req.user.sub, studentId, dto);
@@ -85,7 +85,7 @@ export class GradesEnrollmentsController {
   @ApiParam({ name: 'enrollmentId', format: 'uuid' })
   updateEnrollment(
     @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
-    @Body() dto: UpdateEnrollmentDto,
+    @Body() dto: GradesUpdateEnrollmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.updateEnrollment(req.user.sub, enrollmentId, dto);

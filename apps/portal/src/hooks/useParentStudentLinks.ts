@@ -3,13 +3,20 @@
  * Manages explicit parent-student relationships with granular permissions
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as guardiansApi from "@/lib/api/guardians";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 // Re-export types from API
 export type { ParentStudentLink, ParentStudentLinkInsert, ParentStudentLinkWithProfile } from "@/lib/api/guardians";
+
+function invalidateParentLinkQueries(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["parent_student_links"] });
+  // Parent dashboards use the hyphenated key. Invalidating the old underscore
+  // spelling leaves a removed child visible from the five-minute cache.
+  queryClient.invalidateQueries({ queryKey: ["parent-children"] });
+}
 
 /**
  * Get all parent-student links for a student
@@ -109,8 +116,7 @@ export function useCreateParentStudentLink() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent_student_links"] });
-      queryClient.invalidateQueries({ queryKey: ["parent_children"] });
+      invalidateParentLinkQueries(queryClient);
       toast.success("Parent-student relationship created");
     },
     onError: (error: Error) => {
@@ -148,8 +154,7 @@ export function useUpdateParentStudentLink() {
       return guardiansApi.updateParentStudentLink(id, data, profile.tenant_id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent_student_links"] });
-      queryClient.invalidateQueries({ queryKey: ["parent_children"] });
+      invalidateParentLinkQueries(queryClient);
       toast.success("Relationship updated");
     },
     onError: (error: Error) => {
@@ -178,8 +183,7 @@ export function useDeleteParentStudentLink() {
       return guardiansApi.deleteParentStudentLink(id, profile.tenant_id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent_student_links"] });
-      queryClient.invalidateQueries({ queryKey: ["parent_children"] });
+      invalidateParentLinkQueries(queryClient);
       toast.success("Relationship removed");
     },
     onError: (error: Error) => {

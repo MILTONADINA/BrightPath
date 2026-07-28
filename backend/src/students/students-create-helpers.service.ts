@@ -4,6 +4,7 @@ import { CreateStudentDto } from './dto/create-student.dto';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
+import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
 import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -174,6 +175,9 @@ export class StudentsCreateHelpersService {
         { class_section_id },
       );
     }
+    // The normal /enrollments create path enforces this same cap. Without
+    // parity, "create student + initial class" can overfill the section.
+    await assertSectionHasCapacity(tx, tenant_id, class_section_id);
     await tx.student_enrollments.create({
       data: {
         student_id: studentId,

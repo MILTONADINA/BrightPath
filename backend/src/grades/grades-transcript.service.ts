@@ -4,26 +4,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
+import {
+  aggregateTranscriptHistory,
+  TranscriptTermEntry,
+} from './grades-transcript-aggregation.helper';
 
 // Transcript generation extracted from GradesReportsService for Q-10.
 // Both report-card and transcript flows reason over a student's grade
 // history, but they shape the output differently (single-term snapshot
 // vs cross-term cumulative) and have distinct downstream consumers.
 // Keeping each one focused makes the per-row math easier to read.
-
-interface TranscriptTermEntry {
-  termName: string;
-  startDate: Date | null;
-  subjects: Map<
-    string,
-    {
-      name: string | null | undefined;
-      code: string | null | undefined;
-      totalPoints: number;
-      totalMax: number;
-    }
-  >;
-}
 
 @Injectable()
 export class GradesTranscriptService {
@@ -55,31 +45,47 @@ export class GradesTranscriptService {
     // Aggregate the FULL grade set DB-side. The old findMany take:1000 +
     // orderBy created_at ASC silently dropped the most RECENT terms for a
     // long-history student (>1000 grades) — their newest terms never reached
-    // the transcript. SUM(marks_obtained)/SUM(max_marks) per (term, subject)
-    // over every non-deleted grade with NO row cap, ordered by MIN(created_at)
-    // so the original first-seen term/subject ordering is preserved. Mirrors
-    // advanced-performance.getPerformanceTrends ($queryRaw GROUP BY).
+    // the transcript. The aggregate now applies assessment weights to each
+    // grade percentage; otherwise 10/10@30 + 50/100@70 was reported as 54.55%
+    // instead of 65%. Only verified grades or grades on a tenant-bound released
+    // assessment enter this official artifact. Retained historical grades stay
+    // eligible; there is deliberately no students.deleted_at join.
     const rows = await this.prisma.$queryRaw<
       Array<{
         term_id: string;
         subject_id: string;
         subject_name: string | null;
         subject_code: string | null;
-        total_points: number | null;
-        total_max: number | null;
+        total_points: Prisma.Decimal | number | string | null;
+        total_max: Prisma.Decimal | number | string | null;
       }>
     >(Prisma.sql`
       SELECT g.term_id AS term_id,
              g.subject_id AS subject_id,
              s.name AS subject_name,
              s.code AS subject_code,
-             SUM(g.marks_obtained) AS total_points,
-             SUM(g.max_marks) AS total_max
+             SUM(
+               CASE WHEN g.max_marks > 0
+                 THEN (g.marks_obtained::numeric / g.max_marks::numeric)
+                      * COALESCE(a.weight, 1)::numeric
+                 ELSE 0
+               END
+             ) AS total_points,
+             SUM(
+               CASE WHEN g.max_marks > 0
+                 THEN COALESCE(a.weight, 1)::numeric
+                 ELSE 0
+               END
+             ) AS total_max
       FROM grades g
+      JOIN assessments a
+        ON a.id = g.assessment_id
+       AND a.tenant_id = g.tenant_id
       LEFT JOIN subjects s ON s.id = g.subject_id
       WHERE g.tenant_id = ${tenantId}::uuid
         AND g.student_id = ${studentId}::uuid
         AND g.deleted_at IS NULL
+        AND (g.verified_at IS NOT NULL OR a.status = 'released')
         AND g.term_id IS NOT NULL
         AND g.subject_id IS NOT NULL
       GROUP BY g.term_id, g.subject_id, s.name, s.code
@@ -108,64 +114,34 @@ export class GradesTranscriptService {
             {
               name: string | null | undefined;
               code: string | null | undefined;
-              totalPoints: number;
-              totalMax: number;
+              totalPoints: Prisma.Decimal;
+              totalMax: Prisma.Decimal;
             }
           >(),
         });
       }
       const termEntry = transcript.get(row.term_id)!;
-      // One pre-aggregated row per (term, subject) — set the DB-side totals.
+      // Legacy internal aliases now hold weighted-fraction sum + total weight.
       termEntry.subjects.set(row.subject_id, {
         name: row.subject_name,
         code: row.subject_code,
-        totalPoints: Number(row.total_points) || 0,
-        totalMax: Number(row.total_max) || 0,
+        totalPoints: new Prisma.Decimal(row.total_points ?? 0),
+        totalMax: new Prisma.Decimal(row.total_max ?? 0),
       });
     }
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-
-    const history = Array.from(transcript.entries()).map(
-      ([termId, data]: [string, TranscriptTermEntry]) => {
-        const subjects = Array.from(data.subjects.values()).map((s) => {
-          const pct = s.totalMax > 0 ? (s.totalPoints / s.totalMax) * 100 : 0;
-          return {
-            subject: s.name,
-            code: s.code,
-            percentage: Math.round(pct * 100) / 100,
-            grade: this.gradesCrud.calculateLetterGrade(pct, gradeRanges),
-          };
-        });
-        const termAvg =
-          subjects.length > 0
-            ? subjects.reduce(
-                (acc: number, s: { percentage: number }) => acc + s.percentage,
-                0,
-              ) / subjects.length
-            : 0;
-        return {
-          termId,
-          termName: data.termName,
-          year: data.startDate ? new Date(data.startDate).getFullYear() : 'N/A',
-          subjects,
-          termAverage: Math.round(termAvg * 100) / 100,
-        };
-      },
+    const { history, cumulativeAverage } = aggregateTranscriptHistory(
+      transcript,
+      (percentage) =>
+        this.gradesCrud.calculateLetterGrade(percentage, gradeRanges),
     );
 
     return {
       student,
       generatedAt: new Date(),
       history,
-      cumulativeAverage:
-        history.length > 0
-          ? Math.round(
-              (history.reduce((a, b) => a + b.termAverage, 0) /
-                history.length) *
-                100,
-            ) / 100
-          : 0,
+      cumulativeAverage,
     };
   }
 }

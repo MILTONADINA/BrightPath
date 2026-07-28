@@ -11,7 +11,9 @@ import {
   MaxLength,
 } from 'class-validator';
 
-export class CreateFeeStructureDto {
+// Swagger previously collapsed this documented billing payload into the
+// financial controller's undecorated schema, publishing an empty request body.
+export class FinanceCreateFeeStructureDto {
   @ApiProperty({
     description: 'Fee structure name',
     example: 'Tuition Fee - Term 1',

@@ -86,7 +86,13 @@ export class MiscEventsRsvpService {
     });
     const row = existing
       ? await this.updateResponse(existing.id, dto.status, now)
-      : await this.createOrRecoverRsvp(tenantId, eventId, userId, dto.status, now);
+      : await this.createOrRecoverRsvp(
+          tenantId,
+          eventId,
+          userId,
+          dto.status,
+          now,
+        );
     return this.toView(row);
   }
 

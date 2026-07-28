@@ -98,7 +98,7 @@ describe('LmsMaterialsCreateService', () => {
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
-    it('R67: rejects a create referencing another tenant\'s subject (FK-tenant guard)', async () => {
+    it("R67: rejects a create referencing another tenant's subject (FK-tenant guard)", async () => {
       const { ForbiddenException } = require('@nestjs/common');
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });

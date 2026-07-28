@@ -1,16 +1,17 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { LibraryBooksService } from './library-books.service';
 import {
+  assertBookReservable,
   assertBorrowerInTenant,
   findOrCreateActiveReservation,
 } from './library.helpers';
+import { resolveReservationCaller } from './library-reservation-authz.guard';
+import {
+  markLibraryFinePaid,
+  markLibraryFineWaived,
+} from './library-fine-transitions.helper';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -19,23 +20,6 @@ export class LibraryCirculationService {
     private books: LibraryBooksService,
   ) {}
 
-  /**
-   * Resolve the caller's own `students` row, if any. STUDENT callers own a
-   * students row keyed by their profile id; staff/librarian callers do not.
-   * Returns the students.id or null. (R46-01)
-   */
-  private async resolveCallerStudentId(
-    userId: string,
-    tenantId: string,
-  ): Promise<string | null> {
-    if (!userId) return null;
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    return student?.id ?? null;
-  }
-
   // ========== RESERVATIONS ==========
   async createReservation(data: {
     bookId: string;
@@ -43,18 +27,24 @@ export class LibraryCirculationService {
     tenantId: string;
     userId: string;
   }) {
-    await this.books.findBookById(data.bookId, data.tenantId);
+    const book = await this.books.findBookById(data.bookId, data.tenantId);
+    assertBookReservable(book);
 
     // R46-01: object-level authz. The Prisma DB role bypasses RLS, so a STUDENT
     // JWT could otherwise reserve a book in another student's name by passing a
-    // foreign studentId. When the caller owns a `students` row, pin the borrower
-    // to the caller's own id (ignore a client studentId that is not the caller).
-    // Staff/librarian callers (no student record) keep the client-supplied id.
-    const callerStudentId = await this.resolveCallerStudentId(
+    // foreign studentId. Privilege is derived from the caller's ROLE, not from
+    // the existence of a students row — an end-user-tier caller is pinned to
+    // their own students.id, and one whose students row cannot be resolved is
+    // DENIED (previously that fell through to the privileged branch).
+    // Staff callers (admin/librarian/teacher) keep the client-supplied id.
+    const caller = await resolveReservationCaller(
+      this.prisma,
       data.userId,
       data.tenantId,
     );
-    const studentId = callerStudentId ?? data.studentId;
+    const studentId = caller.isEndUserOnly
+      ? (caller.ownStudentId as string)
+      : data.studentId;
 
     // R10-02: the reservation borrower FK is client-supplied and the DB role
     // bypasses RLS, so validate the student belongs to the caller's tenant
@@ -69,7 +59,8 @@ export class LibraryCirculationService {
     // R86 race: race-safe active-reservation upsert — $transaction + P2002
     // catch returns the existing active row instead of double-inserting on a
     // concurrent double-click / retry (durable backstop = proposed partial
-    // unique index r86_assignment_unique_indexes.sql).
+    // unique index r86_assignment_unique_indexes.sql; the equivalent index is
+    // applied in 20260718040000_library_reservations_active_unique_index.sql).
     return findOrCreateActiveReservation(this.prisma, {
       bookId: data.bookId,
       studentId,
@@ -82,25 +73,36 @@ export class LibraryCirculationService {
    *
    * R46-01 object-level authz: the Prisma DB role bypasses RLS, so tenant-scope
    * alone would let a STUDENT JWT cancel ANY classmate's reservation by
-   * enumerated UUID. When the caller owns a `students` row we require
-   * reservation.student_id === that student's id before cancelling; otherwise
-   * (staff/librarian callers, who have no student record) the @Roles gate plus
-   * tenant-scope is sufficient. A mismatch throws 404 to avoid an enumeration
-   * oracle. Mirrors assignment-files removeSubmissionFile.
+   * enumerated UUID. Privilege is derived from the caller's ROLE: an
+   * end-user-tier (student/parent) caller must own the reservation
+   * (reservation.student_id === their students.id) and is DENIED outright when
+   * no live students row resolves; staff callers (admin/librarian/teacher) rely
+   * on the @Roles gate plus tenant-scope. The caller is resolved BEFORE the
+   * reservation read so an unresolvable identity yields 403 without leaking
+   * whether the id exists; an ownership mismatch yields 404 to avoid an
+   * enumeration oracle. Mirrors assignment-files removeSubmissionFile.
    */
   async cancelReservation(
     reservationId: string,
     tenantId: string,
     userId: string,
   ) {
+    const caller = await resolveReservationCaller(
+      this.prisma,
+      userId,
+      tenantId,
+    );
+
     const reservation = await this.prisma.library_reservations.findFirst({
       where: { id: reservationId, tenant_id: tenantId },
       select: { id: true, student_id: true },
     });
     if (!reservation) throw new NotFoundException('Reservation not found');
 
-    const callerStudentId = await this.resolveCallerStudentId(userId, tenantId);
-    if (callerStudentId && reservation.student_id !== callerStudentId) {
+    if (
+      caller.isEndUserOnly &&
+      reservation.student_id !== caller.ownStudentId
+    ) {
       throw new NotFoundException('Reservation not found');
     }
 
@@ -140,45 +142,25 @@ export class LibraryCirculationService {
   }
 
   async payFine(fineId: string, tenantId: string) {
-    const fine = await this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!fine) throw new NotFoundException('Fine not found');
-    // Status guard (mirrors waiveFine): only a PENDING fine may be paid.
-    // The bare findFirst-then-update had a TOCTOU race — two concurrent pay
-    // requests (double-click / retry) could both pass the check and double-mark
-    // the fine paid. Use an atomic guarded write; count===0 means the fine is no
-    // longer pending (already paid/waived by the racing request).
-    // paid_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    const paidDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
-    const { count } = await this.prisma.library_fines.updateMany({
-      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
-      data: { status: 'paid', paid_date: paidDate },
-    });
-    if (count === 0) throw new BadRequestException('Fine is not pending');
-    return this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-    });
+    return markLibraryFinePaid(this.prisma, fineId, tenantId);
   }
 
-  async waiveFine(fineId: string, tenantId: string, reason: string) {
-    const fine = await this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!fine) throw new NotFoundException('Fine not found');
+  async waiveFine(
+    fineId: string,
+    tenantId: string,
+    reason: string,
+    waivedBy: string,
+  ) {
     // Status guard (mirrors payFine): only a PENDING fine may be waived.
     // Re-waiving a paid fine would reverse collected revenue. Use an atomic
     // guarded write so a concurrent pay/waive cannot slip past the check —
     // count===0 means the fine is no longer pending (already paid/waived).
-    const { count } = await this.prisma.library_fines.updateMany({
-      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
-      data: { status: 'waived', waived_reason: reason },
-    });
-    if (count === 0) throw new BadRequestException('Fine is not pending');
-    return this.prisma.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
-    });
+    return markLibraryFineWaived(
+      this.prisma,
+      fineId,
+      tenantId,
+      reason,
+      waivedBy,
+    );
   }
 }

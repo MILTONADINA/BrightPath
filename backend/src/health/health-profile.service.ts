@@ -67,9 +67,9 @@ export class HealthProfileService {
     const result = { ...record };
     for (const field of ENCRYPTED_FIELDS) {
       const value = result[field];
-      if (value !== undefined && value !== null && value !== '') {
+      if (typeof value === 'string' && value !== '') {
         try {
-          result[field] = this.encryption.decrypt(String(value));
+          result[field] = this.encryption.decrypt(value);
         } catch {
           // Legacy unencrypted data — leave as-is.
         }

@@ -15,7 +15,7 @@ interface MTNCallback {
   amount?: number | string;
 }
 
-serve(async (req) => {
+const handleMtnWebhook = async (req: Request) => {
   // Webhooks accept POST only — no OPTIONS preflight needed.
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
@@ -133,7 +133,8 @@ serve(async (req) => {
         data.reason,
       );
       if (!reconciled) {
-        // Invoice flip failed and the payment was reverted to 'pending' — 5xx so
+        // A settlement write failed (the completed-flip itself, or the invoice
+        // flip — in which case the payment was reverted to 'pending') — 5xx so
         // MTN retries and the hand-off re-drives cleanly.
         return new Response(
           JSON.stringify({ error: "Subscription invoice update failed" }),
@@ -365,7 +366,14 @@ serve(async (req) => {
       headers: JSON_HEADERS,
     });
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// reconcileSubscription in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleMtnWebhook);
+}
 
 // Reconcile an owner-subscription payment (subscription_payments). Only real
 // columns are written (no metadata / student_id / payment_allocations on the
@@ -403,13 +411,30 @@ export async function reconcileSubscription(
     }
 
     // Optimistic lock: only flip if still pending.
-    const { data: updated } = await supabase
+    const { data: updated, error: flipError } = await supabase
       .from("subscription_payments")
       .update({ status: "completed", processed_at: new Date().toISOString() })
       .eq("id", pendingSub.id)
       .eq("status", "pending")
       .select("id")
       .maybeSingle();
+
+    if (flipError) {
+      // supabase-js RESOLVES with { error } and never throws, so an unchecked
+      // failure here left `updated` null — indistinguishable from the benign
+      // concurrent-replay case — and the handler answered 200 over an
+      // UNPERSISTED 'completed': MTN stopped retrying, the row stayed
+      // 'pending' forever, and the invoice was never marked paid (no
+      // reconciliation cron covers this flow). Return false so the handler
+      // 5xxes; MTN's retry then finds the row still 'pending' and re-drives
+      // the whole hand-off cleanly (no double-apply — nothing was persisted).
+      console.error(
+        "[MTN Webhook] subscription_payments completed-flip failed for",
+        pendingSub.id,
+        flipError,
+      );
+      return false;
+    }
 
     if (updated && pendingSub.invoice_id) {
       // R75: this invoice flip is the ONLY record that the tenant paid, and

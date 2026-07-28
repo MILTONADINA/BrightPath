@@ -4,13 +4,13 @@ import {
   CreateInvoiceWithItemsDto,
   InvoiceItemDto,
 } from './create-invoice.dto';
-import { CreateFeeStructureDto } from './create-fee-structure.dto';
+import { FinanceCreateFeeStructureDto } from './create-fee-structure.dto';
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
 } from './finance-writes.dto';
 import { CreatePaymentPlanDto } from './create-payment-plan.dto';
-import { UpdateFeeStructureDto } from './update-fee-structure.dto';
+import { FinanceUpdateFeeStructureDto } from './update-fee-structure.dto';
 import { UpdatePaymentDto } from './update-payment.dto';
 import { CreatePaymentDto } from './create-payment.dto';
 import { CreateRefundDto } from './create-refund.dto';
@@ -108,9 +108,9 @@ describe('finance DTO money bounds (F-018)', () => {
     }
   });
 
-  describe('CreateFeeStructureDto.amount', () => {
+  describe('FinanceCreateFeeStructureDto.amount', () => {
     async function feeErrors(value: unknown) {
-      const dto = plainToInstance(CreateFeeStructureDto, {
+      const dto = plainToInstance(FinanceCreateFeeStructureDto, {
         name: 'Tuition Fee - Term 1',
         category: 'tuition',
         academic_year_id: UUID,
@@ -229,10 +229,12 @@ describe('finance DTO money bounds (F-018)', () => {
     });
   });
 
-  // R74: UpdateFeeStructureDto.amount mirrors its CREATE counterpart.
-  describe('UpdateFeeStructureDto.amount (R74)', () => {
+  // R74: FinanceUpdateFeeStructureDto.amount mirrors its CREATE counterpart.
+  describe('FinanceUpdateFeeStructureDto.amount (R74)', () => {
     async function feeErrors(value: unknown) {
-      const dto = plainToInstance(UpdateFeeStructureDto, { amount: value });
+      const dto = plainToInstance(FinanceUpdateFeeStructureDto, {
+        amount: value,
+      });
       const errors = await validate(dto);
       return errors.some((e) => e.property === 'amount');
     }

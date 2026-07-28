@@ -107,5 +107,19 @@ describe('SecurityPreferencesService', () => {
       expect(result.two_factor_method).toBe('email');
       expect(result.data_sharing_enabled).toBe(true);
     });
+
+    it('never lets the computed enforcement block reach the upsert', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      prisma.user_security_preferences.upsert.mockResolvedValue({});
+      await service.updatePreferences('u-1', {
+        login_alerts_enabled: false,
+        // a client replaying the GET body would include this computed field
+        enforcement: { login_alerts: true },
+      } as never);
+      const call = prisma.user_security_preferences.upsert.mock.calls[0][0];
+      expect(call.update).not.toHaveProperty('enforcement');
+      expect(call.create).not.toHaveProperty('enforcement');
+      expect(call.update.login_alerts_enabled).toBe(false);
+    });
   });
 });

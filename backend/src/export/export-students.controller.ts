@@ -18,6 +18,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { fetchAllPages } from './export-students-paging.helper';
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
@@ -51,14 +52,20 @@ export class ExportStudentsController {
     @Res() res: Response,
   ) {
     const tenantId = req.user.tenant_id || '';
-    const { data: students, error } = await this.supabase
-      .getClient()
-      .from('students')
-      .select(
-        // Explicit allowlist — only the columns consumed by the flattened
-        // export output below. Avoid SELECT '*' to prevent over-fetching
-        // (and leaking) unrelated student PII columns.
-        `
+    // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
+    // and comes back with error === null, so a 1,400-student register would
+    // download as an official-looking file missing 400 students.
+    const { data: students, error } = await fetchAllPages<
+      Record<string, unknown>
+    >((from, to) =>
+      this.supabase
+        .getClient()
+        .from('students')
+        .select(
+          // Explicit allowlist — only the columns consumed by the flattened
+          // export output below. Avoid SELECT '*' to prevent over-fetching
+          // (and leaking) unrelated student PII columns.
+          `
         admission_number,
         first_name,
         last_name,
@@ -73,9 +80,13 @@ export class ExportStudentsController {
           grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
         )
       `,
-      )
-      .eq('tenant_id', tenantId)
-      .is('deleted_at', null);
+        )
+        .eq('tenant_id', tenantId)
+        .is('deleted_at', null)
+        // Deterministic order is required for range paging to be stable.
+        .order('id', { ascending: true })
+        .range(from, to),
+    );
 
     if (error) {
       // Log the full Supabase error server-side; never leak it to the client

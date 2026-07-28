@@ -292,7 +292,11 @@ describe('ProgramsService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           by: ['program_id'],
-          where: { tenant_id: 'tenant-1', status: 'active' },
+          where: {
+            tenant_id: 'tenant-1',
+            status: 'active',
+            students: { deleted_at: null },
+          },
           _count: { _all: true },
         }),
       );

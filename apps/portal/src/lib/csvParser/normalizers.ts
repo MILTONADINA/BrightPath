@@ -1,6 +1,7 @@
 /** Header normalization and helpers **/
 const studentHeaderAliases: Record<string, string[]> = {
   full_name: ["name", "student name", "full name"],
+  email: [],
   admission_number: ["admission no", "admission number", "adm_no", "adm"],
   date_of_birth: ["dob", "date of birth", "birth_date"],
   gender: ["sex"],

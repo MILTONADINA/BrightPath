@@ -21,6 +21,11 @@ export class SecurityService {
   executeTerminateSession(sessionId: string, userId: string) {
     return this.sessions.executeTerminateSession(sessionId, userId);
   }
+  /** Keep one session alive by its Supabase session_id CLAIM (session_token). */
+  executeTerminateAllOtherSessionsByToken(userId: string, token: string) {
+    return this.sessions.executeTerminateAllOtherSessionsByToken(userId, token);
+  }
+
   executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
     return this.sessions.executeTerminateAllOtherSessions(
       userId,
@@ -101,9 +106,10 @@ export class SecurityService {
     userId: string,
     ip: string,
     success: boolean,
+    tenantId?: string,
   ): Promise<void> {
     try {
-      await this.lockout.recordLoginAttempt(userId, ip, success);
+      await this.lockout.recordLoginAttempt(userId, ip, success, tenantId);
     } catch (error) {
       this.logger.error(
         'recordLoginAttempt failed',

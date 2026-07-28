@@ -4,12 +4,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
-Widget buildScreen(Future<List<Map<String, dynamic>>> future) {
+Widget buildScreen(Future<TimetableFeed> future) {
   return ProviderScope(
     overrides: [
-      timetableProvider.overrideWith((_) => future),
+      timetableFeedProvider.overrideWith((_) => future),
     ],
     child: const MaterialApp(
       home: TimetableScreen(),
@@ -18,5 +19,12 @@ Widget buildScreen(Future<List<Map<String, dynamic>>> future) {
 }
 
 Widget buildScreenData(List<Map<String, dynamic>> slots) {
-  return buildScreen(Future.value(slots));
+  return buildScreen(Future.value(TimetableFeed.live(slots)));
+}
+
+Widget buildScreenCached(
+  List<Map<String, dynamic>> slots,
+  DateTime cachedAt,
+) {
+  return buildScreen(Future.value(TimetableFeed.cached(slots, cachedAt)));
 }

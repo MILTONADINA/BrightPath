@@ -15,7 +15,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 |---------|------|-------------|
 | **MKT** | Marketing Website | Public-facing, SEO-critical, no auth required |
 | **PRT** | Admin/Customer Portal | Browser-first admin workflows, desktop-optimized |
-| **APP** | Operational App | Daily-use workflows, mobile-first, offline-capable |
+| **APP** | Operational App | Daily-use workflows in the iOS/Android phone app, mobile-first and offline-capable |
 | **PLT** | Platform/Vendor Internal | BrightPath internal operations, platform admin |
 | **SHR** | Shared / Cross-Surface | Used by multiple surfaces (auth, onboarding) |
 | **DEP** | Deprecated / Dead | Should be removed or merged |
@@ -438,5 +438,6 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 - **~52% of routes** are admin/portal (desktop-heavy) — belong in web portal only
 - **~24% of routes** are operational (mobile-first) — primary installable app content
 - **~15% of routes** are platform-internal — web portal only, restricted access
+- Desktop users are served by the React/MUI portal and its PWA mode; APP does not imply a Flutter desktop target
 - **~6% of routes** are shared across surfaces
 - **~2% of routes** are marketing/public — must become SSR/static

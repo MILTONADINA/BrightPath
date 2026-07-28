@@ -6,13 +6,15 @@
 // client bundle) or low-privilege tenant member could relay arbitrary phishing
 // HTML to an arbitrary recipient.
 //
-// The fix routes every caller through the shared `authorizeSendCaller` gate
-// (rejecting the anon key / missing / invalid tokens, fail-closed), rate-limits
-// user callers per recipient, HTML-escapes every reflected field, and rejects a
-// non-http(s) invitation_url. Behavioral coverage of the gate itself lives in
-// supabase/functions/_shared/send-auth_test.ts; the static assertions below lock
-// in that this function WIRES the gate (they fail against the pre-fix source),
-// and the behavioral assertions exercise the exported escaping + URL helpers.
+// The first fix routed every caller through the shared `authorizeSendCaller`
+// gate (rejecting the anon key / missing / invalid tokens, fail-closed), escaped
+// every reflected field, and rejected non-http(s) invitation URLs. That still
+// accepted any valid tenant user even though the recipient and URL are not
+// bound to a persisted invitation. The follow-up fix requires the gate's
+// service-role result, preventing a student/parent from using the endpoint as a
+// BrightPath-branded phishing relay. Behavioral coverage below proves the
+// service-only predicate; static assertions lock its wiring into the serving
+// entrypoint.
 //
 // Run: deno test --allow-read supabase/functions/send-invitation-email/index_test.ts
 import {
@@ -28,6 +30,7 @@ import {
   generateInvitationEmail,
   isHttpUrl,
 } from "./email-template.ts";
+import { isInvitationEmailServiceCaller } from "./service-authorization.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
@@ -55,13 +58,25 @@ Deno.test("R46-03: short-circuits on the gate's error result (401 anon/missing)"
   );
 });
 
-Deno.test("R46-03: rate-limits user callers per recipient", () => {
-  assert(
-    src.includes("checkRateLimit(`invite-email:") &&
-      src.includes('auth.kind === "user"'),
-    "user-initiated invitations must be rate-limited per recipient",
+Deno.test("invitation email authorization accepts only the service caller", () => {
+  assert(isInvitationEmailServiceCaller({ kind: "service" }));
+  assertFalse(
+    isInvitationEmailServiceCaller({ kind: "user" }),
+    "a verified tenant user must not directly dispatch arbitrary invitation mail",
   );
-  assert(src.includes("429"), "rate-limited callers get a 429");
+  assertFalse(isInvitationEmailServiceCaller({ kind: "error" }));
+});
+
+Deno.test("send-invitation-email wires the service-only check after authentication", () => {
+  assert(
+    src.includes("authorizeSendCaller(req)") &&
+      src.includes("if (!isInvitationEmailServiceCaller(auth))"),
+    "the serving endpoint must reject authenticated user callers after verifying the bearer",
+  );
+  assert(
+    src.includes("jsonResponse(req, 403"),
+    "a valid but non-service caller must receive 403",
+  );
 });
 
 Deno.test("R46-03: validates the invitation_url is http(s) before embedding", () => {

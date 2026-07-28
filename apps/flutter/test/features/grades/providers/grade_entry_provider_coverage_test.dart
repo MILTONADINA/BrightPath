@@ -26,17 +26,21 @@
 //                         (so build() never calls Supabase.instance)
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
+import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -64,21 +68,13 @@ class _FakeApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
-    for (final key in throwGetPaths) {
-      if (path.contains(key)) {
-        throw DioException(
-          requestOptions: RequestOptions(path: path),
-          message: 'boom',
-        );
-      }
+    if (throwGetPaths.contains(path)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'boom',
+      );
     }
-    dynamic data;
-    for (final entry in getResponses.entries) {
-      if (path.contains(entry.key)) {
-        data = entry.value;
-        break;
-      }
-    }
+    final data = getResponses[path];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -135,17 +131,26 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = _FakeApiClient();
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
 
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );
+  // The real screen watches this auto-dispose provider while async saves run.
+  // Keep the test subject live for state assertions across queue I/O as well.
+  container.listen(gradeEntryProvider, (_, __) {}, fireImmediately: true);
   return (container: container, api: api, queue: queue);
 }
 
@@ -180,10 +185,31 @@ void main() {
   // loadAssessments
   // -------------------------------------------------------------------------
   group('GradeEntryNotifier.loadAssessments', () {
+    test('uses the enriched list route and reads its nested subject relation',
+        () async {
+      final ctx = await _makeContainer();
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': 'a-subject',
+          'name': 'Midterm',
+          'max_marks': 50,
+          'subject_id': 'subject-1',
+          'subjects': {'name': 'Mathematics'},
+        },
+      ];
+
+      await _notifier(ctx.container).loadAssessments('class-1');
+
+      final assessments = _state(ctx.container).assessments;
+      expect(assessments, hasLength(1));
+      expect(assessments.single.subjectName, 'Mathematics');
+    });
+
     test('parses a bare List payload', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 50, 'type': 'exam'},
         {'id': 'a2', 'name': 'Quiz 1', 'max_marks': 20},
       ];
@@ -203,7 +229,7 @@ void main() {
     test('parses a {data: [...]} wrapped payload', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = {
+      ctx.api.getResponses['/grades/assessments/list'] = {
         'data': [
           {'id': 'a9', 'name': 'Final', 'max_marks': 100},
         ],
@@ -221,7 +247,7 @@ void main() {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
       // A Map without a `data` List → empty.
-      ctx.api.getResponses['/grades/assessments'] = {'unexpected': true};
+      ctx.api.getResponses['/grades/assessments/list'] = {'unexpected': true};
 
       await _notifier(ctx.container).loadAssessments('class-x');
 
@@ -234,7 +260,7 @@ void main() {
     test('sets error when the GET throws', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.throwGetPaths.add('/grades/assessments');
+      ctx.api.throwGetPaths.add('/grades/assessments/list');
 
       await _notifier(ctx.container).loadAssessments('class-err');
 
@@ -323,7 +349,7 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 30},
       ];
       ctx.api.getResponses['/students'] = [
@@ -344,7 +370,7 @@ void main() {
     test('selecting an unknown assessment id is a no-op', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 30},
       ];
 
@@ -470,32 +496,82 @@ void main() {
     const kStu2 = '22222222-2222-4222-8222-222222222222';
     const kSubj = '44444444-4444-4444-8444-444444444444';
     const kSec = '55555555-5555-4555-8555-555555555555';
+    const kSec2 = '99999999-9999-4999-8999-999999999999';
     const kTerm = '66666666-6666-4666-8666-666666666666';
     const kAssess = '77777777-7777-4777-8777-777777777777';
+    const kClass = '88888888-8888-4888-8888-888888888888';
 
-    Future<GradeEntryNotifier> seedSelectionWithMarks(
+    Map<String, dynamic> rosterStudent({
+      required String studentId,
+      required String name,
+      required String sectionId,
+    }) =>
+        {
+          'id': studentId,
+          'first_name': name,
+          'last_name': 'Learner',
+          'student_enrollments': [
+            {
+              'id': 'enrollment-$studentId',
+              'class_sections': {
+                'id': sectionId,
+                'classes': {'id': kClass, 'name': 'Grade 5'},
+              },
+            },
+          ],
+        };
+
+    Future<GradeEntryNotifier> seedRealRoster(
       ProviderContainer container,
       _FakeApiClient api,
     ) async {
-      // A real assessment always carries its subject/term/class_section FKs;
-      // the offline replay needs them to reconstruct the row (a payload missing
-      // them is a 400-forever poison op that GradeSaveService now rejects).
-      api.getResponses['/grades/assessments'] = [
+      // assessments.class_section_id is deliberately the PARENT classes.id.
+      api.getResponses['/grades/assessments/list'] = [
         {
           'id': kAssess,
           'name': 'Midterm',
           'max_marks': 100,
           'subject_id': kSubj,
           'term_id': kTerm,
-          'class_section_id': kSec,
+          'class_section_id': kClass,
+        },
+      ];
+      // GET /students returns each genuine section under active enrollments.
+      api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
+      ];
+      final n = container.read(gradeEntryProvider.notifier);
+      await n.loadAssessments(kClass);
+      await n.selectAssessment(kAssess);
+      n.updateMarks(kStu1, 75);
+      n.updateMarks(kStu2, 85);
+      return n;
+    }
+
+    Future<GradeEntryNotifier> seedSelectionWithMarks(
+      ProviderContainer container,
+      _FakeApiClient api,
+    ) async {
+      // A real assessment carries its subject/term plus a misleading
+      // class_section_id that is actually the parent classes.id. The genuine
+      // section comes from each student's active enrollment below.
+      api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
         },
       ];
       api.getResponses['/students'] = [
-        {'student_id': kStu1, 'student_name': 'Alice'},
-        {'student_id': kStu2, 'student_name': 'Bob'},
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
       ];
       final n = container.read(gradeEntryProvider.notifier);
-      await n.loadAssessments('class-1');
+      await n.loadAssessments(kClass);
       await n.selectAssessment(kAssess);
       n.updateMarks(kStu1, 75); // only kStu1 has marks → one filled entry
       return n;
@@ -515,7 +591,7 @@ void main() {
     test('returns false when no entries have marks', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
       ];
       ctx.api.getResponses['/students'] = [
@@ -553,11 +629,29 @@ void main() {
       expect(body, hasLength(1));
       expect(body.single['assessment_id'], kAssess);
       // CreateGradeDto.class_id is persisted as grades.class_section_id, so
-      // the DTO carries the assessment's SECTION id, not the screen's class.
+      // the DTO carries the student's enrolled SECTION id, not the parent.
       expect(body.single['class_id'], kSec);
       expect(body.single['tenant_id'], 'tenant-1');
       expect(body.single['student_id'], kStu1);
       expect((ctx.queue).pendingCount, 0);
+    });
+
+    test(
+        'online DTO uses each student enrollment section, not assessment class',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final n = await seedRealRoster(ctx.container, ctx.api);
+
+      expect(await n.saveGrades(), isTrue);
+
+      final body =
+          (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
+      expect(
+        body.map((dto) => dto['class_id']),
+        [kSec, kSec2],
+        reason: 'grades.class_section_id must use each enrolled section',
+      );
     });
 
     test('online failure falls back to the offline queue (savedOffline=true)',
@@ -596,6 +690,20 @@ void main() {
       expect(ctx.queue.pendingCount, 1);
     });
 
+    test('offline replay uses each student enrollment section', () async {
+      final ctx = await _makeContainer(isOnline: false);
+      addTearDown(ctx.container.dispose);
+      final n = await seedRealRoster(ctx.container, ctx.api);
+
+      expect(await n.saveGrades(), isTrue);
+
+      expect(
+        ctx.queue.pending.map((op) => op.data['class_section_id']),
+        [kSec, kSec2],
+        reason: 'sync replay must carry genuine per-student section FKs',
+      );
+    });
+
     test('a null tenant id still saves and queues an empty tenant offline',
         () async {
       final ctx = await _makeContainer(isOnline: false, tenantId: null);
@@ -606,6 +714,17 @@ void main() {
 
       expect(ok, isTrue);
       expect(ctx.queue.pending.single.tenantId, '');
+    });
+
+    test('finishes safely when disposed during an offline save', () async {
+      final ctx = await _makeContainer(isOnline: false);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
+
+      final save = _notifier(ctx.container).saveGrades();
+      ctx.container.dispose();
+
+      expect(await save, isTrue);
+      expect(ctx.queue.pendingCount, 1);
     });
   });
 
@@ -661,7 +780,7 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      ctx.api.getResponses['/grades/assessments'] = [
+      ctx.api.getResponses['/grades/assessments/list'] = [
         {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
       ];
       ctx.api.getResponses['/students'] = [

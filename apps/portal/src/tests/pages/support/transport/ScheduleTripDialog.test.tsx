@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { Vehicle } from '@/hooks/useTransport';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -77,5 +78,35 @@ describe('ScheduleTripDialog', () => {
       />
     );
     expect(getAllByText('Schedule Trip').length).toBeGreaterThan(0);
+  });
+
+  it('offers a vehicle with the backend default active status', () => {
+    const activeVehicle = {
+      id: 'vehicle-active',
+      tenant_id: 'tenant-1',
+      registration_number: 'KAA 123A',
+      type: 'bus',
+      capacity: 40,
+      // Prisma defaults transport_vehicles.status to active; filtering only for
+      // "available" made this option disappear and blocked trip scheduling.
+      status: 'active',
+      created_at: '2026-07-26T00:00:00.000Z',
+      updated_at: '2026-07-26T00:00:00.000Z',
+    } as unknown as Vehicle;
+
+    wrap(
+      <ScheduleTripDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newTrip={defaultTrip}
+        setNewTrip={vi.fn()}
+        vehicles={[activeVehicle]}
+        routes={[]}
+        onSchedule={vi.fn()}
+        isPending={false}
+      />
+    );
+
+    expect(screen.getByText('KAA 123A (bus)')).toBeTruthy();
   });
 });

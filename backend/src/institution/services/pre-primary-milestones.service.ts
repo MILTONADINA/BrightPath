@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
 
 @Injectable()
@@ -86,14 +87,22 @@ export class PrePrimaryMilestonesService {
       },
     });
 
+    // observed_date is @db.Date (calendar day). The old `new Date()` fallback
+    // stamped the raw UTC instant, which Postgres truncates to the UTC day —
+    // one day EARLY near tenant-local midnight for UTC+ (African) tenants.
+    // The sibling write on this same table (portal-compat recordMilestoneProgress)
+    // already stores the tenant-local calendar date; reuse its helper. A
+    // client-supplied date-only string is honored as-is.
+    const observedDate = data.observed_date
+      ? new Date(data.observed_date)
+      : await resolveTenantLocalDate(this.prisma, profile.tenant_id);
+
     if (existing) {
       return this.prisma.child_milestone_progress.update({
         where: { id: existing.id },
         data: {
           status: data.status,
-          observed_date: data.observed_date
-            ? new Date(data.observed_date)
-            : new Date(),
+          observed_date: observedDate,
           notes: data.notes,
           assessed_by: staffId,
         },
@@ -107,9 +116,7 @@ export class PrePrimaryMilestonesService {
         student_id: data.student_id,
         milestone_id: data.milestone_id,
         status: data.status,
-        observed_date: data.observed_date
-          ? new Date(data.observed_date)
-          : new Date(),
+        observed_date: observedDate,
         notes: data.notes,
       },
     });

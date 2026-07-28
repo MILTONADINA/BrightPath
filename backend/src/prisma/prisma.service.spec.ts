@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 // Mock Prisma deps before importing the service so the constructor sees mocks.
 const mockConnect = jest.fn().mockResolvedValue(undefined);
 const mockDisconnect = jest.fn().mockResolvedValue(undefined);
@@ -13,10 +15,15 @@ jest.mock('@prisma/client', () => {
 });
 
 const mockPoolCtor = jest.fn();
+const mockPoolOn = jest.fn();
 jest.mock('pg', () => ({
   Pool: class {
     constructor(public readonly options: unknown) {
       mockPoolCtor(options);
+    }
+    on(event: string, listener: (...args: unknown[]) => void) {
+      mockPoolOn(event, listener);
+      return this;
     }
   },
 }));
@@ -58,6 +65,36 @@ describe('PrismaService', () => {
     expect(mockPrismaPgCtor).toHaveBeenCalledWith(expect.any(Object), {
       schema: 'public',
     });
+  });
+
+  // pg emits 'error' on the POOL for errors on IDLE clients (Supavisor
+  // recycling, failover, pg_terminate_backend). With no listener Node throws
+  // ERR_UNHANDLED_ERROR and the whole process aborts, taking every in-flight
+  // request with it — outside any request context, so the exception filter
+  // never sees it. This locks the guard in place.
+  it("registers a pool 'error' listener that logs instead of crashing", () => {
+    const { PrismaService } = require('./prisma.service');
+    new PrismaService();
+
+    expect(mockPoolOn).toHaveBeenCalledWith('error', expect.any(Function));
+
+    const listener = mockPoolOn.mock.calls.find(
+      (c) => c[0] === 'error',
+    )?.[1] as (err: Error) => void;
+    const logSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const boom = new Error(
+      'terminating connection due to administrator command',
+    );
+
+    // Must not throw — the process has to survive an idle-client failure.
+    expect(() => listener(boom)).not.toThrow();
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining('terminating connection'),
+      boom.stack,
+    );
+    logSpy.mockRestore();
   });
 
   it('falls back to an empty connection string when DATABASE_URL is unset', () => {

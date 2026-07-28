@@ -6,7 +6,12 @@ import { MessagesConversationsService } from './messages-conversations.service';
 describe('ConversationParticipantsService', () => {
   let service: ConversationParticipantsService;
   let prisma: {
-    conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    conversation_participants: {
+      createMany: jest.Mock;
+      updateMany: jest.Mock;
+      findFirst: jest.Mock;
+    };
+    conversations: { findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
     $transaction: jest.Mock;
   };
@@ -17,6 +22,11 @@ describe('ConversationParticipantsService', () => {
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        // By default the caller holds the conversation-admin role.
+        findFirst: jest.fn().mockResolvedValue({ role: 'admin' }),
+      },
+      conversations: {
+        findFirst: jest.fn().mockResolvedValue({ created_by: 'creator' }),
       },
       // By default every requested id resolves to an in-tenant profile.
       profiles: {
@@ -173,6 +183,65 @@ describe('ConversationParticipantsService', () => {
       }),
     );
     expect(res).toEqual({ success: true });
+  });
+
+  it('refuses to add participants when the caller is a plain member', async () => {
+    // Membership mutations are admin-only: a plain member must not be able to
+    // pull a third party into a thread and expose its history to them.
+    prisma.conversation_participants.findFirst.mockResolvedValueOnce({
+      role: 'member',
+    });
+    prisma.conversations.findFirst.mockResolvedValueOnce({
+      created_by: 'teacher-1',
+    });
+    await expect(
+      service.addParticipants('c-1', ['u-3'], 'parent-1', 't-1'),
+    ).rejects.toThrow('Only a conversation admin can change its membership');
+    expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses to evict another member when the caller is a plain member', async () => {
+    prisma.conversation_participants.findFirst.mockResolvedValueOnce({
+      role: 'member',
+    });
+    prisma.conversations.findFirst.mockResolvedValueOnce({
+      created_by: 'teacher-1',
+    });
+    await expect(
+      service.removeParticipant('c-1', 'teacher-1', 'parent-1', 't-1'),
+    ).rejects.toThrow('Only a conversation admin can change its membership');
+    expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('lets a plain member remove themselves (leave)', async () => {
+    prisma.conversation_participants.findFirst.mockResolvedValueOnce({
+      role: 'member',
+    });
+    const res = await service.removeParticipant(
+      'c-1',
+      'parent-1',
+      'parent-1',
+      't-1',
+    );
+    expect(res).toEqual({ success: true });
+    expect(prisma.conversation_participants.updateMany).toHaveBeenCalled();
+  });
+
+  it('accepts the conversation creator even without the admin role row', async () => {
+    // Legacy threads whose participant rows predate the role stamp.
+    prisma.conversation_participants.findFirst.mockResolvedValueOnce({
+      role: 'member',
+    });
+    prisma.conversations.findFirst.mockResolvedValueOnce({
+      created_by: 'u-1',
+    });
+    const res = await service.addParticipants('c-1', ['u-2'], 'u-1', 't-1');
+    expect(res).toEqual({ success: true, added: 2 });
+    expect(prisma.conversations.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c-1', tenant_id: 't-1' },
+      select: { created_by: true },
+    });
   });
 
   it('refuses to mutate when the caller is not a participant', async () => {

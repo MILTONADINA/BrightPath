@@ -394,9 +394,14 @@ describe('TvetLogbookService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('stamps the approver comment', async () => {
+    // STRICTER REWRITE of the previous 'stamps the approver comment' test,
+    // which only asserted the MOCKED RETURN VALUE of prisma.update and so
+    // passed no matter what payload the service actually wrote. It now asserts
+    // the payload sent to the DB.
+    it('stamps the approver on an entry with no prior supervisor comment', async () => {
       mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
         id: 'lb-1',
+        supervisor_comments: null,
       });
       mockPrismaService.attachment_logbooks.update.mockResolvedValue({
         id: 'lb-1',
@@ -409,7 +414,96 @@ describe('TvetLogbookService', () => {
         'tenant-a',
       );
 
+      const data =
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].data;
+      expect(data.supervisor_comments).toBe('Approved by approver-1');
       expect(result.supervisor_comments).toBe('Approved by approver-1');
+    });
+
+    // DATA-LOSS REGRESSION GUARD: approval must never overwrite the
+    // supervisor's written assessment — it is free text with no copy anywhere.
+    it('preserves the supervisor prose and prepends the approval stamp', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb-1',
+        supervisor_comments:
+          'Trainee showed strong lathe technique but must improve PPE discipline.',
+      });
+      mockPrismaService.attachment_logbooks.update.mockResolvedValue({
+        id: 'lb-1',
+      });
+
+      await service.approveLogbookEntry('lb-1', 'approver-1', 'tenant-a');
+
+      const data =
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].data;
+      // The original assessment survives verbatim...
+      expect(data.supervisor_comments).toContain(
+        'Trainee showed strong lathe technique but must improve PPE discipline.',
+      );
+      // ...and the portal's isEntryApproved contract
+      // (supervisor_comments.startsWith('Approved by')) still holds.
+      expect(
+        data.supervisor_comments.startsWith('Approved by approver-1'),
+      ).toBe(true);
+      expect(data.supervisor_comments).toBe(
+        'Approved by approver-1\n\nTrainee showed strong lathe technique but must improve PPE discipline.',
+      );
+      expect(data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('is a no-op when the same approver re-approves (no stamp stacking)', async () => {
+      const already = {
+        id: 'lb-1',
+        supervisor_comments: 'Approved by approver-1\n\nGood week overall.',
+      };
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(
+        already,
+      );
+
+      const result = await service.approveLogbookEntry(
+        'lb-1',
+        'approver-1',
+        'tenant-a',
+      );
+
+      expect(
+        mockPrismaService.attachment_logbooks.update,
+      ).not.toHaveBeenCalled();
+      expect(result).toBe(already);
+    });
+
+    // Whitespace-only prose is not content worth keeping, but it must still not
+    // suppress the stamp.
+    it('stamps over a whitespace-only prior comment', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb-1',
+        supervisor_comments: '   ',
+      });
+      mockPrismaService.attachment_logbooks.update.mockResolvedValue({
+        id: 'lb-1',
+      });
+
+      await service.approveLogbookEntry('lb-1', 'approver-2', 'tenant-a');
+
+      const data =
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].data;
+      expect(data.supervisor_comments).toBe('Approved by approver-2');
+    });
+
+    // Tenant scope on the pre-read is the only isolation (service_role bypasses
+    // RLS) — assert it is still there.
+    it('reads the entry scoped by tenant before approving', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb-1',
+        supervisor_comments: null,
+      });
+      mockPrismaService.attachment_logbooks.update.mockResolvedValue({});
+
+      await service.approveLogbookEntry('lb-1', 'approver-1', 'tenant-a');
+
+      expect(
+        mockPrismaService.attachment_logbooks.findFirst,
+      ).toHaveBeenCalledWith({ where: { id: 'lb-1', tenant_id: 'tenant-a' } });
     });
   });
 });

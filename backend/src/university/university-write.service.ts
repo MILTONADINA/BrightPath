@@ -59,12 +59,7 @@ export class UniversityWriteService {
       'Academic year',
     );
     if (dto.lecturer_id)
-      await this.assertInTenant(
-        'staff',
-        tenantId,
-        dto.lecturer_id,
-        'Lecturer',
-      );
+      await this.assertInTenant('staff', tenantId, dto.lecturer_id, 'Lecturer');
     return this.prisma.course_offerings.create({
       data: {
         tenant_id: tenantId,

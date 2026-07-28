@@ -6,8 +6,9 @@ type Tx = Prisma.TransactionClient;
 
 /**
  * Reverse a refunded amount from an invoice's paid total — the canonical
- * primitive shared by BOTH refund paths (manual RefundsWorkflowService.process
- * and the live Stripe gateway refund) so they can never drift.
+ * primitive used by the manual RefundsWorkflowService.process path. Live
+ * Stripe refunds are booked by the signed charge.refunded webhook, whose
+ * cumulative-delta logic is required for partial and repeated refunds.
  *
  * Atomic + idempotent: a tenant-scoped conditional DECREMENT (`amount_paid`
  * `{ gte: refundAmount }`) prevents the paid total from underflowing below zero
@@ -45,6 +46,10 @@ export async function reverseInvoiceCreditForRefund(
  * webhook remains the authoritative path for cumulative multi-partial tracking
  * (metadata.refunded_amount). This under-reverses a 2nd partial rather than ever
  * double-debiting — the safe direction.
+ *
+ * @deprecated Live Stripe refunds must use the cumulative charge.refunded
+ * webhook. This primitive is retained only for compatibility; calling it for a
+ * partial refund would terminalize the payment before the webhook can match it.
  */
 export async function applyRefundToLedger(
   prisma: PrismaService,

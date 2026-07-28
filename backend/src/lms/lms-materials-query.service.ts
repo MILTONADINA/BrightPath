@@ -172,7 +172,11 @@ export class LmsMaterialsQueryService {
 
     const enrollments = warnIfCapped(
       await this.prisma.student_enrollments.findMany({
-        where: { student_id: student.id, tenant_id: tenantId, deleted_at: null },
+        where: {
+          student_id: student.id,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
         select: { class_sections: { select: { class_id: true } } },
         take: MATERIAL_PAGE_CAP,
       }),

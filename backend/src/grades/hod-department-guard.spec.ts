@@ -82,7 +82,7 @@ describe('assertHodDepartmentAuthority', () => {
     expect(where.start_date.lte).toBeInstanceOf(Date);
   });
 
-  it("refuses when the subject maps ONLY to another department (the Science-HOD-verifies-History case)", async () => {
+  it('refuses when the subject maps ONLY to another department (the Science-HOD-verifies-History case)', async () => {
     const prisma = mockPrisma({
       staff_departments: {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-hist' }]),

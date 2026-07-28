@@ -312,7 +312,7 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: T },
-      data: { status: 'paid' },
+      data: expect.objectContaining({ status: 'paid' }),
     });
   });
 
@@ -436,7 +436,7 @@ describe('FinanceInvoiceActionsService', () => {
     // ...and the invoice status was recomputed from the post-decrement total.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: T },
-      data: { status: expect.any(String) },
+      data: expect.objectContaining({ status: expect.any(String) }),
     });
   });
 

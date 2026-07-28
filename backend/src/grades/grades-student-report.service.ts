@@ -5,6 +5,10 @@ import {
   queryGradeCardAverages,
   querySubjectTermCells,
 } from './grades-student-report.helper';
+import {
+  currentStudentGradeWhere,
+  learnerGradeVisibilityWhere,
+} from './grades-learner-visibility.helper';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -29,12 +33,17 @@ export class GradesStudentReportService {
   }
 
   /** { subjects: [{ name, score, grade }], overallAverage } */
-  async gradeCard(userId: string, studentId: string) {
+  async gradeCard(userId: string, studentId: string, learnerOnly = false) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { subjects: [], overallAverage: 0 };
     // Per-subject mean of pct over the student's FULL history, aggregated
     // DB-side — no take:1000 cap that would bias/drop past 1000 grades.
-    const rows = await queryGradeCardAverages(this.prisma, tenantId, studentId);
+    const rows = await queryGradeCardAverages(
+      this.prisma,
+      tenantId,
+      studentId,
+      learnerOnly,
+    );
     const ranges = await this.crud.loadGradeRanges(tenantId);
     const subjects = rows.map((r) => {
       const score = round2(Number(r.avg_pct) || 0);
@@ -51,13 +60,22 @@ export class GradesStudentReportService {
   }
 
   /** Per-subject term1/2/3 + average + grade + class position. */
-  async subjectPerformance(userId: string, studentId: string) {
+  async subjectPerformance(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+  ) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     // Per-(subject, term, section) pct sum+count over the FULL history,
     // aggregated DB-side (no take:1000 cap). sum/count reconstruct the slot
     // averages and the row-weighted per-subject overall exactly.
-    const cells = await querySubjectTermCells(this.prisma, tenantId, studentId);
+    const cells = await querySubjectTermCells(
+      this.prisma,
+      tenantId,
+      studentId,
+      learnerOnly,
+    );
     if (!cells.length) return [];
     const ranges = await this.crud.loadGradeRanges(tenantId);
     // Order terms so they map to term1/2/3 slots.
@@ -117,6 +135,8 @@ export class GradesStudentReportService {
             tenant_id: tenantId,
             subject_id: { in: subjectIds },
             class_section_id: { in: classSectionIds },
+            ...learnerGradeVisibilityWhere(learnerOnly),
+            ...currentStudentGradeWhere(),
           },
           _avg: { percentage: true },
         })

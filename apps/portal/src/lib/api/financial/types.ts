@@ -37,7 +37,24 @@ export interface Invoice {
     total_amount: number;
     amount_paid: number;
     balance: number; // Auto-calculated
-    status: 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'canceled';
+    currency: string | null;
+    /**
+     * Canonical backend vocabulary (backend/src/finance/invoice-status.ts,
+     * enforced by the `invoices_status_check` DB constraint). This previously
+     * declared the LEGACY SYNONYMS — 'issued', 'partially_paid', 'canceled' —
+     * which `normalizeInvoiceStatus` rewrites to 'pending', 'partial' and
+     * 'cancelled' before anything is stored. The backend therefore never sends
+     * them, so any code comparing against those three could not match, while a
+     * comparison against the real 'cancelled' was a type error.
+     */
+    status:
+        | 'draft'
+        | 'pending'
+        | 'partial'
+        | 'paid'
+        | 'overdue'
+        | 'cancelled'
+        | 'refunded';
     notes?: string | null;
     created_by: string;
     created_at: string;
@@ -246,26 +263,7 @@ export interface PaymentHistoryItem {
   status: string;
 }
 
-export interface FinancialReportByTerm {
-  totalExpected: number;
-  totalCollected: number;
-  totalOutstanding: number;
-  collectionRate: string;
-  paidCount: number;
-  pendingCount: number;
-  overdueCount: number;
-  invoices: Array<{
-    id: string;
-    total_amount: number;
-    paid_amount: number;
-    status: string;
-    due_date: string;
-    student_id: string;
-    students?: {
-      profiles?: { full_name: string } | null;
-    } | null;
-  }>;
-}
+export type { FinancialReportByTerm } from './report-types';
 
 export interface FinanceSummaryStats {
   totalRevenue: number;

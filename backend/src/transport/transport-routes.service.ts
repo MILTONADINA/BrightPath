@@ -1,13 +1,13 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { createRouteStopWithNextOrder } from './route-stop-order.helper';
+import {
+  assertRouteHasNoAssignments,
+  assertStopHasNoAssignments,
+} from './transport-delete-guard.helper';
 
 @Injectable()
 export class TransportRoutesService {
@@ -48,7 +48,9 @@ export class TransportRoutesService {
         // withdrawn student keeps inflating the dashboard's rider total).
         _count: {
           select: {
-            transport_assignments: { where: { students: { deleted_at: null } } },
+            transport_assignments: {
+              where: { is_active: true, students: { deleted_at: null } },
+            },
           },
         },
       },
@@ -67,8 +69,9 @@ export class TransportRoutesService {
         ...(includeRoster && {
           transport_assignments: {
             // R67: drop soft-deleted students so the roster doesn't resurface a
-            // withdrawn student's PII to staff.
-            where: { students: { deleted_at: null } },
+            // withdrawn student's PII to staff. Ended rows must also stay out:
+            // DELETE /assignments/:id deactivates rather than deleting them.
+            where: { is_active: true, students: { deleted_at: null } },
             include: { students: { select: STUDENT_IDENTITY_SELECT } },
           },
         }),
@@ -93,14 +96,7 @@ export class TransportRoutesService {
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
     // R28-02: block deleting a route while assignments cascade-reference it.
-    const assignments = await this.prisma.transport_assignments.count({
-      where: { route_id: id, tenant_id: tenantId },
-    });
-    if (assignments > 0) {
-      throw new ConflictException(
-        `Cannot delete route: ${assignments} student transport assignment(s) reference it. Reassign or remove those first.`,
-      );
-    }
+    await assertRouteHasNoAssignments(this.prisma, id, tenantId);
     return this.prisma.transport_routes.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -163,6 +159,10 @@ export class TransportRoutesService {
       where: { id, transport_routes: { tenant_id: tenantId } },
     });
     if (!stop) throw new NotFoundException('Route stop not found');
+    // transport_assignments.stop_id is ON DELETE SET NULL, so an unguarded
+    // delete silently blanks the boarding point of every student on this stop
+    // instead of failing — mirror the route guard above and refuse with counts.
+    await assertStopHasNoAssignments(this.prisma, id, tenantId);
     return this.prisma.route_stops.deleteMany({
       where: { id, tenant_id: tenantId },
     });

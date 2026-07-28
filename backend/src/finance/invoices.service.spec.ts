@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
@@ -19,6 +20,7 @@ describe('InvoicesService', () => {
   const mockPrismaService = {
     $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     invoices: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -43,6 +45,9 @@ describe('InvoicesService', () => {
     },
     terms: {
       findFirst: jest.fn(),
+    },
+    fee_structures: {
+      findMany: jest.fn(),
     },
     grade_levels: {
       findMany: jest.fn(),
@@ -74,6 +79,7 @@ describe('InvoicesService', () => {
       id: 'ay-1',
     });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    mockPrismaService.tenants.findUnique.mockResolvedValue({ currency: 'KES' });
     // R72-13: idempotency lookup defaults to no existing row so the create
     // assertions below are not short-circuited. Dedup tests override this.
     // Some later tests reassign mockPrismaService.invoices wholesale, so ensure
@@ -104,11 +110,13 @@ describe('InvoicesService', () => {
       mockPrismaService.invoices.create.mockResolvedValue({
         id: 'inv-1',
         invoice_number: 'INV-001',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         invoiceItems: [{ id: 'item-1' }],
       });
 
       const dto = {
         invoice_number: 'INV-001',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -142,6 +150,33 @@ describe('InvoicesService', () => {
       );
     });
 
+    it('stores the tenant currency instead of the invoices KES default', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'NGN',
+      });
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-ngn' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-NGN',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+      } as any);
+
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: tenantId },
+        select: { currency: true },
+      });
+      expect(
+        mockPrismaService.invoices.create.mock.calls[0][0].data.currency,
+      ).toBe('NGN');
+    });
+
     // R9-07: invoice create must reject a student_id that does not belong to the
     // caller's tenant (cross-tenant FK + PII leak via getPdfData/export joins).
     it('rejects a student_id that does not belong to the caller tenant', async () => {
@@ -154,6 +189,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-FOREIGN',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'foreign-stu',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -176,6 +212,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-FOREIGN-AY',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'foreign-ay',
           issue_date: '2026-03-01',
@@ -187,6 +224,42 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a foreign, inactive, or deleted line-item fee structure', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.fee_structures.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN-FEE',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          items: [
+            {
+              description: 'Tuition',
+              amount: 15000,
+              fee_profile_id: 'fee-from-another-tenant',
+            },
+          ],
+        } as any),
+      ).rejects.toThrow('Fee structure not found');
+
+      expect(mockPrismaService.fee_structures.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['fee-from-another-tenant'] },
+          tenant_id: tenantId,
+          is_active: true,
+          deleted_at: null,
+        },
+        select: { id: true },
+        take: 1,
+      });
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
     it('scopes the student membership check to the caller tenant and rejects soft-deleted', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -195,6 +268,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-OK',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -223,6 +297,7 @@ describe('InvoicesService', () => {
 
       const dto = {
         invoice_number: 'INV-002',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -241,6 +316,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-X',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -259,6 +335,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-D',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -275,6 +352,10 @@ describe('InvoicesService', () => {
       expect(callData.subtotal).toBe(30000);
       expect(callData.discount_amount).toBe(5000);
       expect(callData.total_amount).toBe(25000);
+      // The live column is not generated; this explicit Decimal is what keeps
+      // a fresh owing invoice visible to reminder processing.
+      expect(callData.balance).toBeInstanceOf(Prisma.Decimal);
+      expect(callData.balance.toString()).toBe('25000');
     });
 
     it('rejects a client total_amount that is inconsistent with items - discount (under-billing)', async () => {
@@ -285,6 +366,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-UB',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -304,6 +386,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-SB',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -325,6 +408,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-INCO',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -350,6 +434,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-CO',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -375,6 +460,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-DG',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -397,6 +483,7 @@ describe('InvoicesService', () => {
 
       const result = await service.create(userId, {
         invoice_number: 'INV-REPLAY',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         client_request_id: 'idem-key-1',
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
@@ -427,6 +514,7 @@ describe('InvoicesService', () => {
 
       const result = await service.create(userId, {
         invoice_number: 'INV-NK',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -459,6 +547,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-STAMP',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         client_request_id: 'idem-key-2',
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
@@ -659,7 +748,7 @@ describe('InvoicesService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -1124,6 +1213,7 @@ describe('InvoicesService', () => {
         {
           id: 'i1',
           invoice_number: 'INV-1',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 10000,
           amount_paid: 4000,
           status: 'partial',
@@ -1137,6 +1227,7 @@ describe('InvoicesService', () => {
         {
           id: 'i2',
           invoice_number: 'INV-2',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 5000,
           amount_paid: 5000,
           status: 'paid',

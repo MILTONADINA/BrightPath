@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { assertExeatDateRange, assertMessBillBounds } from './boarding-range-validation';
+import { assertMessBillBounds } from './boarding-range-validation';
+import { createExeatRequest } from './boarding-exeat-create.helper';
 
 @Injectable()
 export class BoardingExeatService {
@@ -19,54 +19,7 @@ export class BoardingExeatService {
     callerSub?: string,
     callerRoles?: string[],
   ) {
-    assertExeatDateRange(data.leave_start, data.leave_end);
-    // Tenant guard: this route is PARENT/TEACHER-callable and Prisma bypasses
-    // RLS, so a tenant-A caller could submit a tenant-B student_id — the row
-    // would be stamped tenant_id=A (from the JWT, set by the controller) yet
-    // reference a foreign student, later leaking tenant-B PII through
-    // findExeatRequests's include:{ students:true }. Confirm the referenced
-    // student belongs to the caller's tenant (404 on miss) before the create,
-    // mirroring disciplinary-incidents/clinic-visits assertStudentInTenant.
-    const student = await this.prisma.students.findFirst({
-      where: {
-        id: data.student_id,
-        tenant_id: data.tenant_id,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
-
-    // Cross-family child-safety guard: POST /boarding/exeats is the only
-    // PARENT-callable boarding write. The tenant check proves the student is
-    // in-tenant but NOT that a parent caller is LINKED to them, so a parent
-    // could file a leave/release request (with an attacker-chosen pickup
-    // person) for any classmate's child. Assert the guardian link for
-    // parent-only callers; staff (hierarchy < 80) short-circuit inside the
-    // helper — mirrors parents-consents.grantConsent / secondary-university.
-    if (callerSub) {
-      await validateParentChildAccess(
-        this.prisma,
-        callerSub,
-        data.student_id,
-        callerRoles ?? [],
-        data.tenant_id,
-      );
-    }
-
-    // R78 idempotency: a double-submit would file two identical pending exeats
-    // into the warden queue (double-approval risk). Short-circuit to an existing
-    // pending request for the same student + leave start.
-    const dup = await this.prisma.exeat_requests.findFirst({
-      where: {
-        tenant_id: data.tenant_id,
-        student_id: data.student_id,
-        leave_start: data.leave_start,
-        status: 'pending',
-      },
-    });
-    if (dup) return dup;
-    return this.prisma.exeat_requests.create({ data });
+    return createExeatRequest(this.prisma, data, callerSub, callerRoles);
   }
 
   async findExeatRequests(
@@ -78,7 +31,13 @@ export class BoardingExeatService {
       toDate?: Date;
     },
   ) {
-    const where: Prisma.exeat_requestsWhereInput = { tenant_id: tenantId };
+    // This endpoint feeds the operational exeat roster. Student soft-delete
+    // retains exeat history, so without the relation guard a withdrawn student's
+    // pending/approved request remains actionable and their PII stays on the UI.
+    const where: Prisma.exeat_requestsWhereInput = {
+      tenant_id: tenantId,
+      students: { deleted_at: null },
+    };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
     if (filters?.fromDate || filters?.toDate) {
@@ -101,11 +60,16 @@ export class BoardingExeatService {
   // write -> 409 (no double-approve / double-return).
   async approveExeatRequest(id: string, tenantId: string, approverId: string) {
     const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, students: { deleted_at: null } },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
     const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'pending',
+        students: { deleted_at: null },
+      },
       data: {
         status: 'approved',
         approved_by: approverId,
@@ -121,11 +85,16 @@ export class BoardingExeatService {
 
   async rejectExeatRequest(id: string, tenantId: string, reason: string) {
     const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, students: { deleted_at: null } },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
     const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'pending',
+        students: { deleted_at: null },
+      },
       data: { status: 'rejected', rejection_reason: reason },
     });
     if (transitioned.count === 0)
@@ -191,7 +160,10 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Mess bill not found');
-    assertMessBillBounds({ total_amount: data.total_amount ?? existing.total_amount, amount_paid: data.amount_paid ?? existing.amount_paid }); // R63: amount_paid<=total on UPDATE too // prettier-ignore
+    assertMessBillBounds({
+      total_amount: data.total_amount ?? existing.total_amount,
+      amount_paid: data.amount_paid ?? existing.amount_paid,
+    }); // R63: amount_paid<=total on UPDATE too // prettier-ignore
     return this.prisma.mess_bills.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

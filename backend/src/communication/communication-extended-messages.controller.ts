@@ -28,6 +28,10 @@ import {
   BroadcastMessageDto,
   ParentToSchoolMessageDto,
 } from './dto/comm-extended-messages.dto';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -64,6 +68,8 @@ export class CommunicationExtendedMessagesController {
   }
 
   @Post('broadcast')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'broadcast', channel: 'in_app' })
   @Roles(...COMM_SENDER_ROLES)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Broadcast a message to an audience' })
@@ -76,6 +82,8 @@ export class CommunicationExtendedMessagesController {
   }
 
   @Post('parent-to-school')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'send', channel: 'in_app' })
   @Roles(UserRole.PARENT)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({

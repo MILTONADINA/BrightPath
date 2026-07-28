@@ -116,9 +116,7 @@ export async function pullOfflineTombstones(
   tenantId: string,
   since: Date,
 ): Promise<string[]> {
-  const buildPage = (
-    cursor: string | null,
-  ): Promise<Array<{ id: string }>> => {
+  const buildPage = (cursor: string | null): Promise<Array<{ id: string }>> => {
     switch (table) {
       case 'students':
         return prisma.$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NOT NULL AND deleted_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`;

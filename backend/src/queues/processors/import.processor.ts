@@ -7,6 +7,7 @@ import {
 import { QueueJob } from './queue-job.interface';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertSafeFetchUrl } from '../../common/ssrf-guard';
+import { readBoundedText } from './bounded-download.helper';
 
 /** Job data type for import processing */
 interface ImportJobData {
@@ -59,7 +60,7 @@ export class ImportProcessor {
       `Processing ${data.entityType} import from ${data.fileUrl}`,
     );
 
-    let success = 0;
+    const success = 0;
     let failed = 0;
     const errors: ImportError[] = [];
 
@@ -95,7 +96,10 @@ export class ImportProcessor {
         throw new InternalServerErrorException(
           `Failed to download file: ${response.statusText}`,
         );
-      csvContent = await response.text();
+      // Bounded read: response.text() buffers the whole remote file, and this
+      // queue shares a process with every other job — one oversized URL OOMs
+      // the worker and kills them all. See bounded-download.helper.ts.
+      csvContent = await readBoundedText(response);
     } else {
       // Assume raw content or local path
       if (data.fileUrl.includes(',')) {

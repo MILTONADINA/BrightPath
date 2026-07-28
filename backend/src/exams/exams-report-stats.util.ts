@@ -22,10 +22,10 @@ export interface ExamReportStats {
 // Aggregate exam stats over the FULL grade set in SQL — no fetch-and-slice, so
 // analytics no longer collapse on an arbitrary 100-row truncation. The
 // percentage is normalised per-assessment by joining grades to their
-// assessment's max_marks (which varies per assessment), matching the prior JS
-// semantics: `max_marks > 0 ? (marks_obtained / max_marks) * 100 : 0`, with a
-// pass threshold of >= 50. Scoped by tenant + term (+ optional class/subject)
-// and deleted_at IS NULL so soft-deleted grades are excluded.
+// assessment's max_marks and weight. Without the weight, a one-point quiz and
+// a three-point final contributed equally, so the report/PDF could classify a
+// weighted 25% student as 50% (passed). Scoped by tenant + term (+ optional
+// class/subject) and deleted_at IS NULL so soft-deleted grades are excluded.
 export async function aggregateExamStats(
   prisma: PrismaService,
   tenantId: string,
@@ -60,13 +60,19 @@ export async function aggregateExamStats(
           WHEN a.max_marks > 0
             THEN (g.marks_obtained::numeric / a.max_marks::numeric) * 100
           ELSE 0
-        END AS pct
+        END AS pct,
+        COALESCE(a.weight, 1)::numeric AS assessment_weight
       FROM grades g
       JOIN assessments a ON a.id = g.assessment_id
       WHERE ${where}
     ),
     per_student AS (
-      SELECT student_id, AVG(pct) AS avg_pct
+      SELECT student_id,
+             CASE
+               WHEN SUM(assessment_weight) > 0
+                 THEN SUM(pct * assessment_weight) / SUM(assessment_weight)
+               ELSE 0
+             END AS avg_pct
       FROM per_grade
       GROUP BY student_id
     )

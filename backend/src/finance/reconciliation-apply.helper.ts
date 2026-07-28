@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { validateReconcileAmount } from './reconciliation-amount';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 /**
  * Apply a single payment to a single invoice inside an existing transaction.
@@ -36,10 +37,7 @@ export async function applyPaymentToInvoiceRun(
   // that pollutes the ledger and falsely links A's cash to B. The auto-match
   // engine is immune because it derives candidates from payment.student_id; the
   // manual path takes a client-supplied invoiceId, so it must check here.
-  if (
-    payment.student_id &&
-    payment.student_id !== invoiceRecord.student_id
-  ) {
+  if (payment.student_id && payment.student_id !== invoiceRecord.student_id) {
     throw new BadRequestException(
       'Payment student does not match the invoice student',
     );
@@ -49,7 +47,10 @@ export async function applyPaymentToInvoiceRun(
   // sameCurrencyWhere + exact-match currency check): crediting a KES payment
   // onto a USD invoice mis-values it (a 1000-USD invoice marked paid for ~7 USD
   // of KES). Treat a null currency as USD on both sides.
-  if ((payment.currency || 'USD') !== (invoiceRecord.currency || 'USD')) {
+  if (
+    (payment.currency || DEFAULT_CURRENCY) !==
+    (invoiceRecord.currency || DEFAULT_CURRENCY)
+  ) {
     throw new BadRequestException(
       'Payment currency does not match the invoice currency',
     );

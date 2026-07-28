@@ -23,27 +23,31 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
+import { formatCurrency } from "@/lib/utils";
 
-interface InvoicesDesktopTableProps {
-  invoices: Array<{
-    id: string;
-    invoice_number: string;
-    student_id: string;
-    total_amount: number;
-    amount_paid?: number | null;
-    due_date?: string | null;
-    status: string;
-    students?: {
-      first_name?: string;
-      last_name?: string;
-      admission_number?: string;
-    } | null;
-  }>;
+export interface InvoiceDisplayRow {
+  id: string;
+  invoice_number: string;
+  student_id: string;
+  total_amount: number;
+  paid_amount: number;
+  currency: string | null;
+  due_date?: string | null;
+  status: string;
+  students?: {
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
+  } | null;
+}
+
+interface InvoicesDesktopTableProps<T extends InvoiceDisplayRow> {
+  invoices: T[];
   onDelete: (id: string) => void;
   onView: (id: string) => void;
   onDownload: (id: string) => void;
-  onMpesaPayment: (invoice: InvoicesDesktopTableProps["invoices"][0]) => void;
-  onStripePayment: (invoice: InvoicesDesktopTableProps["invoices"][0]) => void;
+  onMpesaPayment: (invoice: T) => void;
+  onStripePayment: (invoice: T) => void;
 }
 
 const getStatusBadge = (status: string) => {
@@ -61,14 +65,14 @@ const getStatusBadge = (status: string) => {
   return <Badge variant={variants[status] ?? "outline"}>{status}</Badge>;
 };
 
-export function InvoicesDesktopTable({
+export function InvoicesDesktopTable<T extends InvoiceDisplayRow>({
   invoices,
   onDelete,
   onView,
   onDownload,
   onMpesaPayment,
   onStripePayment,
-}: InvoicesDesktopTableProps) {
+}: InvoicesDesktopTableProps<T>) {
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Table role="table" aria-label="Invoices list">
@@ -89,8 +93,11 @@ export function InvoicesDesktopTable({
         <TableBody>
           {invoices?.length > 0 ? (
             invoices.map((invoice) => {
-              const balance = invoice.total_amount - (invoice.amount_paid || 0);
+              // The normalized field prevents settled rows from showing their
+              // face value as due and re-enabling M-Pesa/Card payment actions.
+              const balance = invoice.total_amount - invoice.paid_amount;
               const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+              const currency = invoice.currency ?? "KES";
 
               return (
                 <TableRow key={invoice.id} data-testid="invoice-row">
@@ -104,12 +111,12 @@ export function InvoicesDesktopTable({
                       {invoice.students?.admission_number}
                     </Box>
                   </TableCell>
-                  <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
+                  <TableCell>{formatCurrency(invoice.total_amount, currency)}</TableCell>
                   <TableCell>
-                    ${(invoice.amount_paid || 0).toLocaleString()}
+                    {formatCurrency(invoice.paid_amount, currency)}
                   </TableCell>
                   <TableCell>
-                    ${balance.toLocaleString()}
+                    {formatCurrency(balance, currency)}
                   </TableCell>
                   <TableCell>
                     {invoice.due_date

@@ -33,6 +33,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 // ---------------------------------------------------------------------------
 // Fake ApiClient — never hits the network. Returns an empty map so screens
@@ -81,7 +82,10 @@ ProviderContainer _container(AuthNotifier Function() authFactory) {
       // /home now dispatches by role (RoleHome); the teacher/nurse/security
       // dashboards render SyncStatusIndicator which reads the sync queue.
       syncQueueProvider.overrideWithValue(
-        SyncQueueManager(storage: FakeSecureStorage()),
+        SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        ),
       ),
     ],
   );

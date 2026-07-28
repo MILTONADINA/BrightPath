@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertBorrowerInTenant } from './library.helpers';
+import {
+  allocateLibraryBookCopy,
+  assertBookBorrowable,
+  assertBorrowerInTenant,
+  lockLiveLibraryBorrower,
+} from './library.helpers';
 import {
   resolveTenantLocalDate,
   startOfTenantLocalDay,
@@ -36,10 +41,7 @@ export class LibraryBorrowingsService {
         where: { id: data.bookId, tenant_id: data.tenantId },
       });
 
-      if (!book) throw new NotFoundException('Book not found');
-      if ((book.available_copies ?? 0) <= 0) {
-        throw new BadRequestException('No copies available for borrowing');
-      }
+      assertBookBorrowable(book);
 
       // R9-05: validate the client-supplied borrowerId belongs to the caller's
       // tenant before stamping a borrowing row against it (see library.helpers).
@@ -50,25 +52,22 @@ export class LibraryBorrowingsService {
         data.borrowerType,
       );
 
-      const existingBorrowing = await tx.library_borrowings.findFirst({
-        where: {
-          book_id: data.bookId,
-          borrower_id: data.borrowerId,
-          returned_date: null,
-          tenant_id: data.tenantId,
-        },
-      });
+      // The plain tenant guard can race a student soft-delete/staff offboarding.
+      // Lock and re-check the live borrower before the title-row allocation lock;
+      // otherwise the polymorphic borrower_id (no FK) accepts a ghost loan.
+      await lockLiveLibraryBorrower(
+        tx,
+        data.borrowerId,
+        data.tenantId,
+        data.borrowerType,
+      );
 
-      if (existingBorrowing)
-        throw new BadRequestException('Borrower already has this book');
-
-      const updated = await tx.library_books.updateMany({
-        where: { id: data.bookId, available_copies: { gt: 0 } },
-        data: { available_copies: { decrement: 1 } },
-      });
-
-      if (updated.count === 0)
-        throw new BadRequestException('No copies available for borrowing');
+      await allocateLibraryBookCopy(
+        tx,
+        data.bookId,
+        data.borrowerId,
+        data.tenantId,
+      );
 
       return tx.library_borrowings.create({
         data: {

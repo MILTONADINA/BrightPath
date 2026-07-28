@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Vehicle, TransportRoute } from "@/hooks/useTransport";
+import type { Vehicle, TransportRoute } from "@/hooks/useTransport";
+import { SCHEDULABLE_VEHICLE_STATUSES } from "./vehicle-statuses";
 import Box from "@mui/material/Box";
 
 interface NewTripData {
@@ -69,7 +70,7 @@ export function ScheduleTripDialog({
                 <SelectValue placeholder="Select vehicle" />
               </SelectTrigger>
               <SelectContent>
-                {vehicles?.filter((v: Vehicle) => v.status === "available").map((v: Vehicle) => (
+                {vehicles?.filter((v: Vehicle) => SCHEDULABLE_VEHICLE_STATUSES.has(v.status)).map((v: Vehicle) => (
                   <SelectItem key={v.id} value={v.id}>
                     {v.registration_number} ({v.type})
                   </SelectItem>

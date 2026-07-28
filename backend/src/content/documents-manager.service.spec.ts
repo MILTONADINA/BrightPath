@@ -149,7 +149,10 @@ describe('DocumentsManagerService', () => {
     it('returns an empty url (no public-link leak) when signing is unavailable', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
-      createSignedUrl.mockResolvedValue({ data: null, error: { message: 'x' } });
+      createSignedUrl.mockResolvedValue({
+        data: null,
+        error: { message: 'x' },
+      });
       expect(await service.downloadUrl('u1', 'd1')).toEqual({ url: '' });
     });
 

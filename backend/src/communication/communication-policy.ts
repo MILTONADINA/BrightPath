@@ -24,8 +24,7 @@ export const MASS_AUDIENCES = [
 ];
 
 export type BroadcastDecision =
-  | { decision: 'allow' }
-  | { decision: 'deny'; reason: string };
+  { decision: 'allow' } | { decision: 'deny'; reason: string };
 
 const lower = (roles: string[]) => roles.map((r) => String(r).toLowerCase());
 

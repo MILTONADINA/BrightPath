@@ -29,10 +29,21 @@ export class BoardingStatsService {
         where: { tenant_id: tenantId, status: 'occupied' },
       }),
       this.prisma.exeat_requests.count({
-        where: { tenant_id: tenantId, status: 'pending' },
+        // Exeat history is retained when a student is withdrawn; dashboard
+        // counters are a live roster and must not keep counting that history.
+        where: {
+          tenant_id: tenantId,
+          status: 'pending',
+          students: { deleted_at: null },
+        },
       }),
       this.prisma.exeat_requests.count({
-        where: { tenant_id: tenantId, status: 'approved', sign_in_time: null },
+        where: {
+          tenant_id: tenantId,
+          status: 'approved',
+          sign_in_time: null,
+          students: { deleted_at: null },
+        },
       }),
     ]);
 

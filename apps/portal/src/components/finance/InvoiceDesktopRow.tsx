@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
+import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
 
 interface InvoiceDesktopRowProps {
@@ -22,6 +23,7 @@ interface InvoiceDesktopRowProps {
     student_id: string;
     total_amount: number;
     amount_paid: number | null;
+    currency: string | null;
     status: string;
     due_date: string | null;
     students?: { first_name?: string; last_name?: string; admission_number?: string };
@@ -36,6 +38,7 @@ interface InvoiceDesktopRowProps {
 export function InvoiceDesktopRow({ invoice, onView, onDelete, onDownload, onMpesaPayment, onStripePayment }: InvoiceDesktopRowProps) {
   const balance = invoice.total_amount - (invoice.amount_paid || 0);
   const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+  const currency = invoice.currency ?? "KES";
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -61,12 +64,12 @@ export function InvoiceDesktopRow({ invoice, onView, onDelete, onDownload, onMpe
           {invoice.students?.admission_number}
         </Box>
       </TableCell>
-      <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
+      <TableCell>{formatCurrency(invoice.total_amount, currency)}</TableCell>
       <TableCell>
-        ${(invoice.amount_paid || 0).toLocaleString()}
+        {formatCurrency(invoice.amount_paid || 0, currency)}
       </TableCell>
       <TableCell>
-        ${balance.toLocaleString()}
+        {formatCurrency(balance, currency)}
       </TableCell>
       <TableCell>
         {invoice.due_date

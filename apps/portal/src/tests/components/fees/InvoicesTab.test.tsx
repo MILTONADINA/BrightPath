@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -16,11 +16,14 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const invoicesState: { data: unknown; isLoading: boolean } = { data: null, isLoading: true };
+const mockDeleteInvoice = vi.fn();
 
 vi.mock('@/hooks/useFees', () => ({
   useInvoices: () => ({ data: invoicesState.data, isLoading: invoicesState.isLoading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteInvoice: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDeleteInvoice: () => ({ data: null, isLoading: true, error: null, mutate: mockDeleteInvoice, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -38,7 +41,9 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/confirmation-dialog', () => ({
-  ConfirmationDialog: ({ children, ...props }: any) => <div data-testid="confirmationdialog" {...props}>{children}</div>
+  ConfirmationDialog: ({ open, onConfirm, confirmText }: any) => open
+    ? <button data-testid="confirmationdialog" onClick={onConfirm}>{confirmText}</button>
+    : null
 }));
 
 vi.mock('@/components/ui/alert', () => ({
@@ -64,6 +69,7 @@ vi.mock('@/components/fees/InvoiceDialog', () => ({
 }));
 
 import { InvoicesTab } from '@/components/fees/InvoicesTab';
+import { toast } from 'sonner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -71,6 +77,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InvoicesTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders InvoicesTab without crashing', () => {
     invoicesState.data = null;
     invoicesState.isLoading = true;
@@ -78,15 +88,14 @@ describe('InvoicesTab', () => {
     expect(container).toBeTruthy();
   });
 
-  it('passes the remaining balance (total - amount_paid), not the full total, to ManualPaymentDialog', () => {
-    // Partially-paid invoice: total 10000, amount_paid 4000 → remaining balance 6000
+  it('passes the paid_amount remainder, not the face value, to ManualPaymentDialog', () => {
     invoicesState.isLoading = false;
     invoicesState.data = [
       {
         id: 'inv-1',
         invoice_number: 'INV-001',
-        total_amount: 10000,
-        amount_paid: 4000,
+        total_amount: 50000,
+        paid_amount: 40000,
         status: 'partial',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -96,13 +105,39 @@ describe('InvoicesTab', () => {
     manualPaymentProps.last = null;
 
     const { getByTitle } = wrap(<InvoicesTab />);
-    // Open the manual-payment dialog for the partially-paid invoice
     fireEvent.click(getByTitle('Record Manual Payment'));
 
     expect(manualPaymentProps.last).toBeTruthy();
-    // Must reflect the true remaining balance (6000), NOT the full invoice total (10000)
-    expect(manualPaymentProps.last.outstandingAmount).toBe(6000);
+    // The 10,000 remainder prevents an already-paid 40,000 from being charged again.
+    expect(manualPaymentProps.last.outstandingAmount).toBe(10000);
     expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
     expect(manualPaymentProps.last.studentId).toBe('s1');
+  });
+
+  it('shows an error toast when cancelling an invoice fails', () => {
+    invoicesState.isLoading = false;
+    invoicesState.data = [
+      {
+        id: 'inv-1',
+        invoice_number: 'INV-001',
+        total_amount: 50000,
+        paid_amount: 0,
+        status: 'pending',
+        due_date: '2026-01-01',
+        students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
+        terms: { name: 'Term 1' },
+      },
+    ];
+
+    const { getByLabelText, getByText } = wrap(<InvoicesTab />);
+    fireEvent.click(getByLabelText('Delete invoice INV-001'));
+    fireEvent.click(getByText('Delete'));
+
+    const mutationOptions = mockDeleteInvoice.mock.calls[0]?.[1];
+    mutationOptions.onError(new Error('Network unavailable'));
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'Failed to cancel invoice: Network unavailable',
+    );
   });
 });

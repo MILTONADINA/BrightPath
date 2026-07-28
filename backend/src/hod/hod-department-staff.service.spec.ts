@@ -66,7 +66,14 @@ describe('HodDepartmentStaffService', () => {
     const res = await service.assignments(U, DEPT, ADMIN);
     expect(prisma.staff.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, deleted_at: null, department: 'Science' },
+        // Was `department: 'Science'` (name only). staff-core.service.ts writes
+        // the department UUID, so the name-only predicate returned an empty
+        // assignment list for every API-created staff member.
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          department: { in: [DEPT, 'Science'] },
+        },
       }),
     );
     expect(res).toEqual([
@@ -95,6 +102,21 @@ describe('HodDepartmentStaffService', () => {
       { user_id: 'u-a', profiles: { full_name: 'Ada', email: 'ada@x.io' } },
       { user_id: 'u-b', profiles: { full_name: '', email: '' } },
     ]);
+  });
+
+  it('delegationOptions matches staff stored by department UUID as well as by name', async () => {
+    // Regression: with a name-only predicate the delegate picker was always
+    // empty for API-created staff, making delegation unusable.
+    await service.delegationOptions(U, DEPT, ADMIN);
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          department: { in: [DEPT, 'Science'] },
+        },
+      }),
+    );
   });
 
   // ---- members ----------------------------------------------------------
@@ -158,5 +180,18 @@ describe('HodDepartmentStaffService', () => {
         },
       },
     });
+  });
+
+  it('members matches staff stored by department UUID as well as by name', async () => {
+    await service.members(U, DEPT, ADMIN);
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          department: { in: [DEPT, 'Science'] },
+        },
+      }),
+    );
   });
 });

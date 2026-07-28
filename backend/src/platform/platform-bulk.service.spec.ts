@@ -191,9 +191,7 @@ describe('PlatformBulkService', () => {
     });
 
     it('counts only tenants that actually existed (affected reflects rowcount)', async () => {
-      prisma.$executeRaw
-        .mockResolvedValueOnce(1)
-        .mockResolvedValueOnce(0); // t2 did not exist
+      prisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0); // t2 did not exist
       const res = await service.rolloutFeature(['t1', 't2'], 'newFlag', true);
       expect(res).toEqual({ affected: 1 });
     });

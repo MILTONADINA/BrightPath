@@ -1,4 +1,7 @@
+import { Prisma } from '@prisma/client';
 import { ReportCardData } from './report-cards-pdf.service';
+
+type DecimalInput = Prisma.Decimal | number | string | null | undefined;
 
 export type StudentRecord = {
   first_name: string;
@@ -9,11 +12,13 @@ export type StudentRecord = {
 
 export type GradeRecord = {
   student_id: string;
+  subject_id?: string | null;
   marks_obtained: unknown;
-  percentage: unknown;
+  percentage: DecimalInput;
   letter_grade: string | null;
   remarks: string | null;
   subjects: { name?: string } | null;
+  assessments?: { weight?: DecimalInput } | null;
 };
 
 export type AttendanceRecord = { student_id: string; status: string };
@@ -72,6 +77,52 @@ export function buildCardData(
 ): ReportCardData {
   const currentClass =
     student.student_enrollments?.[0]?.class_sections?.name || 'N/A';
+  const gradesBySubject = groupBy(
+    grades,
+    (grade) => grade.subject_id ?? grade.subjects?.name ?? 'Unknown',
+  );
+  const subjectGrades = [...gradesBySubject.values()].map((subjectResults) => {
+    let weightedPercentage = new Prisma.Decimal(0);
+    let totalWeight = new Prisma.Decimal(0);
+    for (const result of subjectResults) {
+      const percentage = new Prisma.Decimal(result.percentage ?? 0);
+      // A missing assessment weight means one equal-weight contribution.
+      // Emitting each assessment as a PDF row made subjects with more tests
+      // count more heavily in the overall average (50×70 + 100×30 became 75).
+      const weight = new Prisma.Decimal(result.assessments?.weight ?? 1);
+      weightedPercentage = weightedPercentage.add(percentage.mul(weight));
+      totalWeight = totalWeight.add(weight);
+    }
+    const exactScore = totalWeight.gt(0)
+      ? weightedPercentage.div(totalWeight)
+      : new Prisma.Decimal(0);
+    // Percentage/weight columns arrive as Decimal strings. Decimal half-up
+    // avoids displaying the exact 64.225 result as 64.22 due to binary floats.
+    const score = exactScore
+      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      .toNumber();
+    const remarks = subjectResults
+      .map((result) => result.remarks)
+      .filter((remark): remark is string => Boolean(remark))
+      .join('; ');
+
+    return {
+      subject: subjectResults[0]?.subjects?.name || 'Unknown',
+      score,
+      // Stored letters describe individual assessment results. Recalculate the
+      // collapsed subject row with the tenant scale used by this report.
+      grade: letterGrade(exactScore.toNumber()),
+      remarks: remarks || undefined,
+    };
+  });
+  const overallTotal = subjectGrades.reduce(
+    (sum, grade) => sum.add(String(grade.score)),
+    new Prisma.Decimal(0),
+  );
+  const overallAverage =
+    subjectGrades.length > 0
+      ? overallTotal.div(subjectGrades.length).toNumber()
+      : 0;
 
   return {
     student: {
@@ -82,12 +133,8 @@ export function buildCardData(
     term: term?.name || 'Term 1',
     academic_year:
       term?.academic_years?.name || new Date().getFullYear().toString(),
-    grades: grades.map((g) => ({
-      subject: g.subjects?.name || 'Unknown',
-      score: Number(g.marks_obtained),
-      grade: g.letter_grade || letterGrade(Number(g.percentage || 0)),
-      remarks: g.remarks || undefined,
-    })),
+    grades: subjectGrades,
+    overallGrade: letterGrade(overallAverage),
     attendance: {
       present: attendanceEntries.filter((a) => a.status === 'present').length,
       absent: attendanceEntries.filter((a) => a.status === 'absent').length,

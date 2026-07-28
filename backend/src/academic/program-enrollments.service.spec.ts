@@ -40,7 +40,12 @@ describe('ProgramEnrollmentsService', () => {
     expect(result).toBe(rows);
     const arg =
       mockPrisma.student_program_enrollments.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 't-1' });
+    // The retained program-enrollment history must not make a soft-deleted
+    // student selectable for a brand-new research project.
+    expect(arg.where).toEqual({
+      tenant_id: 't-1',
+      students: { deleted_at: null },
+    });
     expect(arg.select).toEqual({
       id: true,
       registration_number: true,

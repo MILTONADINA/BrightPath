@@ -1,0 +1,33 @@
+import { NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/** Resolve tenant membership from the authenticated caller's profile. */
+export async function tenantOf(
+  prisma: PrismaService,
+  userId: string,
+): Promise<string | null> {
+  if (!userId) return null;
+  const profile = await prisma.profiles.findUnique({
+    where: { id: userId },
+    select: { tenant_id: true },
+  });
+  return profile?.tenant_id ?? null;
+}
+
+/**
+ * Require a target profile in the resolved caller tenant.
+ *
+ * login_attempts accepts a separate user_id and tenant_id; without this check a
+ * tenant-A admin can stamp failures against tenant B's user and poison lockout.
+ */
+export async function assertUserInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<void> {
+  const target = await prisma.profiles.findFirst({
+    where: { id: userId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!target) throw new NotFoundException('User not found in tenant');
+}

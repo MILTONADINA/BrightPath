@@ -59,9 +59,12 @@ jobs:
           VITE_ENABLE_PWA: false
           VITE_ENV: production
 
+      # BLOCKING: CodeQL is this repo's primary SAST signal. A prior
+      # `continue-on-error: true` here meant analysis errors (or CodeQL
+      # failing to run at all) passed silently — a green badge over an
+      # unread report. Genuine analysis failures must fail this job.
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
-        continue-on-error: true
         with:
           category: "/language:${{matrix.language}}"
 
@@ -150,14 +153,10 @@ jobs:
 
       - name: Check licenses
         run: |
+          set -euo pipefail
           echo "Checking dependency licenses..."
-          # Install license-checker if not available
-          if ! command -v license-checker &> /dev/null; then
-            pnpm add -g license-checker || pnpm add --save-dev license-checker
-          fi
-
-          npx license-checker --summary
-
-          # Fail on copyleft licenses in production dependencies
-          FORBIDDEN="GPL,AGPL,LGPL"
-          npx license-checker --production --failOn "$FORBIDDEN"
+          # license-checker's --failOn performs exact string matching, and it
+          # does not understand pnpm's isolated workspace dependency layout.
+          # Use pnpm's own complete production graph, then apply our SPDX policy.
+          pnpm licenses list --prod --json --filter './**' > license-report.json
+          node scripts/check-production-licenses.mjs license-report.json

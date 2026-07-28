@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
 
 // GDPR right-to-be-forgotten flow extracted from GdprDataService
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
 //
 // Erasure cascades through: profile (anonymize PII, set
-// status='erased'), enrollments (status='withdrawn'), notifications
+// status='erased'), the students row itself (anonymize child +
+// guardian PII, tombstone), enrollments (status='withdrawn'), notifications
 // (delete), medical records (null out clinical fields), consents
 // (mark granted=false with revoked timestamp). Every run leaves an
 // audit-event row.
@@ -29,6 +31,7 @@ export class GdprErasureService {
 
     const counts = {
       profileAnonymized: false,
+      studentsAnonymized: 0,
       enrollmentsSoftDeleted: 0,
       gradesSoftDeleted: 0,
       attendanceSoftDeleted: 0,
@@ -76,6 +79,19 @@ export class GdprErasureService {
         take: 1000, // a profile maps to at most a handful of student records
       });
       const studentIds = studentRecords.map((s) => s.id);
+
+      // The students ROW itself must be anonymized too. Erasing only the child
+      // tables left the child's name/DOB/national_id/photo/notes and the
+      // guardian's name/phone/email readable via every student endpoint after
+      // an erasure that logged 'completed'. See the helper for the NOT NULL /
+      // chk_students_status constraints this has to respect.
+      counts.studentsAnonymized = await anonymizeStudentRecords(
+        tx,
+        tenantId,
+        studentIds,
+        anonymizedHash,
+        now,
+      );
 
       const enrollmentResult = await tx.student_enrollments.updateMany({
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
@@ -168,7 +184,7 @@ export class GdprErasureService {
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
         resolved: true,
       },
     });

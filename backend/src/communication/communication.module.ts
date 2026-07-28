@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
+import { MessagesStatsService } from './messages-stats.service';
 import { MessagesController } from './messages.controller';
 import { CommunicationService } from './communication.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
@@ -35,6 +36,7 @@ import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
+import { CommSendPermissionGuard } from './comm-send-permission.guard';
 
 @Module({
   imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
@@ -42,6 +44,7 @@ import { PrincipalModule } from '../principal/principal.module';
     AnnouncementsService,
     MessagesService,
     MessagesThreadService,
+    MessagesStatsService,
     CommunicationService,
     CommunicationBroadcastDispatchService,
     CommunicationSettingsService,
@@ -57,6 +60,7 @@ import { PrincipalModule } from '../principal/principal.module';
     CommunicationsComposeService,
     CommunicationsRecipientsService,
     CommunicationsInboxService,
+    CommSendPermissionGuard,
   ],
   controllers: [
     MessagesController,

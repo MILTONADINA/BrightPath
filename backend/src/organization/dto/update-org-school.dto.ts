@@ -127,7 +127,7 @@ export class UpdateOrgSchoolDto {
   @IsOptional()
   // Treat empty string as absent — @IsOptional only skips null/undefined, so a
   // cleared email field would otherwise reach @IsEmail('') and 400.
-  @ValidateIf((o) => o.email !== '')
+  @ValidateIf((o: UpdateOrgSchoolDto) => o.email !== '')
   @IsEmail()
   @MaxLength(255)
   email?: string;

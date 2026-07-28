@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 @Injectable()
 export class OwnerAnalyticsService {
@@ -43,9 +44,16 @@ export class OwnerAnalyticsService {
 
     const invoiceTotals = await this.prisma.invoices.aggregate({
       where: {
-        tenant_id: tenantId,
-        deleted_at: null,
+        ...buildOwnerInvoiceWhere(tenantId),
         created_at: { gte: startDate, lte: endDate },
+        // Real obligations only. Without this the aggregate counted `draft`
+        // invoices (invoice-status.ts: "created, not yet issued to the payer" —
+        // every invoice is BORN draft) and `cancelled` ones ("voided / written
+        // off", which retain total_amount while amount_paid is reset to 0). Both
+        // inflate the denominator, so collection_rate read far below reality and
+        // CONTRADICTED the finance dashboard for the same tenant and window.
+        // financial-payments.service.ts and analytics/stats-trends.service.ts
+        // already filter for exactly this reason; owner did not.
       },
       _sum: { total_amount: true, amount_paid: true },
     });

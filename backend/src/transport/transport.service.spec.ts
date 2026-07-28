@@ -52,8 +52,15 @@ describe('TransportService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
+    // The delete guard counts dependent history before allowing a hard delete
+    // (fuel spend is money, trips are a safety record). Default 0 = nothing
+    // blocking, so the pre-existing "deletes a vehicle" cases still pass; the
+    // guard's own blocking behaviour is covered in
+    // transport-delete-guard.helper.spec.ts.
+    fuel_logs: { count: jest.fn().mockResolvedValue(0) },
+    transport_trips: { count: jest.fn().mockResolvedValue(0) },
     driver_vehicle_assignments: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -73,6 +80,7 @@ describe('TransportService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'live-student' }]),
     // Supports BOTH forms: the array form (reorderRouteStops) and the
     // interactive-callback form (assignDriverToVehicle), where the callback
     // receives a tx client — here the same mock prisma proxy.
@@ -200,7 +208,8 @@ describe('TransportService', () => {
 
       const result = await service.findAllVehicles('tenant-1');
 
-      expect(result).toEqual(vehicles);
+      // Each row carries the derived service_due flag (no such column exists).
+      expect(result).toEqual([{ ...vehicles[0], service_due: false }]);
       expect(
         mockPrismaService.transport_vehicles.findMany,
       ).toHaveBeenCalledWith(
@@ -268,11 +277,13 @@ describe('TransportService', () => {
   });
 
   describe('findVehicleById', () => {
-    it('should return vehicle when found', async () => {
+    it('should return vehicle when found, carrying the derived service_due flag', async () => {
       const vehicle = { id: 'v-1', tenant_id: 'tenant-1' };
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(vehicle);
       const result = await service.findVehicleById('v-1', 'tenant-1');
-      expect(result).toEqual(vehicle);
+      // service_due is DERIVED (no such column); the portal fleet card guards its
+      // "Service due" warning on it, so it must be present on detail reads too.
+      expect(result).toEqual({ ...vehicle, service_due: false });
     });
 
     it('should throw NotFoundException when vehicle not found', async () => {

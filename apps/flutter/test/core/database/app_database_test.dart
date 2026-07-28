@@ -4,6 +4,8 @@
 // Verifies schemaVersion, migration strategy, and that the database opens
 // and creates all tables successfully.
 
+import 'dart:io';
+
 // Hide drift's isNull/isNotNull which conflict with matcher's matchers.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -24,19 +26,22 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion is 1', () {
-      expect(db.schemaVersion, 1);
+    test('schemaVersion is 2', () {
+      expect(db.schemaVersion, 2);
     });
 
     test('opens without throwing', () async {
       // Simply executing a count query exercises table creation via onCreate.
-      final count = await db.customSelect('SELECT count(*) AS c FROM cached_students').getSingle();
+      final count = await db
+          .customSelect('SELECT count(*) AS c FROM cached_students')
+          .getSingle();
       expect(count.read<int>('c'), 0);
     });
 
-    test('all six tables exist after opening', () async {
+    test('all seven tables exist after opening', () async {
       const tables = [
         'cached_students',
+        'cached_classes',
         'cached_attendance_records',
         'cached_grades',
         'cached_timetable_slots',
@@ -45,16 +50,17 @@ void main() {
       ];
 
       for (final table in tables) {
-        final result = await db
-            .customSelect("SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-                variables: [Variable.withString(table)],)
-            .getSingleOrNull();
+        final result = await db.customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+          variables: [Variable.withString(table)],
+        ).getSingleOrNull();
         expect(result, isNotNull, reason: 'Table "$table" should exist');
       }
     });
 
     test('DAOs are accessible', () {
       expect(db.attendanceDao, isNotNull);
+      expect(db.classesDao, isNotNull);
       expect(db.gradesDao, isNotNull);
       expect(db.messagesDao, isNotNull);
       expect(db.studentsDao, isNotNull);
@@ -94,6 +100,96 @@ void main() {
       expect(rows.first.id, 'op-1');
       expect(rows.first.retryCount, 0);
       expect(rows.first.status, 'pending');
+    });
+
+    test('migrates a populated v1 database to v2 without losing rows',
+        () async {
+      await db.close();
+      final directory =
+          await Directory.systemTemp.createTemp('brightpath-drift-v1-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/brightpath.sqlite');
+      final migrated = AppDatabase(
+        NativeDatabase(
+          file,
+          setup: (raw) {
+            if (raw.userVersion != 0) return;
+            raw.execute('''
+              CREATE TABLE cached_students (
+                id TEXT NOT NULL PRIMARY KEY,
+                data TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                synced_at INTEGER,
+                locally_modified INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE cached_attendance_records (
+                id TEXT NOT NULL PRIMARY KEY,
+                data TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                synced_at INTEGER,
+                locally_modified INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE cached_grades (
+                id TEXT NOT NULL PRIMARY KEY,
+                data TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                synced_at INTEGER,
+                locally_modified INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE cached_timetable_slots (
+                id TEXT NOT NULL PRIMARY KEY,
+                data TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                synced_at INTEGER,
+                locally_modified INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE cached_messages (
+                id TEXT NOT NULL PRIMARY KEY,
+                data TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                synced_at INTEGER,
+                locally_modified INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE sync_operations (
+                id TEXT NOT NULL PRIMARY KEY,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                operation TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+                retry_count INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending'
+              );
+              INSERT INTO cached_students
+                (id, data, tenant_id) VALUES
+                ('student-v1', '{"name":"Preserved Student"}', 'tenant-1');
+              INSERT INTO cached_grades
+                (id, data, tenant_id) VALUES
+                ('grade-v1', '{"score":88}', 'tenant-1');
+            ''');
+            raw.userVersion = 1;
+          },
+        ),
+      );
+      db = migrated;
+
+      final student = await migrated.studentsDao
+          .getAllForTenant('tenant-1')
+          .then((rows) => rows.single);
+      final grade = await migrated.gradesDao
+          .getAllForTenant('tenant-1')
+          .then((rows) => rows.single);
+      expect(student.id, 'student-v1');
+      expect(student.classId, isNull);
+      expect(grade.id, 'grade-v1');
+      expect(grade.feedScope, isNull);
+      final classTable = await migrated
+          .customSelect(
+            'SELECT name FROM sqlite_master '
+            "WHERE type='table' AND name='cached_classes'",
+          )
+          .getSingleOrNull();
+      expect(classTable, isNotNull);
     });
   });
 }

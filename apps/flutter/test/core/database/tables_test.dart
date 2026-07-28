@@ -46,6 +46,21 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
+  // CachedClasses
+  // ---------------------------------------------------------------------------
+  group('CachedClasses companion', () {
+    test('can be constructed with tenant-scoped required fields', () {
+      const companion = CachedClassesCompanion(
+        id: Value('class-1'),
+        data: Value('{"name":"Grade 5"}'),
+        tenantId: Value('tenant-1'),
+      );
+      expect(companion.id.value, 'class-1');
+      expect(companion.tenantId.value, 'tenant-1');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // CachedAttendanceRecords
   // ---------------------------------------------------------------------------
   group('CachedAttendanceRecords companion', () {

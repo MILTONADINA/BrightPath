@@ -489,21 +489,26 @@ describe('CommunicationService', () => {
   describe('getAnnouncement', () => {
     it('gates drafts for a non-staff caller (includeUnpublished=false)', async () => {
       mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
-      await service.getAnnouncement('a1', 't1', ['parent'] as any);
+      await service.getAnnouncement('a1', 't1', ['parent'] as any, 'u1');
+      // The 4th arg is the caller's user id: it lets findOne apply the SAME
+      // per-role/per-enrolment audience predicate as the list endpoint, so a
+      // by-id fetch cannot read a post targeted at another audience or class.
       expect(mockAnnouncementsService.findOne).toHaveBeenCalledWith(
         'a1',
         't1',
         false,
+        'u1',
       );
     });
 
     it('lets staff fetch a draft by id (includeUnpublished=true)', async () => {
       mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
-      await service.getAnnouncement('a1', 't1', ['principal'] as any);
+      await service.getAnnouncement('a1', 't1', ['principal'] as any, 'u1');
       expect(mockAnnouncementsService.findOne).toHaveBeenCalledWith(
         'a1',
         't1',
         true,
+        'u1',
       );
     });
   });

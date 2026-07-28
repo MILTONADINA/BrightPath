@@ -8,6 +8,8 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/timetable/providers/timetable_view_provider.dart';
+import 'package:brightpath/features/timetable/data/timetable_cache.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,14 +39,31 @@ class _FakeAuth extends AuthNotifier {
       );
 }
 
+class _OfflineApi extends MapApiClient {
+  _OfflineApi() : super(const {});
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    requestedPaths.add(path);
+    throw DioException(
+      requestOptions: RequestOptions(path: path),
+      type: DioExceptionType.connectionError,
+    );
+  }
+}
+
 ProviderContainer _container(
   MapApiClient api, {
   List<String> roles = const [],
   String? userId,
+  AppDatabase? database,
 }) {
   // The provider now caches to / falls back on the offline timetable DAO
   // (R46), so give it an in-memory database.
-  final db = AppDatabase(NativeDatabase.memory());
+  final db = database ?? AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final container = ProviderContainer(
     overrides: [
@@ -120,6 +139,37 @@ void main() {
 
       expect(await container.read(timetableProvider.future), isEmpty);
       expect(api.requestedPaths, isEmpty);
+    });
+
+    test('offline fallback carries cache timestamp beside the rows', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      // Cache rows are keyed '<feedScope>::<serverId>' and read back through a
+      // prefix filter, so the seed MUST use the same scope the provider will
+      // derive — 'u1:staff' for a teacher. Seeding unscoped writes id
+      // 'cached-1', which the scoped read skips, leaving the offline fallback
+      // with nothing to serve and rethrowing the connectivity error instead.
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'cached-1', 'day_of_week': 'wednesday'},
+        ],
+        feedScope: 'u1:staff',
+      );
+      final api = _OfflineApi();
+      final container = _container(
+        api,
+        roles: ['teacher'],
+        userId: 'u1',
+        database: db,
+      );
+
+      final feed = await container.read(timetableFeedProvider.future);
+
+      expect(api.requestedPaths, ['/timetables/entries']);
+      expect(feed.rows.single['id'], 'cached-1');
+      expect(feed.cachedAt, isNotNull);
+      expect(feed.isFromCache, isTrue);
     });
   });
 }

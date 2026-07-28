@@ -13,6 +13,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { CheckPermissionDto } from './dto/auth.dto';
+import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -35,6 +36,10 @@ export class AuthController {
     private readonly securityService: SecurityService,
   ) {}
 
+  // MFA-exempt: the portal calls requirePermission() before rendering the MFA
+  // enrolment screen, so a MFA_REQUIRED 403 here makes the enrol button dead for
+  // exactly the users who are blocked and need it.
+  @AllowWithoutMfa()
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
   async checkPermission(

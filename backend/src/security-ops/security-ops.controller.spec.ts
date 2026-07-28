@@ -47,10 +47,18 @@ describe('SecurityOpsController', () => {
     expect(rounds.list).toHaveBeenCalledWith('user-1', q);
   });
 
-  it('createRound delegates body + caller sub', () => {
+  // R78: roles MUST reach the service — they are what confines a plain officer
+  // to their own round on an idempotent replay.
+  it('createRound forwards body + caller sub + caller roles', () => {
+    const body = { checkpoint: 'Main Gate' };
+    controller.createRound(body as any, { ...req, userRoles: ['security'] });
+    expect(rounds.create).toHaveBeenCalledWith(body, 'user-1', ['security']);
+  });
+
+  it('createRound forwards undefined roles when RolesGuard attached none', () => {
     const body = { checkpoint: 'Main Gate' };
     controller.createRound(body as any, req);
-    expect(rounds.create).toHaveBeenCalledWith(body, 'user-1');
+    expect(rounds.create).toHaveBeenCalledWith(body, 'user-1', undefined);
   });
 
   it('listIncidents delegates query + caller sub', () => {

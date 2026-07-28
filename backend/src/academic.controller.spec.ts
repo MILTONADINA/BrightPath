@@ -775,38 +775,48 @@ describe('AcademicController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== EMPTY-TENANT BRANCH ==========
+  // These previously read `try { await controller.x(...) } catch (_) {}` with no
+  // assertion — they passed whether the handler returned correctly, returned
+  // garbage, or threw, while still counting toward the coverage gate. Each now
+  // asserts the behaviour the empty-tenant branch is supposed to have: the
+  // handler forwards the (empty) tenant to the service rather than inventing one.
+  const EMPTY_PRINCIPAL = {
+    user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+  } as any;
+  const YEAR_ID = '00000000-0000-0000-0000-000000000001';
 
-  it('findOneYear — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOneYear('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('findOneYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+    mockYearsService.findOne.mockResolvedValue(undefined as never);
+    await Promise.resolve(
+      controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
+    expect(mockYearsService.findOne).toHaveBeenCalled();
+    // The empty tenant must reach the service verbatim — a handler that
+    // substituted a default here would silently cross tenant scope.
+    expect(mockYearsService.findOne.mock.calls[0]).toContain('');
   });
 
-  it('updateYear — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateYear(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  it('updateYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+    mockYearsService.update.mockResolvedValue(undefined as never);
+    await Promise.resolve(
+      controller.updateYear(YEAR_ID, {} as any, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
+    expect(mockYearsService.update).toHaveBeenCalled();
+    // The empty tenant must reach the service verbatim — a handler that
+    // substituted a default here would silently cross tenant scope.
+    expect(mockYearsService.update.mock.calls[0]).toContain('');
   });
 
-  it('removeYear — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.removeYear('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('removeYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+    mockYearsService.remove.mockResolvedValue(undefined as never);
+    await Promise.resolve(
+      controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
+    expect(mockYearsService.remove).toHaveBeenCalled();
+    // The empty tenant must reach the service verbatim — a handler that
+    // substituted a default here would silently cross tenant scope.
+    expect(mockYearsService.remove.mock.calls[0]).toContain('');
   });
 
   it('findOneTerm — falsy tenant/sub', async () => {

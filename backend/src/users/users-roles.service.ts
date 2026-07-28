@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getRoleLevel, APP_ROLES } from '../auth/app-roles';
 
@@ -33,19 +33,25 @@ export class UsersRolesService {
   /**
    * Build the tenant-isolation `where` for a per-user role lookup.
    *
-   * Self-lookups (target === caller) return all of the caller's own role rows,
-   * including any global (null-tenant) roles. Lookups of OTHER users are scoped
-   * to the caller's tenant so an authenticated user can never read another
-   * tenant's role rows by guessing a UUID (the endpoints are @SkipRoles).
+   * These @SkipRoles endpoints are self-service only. The self read includes
+   * the caller's active tenant plus global (null-tenant) roles, never roles from
+   * another tenant. Arbitrary-user role inspection already has admin-gated
+   * endpoints elsewhere; exposing it here leaked authority/HOD metadata.
    */
   private scopedWhere(
     targetUserId: string,
     callerSub: string,
     callerTenant?: string,
   ) {
-    return targetUserId === callerSub
-      ? { user_id: targetUserId }
-      : { user_id: targetUserId, tenant_id: callerTenant ?? '' };
+    if (targetUserId !== callerSub) {
+      throw new ForbiddenException('Role lookup is limited to your own user');
+    }
+    return callerTenant
+      ? {
+          user_id: targetUserId,
+          OR: [{ tenant_id: callerTenant }, { tenant_id: null }],
+        }
+      : { user_id: targetUserId, tenant_id: null };
   }
 
   /**
@@ -64,13 +70,17 @@ export class UsersRolesService {
     // tenant returns a non-empty roles array (so the map runs), and an unscoped
     // hod query could then surface the OTHER tenant's department_id / is_hod —
     // a cross-tenant leak via the @SkipRoles GET /users/:id/roles path.
-    const hodWhere =
-      userId === callerSub
-        ? { user_id: userId, end_date: null }
-        : { user_id: userId, end_date: null, tenant_id: callerTenant ?? '' };
+    const roleWhere = this.scopedWhere(userId, callerSub, callerTenant);
+    const hodWhere = {
+      user_id: userId,
+      end_date: null,
+      // HOD assignments are tenant memberships, never global. An absent tenant
+      // therefore uses an unmatchable UUID-shaped sentinel and returns none.
+      tenant_id: callerTenant ?? '00000000-0000-0000-0000-000000000000',
+    };
     const [roles, activeHod] = await Promise.all([
       this.prisma.user_roles.findMany({
-        where: this.scopedWhere(userId, callerSub, callerTenant),
+        where: roleWhere,
         select: { role: true, tenant_id: true },
         take: 100,
       }),

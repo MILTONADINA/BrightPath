@@ -16,7 +16,6 @@ interface AfricasTalkingRecipient {
   messageId?: string;
   cost?: string;
 }
-
 interface AfricasTalkingClient {
   SMS: {
     send: (options: {
@@ -80,10 +79,8 @@ export class SmsSenderService {
           const providerRecipient = result.SMSMessageData.Recipients?.find(
             (r) => r.number === recipient.phone,
           );
-          const delivered =
-            !providerRecipient ||
-            providerRecipient.status === undefined ||
-            providerRecipient.status === 'Success';
+          // Missing provider output is not proof of a send (no billing/logging).
+          const delivered = providerRecipient?.status === 'Success';
 
           results.push({
             success: delivered,
@@ -92,7 +89,9 @@ export class SmsSenderService {
             cost: providerRecipient?.cost,
             error: delivered
               ? undefined
-              : `Provider status: ${providerRecipient?.status}`,
+              : providerRecipient?.status
+                ? `Provider status: ${providerRecipient.status}`
+                : 'Provider omitted per-recipient delivery status',
           });
 
           if (tenantId) {
@@ -187,7 +186,8 @@ export class SmsSenderService {
           sent_count: status === 'sent' ? 1 : 0,
           delivered_count: status === 'sent' ? 1 : 0,
           channels: ['sms'],
-          initiated_by: '00000000-0000-0000-0000-000000000000',
+          // NULL avoids the former all-zero UUID FK failure and lost audit log.
+          initiated_by: null,
           sent_at: new Date(),
         },
       });

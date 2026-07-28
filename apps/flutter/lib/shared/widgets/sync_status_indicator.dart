@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
@@ -75,6 +76,8 @@ class SyncStatusIndicator extends ConsumerWidget {
   }
 
   void _showConflictSheet(BuildContext context, WidgetRef ref) {
+    final userId = SyncSessionFence.userId;
+    final tenantId = SyncSessionFence.tenantId;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -82,7 +85,14 @@ class SyncStatusIndicator extends ConsumerWidget {
         count: ref.read(syncStateProvider).conflictedCount,
         onKeepMine: () async {
           final queue = ref.read(syncQueueProvider);
-          await queue.requeueConflicted();
+          if (SyncSessionFence.hasKnownSessionScope &&
+              (SyncSessionFence.userId != userId ||
+                  SyncSessionFence.tenantId != tenantId ||
+                  userId == null ||
+                  tenantId == null)) {
+            return;
+          }
+          await queue.requeueConflicted(userId: userId, tenantId: tenantId);
           // Drain immediately so the re-applied change syncs now (best-effort;
           // the periodic timer also picks it up).
           try {
@@ -91,7 +101,18 @@ class SyncStatusIndicator extends ConsumerWidget {
             // API client may be unavailable; periodic sync replays it later.
           }
         },
-        onAcceptServer: () => ref.read(syncQueueProvider).discardConflicted(),
+        onAcceptServer: () async {
+          if (SyncSessionFence.hasKnownSessionScope &&
+              (SyncSessionFence.userId != userId ||
+                  SyncSessionFence.tenantId != tenantId ||
+                  userId == null ||
+                  tenantId == null)) {
+            return;
+          }
+          await ref
+              .read(syncQueueProvider)
+              .discardConflicted(userId: userId, tenantId: tenantId);
+        },
       ),
     );
   }

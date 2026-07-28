@@ -81,8 +81,10 @@ export class StripeRefundDto {
     description: 'Major-unit refund amount',
   })
   @IsOptional()
-  @IsNumber()
-  @Min(1)
+  // payments.amount is Decimal(15,2): permit a legitimate sub-unit refund
+  // (for example USD 0.50) while rejecting precision the ledger cannot store.
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
   @Max(100_000_000)
   amount?: number;
 }

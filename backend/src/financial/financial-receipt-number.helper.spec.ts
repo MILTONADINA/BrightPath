@@ -4,7 +4,9 @@ import {
   createPaymentWithReceiptRetry,
 } from './financial-receipt-number.helper';
 
-function p2002(target: string[] | undefined): Prisma.PrismaClientKnownRequestError {
+function p2002(
+  target: string[] | undefined,
+): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
     clientVersion: 'test',

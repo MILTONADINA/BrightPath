@@ -70,6 +70,8 @@ describe('BoardingService', () => {
     },
     // R7-24: allocateBed wraps its capacity check + create in a $transaction;
     // run the callback against the same mock so tx.* resolves the mocked rows.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),
@@ -536,7 +538,10 @@ describe('BoardingService', () => {
 
       expect(mockPrismaService.exeat_requests.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          where: {
+            tenant_id: 'tenant-1',
+            students: { deleted_at: null },
+          },
         }),
       );
     });
@@ -603,9 +608,21 @@ describe('BoardingService', () => {
       );
 
       expect(result.status).toBe('approved');
+      expect(
+        mockPrismaService.exeat_requests.findFirst.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'e1',
+        tenant_id: 'tenant-1',
+        students: { deleted_at: null },
+      });
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'e1', tenant_id: 'tenant-1', status: 'pending' },
+          where: {
+            id: 'e1',
+            tenant_id: 'tenant-1',
+            status: 'pending',
+            students: { deleted_at: null },
+          },
           data: expect.objectContaining({
             status: 'approved',
             approved_by: 'admin-1',
@@ -663,9 +680,21 @@ describe('BoardingService', () => {
       );
 
       expect(result.status).toBe('rejected');
+      expect(
+        mockPrismaService.exeat_requests.findFirst.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'e1',
+        tenant_id: 'tenant-1',
+        students: { deleted_at: null },
+      });
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'e1', tenant_id: 'tenant-1', status: 'pending' },
+          where: {
+            id: 'e1',
+            tenant_id: 'tenant-1',
+            status: 'pending',
+            students: { deleted_at: null },
+          },
           data: expect.objectContaining({
             status: 'rejected',
             rejection_reason: 'No reason',
@@ -846,6 +875,44 @@ describe('BoardingService', () => {
       });
       expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
       expect(result).toEqual(existing);
+      // There is no DB unique constraint for this pending natural key. A
+      // tx-scoped advisory lock makes concurrent offline retries serialize.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.$executeRaw.mock.calls[0][0].strings.join(''),
+      ).toContain('pg_advisory_xact_lock');
+      expect(mockPrismaService.$executeRaw.mock.calls[0][0].values).toContain(
+        'exeat:tenant-1:s1:2026-06-20T08:00:00.000Z',
+      );
+    });
+
+    it('rechecks and locks the live student before creating the exeat row', async () => {
+      const data = {
+        student_id: 's1',
+        tenant_id: 'tenant-1',
+        reason: 'Family',
+        leave_start: new Date(),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      // Withdrawal committed after the outer guard but while create waited for
+      // its idempotency lock, so the transaction-level live lock must now miss.
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
+      mockPrismaService.exeat_requests.create.mockResolvedValue({
+        id: 'stale-exeat',
+        ...data,
+      });
+
+      await expect(service.createExeatRequest(data as any)).rejects.toThrow(
+        'Student not found',
+      );
+
+      const lockSql =
+        mockPrismaService.$queryRaw.mock.calls[0][0].strings.join('');
+      expect(lockSql).toContain('deleted_at IS NULL');
+      expect(lockSql).toContain('FOR UPDATE');
+      expect(mockPrismaService.exeat_requests.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
     });
   });
 

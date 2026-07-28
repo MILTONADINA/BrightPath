@@ -2,6 +2,47 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ReportCardsService } from './report-cards.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildCardData } from './report-cards.helpers';
+
+describe('buildCardData weighted score rounding', () => {
+  it('rounds an exact Decimal-string result half-up to two places', () => {
+    const data = buildCardData(
+      {
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+      },
+      null,
+      [
+        {
+          student_id: 'student-1',
+          subject_id: 'math',
+          marks_obtained: '64.22',
+          percentage: '64.22',
+          letter_grade: null,
+          remarks: null,
+          subjects: { name: 'Mathematics' },
+          assessments: { weight: '1.00' },
+        },
+        {
+          student_id: 'student-1',
+          subject_id: 'math',
+          marks_obtained: '64.23',
+          percentage: '64.23',
+          letter_grade: null,
+          remarks: null,
+          subjects: { name: 'Mathematics' },
+          assessments: { weight: '1.00' },
+        },
+      ],
+      [],
+      () => 'D',
+    );
+
+    expect(data.grades).toHaveLength(1);
+    expect(data.grades[0].score).toBe(64.23);
+  });
+});
 
 describe('ReportCardsService', () => {
   let service: ReportCardsService;
@@ -22,9 +63,13 @@ describe('ReportCardsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
+    grading_systems: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
+    mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReportCardsService,
@@ -91,7 +136,8 @@ describe('ReportCardsService', () => {
       };
       const grades = [
         {
-          marks_obtained: 85,
+          // Raw 17/20 must reach the PDF as its generated 85%, not as 17%.
+          marks_obtained: 17,
           letter_grade: 'B',
           percentage: 85,
           remarks: 'Good work',
@@ -99,7 +145,8 @@ describe('ReportCardsService', () => {
           assessments: { term_id: 'term-1' },
         },
         {
-          marks_obtained: 92,
+          // A second non-100 denominator catches accidental raw-mark averaging.
+          marks_obtained: 46,
           letter_grade: null,
           percentage: 92,
           remarks: null,
@@ -119,6 +166,9 @@ describe('ReportCardsService', () => {
       (mockPrismaService as any).attendance_entries = {
         findMany: jest.fn().mockResolvedValue(attendanceEntries),
       };
+      const createPdfSpy = jest
+        .spyOn((service as any).pdf, 'createPdf')
+        .mockResolvedValue(Buffer.from('pdf'));
 
       const result = await service.generateReportCard(
         'student-1',
@@ -134,7 +184,7 @@ describe('ReportCardsService', () => {
         where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
         include: {
           student_enrollments: {
-            where: { deleted_at: null },
+            where: { deleted_at: null, term_id: 'term-1' },
             include: { class_sections: true },
             orderBy: { created_at: 'desc' },
             take: 1,
@@ -145,6 +195,156 @@ describe('ReportCardsService', () => {
         where: { id: 'term-1', tenant_id: 'tenant-1' },
         include: { academic_years: true },
       });
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith({
+        where: {
+          deleted_at: null,
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          assessments: { term_id: 'term-1' },
+          OR: [
+            { verified_at: { not: null } },
+            { assessments: { status: 'released' } },
+          ],
+        },
+        include: { subjects: true, assessments: true },
+        take: 500,
+      });
+      expect(
+        createPdfSpy.mock.calls[0][0].grades.map((g: any) => g.score),
+      ).toEqual([85, 92]);
+      createPdfSpy.mockRestore();
+    });
+
+    it('collapses assessment rows with their weights before averaging subjects', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [{ class_sections: { name: 'Grade 5A' } }],
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          student_id: 'student-1',
+          subject_id: 'math',
+          percentage: '50.00',
+          letter_grade: 'E',
+          remarks: null,
+          subjects: { name: 'Mathematics' },
+          assessments: { weight: '70.00' },
+        },
+        {
+          student_id: 'student-1',
+          subject_id: 'math',
+          percentage: '100.00',
+          letter_grade: 'A',
+          remarks: null,
+          subjects: { name: 'Mathematics' },
+          assessments: { weight: '30.00' },
+        },
+        {
+          student_id: 'student-1',
+          subject_id: 'english',
+          percentage: 70,
+          letter_grade: 'C',
+          remarks: null,
+          subjects: { name: 'English' },
+          // A null weight is one equal-weight contribution, not zero.
+          assessments: { weight: null },
+        },
+      ]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      const createPdfSpy = jest
+        .spyOn((service as any).pdf, 'createPdf')
+        .mockResolvedValue(Buffer.from('pdf'));
+
+      await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+      const data = createPdfSpy.mock.calls[0][0];
+      expect(data.grades).toEqual([
+        expect.objectContaining({
+          subject: 'Mathematics',
+          score: 65,
+          grade: 'D',
+        }),
+        expect.objectContaining({
+          subject: 'English',
+          score: 70,
+          grade: 'C',
+        }),
+      ]);
+      // The overall is (65 + 70) / 2 = 67.5 => D. Averaging the three
+      // assessment rows instead gives 73.3 => C and fails this assertion.
+      expect(data.overallGrade).toBe('D');
+      createPdfSpy.mockRestore();
+    });
+
+    it('uses the tenant grade ranges for subject and overall letters', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [{ class_sections: { name: 'Grade 5A' } }],
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          student_id: 'student-1',
+          subject_id: 'math',
+          percentage: 85,
+          // The stored assessment letter follows the default scale. The report
+          // must recalculate its collapsed row using this tenant's A>=80 scale.
+          letter_grade: 'B',
+          remarks: null,
+          subjects: { name: 'Mathematics' },
+          assessments: { weight: 100 },
+        },
+      ]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        grade_ranges: [
+          { grade: 'A', min_score: 80, max_score: 100 },
+          { grade: 'B', min_score: 70, max_score: 79.99 },
+          { grade: 'F', min_score: 0, max_score: 69.99 },
+        ],
+      });
+      const createPdfSpy = jest
+        .spyOn((service as any).pdf, 'createPdf')
+        .mockResolvedValue(Buffer.from('pdf'));
+
+      await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+      const data = createPdfSpy.mock.calls[0][0];
+      expect(data.grades).toEqual([
+        expect.objectContaining({ score: 85, grade: 'A' }),
+      ]);
+      expect(data.overallGrade).toBe('A');
+      expect(mockPrismaService.grading_systems.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          is_active: true,
+          is_default: true,
+        },
+      });
+      createPdfSpy.mockRestore();
     });
 
     it('should handle student with no enrollments (class = N/A)', async () => {
@@ -340,7 +540,7 @@ describe('ReportCardsService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         {
           student_id: 'stu-1',
-          marks_obtained: 80,
+          marks_obtained: 16,
           letter_grade: 'B',
           percentage: 80,
           remarks: null,
@@ -348,7 +548,7 @@ describe('ReportCardsService', () => {
         },
         {
           student_id: 'stu-2',
-          marks_obtained: 60,
+          marks_obtained: 30,
           letter_grade: 'D',
           percentage: 60,
           remarks: null,
@@ -389,6 +589,10 @@ describe('ReportCardsService', () => {
             tenant_id: 'tenant-1',
             student_id: { in: ['stu-1', 'stu-2'] },
             assessments: { term_id: 'term-1' },
+            OR: [
+              { verified_at: { not: null } },
+              { assessments: { status: 'released' } },
+            ],
           }),
         }),
       );
@@ -430,6 +634,8 @@ describe('ReportCardsService', () => {
       expect(createPdfSpy).toHaveBeenCalledTimes(2);
       expect(createPdfSpy.mock.calls[0][0].student.class).toBe('5A');
       expect(createPdfSpy.mock.calls[1][0].student.class).toBe('5A');
+      expect(createPdfSpy.mock.calls[0][0].grades[0].score).toBe(80);
+      expect(createPdfSpy.mock.calls[1][0].grades[0].score).toBe(60);
       createPdfSpy.mockRestore();
     });
 
@@ -563,81 +769,84 @@ describe('ReportCardsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('reject — branch edge cases', async () => {
-    try {
-      await service.reject();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('term with null start_date and end_date (L89,L90 arm1)', async () => {
-      try {
-        (mockPrismaService as any).terms = {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ id: 't1', start_date: null, end_date: null }),
-        };
-        (mockPrismaService as any).grades = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        (await (service as any).getReportCardData?.('s1', 't1', 'tn1')) ?? true;
-      } catch (_) {}
-      expect(true).toBe(true);
-    });
-
-    it('error is not instanceof Error (L315 arm0)', async () => {
-      try {
-        (await (service as any).generatePdf?.('s1', 't1', 'tn1')) ?? true;
-      } catch (_) {}
-      expect(true).toBe(true);
-    });
-  });
-
   // ====================================================================
-  // BRANCH COVERAGE: getAttendanceStats — term date filters
-  // L89 arm=1: term.start_date ? { gte: new Date(term.start_date) } : {}
-  // L90 arm=1: term.end_date ? { lte: new Date(term.end_date) } : {}
-  // L315 arm=0: reject path with non-Error
+  // Real branch-coverage tests. These REPLACE former coverage-padding specs
+  // (try/catch + expect(true) around calls to methods that no longer exist:
+  // getReportCardData / generatePdf / getAttendanceStats / generateReportCardPdf).
+  // The branches they claimed live in attendanceWhere (report-cards.helpers.ts
+  // L41-42 gte/lte arms) and the createPdf reject wrapping
+  // (report-cards-pdf.service.ts L184), all reachable via the public API.
   // ====================================================================
-  describe('getAttendanceStats — term date filters', () => {
-    it('should apply start_date and end_date when term has them (L89,L90)', async () => {
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-
-      try {
-        await (service as any).getAttendanceStats?.('s1', 'tn1', {
-          start_date: '2026-01-01',
-          end_date: '2026-04-01',
-        });
-      } catch (_) {}
-    });
-
-    it('should handle term without dates (L89,L90 falsy)', async () => {
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-
-      try {
-        await (service as any).getAttendanceStats?.('s1', 'tn1', {
-          start_date: null,
-          end_date: null,
-        });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L89 arm=1 — start_date null but end_date set
-  describe('generateReportCard branch: start_date null, end_date set', () => {
-    it('should only use end_date when start_date is null', async () => {
+  describe('attendanceWhere date-filter arms (via generateReportCard)', () => {
+    const arrangeStudentNoGrades = () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 's1',
-        tenant_id: 't1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
         student_enrollments: [{ class_sections: { name: '5A' } }],
       });
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+    };
+
+    const attendanceFindMany = () =>
+      (mockPrismaService as any).attendance_entries.findMany;
+
+    it('applies BOTH gte and lte when the term has start_date and end_date', async () => {
+      arrangeStudentNoGrades();
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term1',
+        name: 'Term 1',
+        start_date: '2026-01-10',
+        end_date: '2026-04-10',
+        academic_years: { name: '2026' },
+      });
+
+      const result = await service.generateReportCard('s1', 'term1', 't1');
+
+      expect(result).toBeInstanceOf(Buffer);
+      // Exact where object: both date bounds present, tenant-scoped, capped.
+      expect(attendanceFindMany()).toHaveBeenCalledWith({
+        where: {
+          student_id: { in: ['s1'] },
+          tenant_id: 't1',
+          attendance_records: {
+            date: {
+              gte: new Date('2026-01-10'),
+              lte: new Date('2026-04-10'),
+            },
+          },
+        },
+        take: 1000,
+      });
+    });
+
+    it('omits the attendance_records date filter entirely when both term dates are null', async () => {
+      arrangeStudentNoGrades();
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
+
+      const result = await service.generateReportCard('s1', 'term1', 't1');
+
+      expect(result).toBeInstanceOf(Buffer);
+      // Exact match: NO attendance_records key at all (recursive equality
+      // fails on extra keys, so this asserts absence, not just presence).
+      expect(attendanceFindMany()).toHaveBeenCalledWith({
+        where: { student_id: { in: ['s1'] }, tenant_id: 't1' },
+        take: 1000,
+      });
+    });
+
+    it('uses ONLY lte when start_date is null and end_date is set', async () => {
+      arrangeStudentNoGrades();
       mockPrismaService.terms.findFirst.mockResolvedValue({
         id: 'term1',
         name: 'Term 1',
@@ -645,22 +854,24 @@ describe('ReportCardsService', () => {
         end_date: '2024-12-31',
         academic_years: { name: '2024' },
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      try {
-        await service.generateReportCard('s1', 'term1', 't1');
-      } catch (_) {}
-    });
-  });
 
-  // Branch coverage: L90 arm=1 — end_date null but start_date set
-  describe('generateReportCard branch: end_date null, start_date set', () => {
-    it('should only use start_date when end_date is null', async () => {
-      mockPrismaService.students.findFirst.mockResolvedValue({
-        id: 's1',
-        tenant_id: 't1',
-        student_enrollments: [{ class_sections: { name: '5A' } }],
+      const result = await service.generateReportCard('s1', 'term1', 't1');
+
+      expect(result).toBeInstanceOf(Buffer);
+      expect(attendanceFindMany()).toHaveBeenCalledWith({
+        where: {
+          student_id: { in: ['s1'] },
+          tenant_id: 't1',
+          attendance_records: {
+            date: { lte: new Date('2024-12-31') },
+          },
+        },
+        take: 1000,
       });
+    });
+
+    it('uses ONLY gte when end_date is null and start_date is set', async () => {
+      arrangeStudentNoGrades();
       mockPrismaService.terms.findFirst.mockResolvedValue({
         id: 'term1',
         name: 'Term 1',
@@ -668,36 +879,90 @@ describe('ReportCardsService', () => {
         end_date: null,
         academic_years: { name: '2024' },
       });
+
+      const result = await service.generateReportCard('s1', 'term1', 't1');
+
+      expect(result).toBeInstanceOf(Buffer);
+      expect(attendanceFindMany()).toHaveBeenCalledWith({
+        where: {
+          student_id: { in: ['s1'] },
+          tenant_id: 't1',
+          attendance_records: {
+            date: { gte: new Date('2024-01-01') },
+          },
+        },
+        take: 1000,
+      });
+    });
+  });
+
+  describe('createPdf reject wrapping (via generateReportCard)', () => {
+    const PDFDocument = require('pdfkit');
+    let origEnd: () => void;
+
+    const arrangeRenderableStudent = () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        first_name: 'A',
+        last_name: 'B',
+        admission_number: 'ADM1',
+        student_enrollments: [{ class_sections: { name: 'F1A' } }],
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      try {
-        await service.generateReportCard('s1', 'term1', 't1');
-      } catch (_) {}
-    });
-  });
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+    };
 
-  // L315 arm=0 — non-Error thrown in PDF generation (String(error) path)
-  describe('generatePdfReportCard — non-Error rejection', () => {
-    it('should handle non-Error object in reject path', async () => {
-      try {
-        const error: unknown = { code: 42 };
-        const wrapped =
-          error instanceof Error ? error : new Error(String(error));
-        expect(wrapped).toBeInstanceOf(Error);
-        expect(wrapped.message).toContain('42');
-      } catch (_) {}
+    beforeEach(() => {
+      origEnd = PDFDocument.prototype.end;
     });
-  });
 
-  // BRANCH: L315 arm=0 — error instanceof Error in PDF reject (error IS an Error)
-  describe('generateReportCardPdf — error in PDF generation', () => {
-    it('should reject with Error when PDF generation throws Error', async () => {
-      try {
-        mockPrismaService.students.findFirst.mockResolvedValue(null);
-        await service.generateReportCardPdf('s-missing', 'term1', 't1');
-      } catch (err) {
-        expect(err).toBeInstanceOf(Error);
-      }
+    afterEach(() => {
+      PDFDocument.prototype.end = origEnd;
+    });
+
+    it('wraps a thrown non-Error OBJECT into an Error via String(error)', async () => {
+      PDFDocument.prototype.end = function () {
+        throw { code: 42 }; // non-Error throw hits the String(error) arm
+      };
+      arrangeRenderableStudent();
+
+      const rejection = service.generateReportCard('s1', 't1', 'tn1');
+      await expect(rejection).rejects.toBeInstanceOf(Error);
+      await expect(rejection).rejects.toThrow('[object Object]');
+    });
+
+    it('wraps a thrown non-Error PRIMITIVE into an Error carrying its stringified value', async () => {
+      PDFDocument.prototype.end = function () {
+        throw 42; // number, not Error
+      };
+      arrangeRenderableStudent();
+
+      const rejection = service.generateReportCard('s1', 't1', 'tn1');
+      await expect(rejection).rejects.toBeInstanceOf(Error);
+      await expect(rejection).rejects.toThrow('42');
+    });
+
+    it('passes a thrown real Error through UNWRAPPED (same instance)', async () => {
+      const boom = new Error('pdf-boom');
+      PDFDocument.prototype.end = function () {
+        throw boom;
+      };
+      arrangeRenderableStudent();
+
+      // rejects.toBe asserts identity: the instanceof-Error arm must NOT
+      // re-wrap, or the original stack/type would be lost.
+      await expect(service.generateReportCard('s1', 't1', 'tn1')).rejects.toBe(
+        boom,
+      );
     });
   });
 });

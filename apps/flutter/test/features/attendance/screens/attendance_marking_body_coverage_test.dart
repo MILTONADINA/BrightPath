@@ -27,17 +27,21 @@
 //                         (so build() never calls Supabase.instance)
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 
+import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -120,9 +124,12 @@ Widget _buildBody({
   bool useSafeArea = false,
   bool useAllPresentLabel = false,
 }) {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      studentsDaoProvider.overrideWithValue(db.studentsDao),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
@@ -146,7 +153,10 @@ Widget _buildBody({
 }
 
 Future<SyncQueueManager> _makeQueue() async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
   return queue;
 }

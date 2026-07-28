@@ -5,6 +5,13 @@ on:
     branches: [main]
     paths:
       - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'apps/flutter/**'
+      - 'packages/dart-sdk/**'
+      - '.github/workflows/ios-build.yml'
   workflow_dispatch:
 
 concurrency:
@@ -61,6 +68,8 @@ jobs:
       # the IPA launches but every Supabase call fails (empty apikey).
       # Publishable key is client-safe by design.
       - name: Build iOS release (unsigned)
+        # This is the only iOS compile gate; compiler and CocoaPods failures
+        # must stop the job or an unbuildable app can merge unnoticed.
         shell: bash
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co' }}
@@ -70,9 +79,7 @@ jobs:
           flutter build ios --release --no-codesign --no-pub \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=API_BASE_URL="$API_BASE_URL" \
-            || echo "iOS build failed (CocoaPods version constraint issue)"
-        continue-on-error: true
+            --dart-define=API_BASE_URL="$API_BASE_URL"
 
       - name: Upload iOS build artifact
         uses: actions/upload-artifact@v4
@@ -80,4 +87,4 @@ jobs:
           name: ios-build-${{ github.sha }}
           path: apps/flutter/build/ios/iphoneos/
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error

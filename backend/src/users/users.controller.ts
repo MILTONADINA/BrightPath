@@ -25,10 +25,13 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
 import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
+import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
 
 interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
+  sessionId?: string | null;
 }
 
 @ApiTags('Users')
@@ -44,6 +47,7 @@ export class UsersController {
   @Get('me/profile')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @AllowPasswordChange() // reachable under forced password change (needed to render the change screen)
+  @AllowWithoutMfa() // reachable under a require_mfa block, to render the enrol prompt
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -91,6 +95,7 @@ export class UsersController {
   @Get('me/password-status')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @AllowPasswordChange() // reachable under forced password change
+  @AllowWithoutMfa() // ...and under an MFA block, or the two guards deadlock
   @ApiOperation({ summary: 'Check if user must change their password' })
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -104,6 +109,8 @@ export class UsersController {
   @Post('me/password-changed')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @AllowPasswordChange() // CRITICAL: this clears must_change_password — must stay reachable or the user is locked out
+  @AllowWithoutMfa() // ...and MFA-exempt: password rotation comes FIRST, so a
+  // user under both blocks can clear this one and then reach MFA enrolment
   @ApiOperation({ summary: 'Acknowledge password change' })
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
   @ApiResponse({
@@ -125,14 +132,14 @@ export class UsersController {
       }
     }
 
-    if (body?.currentSessionId) {
-      await this.securityService.executeTerminateAllOtherSessions(
-        user.sub,
-        body.currentSessionId,
-      );
-    } else {
-      await this.securityService.terminateAllSessions(user.sub);
-    }
+    // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
+    // device. Blanket-terminating was a no-op while user_sessions was unwritten;
+    // now it would sign the user out the instant they set a new password.
+    await terminateOtherSessionsPreservingCaller(this.securityService, {
+      userId: user.sub,
+      rowId: body?.currentSessionId ?? null,
+      sessionToken: user.sessionId ?? null,
+    });
 
     await this.usersService.clearMustChangePassword(user.sub);
     return { success: true };

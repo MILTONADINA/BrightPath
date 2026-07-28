@@ -134,10 +134,11 @@ describe('ImportProcessor', () => {
       const csvContent = 'first_name,last_name\nJohn,Doe';
 
       // Mock global fetch
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        text: jest.fn().mockResolvedValue(csvContent),
-      });
+      // A real fetch Response carries headers and a readable body; the
+      // processor now reads the body through a size-bounded reader
+      // (bounded-download.helper) so an oversized file cannot OOM the shared
+      // worker. A mock without them no longer reflects the contract.
+      global.fetch = jest.fn().mockResolvedValue(mockCsvResponse(csvContent));
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://example.com/staff.csv',
@@ -164,10 +165,11 @@ describe('ImportProcessor', () => {
 
     it('should pass a 30s AbortSignal.timeout to fetch so a hung host cannot stall the worker', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe';
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        text: jest.fn().mockResolvedValue(csvContent),
-      });
+      // A real fetch Response carries headers and a readable body; the
+      // processor now reads the body through a size-bounded reader
+      // (bounded-download.helper) so an oversized file cannot OOM the shared
+      // worker. A mock without them no longer reflects the contract.
+      global.fetch = jest.fn().mockResolvedValue(mockCsvResponse(csvContent));
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://example.com/staff.csv',
@@ -440,3 +442,28 @@ describe('ImportProcessor', () => {
     });
   });
 });
+
+/**
+ * Response-shaped stub with headers and a single-chunk readable body, matching
+ * what the processor's bounded reader consumes.
+ */
+function mockCsvResponse(csvContent: string) {
+  const encoded = new TextEncoder().encode(csvContent);
+  let sent = false;
+  return {
+    ok: true,
+    headers: { get: () => String(encoded.byteLength) },
+    body: {
+      getReader: () => ({
+        read: () =>
+          Promise.resolve(
+            sent
+              ? { done: true, value: undefined }
+              : ((sent = true), { done: false, value: encoded }),
+          ),
+        cancel: () => Promise.resolve(),
+      }),
+    },
+    text: jest.fn().mockResolvedValue(csvContent),
+  };
+}

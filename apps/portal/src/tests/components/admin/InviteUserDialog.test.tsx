@@ -111,7 +111,7 @@ describe('InviteUserDialog', () => {
 
   it('renders dialog description', () => {
     renderDialog();
-    expect(screen.getByText(/Create a username-based invitation/)).toBeInTheDocument();
+    expect(screen.getByText(/email is required for account activation/i)).toBeInTheDocument();
   });
 
   it('renders invite form initially', () => {
@@ -136,6 +136,7 @@ describe('InviteUserDialog', () => {
       expect.objectContaining({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: 'teacher',
       }),
       expect.objectContaining({ onSuccess: expect.any(Function) })

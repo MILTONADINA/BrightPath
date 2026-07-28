@@ -15,12 +15,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   const supabase = {
     auth: { admin: { inviteUserByEmail, deleteUser } },
   } as never;
-  const svc = new StaffCoreService(
-    prisma,
-    supabase,
-    {} as never,
-    {} as never,
-  );
+  const svc = new StaffCoreService(prisma, supabase, {} as never, {} as never);
   const dto = { email: 'a@b.c', fullName: 'A B' } as never;
 
   beforeEach(() => {
@@ -36,16 +31,16 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockRejectedValue(
       new NotFoundException('Tenant has no organization defined.'),
     );
-    await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      svc.create(dto, 'creator-1', 'tenant-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(deleteUser).toHaveBeenCalledWith('u1');
   });
 
   it('still wraps a non-HTTP error as InternalServerError', async () => {
     $transaction.mockRejectedValue(new Error('db exploded'));
-    await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toBeInstanceOf(
-      InternalServerErrorException,
-    );
+    await expect(
+      svc.create(dto, 'creator-1', 'tenant-1'),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

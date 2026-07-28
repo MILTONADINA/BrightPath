@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import Box from "@mui/material/Box";
 import Plus from "@mui/icons-material/Add";
 import Trash2 from "@mui/icons-material/Delete";
+import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 
 // Route Stops Dialog Component
 export function RouteStopsDialog({
@@ -87,7 +88,9 @@ export function RouteStopsDialog({
                   <div>
                     <Box sx={{ fontWeight: 500 }}>{stop.stop_name}</Box>
                     <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {stop.pickup_time || "No time set"}
+                      Pickup: {formatWallClockTime(stop.pickup_time)}
+                      {" · "}
+                      Drop-off: {formatWallClockTime(stop.dropoff_time)}
                     </Box>
                   </div>
                 </Box>

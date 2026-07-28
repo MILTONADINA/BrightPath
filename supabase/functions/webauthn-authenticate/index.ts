@@ -10,7 +10,7 @@ interface AuthRequest {
   userId?: string;
 }
 
-serve(async (req: Request) => {
+const handleWebauthnAuthenticate = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
@@ -68,7 +68,11 @@ serve(async (req: Request) => {
         })) || [];
     }
 
-    // Store challenge
+    // Store challenge. MUST be confirmed-persisted before we return options:
+    // webauthn-verify-auth verifies the assertion against this stored row, so
+    // a 200 over an unpersisted challenge hands the client credential options
+    // that can NEVER verify. persistAuthChallenge throws on a failed write so
+    // the catch below returns 500 instead.
     const challengeRecord = {
       challenge: challengeB64,
       type: "authentication",
@@ -76,19 +80,7 @@ serve(async (req: Request) => {
       expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
     };
 
-    if (userId) {
-      await supabase.from("webauthn_challenges").upsert({
-        ...challengeRecord,
-        user_id: userId,
-      });
-    } else {
-      // Store with temporary ID for discoverable credentials
-      await supabase.from("webauthn_challenges").insert({
-        ...challengeRecord,
-        user_id: crypto.randomUUID(),
-        temp_challenge: true,
-      });
-    }
+    await persistAuthChallenge(supabase, challengeRecord, userId);
 
     const options = {
       challenge: challengeB64,
@@ -115,4 +107,56 @@ serve(async (req: Request) => {
       }
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// persistAuthChallenge in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleWebauthnAuthenticate);
+}
+
+// Persist the issued challenge, CONFIRMING the write landed.
+// supabase-js RESOLVES with { error } and never throws, so the original
+// unchecked upsert/insert could silently fail while the handler still
+// returned 200 with credential-request options — webauthn-verify-auth then
+// finds no stored challenge and the assertion can never verify (passkey
+// login dead with no visible cause). Throw on a failed write so the
+// handler's catch returns 500 and the client retries; re-issuing is safe:
+// the known-user upsert is idempotent on the (user_id, type) primary key
+// (migration 20260620130000), and discoverable-path rows are keyed by a
+// fresh random uuid.
+export async function persistAuthChallenge(
+  supabase: { from(table: string): any },
+  challengeRecord: {
+    challenge: string;
+    type: string;
+    user_id: string | null;
+    expires_at: string;
+  },
+  userId: string | null,
+): Promise<void> {
+  if (userId) {
+    const { error } = await supabase.from("webauthn_challenges").upsert({
+      ...challengeRecord,
+      user_id: userId,
+    });
+    if (error) {
+      throw new Error(
+        `webauthn_challenges upsert failed for user ${userId}: ${error.message ?? String(error)}`,
+      );
+    }
+  } else {
+    // Store with temporary ID for discoverable credentials
+    const { error } = await supabase.from("webauthn_challenges").insert({
+      ...challengeRecord,
+      user_id: crypto.randomUUID(),
+      temp_challenge: true,
+    });
+    if (error) {
+      throw new Error(
+        `webauthn_challenges temp-challenge insert failed: ${error.message ?? String(error)}`,
+      );
+    }
+  }
+}

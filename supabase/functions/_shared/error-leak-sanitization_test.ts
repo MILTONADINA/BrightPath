@@ -67,7 +67,12 @@ Deno.test("R75: bulk-create-users logs raw error detail server-side", async () =
     "profileInsertError.message",
     "roleError.message",
     "studentError.message",
-    "teacherError.message",
+    // `teacherError` was deliberately removed: there is no `teachers` table in
+    // the schema, and a sibling test in this very suite ("bulk-create-users: no
+    // longer references a non-existent teachers table") asserts it stays gone.
+    // Requiring a log for a code path that must not exist made the two tests
+    // contradict each other — and since nothing in CI ran the Deno suite, this
+    // one simply stayed red rather than being reconciled.
   ]) {
     const logged = new RegExp(
       `console\\.error\\([^;]*${v.replace(".", "\\.")}`,

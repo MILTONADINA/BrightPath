@@ -1,17 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { CreateDepartmentDto } from './dto/create-department.dto';
-import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
+import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
 import { assertNoDepartmentDependents } from './department-delete-guard';
 import { assertDepartmentFksInTenant } from './department-fk-guard';
+import { getDepartmentStats } from './departments-stats.helper';
 
 @Injectable()
 export class DepartmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: CreateDepartmentDto, tenantId: string) {
+  async create(data: DepartmentsCreateDepartmentDto, tenantId: string) {
     // R15-02: reject a cross-tenant head_of_department_id / school_id before write.
     await assertDepartmentFksInTenant(this.prisma, tenantId, {
       head_of_department_id: data.head_of_department_id,
@@ -108,7 +109,11 @@ export class DepartmentsService {
     return department;
   }
 
-  async update(id: string, data: UpdateDepartmentDto, tenantId: string) {
+  async update(
+    id: string,
+    data: DepartmentsUpdateDepartmentDto,
+    tenantId: string,
+  ) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
 
     // R15-02: validate any newly-supplied FK belongs to this tenant before write.
@@ -153,48 +158,6 @@ export class DepartmentsService {
   }
 
   async getStats(departmentId: string, tenantId: string) {
-    // Staff count via the staff_departments join table (tenant-scoped)
-    const staffCount = await this.prisma.staff_departments.count({
-      where: {
-        department_id: departmentId,
-        tenant_id: tenantId,
-        left_at: null, // Only active members
-      },
-    });
-
-    // Also check staff.department legacy field
-    const legacyStaffCount = await this.prisma.staff.count({
-      where: {
-        department: departmentId,
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-    });
-
-    // HOD assignments count
-    const hodCount = await this.prisma.hod_assignments.count({
-      where: { department_id: departmentId, tenant_id: tenantId },
-    });
-
-    // Active delegations count (exclude revoked + time-expired rows)
-    const delegationCount = await this.prisma.department_delegations.count({
-      where: {
-        department_id: departmentId,
-        tenant_id: tenantId,
-        is_active: true,
-        OR: [{ end_date: null }, { end_date: { gt: new Date() } }],
-      },
-    });
-
-    return {
-      staffCount: staffCount + legacyStaffCount,
-      hodCount,
-      delegationCount,
-      // coursesCount + assessment counts need a department_id FK (absent in schema) → 0
-      coursesCount: 0,
-      activeAssessments: 0,
-      pendingGrades: 0,
-      passRate: 0,
-    };
+    return getDepartmentStats(this.prisma, departmentId, tenantId);
   }
 }

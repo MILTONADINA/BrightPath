@@ -153,6 +153,33 @@ describe('ExamsReportsService (direct)', () => {
       expect(strings).toContain('GROUP BY student_id');
     });
 
+    it('weights each assessment before classifying the per-student average', async () => {
+      // Quiz 100% at weight 1 + final 0% at weight 3 = 25%, not plain AVG 50%.
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 1,
+          average_score: 25,
+          highest_score: 25,
+          lowest_score: 25,
+          passed: 0,
+        },
+      ]);
+
+      const res = await service.getExamReportStats('tenant-1', 'term-1');
+
+      expect(res).toMatchObject({
+        averageScore: 25,
+        passed: 0,
+        failed: 1,
+        passRate: 0,
+      });
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('COALESCE(a.weight, 1)');
+      expect(sql).toContain('SUM(pct * assessment_weight)');
+      expect(sql).toContain('SUM(assessment_weight)');
+      expect(sql).not.toContain('SELECT student_id, AVG(pct)');
+    });
+
     it('computes pass-rate/avg/high/low from the full SQL aggregate (no 100-row cap)', async () => {
       // A realistic term that would have been silently truncated under the old
       // take:100 path. The aggregate returns the true full-set numbers.

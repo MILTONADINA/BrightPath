@@ -15,7 +15,14 @@ describe('SecurityMfaService (methods by id)', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
-    user_mfa: { findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
+    user_mfa: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+    },
   };
   const mockEncryption = { encrypt: jest.fn(), decrypt: jest.fn() };
 
@@ -149,6 +156,44 @@ describe('SecurityMfaService (methods by id)', () => {
         enabled: false,
         method: undefined,
         verified: false,
+      });
+    });
+  });
+
+  describe('enrollment lifecycle', () => {
+    it('clears stale verification when rotating an existing MFA secret', async () => {
+      mockEncryption.encrypt.mockReturnValue('encrypted-new-secret');
+      mockPrisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-1',
+        verified_at: new Date(),
+      });
+      mockPrisma.user_mfa.update.mockResolvedValue({});
+
+      await service.enableMFA('user-1', 'totp', 'new-secret');
+
+      expect(mockPrisma.user_mfa.update).toHaveBeenCalledWith({
+        where: { id: 'mfa-1' },
+        data: {
+          is_enabled: true,
+          secret_encrypted: 'encrypted-new-secret',
+          verified_at: null,
+          updated_at: expect.any(Date),
+        },
+      });
+    });
+
+    it('clears verification when disabling MFA', async () => {
+      mockPrisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.disableMFA('user-1');
+
+      expect(mockPrisma.user_mfa.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+        data: {
+          is_enabled: false,
+          verified_at: null,
+          updated_at: expect.any(Date),
+        },
       });
     });
   });

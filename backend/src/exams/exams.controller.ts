@@ -27,6 +27,7 @@ import {
   CreateExamTimetableEntryDto,
   GenerateSeatingDto,
 } from './dto/exams.dto';
+import { isExamLearnerOnly } from './exams-learner-visibility.helper';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
@@ -64,7 +65,11 @@ export class ExamsController {
   @ApiOperation({ summary: 'Get exam timetable for a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.examsService.getTimetable(id, req.user?.tenant_id ?? '');
+    return this.examsService.getTimetable(
+      id,
+      req.user?.tenant_id ?? '',
+      isExamLearnerOnly(req.userRoles),
+    );
   }
 
   // ============ SEATING ============
@@ -114,6 +119,7 @@ export class ExamsController {
       studentId,
       examSessionId,
       req.user?.tenant_id ?? '',
+      isExamLearnerOnly(req.userRoles),
     );
   }
 }

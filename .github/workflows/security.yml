@@ -7,6 +7,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Threshold rationale (2026-07-25): this job used to end every audit step in
+  # `|| true` — it could not fail. Now it GATES on CRITICAL vulnerabilities in
+  # production dependencies and REPORTS (visible ::warning:: annotation, never
+  # silently green) everything moderate+ across the full tree.
+  # Why critical and not high: as of 2026-07-25 the prod trees carry known
+  # transitive HIGH advisories with no non-breaking fix available (backend: 19,
+  # e.g. africastalking→axios, latest @nestjs/swagger→js-yaml, latest
+  # prisma→find-my-way; workspace: 5). A high gate would fail EVERY PR on
+  # issues no PR can fix. Ratchet --audit-level up to high once upstream
+  # releases land and the report steps go quiet.
   dependency-audit:
     runs-on: ubuntu-latest
     steps:
@@ -15,18 +25,115 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --audit-level=moderate || true
-      - run: cd backend && npm ci && npm audit --audit-level=moderate || true
+      - name: Workspace audit — full tree (report only, visibly advisory)
+        run: pnpm audit --audit-level=moderate || echo "::warning::pnpm workspace has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
+      - name: Workspace audit — production deps (GATE, fails on critical)
+        run: pnpm audit --prod --audit-level=critical
+      - name: Backend install
+        run: cd backend && npm ci
+      - name: Backend audit — full tree (report only, visibly advisory)
+        run: cd backend && npm audit --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
+      - name: Backend audit — production deps (GATE, fails on critical)
+        run: cd backend && npm audit --omit=dev --audit-level=critical
 
   sast-semgrep:
     runs-on: ubuntu-latest
     container:
-      image: returntocorp/semgrep:1.97.0
+      # Keep parser behavior aligned with the checked-in scan-error baseline.
+      image: returntocorp/semgrep:1.167.0
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json || true
+      - name: Semgrep gate regression tests
+        shell: sh
+        run: sh scripts/tests/semgrep-gates-regression.sh
+      - name: Run registry Semgrep scan
+        shell: sh
+        run: |
+          # Preserve the scanner's status without stopping this step so the
+          # ratchet can distinguish findings (1) from a scan that never
+          # completed (2+). `|| true` erased exactly that distinction.
+          set +e
+          semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json
+          SEMGREP_STATUS=$?
+          set -e
+          printf '%s\n' "$SEMGREP_STATUS" > semgrep-status.txt
       - uses: actions/upload-artifact@v4
-        with: { name: semgrep-report, path: semgrep-report.json }
+        with:
+          name: semgrep-report
+          path: |
+            semgrep-report.json
+            semgrep-status.txt
+      # Five OWASP/JWT/secrets rulesets used to write an artifact that nothing
+      # read. This step parses the report and ratchets on ERROR findings. It
+      # also rejects fatal scanner statuses and errors[] fingerprints above the
+      # reviewed parser-debt baseline: a partial scan must never become zero.
+      - name: Registry-ruleset ERROR ratchet
+        run: |
+          set -eu
+          if [ ! -s semgrep-status.txt ]; then
+            echo "::error::semgrep exit status was not captured — scan completeness is unknown"
+            exit 1
+          fi
+          SEMGREP_STATUS=$(cat semgrep-status.txt)
+          case "$SEMGREP_STATUS" in
+            0|1) ;;
+            *)
+              echo "::error::semgrep exited $SEMGREP_STATUS — the registry scan did not complete"
+              exit 1
+              ;;
+          esac
+          if [ ! -s semgrep-report.json ]; then
+            echo "::error::semgrep produced no report — the scan did not run"
+            exit 1
+          fi
+          # Existing parser debt is fingerprinted by source position/context;
+          # a new timeout, parse gap, or config error cannot look like zero.
+          python3 scripts/check-semgrep-errors.py \
+            semgrep-report.json scripts/semgrep-errors-baseline.json
+          if ! COUNT=$(python3 - <<'PY'
+          import json
+          import sys
+
+          try:
+              report = json.load(open("semgrep-report.json", encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as error:
+              print(f"::error::semgrep report is not valid JSON: {error}", file=sys.stderr)
+              raise SystemExit(1)
+
+          results = report.get("results")
+          errors = report.get("errors")
+          if not isinstance(results, list) or not isinstance(errors, list):
+              print(
+                  "::error::semgrep report is missing results[] or errors[]; "
+                  "scan completeness is unknown",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(
+              sum(
+                  1
+                  for result in results
+                  if result.get("extra", {}).get("severity") == "ERROR"
+              )
+          )
+          PY
+          ); then
+            exit 1
+          fi
+          BASE=$(cat .semgrep-registry-baseline 2>/dev/null || echo 0)
+          echo "registry ERROR findings: $COUNT (baseline $BASE)"
+          if [ "$COUNT" -gt "$BASE" ]; then
+            echo "::error::registry semgrep ERROR findings increased ($BASE -> $COUNT)"
+            exit 1
+          fi
+      # The repo's OWN invariant rules (.claude/semgrep/) were never run by this
+      # job — it passed registry rulesets only, and `|| true` meant nothing
+      # could fail anyway. This step DOES gate: it fails on any custom
+      # invariant fingerprint not present in the checked-in manifest, even
+      # when another finding was removed in the same change.
+      - name: Custom invariant ratchet (.claude/semgrep/)
+        # `sh`, not `bash` — this job's container is Alpine-based.
+        run: sh scripts/semgrep-invariants-ratchet.sh
 
   secret-scan:
     # Skip on dependabot PRs — dependabot's GITHUB_TOKEN is read-only and

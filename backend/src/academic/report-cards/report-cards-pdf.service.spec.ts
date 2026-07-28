@@ -1,12 +1,20 @@
 import PDFDocument from 'pdfkit';
-import { ReportCardsPdfService, ReportCardData } from './report-cards-pdf.service';
+import {
+  ReportCardsPdfService,
+  ReportCardData,
+} from './report-cards-pdf.service';
 
 // Capture every string handed to PDFDocument.text so we can assert on the
 // rendered "Generated on" footer without decompressing the PDF stream.
 function captureText(fn: () => Promise<Buffer>): Promise<string[]> {
   const texts: string[] = [];
   const spy = jest
-    .spyOn(PDFDocument.prototype as unknown as { text: (...a: unknown[]) => unknown }, 'text')
+    .spyOn(
+      PDFDocument.prototype as unknown as {
+        text: (...a: unknown[]) => unknown;
+      },
+      'text',
+    )
     .mockImplementation(function (this: unknown, ...args: unknown[]) {
       if (typeof args[0] === 'string') texts.push(args[0]);
       return this;
@@ -52,5 +60,19 @@ describe('ReportCardsPdfService generated-on date', () => {
     );
     const line = texts.find((t) => t.startsWith('Generated on '));
     expect(line).toBe('Generated on 2026-01-16');
+  });
+
+  it('renders the tenant-configured overall grade supplied by the builder', async () => {
+    const texts = await captureText(() =>
+      service.createPdf({
+        ...baseData,
+        grades: [{ subject: 'Math', score: 85, grade: 'A' }],
+        // The fallback ladder calls 85 a B; tenant A>=80 must remain A.
+        overallGrade: 'A',
+      }),
+    );
+
+    expect(texts).toContain('Overall Grade: A');
+    expect(texts).not.toContain('Overall Grade: B');
   });
 });

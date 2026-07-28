@@ -8,6 +8,7 @@ import { reconcilePayment } from '@/lib/api/finance';
 import { useAuth } from '@/contexts/AuthContext';
 import { logPaymentProcessing, logAuditEvent } from '@/lib/audit/auditLogger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { toast } from 'sonner';
 import type { CreateInvoiceInput, RecordPaymentInput } from './types';
 
 /**
@@ -59,6 +60,11 @@ export function useCreateInvoice() {
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
             queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
         },
+        onError: (error: Error) => {
+            // A rejected create used to leave the dialog open with no explanation,
+            // so finance staff could not tell that the invoice was never created.
+            toast.error(`Failed to create invoice: ${error.message}`);
+        },
     });
 }
 
@@ -69,7 +75,7 @@ export function useInvoice(id: string) {
         queryKey: ['invoice', id, profile?.tenant_id],
         queryFn: async () => {
             if (!id || !profile?.tenant_id) return null;
-            return financialApi.fetchInvoiceById(id, profile.tenant_id);
+            return financialApi.fetchInvoiceById(id);
         },
         enabled: !!id && !!profile?.tenant_id,
     });
@@ -82,7 +88,17 @@ export function useInvoices(filters?: { status?: string; student_id?: string }) 
         queryKey: ['invoices', profile?.tenant_id, filters],
         queryFn: async () => {
             if (!profile?.tenant_id) return [];
-            return financialApi.fetchInvoices(profile.tenant_id, filters) || [];
+            // fetchInvoices takes ONE argument: the axios `params` object.
+            // Passing the tenant id as that argument made axios reject with
+            // "target must be an object" BEFORE issuing the request (every
+            // invoice list failed) and silently dropped `filters`. Tenant
+            // scoping is derived from the JWT server-side.
+            return (
+                financialApi.fetchInvoices({
+                    status: filters?.status,
+                    student_id: filters?.student_id,
+                }) || []
+            );
         },
         enabled: !!profile?.tenant_id,
     });
@@ -99,7 +115,7 @@ export function useDeleteInvoice() {
             await requirePermission(profile.id, "delete", "invoices", id);
 
             // We use cancelInvoice as the delete action
-            const result = await financialApi.cancelInvoice(id, profile.tenant_id);
+            const result = await financialApi.cancelInvoice(id);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -138,7 +154,7 @@ export function usePayments(filters?: { invoice_id?: string; payment_method?: st
 
 export function useRecordPayment() {
     const queryClient = useQueryClient();
-    const { profile, user } = useAuth();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (input: RecordPaymentInput) => {
@@ -146,7 +162,7 @@ export function useRecordPayment() {
 
             await requirePermission(profile.id, "create", "payments");
 
-            const payment = await financialApi.recordPaymentFromHook(input, profile.tenant_id, user?.id);
+            const payment = await financialApi.recordPaymentFromHook(input);
 
             if (profile && payment) {
                 await logPaymentProcessing(payment.id, input.invoice_id, input.amount, input.payment_method);

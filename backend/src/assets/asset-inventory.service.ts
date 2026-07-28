@@ -65,7 +65,9 @@ export class AssetInventoryService {
       data: {
         tenant_id: tenantId,
         item_name: data.item_name,
-        item_code: data.item_code,
+        // Persist the same canonical code used by the duplicate lookup. Storing
+        // surrounding spaces creates a second logical SKU that the guard misses.
+        item_code: itemCode || undefined,
         category: data.category,
         quantity: data.quantity ?? 0,
         unit: data.unit,
@@ -88,10 +90,10 @@ export class AssetInventoryService {
       throw new NotFoundException('Inventory item not found');
     }
 
-    // Mirror create()'s SKU uniqueness guard on update: no DB unique constraint
-    // exists, so a rename to an already-taken item_code would silently create a
-    // duplicate. Only check when the code actually changes (a no-op re-send of
-    // the same code must not self-conflict against its own row).
+    // Mirror create()'s SKU uniqueness guard on update so a collision produces
+    // a domain error before the database's tenant/code unique index rejects it.
+    // Only check when the canonical code changes: a whitespace-padded re-send
+    // of the same code must not self-conflict against its own row.
     const newCode = data.item_code?.trim();
     if (newCode && newCode !== existing.item_code) {
       const collision = await this.prisma.inventory_items.findFirst({
@@ -109,7 +111,9 @@ export class AssetInventoryService {
       where: { id },
       data: {
         item_name: data.item_name,
-        item_code: data.item_code,
+        // A trimmed lookup followed by a raw write lets " INV-1 " and "INV-1"
+        // coexist as separate stock rows. Blank explicitly clears the code.
+        item_code: data.item_code === undefined ? undefined : newCode || null,
         category: data.category,
         quantity: data.quantity,
         unit: data.unit,

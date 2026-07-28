@@ -202,11 +202,19 @@ describe('Financial API Extended', () => {
   });
 
   describe('fetchStudentFeeInvoices', () => {
-    it('should fetch student invoices', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'inv1' }] });
+    it('normalizes student invoice money fields at the API boundary', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv1', total_amount: '50000.00', amount_paid: '40000.00' }],
+      });
       const result = await fetchStudentFeeInvoices('s1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
-      expect(result).toEqual([{ id: 'inv1' }]);
+      // Keeping the raw name here proves the student-fee screen cannot regress
+      // to showing a 50,000 face value when only 10,000 remains payable.
+      expect(result).toEqual([{
+        id: 'inv1',
+        total_amount: 50000,
+        paid_amount: 40000,
+      }]);
     });
   });
 

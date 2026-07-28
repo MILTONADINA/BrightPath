@@ -10,6 +10,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// Fake ApiClient that records every POST and optionally throws — keeps the
@@ -186,7 +187,10 @@ void main() {
         'offline happy path queues the round (with round_time) and shows '
         'the offline SnackBar', (tester) async {
       final api = _RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
       await queue.init();
       await _pumpTallForm(tester, api: api, queue: queue, isOnline: false);
 

@@ -34,12 +34,18 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     const { data: seating } = useExamSeating(examTimetableEntryId);
 
     const handleGenerate = async () => {
-        await generateMutation.mutateAsync({
-            exam_timetable_entry_id: examTimetableEntryId,
-            student_ids: studentIds,
-            rooms,
-        });
-        toast.success('Seating arrangements generated!');
+        try {
+            await generateMutation.mutateAsync({
+                exam_timetable_entry_id: examTimetableEntryId,
+                student_ids: studentIds,
+                rooms,
+            });
+            toast.success('Seating arrangements generated!');
+        } catch {
+            // A rejected generation previously became an unhandled promise and
+            // left exam staff with no indication that no seating was created.
+            toast.error('Failed to generate seating arrangements');
+        }
     };
 
     const totalCapacity = rooms.reduce((sum, room) => sum + room.capacity, 0);

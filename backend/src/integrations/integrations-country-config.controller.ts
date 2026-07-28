@@ -31,9 +31,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 @Controller('integrations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IntegrationsCountryConfigController {
-  constructor(
-    private readonly service: IntegrationsCountryConfigService,
-  ) {}
+  constructor(private readonly service: IntegrationsCountryConfigService) {}
 
   @Get('country-config/:tenantId')
   @Roles(
@@ -46,7 +44,10 @@ export class IntegrationsCountryConfigController {
     summary: "The tenant country's available payment gateways",
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Country config returned (or null)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Country config returned (or null)',
+  })
   countryConfig(
     @Param('tenantId', ParseUUIDPipe) _tenantId: string,
     @Req() req: AuthenticatedRequest,

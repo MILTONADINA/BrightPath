@@ -12,6 +12,76 @@ function parseVisitTime(t: string): Date {
 }
 
 /**
+ * Optional clinical columns a device may send. Every one is NULLABLE in
+ * `clinic_visits` (schema.prisma:6311-6320: `diagnosis String?` … `notes
+ * String?`, `return_to_class Boolean? @default(true)`), so an explicit `null`
+ * is a legitimate "the nurse cleared this field" and MUST be written;
+ * `undefined` (key absent from the sync payload) means "the device never
+ * touched it" and must be omitted so the stored value survives.
+ *
+ * The presence test is `!== undefined`, never truthiness: `weight: 0`,
+ * `return_to_class: false` and `notes: ''` are real values a truthiness check
+ * would silently drop.
+ */
+const NULLABLE_CLINICAL_FIELDS = [
+  'diagnosis',
+  'treatment',
+  'prescription',
+  'temperature',
+  'blood_pressure',
+  'weight',
+  'referred_to',
+  'return_to_class',
+  'notes',
+] as const;
+
+/**
+ * UPDATE payload: ONLY the columns the payload actually SUPPLIED.
+ *
+ * A device syncs a partial edit (it changed `status`, nothing else). Building
+ * one full-record object with `?? null` fallbacks — the shape the CREATE branch
+ * legitimately uses, because a fresh row has nothing to lose — and applying it
+ * verbatim on UPDATE overwrote diagnosis / treatment / prescription /
+ * temperature / blood_pressure / weight / referred_to / notes with NULL:
+ * irreversible destruction of a medical record. Same class of bug as the
+ * offline-replay overwrite fixed in clinic-visits.helpers.ts
+ * (`upsertClinicVisitById` — replay is a strict no-op there for the same
+ * reason); the two offline paths now agree: never re-apply a create-shaped
+ * payload over an existing clinical row.
+ *
+ * `student_id`, `complaint` and `attended_by` are unconditional: the DTO marks
+ * the first two REQUIRED (they are always supplied) and `attended_by` is
+ * server-derived, never client-nullable.
+ */
+function buildClinicUpdate(
+  dto: SyncPushClinicVisitDto,
+  userId: string,
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {
+    student_id: dto.student_id,
+    complaint: dto.complaint,
+    attended_by: userId,
+    // NOT NULL columns (`visit_date`/`visit_time` carry DB defaults) — absent
+    // OR explicitly null both mean "leave the stored capture time alone";
+    // there is no "cleared" state to write.
+    ...(dto.visit_date
+      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
+      : {}),
+    ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
+  };
+  const supplied = dto as unknown as Record<string, unknown>;
+  for (const key of NULLABLE_CLINICAL_FIELDS) {
+    if (supplied[key] !== undefined) patch[key] = supplied[key];
+  }
+  // `status varchar(20) NOT NULL DEFAULT 'observation'`
+  // (20260604200000_clinic_visits_add_status.sql) — a null would violate the
+  // NOT NULL constraint and fail the whole replay, so null (like absent) leaves
+  // the stored disposition intact rather than being written.
+  if (dto.status != null) patch.status = dto.status;
+  return patch;
+}
+
+/**
  * Tenant-scoped, FK-validated, idempotent, last-write-wins upsert of an offline
  * clinic visit. tenant_id + attended_by are server-derived; the student must
  * belong to the caller's tenant (cross-tenant guard). The client UUID makes
@@ -32,7 +102,11 @@ export async function upsertClinicVisit(
     'Student',
   );
 
-  const data = {
+  // CREATE-ONLY payload. The `?? null` / `?? true` / `?? 'observation'`
+  // fallbacks are correct HERE and only here: the row does not exist yet, so
+  // coalescing an absent field destroys nothing. Deliberately NOT reused on the
+  // UPDATE branch — see buildClinicUpdate.
+  const createData = {
     student_id: dto.student_id,
     complaint: dto.complaint,
     // The on-device capture time, NOT the sync time — a visit logged offline
@@ -68,7 +142,7 @@ export async function upsertClinicVisit(
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
     const u = await prisma.clinic_visits.update({
       where: { id: existing.id },
-      data: { ...data, updated_at: new Date() },
+      data: { ...buildClinicUpdate(dto, userId), updated_at: new Date() },
     });
     audit.log({
       tenantId,
@@ -87,7 +161,7 @@ export async function upsertClinicVisit(
   }
 
   const c = await prisma.clinic_visits.create({
-    data: { id: dto.id, tenant_id: tenantId, ...data },
+    data: { id: dto.id, tenant_id: tenantId, ...createData },
   });
   audit.log({
     tenantId,

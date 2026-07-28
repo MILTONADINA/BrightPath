@@ -134,6 +134,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     // R69: the role branch applies the SAME status/archived filter as 'all'.
     expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
       id: { in: ['u-1', 'u-3'] },
+      tenant_id: T,
       status: { notIn: BROADCAST_EXCLUDED_STATUSES },
       archived_at: null,
     });
@@ -267,17 +268,32 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
   });
 
-  it('explicit ids path de-dups and logs even with no profiles match', async () => {
+  it('explicit ids path counts and dispatches only active tenant profiles', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-local' }]);
     const res = await service.dispatch({
       tenant_id: T,
       sender_id: 's-1',
       message: 'hi',
       recipient_type: 'individual',
-      filter_ids: ['u-9', 'u-9'],
+      filter_ids: ['u-local', 'u-foreign', 'u-local'],
+    });
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['u-local', 'u-foreign'] },
+        tenant_id: T,
+        status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+        archived_at: null,
+      },
+      select: { id: true },
+      take: 2,
     });
     expect(notifications.createBulkNotifications.mock.calls[0][0]).toHaveLength(
       1,
     );
+    expect(
+      prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
+    ).toBe(1);
+    expect(res.recipientCount).toBe(1);
     expect(res.status).toBe('queued');
   });
 
@@ -323,9 +339,9 @@ describe('CommunicationBroadcastDispatchService', () => {
     );
     // …and the dedup lookup includes that fingerprint, so staff is NOT matched
     // against the parent broadcast.
-    expect(
-      prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject,
-    ).toBe('role:teacher');
+    expect(prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject).toBe(
+      'role:teacher',
+    );
     // BOTH broadcasts dispatch — the second is never suppressed.
     expect(prisma.broadcast_logs.create).toHaveBeenCalledTimes(2);
     expect(notifications.createBulkNotifications).toHaveBeenCalledTimes(2);

@@ -59,9 +59,7 @@ export class ExamsPdfService {
           month: '2-digit',
           day: '2-digit',
         }).format(new Date());
-        doc
-          .fontSize(10)
-          .text(`Generated: ${generatedOn}`, { align: 'center' });
+        doc.fontSize(10).text(`Generated: ${generatedOn}`, { align: 'center' });
         doc.moveDown(1);
         doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();
         doc.moveDown(0.5);

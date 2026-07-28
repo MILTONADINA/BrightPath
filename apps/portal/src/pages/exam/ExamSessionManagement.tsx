@@ -183,7 +183,11 @@ export default function ExamSessionManagement() {
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={session.status === "published" ? "default" : "secondary"}>{session.status === "published" ? "Published" : "Draft"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {session.status !== "published" && (
-                        <Button size="sm" variant="ghost" onClick={() => publishSession.mutate(session.id)}>
+                        <Button size="sm" variant="ghost" onClick={() => publishSession.mutate(session.id, {
+                          // A rejected publish previously left the admin with no visible outcome.
+                          onSuccess: () => toast({ title: "Exam session published" }),
+                          onError: (e: Error) => toast({ title: "Failed to publish exam session", description: e.message, variant: "destructive" }),
+                        })}>
                           <PublishIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Publish
                         </Button>
                       )}

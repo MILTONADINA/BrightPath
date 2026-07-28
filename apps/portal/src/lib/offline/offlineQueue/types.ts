@@ -13,6 +13,7 @@ export interface QueuedOperation {
   retries: number;
   lastError?: string;
   status: "pending" | "syncing" | "failed" | "conflicted";
+  syncStartedAt?: number;
   conflictResolution?: ConflictResolutionStrategy;
   serverVersion?: unknown;
   metadata?: {

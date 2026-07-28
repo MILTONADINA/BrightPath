@@ -1,0 +1,163 @@
+import { ConflictException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Shared cascade/SET-NULL guards for the transport module's hard deletes.
+ *
+ * Three delete paths reach rows that other tables point at, and Postgres
+ * resolves each of them SILENTLY — the caller sees a 200 while history is
+ * destroyed. The referential actions (verified against the live DDL, not just
+ * schema.prisma, because two of these tables were re-created after baseline):
+ *
+ *   supabase/migrations/20260714091000_create_transport_trips_fuel_logs.sql:72
+ *     fuel_logs.vehicle_id  uuid NOT NULL REFERENCES public.transport_vehicles(id) ON DELETE CASCADE
+ *   supabase/migrations/20260714091000_create_transport_trips_fuel_logs.sql:36
+ *     transport_trips.vehicle_id uuid NOT NULL REFERENCES public.transport_vehicles(id) ON DELETE CASCADE
+ *   backend/prisma/schema.prisma:5260 (model transport_assignments)
+ *     route_stops route_stops? @relation(fields: [stop_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+ *   backend/prisma/schema.prisma:5259 (model transport_assignments)
+ *     transport_routes transport_routes @relation(fields: [route_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+ *
+ * Deleting a VEHICLE therefore cascade-deletes every fuel log (money actually
+ * spent, with its litres, cost and receipt number) and every trip record (an
+ * operational and safety record of who was carried where, and when). Deleting a
+ * ROUTE STOP does not delete the student assignments — it is worse than that: it
+ * SET NULLs `stop_id` on every one of them, so the assignment row survives while
+ * silently losing the boarding point. Nothing in the API can reconstruct which
+ * stop a child was picked up at once that column is null, and no warning is
+ * raised.
+ *
+ * This codebase retains financial and academic history BY DESIGN — see
+ * students/student-soft-delete.helper.ts, whose soft delete cuts only ACTIVE
+ * memberships and deliberately keeps money/grade records. These guards follow
+ * that shape: cut active state, never destroy history.
+ *
+ * Counts (not booleans) are reported in the 409 message so the portal can tell
+ * the operator exactly what is in the way and how many people it affects. The
+ * counts are carried in the message string because HttpExceptionFilter only
+ * projects `message` (and validation `errors`) out of a plain HttpException
+ * payload — see common/filters/http-exception.filter.ts:52-69, where any other
+ * key on the response object is dropped.
+ *
+ * Lives in its own helper so the two 200-line-capped services
+ * (transport-fleet.service.ts, transport-routes.service.ts) stay under the
+ * backend god-file limit and share ONE guard implementation instead of
+ * diverging.
+ */
+
+/**
+ * Vehicle hard-delete guard: refuse while fuel spend or trip history exists.
+ *
+ * `transport_vehicles` has NO deleted_at column (schema.prisma:5457-5487) so a
+ * soft delete is not available. It does carry `status VARCHAR(50) DEFAULT
+ * 'active'` (schema.prisma:5471) with NO CHECK constraint on the live table
+ * (20260117000000_baseline.sql CREATE TABLE transport_vehicles — status is a
+ * bare VARCHAR), and `status` is an accepted field on UpdateVehicleDto
+ * (dto/transport.dto.ts:156-160). Retiring a vehicle is therefore
+ * `PATCH /transport/vehicles/:id { "status": "retired" }` — a supported
+ * configuration the 409 can safely point at, not a workaround.
+ *
+ * Deliberately NOT blocked on driver_vehicle_assignments (schema.prisma:1983,
+ * `transport_vehicles ... onDelete: Cascade`). That row is a membership — who is
+ * currently driving what — and the established pattern (student-soft-delete
+ * .helper.ts) cuts active memberships and keeps history. Blocking on it would
+ * also make any vehicle that ever had a driver undeletable, because
+ * endDriverAssignment only sets end_date; there is no way to remove the row.
+ * Money and trip history have no such release valve, which is exactly why they
+ * are the blocking dependencies.
+ */
+export async function assertVehicleHasNoHistory(
+  prisma: PrismaService,
+  vehicleId: string,
+  tenantId: string,
+): Promise<void> {
+  const [fuelLogs, trips] = await Promise.all([
+    // Both children carry a NOT NULL tenant_id that is always the vehicle's own
+    // tenant (transport-fuel.service.ts:68-72 and transport-trips.service.ts
+    // assertVehicleInTenant reject a cross-tenant vehicle_id at write time), so
+    // the tenant filter narrows nothing away while keeping the mandatory
+    // tenant scope on every backend query — Prisma runs as service_role and
+    // bypasses RLS.
+    prisma.fuel_logs.count({
+      where: { vehicle_id: vehicleId, tenant_id: tenantId },
+    }),
+    prisma.transport_trips.count({
+      where: { vehicle_id: vehicleId, tenant_id: tenantId },
+    }),
+  ]);
+
+  if (fuelLogs + trips > 0) {
+    throw new ConflictException(
+      `Cannot delete vehicle: ${fuelLogs} fuel log(s) and ${trips} trip ` +
+        `record(s) reference it. Deleting the vehicle cascade-deletes them, ` +
+        `destroying recorded fuel spend and the trip/safety history. Retire ` +
+        `the vehicle instead by setting its status (e.g. "retired"); its ` +
+        `history stays intact.`,
+    );
+  }
+}
+
+/**
+ * Route hard-delete guard (R28-02, moved here verbatim from
+ * transport-routes.service.ts so the route and stop paths share one
+ * implementation). transport_assignments.route_id is onDelete: Cascade
+ * (schema.prisma:5259), so deleting a route destroys the assignment rows
+ * outright.
+ */
+export async function assertRouteHasNoAssignments(
+  prisma: PrismaService,
+  routeId: string,
+  tenantId: string,
+): Promise<void> {
+  const assignments = await prisma.transport_assignments.count({
+    where: { route_id: routeId, tenant_id: tenantId },
+  });
+  if (assignments > 0) {
+    throw new ConflictException(
+      `Cannot delete route: ${assignments} student transport assignment(s) reference it. Reassign or remove those first.`,
+    );
+  }
+}
+
+/**
+ * Route-stop hard-delete guard: refuse while any student assignment still
+ * points at the stop.
+ *
+ * `route_stops` has NO deleted_at and NO is_active column
+ * (schema.prisma:3894-3914), so retiring a stop is not available either —
+ * refusing with counts is the only non-destructive option.
+ *
+ * Blocks on ENDED assignments too, deliberately and consistently with the route
+ * guard above, which has always blocked on the unfiltered count. An ended
+ * assignment is precisely the historical record ("this child boarded at Ngong
+ * Road Stage in Term 1") that the SET NULL would erase, and it is the case an
+ * operator is least likely to notice. Active and past counts are reported
+ * separately so the portal can distinguish the actionable half (move those
+ * riders to another stop) from the archival half.
+ */
+export async function assertStopHasNoAssignments(
+  prisma: PrismaService,
+  stopId: string,
+  tenantId: string,
+): Promise<void> {
+  const [total, active] = await Promise.all([
+    prisma.transport_assignments.count({
+      where: { stop_id: stopId, tenant_id: tenantId },
+    }),
+    prisma.transport_assignments.count({
+      where: { stop_id: stopId, tenant_id: tenantId, is_active: true },
+    }),
+  ]);
+
+  if (total > 0) {
+    throw new ConflictException(
+      `Cannot delete stop: ${total} student transport assignment(s) use it as ` +
+        `their boarding point (${active} still active, ${total - active} ` +
+        `historical). Deleting the stop silently clears stop_id on every one ` +
+        `of them and the boarding point cannot be reconstructed. Move the ` +
+        `${active} active rider(s) to another stop first. The historical ` +
+        `assignments are retained on purpose, so a stop that has ever been ` +
+        `used cannot be deleted — there is no retire flag on route_stops yet.`,
+    );
+  }
+}

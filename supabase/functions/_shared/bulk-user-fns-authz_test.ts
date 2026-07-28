@@ -181,9 +181,15 @@ Deno.test("bulk-create-users: invitation email sends the contract-required invit
 
 Deno.test("bulk-create-users: persists a pending invitation token before sending", async () => {
   const src = await read("bulk-create-users");
+  // The table is `user_invitations` — schema.prisma has no `invitations` model,
+  // and accept-invitation / create-invitation / create-bulk-invitations all
+  // read and write `user_invitations`. This assertion anchored on the literal
+  // "invitations" quote-to-quote, so it could never match the real table name
+  // and was red from the day it was written; nothing in CI ran the Deno suite,
+  // so it never surfaced.
   assert(
-    /\.from\(\s*["']invitations["']\s*\)/.test(src),
-    "must persist an invitations row (token) like the canonical callers",
+    /\.from\(\s*["']user_invitations["']\s*\)/.test(src),
+    "must persist a user_invitations row (token) like the canonical callers",
   );
   // The invitation_url must embed a freshly minted token via accept-invitation,
   // not the lost temp password.

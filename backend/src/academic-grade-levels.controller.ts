@@ -23,8 +23,8 @@ import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import {
-  CreateGradeLevelDto,
-  UpdateGradeLevelDto,
+  AcademicCreateGradeLevelDto,
+  AcademicUpdateGradeLevelDto,
 } from './academic/dto/academic.dto';
 
 @ApiTags('Academic')
@@ -41,7 +41,7 @@ export class AcademicGradeLevelsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createGradeLevel(
     @Request() req: Express.Request,
-    @Body() data: CreateGradeLevelDto,
+    @Body() data: AcademicCreateGradeLevelDto,
   ) {
     return this.gradeLevelsService.create(
       req.user!.sub,
@@ -98,7 +98,7 @@ export class AcademicGradeLevelsController {
   @ApiResponse({ status: 404, description: 'Grade level not found' })
   updateGradeLevel(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateGradeLevelDto,
+    @Body() data: AcademicUpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
     return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data);

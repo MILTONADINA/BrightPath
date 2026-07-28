@@ -5,6 +5,53 @@ on:
     branches: [main]
 
 jobs:
+  local-gates-mirror:
+    name: Local gates (mirror of scripts/ci-local-gates.sh)
+    # scripts/ci-local-gates.sh calls itself "a local mirror of the CI gates",
+    # but NO workflow ran it — so five of its checks existed only if a human
+    # remembered to type the command: the portal typecheck ratchet (the portal's
+    # own `typecheck` script points at a solution tsconfig with files:[] and
+    # checks ZERO files), the mutation-test-stub scan, the assertion-free spec
+    # ratchet, the git-hook executable-bit check, and the ignored-source check.
+    # Depending on human discipline is the same failure mode as the .husky
+    # chmod regression those gates were written to catch.
+    #
+    # The dependency-heavy gates (backend tsc, portal typecheck ratchet) need
+    # installs, so this job does them; the rest are shell/python only. Gates that
+    # already have their own job here (god-files, unbounded-queries) simply run
+    # twice, which is cheap and keeps one authoritative script.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Install workspace deps (portal ratchet needs them)
+        run: pnpm install --frozen-lockfile
+      - name: Install backend deps (tsc build gate needs them)
+        run: cd backend && npm ci
+      - name: Run the gate script
+        run: bash scripts/ci-local-gates.sh
+
+  edge-function-tests:
+    name: Edge functions (Deno)
+    # The supabase/functions Deno suite (554 tests) was never executed by ANY
+    # workflow or script. Five tests were red and had been for some time —
+    # among them an assertion anchored on a table name that does not exist in
+    # the schema, and one pinned to a migration filename that was renumbered.
+    # A suite nothing runs reads as coverage while protecting nothing, so it
+    # gates here now.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      # --no-check: `deno check` fails on a pre-existing npm:@types/node
+      # resolution issue unrelated to any change under test.
+      - run: deno test --no-lock --no-check --allow-all supabase/functions/
+
   openapi-freshness:
     name: OpenAPI spec freshness
     # Audit finding BDB-10: controllers landed without a spec regen, so the

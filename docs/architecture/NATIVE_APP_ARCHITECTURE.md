@@ -5,21 +5,23 @@
 > Author: Architecture Lead
 > Status: Active
 
+This architecture targets **iOS and Android phones only**. Desktop users use the existing React/MUI portal or its PWA mode.
+
 ---
 
 ## 1. Chosen Stack
 
 | Layer | Technology | Why |
 |-------|-----------|-----|
-| **Framework** | Flutter 3.x | Cross-platform native: iOS, Android, Windows, macOS from one codebase |
+| **Framework** | Flutter 3.x | Truly native iOS and Android phone apps from one codebase |
 | **Language** | Dart 3.x | Type-safe, null-safe, async/await, AOT compilation |
 | **State Management** | Riverpod 2.x | Compile-safe, testable, no BuildContext dependency for providers |
 | **HTTP Client** | Dio | Interceptors, retry, cancellation, form data — matches Axios patterns from web |
 | **Local Database** | Drift (SQLite) | Type-safe SQLite ORM; compile-time query validation; migration support |
-| **Secure Storage** | flutter_secure_storage | Keychain (iOS), Keystore (Android), DPAPI (Windows), Keychain (macOS) |
+| **Secure Storage** | flutter_secure_storage | Keychain (iOS), Keystore (Android) |
 | **Auth** | supabase_flutter | Official Supabase SDK; handles JWT, refresh, OAuth providers |
 | **Push Notifications** | Firebase Cloud Messaging + flutter_local_notifications | FCM for remote; local for offline sync alerts |
-| **Background Sync** | workmanager | Cross-platform background task scheduling |
+| **Background Sync** | workmanager | Android/iOS background task scheduling |
 | **Network Detection** | connectivity_plus | Stream-based connectivity monitoring |
 | **Navigation** | go_router | Declarative routing with deep linking support |
 | **i18n** | flutter_localizations + intl | Built-in localization with ARB files |
@@ -82,8 +84,6 @@ apps/flutter/
 │
 ├── android/                       # Android native project
 ├── ios/                           # iOS native project
-├── windows/                       # Windows native project
-├── macos/                         # macOS native project
 ├── test/                          # Unit + widget tests
 ├── integration_test/              # Integration/E2E tests
 └── l10n/                          # Localization ARB files
@@ -230,8 +230,6 @@ Future<T> get<T>(String path, {T Function(dynamic)? fromJson}) async {
 |----------|------------------|---------|
 | iOS | Keychain | `flutter_secure_storage` |
 | Android | EncryptedSharedPreferences / Keystore | `flutter_secure_storage` |
-| Windows | DPAPI | `flutter_secure_storage` |
-| macOS | Keychain | `flutter_secure_storage` |
 
 ### Auth Flow
 
@@ -521,8 +519,6 @@ Deep link scheme: `brightpath://` (registered in Android manifest + iOS Info.pli
 |----------|-------------|-------|
 | Android | APK sideloading (Africa-common) → Play Store | Phase 2 |
 | iOS | TestFlight → App Store | Phase 2 |
-| Windows | Direct download (.msix) | Phase 3 |
-| macOS | Direct download (.dmg) | Phase 3 |
 
 ### CI/CD for Flutter
 

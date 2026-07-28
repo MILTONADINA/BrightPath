@@ -25,10 +25,24 @@ export async function fetchTermsForStudent(_tenantId?: string) {
   return data;
 }
 
+/**
+ * Shape returned by GET /grades/student/:studentId — raw `grades` rows
+ * (grades-reads.service.ts findByStudent does no field mapping), so the field
+ * names must match the Prisma model exactly.
+ *
+ * The letter column is `letter_grade` (`grades.letter_grade String? @db.VarChar(5)`);
+ * there is NO `grade` column. This interface used to declare `grade`, so the
+ * letter-grade badge on Student Details > Academic Records never rendered — even
+ * for grades that did have a letter — and the card showed only marks/max.
+ * Siblings `students/dashboard.ts` and `grades/core.ts` already use letter_grade.
+ *
+ * marks_obtained is `@db.Decimal(6,2)`, which Prisma/JSON serialises to a STRING
+ * ("85.50"), not a number.
+ */
 export interface GradeWithFullDetails {
   id: string;
-  marks_obtained: number;
-  grade: string;
+  marks_obtained: number | string;
+  letter_grade?: string | null;
   remarks: string | null;
   created_at: string;
   assessments: {

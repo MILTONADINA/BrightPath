@@ -4,7 +4,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  GradeAssessmentContext,
+  resolveAssessmentGradeSections,
+} from '../grades/grades-assessment-context.helper';
 
 /**
  * Read shape for getClassGrades: clamps the students relation to
@@ -67,26 +70,26 @@ export async function assertClassSubjectAccess(
  * the given classes.id. grades.class_section_id FKs class_sections.id, but an
  * assessment only carries its parent classes.id and one class has many sections,
  * so the correct section is resolved per student from their live enrollment.
+ * Exact assessment-term enrollment wins; a null-term enrollment is only an
+ * unambiguous fallback. This delegates to the same resolver as /grades + /sync.
  */
 export async function resolveEnrolledSections(
   prisma: PrismaService,
   studentIds: string[],
-  classId: string,
+  context: GradeAssessmentContext,
   tenantId: string,
 ): Promise<Map<string, string>> {
-  const enrolled = await prisma.student_enrollments.findMany({
-    // prisma-scan-allow-unbounded: bounded by the in:studentIds set (the grades
-    // payload being validated); a take cap would silently pass unchecked rows.
-    where: {
-      deleted_at: null,
-      tenant_id: tenantId,
-      status: { in: ENROLLED_STATUSES },
-      student_id: { in: studentIds },
-      class_sections: { class_id: classId },
-    },
-    select: { student_id: true, class_section_id: true },
-  });
-  return new Map(enrolled.map((e) => [e.student_id, e.class_section_id]));
+  const refs = studentIds.map((studentId) => ({
+    student_id: studentId,
+    assessment_id: context.id,
+  }));
+  const sections = await resolveAssessmentGradeSections(
+    prisma,
+    refs,
+    new Map([[context.id, context]]),
+    tenantId,
+  );
+  return new Map(refs.map((ref, index) => [ref.student_id, sections[index]]));
 }
 
 /**

@@ -2,14 +2,14 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
-import { CreateFeeStructureDto } from './dto/create-fee-structure.dto';
-import { UpdateFeeStructureDto } from './dto/update-fee-structure.dto';
+import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
+import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 
 @Injectable()
 export class FeeStructuresService {
   constructor(private prisma: PrismaService) {}
 
-  async create(userId: string, dto: CreateFeeStructureDto) {
+  async create(userId: string, dto: FinanceCreateFeeStructureDto) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -137,7 +137,7 @@ export class FeeStructuresService {
     });
   }
 
-  async update(userId: string, id: string, dto: UpdateFeeStructureDto) {
+  async update(userId: string, id: string, dto: FinanceUpdateFeeStructureDto) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },

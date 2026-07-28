@@ -1,0 +1,6 @@
+{
+  "name": "@brightpath/loop-graph-tests",
+  "private": true,
+  "type": "module",
+  "main": "graph.test.mjs"
+}

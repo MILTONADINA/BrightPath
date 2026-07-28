@@ -55,4 +55,15 @@ describe('SendBulkSmsDto bounds (R61-01)', () => {
     const errors = await validate(build());
     expect(errors).toHaveLength(0);
   });
+
+  it('accepts an explicit emergency intent', async () => {
+    const errors = await validate(build({ intent: 'emergency' }));
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects an unknown broadcast intent', async () => {
+    const errors = await validate(build({ intent: 'marketing' }));
+    const intentError = errors.find((e) => e.property === 'intent');
+    expect(intentError?.constraints).toHaveProperty('isEnum');
+  });
 });

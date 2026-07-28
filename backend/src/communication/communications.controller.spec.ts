@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { RecipientType } from './dto/communications.dto';
+import { CommSendPermissionGuard } from './comm-send-permission.guard';
 
 const req = (over: Record<string, unknown> = {}) =>
   ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
@@ -53,6 +54,8 @@ describe('CommunicationsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(CommunicationsController);

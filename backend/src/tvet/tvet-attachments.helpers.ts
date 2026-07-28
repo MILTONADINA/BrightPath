@@ -218,7 +218,12 @@ export interface AttachmentCreateInput {
   supervisor_email?: string;
   start_date: string;
   end_date: string;
-  status?: string;
+  // R78: NO `status` — mirrors the R63 decision on the PATCH path. A new
+  // placement always starts at the schema default `pending` and can only
+  // advance through the approve/start/complete/grade endpoints (which stamp
+  // approved_by/approval_date/final_score). A client-supplied status let a
+  // TEACHER create an already-`ongoing` row and grade it with no principal
+  // approval on record.
 }
 
 /**
@@ -265,6 +270,8 @@ export async function resolveAttachmentCreateData(
     company_contact_email: input.supervisor_email ?? null,
     start_date: new Date(input.start_date),
     end_date: new Date(input.end_date),
-    ...(input.status ? { status: input.status } : {}),
+    // R78: `status` is deliberately NOT written here — see AttachmentCreateInput.
+    // Any status still present on the wire body is ignored, so the row lands on
+    // the column default (`pending`) and must walk the state machine.
   };
 }

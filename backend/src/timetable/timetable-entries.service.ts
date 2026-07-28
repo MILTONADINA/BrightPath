@@ -1,14 +1,25 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertTimetableEntryFksInTenant } from './timetable-entry-tenant-guard';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import {
-  assertValidSlot,
-  assertValidSlotForUpdate,
-} from './timetable-slot-guard';
-import { coerceSlotTimes } from './timetable-time-coerce';
-import { assertNoTimetableConflicts } from './timetable-conflict-guard';
+  bulkCreateTimetableEntriesInTransaction,
+  createTimetableEntryInTransaction,
+  updateTimetableEntryInTransaction,
+} from './timetable-entry-write.helper';
+
+/**
+ * A legal 1,000-row import bounds request-side work to four parallel FK reads,
+ * one parent lock, one committed-candidate read, at most 499,500 intra-batch
+ * comparisons, and one createMany. Ten seconds gives the normal bounded batch
+ * headroom without inheriting Prisma's 5s default (which surfaced as P2028),
+ * but still cuts off an unusually large committed candidate set; maxWait fails
+ * promptly under pool saturation instead of starting another lock-holder late.
+ */
+const TIMETABLE_WRITE_TRANSACTION_OPTIONS = {
+  maxWait: 2_000,
+  timeout: 10_000,
+} as const;
 
 @Injectable()
 export class TimetableEntriesService {
@@ -28,24 +39,10 @@ export class TimetableEntriesService {
     data: Prisma.timetable_entriesUncheckedCreateInput,
     tenantId: string,
   ) {
-    assertValidSlot(data);
-    // R9-01: validate every client FK belongs to the caller's tenant before the
-    // create — otherwise the include join below leaks the foreign tenant's
-    // subject/section names and teacher PII.
-    await assertTimetableEntryFksInTenant(this.prisma, tenantId, [data]);
-    // R63: reject a teacher/class double-booking (checkConflicts was advisory-
-    // only; the DB @@unique doesn't cover a teacher across two sections).
-    await assertNoTimetableConflicts(this.prisma, tenantId, [data]);
-    // Coerce the validated HH:MM strings to @db.Time-compatible Date values —
-    // Prisma rejects the raw string with PrismaClientValidationError otherwise.
-    return this.prisma.timetable_entries.create({
-      data: { ...coerceSlotTimes(data), tenant_id: tenantId },
-      include: {
-        class_sections: true,
-        subjects: true,
-        staff: { select: STAFF_IDENTITY_SELECT },
-      },
-    });
+    return this.prisma.$transaction(
+      (tx) => createTimetableEntryInTransaction(tx, data, tenantId),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
+    );
   }
 
   async findEntries(
@@ -101,44 +98,10 @@ export class TimetableEntriesService {
     tenantId: string,
     data: Prisma.timetable_entriesUncheckedUpdateInput,
   ) {
-    const existing = await this.findEntryById(id, tenantId);
-    // Re-run the create-path slot invariant over the MERGED row: a bare update
-    // admitted start_time >= end_time that createEntry()'s assertValidSlot
-    // rejects. The merge + @db.Time→"HH:MM" coercion live in the shared guard.
-    assertValidSlotForUpdate(existing, data);
-    // R14-01: verifying only the entry row's own tenant is insufficient — an
-    // update that re-points a CLIENT-supplied FK (timetable_id / section /
-    // subject / teacher) could aim it at a foreign tenant's row, which the
-    // include join below would then leak (subject name/code, section name,
-    // teacher staff+profiles PII). Re-run the create-path FK guard on the FK
-    // fields PRESENT in this update body before the write. Only plain-string
-    // values are validatable; nested update operators are not re-pointed FKs.
-    const fkFields = [
-      'timetable_id',
-      'class_section_id',
-      'subject_id',
-      'teacher_id',
-    ] as const;
-    const presentFks: Partial<Record<(typeof fkFields)[number], string>> = {};
-    for (const field of fkFields) {
-      const value = data[field];
-      if (typeof value === 'string') presentFks[field] = value;
-    }
-    if (Object.keys(presentFks).length > 0)
-      await assertTimetableEntryFksInTenant(this.prisma, tenantId, [
-        presentFks,
-      ]);
-    return this.prisma.timetable_entries.update({
-      where: { id },
-      // Coerce any HH:MM start/end string in the patch to a @db.Time Date; times
-      // omitted from the update pass through untouched.
-      data: { ...coerceSlotTimes(data), updated_at: new Date() },
-      include: {
-        class_sections: true,
-        subjects: true,
-        staff: { select: STAFF_IDENTITY_SELECT },
-      },
-    });
+    return this.prisma.$transaction(
+      (tx) => updateTimetableEntryInTransaction(tx, id, tenantId, data),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
+    );
   }
 
   async deleteEntry(id: string, tenantId: string) {
@@ -152,28 +115,10 @@ export class TimetableEntriesService {
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
     tenantId: string,
   ) {
-    // Mirror the single-create path's slot invariant over EVERY entry: the bound
-    // DTO validates only the HH:MM format / period_number>=1, NOT the cross-field
-    // start_time<end_time ordering, so without this a bulk insert would persist
-    // domain-impossible slots (e.g. start 10:00, end 08:00) that createEntry()
-    // 400s — corrupting the weekly grid / overlap logic. One bad slot 400s the
-    // whole batch.
-    entries.forEach((e) => assertValidSlot(e));
-    // R9-01: reject the WHOLE batch if ANY client FK (timetable/section/subject/
-    // teacher) is foreign — a single cross-tenant FK in the batch would later
-    // leak the foreign tenant's data via findEntries' include join.
-    await assertTimetableEntryFksInTenant(this.prisma, tenantId, entries);
-    // R63: reject intra-batch AND vs-committed teacher/class double-bookings —
-    // bulk import previously had no overlap check at all.
-    await assertNoTimetableConflicts(this.prisma, tenantId, entries);
-    const withTenant = entries.map((e) => ({
-      ...coerceSlotTimes(e),
-      tenant_id: tenantId,
-    }));
-    return this.prisma.timetable_entries.createMany({
-      data: withTenant,
-      skipDuplicates: true,
-    });
+    return this.prisma.$transaction(
+      (tx) => bulkCreateTimetableEntriesInTransaction(tx, entries, tenantId),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
+    );
   }
 
   async clearTimetable(timetableId: string, tenantId: string) {

@@ -4,7 +4,7 @@ import { PrincipalService } from './principal.service';
 import { PrincipalHodService } from './principal-hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AssignHodDto } from './dto/assign-hod.dto';
+import { PrincipalAssignHodDto } from './dto/assign-hod.dto';
 
 describe('PrincipalHodController', () => {
   let controller: PrincipalHodController;
@@ -35,7 +35,7 @@ describe('PrincipalHodController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const dto: AssignHodDto = {
+  const dto: PrincipalAssignHodDto = {
     department_id: '11111111-1111-1111-1111-111111111111',
     hod_id: '22222222-2222-2222-2222-222222222222',
     reason: 'audit tool',
@@ -62,7 +62,10 @@ describe('PrincipalHodController', () => {
 
   it('never passes a body-supplied tenant to the service', async () => {
     mockPrincipal.resolveTenantId.mockResolvedValueOnce('real-tenant');
-    const forged = { ...dto, tenant_id: 'attacker' } as unknown as AssignHodDto;
+    const forged = {
+      ...dto,
+      tenant_id: 'attacker',
+    } as unknown as PrincipalAssignHodDto;
     const req = { user: { sub: 'u2', tenant_id: 'real-tenant' } } as any;
 
     await controller.assignHod(forged, req);

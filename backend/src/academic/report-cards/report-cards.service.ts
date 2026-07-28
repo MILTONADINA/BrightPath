@@ -3,6 +3,7 @@ import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantTimezone } from '../../common/tenant-timezone.util';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
+import { loadReportCardGradeResolver } from './report-card-grading.helper';
 import {
   AttendanceRecord,
   GradeRecord,
@@ -33,7 +34,9 @@ export class ReportCardsService {
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       include: {
         student_enrollments: {
-          where: { deleted_at: null },
+          // A historical card must show the class for the requested term, not
+          // the student's newest class after a promotion or transfer.
+          where: { deleted_at: null, term_id: termId },
           include: { class_sections: true },
           orderBy: { created_at: 'desc' },
           take: 1,
@@ -54,6 +57,13 @@ export class ReportCardsService {
         student_id: studentId,
         tenant_id: tenantId,
         assessments: { term_id: termId },
+        // verified_at preserves legacy explicit grade publishes; the assessment
+        // status covers the named release workflow. is_published alone is too
+        // broad because it is also true during verified-but-unreleased review.
+        OR: [
+          { verified_at: { not: null } },
+          { assessments: { status: 'released' } },
+        ],
       },
       include: { subjects: true, assessments: true },
       take: 500,
@@ -64,11 +74,12 @@ export class ReportCardsService {
       take: 1000,
     })) as unknown as AttendanceRecord[];
 
-    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    const [letterGrade, timezone] = await Promise.all([
+      loadReportCardGradeResolver(this.prisma, tenantId),
+      resolveTenantTimezone(this.prisma, tenantId),
+    ]);
     return this.pdf.createPdf(
-      buildCardData(student, term, grades, attendanceEntries, (p) =>
-        this.pdf.calculateLetterGrade(p),
-      ),
+      buildCardData(student, term, grades, attendanceEntries, letterGrade),
       timezone,
     );
   }
@@ -122,6 +133,12 @@ export class ReportCardsService {
         tenant_id: tenantId,
         student_id: { in: studentIds },
         assessments: { term_id: termId },
+        // Bulk PDFs are persisted/emailed too. Match the single-card visibility
+        // gate so a staff-started job cannot bake review-stage marks into them.
+        OR: [
+          { verified_at: { not: null } },
+          { assessments: { status: 'released' } },
+        ],
       },
       include: { subjects: true, assessments: true },
       take: 500 * studentIds.length,
@@ -134,7 +151,10 @@ export class ReportCardsService {
 
     const gradesByStudent = groupBy(grades, (g) => g.student_id);
     const attendanceByStudent = groupBy(attendance, (a) => a.student_id);
-    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    const [letterGrade, timezone] = await Promise.all([
+      loadReportCardGradeResolver(this.prisma, tenantId),
+      resolveTenantTimezone(this.prisma, tenantId),
+    ]);
 
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];
     for (const enrollment of enrollments) {
@@ -149,7 +169,7 @@ export class ReportCardsService {
           term,
           gradesByStudent.get(studentId) ?? [],
           attendanceByStudent.get(studentId) ?? [],
-          (p) => this.pdf.calculateLetterGrade(p),
+          letterGrade,
         ),
         timezone,
       );

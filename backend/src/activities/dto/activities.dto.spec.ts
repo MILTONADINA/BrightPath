@@ -193,9 +193,8 @@ describe('AwardHousePointsDto.reason length cap', () => {
 // attendees fans out into a bulk attendance write; the nested array is capped
 // at 500 so it cannot be used as an amplified-write vector.
 describe('RecordSessionAttendanceDto.attendees array cap', () => {
-  const {
-    RecordSessionAttendanceDto,
-  } = require('./activities.dto') as typeof import('./activities.dto');
+  const { RecordSessionAttendanceDto } =
+    require('./activities.dto') as typeof import('./activities.dto');
 
   const attendee = (n: number) => ({
     studentId: `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`,

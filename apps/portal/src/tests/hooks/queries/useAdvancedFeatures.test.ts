@@ -1,12 +1,18 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { createHouseMock, awardHousePointsMock, toastErrorMock } = vi.hoisted(() => ({
+  createHouseMock: vi.fn().mockResolvedValue({}),
+  awardHousePointsMock: vi.fn().mockResolvedValue({}),
+  toastErrorMock: vi.fn(),
+}));
+
 vi.mock('@/lib/api/behavior', () => ({
-  createHouse: vi.fn().mockResolvedValue({}),
+  createHouse: createHouseMock,
   fetchHouses: vi.fn().mockResolvedValue([]),
-  awardHousePoints: vi.fn().mockResolvedValue({}),
+  awardHousePoints: awardHousePointsMock,
   getHousePointsLeaderboard: vi.fn().mockResolvedValue([]),
   createBehaviorIncident: vi.fn().mockResolvedValue({}),
   updateIncidentStatus: vi.fn().mockResolvedValue({}),
@@ -53,7 +59,7 @@ vi.mock('@/lib/api/health', () => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }) }));
 vi.mock('@/lib/authorization/checkPermissions', () => ({ requirePermission: vi.fn().mockResolvedValue(true) }));
 vi.mock('@/lib/audit/auditLogger', () => ({ logAuditEvent: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: toastErrorMock } }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 import {
@@ -62,6 +68,7 @@ import {
   useBehaviorIncidents,
   useStudentBehaviorSummary,
   useCreateHouse,
+  useAwardHousePoints,
   useExamSessions,
   useExamTimetable,
   useExamSeating,
@@ -81,11 +88,15 @@ import {
 } from '@/hooks/queries/useAdvancedFeatures';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return React.createElement(QueryClientProvider, { client: qc }, children);
 };
 
 describe('useAdvancedFeatures hooks', () => {
+  beforeEach(() => {
+    toastErrorMock.mockClear();
+  });
+
   it('useHouses returns result', () => {
     const { result } = renderHook(() => useHouses(), { wrapper });
     expect(result.current).toBeDefined();
@@ -105,6 +116,26 @@ describe('useAdvancedFeatures hooks', () => {
   it('useCreateHouse returns mutation', () => {
     const { result } = renderHook(() => useCreateHouse(), { wrapper });
     expect(result.current).toBeDefined();
+  });
+  it('useCreateHouse makes a rejected house write visible to every caller', async () => {
+    createHouseMock.mockRejectedValueOnce(new Error('House service unavailable'));
+    const { result } = renderHook(() => useCreateHouse(), { wrapper });
+
+    await expect(result.current.mutateAsync({ name: 'Red House' })).rejects.toThrow('House service unavailable');
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('House service unavailable'));
+  });
+  it('useAwardHousePoints makes a rejected points write visible to the dialog', async () => {
+    awardHousePointsMock.mockRejectedValueOnce(new Error('Points service unavailable'));
+    const { result } = renderHook(() => useAwardHousePoints(), { wrapper });
+
+    await expect(result.current.mutateAsync({
+      house_id: 'h1',
+      points: 10,
+      reason: 'Service',
+      category: 'service',
+      awarded_by: 'u1',
+    })).rejects.toThrow('Points service unavailable');
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('Points service unavailable'));
   });
   it('useExamSessions returns result', () => {
     const { result } = renderHook(() => useExamSessions(), { wrapper });

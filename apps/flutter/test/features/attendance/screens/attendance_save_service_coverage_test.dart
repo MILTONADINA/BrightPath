@@ -33,6 +33,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 
+import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -106,7 +107,10 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = _RecordingApiClient()..shouldThrow = apiThrows;
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
 
   final container = ProviderContainer(

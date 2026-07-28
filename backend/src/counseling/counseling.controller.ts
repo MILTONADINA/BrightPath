@@ -20,8 +20,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CounselingSessionsService } from './counseling-sessions.service';
-import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
-import { UpdateCounselingSessionDto } from './dto/update-counseling-session.dto';
+import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
+import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -48,7 +48,7 @@ export class CounselingController {
   @Post('sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Schedule / record a counseling session' })
-  create(@Body() dto: CreateCounselingSessionDto, @Req() req: Request) {
+  create(@Body() dto: CounselingCreateSessionDto, @Req() req: Request) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'CREATE', 'create');
     return this.service.create(tenantId, dto);
@@ -88,7 +88,7 @@ export class CounselingController {
   @ApiParam({ name: 'id', description: 'Session UUID' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCounselingSessionDto,
+    @Body() dto: CounselingUpdateSessionDto,
     @Req() req: Request,
   ) {
     const tenantId = this.tenantOrThrow(req);

@@ -54,6 +54,7 @@ vi.mock('@mui/icons-material/Visibility', () => ({ default: () => <svg /> }));
 vi.mock('@mui/icons-material/Description', () => ({ default: () => <svg /> }));
 
 import { InvoicesDesktopTable } from '@/components/finance/InvoicesDesktopTable';
+import { formatCurrency } from '@/lib/utils';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -65,7 +66,8 @@ const sampleInvoice = {
   invoice_number: 'INV-001',
   student_id: 'stu-1',
   total_amount: 10000,
-  amount_paid: 4000,
+  paid_amount: 4000,
+  currency: 'KES',
   due_date: '2026-03-01',
   status: 'pending',
   students: { first_name: 'Alice', last_name: 'Wanjiku', admission_number: 'ADM001' },
@@ -107,6 +109,24 @@ describe('InvoicesDesktopTable', () => {
       <InvoicesDesktopTable invoices={[sampleInvoice]} onDelete={vi.fn()} onView={vi.fn()} onDownload={vi.fn()} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />
     );
     expect(screen.getByText('INV-001')).toBeTruthy();
+  });
+
+  it('formats the live desktop-table amounts in the invoice currency', () => {
+    wrap(
+      <InvoicesDesktopTable
+        invoices={[{ ...sampleInvoice, currency: 'ZAR' }]}
+        onDelete={vi.fn()}
+        onView={vi.fn()}
+        onDownload={vi.fn()}
+        onMpesaPayment={vi.fn()}
+        onStripePayment={vi.fn()}
+      />
+    );
+
+    const preserveLocaleSpacing = { normalizer: (text: string) => text };
+    expect(screen.getByText(formatCurrency(10000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
+    expect(screen.getByText(formatCurrency(4000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
+    expect(screen.getByText(formatCurrency(6000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
   });
 
   it('calls onView when view button clicked', () => {
@@ -152,6 +172,25 @@ describe('InvoicesDesktopTable', () => {
     );
     fireEvent.click(screen.getByTestId('pay-with-card-button'));
     expect(onStripe).toHaveBeenCalledWith(sampleInvoice);
+  });
+
+  it('gates off payment actions when paid_amount leaves no balance', () => {
+    // A non-terminal status makes the zero remainder—not the status—the only
+    // reason duplicate M-Pesa/Card actions stay hidden on a settled row.
+    wrap(
+      <InvoicesDesktopTable
+        invoices={[{ ...sampleInvoice, total_amount: 50000, paid_amount: 50000, status: 'partial' }]}
+        onDelete={vi.fn()}
+        onView={vi.fn()}
+        onDownload={vi.fn()}
+        onMpesaPayment={vi.fn()}
+        onStripePayment={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('KSh 0')).toBeTruthy();
+    expect(screen.queryByTestId('pay-with-mpesa-button')).toBeNull();
+    expect(screen.queryByTestId('pay-with-card-button')).toBeNull();
   });
 
   it('renders multiple rows', () => {

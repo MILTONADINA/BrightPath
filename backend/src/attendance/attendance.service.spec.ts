@@ -43,6 +43,20 @@ describe('AttendanceService', () => {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // The single-entry upsert now runs the SAME enrolment check as the bulk
+    // path, so this delegate must exist. Default echoes the queried students
+    // back as enrolled, so suites about OTHER concerns are unaffected; the
+    // not-enrolled rejection is asserted by tests that override it.
+    student_enrollments: {
+      findMany: jest.fn(
+        (args: { where?: { student_id?: { in?: string[] } } }) =>
+          Promise.resolve(
+            (args?.where?.student_id?.in ?? []).map((student_id: string) => ({
+              student_id,
+            })),
+          ),
+      ),
+    },
     class_sections: {
       findFirst: jest.fn(),
       // validateStudentEnrollments resolves the class's sections first (classId

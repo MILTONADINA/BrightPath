@@ -8,12 +8,33 @@ import {
 
 describe('SyncHelperService', () => {
   let service: SyncHelperService;
-  let prisma: { $queryRaw: jest.Mock; $executeRaw: jest.Mock };
+  let prisma: any;
+  let tx: any;
 
   beforeEach(async () => {
+    // tx mocks back softDeleteStudentCascade (the REST-parity student cascade).
+    tx = {
+      students: { update: jest.fn().mockResolvedValue({ id: 'id-1' }) },
+      student_enrollments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      bed_allocations: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      transport_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
     prisma = {
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn().mockImplementation(async (cb: any) => cb(tx)),
+      // ownership pre-check for the student cascade (tenant-scoped)
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
+      // startOfTenantLocalDay resolves the tenant timezone
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -109,7 +130,10 @@ describe('SyncHelperService', () => {
     it.each(['students', 'staff', 'classes'])(
       'returns the tombstoned ids for %s',
       async (table) => {
-        prisma.$queryRaw.mockResolvedValue([{ id: 'gone-1' }, { id: 'gone-2' }]);
+        prisma.$queryRaw.mockResolvedValue([
+          { id: 'gone-1' },
+          { id: 'gone-2' },
+        ]);
         const ids = await service.queryTombstonesSafe(table, tenant, since);
         expect(ids).toEqual(['gone-1', 'gone-2']);
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
@@ -136,21 +160,23 @@ describe('SyncHelperService', () => {
   });
 
   describe('softDeleteSafe', () => {
-    it.each(ALLOWED_SYNC_TABLES.map((t) => [t]))(
-      'issues exactly one $executeRaw for %s',
-      async (table) => {
-        await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
-        expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-      },
-    );
+    // students no longer goes through $executeRaw at all — it delegates to the
+    // canonical REST cascade (softDeleteStudentCascade). The raw-SQL contract
+    // below applies to every OTHER syncable table.
+    it.each(
+      ALLOWED_SYNC_TABLES.filter((t) => t !== 'students').map((t) => [t]),
+    )('issues exactly one $executeRaw for %s', async (table) => {
+      await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    });
 
-    // grades/students/clinic_visits carry a deleted_at column and MUST be
-    // soft-deleted (BDB-5 added clinic_visits' column in 20260610184814 — a
-    // medical record). The rest hard-DELETE (no deleted_at column).
+    // grades/clinic_visits carry a deleted_at column and MUST be soft-deleted
+    // (BDB-5 added clinic_visits' column in 20260610184814 — a medical
+    // record). attendance_records/security_rounds hard-DELETE (no deleted_at).
     const sqlOf = (mock: jest.Mock): string =>
       (mock.mock.calls[0][0] as string[]).join(' ');
 
-    it.each([['grades'], ['students'], ['clinic_visits']] as const)(
+    it.each([['grades'], ['clinic_visits']] as const)(
       'soft-deletes %s via UPDATE ... SET deleted_at',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
@@ -160,6 +186,72 @@ describe('SyncHelperService', () => {
         expect(sql).not.toMatch(/DELETE FROM/i);
       },
     );
+
+    // STRICTER REWRITE: the old test only asserted a bare `UPDATE students SET
+    // deleted_at` — the exact bug this fix removes. The offline student DELETE
+    // must now run the SAME cascade as the REST sibling
+    // (StudentsCoreService.remove → softDeleteStudentCascade): tombstone the
+    // student AND its live enrolments, vacate its occupied bed, deactivate its
+    // transport assignments. Financial/academic history is retained by design
+    // (the cascade never touches those tables).
+    describe('students — REST-parity soft-delete cascade', () => {
+      it('verifies tenant ownership, then cascades in one transaction', async () => {
+        await service.softDeleteSafe('students', 'id-1', 't-1');
+
+        // Ownership gate: the cascade's students.update is not tenant-scoped,
+        // so the sync path must pre-verify the id belongs to the caller.
+        expect(prisma.students.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: 'id-1', tenant_id: 't-1' },
+          }),
+        );
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(tx.students.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: 'id-1' },
+            data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+          }),
+        );
+        expect(tx.student_enrollments.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            // Only LIVE memberships are tombstoned — completed/withdrawn/
+            // transferred enrolments are academic history and must survive a
+            // student soft-delete (see student-soft-delete.helper.ts).
+            where: {
+              student_id: 'id-1',
+              tenant_id: 't-1',
+              status: { in: ['active', 'enrolled'] },
+              deleted_at: null,
+            },
+            data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+          }),
+        );
+        expect(tx.bed_allocations.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { student_id: 'id-1', tenant_id: 't-1', status: 'occupied' },
+            data: expect.objectContaining({ status: 'vacated' }),
+          }),
+        );
+        expect(tx.transport_assignments.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { student_id: 'id-1', tenant_id: 't-1', is_active: true },
+            data: expect.objectContaining({ is_active: false }),
+          }),
+        );
+        // No bare raw UPDATE any more — the cascade IS the delete.
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      });
+
+      it('is a silent no-op for a foreign/unknown student id (old 0-row UPDATE parity)', async () => {
+        prisma.students.findFirst.mockResolvedValue(null);
+        await expect(
+          service.softDeleteSafe('students', 'foreign-id', 't-1'),
+        ).resolves.toBeUndefined();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(tx.students.update).not.toHaveBeenCalled();
+        expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      });
+    });
 
     it.each([['attendance_records'], ['security_rounds']] as const)(
       'hard-deletes %s via tenant-scoped DELETE (no deleted_at column)',
@@ -189,7 +281,7 @@ describe('SyncHelperService', () => {
     it('forwards prisma errors from $executeRaw', async () => {
       prisma.$executeRaw.mockRejectedValue(new Error('row locked'));
       await expect(
-        service.softDeleteSafe('students', 'id-1', 't-1'),
+        service.softDeleteSafe('grades', 'id-1', 't-1'),
       ).rejects.toThrow('row locked');
     });
 

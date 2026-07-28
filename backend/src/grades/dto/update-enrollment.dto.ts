@@ -14,8 +14,10 @@ import {
  * `gradePoints` is accepted for wire-compatibility with the portal, but the
  * `student_course_enrollments` table has no grade_points column, so it is not
  * persisted — the response derives grade_points from the letter grade instead.
+ * The qualified name prevents Swagger replacing grade/gradePoints with the
+ * enrollment-lifecycle status/withdrawal request schema.
  */
-export class UpdateEnrollmentDto {
+export class GradesUpdateEnrollmentDto {
   @ApiPropertyOptional({ description: 'Letter grade, e.g. "A"' })
   @IsOptional()
   @IsString()

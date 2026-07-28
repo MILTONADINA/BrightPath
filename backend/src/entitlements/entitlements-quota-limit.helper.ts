@@ -1,0 +1,132 @@
+import { Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { QuotaStatus } from './entitlements.service';
+
+/**
+ * Quota-limit resolution for EntitlementsQuotaService (extracted to honour the
+ * service god-file cap).
+ *
+ * The `check_quota_available` RPC is defined NOWHERE in supabase/migrations, so
+ * on a migrations-built database EVERY quota check lands in this Prisma
+ * fallback. The fallback used to hardcode a 100-student "starter" limit for
+ * every tenant regardless of plan: a 5,000-student enterprise tenant was told
+ * "limit reached" at 100, and a 50-student plan was allowed up to 100. The
+ * tenant's REAL configured cap is `tenants.max_students` (schema.prisma:
+ * `max_students Int? @default(100)` on `model tenants`, also surfaced as the
+ * tenant "limits" by organization-config-write.service.ts), so resolve against
+ * that instead.
+ *
+ * Fail-open/fail-closed policy (mirrors entitlements-failclosed.helper.ts's
+ * "resolve, never invent" but for a LIMIT rather than a grant):
+ *  - counter with no per-tenant limit column (anything but students_count):
+ *    absent configuration → fail OPEN (unlimited). Inventing a cap would
+ *    over-block tenants that never configured one.
+ *  - tenants.max_students explicitly NULL (or tenant row unresolvable):
+ *    no cap configured → fail OPEN (unlimited).
+ *  - tenants.max_students set (the DB default is 100, identical to the old
+ *    hardcoded value, so existing tenants see the same number as before):
+ *    fail CLOSED against that real limit.
+ *  - tenant lookup ERROR: keep the legacy 100 default — the pre-fix behaviour —
+ *    so a DB blip can never widen the cap (and never blocks harder than the
+ *    code always has).
+ */
+const LEGACY_DEFAULT_STUDENT_LIMIT = 100;
+
+export async function resolveQuotaFallback(
+  prisma: PrismaService,
+  tenantId: string,
+  counterKey: string,
+  increment: number,
+  logger: Logger,
+): Promise<QuotaStatus> {
+  if (counterKey !== 'students_count') {
+    // No per-tenant limit exists for this counter — nothing real to enforce.
+    return { allowed: true, unlimited: true, current: 0 };
+  }
+
+  let limit: number | null;
+  try {
+    const tenant = await prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { max_students: true },
+    });
+    limit = tenant?.max_students ?? null;
+  } catch (error) {
+    logger.warn(
+      `Quota fallback could not read tenants.max_students for ${tenantId} ` +
+        `(${(error as Error)?.message ?? String(error)}); using legacy default ${LEGACY_DEFAULT_STUDENT_LIMIT}`,
+    );
+    limit = LEGACY_DEFAULT_STUDENT_LIMIT;
+  }
+
+  if (limit === null) {
+    // No cap configured for this tenant → fail OPEN.
+    return { allowed: true, unlimited: true };
+  }
+
+  const current = await prisma.students.count({
+    where: { tenant_id: tenantId, deleted_at: null },
+  });
+  const available = Math.max(0, limit - current);
+  const exceeded = current + increment > limit;
+  return {
+    allowed: !exceeded,
+    unlimited: false,
+    limit,
+    current,
+    available,
+    percentUsed:
+      limit > 0 ? Math.round((current / limit) * 100) : current > 0 ? 100 : 0,
+    reason: exceeded ? 'Student limit reached' : undefined,
+  };
+}
+
+/**
+ * Checked write to entitlement_denials. supabase-js resolves with { error }
+ * and NEVER throws, so the previous unchecked `.insert()` swallowed every
+ * failure. (`entitlement_denials` exists in neither schema.prisma nor
+ * supabase/migrations, so today the insert ALWAYS fails — at minimum that must
+ * be observable, not silent.) Denial audit is best-effort by design: this
+ * warns and resolves rather than failing the caller's request.
+ */
+export async function insertEntitlementDenial(
+  client: {
+    from: (table: string) => {
+      insert: (
+        row: Record<string, unknown>,
+      ) => PromiseLike<{ error: { message: string } | null }>;
+    };
+  },
+  logger: Logger,
+  row: Record<string, unknown>,
+): Promise<void> {
+  const { error } = await client.from('entitlement_denials').insert(row);
+  if (error) {
+    logger.warn(
+      `entitlement_denials insert failed for tenant ${String(row.tenant_id)}/${String(row.feature_key)}: ${error.message}`,
+    );
+  }
+}
+
+/**
+ * Turn a denied QuotaStatus into the canonical 403 DomainException
+ * (QUOTA.STUDENTS_LIMIT / QUOTA.EXCEEDED both map to 403 in ERROR_STATUS_MAP).
+ * No-op when the status is allowed.
+ */
+export function assertQuotaAllowed(
+  counterKey: string,
+  status: QuotaStatus,
+): void {
+  if (status.allowed) return;
+  const code =
+    counterKey === 'students_count'
+      ? ErrorCode.QUOTA_STUDENTS_LIMIT
+      : ErrorCode.QUOTA_EXCEEDED;
+  throw new DomainException(code, status.reason ?? 'Plan quota exceeded', {
+    counterKey,
+    limit: status.limit ?? null,
+    current: status.current ?? null,
+  });
+}

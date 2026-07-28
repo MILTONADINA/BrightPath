@@ -21,6 +21,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { CommCreateBroadcastDto } from './dto/comm-broadcast.dto';
 import { MarkNotificationsReadDto } from './dto/comm-notifications.dto';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -78,6 +82,8 @@ export class CommunicationBroadcastsController {
   // ============ BROADCASTS ============
 
   @Post('broadcasts')
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'broadcast', channel: 'in_app' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   // R66: a tenant-wide fan-out (push + in-app to every member) — tighten to the
   // same 5/60s as the sibling costly senders (sms/report-card-email), not just

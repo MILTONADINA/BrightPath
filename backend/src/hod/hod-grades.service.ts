@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from '../grades/grade-audit.helper';
 import { Prisma } from '@prisma/client';
+import { departmentStaffWhere } from './hod-department-match.helper';
 import {
   assertCanVerifyGrades,
   assertHeadsDepartment,
@@ -168,11 +169,9 @@ export class HodGradesService {
 
     const [staffCount, activeDelegations, pendingGrades] = await Promise.all([
       this.prisma.staff.count({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          department: department.name,
-        },
+        // Match the department UUID (API create path) as well as its name
+        // (legacy importer) — see hod-department-match.helper.
+        where: departmentStaffWhere(tenantId, department.id, department.name),
       }),
       this.prisma.department_delegations.count({
         where: {

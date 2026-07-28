@@ -79,9 +79,11 @@ describe('AddStaffFormFields', () => {
     expect(screen.getByText('Full Name')).toBeTruthy();
   });
 
-  it('renders Email label', () => {
+  it('renders Email as a required invitation field', () => {
     render(<Wrapper />);
-    expect(screen.getByText('Email (Optional)')).toBeTruthy();
+    expect(screen.getByPlaceholderText('john.smith@school.com')).toBeRequired();
+    expect(screen.getByText('Email')).toBeTruthy();
+    expect(screen.queryByText('Email (Optional)')).toBeNull();
   });
 
   it('renders Phone label', () => {

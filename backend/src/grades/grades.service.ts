@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { GradesCrudService } from './grades-crud.service';
-import { GradesReadsService } from './grades-reads.service';
+import {
+  GradesReadsService,
+  type GradesReadFilters,
+} from './grades-reads.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
@@ -9,8 +12,8 @@ import { GradesGradingService } from './grades-grading.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
-import { CreateAssessmentDto } from './dto/create-assessment.dto';
-import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
+import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { type AssessmentCaller } from '../assessments/assessment-ownership';
 
 /**
@@ -43,34 +46,30 @@ export class GradesService {
   ) {
     return this.grading.setupGradingSystems(dto, tenantId, userId);
   }
-  findAll(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      subjectId?: string;
-      classId?: string;
-      termId?: string;
-      assessmentId?: string;
-      page?: number;
-      limit?: number;
-    },
-  ) {
+  findAll(tenantId: string, filters?: GradesReadFilters) {
     return this.reads.findAll(tenantId, filters);
   }
-  findByStudent(studentId: string, tenantId: string, termId?: string) {
-    return this.reads.findByStudent(studentId, tenantId, termId);
+  findByStudent(
+    studentId: string,
+    tenantId: string,
+    termId?: string,
+    learnerOnly = false,
+  ) {
+    return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly);
   }
   calculateStudentAverage(
     studentId: string,
     subjectId: string,
     termId: string,
     tenantId: string,
+    learnerOnly = false,
   ) {
     return this.grading.calculateStudentAverage(
       studentId,
       subjectId,
       termId,
       tenantId,
+      learnerOnly,
     );
   }
   update(id: string, tenantId: string, dto: UpdateGradeDto, userId?: string) {
@@ -108,7 +107,7 @@ export class GradesService {
     return r.getGradeStatistics(tenantId, classId, subjectId, assessmentId);
   }
   // ---- ASSESSMENTS ----
-  createAssessment(data: CreateAssessmentDto, userId: string) {
+  createAssessment(data: GradesCreateAssessmentDto, userId: string) {
     return this.assessments.createAssessment(data, userId);
   }
   findAllAssessments(
@@ -123,7 +122,7 @@ export class GradesService {
   updateAssessment(
     id: string,
     tenantId: string,
-    data: UpdateAssessmentDto,
+    data: GradesUpdateAssessmentDto,
     caller?: AssessmentCaller,
   ) {
     return this.assessments.updateAssessment(id, tenantId, data, caller);

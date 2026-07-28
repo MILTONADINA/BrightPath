@@ -5,11 +5,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidRole, APP_ROLES } from '../auth/app-roles';
+import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import {
-  assertInviterCanGrant,
-  resolveInviterRoles,
-  assertCanGrantRole,
-} from '../onboarding/invitation-role-ceiling';
+  assertActorCanMutateRole,
+  assertRoleTargetInTenant,
+  resolveRoleForMutation,
+} from '../auth/role-mutation-policy';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -78,8 +79,14 @@ export class UsersRolesAdminService {
   ) {
     const tenant = this.assertTenant(tenantId);
     const normalized = this.assertValidRole(role);
+    await assertRoleTargetInTenant(this.prisma, tenant, userId);
     // R20-05: the actor may not grant a role more privileged than their own.
-    await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
+    await resolveRoleForMutation(
+      this.prisma,
+      tenant,
+      actorUserId ?? '',
+      normalized,
+    );
 
     const existing = await this.prisma.user_roles.findFirst({
       where: {
@@ -114,6 +121,7 @@ export class UsersRolesAdminService {
     const desired = Array.from(
       new Set(roles.map((r) => this.assertValidRole(r))),
     );
+    await assertRoleTargetInTenant(this.prisma, tenant, userId);
 
     const current = await this.prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: one user's role rows are inherently bounded
@@ -140,7 +148,7 @@ export class UsersRolesAdminService {
         actorUserId ?? '',
       );
       for (const role of rolesToCheck) {
-        assertCanGrantRole(inviterRoles, role);
+        assertActorCanMutateRole(inviterRoles, role);
       }
     }
 

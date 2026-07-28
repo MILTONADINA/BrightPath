@@ -425,7 +425,7 @@ Complete audit of Flutter mobile app: architecture, offline-first, security, cod
 - Offline-first: Drift SQLite + sync queue + exponential backoff + connectivity detection
 - Security: SSL cert pinning infrastructure, forced update check, Flutter Secure Storage, ProGuard/R8
 - Architecture: Riverpod state, GoRouter with role guards, Sentry crash reporting
-- Platform: Android min SDK 21 (Galaxy A03 compatible), iOS permissions, Windows/macOS desktop
+- Platform at audit time: Android min SDK 21 (Galaxy A03 compatible), iOS permissions, Windows/macOS desktop (desktop targets dropped 2026-07-27)
 - Tests: 58/58 passing, API client + auth + sync queue + widget tests
 - Linting: strict-casts, strict-inference, strict-raw-types all enabled
 - No print() statements, no TODO/FIXME, no hardcoded secrets
@@ -704,7 +704,7 @@ Complete audit of all CI/CD workflows: triggers, security (pinned versions, no h
 - Removed duplicate bundle-size job from performance.yml
 
 ### PASS findings:
-- 15 workflows fully correct (accessibility, android-build, backend-deploy, backup-database, branch-protection, bundle-size, ci-comprehensive, ci-simple, deploy-production, deploy-staging, flutter-release, flutter-windows-build, schema-validation, zap-scan)
+- 15 workflows fully correct at audit time (accessibility, android-build, backend-deploy, backup-database, branch-protection, bundle-size, ci-comprehensive, ci-simple, deploy-production, deploy-staging, flutter-release, flutter-windows-build, schema-validation, zap-scan; desktop workflow dropped 2026-07-27)
 - All secrets referenced via ${{ secrets.* }}, zero hardcoded credentials
 - Pre-commit hook (.husky/pre-commit) blocks .env files, keystores, private keys
 - render.yaml matches actual backend structure

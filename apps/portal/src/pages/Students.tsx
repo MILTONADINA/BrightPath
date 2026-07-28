@@ -207,7 +207,7 @@ const Students = () => {
                     const guardianPhone = primaryGuardian?.phone_primary || 'N/A';
                     // Get current enrollment
                     const currentEnrollment = student.student_enrollments?.[0];
-                    const className = currentEnrollment?.classes?.name || 'Not Enrolled';
+                    const className = currentEnrollment?.class_sections?.classes?.name || 'Not Enrolled';
                     const fullName = `${student.first_name} ${student.last_name}`;
                     
                     return (

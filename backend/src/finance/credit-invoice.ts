@@ -4,6 +4,7 @@ import {
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from './invoice-status';
+import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -29,7 +30,7 @@ export async function setInvoiceStatusFromCurrentPaid(
   // atomic {increment} + terminal-status WHERE does NOT cap paid against total,
   // and callers validate on a STALE pre-read, so two concurrent credits both
   // pass and push amount_paid past total_amount (phantom overpayment → inflated
-  // refund headroom). paid==total is fine; only OVER (>0.01) rolls the tx back.
+  // refund headroom). paid==total is fine; any representable cent OVER rolls back.
   opts: { enforceNoOverCredit?: boolean } = {},
 ): Promise<string | null> {
   const current = await tx.invoices.findFirst({
@@ -38,17 +39,27 @@ export async function setInvoiceStatusFromCurrentPaid(
   });
   if (!current) return null;
 
-  const paid = Number(current.amount_paid) || 0;
-  const total = Number(current.total_amount) || 0;
-  if (opts.enforceNoOverCredit && total > 0 && paid - total > 0.01) {
+  const paid = new Prisma.Decimal(current.amount_paid ?? 0);
+  const total = new Prisma.Decimal(current.total_amount ?? 0);
+  if (
+    opts.enforceNoOverCredit &&
+    total.greaterThan(0) &&
+    paid.greaterThan(total)
+  ) {
     throw new BadRequestException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
   }
-  const status = invoiceStatusForPaid(paid, total);
+  const status = invoiceStatusForPaid(paid.toNumber(), total.toNumber());
   await tx.invoices.updateMany({
     where: { id: invoiceId, tenant_id: tenantId },
-    data: { status },
+    data: {
+      status,
+      // Every amount_paid writer funnels through this post-write recompute.
+      // Persisting the Decimal debt repairs legacy NULLs and prevents a new
+      // payment from leaving reminders/UI with a stale balance.
+      balance: deriveInvoiceBalance(total, paid),
+    },
   });
   return status;
 }

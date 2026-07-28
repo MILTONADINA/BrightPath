@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { GradesAcademicStandingService } from './grades-academic-standing.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -156,6 +157,33 @@ describe('GradesAcademicStandingService', () => {
     const res = await service.calculateGpa(U, 'stu-1', {});
     expect(res).not.toHaveProperty('term_gpa');
     expect(res.cumulative_gpa).toBe(4);
+  });
+
+  it('calculateGpa rounds an exact Decimal midpoint half-up', async () => {
+    prisma.student_course_enrollments.findMany.mockResolvedValueOnce([
+      {
+        grade: 'A',
+        credits_earned: new Prisma.Decimal('1.1'),
+        semester_id: 'sem-1',
+        courses: { credit_hours: 1 },
+      },
+      {
+        grade: 'A-',
+        credits_earned: new Prisma.Decimal('0.1'),
+        semester_id: 'sem-1',
+        courses: { credit_hours: 1 },
+      },
+    ]);
+
+    const res = await service.calculateGpa(U, 'stu-1', { termId: 'sem-1' });
+
+    // (4.0×1.1 + 3.7×0.1) / 1.2 = 3.975 exactly → half-up 3.98.
+    expect(res).toMatchObject({
+      cumulative_gpa: 3.98,
+      term_gpa: 3.98,
+      total_credits: 1.2,
+      total_grade_points: 4.77,
+    });
   });
 
   it('calculateGpa yields zeros when nothing is gradeable', async () => {

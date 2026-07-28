@@ -1,6 +1,5 @@
 import {
   Injectable,
-  Logger,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
@@ -12,11 +11,10 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
+import { generateInvitationPassword } from './invitation-password';
 
 @Injectable()
 export class OnboardingService {
-  private readonly logger = new Logger(OnboardingService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
@@ -91,6 +89,7 @@ export class OnboardingService {
     const token =
       randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
+    const tempPassword = temp_password || generateInvitationPassword();
 
     const invitation = await this.prisma.user_invitations_v2.create({
       data: {
@@ -123,7 +122,7 @@ export class OnboardingService {
         display_name || username,
         role,
         invitationUrl,
-        temp_password || 'Please contact admin',
+        tempPassword,
         expires_in_hours,
       );
       notificationSent = emailResult.success;
@@ -139,6 +138,9 @@ export class OnboardingService {
       expires_at: expiresAt,
       notification_sent: notificationSent,
       notification_error: notificationError,
+      // This is the only delivery path for username-only invitation credentials.
+      invitation,
+      tempPassword,
     };
   }
 

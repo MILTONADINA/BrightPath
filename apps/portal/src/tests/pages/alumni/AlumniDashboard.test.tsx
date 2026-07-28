@@ -35,7 +35,7 @@ vi.mock('@/pages/alumni/AlumniTabContent', () => ({
   AlumniDirectory: (props: any) => <div data-testid="AlumniDirectory">{props.children || 'AlumniDirectory'}</div>,
   DonationsTable: (props: any) => <div data-testid="DonationsTable">{props.children || 'DonationsTable'}</div>,
   AlumniEvents: (props: any) => <div data-testid="AlumniEvents">{props.children || 'AlumniEvents'}</div>,
-  MentorsList: (props: any) => <div data-testid="MentorsList">{props.children || 'MentorsList'}</div>
+  CareerNetworkList: (props: any) => <div data-testid="CareerNetworkList">{props.children || 'CareerNetworkList'}</div>
 }));
 
 vi.mock('@/pages/alumni/AlumniDialogs', () => ({

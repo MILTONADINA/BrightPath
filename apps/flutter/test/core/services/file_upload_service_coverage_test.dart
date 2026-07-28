@@ -8,10 +8,12 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/core/offline/sync_service.dart' show syncQueueProvider;
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 /// Additional coverage for [FileUploadService].
 ///
@@ -55,13 +57,20 @@ class _FakeAuthNotifier extends AuthNotifier {
 /// Builds a [FileUploadService] with a real, in-memory-backed sync queue.
 /// [reconcile] (R74) is injected so we can observe whether a replay's URL
 /// write-back fires WITHOUT touching the real reconcile network calls.
-Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient api})>
-    buildService({
+Future<
+    ({
+      FileUploadService service,
+      SyncQueueManager queue,
+      _RecordingApiClient api
+    })> buildService({
   required bool online,
   FileUploadReconcile? reconcile,
   String? currentUserId,
 }) async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
   final api = _RecordingApiClient();
   final service = FileUploadService(
@@ -75,7 +84,8 @@ Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient 
 }
 
 File _makeTempFile(String name, {String contents = 'hello world'}) {
-  final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
+  final file =
+      File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
   file.writeAsStringSync(contents);
   addTearDown(() {
     if (file.existsSync()) file.deleteSync();
@@ -146,8 +156,8 @@ void main() {
       expect(op.id, startsWith('upload_'));
       expect(op.type, SyncOperationType.create);
       expect(op.table, 'file_uploads');
-      expect(op.entityId, file.path);
-      expect(op.tenantId, ''); // populated by sync service on retry
+      expect(op.entityId, op.id);
+      expect(op.tenantId, ''); // this helper has no active-tenant resolver
       expect(op.status, SyncStatus.pending);
       expect(op.data['filePath'], file.path);
     });
@@ -223,21 +233,28 @@ void main() {
       expect(ctx.queue.pending.single.data['context'], 'profile');
     });
 
-    test('two offline uploads of distinct files queue two operations',
+    test('two offline uploads of the same file queue distinct operations',
         () async {
       final ctx = await buildService(online: false);
-      final fileA = _makeTempFile('coverage_a.txt');
-      final fileB = _makeTempFile('coverage_b.txt');
+      final file = _makeTempFile('coverage_reused.txt');
 
-      for (final f in [fileA, fileB]) {
+      for (var i = 0; i < 2; i++) {
         try {
-          await ctx.service.upload(f);
+          await ctx.service.upload(file);
         } catch (_) {/* expected */}
       }
 
       expect(ctx.queue.pending, hasLength(2));
       final entityIds = ctx.queue.pending.map((o) => o.entityId).toSet();
-      expect(entityIds, {fileA.path, fileB.path});
+      expect(entityIds, hasLength(2));
+      expect(
+        ctx.queue.pending.every((op) => op.entityId == op.id),
+        isTrue,
+      );
+      expect(
+        ctx.queue.pending.map((op) => op.data['filePath']),
+        everyElement(file.path),
+      );
     });
   });
 
@@ -337,7 +354,8 @@ void main() {
       expect(op.data['clientMessageId'], 'user-1_900');
     });
 
-    test('omits reconcile keys when no reconcile context is supplied', () async {
+    test('omits reconcile keys when no reconcile context is supplied',
+        () async {
       final ctx = await buildService(online: false);
       final file = _makeTempFile('coverage_no_reconcile.txt');
 
@@ -354,7 +372,10 @@ void main() {
   group('fileUploadServiceProvider', () {
     test('builds a FileUploadService from its dependency providers', () {
       final api = _RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
 
       final container = ProviderContainer(
         overrides: [
@@ -372,7 +393,10 @@ void main() {
     test('provider-built service follows the offline path and queues',
         () async {
       final api = _RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
       await queue.init();
 
       final container = ProviderContainer(
@@ -404,7 +428,10 @@ void main() {
       // Smoke check that the provider can be constructed with online=true too;
       // we do not call upload() here because the success path performs real I/O.
       final api = _RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
 
       final container = ProviderContainer(
         overrides: [
@@ -415,7 +442,10 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(container.read(fileUploadServiceProvider), isA<FileUploadService>());
+      expect(
+        container.read(fileUploadServiceProvider),
+        isA<FileUploadService>(),
+      );
     });
   });
 

@@ -6,7 +6,9 @@ import { ApiProperty } from '@nestjs/swagger';
 // verification_codes table or be used for injection.
 const EMAIL_OR_PHONE = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9]{7,15})$/;
 
-export class SendOtpDto {
+// Swagger otherwise exposed misc guardian parent_id/method fields on this
+// onboarding endpoint and omitted its required identifier.
+export class OnboardingSendOtpDto {
   @ApiProperty({ description: 'Phone number or email to send OTP to' })
   @IsString()
   @MaxLength(254)

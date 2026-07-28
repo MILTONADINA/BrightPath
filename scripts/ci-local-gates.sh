@@ -51,9 +51,301 @@ PY
 
 hr; echo "[6] Backend compiles (tsc build — ts-jest is transpile-only, so unit"
 echo "    tests do NOT catch type errors that break 'nest build'/deploy)"
-if ( cd backend && npx tsc --noEmit -p tsconfig.build.json ) 2>&1 | grep -q "error TS"; then
-  echo "FAIL: backend tsc errors:"; ( cd backend && npx tsc --noEmit -p tsconfig.build.json 2>&1 | grep "error TS" | head -20 ); fail=1
+# Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
+# meant a tsc that never ran (missing binary, bad config, OOM) produced no
+# matching line and the gate reported PASS — a compile gate that passes when the
+# compiler is absent protects nothing. npx is avoided for the same reason it is
+# avoided elsewhere in this repo: it resolves a doubled node_modules path here.
+TSC_OUT=$( cd backend && ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json 2>&1 )
+TSC_STATUS=$?
+if [ "$TSC_STATUS" -ne 0 ] || echo "$TSC_OUT" | grep -q "error TS"; then
+  echo "FAIL: backend tsc (exit $TSC_STATUS):"
+  echo "$TSC_OUT" | grep "error TS" | head -20
+  [ -z "$( echo "$TSC_OUT" | grep 'error TS' )" ] && echo "  (no 'error TS' lines — tsc failed to run at all)"
+  fail=1
 else echo "PASS"; fi
+
+hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
+echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
+echo "    CVE pins the moment 'packageManager' is bumped."
+python3 - <<'PY'
+import json, re, sys
+pj = json.load(open('package.json')).get('pnpm', {}).get('overrides', {})
+ws, inblock = {}, False
+for line in open('pnpm-workspace.yaml'):
+    if line.startswith('overrides:'):
+        inblock = True; continue
+    if inblock:
+        if line.strip().startswith('#') or not line.strip():
+            continue
+        if not line.startswith(' '):
+            break
+        m = re.match(r"\s+'?([^':]+?)'?\s*:\s*'?([^'\n]+?)'?\s*$", line)
+        if m:
+            ws[m.group(1).strip()] = m.group(2).strip()
+bad = []
+for k in sorted(set(pj) | set(ws)):
+    if k not in ws:
+        bad.append(f"missing from pnpm-workspace.yaml: {k} ({pj[k]})")
+    elif k not in pj:
+        bad.append(f"missing from package.json pnpm.overrides: {k} ({ws[k]})")
+    elif pj[k] != ws[k]:
+        bad.append(f"value differs: {k} package.json={pj[k]} workspace={ws[k]}")
+print("FAIL:" if bad else "PASS")
+for b in bad:
+    print("  ", b)
+sys.exit(1 if bad else 0)
+PY
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[8] Custom semgrep invariants (.claude/semgrep/) — ratchet."
+echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
+echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
+echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+bash scripts/semgrep-invariants-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
+echo "    at a solution tsconfig with files:[] and checks ZERO files; this"
+echo "    ratchet is the real check — and until now NOTHING invoked it."
+bash scripts/portal-typecheck-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[10] No mutation-test stubs left in source. The audit protocol requires"
+echo "     agents to temporarily GUT a fix to prove its test fails without it"
+echo "     (revert -> RED -> restore). A run killed mid-check would leave a"
+echo "     stubbed-out authorization function on disk — an automated security"
+echo "     scan caught exactly that window today. This makes the window fatal"
+echo "     instead of silent."
+# Marker list widened 2026-07-25 after a killed agent left
+#   if (process.env.__INERT_CHECK_REVERT__ === 'never') await assertNoConflicts(...)
+# in timetable-entries.service.ts — a double-booking guard that could never run.
+# The first version of this gate only matched the literal 'INERT-CHECK' and
+# missed it, so the pattern (not just one spelling) is matched now: any
+# double-underscore process.env flag in source is a mutation-test artefact,
+# never a real config knob.
+# Widened again 2026-07-27: an agent left `if (false && error instanceof
+# RetryableMpesaSettlementError)` in the M-PESA WEBHOOK, disabling the branch
+# that asks Safaricom to retry a settlement — a dead retry path in a payment
+# handler. The previous pattern list matched only env-flag spellings, so a
+# short-circuited `if (false &&` / `if (0 &&` sailed through. Any always-false
+# conjunction in source is a mutation-test artefact, never real config.
+STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
+  backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
+  | grep -vE '\.spec\.|\.test\.|_test\.' || true)
+if [ -n "$STUBS" ]; then
+  echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
+else echo "PASS"; fi
+
+hr; echo "[11] Assertion-free spec ratchet. 2,461 blocks of the form"
+echo "     try { await x(); } catch (_) {} execute code, swallow every"
+echo "     exception and assert NOTHING — they inflate the 99/99/99/80 coverage"
+echo "     gate while protecting nothing. Count may only go DOWN."
+sh scripts/assertion-free-spec-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
+echo "     this script — so 5 of the 554 tests were red and unnoticed, including"
+echo "     one asserting a table name that does not exist and one pinned to a"
+echo "     renamed migration. An unrun test suite is worse than no suite: it"
+echo "     reads as coverage while protecting nothing."
+echo "     --no-check is required: 'deno check' fails on a pre-existing"
+echo "     npm:@types/node resolution issue unrelated to any change."
+if command -v deno >/dev/null 2>&1; then
+  DENO_OUT=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1)
+  DENO_STATUS=$?
+  # Gate on the real exit status, not on grepping the output — the pattern that
+  # let gate [6] pass when tsc could not run at all.
+  if [ "$DENO_STATUS" -ne 0 ]; then
+    echo "FAIL: deno test (exit $DENO_STATUS):"
+    echo "$DENO_OUT" | grep -E "FAILED|error:|AssertionError" | head -20
+    fail=1
+  else
+    echo "PASS ($(echo "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1))"
+  fi
+else
+  echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
+fi
+
+hr; echo "[13] Git hooks are EXECUTABLE. Git silently ignores a hook without the"
+echo "     +x bit — it prints a hint and proceeds. The exec bits were lost"
+echo "     moving this checkout Windows->macOS, so .husky/pre-commit had not"
+echo "     run on any commit since: that hook is the staged-secret scan (service"
+echo "     -role keys, live payment keys, private-key blocks) plus the backend"
+echo "     manifest/lock consistency check. A planted credential confirmed the"
+echo "     hook was inert, and confirmed it blocks again after chmod +x."
+HOOK_BAD=""
+HOOKS_DIR=$(git config core.hooksPath 2>/dev/null || echo ".git/hooks")
+for h in .husky/pre-commit "$HOOKS_DIR"/pre-commit; do
+  [ -f "$h" ] || continue
+  [ -x "$h" ] || HOOK_BAD="$HOOK_BAD $h"
+done
+if [ -n "$HOOK_BAD" ]; then
+  echo "FAIL: hook(s) present but NOT executable (git will skip them):$HOOK_BAD"
+  echo "  fix: chmod +x$HOOK_BAD"
+  fail=1
+else echo "PASS"; fi
+
+hr; echo "[14] No .gitignore rule can hide files inside SOURCE trees. A bare"
+echo "     'reports/' rule swallowed report components and tests, leaving the"
+echo "     portal unable to build from a clean checkout."
+echo "     [14a] CI rule audit (works in a fresh checkout):"
+# CI cannot observe an ignored file that was never committed. Feed the tracked
+# source inventory through Git's own ignore matcher instead: an unanchored rule
+# colliding with an existing source path would also silently hide new siblings,
+# recreating the missing report components that broke clean-clone portal builds.
+python3 - <<'PY'
+import re
+import subprocess
+import sys
+
+source_path = re.compile(
+    rb"^(?:apps/[^/]+/src|backend/src|packages/[^/]+/src|supabase/functions)(?:/|$)"
+)
+
+try:
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"],
+        check=True,
+        stdout=subprocess.PIPE,
+    ).stdout.split(b"\0")
+    candidates = [path for path in tracked if path and source_path.match(path)]
+    result = subprocess.run(
+        ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
+        input=b"\0".join(candidates) + (b"\0" if candidates else b""),
+        stdout=subprocess.PIPE,
+    )
+except (OSError, subprocess.CalledProcessError) as error:
+    print(f"FAIL: could not audit .gitignore rules: {error}")
+    sys.exit(1)
+
+# git check-ignore returns 1 when no candidate is ignored; only values above 1
+# mean the audit itself failed.
+if result.returncode not in (0, 1):
+    print(f"FAIL: git check-ignore exited {result.returncode}")
+    sys.exit(1)
+
+fields = result.stdout.split(b"\0")
+if fields and fields[-1] == b"":
+    fields.pop()
+if len(fields) % 4:
+    print("FAIL: unexpected git check-ignore --verbose output")
+    sys.exit(1)
+
+collisions = {}
+for index in range(0, len(fields), 4):
+    origin, line_number, pattern, path = (
+        field.decode("utf-8", "surrogateescape")
+        for field in fields[index : index + 4]
+    )
+    # Comments and blank lines never reach Git's matcher. A leading "!" is an
+    # exception, while an escaped "\\!" remains a real (and unanchored) pattern.
+    if not origin.endswith(".gitignore") or pattern.startswith(("!", "/")):
+        continue
+    collisions.setdefault((origin, line_number, pattern), path)
+
+if collisions:
+    print("FAIL: unanchored .gitignore rule(s) match tracked source paths:")
+    for (origin, line_number, pattern), path in sorted(collisions.items()):
+        print(f"  {origin}:{line_number}: {pattern!r} matches {path}")
+    print("  Anchor repository-output rules at '/' (for example, '/reports/').")
+    sys.exit(1)
+
+print("PASS")
+PY
+[ $? -ne 0 ] && fail=1
+
+echo "     [14b] LOCAL ONLY working-tree audit (useful before pushing):"
+# This half catches ignored, untracked files that exist on a developer machine,
+# but it is necessarily empty in CI when the ignore rule prevented checkout.
+IGNORED_SRC=$(git status --porcelain --ignored \
+  -- apps/*/src backend/src packages/*/src supabase/functions 2>/dev/null \
+  | grep '^!!' | grep -v node_modules | sed 's/^!! //')
+if [ -n "$IGNORED_SRC" ]; then
+  echo "FAIL: ignored path(s) inside a source tree — absent from a clean clone:"
+  echo "$IGNORED_SRC" | sed 's/^/  /'
+  echo "  Anchor the offending .gitignore rule (e.g. '/reports/' not 'reports/')."
+  fail=1
+else echo "PASS"; fi
+
+hr; echo "[15] Backend lint (the exact lint:ci command used by deploy CI)"
+# A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
+# Gate on the real exit status, never grepped output: failure to start must fail.
+LINT_OUT=$( cd backend && npm run lint:ci 2>&1 )
+LINT_STATUS=$?
+if [ "$LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: backend lint:ci (exit $LINT_STATUS):"
+  echo "$LINT_OUT"
+  fail=1
+else echo "PASS"; fi
+
+hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
+# 2026-07-27: 20260208001000_seed_all_test_users.sql shipped 56 auth.users all
+# sharing ONE password written in cleartext in its own header, every account
+# email_confirmed_at=now(), including an UNSCOPED platform_admin — and it
+# reached PRODUCTION, because migrations/ is the only sanctioned DB path and the
+# file had no environment guard. Nothing had ever read these files: no candidate
+# generator globs them, every semgrep rule is `languages: [ts]`, and
+# guard-invariants.mjs classifies .sql as a doc. This gate is that missing eye.
+CRED_HITS=$(grep -rniE \
+  "crypt\([\"'][^\"']+[\"']|password[[:space:]]*=[[:space:]]*[\"'][^\"']+[\"']|encrypted_password[[:space:]]*,?[[:space:]]*[\"'][^\"']{6,}[\"']" \
+  supabase/migrations/ 2>/dev/null | grep -v "^\s*--" | grep -viE "justified:|gen_random_uuid|:'[a-z_]+'" || true)
+AUTH_SEED=$(grep -rlniE "INSERT[[:space:]]+INTO[[:space:]]+auth\.users" supabase/migrations/ 2>/dev/null || true)
+if [ -n "$CRED_HITS" ]; then
+  echo "FAIL: credential literal in a migration — migrations RUN IN PRODUCTION:"
+  echo "$CRED_HITS" | head -10 | sed 's/^/  /'
+  echo "  Move seeds to scripts/dev-seed/ and pass secrets as psql variables."
+  fail=1
+elif [ -n "$AUTH_SEED" ]; then
+  echo "FAIL: migration writes auth.users directly — this creates real logins in prod:"
+  echo "$AUTH_SEED" | sed 's/^/  /'
+  fail=1
+else echo "PASS"; fi
+
+hr; echo "[17] R93 migration semantic regression suite (six PGlite tests)."
+# These assertions existed but no local gate or CI job invoked them. Use TAP and
+# require the expected minimum count as well as exit 0: an emptied test file is
+# another false green, not a passing migration gate.
+MIGRATION_OUT=$(node --test --test-reporter=tap \
+  supabase/migrations/tests/r93_migrations.test.mjs 2>&1)
+MIGRATION_STATUS=$?
+MIGRATION_TESTS=$(printf '%s\n' "$MIGRATION_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+MIGRATION_PASSES=$(printf '%s\n' "$MIGRATION_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+MIGRATION_TESTS=${MIGRATION_TESTS:-0}
+MIGRATION_PASSES=${MIGRATION_PASSES:-0}
+if [ "$MIGRATION_STATUS" -ne 0 ] \
+    || [ "$MIGRATION_TESTS" -lt 6 ] \
+    || [ "$MIGRATION_PASSES" -ne "$MIGRATION_TESTS" ]; then
+  echo "FAIL: R93 migration regression tests (exit $MIGRATION_STATUS):"
+  printf '%s\n' "$MIGRATION_OUT"
+  fail=1
+else
+  echo "PASS ($MIGRATION_PASSES/$MIGRATION_TESTS)"
+fi
+
+hr; echo "[18] Dangerous-bash safety-rail regression suite."
+# This hook must inspect quoted/heredoc SQL without blocking harmless prose.
+# Gate both behavior and test count so the safety rail cannot silently go inert.
+DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
+  .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
+DANGEROUS_BASH_STATUS=$?
+DANGEROUS_BASH_TESTS=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
+DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
+if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
+    || [ "$DANGEROUS_BASH_TESTS" -lt 6 ] \
+    || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
+  echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
+  printf '%s\n' "$DANGEROUS_BASH_OUT"
+  fail=1
+else
+  echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
+fi
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

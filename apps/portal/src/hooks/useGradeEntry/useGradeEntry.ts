@@ -13,7 +13,14 @@ import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeData, StudentInfo } from "./helpers";
-import { buildGradeEntryEvent, buildGradesToSave, computeGradeOnScoreChange, resolveMaxMarks } from "./helpers";
+import {
+  buildGradeEntryEvent,
+  buildGradesToSave,
+  computeGradeOnScoreChange,
+  queueGradesOffline,
+  resolveMaxMarks,
+  toGradeData,
+} from "./helpers";
 
 export function useGradeEntry(assessmentId: string | undefined) {
   const { data: assessment, isLoading: assessmentLoading } = useAssessment(
@@ -40,19 +47,12 @@ export function useGradeEntry(assessmentId: string | undefined) {
 
     enrollments.forEach((enrollment) => {
       const studentId = enrollment.student_id;
-      const existingGrade = existingGrades?.find(
-        (g) => g.student_id === studentId
+      // The backend row carries marks_obtained/letter_grade (schema.prisma
+      // model grades) — there is no score/grade column, so reading those left
+      // every previously-saved mark blank. See helpers.toGradeData.
+      initialGrades[studentId] = toGradeData(
+        existingGrades?.find((g) => g.student_id === studentId)
       );
-
-      if (existingGrade) {
-        initialGrades[studentId] = {
-          score: existingGrade.score,
-          grade: existingGrade.grade || "",
-          remarks: existingGrade.remarks || "",
-        };
-      } else {
-        initialGrades[studentId] = { score: null, grade: "", remarks: "" };
-      }
     });
 
     setGrades(initialGrades);
@@ -91,7 +91,9 @@ export function useGradeEntry(assessmentId: string | undefined) {
     if (gradesToSave.length === 0) return;
 
     if (!isOnline) {
-      queueOperation({ type: "create", table: "grades", data: gradesToSave });
+      // One queued op PER grade: the sync worker POSTs each op's `data` as a
+      // single record, so an array batch 400s and is dropped after 3 retries.
+      await queueGradesOffline(queueOperation, gradesToSave);
       toast.info("Grades saved offline", { description: "Will sync when back online" });
       return;
     }
@@ -111,7 +113,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        queueOperation({ type: "create", table: "grades", data: gradesToSave });
+        await queueGradesOffline(queueOperation, gradesToSave);
         toast.info("Network error - saved offline");
       } else {
         toast.error(`Failed to save draft: ${errorMessage}`);
@@ -173,7 +175,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
     }
 
     if (!isOnline) {
-      queueOperation({ type: "create", table: "grades", data: gradesToSave });
+      await queueGradesOffline(queueOperation, gradesToSave);
       if (submitForVerification) {
         queueOperation({
           type: "update",
@@ -203,7 +205,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        queueOperation({ type: "create", table: "grades", data: gradesToSave });
+        await queueGradesOffline(queueOperation, gradesToSave);
         toast.info("Network error - saved offline");
       } else {
         toast.error(`Failed to save grades: ${errorMessage}`);

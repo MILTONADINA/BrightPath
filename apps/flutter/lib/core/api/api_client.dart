@@ -4,6 +4,7 @@ import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../auth/app_secure_storage.dart';
 import '../security/certificate_pinner.dart';
 import 'auth_interceptor.dart';
 
@@ -37,16 +38,18 @@ class ApiClient {
   }
 
   ApiClient({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage() {
-    _dio = Dio(BaseOptions(
-      baseUrl: _baseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      headers: {
-        'Content-Type': 'application/json',
-        'X-BrightPath-Surface': 'app-flutter',
-      },
-    ),);
+      : _storage = storage ?? appSecureStorage {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: _baseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-BrightPath-Surface': 'app-flutter',
+        },
+      ),
+    );
 
     _configureCertificatePinning();
     _dio.interceptors.add(AuthInterceptor(_storage, _dio));

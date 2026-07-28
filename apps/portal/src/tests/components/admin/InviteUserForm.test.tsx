@@ -8,7 +8,7 @@ import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
 
 // Mock username validation
-const mockValidateUsername = vi.fn().mockResolvedValue({ valid: true });
+const mockValidateUsername = vi.fn().mockResolvedValue({ valid: true, available: true });
 vi.mock('@/lib/auth/usernameAuth', () => ({
   validateUsername: (...args: unknown[]) => mockValidateUsername(...args),
 }));
@@ -67,12 +67,13 @@ describe('InviteUserForm', () => {
 
   it('shows username help text', () => {
     renderForm();
-    expect(screen.getByText(/4-32 characters/)).toBeTruthy();
+    expect(screen.getByText(/3-20 characters/)).toBeTruthy();
   });
 
   it('shows email help text', () => {
     renderForm();
-    expect(screen.getByText(/If provided, user can login with email/)).toBeTruthy();
+    expect(screen.getByText(/Required for account activation and sign in/)).toBeTruthy();
+    expect(screen.getByLabelText(/email/i)).toBeRequired();
   });
 
   it('calls onCancel when cancel button is clicked', () => {
@@ -83,7 +84,7 @@ describe('InviteUserForm', () => {
 
   it('disables fields when isSubmitting is true', () => {
     renderForm({ isSubmitting: true });
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    const usernameInput = screen.getByLabelText(/username/i);
     expect(usernameInput.hasAttribute('disabled')).toBe(true);
     const displayNameInput = screen.getByPlaceholderText('John Doe');
     expect(displayNameInput.hasAttribute('disabled')).toBe(true);
@@ -96,7 +97,7 @@ describe('InviteUserForm', () => {
 
   it('checks username availability after typing', async () => {
     renderForm();
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    const usernameInput = screen.getByLabelText(/username/i);
     fireEvent.change(usernameInput, { target: { value: 'testuser' } });
 
     // Advance timer to trigger debounced check
@@ -110,9 +111,9 @@ describe('InviteUserForm', () => {
   });
 
   it('shows username available indicator', async () => {
-    mockValidateUsername.mockResolvedValue({ valid: true });
+    mockValidateUsername.mockResolvedValue({ valid: true, available: true });
     renderForm();
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    const usernameInput = screen.getByLabelText(/username/i);
     fireEvent.change(usernameInput, { target: { value: 'testuser' } });
 
     await act(async () => {
@@ -125,9 +126,13 @@ describe('InviteUserForm', () => {
   });
 
   it('shows username taken indicator', async () => {
-    mockValidateUsername.mockResolvedValue({ valid: false });
-    renderForm();
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    mockValidateUsername.mockResolvedValue({
+      valid: true,
+      available: false,
+      error: 'Username already taken',
+    });
+    const { container } = renderForm();
+    const usernameInput = screen.getByLabelText(/username/i);
     fireEvent.change(usernameInput, { target: { value: 'taken_user' } });
 
     await act(async () => {
@@ -135,13 +140,28 @@ describe('InviteUserForm', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/Username already taken/)).toBeTruthy();
+      expect(mockValidateUsername).toHaveBeenCalledWith('taken_user', 'tenant-123');
     });
+    expect(screen.queryByText(/Username already taken/)).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Create Invitation' }).hasAttribute('disabled')).toBe(true);
+
+    fireEvent.change(screen.getByLabelText(/display name/i), {
+      target: { value: 'Taken User' },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'taken@example.com' },
+    });
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Teacher' }));
+    fireEvent.submit(container.querySelector('form')!);
+
+    await act(async () => Promise.resolve());
+    expect(mockOnSubmit).not.toHaveBeenCalled();
   });
 
-  it('does not check username when less than 4 chars', async () => {
+  it('does not check username when less than 3 chars', async () => {
     renderForm();
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    const usernameInput = screen.getByLabelText(/username/i);
     fireEvent.change(usernameInput, { target: { value: 'ab' } });
 
     await act(async () => {
@@ -153,7 +173,7 @@ describe('InviteUserForm', () => {
 
   it('does not check username when tenantId is undefined', async () => {
     renderForm({ tenantId: undefined });
-    const usernameInput = screen.getByPlaceholderText('john.doe');
+    const usernameInput = screen.getByLabelText(/username/i);
     fireEvent.change(usernameInput, { target: { value: 'testuser' } });
 
     await act(async () => {
@@ -182,19 +202,21 @@ describe('InviteUserForm', () => {
   });
 
   describe('inviteSchema validation', () => {
-    it('validates username minimum length', () => {
+    it('accepts the backend minimum username length', () => {
       const result = inviteSchema.safeParse({
-        username: 'ab',
+        username: 'abc',
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
 
     it('validates username maximum length', () => {
       const result = inviteSchema.safeParse({
-        username: 'a'.repeat(33),
+        username: 'a'.repeat(21),
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -204,24 +226,27 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'user name!',
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
     });
 
-    it('accepts valid username with dots and underscores', () => {
+    it('rejects dots even when the rest of the username is valid', () => {
       const result = inviteSchema.safeParse({
         username: 'john.doe_123',
         display_name: 'John Doe',
+        email: 'test@example.com',
         role: 'teacher',
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
 
     it('requires display_name', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: '',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -231,19 +256,29 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: '',
       });
       expect(result.success).toBe(false);
     });
 
-    it('accepts empty email', () => {
+    it('rejects empty email because the invitation cannot be redeemed', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
         role: 'teacher',
         email: '',
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects missing email because the invitation cannot be redeemed', () => {
+      const result = inviteSchema.safeParse({
+        username: 'testuser',
+        display_name: 'Test User',
+        role: 'teacher',
+      });
+      expect(result.success).toBe(false);
     });
 
     it('validates email format when provided', () => {
@@ -270,6 +305,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: 'teacher',
         phone: '+254700000000',
       });
@@ -280,6 +316,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: 'teacher',
         tenant_note: 'New hire starting January',
       });

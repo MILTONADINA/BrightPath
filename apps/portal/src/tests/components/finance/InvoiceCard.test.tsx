@@ -59,6 +59,7 @@ const baseInvoice = {
   total_amount: 5000,
   paid_amount: 2000,
   balance: 3000,
+  currency: 'KES',
   status: 'pending',
 };
 
@@ -81,6 +82,16 @@ describe('InvoiceCard', () => {
   it('displays balance amount', () => {
     wrap(<InvoiceCard invoice={baseInvoice} />);
     expect(screen.getByText(/3,000/)).toBeTruthy();
+  });
+
+  it('formats mobile invoice amounts in the invoice currency', () => {
+    // A non-dollar currency catches the former literal "$" prefix on all
+    // three money values instead of merely asserting their digits.
+    wrap(<InvoiceCard invoice={{ ...baseInvoice, currency: 'NGN' }} />);
+
+    expect(screen.getByText('₦ 5,000')).toBeTruthy();
+    expect(screen.getByText('₦ 2,000')).toBeTruthy();
+    expect(screen.getByText('₦ 3,000')).toBeTruthy();
   });
 
   it('displays student name when provided', () => {

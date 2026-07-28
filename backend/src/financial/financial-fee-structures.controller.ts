@@ -20,14 +20,15 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsOptional,
   IsBoolean,
   IsUUID,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import {
+  IsNonNegativeMoney,
+  IsPositiveMoney,
+} from './financial-money.decorator';
 
 // ============================================================================
 // DTOs
@@ -44,7 +45,7 @@ export class CreateFeeStructureDto {
   @IsNotEmpty() @IsString() @MaxLength(255) name!: string;
   @IsUUID() academic_year_id!: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
+  @IsNotEmpty() @IsPositiveMoney() amount!: number;
   @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
   @IsNotEmpty() @IsString() @MaxLength(50) category!: string;
   @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;
@@ -57,7 +58,7 @@ export class UpdateFeeStructureDto {
   @IsOptional() @IsString() @MaxLength(255) name?: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount?: number;
+  @IsOptional() @IsNonNegativeMoney() amount?: number;
   @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
   @IsOptional() @IsString() @MaxLength(50) category?: string;
   @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;

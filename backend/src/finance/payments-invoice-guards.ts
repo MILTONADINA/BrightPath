@@ -1,5 +1,6 @@
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -20,7 +21,7 @@ export async function assertInvoicePayable(
   invoiceId: string,
   studentId: string,
   amount: unknown,
-): Promise<void> {
+): Promise<string> {
   const invoice = await tx.invoices.findFirst({
     where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
   });
@@ -40,6 +41,10 @@ export async function assertInvoicePayable(
       `Payment amount (${Number(amount)}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
     );
   }
+  // The payment row must inherit the invoice denomination. Letting Prisma apply
+  // payments.currency's KES default credits (for example) an NGN invoice with a
+  // KES-tagged payment, corrupting currency-based reconciliation and reporting.
+  return invoice.currency || DEFAULT_CURRENCY;
 }
 
 /**
@@ -59,11 +64,14 @@ export async function assertNoOverCollection(
     where: { id: invoiceId, tenant_id: tenantId },
     select: { amount_paid: true, total_amount: true },
   });
-  const paid = round2(post?.amount_paid ?? 0);
-  const total = round2(post?.total_amount ?? 0);
-  if (total > 0 && paid - total > 0.01) {
+  const paid = new Prisma.Decimal(post?.amount_paid ?? 0).toDecimalPlaces(2);
+  const total = new Prisma.Decimal(post?.total_amount ?? 0).toDecimalPlaces(2);
+  // Compare Decimal values directly: a `paid - total > 0.01` tolerance lets an
+  // invoice be over-collected by exactly one cent, and binary float rounding
+  // can make that hole even wider for values such as 0.03 versus 0.02.
+  if (total.greaterThan(0) && paid.greaterThan(total)) {
     throw new BadRequestException(
-      `Payment would over-collect the invoice (paid ${paid} exceeds total ${total}); a concurrent payment may have settled it.`,
+      `Payment would over-collect the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); a concurrent payment may have settled it.`,
     );
   }
 }

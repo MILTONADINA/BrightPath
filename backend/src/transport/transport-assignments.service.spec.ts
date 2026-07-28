@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,6 +33,7 @@ describe('TransportAssignmentsService', () => {
       updateMany: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
@@ -207,8 +212,38 @@ describe('TransportAssignmentsService', () => {
         tenantId: 'tenant-1',
       });
 
-      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
       expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
+    });
+
+    it('retries a P2034 so last-seat contention resolves to domain state, not HTTP 500', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('write conflict', {
+          code: 'P2034',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).resolves.toEqual({ id: 'a1' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
     });
 
     it('maps a lost-race P2002 (partial unique index) to a 400 (R81)', async () => {
@@ -253,6 +288,68 @@ describe('TransportAssignmentsService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow('db down');
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('maps the final P2034 to a retryable 409 instead of leaking HTTP 500', async () => {
+      ok();
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      const conflict = new Prisma.PrismaClientKnownRequestError(
+        'write conflict',
+        { code: 'P2034', clientVersion: 'test' },
+      );
+      mockPrismaService.$transaction
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict)
+        .mockRejectedValueOnce(conflict);
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+    });
+
+    it('rechecks the live student inside the transaction before consuming a seat', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]); // withdrawn before the tx callback
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-current',
+      });
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'should-not-be-created',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+      const lockQuery = mockPrismaService.$queryRaw.mock.calls[0][0];
+      expect(lockQuery.strings.join('')).toMatch(
+        /students[\s\S]*deleted_at IS NULL[\s\S]*FOR UPDATE/,
+      );
+      expect(lockQuery.values).toEqual(
+        expect.arrayContaining(['s1', 'tenant-1']),
+      );
     });
 
     // Route seats are a bounded resource (transport_routes.capacity Int?).
@@ -281,11 +378,11 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.transport_assignments.create,
       ).not.toHaveBeenCalled();
       // Recount is scoped to ACTIVE (is_active) rows for this route + tenant.
-      expect(mockPrismaService.transport_assignments.count).toHaveBeenCalledWith(
-        {
-          where: { route_id: 'r1', is_active: true, tenant_id: 'tenant-1' },
-        },
-      );
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenCalledWith({
+        where: { route_id: 'r1', is_active: true, tenant_id: 'tenant-1' },
+      });
     });
 
     it('allows assignment when the route has a free seat (count < capacity)', async () => {
@@ -376,12 +473,16 @@ describe('TransportAssignmentsService', () => {
   });
 
   describe('findStudentAssignments', () => {
-    it('applies no optional filters when none supplied', async () => {
+    it('defaults the live roster to active, non-deleted students', async () => {
       mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
       await service.findStudentAssignments('tenant-1');
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        is_active: true,
+        students: { deleted_at: null },
+      });
       expect(arg.take).toBe(100);
     });
 
@@ -399,6 +500,7 @@ describe('TransportAssignmentsService', () => {
         route_id: 'r1',
         student_id: 's1',
         is_active: false,
+        students: { deleted_at: null },
       });
     });
 
@@ -493,7 +595,44 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.driver_vehicle_assignments.create.mock.calls[0][0];
       expect(createArg.data.assignment_date).toBe('2026-06-16');
       expect(result).toEqual({ id: 'dva1' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
       jest.useRealTimers();
+    });
+
+    it('retries a serialisation conflict and returns the concurrently-open pair', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd1',
+      });
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
+        id: 'v1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('write conflict', {
+          code: 'P2034',
+          clientVersion: 'test',
+        }),
+      );
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({
+        id: 'dva-concurrent',
+      });
+
+      await expect(
+        service.assignDriverToVehicle({
+          driverId: 'd1',
+          vehicleId: 'v1',
+          tenantId: 'tenant-1',
+        }),
+      ).resolves.toEqual({ id: 'dva-concurrent' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrismaService.driver_vehicle_assignments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

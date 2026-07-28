@@ -71,10 +71,12 @@ describe('ReconciliationMatchingService', () => {
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
           deleted_at: null,
-          // no payment currency -> defaults to USD (also matches null-currency)
-          OR: [{ currency: 'USD' }, { currency: null }],
+          // No payment currency -> the SCHEMA default, which is KES
+          // (invoices.currency is `String? @default("KES")`), not USD. This
+          // previously asserted USD, i.e. it pinned the bug in place.
+          OR: [{ currency: 'KES' }, { currency: null }],
         },
-        orderBy: { due_date: 'asc' },
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
       });
     });
@@ -95,9 +97,70 @@ describe('ReconciliationMatchingService', () => {
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
           deleted_at: null,
-          currency: 'KES',
+          // STRICTER than before. This asserted `currency: 'KES'`, which pinned
+          // a real bug: a legacy invoice whose currency column is NULL is KES by
+          // schema default, so an exact match excluded exactly those rows and a
+          // KES payment could never settle them — while a USD payment DID match
+          // them and would have settled a KES invoice.
+          OR: [{ currency: 'KES' }, { currency: null }],
         },
-        orderBy: { due_date: 'asc' },
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+        take: 500,
+      });
+    });
+
+    // The non-default currency must NOT sweep up null-currency (KES) invoices.
+    it('does not let a non-default currency match null-currency invoices', async () => {
+      const tx = {
+        invoices: { findMany: jest.fn().mockResolvedValue([]) },
+      } as any;
+      await service.findCandidateInvoicesTx(tx, {
+        student_id: 's1',
+        status: 'completed',
+        tenant_id: 't1',
+        currency: 'USD',
+      });
+      expect(tx.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ currency: 'USD' }),
+        }),
+      );
+      const where = tx.invoices.findMany.mock.calls[0][0].where;
+      expect(where.OR).toBeUndefined();
+    });
+
+    it('cursor-pages every candidate so invoice 501 participates in multi-invoice matching', async () => {
+      const firstPage = Array.from({ length: 500 }, (_, index) => ({
+        id: `i-${String(index).padStart(3, '0')}`,
+        total_amount: new Prisma.Decimal(1),
+        amount_paid: new Prisma.Decimal(0),
+        currency: 'KES',
+      }));
+      const finalInvoice = {
+        id: 'i-500',
+        total_amount: new Prisma.Decimal(1),
+        amount_paid: new Prisma.Decimal(0),
+        currency: 'KES',
+      };
+      const findMany = jest
+        .fn()
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([finalInvoice]);
+      const tx = { invoices: { findMany } } as any;
+
+      const result = await service.findCandidateInvoicesTx(tx, {
+        student_id: 's1',
+        status: 'completed',
+        tenant_id: 't1',
+        currency: 'KES',
+      });
+
+      expect(result).toHaveLength(501);
+      expect(result.at(-1)?.id).toBe('i-500');
+      expect(findMany).toHaveBeenCalledTimes(2);
+      expect(findMany.mock.calls[1][0]).toMatchObject({
+        cursor: { id: firstPage[499].id },
+        skip: 1,
         take: 500,
       });
     });
@@ -196,7 +259,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -208,7 +271,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i2', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // 2 invoices × (increment + status) = 4 invoice writes.
       expect(tx.invoices.updateMany).toHaveBeenCalledTimes(4);
@@ -279,7 +342,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -366,7 +429,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'A', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -480,7 +543,7 @@ describe('ReconciliationMatchingService', () => {
       expect(result?.notes).toContain('KES');
     });
 
-    it('uses USD as fallback currency in notes', async () => {
+    it('uses the schema-default currency (KES) as the fallback in notes', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: null };
       const candidates = [
         {
@@ -497,7 +560,11 @@ describe('ReconciliationMatchingService', () => {
         't1',
         apply,
       );
-      expect(result?.notes).toContain('USD');
+      // KES, not USD: invoices.currency is `String? @default("KES")`, so a
+      // null currency means the schema default. Rendering USD on a Kenyan
+      // school's reconciliation note misstates the amount owed.
+      expect(result?.notes).toContain('KES');
+      expect(result?.notes).not.toContain('USD');
     });
 
     it('returns null when no invoice is larger than the payment', async () => {
@@ -662,7 +729,7 @@ describe('ReconciliationMatchingService', () => {
       // ...then the status is derived from the re-read post-increment total.
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -680,11 +747,13 @@ describe('ReconciliationMatchingService', () => {
       await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i2', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale 'partial'.
       expect(prisma.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'partial' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'partial' }),
+        }),
       );
     });
 
@@ -717,7 +786,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -741,7 +810,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 

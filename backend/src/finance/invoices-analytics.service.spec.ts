@@ -131,6 +131,7 @@ describe('InvoicesAnalyticsService', () => {
         {
           id: 'i1',
           invoice_number: 'INV1',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 1000,
           amount_paid: 1000,
           status: 'paid',
@@ -144,6 +145,7 @@ describe('InvoicesAnalyticsService', () => {
         {
           id: 'i2',
           invoice_number: 'INV2',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 500,
           amount_paid: 0,
           status: 'overdue',
@@ -153,6 +155,7 @@ describe('InvoicesAnalyticsService', () => {
         {
           id: 'i3',
           invoice_number: 'INV3',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: null,
           amount_paid: null,
           status: 'pending',
@@ -193,6 +196,7 @@ describe('InvoicesAnalyticsService', () => {
         {
           id: 'i1',
           invoice_number: 'INV1',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 1800,
           amount_paid: 1800,
           status: 'paid',
@@ -214,7 +218,7 @@ describe('InvoicesAnalyticsService', () => {
       // groupBy is term-scoped and status-grouped (unbounded).
       expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
-          by: ['status'],
+          by: ['status', 'currency'],
           where: {
             tenant_id: T,
             term_id: 'term-1',

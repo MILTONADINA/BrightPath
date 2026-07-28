@@ -59,7 +59,12 @@ export class AlumniContributionsController {
     return this.alumniService.findContributions(req.user?.tenant_id ?? '', {
       alumniId,
       fromDate: y ? new Date(`${y}-01-01T00:00:00Z`) : undefined,
-      toDate: y ? new Date(`${y + 1}-01-01T00:00:00Z`) : undefined,
+      // Dec 31, NOT the next Jan 1: findContributions applies toDate with `lte`
+      // (correctly — the /contributions/all endpoint takes a user-supplied
+      // toDate that must include the named day). Passing the next Jan 1 made a
+      // gift dated Jan 1 match BOTH ?year=y and ?year=y+1, so the two annual
+      // lists overlapped and the same donation was counted in each.
+      toDate: y ? new Date(`${y}-12-31T00:00:00Z`) : undefined,
     });
   }
 

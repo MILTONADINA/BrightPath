@@ -3,16 +3,28 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
 import { assessments as Assessment } from '@prisma/client';
 
-interface ImportRow {
+export interface ImportRow {
   student_id: string;
   score: number;
 }
 
-interface ImportContext {
+export interface ImportContext {
   assessment: Assessment;
   tenantId: string;
   userId: string;
   gradeRanges: Awaited<ReturnType<GradesCrudService['loadGradeRanges']>>;
+  /**
+   * HIGH (silent 0-row import): the caller's REAL roles. GradesCrudService.upsert
+   * re-runs object-level authorization per row via scopeAndAuthorizeGradeWrites ->
+   * GradesOwnershipService.assertCanImportMany. Omitting this made every row
+   * authorize as `roles === undefined`, which is neither privileged() nor
+   * isHodDeptBound(), so it fell through to
+   * `class_subjects.findFirst({ teacher_id: userId })` and threw Forbidden for an
+   * ADMIN / principal / exam_officer / owner / HOD caller — the import loop
+   * swallowed all N throws and returned 201 { success: true, imported_count: 0 }.
+   * ALWAYS populate this from the importGrades caller's roles.
+   */
+  roles?: string[];
 }
 
 /**
@@ -40,7 +52,7 @@ export async function upsertImportedGrade(
   row: ImportRow,
   ctx: ImportContext,
 ): Promise<void> {
-  const { assessment, tenantId, userId, gradeRanges } = ctx;
+  const { assessment, tenantId, userId, gradeRanges, roles } = ctx;
   const maxMarks = Number(assessment.max_marks);
   assertScoreWithinBounds(row.score, maxMarks);
   await gradesCrud.upsert(
@@ -59,5 +71,36 @@ export async function upsertImportedGrade(
       ),
     },
     userId,
+    roles,
   );
+}
+
+/**
+ * Shape of the /grades/assessments/:id/import response.
+ */
+export interface ImportResult {
+  success: boolean;
+  imported_count: number;
+  error_count: number;
+  errors: Array<{ row: number; message: string }>;
+}
+
+/**
+ * HIGH (silent failure): the import endpoint used to hard-code `success: true`,
+ * so an import in which EVERY row threw still answered 201 { success: true,
+ * imported_count: 0 } and the admin saw "import succeeded" over an empty
+ * gradebook. Success is now exactly "no row failed"; a submitted-but-nothing-
+ * persisted import is never reported as a success.
+ */
+export function buildImportResult(
+  imported: number,
+  errors: Array<{ row: number; message: string }>,
+  submitted: number,
+): ImportResult {
+  return {
+    success: errors.length === 0 && !(submitted > 0 && imported === 0),
+    imported_count: imported,
+    error_count: errors.length,
+    errors,
+  };
 }

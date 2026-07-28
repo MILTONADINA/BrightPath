@@ -4,11 +4,13 @@
 // The pre-fix source (verified against backend/prisma/schema.prisma):
 //   - queried invoices `.eq("status", "unpaid")`  — there is NO 'unpaid'
 //     status; the canonical outstanding set is status IN
-//     ('pending','partial','overdue') AND balance > 0. ('sent' is a
+//     ('pending','partial','overdue') AND a derived
+//     total_amount - COALESCE(amount_paid, 0) > 0. ('sent' is a
 //     fee_reminder_logs status, NEVER an invoice status; invoices are created
 //     'pending' — see backend invoice-create.helper.ts / invoices-analytics.)
-//   - filtered `.gte("balance_due", ...)`         — the column is `balance`,
-//     there is NO `balance_due`.
+//   - filtered `.gte("balance_due", ...)`         — there is NO `balance_due`;
+//     the live `balance` column is also NULL-heavy and unmaintained, so the
+//     maintained total_amount / amount_paid ledger fields are authoritative.
 //   - branched on `rule.trigger_type` / `rule.trigger_days` — the rule has
 //     days_before_due / days_after_due, NO trigger_type/trigger_days.
 //   - read `rule.channel` (array) / `rule.min_amount_due` — neither column
@@ -46,10 +48,27 @@ Deno.test("SG-25: invoices are filtered by the REAL outstanding status set, not 
   );
 });
 
-Deno.test("SG-25: remaining-amount filter uses the real `balance` column", () => {
+Deno.test("SG-25: remaining-amount selection uses maintained ledger columns", () => {
   assert(
-    src.includes('.gt("balance", 0)'),
-    "must filter on a positive `balance` (the real Decimal column)",
+    src.includes("fetchAllReminderInvoiceCandidates<"),
+    "must page every candidate before applying the derived amount filter",
+  );
+  assert(
+    src.includes('.order("id", { ascending: true })') &&
+      src.includes(".range(from, to)"),
+    "PostgREST reads must use stable bounded pages so max_rows cannot truncate debtors",
+  );
+  assert(
+    src.includes("invoicesWithOutstandingAmount(invoiceRows || [])"),
+    "must filter on derived total_amount - COALESCE(amount_paid, 0)",
+  );
+  assert(
+    src.includes("total_amount") && src.includes("amount_paid"),
+    "the invoice selection must fetch both maintained ledger columns",
+  );
+  assert(
+    !src.includes('.gt("balance", 0)'),
+    "must not filter the NULL-heavy, unmaintained stored balance",
   );
   assert(
     !src.includes("balance_due"),

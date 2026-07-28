@@ -1,6 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { toDateOnly } from '../counseling/counseling.helpers';
+import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
+
+// Native setUTCMonth rolls Jan 31 straight into March. Clamp to the target
+// month's last day so a monthly installment never silently skips February.
+function addUtcMonthsClamped(source: Date, months: number): Date {
+  const result = new Date(source);
+  const intendedDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDay = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(intendedDay, lastDay));
+  return result;
+}
 
 @Injectable()
 export class PaymentsPlansService {
@@ -13,6 +28,7 @@ export class PaymentsPlansService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
+    await reconcileCompletedPaymentPlans(this.prisma, user.tenant_id);
     const rows = await this.prisma.payment_plans.findMany({
       where: {
         tenant_id: user.tenant_id,
@@ -62,35 +78,48 @@ export class PaymentsPlansService {
     // and do ALL arithmetic with UTC mutators so the stored day can't drift on
     // non-UTC servers (toDateOnly == counseling.helpers, the shared parser).
     const startDate = toDateOnly(data.startDate);
-    const endDate = new Date(startDate);
+    let endDate = new Date(startDate);
 
     if (data.frequency === 'monthly') {
-      endDate.setUTCMonth(endDate.getUTCMonth() + data.installmentsCount);
+      endDate = addUtcMonthsClamped(startDate, data.installmentsCount);
     } else if (data.frequency === 'weekly') {
       endDate.setUTCDate(endDate.getUTCDate() + data.installmentsCount * 7);
     } else if (data.frequency === 'termly') {
-      endDate.setUTCMonth(endDate.getUTCMonth() + data.installmentsCount * 4);
+      endDate = addUtcMonthsClamped(startDate, data.installmentsCount * 4);
     }
 
-    // R79 idempotency: a double-submit would insert a 2nd active plan plus its
-    // installments and double-bill the student. Short-circuit to an existing
-    // active plan with the same natural key rather than creating a duplicate.
-    const existing = await this.prisma.payment_plans.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: data.studentId,
-        total_amount: data.totalAmount,
-        installments_count: data.installmentsCount,
-        frequency: data.frequency,
-        start_date: startDate,
-        status: 'active',
-        deleted_at: null,
-      },
-      orderBy: { created_at: 'desc' },
-    });
-    if (existing) return existing;
-
     return this.prisma.$transaction(async (tx) => {
+      // Serialize the natural-key check on the stable student row. Without this
+      // lock, two concurrent submits both observe "no plan" and each create a
+      // full installment schedule, double-billing the student.
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM students
+        WHERE id = ${data.studentId}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+        FOR UPDATE`;
+      if (!locked.length) {
+        throw new NotFoundException(`Student ${data.studentId} not found`);
+      }
+
+      // Currency is part of the natural key: reusing a KES plan for a later USD
+      // request returns the wrong monetary obligation and installment currency.
+      const existing = await tx.payment_plans.findFirst({
+        where: {
+          tenant_id: tenantId,
+          student_id: data.studentId,
+          total_amount: data.totalAmount,
+          currency: data.currency,
+          installments_count: data.installmentsCount,
+          frequency: data.frequency,
+          start_date: startDate,
+          status: 'active',
+          deleted_at: null,
+        },
+        orderBy: { created_at: 'desc' },
+      });
+      if (existing) return existing;
+
       const plan = await tx.payment_plans.create({
         data: {
           tenant_id: tenantId,
@@ -117,13 +146,13 @@ export class PaymentsPlansService {
       const installments = Array.from(
         { length: data.installmentsCount },
         (_unused, i) => {
-          const dueDate = new Date(startDate);
+          let dueDate = new Date(startDate);
           if (data.frequency === 'monthly') {
-            dueDate.setUTCMonth(dueDate.getUTCMonth() + i);
+            dueDate = addUtcMonthsClamped(startDate, i);
           } else if (data.frequency === 'weekly') {
             dueDate.setUTCDate(dueDate.getUTCDate() + i * 7);
           } else if (data.frequency === 'termly') {
-            dueDate.setUTCMonth(dueDate.getUTCMonth() + i * 4);
+            dueDate = addUtcMonthsClamped(startDate, i * 4);
           }
           const isLast = i === data.installmentsCount - 1;
           return {

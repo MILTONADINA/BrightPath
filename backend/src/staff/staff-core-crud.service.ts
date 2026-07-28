@@ -1,8 +1,10 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Inject } from '@nestjs/common';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
+import { offboardStaff } from './staff-offboarding.helper';
 
 /**
  * Secret-stripped projection of the related `users` (public_users) row. GET
@@ -36,7 +38,10 @@ const STAFF_USER_SAFE_SELECT = {
  */
 @Injectable()
 export class StaffCoreCrudService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
+  ) {}
 
   async getStats(tenantId: string) {
     const where: Prisma.staffWhereInput = {
@@ -170,24 +175,20 @@ export class StaffCoreCrudService {
   }
 
   /**
-   * Soft-delete a staff member by tombstoning the row (set deleted_at).
+   * Offboard a staff member: tombstone the HR row AND revoke their identity.
    *
-   * The staff model carries onDelete: Cascade FKs to subject assignments, leave
-   * records, and other HR/payroll history — a hard delete would irreversibly
-   * wipe that dependent data. We tombstone instead so employment/audit records
-   * are preserved; all reads filter deleted_at: null so the row disappears from
-   * lists/stats/detail. The tenant-scoped findFirst (deleted_at: null) both
-   * enforces tenant isolation and makes the operation idempotent (a 404 on an
-   * already-deleted row, no existence leak).
+   * We never hard-delete — the staff model carries onDelete: Cascade FKs to
+   * leave records and other HR/payroll history. The tenant-scoped findFirst
+   * (deleted_at: null) enforces tenant isolation and makes the operation
+   * idempotent (a 400 on an already-deleted row, no existence leak). The
+   * revocation cascade — roles, profile status, sessions, homeroom, teaching
+   * assignments, Supabase ban — lives in staff-offboarding.helper.ts.
    */
   async remove(id: string, tenantId: string) {
     const existing = await this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) throw new BadRequestException('Staff member not found');
-    return this.prisma.staff.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      data: { deleted_at: new Date() },
-    });
+    return offboardStaff(this.prisma, this.supabase, existing, tenantId);
   }
 }

@@ -35,8 +35,7 @@ export async function enforceGuardianOtpCooldown(
   });
   if (
     lastSent?.updated_at &&
-    Date.now() - lastSent.updated_at.getTime() <
-      GUARDIAN_OTP_RESEND_COOLDOWN_MS
+    Date.now() - lastSent.updated_at.getTime() < GUARDIAN_OTP_RESEND_COOLDOWN_MS
   ) {
     throw new HttpException(
       'Please wait before requesting another verification code.',

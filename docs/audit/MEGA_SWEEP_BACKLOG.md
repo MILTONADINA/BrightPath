@@ -2323,3 +2323,343 @@ return this.prisma.user_roles.create({
 The only guards are the role *ceiling* (which role may be granted) and `assertTenant` (which tenant is written) — neither constrains *whom* the row is attached to. `user_roles.user_id` FKs `auth_users`, so any platf
 - **Failure:** An admin of tenant A obtains the auth UUID of an account that has no tenant-bound profile (a self-signed-up user pending onboarding, or a user whose profile was hard-deleted by the DELETE /users/:id path above) and POSTs /user-roles with that `user_id` and role `teacher`. The row is created under tenant A; on that account's next request RolesGuard's null-tenant fallback resolves `request.tenantId` to tenant A, silently enrolling an account that was never provisioned into tenant A into a role-gated tenant context, with no membership record and nothing in the tenant's user directory reflecting it.
 - **Fix:** In both `assignRole` and `setRoles`, first resolve the target: `const target = await this.prisma.profiles.findFirst({ where: { id: userId, tenant_id: tenant }, select: { id: true } }); if (!target) throw new NotFoundException('User not found in tenant');` — so roles can only be granted or revoked for profiles that already belong to the caller's JWT tenant.
+
+---
+
+## OPEN (2026-07-25) — comms channel controls: enforcement deliberately NOT wired
+
+`settings-comms.service.ts` — per-channel `is_active` / `is_enabled` and
+`daily_limit` (sms_settings, communication_settings) are persisted and echoed
+back to the settings screen, but no dispatch path reads them.
+
+A dispatch guard was written and **deleted the same day**. Any retry must solve
+these two first, both verified against the real code:
+
+1. **Naive wiring over-blocks every tenant.** The guard's stated safety property
+   was "only an EXPLICIT false disables a channel" — but `false` IS the database
+   default: `schema.prisma` has `sms_settings.is_active Boolean? @default(false)`
+   and `communication_settings.is_enabled Boolean? @default(false)`. Wiring it
+   would silence SMS for every tenant that never opened the settings screen.
+2. **The obvious wiring point is the wrong layer.** `SmsSenderService.sendSms` is
+   also the transport for authentication OTP —
+   `misc-auth-otp-challenge.service.ts` and
+   `misc-guardian-otp-delivery.service.ts` both call it — so a marketing spend
+   cap applied there would lock users out of logging in.
+
+A real implementation needs a dispatch-intent distinction (transactional vs
+bulk/marketing) and an "unconfigured => allowed" default.
+
+## OPEN (2026-07-25) — feature flags: enforcement deliberately NOT wired
+
+`feature-flags/feature-flag.guard.ts` is applied to zero endpoints. It is NOT
+blanket-wired because `FeatureFlagsCoreService.isEnabled` resolves an unknown key
+to `flag?.default_enabled ?? flag?.is_enabled ?? false` — i.e. **false** — and
+most seeded flags are disabled (`advanced-analytics`, `bulk-sms`,
+`offline_packs`, `analytics_kpis`, `payments_webhooks` all seed false in
+migrations 20260207000007 / 20260402000001). Decorating their endpoints would
+403 features that work today, and any environment where the seed never ran would
+403 every gated route.
+
+Adopting the subsystem is a product decision — which features are genuinely
+flag-gated, and what each flag's default should be — not an audit fix.
+
+## OPEN (2026-07-26) — plan student cap: enforcement written, then REVERTED
+
+`entitlements-quota-limit.helper.ts` resolves a cap and
+`enforceQuotaForCreate` is ready, but the create-path call was removed the same
+day. Enforcing it would have **blocked enrolment at every school**.
+
+Why: `tenants.max_students` is `Int? @default(100)` (schema.prisma model
+tenants). Every tenant therefore carries a 100 cap by SCHEMA DEFAULT, not by any
+plan decision, and the helper's "no cap configured → fail open" branch only fires
+when the column is NULL — which is rare. A 900-student secondary school could not
+enrol student #101.
+
+There is no trustworthy per-tenant limit source today: `plan_catalog` exposes
+only `features Json? @default("{}")` with no student limit, and nothing else
+reads `max_students` except a config screen that echoes it back.
+
+To make the paywall real, someone must first decide WHERE the cap lives —
+a structured column on the plan, or a documented key inside `plan_catalog.features`
+— and backfill existing tenants so the default no longer reads as a deliberate
+100-student limit. That is a product decision, not an audit fix.
+
+## OPEN (2026-07-26) — schema.prisma is missing tables that EXIST in the database
+
+`book_loans` is in the baseline migration with
+`book_id -> library_books.id ON DELETE CASCADE` and a `fine_amount DECIMAL(10,2)`,
+but has NO model in `backend/prisma/schema.prisma`. Consequence: every typed
+Prisma count is blind to it, so the library delete guard reported a book as
+"never lent" while deleting it cascade-destroyed real loan history and collected
+fine amounts. Patched with a tenant-scoped `$queryRaw` count, but that is a
+workaround for one table.
+
+The systemic problem: any cascade-safety reasoning built on schema.prisma is only
+as complete as the schema, and the schema does not cover every table the database
+actually has. Several guards added in this audit reason explicitly about
+`onDelete` relations (backup restore, transport, lab, library, files) — each is
+blind to whatever is missing.
+
+Next step: introspect the live database (`prisma db pull` against a copy) and
+diff the model list against the migrations, then re-derive the cascade closures
+in `backup-restore-guard.helper.ts` from the complete set. Do NOT regenerate
+schema.prisma blindly — it is hand-maintained in places and a full overwrite
+would churn relation names the code depends on.
+
+---
+
+## R87 — verification-wired-to-nothing sweep (2026-07-26)
+
+Fourteen instances of "a check that exists but never runs" were found by a
+dedicated sweep. Most are fixed in the R87 commits; these are the ones that are
+NOT code fixes and need an owner decision or infrastructure.
+
+### OWNER ACTION — `DAST_TARGET_URL` repository variable
+
+`zap-scan.yml` and `nuclei-scan.yml` ran weekly and skipped **every** step,
+because `github.event.inputs.target_url` is populated only on
+`workflow_dispatch` and is empty on a `schedule` run. Both jobs reported green
+each Sunday having scanned nothing. They now fail loudly when no target is
+configured. Set the repo variable `DAST_TARGET_URL` (Settings → Secrets and
+variables → Actions → Variables) to a **staging** URL.
+
+Deliberately not defaulted to production: DAST belongs against local/staging,
+and the repo's own `pentest-operator` agent refuses production targets. Until
+the variable is set, the weekly runs will fail — that is the intended, visible
+state, and strictly better than the silent green they produced before.
+
+### OWNER ACTION — backend for the security E2E suite
+
+`apps/portal/e2e/security.spec.ts` and `tenant-isolation.spec.ts` contain the
+auth-bypass, IDOR and tenant-isolation assertions. The CI e2e job starts only
+the Vite dev server, never the NestJS backend, and never sets `API_URL` — so
+every one of those assertions took a silent skip branch and the job went green
+having verified none of the controls it is named after.
+
+The skip is now centralised in `e2e/require-api.ts`: with
+`E2E_REQUIRE_API=true` an unreachable API is a FAILURE; otherwise it skips with
+a "NOT VERIFIED" annotation instead of a reassuring "skipping". To make these
+real, point the e2e job at a reachable API (`API_URL`) and set
+`E2E_REQUIRE_API=true`.
+
+Same for `e2e/student-enrollment.spec.ts`: four tests were unconditionally
+`.skip`ped with the stated unblock condition "the moment Render is unsuspended".
+Render was decommissioned (the backend moved to Vercel), so that condition could
+never arrive. They are now gated on `E2E_BACKEND_URL` — set it and they run.
+
+### NOT FIXED BY DESIGN — `packages/dart-sdk/test`
+
+262 generated `*_test.dart` files, 0 containing an `expect()`. Wiring them into
+CI would produce a green check that reads as SDK coverage while asserting
+nothing. See `packages/dart-sdk/test/README.md` for the measurement and for what
+would have to be true before a `dart test` job is worth adding. The SDK contract
+is guarded at its source by the `openapi-freshness` gate instead.
+
+### Remaining, lower value
+
+- Portal vitest coverage thresholds run only on a weekly cron
+  (`portal-coverage.yml`), never on a PR, so a coverage regression merges freely
+  and is reported the following Monday on main where it cannot block anything.
+- `flutter analyze` is non-fatal (`|| echo`) in the Android and iOS
+  release-artifact workflows; `flutter-ci.yml` does gate on it, but those artifact
+  workflows do not. `dart run build_runner build` is `|| echo`'d in four
+  workflows, so codegen failure is invisible and the build proceeds against
+  stale generated files.
+- Dead package.json scripts in apps/portal that no workflow invokes
+  (`test:coverage`, `check:env`, `validate:deployment`, `test:web-vitals`,
+  `performance:baseline`, `test:e2e:check`/`test:e2e:full`). Two are actively
+  misleading: `test:web-vitals` ends in `|| echo "not yet implemented"` so it
+  cannot fail, and CI calls the bare `test:e2e` rather than `test:e2e:full`,
+  skipping the prerequisite check that would have caught the silent-skip problem
+  above.
+
+---
+
+## R91 — `packages/dart-sdk` is an orphaned generated package (ARCHITECTURE DECISION NEEDED)
+
+Measured 2026-07-26, and it is a documented rule being violated rather than a bug:
+
+**CLAUDE.md says** (lines 43, 66, 253): "`packages/dart-sdk/` — Dart package
+**consumed by Flutter app**, generated/derived from the same backend API spec",
+"Flutter apps use `packages/dart-sdk` (Dio/http + JWT)", and in the Do/Don't
+table: "Generate Dart API client from OpenAPI | **Don't** hand-write duplicate
+API wrappers".
+
+**Reality:**
+- `packages/dart-sdk` is **not listed in `apps/flutter/pubspec.yaml`** at all.
+- **Zero** files under `apps/flutter/lib` or `apps/flutter/test` import
+  `package:brightpath_api`.
+- The app hand-rolls `apps/flutter/lib/core/api/api_client.dart` (Dio + a single
+  `AuthInterceptor`) — i.e. exactly the "hand-write duplicate API wrappers"
+  the rule forbids.
+- The generated package is **~69% stale**: `backend/openapi.json` declares 634
+  schemas; `packages/dart-sdk/lib` contains 200 model files. 438 spec schemas
+  have no corresponding Dart model.
+- Its test directory is 262 generated `*_test.dart` stubs with **zero**
+  `expect()` calls (see `packages/dart-sdk/test/README.md`).
+- The `openapi-freshness` CI gate only verifies `backend/openapi.json` was
+  regenerated when controllers/DTOs change. It does **not** check the SDK, so
+  the SDK can rot indefinitely without any signal — the
+  "verification-wired-to-nothing" class again.
+
+**Why this surfaced now:** R90 renamed 22 colliding DTO classes and regenerated
+the spec (607 -> 634 schemas). That widened the gap by 27, but the drift is
+long-standing and predates it. Nothing broke, because nothing consumes the SDK.
+
+**This is a product/architecture call, not an audit fix.** Three coherent options:
+
+1. **Adopt it** — make the Flutter app depend on the SDK and replace the
+   hand-rolled `ApiClient`. Honours CLAUDE.md and gives one source of truth for
+   the contract, but it is a large refactor of every Flutter data call, and the
+   SDK must first be regenerated and its 262 stub tests dealt with.
+2. **Retire it** — delete `packages/dart-sdk`, drop the Dart-SDK row from the
+   architecture tables in CLAUDE.md/AGENTS.md, and state that the Flutter app
+   owns a hand-rolled client. Smallest change; removes a rotting artifact and a
+   false claim from the docs. Loses the generated-contract benefit.
+3. **Keep it and gate it** — regenerate the SDK in the same step as the spec and
+   extend `openapi-freshness` to fail when the SDK is stale. Keeps the option
+   open without adopting it yet, at the cost of maintaining a package nothing
+   uses.
+
+Recommendation: **(2) or (3)**, not (1) — until the Flutter app actually needs
+the generated types, (1) buys a large refactor for no user-visible gain.
+Deliberately NOT actioned unilaterally: options 1 and 2 both change a documented
+architectural commitment.
+
+---
+
+## R91 — `invoices.balance`: Prisma declares a default the database cannot express (DESIGN DECISION NEEDED)
+
+Found and partially fixed 2026-07-26. The data is repaired; the structural choice is not made.
+
+**The disagreement.** `backend/prisma/schema.prisma` declares:
+
+```prisma
+balance Decimal? @default(dbgenerated("(total_amount - amount_paid)"))
+```
+
+`dbgenerated` tells Prisma "the DATABASE produces this value", so Prisma **omits
+the column from its INSERT statements**. But the live column was verified as
+`is_generated = NEVER`, `column_default = NULL` — the database produces nothing.
+Every Prisma-created invoice therefore landed as `balance = NULL`.
+
+**That annotation can never be satisfied by a column DEFAULT**: Postgres DEFAULT
+expressions cannot reference other columns. So the schema is describing something
+that does not and cannot exist as written.
+
+**Why it cost money.** `supabase/functions/process-fee-reminders` selects overdue
+invoices with `.gt("balance", 0)`. In SQL `NULL > 0` evaluates to NULL, not true,
+so every NULL-balance row was **excluded** from the reminder query. Measured live:
+all 10 invoices had `balance IS NULL`, including **6 with `status='pending'` owing
+100.00–5000.00** — families who would silently never have been reminded.
+
+**Already done:** backfilled all 10 rows to `total_amount - COALESCE(amount_paid,0)`
+(migration `20260726170000`). 6 rows are now visible to the reminder query; 1 is
+legitimately negative (an over-credited fixture: total 0.00, paid 5000.00).
+Deliberately did **not** add a literal column DEFAULT — a default of 0 would be
+actively worse, making a new unpaid invoice report a ZERO balance, which both looks
+settled in the UI and still fails `.gt("balance", 0)`.
+
+**Still open — pick one.** Eight backend files write `balance:` explicitly
+(`invoice-balance.helper`, `payment-recredit`, `reconciliation-credit`,
+`finance-gateway-invoice`, `invoice-create.helper`, `financial-mpesa-charge.guard`,
+`finance-bank-accounts`, `integrations-messaging-test`), which constrains the options:
+
+1. **`GENERATED ALWAYS AS (total_amount - COALESCE(amount_paid,0)) STORED`** —
+   semantically correct and always accurate on INSERT *and* UPDATE. But a generated
+   column cannot be written, so all eight explicit writers must be removed first.
+   Largest change, best end state.
+2. **A `BEFORE INSERT OR UPDATE` trigger** computing the same expression. Keeps
+   `balance` correct through updates and tolerates the existing writers (it
+   overrides them, which is arguably right — any explicit value that differs from
+   total − paid is a bug). Adds hidden behaviour, which this codebase otherwise
+   avoids.
+3. **Drop the misleading `dbgenerated` annotation** so Prisma stops omitting the
+   column, and require every write path to set it. Smallest schema change; relies on
+   discipline, which is exactly what failed here.
+
+Recommendation: **(2)**, with the trigger documented in the migration — it is the
+only option that keeps the column correct on UPDATE without a large refactor. Note
+that a DEFAULT alone would NOT have fixed updates even if it were expressible.
+
+**Independently of the choice above**, readers should stop trusting the column:
+`invoices-analytics.service.ts` already derives `total - paid` and carries the
+comment "`balance` is a NULL-heavy generated column". The fee-reminder cron and
+`send-payment-reminder` should do the same, so a future NULL or stale value cannot
+suppress a reminder again. That code change is tracked with the R91 fix batch.
+
+---
+
+## R91 — the backend Lint CI step has been failing, so eslint/prettier enforce NOTHING (wired-to-nothing #6)
+
+Measured 2026-07-26 with the exact CI command, real exit code (no pipe):
+
+```
+cd backend && ./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts" --max-warnings=0
+→ REAL EXIT: 1
+→ 412 problems (408 errors, 4 warnings) across 169 files
+→ 401 errors auto-fixable with --fix
+```
+
+`.github/workflows/backend-deploy.yml:50` runs `npm run lint:ci`, which is exactly
+that command. So the step has been red, and no PR has been gated on backend lint or
+formatting for a long time. Memory records `lint 0/0` back in May
+(`handoff_session_2026-05-04`), so this rotted after that point.
+
+This is the **sixth** instance of the highest-yield class in this audit, after:
+portal vitest wired to nothing, `--frozen-lockfile` not enforced, semgrep custom
+rules never run, the entire Deno edge suite unrun (5 red tests), and
+`.husky/pre-commit` skipped for want of a +x bit.
+
+**Attribution, measured not assumed:** of the 169 dirty files, **158 were not
+touched by the last 6 commits** — the rot is overwhelmingly pre-existing. 11 were
+touched by this session's rounds and are mine to clean.
+
+### Why this is NOT a one-command fix
+
+`npm run lint` is `eslint --fix`, and prettier reflows long lines into multi-line
+form, which ADDS lines. Ten files sit close enough to their god-file cap that
+formatting pushes them over, converting a lint error into a CI **gate** failure:
+
+| file | now | after --fix | cap | over |
+|---|---|---|---|---|
+| `enrollments/enrollments-mutations.service.ts` | 200 | 210 | 200 | +10 |
+| `boarding/boarding-exeat.service.ts` | 200 | 206 | 200 | +6 |
+| `departments/departments.service.ts` | 200 | 204 | 200 | +4 |
+| `entitlements/entitlements-quota.service.ts` | 200 | 204 | 200 | +4 |
+| `grades/grades-enrollments.service.ts` | 199 | 202 | 200 | +2 |
+| `institution/services/jss-clubs.service.ts` | 199 | 202 | 200 | +2 |
+| `finance/payments-gateway.service.ts` | 199 | 202 | 200 | +2 |
+| `communication/communication-broadcast-dispatch.service.ts` | 199 | 202 | 200 | +2 |
+| `assets/assets.service.ts` | 200 | 202 | 200 | +2 |
+| `students/students-profile.service.ts` | 198 | 201 | 200 | +1 |
+
+So a naive `npm run lint` today turns a dead check into a broken build. Each of
+those ten needs the CLAUDE.md extraction treatment (move a cohesive block into a new
+uncapped `-helper.ts`), NOT comment deletion — several of those comments document
+live invariants.
+
+### Recommended sequence
+
+1. Extract the ten files above so each has headroom, verifying gate [1] of
+   `scripts/ci-local-gates.sh` after each.
+2. Run one `prettier --write` sweep over `backend/src`, then re-check every
+   `*.service.ts`/`*.controller.ts` line count (more files may land at their cap
+   once formatting shifts).
+3. Fix the ~7 non-prettier errors individually (including
+   `timetable-conflict-guard.ts` `excludeId` — see the separate note below).
+4. Only then is `lint:ci` a real gate. Add it to `scripts/ci-local-gates.sh` so it
+   is checked locally too, since a CI-only check is how this rotted unnoticed.
+
+### Related, smaller, and worth fixing with it
+
+`backend/src/timetable/timetable-conflict-guard.ts` declares an `excludeId`
+parameter that the function body never reads, while its own docstring claims
+"`excludeId` is the UPDATE path's own row — it must not be counted as a conflict
+against itself (a no-op save would otherwise 409)." That claim is false for this
+function. The real self-exclusion lives in
+`timetable-update-conflict-guard.ts` (`id: { not: excludeId }`), so there is **no
+live bug** — but a future caller passing `excludeId` here would reasonably believe
+self-exclusion happens and it would not. Either thread the parameter into
+`overlapWhere` or delete it and the false docstring sentence. Predates R90
+(present at HEAD~2).

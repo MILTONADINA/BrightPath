@@ -6,6 +6,7 @@ import {
   IsEmail,
   IsIn,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { STUDENT_STATUSES } from './update-student-status.dto';
@@ -21,6 +22,7 @@ export class ImportStudentRecordDto {
 
   @ApiProperty({ description: 'Admission number' })
   @IsString()
+  @Matches(/\S/, { message: 'admission_number must not be blank' })
   @MaxLength(100)
   admission_number!: string;
 

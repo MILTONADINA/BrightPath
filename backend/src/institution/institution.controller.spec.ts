@@ -2476,8 +2476,7 @@ describe('InstitutionController', () => {
       method: string,
     ): unknown[] =>
       (Reflect.getMetadata('__guards__', ctor.prototype[method]) as
-        | unknown[]
-        | undefined) ?? [];
+        unknown[] | undefined) ?? [];
 
     it('guards GET pre-primary/activity-reports', () => {
       expect(
@@ -2565,8 +2564,7 @@ describe('InstitutionController', () => {
       method: string,
     ): unknown[] =>
       (Reflect.getMetadata('__guards__', ctor.prototype[method]) as
-        | unknown[]
-        | undefined) ?? [];
+        unknown[] | undefined) ?? [];
 
     it('guards PATCH primary/kcpe-progress', () => {
       expect(

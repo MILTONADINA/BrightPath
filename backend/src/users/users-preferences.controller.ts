@@ -17,7 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateAccessibilityPreferencesDto } from './dto/update-consents.dto';
 import { UpdateLocalePreferenceDto } from './dto/update-locale-preference.dto';
@@ -28,20 +28,6 @@ interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
 }
-
-const ALL_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.TEACHER,
-  UserRole.PARENT,
-  UserRole.STUDENT,
-  UserRole.HOD,
-  UserRole.NURSE,
-  UserRole.COUNSELOR,
-  UserRole.FINANCE,
-  UserRole.EXAM_OFFICER,
-  UserRole.OWNER,
-];
 
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
@@ -57,7 +43,7 @@ export class UsersPreferencesController {
   // NOTE: These must come BEFORE :id routes to avoid route conflicts
 
   @Get('accessibility')
-  @Roles(...ALL_ROLES)
+  @SkipRoles()
   @ApiOperation({ summary: 'Get accessibility preferences' })
   @ApiResponse({
     status: 200,
@@ -69,7 +55,7 @@ export class UsersPreferencesController {
   }
 
   @Post('accessibility')
-  @Roles(...ALL_ROLES)
+  @SkipRoles()
   @ApiOperation({ summary: 'Update accessibility preferences' })
   @ApiResponse({
     status: 201,
@@ -84,7 +70,7 @@ export class UsersPreferencesController {
   }
 
   @Get(':id/locale-preference')
-  @Roles(...ALL_ROLES)
+  @SkipRoles()
   @ApiOperation({ summary: 'Get locale preference for a user' })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Locale preference returned' })
@@ -97,7 +83,7 @@ export class UsersPreferencesController {
   }
 
   @Patch(':id/locale-preference')
-  @Roles(...ALL_ROLES)
+  @SkipRoles()
   @ApiOperation({ summary: 'Update locale preference for a user' })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Locale preference updated' })

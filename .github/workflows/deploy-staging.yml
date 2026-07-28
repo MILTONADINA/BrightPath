@@ -1,14 +1,15 @@
 name: Deploy to Staging
+# There is no develop branch or persistent staging hostname. Keep this manual
+# and deploy an isolated preview until a permanent staging policy is chosen.
 on:
-  push:
-    branches: [develop]
-
   workflow_dispatch:
 jobs:
   deploy:
     name: Deploy to Staging Environment
     runs-on: ubuntu-latest
     environment: staging
+    outputs:
+      deployment_url: ${{ steps.vercel_deploy.outputs['preview-url'] }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,23 +39,33 @@ jobs:
 
       - name: Deploy to Vercel (Staging)
         uses: amondnet/vercel-action@v25
+        id: vercel_deploy
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: "--prod"
           scope: ${{ secrets.VERCEL_ORG_ID }}
           working-directory: apps/portal
-
-      - name: Run smoke tests
-        run: pnpm --filter @brightpath/portal test:e2e -- --grep @smoke
-        env:
-          BASE_URL: https://bright-path-ten.vercel.app
+          # Without --prod Vercel creates an isolated preview. This prevents a
+          # staging run from silently replacing the production portal.
 
       - name: Notify team
         if: always()
         uses: 8398a7/action-slack@v3
         with:
           status: ${{ job.status }}
-          text: "Staging deployment ${{ job.status }}"
+          text: |
+            Staging deployment ${{ job.status }}
+            URL: ${{ steps.vercel_deploy.outputs['preview-url'] }}
           webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+
+  smoke:
+    name: Verify deployed staging portal
+    needs: deploy
+    # Notification failures must not suppress verification of a deployment that
+    # already produced a URL; an empty output means deployment never completed.
+    if: ${{ always() && needs.deploy.outputs.deployment_url != '' }}
+    uses: ./.github/workflows/post-deploy-smoke.yml
+    with:
+      # Preview URLs are generated per deployment; no staging hostname exists.
+      target_url: ${{ needs.deploy.outputs.deployment_url }}

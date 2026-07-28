@@ -89,7 +89,7 @@ export function normalizeInvoiceStatus(raw: string | null | undefined): string {
 /**
  * The single transition function for a payment or refund applied to an invoice.
  *   nothing paid (or fully reversed) → pending
- *   covered (within a 1-cent epsilon) or overpaid → paid
+ *   covered after rounding both values to stored cents, or overpaid → paid
  *   something in between → partial
  * Replaces the per-call-site ternaries that diverged on overpayment handling
  * and on the partial/partially_paid spelling.
@@ -98,11 +98,13 @@ export function invoiceStatusForPaid(
   amountPaid: number,
   totalAmount: number,
 ): InvoiceStatus {
-  const paid = Math.round((Number(amountPaid) || 0) * 100) / 100;
-  const total = Math.round((Number(totalAmount) || 0) * 100) / 100;
+  const paid = Math.round((Number(amountPaid) || 0) * 100);
+  const total = Math.round((Number(totalAmount) || 0) * 100);
   // Covered (or overpaid, or a zero-balance invoice) ⇒ paid. Checked before the
   // pending guard so a $0 invoice settles as paid rather than pending.
-  if (paid >= total || Math.abs(paid - total) < 0.01) return 'paid';
+  // Integer cents matter: 10.11 - 10.10 is 0.009999… as a JS float, which used
+  // to mark a still-owing one-cent invoice paid and hide it from collections.
+  if (paid >= total) return 'paid';
   if (paid <= 0) return 'pending'; // nothing paid yet, or fully reversed
   return 'partial';
 }

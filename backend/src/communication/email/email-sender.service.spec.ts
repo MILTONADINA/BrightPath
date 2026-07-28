@@ -287,15 +287,21 @@ describe('EmailSenderService', () => {
       });
     });
 
-    it('caches a fallback messageId when Resend response lacks data.id', async () => {
-      resendSendMock.mockResolvedValue({ data: null, error: null });
-      const result = await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>x</p>',
-      });
-      expect(result.messageId).toBe('unknown');
-    });
+    it.each([null, {}, { id: '' }, { id: '   ' }])(
+      'fails closed when Resend response lacks a real data.id: %p',
+      async (data) => {
+        resendSendMock.mockResolvedValue({ data, error: null });
+        const result = await svc.sendEmail({
+          to: 'p@x.com',
+          subject: 's',
+          html: '<p>x</p>',
+        });
+        expect(result).toEqual({
+          success: false,
+          error: 'EMAIL_PROVIDER_MISSING_MESSAGE_ID',
+        });
+      },
+    );
 
     it('returns success:false on a thrown error', async () => {
       resendSendMock.mockRejectedValue(new Error('network broken'));

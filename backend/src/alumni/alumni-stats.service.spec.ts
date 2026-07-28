@@ -90,10 +90,13 @@ describe('AlumniStatsService', () => {
       prisma.alumni_contributions.groupBy.mockResolvedValueOnce([]);
       await service.getDonationStats(TENANT, 2025);
       const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
-      expect(where.created_at.gte.toISOString()).toBe(
+      // contribution_date (@db.Date, the day the gift was MADE), not
+      // created_at (@db.Timestamptz, when an officer keyed it in) — the
+      // donations list on the same screen filters by contribution_date.
+      expect(where.contribution_date.gte.toISOString()).toBe(
         '2025-01-01T00:00:00.000Z',
       );
-      expect(where.created_at.lt.toISOString()).toBe(
+      expect(where.contribution_date.lt.toISOString()).toBe(
         '2026-01-01T00:00:00.000Z',
       );
     });
@@ -106,6 +109,66 @@ describe('AlumniStatsService', () => {
       ).toEqual({
         tenant_id: TENANT,
       });
+    });
+  });
+
+  // Cross-currency blind summation: a 5,000 USD diaspora gift plus a 100,000
+  // KES local gift used to return totalAmount 105,000 with NO currency field —
+  // a number in no currency, ~2x the true KES value and ~13x the true USD one.
+  describe('currency', () => {
+    // `amount` is typed unknown, not number: Prisma returns `_sum.amount` as a
+    // Decimal (or null), and the service coerces it with Number(). Typing the
+    // mock as a float would both misrepresent the contract and trip the
+    // no-float-money invariant.
+    const group = (
+      contribution_type: string,
+      currency: string | null,
+      amount: unknown,
+      n = 1,
+    ) => ({
+      contribution_type,
+      currency,
+      _count: { _all: n },
+      _sum: { amount },
+    });
+
+    it('flags a donation set that spans two currencies', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValue([
+        group('monetary', 'KES', 100000),
+        group('monetary', 'USD', 5000),
+      ]);
+      const res = await service.getDonationStats('t-1');
+      expect(res.mixedCurrency).toBe(true);
+    });
+
+    it('reports the currency alongside the amount for a single-currency set', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValue([
+        group('monetary', 'UGX', 400000),
+      ]);
+      const res = await service.getDonationStats('t-1');
+      expect(res.currency).toBe('UGX');
+      expect(res.mixedCurrency).toBe(false);
+    });
+
+    // alumni_contributions.currency is String? with NO db default (unlike
+    // invoices.currency, which defaults KES), so a null is "not recorded".
+    it('reads an unrecorded currency as the school default, not its own currency', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValue([
+        group('monetary', null, 100000),
+        group('scholarship', 'KES', 50000),
+      ]);
+      const res = await service.getDonationStats('t-1');
+      expect(res.currency).toBe('KES');
+      expect(res.mixedCurrency).toBe(false);
+    });
+
+    it('groups by currency so the buckets can be distinguished at all', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValue([]);
+      await service.getDonationStats('t-1');
+      expect(prisma.alumni_contributions.groupBy.mock.calls[0][0].by).toEqual([
+        'contribution_type',
+        'currency',
+      ]);
     });
   });
 });

@@ -17,7 +17,15 @@ describe('RefundsService', () => {
   const mockTx = {
     // FOR UPDATE row-lock on the payment (returns the locked row by default).
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
-    payments: { findFirst: jest.fn() },
+    // process() updates cumulative manual-refund state on the source payment.
+    payments: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    invoices: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     refunds: {
       findMany: jest.fn(),
       aggregate: jest.fn(),
@@ -213,6 +221,28 @@ describe('RefundsService', () => {
       });
 
       expect(result.amount).toBe(3000);
+    });
+
+    it('includes prior Stripe refund metadata in manual refundable headroom', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: 1000,
+        currency: 'USD',
+        payment_method: 'stripe',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: { refunded_amount: 300 },
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 200 } });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: 501,
+          reason: 'Would exceed combined Stripe and manual refunds',
+        }),
+      ).rejects.toThrow(/remaining refundable amount \(500\)/);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
     it('should use payment method as refund_method when not specified in DTO', async () => {
@@ -617,6 +647,14 @@ describe('RefundsService', () => {
         .mockResolvedValueOnce(refund)
         .mockResolvedValueOnce({ ...refund, status: 'processed' });
       mockTx.refunds.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 5000 } });
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: 5000,
+        status: 'completed',
+        invoice_id: null,
+        metadata: null,
+      });
 
       const result = await service.process('ref-1', tenantId, userId);
 

@@ -5,7 +5,7 @@
 // constants that are safe to verify without platform channels.
 //
 // We do NOT invoke main() directly because it calls Supabase.initialize,
-// Firebase, WindowManager, etc. — all platform-channel-dependent.
+// Firebase, etc. — all platform-channel-dependent.
 // Instead we test the pieces that can be unit-tested in isolation.
 
 import 'package:flutter/material.dart';

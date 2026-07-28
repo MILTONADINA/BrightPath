@@ -10,7 +10,9 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateDepartmentDto {
+// Swagger otherwise replaced this school-department payload with University’s
+// required faculty_id schema, so ordinary department clients saw a false field.
+export class DepartmentsCreateDepartmentDto {
   @ApiProperty({ description: 'Department name' })
   @IsString()
   @MaxLength(255)

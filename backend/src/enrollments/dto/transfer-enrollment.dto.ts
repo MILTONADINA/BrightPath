@@ -1,7 +1,9 @@
 import { IsOptional, IsUUID } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class TransferEnrollmentDto {
+// Qualified so Swagger preserves newClassSectionId/newGradeLevelId rather than
+// publishing the misc enrollment-history transfer fields for this route.
+export class EnrollmentsTransferEnrollmentDto {
   @ApiProperty({
     description: 'Target class section identifier',
     format: 'uuid',

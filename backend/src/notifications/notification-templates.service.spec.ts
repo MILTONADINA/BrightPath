@@ -28,7 +28,7 @@ describe('NotificationTemplatesService', () => {
       },
     };
     notifications = {
-      sendNotification: jest.fn().mockResolvedValue(undefined),
+      sendNotification: jest.fn().mockResolvedValue('sent'),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -97,6 +97,17 @@ describe('NotificationTemplatesService', () => {
         }),
       );
       expect(res).toEqual({ success: true });
+    });
+
+    it('reports a failed test delivery honestly', async () => {
+      notifications.sendNotification.mockResolvedValueOnce('failed');
+
+      const res = await service.sendTest('u-1', {
+        channel: 'sms',
+        body: 'Hello',
+      });
+
+      expect(res).toEqual({ success: false });
     });
 
     it('falls back to push for unknown channels', async () => {

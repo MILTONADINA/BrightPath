@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 
 export interface TeacherClassPerformance {
   classId: string;
@@ -47,6 +48,7 @@ export class GradesTeacherPerformanceService {
       deleted_at: null,
       class_section_id: { in: classIds },
       subject_id: { in: subjectIds },
+      ...currentStudentGradeWhere(),
     };
 
     const [gradeAgg, passAgg, enrollAgg] = await Promise.all([

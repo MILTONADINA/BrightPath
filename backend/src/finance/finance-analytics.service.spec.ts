@@ -49,9 +49,9 @@ describe('FinanceAnalyticsService', () => {
   });
 
   it('mrr computes growth from current vs previous month', async () => {
-    prisma.payments.aggregate
-      .mockResolvedValueOnce({ _sum: { amount: 1500 } })
-      .mockResolvedValueOnce({ _sum: { amount: 1000 } });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ amount: 1500 }])
+      .mockResolvedValueOnce([{ amount: 1000 }]);
     const res = await service.mrr(U);
     expect(res).toEqual({
       current_mrr: 1500,
@@ -61,9 +61,9 @@ describe('FinanceAnalyticsService', () => {
   });
 
   it('mrr returns 0 growth when previous month was empty', async () => {
-    prisma.payments.aggregate
-      .mockResolvedValueOnce({ _sum: { amount: 500 } })
-      .mockResolvedValueOnce({ _sum: { amount: null } });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ amount: 500 }])
+      .mockResolvedValueOnce([{ amount: null }]);
     expect((await service.mrr(U)).growth_percentage).toBe(0);
   });
 
@@ -116,9 +116,9 @@ describe('FinanceAnalyticsService', () => {
   });
 
   it('paymentMethods computes per-method percentage', async () => {
-    prisma.payments.groupBy.mockResolvedValueOnce([
-      { payment_method: 'cash', _count: { _all: 3 }, _sum: { amount: 3000 } },
-      { payment_method: 'mpesa', _count: { _all: 1 }, _sum: { amount: 1000 } },
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { method: 'cash', count: 3, amount: 3000 },
+      { method: 'mpesa', count: 1, amount: 1000 },
     ]);
     const res = await service.paymentMethods(U);
     expect(res[0]).toEqual({
@@ -131,13 +131,10 @@ describe('FinanceAnalyticsService', () => {
   });
 
   it('paymentMethods rolls up only settled (status:completed) payments', async () => {
-    prisma.payments.groupBy.mockResolvedValueOnce([]);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
     await service.paymentMethods(U);
-    expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: T, status: 'completed', deleted_at: null },
-      }),
-    );
+    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+    expect(sql).toContain("p.status = 'completed'");
   });
 
   it('paymentAnalytics derives pending/overdue from total - paid', async () => {
@@ -153,10 +150,9 @@ describe('FinanceAnalyticsService', () => {
         _sum: { total_amount: 5000, amount_paid: 1000 },
       });
     });
-    prisma.payments.groupBy.mockResolvedValueOnce([
-      { payment_method: 'cash', _count: { _all: 2 }, _sum: { amount: 8000 } },
-    ]);
-    prisma.$queryRaw.mockResolvedValueOnce([{ days: '4.2' }]);
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ method: 'cash', count: 2, amount: 8000 }])
+      .mockResolvedValueOnce([{ days: '4.2' }]);
     const res = await service.paymentAnalytics(U);
     expect(res.total_collected).toBe(8000);
     expect(res.total_pending).toBe(4000); // 5000 - 1000
@@ -166,10 +162,8 @@ describe('FinanceAnalyticsService', () => {
       { method: 'cash', amount: 8000, count: 2 },
     ]);
     // The method breakdown is a collected-money rollup: only settled rows.
-    expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: T, status: 'completed', deleted_at: null },
-      }),
+    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
+      "p.status = 'completed'",
     );
   });
 

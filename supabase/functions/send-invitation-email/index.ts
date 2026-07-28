@@ -12,19 +12,20 @@
 //
 // Hardened to match the rest of the send-* family (send-email / send-whatsapp /
 // send-resume-email / send-verification-email + _shared/send-auth.ts):
-//   1. AUTHENTICATED CALLER — `authorizeSendCaller(req)` verifies a real user JWT
-//      (or the trusted service-role token) and rejects the anon key / missing /
-//      invalid tokens FAIL-CLOSED (it also 503s without service-role config).
-//   2. PER-RECIPIENT RATE LIMIT — a user caller is bounded by `checkRateLimit`
-//      keyed per recipient, capping inbox spam / Resend abuse (service exempt).
-//   3. OUTPUT ESCAPING — every reflected field is HTML-escaped before it is
+//   1. VERIFIED INTERNAL CALLER — `authorizeSendCaller(req)` rejects the anon
+//      key / missing / invalid tokens FAIL-CLOSED, then this endpoint requires
+//      its trusted service-role result. A valid tenant-user JWT is insufficient
+//      because the body is not bound to a persisted invitation; accepting it
+//      made every student/parent account an authenticated phishing relay.
+//   2. OUTPUT ESCAPING — every reflected field is HTML-escaped before it is
 //      embedded in the email body, and the invitation_url is validated to be an
 //      http(s) URL (rejecting `javascript:` / `data:` and markup injection).
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeSendCaller } from "../_shared/send-auth.ts";
 import { generateInvitationEmail, isHttpUrl } from "./email-template.ts";
+import { isInvitationEmailServiceCaller } from "./service-authorization.ts";
 
 interface SendInvitationEmailRequest {
   email: string;
@@ -39,12 +40,18 @@ serve(async (req: Request) => {
   if (corsResponse) return corsResponse;
 
   try {
-    // --- Authenticated-caller gate (fail-closed). Rejects missing/invalid
-    // tokens and the publicly-shipped anon key; 503s without service-role
-    // config. Replaces the pre-fix header-presence-only check. ---
+    // --- Verified internal-caller gate (fail-closed). The shared gate first
+    // authenticates the bearer; this second authorization check deliberately
+    // rejects even a valid user JWT. Otherwise a student/parent can supply an
+    // arbitrary recipient + link and send a BrightPath-branded phishing email.
     const auth = await authorizeSendCaller(req);
     if (auth.kind === "error") {
       return jsonResponse(req, auth.status, { error: auth.error });
+    }
+    if (!isInvitationEmailServiceCaller(auth)) {
+      return jsonResponse(req, 403, {
+        error: "Invitation email dispatch requires an internal service caller",
+      });
     }
 
     const body: SendInvitationEmailRequest = await req.json();
@@ -58,17 +65,6 @@ serve(async (req: Request) => {
     // a `javascript:`/`data:` scheme (or non-URL markup) can never be embedded.
     if (!isHttpUrl(invitation_url)) {
       return jsonResponse(req, 400, { error: "Invalid invitation_url" });
-    }
-
-    // --- Per-recipient rate limit: bound how fast a single user caller can fan
-    // out invitations to a given recipient (the service-role caller is exempt). ---
-    if (
-      auth.kind === "user" &&
-      !checkRateLimit(`invite-email:${email.toLowerCase()}`)
-    ) {
-      return jsonResponse(req, 429, {
-        error: "Too many requests. Please try again later.",
-      });
     }
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");

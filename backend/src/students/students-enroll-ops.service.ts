@@ -3,14 +3,18 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
 import { ImportStudentRecordDto } from './dto/import-student-record.dto';
 import {
   ENROLLED_STATUSES,
   ENROLLMENT_STATUS_ENROLLED,
 } from './enrollment-status';
+import { normalizeAdmissionNumber } from './student-admission-number.helper';
+import { runStudentSerializableTransaction } from './student-transaction.helper';
 
 /**
  * Students Enroll-Ops Service
@@ -48,6 +52,7 @@ export class StudentsEnrollOpsService {
    */
   async importRecord(dto: ImportStudentRecordDto, userId: string) {
     const { tenantId, organizationId } = await this.resolveContext(userId);
+    const admissionNumber = normalizeAdmissionNumber(dto.admission_number);
 
     const profile = await this.prisma.profiles.findFirst({
       where: { id: dto.profile_id, tenant_id: tenantId },
@@ -56,27 +61,42 @@ export class StudentsEnrollOpsService {
     if (!profile) {
       throw new NotFoundException('Profile not found for this tenant');
     }
+    const existingStudent = await this.prisma.students.findFirst({
+      where: {
+        profile_id: dto.profile_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (existingStudent) {
+      // profiles→students is not unique in the DB. Without this guard a
+      // corrected admission number on a retry creates two live student rows
+      // for one identity, and profile-based class assignment becomes ambiguous.
+      throw new ConflictException('Profile is already linked to a student');
+    }
 
     const nameParts = (profile.full_name ?? '').trim().split(/\s+/);
     const firstName = nameParts[0] || 'Student';
     const lastName =
-      nameParts.length > 1
-        ? nameParts.slice(1).join(' ')
-        : dto.admission_number;
+      nameParts.length > 1 ? nameParts.slice(1).join(' ') : admissionNumber;
 
+    const enrollmentDate = dto.admission_date
+      ? new Date(dto.admission_date)
+      : new Date(await resolveTenantLocalDate(this.prisma, tenantId));
     return this.prisma.students.create({
       data: {
         tenant_id: tenantId,
         organization_id: organizationId,
         profile_id: dto.profile_id,
-        admission_number: dto.admission_number,
+        admission_number: admissionNumber,
         first_name: firstName,
         last_name: lastName,
         date_of_birth: new Date('2000-01-01'),
         gender: 'unspecified',
-        enrollment_date: dto.admission_date
-          ? new Date(dto.admission_date)
-          : new Date(),
+        // enrollment_date is @db.Date: default to the tenant's calendar day,
+        // not the server's UTC date (wrong after local midnight in UTC+ zones).
+        enrollment_date: enrollmentDate,
         // 'enrolled' → 'active' (canonical attending value; active-count readers
         // match only 'active', so a raw 'enrolled' would drop the student).
         current_status:
@@ -128,8 +148,25 @@ export class StudentsEnrollOpsService {
     // row committed with no replacement, orphaning the student from any class.
     // Mirror EnrollmentsMutationsService.transfer, which wraps the same shape.
     // enrollment_date is @db.Date: resolve tenant-local day (UTC-midnight) before the tx.
-    const enrollDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
-    return this.prisma.$transaction(async (tx) => {
+    const enrollDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
+    return runStudentSerializableTransaction(this.prisma, async (tx) => {
+      const existingTarget = await tx.student_enrollments.findFirst({
+        where: {
+          student_id: student.id,
+          tenant_id: tenantId,
+          class_section_id: section.id,
+          academic_year_id: classRow.academic_year_id,
+          status: { in: ENROLLED_STATUSES },
+          deleted_at: null,
+        },
+      });
+      // Network/offline retries of the same assignment are idempotent. Closing
+      // and recreating it would manufacture a false "transferred" history row.
+      if (existingTarget) return existingTarget;
+
+      await assertSectionHasCapacity(tx, tenantId, section.id);
       // Close any other active enrollment so a student has a single active class.
       await tx.student_enrollments.updateMany({
         where: {

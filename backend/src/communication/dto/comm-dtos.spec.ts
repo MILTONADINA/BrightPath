@@ -6,7 +6,7 @@ import { ReviewApprovalDto, ApprovalDecision } from './comm-approval.dto';
 import { SetupDefaultTemplatesDto } from './comm-templates.dto';
 import { TrackDeliveryDto, UpdateBroadcastDto } from './comm-delivery.dto';
 import { CommCreateBroadcastDto } from './comm-broadcast.dto';
-import { CreateMessageDto } from './create-message.dto';
+import { CommunicationCreateMessageDto } from './create-message.dto';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
@@ -220,14 +220,14 @@ describe('CommCreateBroadcastDto', () => {
   });
 });
 
-describe('CreateMessageDto', () => {
+describe('CommunicationCreateMessageDto', () => {
   const rid = (i: number) =>
     `11111111-1111-4111-8111-${i.toString().padStart(12, '0')}`;
   // R10-10-sib: recipients fans into message_recipients.createMany — same cap.
   it('accepts up to 100 recipient UUIDs', async () => {
     const recipients = Array.from({ length: 100 }, (_, i) => rid(i));
     expect(
-      await errs(CreateMessageDto, {
+      await errs(CommunicationCreateMessageDto, {
         subject: 's',
         body: 'b',
         recipients,
@@ -238,7 +238,7 @@ describe('CreateMessageDto', () => {
   it('rejects more than 100 recipients (@ArrayMaxSize)', async () => {
     const recipients = Array.from({ length: 101 }, (_, i) => rid(i));
     expect(
-      await errs(CreateMessageDto, {
+      await errs(CommunicationCreateMessageDto, {
         subject: 's',
         body: 'b',
         recipients,
@@ -250,7 +250,7 @@ describe('CreateMessageDto', () => {
   // Prisma throw 'Malformed UUID' → HTTP 500. @IsUUID('all') 400s it here.
   it('rejects malformed recipient ids (@IsUUID) before they reach Prisma', async () => {
     expect(
-      await errs(CreateMessageDto, {
+      await errs(CommunicationCreateMessageDto, {
         subject: 's',
         body: 'b',
         recipients: ['not-a-uuid'],

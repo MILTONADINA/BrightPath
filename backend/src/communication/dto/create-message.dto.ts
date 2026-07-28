@@ -8,7 +8,9 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateMessageDto {
+// The qualified name prevents Swagger from replacing this broadcast-style body
+// with the conversations module's conversationId/content message contract.
+export class CommunicationCreateMessageDto {
   @ApiProperty({ description: 'Message subject line', maxLength: 500 })
   @IsString()
   @MaxLength(500)

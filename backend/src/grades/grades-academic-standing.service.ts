@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalculateGpaDto } from './dto/calculate-gpa.dto';
 import {
-  letterToPoints,
+  calculateGpaSummary,
   round2,
   standingFromGpa,
   type AcademicPerformanceResult,
@@ -10,6 +10,10 @@ import {
   type StudentGpaResult,
 } from './grades-academic.helper';
 import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
+import {
+  currentStudentGradeWhere,
+  learnerGradeVisibilityWhere,
+} from './grades-learner-visibility.helper';
 
 const PASS_MARK = 50;
 
@@ -97,30 +101,13 @@ export class GradesAcademicStandingService {
       },
       take: 1000,
     });
-    let totalCredits = 0;
-    let totalPoints = 0;
-    let termCredits = 0;
-    let termPoints = 0;
-    for (const r of rows) {
-      const points = letterToPoints(r.grade);
-      if (points == null) continue;
-      const credits = Number(r.credits_earned ?? r.courses?.credit_hours ?? 0);
-      if (credits <= 0) continue;
-      totalCredits += credits;
-      totalPoints += points * credits;
-      if (dto.termId && r.semester_id === dto.termId) {
-        termCredits += credits;
-        termPoints += points * credits;
-      }
-    }
+    const summary = calculateGpaSummary(rows, dto.termId);
     return {
       student_id: studentId,
-      cumulative_gpa: totalCredits ? round2(totalPoints / totalCredits) : 0,
-      total_credits: totalCredits,
-      total_grade_points: round2(totalPoints),
-      ...(dto.termId
-        ? { term_gpa: termCredits ? round2(termPoints / termCredits) : 0 }
-        : {}),
+      cumulative_gpa: summary.cumulativeGpa,
+      total_credits: summary.totalCredits,
+      total_grade_points: summary.totalGradePoints,
+      ...(dto.termId ? { term_gpa: summary.termGpa } : {}),
     };
   }
 
@@ -129,6 +116,7 @@ export class GradesAcademicStandingService {
     userId: string,
     studentId: string,
     termId?: string,
+    learnerOnly = false,
   ): Promise<AcademicPerformanceResult> {
     const empty: AcademicPerformanceResult = {
       average: 0,
@@ -142,6 +130,7 @@ export class GradesAcademicStandingService {
       deleted_at: null,
       tenant_id: tenantId,
       student_id: studentId,
+      ...learnerGradeVisibilityWhere(learnerOnly),
       ...(termId ? { term_id: termId } : {}),
     };
     // Per-subject average over the FULL set (no take cap) → exact distinct
@@ -173,6 +162,8 @@ export class GradesAcademicStandingService {
         deleted_at: null,
         tenant_id: tenantId,
         class_section_id: { in: classSectionIds },
+        ...learnerGradeVisibilityWhere(learnerOnly),
+        ...currentStudentGradeWhere(),
         ...(termId ? { term_id: termId } : {}),
       },
       _avg: { percentage: true },

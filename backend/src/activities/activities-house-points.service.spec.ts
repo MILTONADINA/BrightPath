@@ -61,7 +61,10 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     );
 
     await service.awardHousePoints({ ...baseAward });
-    await service.awardHousePoints({ ...baseAward, reason: 'Different reason' });
+    await service.awardHousePoints({
+      ...baseAward,
+      reason: 'Different reason',
+    });
 
     expect(mockPrisma.house_points.create).toHaveBeenCalledTimes(2);
   });
@@ -98,9 +101,9 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     await service.deductHousePoints({ ...baseAward });
 
     // Duplicate lookup must search for the negated (stored) points value.
-    expect(mockPrisma.house_points.findFirst.mock.calls[0][0].where.points).toBe(
-      -10,
-    );
+    expect(
+      mockPrisma.house_points.findFirst.mock.calls[0][0].where.points,
+    ).toBe(-10);
     expect(mockPrisma.house_points.create).toHaveBeenCalledTimes(1);
   });
 });

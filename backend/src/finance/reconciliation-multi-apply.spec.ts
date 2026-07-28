@@ -99,7 +99,7 @@ describe('applyPaymentAcrossInvoices', () => {
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'i1', tenant_id: 't1' },
-      data: { status: 'partial' },
+      data: expect.objectContaining({ status: 'partial' }),
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: {
@@ -111,7 +111,7 @@ describe('applyPaymentAcrossInvoices', () => {
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'i2', tenant_id: 't1' },
-      data: { status: 'partial' },
+      data: expect.objectContaining({ status: 'partial' }),
     });
     expect(credited).toEqual(['i1', 'i2']);
   });
@@ -143,7 +143,7 @@ describe('applyPaymentAcrossInvoices', () => {
     // 800 + 200 = 1000 of 1000 → paid.
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'i1', tenant_id: 't1' },
-      data: { status: 'paid' },
+      data: expect.objectContaining({ status: 'paid' }),
     });
   });
 

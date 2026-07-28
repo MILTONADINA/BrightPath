@@ -7,7 +7,9 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateCounselingSessionDto {
+// Swagger previously collapsed this required counselor_id payload into the
+// disciplinary DTO, whose schema does not require or even expose counselor_id.
+export class StudentCreateCounselingSessionDto {
   @ApiProperty({ description: 'Student ID' })
   @IsUUID()
   student_id!: string;

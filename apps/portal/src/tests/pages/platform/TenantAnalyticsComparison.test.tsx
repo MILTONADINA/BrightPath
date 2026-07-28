@@ -13,8 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable so a test can supply converted multi-currency rows; default [] keeps
+// the existing render tests unchanged.
+const fx = vi.hoisted(() => ({ rows: [] as any[] }));
+
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  useTenantAnalyticsComparison: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenantAnalyticsComparison: () => ({ data: fx.rows, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -65,5 +69,23 @@ describe('TenantAnalyticsComparison', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TenantAnalyticsComparison />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels revenue with the reporting currency instead of hardcoding KES', () => {
+    // The cell printed "KES {revenue}" for every row, so a Nigerian school's
+    // total was labelled KES — a ~130x misstatement to a platform admin.
+    fx.rows = [
+      {
+        id: 'ng', name: 'Lagos College', level: 'k12', students: 10, staff: 2,
+        revenue: 320, revenueCurrency: 'USD',
+        revenueByCurrency: [{ currency: 'NGN', revenue: 500000 }],
+        revenueUnconvertedCurrencies: [], engagement: 50,
+      },
+    ];
+    const { getAllByText } = wrap(<TenantAnalyticsComparison />);
+    // The cell (and the average tile) render "<currency> <amount>" from the API,
+    // not a literal prefix — a hardcoded "KES" would leave no USD text at all.
+    expect(getAllByText(/^USD 320$/).length).toBe(2);
+    fx.rows = [];
   });
 });

@@ -26,17 +26,26 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
           {
             id: 'e1',
             student_id: 's1',
-            students: { admission_number: 'A1', profiles: { full_name: 'Ada' } },
+            students: {
+              admission_number: 'A1',
+              profiles: { full_name: 'Ada' },
+            },
           },
           {
             id: 'e2',
             student_id: 's2',
-            students: { admission_number: 'A2', profiles: { full_name: 'Bob' } },
+            students: {
+              admission_number: 'A2',
+              profiles: { full_name: 'Bob' },
+            },
           },
           {
             id: 'e3',
             student_id: 's3',
-            students: { admission_number: 'A3', profiles: { full_name: 'Cid' } },
+            students: {
+              admission_number: 'A3',
+              profiles: { full_name: 'Cid' },
+            },
           },
         ]),
       },
@@ -48,12 +57,14 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
     ]);
     expect((prisma as any).grades.groupBy).toHaveBeenCalledTimes(1);
     // groupBy where is tenant-scoped.
-    expect((prisma as any).grades.groupBy.mock.calls[0][0].where).toMatchObject({
-      tenant_id: 't1',
-      assessment_id: 'a1',
-      subject_id: 'sub1',
-      class_section_id: 'cs1',
-    });
+    expect((prisma as any).grades.groupBy.mock.calls[0][0].where).toMatchObject(
+      {
+        tenant_id: 't1',
+        assessment_id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+      },
+    );
   });
 
   it('falls back to Unknown / empty admission when the student profile is missing', async () => {
@@ -94,5 +105,59 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
     // A second page was requested with a cursor after the first full page.
     expect(findMany).toHaveBeenCalledTimes(2);
     expect(findMany.mock.calls[1][0].cursor).toEqual({ id: 'e499' });
+  });
+});
+
+describe('ExamsCompletenessService.getGradeCompleteness active roster', () => {
+  it('does not let a retained withdrawn grade substitute for an active ungraded student', async () => {
+    const queryRaw = jest.fn().mockResolvedValue([
+      {
+        assessment_id: 'a1',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+        class_name: 'Class 1',
+        subject_name: 'Math',
+        // Only active B is counted; withdrawn graded A is retained but excluded.
+        graded_students: 1,
+      },
+    ]);
+    const prisma = {
+      assessments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'a1', name: 'Exam', type: 'exam' }]),
+      },
+      student_enrollments: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([
+            { class_section_id: 'cs1', _count: { student_id: 2 } },
+          ]),
+      },
+      $queryRaw: queryRaw,
+    } as never;
+    const service = new ExamsCompletenessService(prisma);
+
+    const result = await service.getGradeCompleteness('t1', 'term1');
+
+    expect(result[0]).toMatchObject({
+      total_students: 2,
+      graded_students: 1,
+      completion_rate: 50,
+      is_complete: false,
+    });
+    const query = queryRaw.mock.calls[0][0] as {
+      strings: string[];
+      values: unknown[];
+    };
+    const sql = query.strings.join(' ');
+    expect(sql).toContain('FROM student_enrollments se');
+    expect(sql).toContain('se.student_id = g.student_id');
+    expect(sql).toContain('se.class_section_id = g.class_section_id');
+    expect(sql).toContain('se.deleted_at IS NULL');
+    expect(sql).toContain('se.status IN');
+    expect(query.values).toEqual(
+      expect.arrayContaining(['active', 'enrolled']),
+    );
   });
 });

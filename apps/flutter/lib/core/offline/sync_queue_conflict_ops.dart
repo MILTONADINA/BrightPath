@@ -11,18 +11,32 @@ import 'sync_queue.dart';
 /// guard now also evicts conflicted ops; these methods give the UI an explicit
 /// drain so conflicts never starve the queue and the user is never stuck.
 ///
-/// Built entirely on the existing public API (`all`, `markCompleted`,
-/// `enqueue`) so it needs no private access and adds no lines to the
-/// at-capacity `sync_queue.dart`.
+/// Originally built entirely on the existing public API (`all`, `markCompleted`,
+/// `enqueue`) so it needed no private access and added no lines to the
+/// at-capacity `sync_queue.dart`. Keep-mine now delegates to one narrow manager
+/// mutation: persisting delete then enqueue separately lost the edit if the app
+/// died between writes.
 extension SyncQueueConflictOps on SyncQueueManager {
   /// Conflicted ops awaiting a resolution decision (UI surface).
   List<SyncOperation> get conflicted =>
       all.where((op) => op.status == SyncStatus.conflicted).toList();
 
+  List<SyncOperation> conflictedFor(String userId, String tenantId) =>
+      conflicted
+          .where((op) => op.userId == userId && op.tenantId == tenantId)
+          .toList();
+
   /// Discard conflicted ops (accept the server value, drop the local change).
   /// Removes them from the queue, freeing their slots. Returns the count.
-  Future<int> discardConflicted() async {
-    final ids = conflicted.map((op) => op.id).toList();
+  Future<int> discardConflicted({String? userId, String? tenantId}) async {
+    final ids = conflicted
+        .where(
+          (op) =>
+              (userId == null || op.userId == userId) &&
+              (tenantId == null || op.tenantId == tenantId),
+        )
+        .map((op) => op.id)
+        .toList();
     for (final id in ids) {
       await markCompleted(id); // removes by id + persists
     }
@@ -46,32 +60,6 @@ extension SyncQueueConflictOps on SyncQueueManager {
   /// ("client write wins") and the user's field values are written
   /// unconditionally. Only the base is advanced; every user-supplied field is
   /// preserved verbatim.
-  Future<int> requeueConflicted() async {
-    final ops = conflicted;
-    for (final op in ops) {
-      await markCompleted(op.id);
-      await enqueue(SyncOperation(
-        id: op.id,
-        type: op.type,
-        table: op.table,
-        entityId: op.entityId,
-        data: _withoutConflictBase(op.data),
-        tenantId: op.tenantId,
-        userId: op.userId,
-        conflictStrategy: op.conflictStrategy,
-        timestamp: op.timestamp,
-      ),);
-    }
-    return ops.length;
-  }
-
-  /// Returns a copy of [data] with the optimistic-concurrency sentinels removed
-  /// so a re-applied ("keep mine") write is unconditional last-write-wins. The
-  /// original map is never mutated — every other (user-supplied) field is kept.
-  static Map<String, dynamic> _withoutConflictBase(Map<String, dynamic> data) {
-    final copy = Map<String, dynamic>.of(data)
-      ..remove('_base_updated_at')
-      ..remove('_version');
-    return copy;
-  }
+  Future<int> requeueConflicted({String? userId, String? tenantId}) =>
+      requeueConflictedAtomically(userId: userId, tenantId: tenantId);
 }

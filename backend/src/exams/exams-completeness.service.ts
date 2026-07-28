@@ -43,7 +43,17 @@ export class ExamsCompletenessService {
              g.subject_id AS subject_id,
              cs.name AS class_name,
              s.name AS subject_name,
-             COUNT(DISTINCT g.student_id) AS graded_students
+             COUNT(DISTINCT g.student_id) FILTER (
+               WHERE EXISTS (
+                 SELECT 1
+                 FROM student_enrollments se
+                 WHERE se.student_id = g.student_id
+                   AND se.class_section_id = g.class_section_id
+                   AND se.tenant_id = g.tenant_id
+                   AND se.deleted_at IS NULL
+                   AND se.status IN (${Prisma.join(ENROLLED_STATUSES)})
+               )
+             ) AS graded_students
       FROM grades g
       LEFT JOIN class_sections cs ON cs.id = g.class_section_id
       LEFT JOIN subjects s ON s.id = g.subject_id
@@ -103,10 +113,10 @@ export class ExamsCompletenessService {
           subject_name: row.subject_name || 'Unknown',
           total_students: totalStudents,
           graded_students: gradedStudents,
-          // Clamp to [0,100]: graded_students counts any student with a grade
-          // (grades persist after withdrawal), while total_students counts only
-          // currently-ENROLLED_STATUSES students — so a graded-then-withdrawn
-          // student made the raw ratio exceed 100%.
+          // Clamp remains defence-in-depth, but the SQL now intersects retained
+          // grades with the active roster. Otherwise a withdrawn graded student
+          // could substitute for a newly enrolled ungraded student and falsely
+          // report 100% complete.
           completion_rate: Math.min(
             100,
             Math.round((gradedStudents / totalStudents) * 100),

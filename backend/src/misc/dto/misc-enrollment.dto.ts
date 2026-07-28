@@ -11,6 +11,8 @@ import {
   MaxLength,
 } from 'class-validator';
 
+// The enrollments module's distinct DTO is qualified so Swagger cannot replace
+// this legacy student/from/to-class contract with newClassSectionId fields.
 export class TransferEnrollmentDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -106,7 +108,9 @@ export class BatchOperationsQueryDto {
   status?: string;
 }
 
-export class CreateEnrollmentDto {
+// Qualified so Swagger preserves this metadata-capable class_id payload instead
+// of collapsing it into the class-section enrollment request.
+export class MiscCreateEnrollmentDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   student_id!: string;

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -16,12 +16,16 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // Mock data mirrors the REAL backend response shapes: MrrData exposes
 // current_mrr/projected_arr, and outstanding is an OutstandingData[] array of
 // per-tenant rollups (amount/days_overdue), never a single object.
+// Mutable so a test can supply multi-currency top-tenant rows (the default [] keeps
+// the other tests unchanged). vi.hoisted keeps it initialised before the factory runs.
+const fx = vi.hoisted(() => ({ topTenants: [] as any[] }));
+
 vi.mock('@/hooks/usePlatformRevenue', () => ({
   useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 } }),
   useMonthlyRevenue: () => ({ data: [{ month: '2026-01', revenue: 100000 }, { month: '2026-02', revenue: 120000 }] }),
   useRevenueByPlan: () => ({ data: [] }),
   useRevenueByCountry: () => ({ data: [] }),
-  useTopPayingTenants: () => ({ data: [] }),
+  useTopPayingTenants: () => ({ data: fx.topTenants }),
   useOutstandingInvoices: () => ({
     data: [
       { tenant_id: 't1', tenant_name: 'A', amount: 30000, due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
@@ -92,6 +96,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PlatformRevenueDashboard', () => {
+  afterEach(() => {
+    fx.topTenants = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<PlatformRevenueDashboard />);
     expect(container).toBeTruthy();
@@ -106,6 +114,22 @@ describe('PlatformRevenueDashboard', () => {
     const { getByText } = wrap(<PlatformRevenueDashboard />);
     expect(getByText('KES 120,000')).toBeTruthy();
     expect(getByText('KES 1,440,000')).toBeTruthy();
+  });
+
+  it('labels each top tenant with the currency the ranking was computed in', () => {
+    // The column used to hardcode "KES", so a Nigerian school's converted total
+    // was printed as KES and an unconvertible one was printed at parity.
+    fx.topTenants = [
+      { id: 'ng', name: 'Lagos Academy', country: 'Nigeria', level: 'primary', monthlyRevenue: 500000, currency: 'NGN', byCurrency: [{ currency: 'NGN', revenue: 500000 }], unconvertedCurrencies: [] },
+      { id: 'gh', name: 'Accra High', country: 'Ghana', level: 'primary', monthlyRevenue: 0, currency: 'KES', byCurrency: [{ currency: 'GHS', revenue: 900000 }], unconvertedCurrencies: ['GHS'] },
+    ];
+    const { getByText } = wrap(<PlatformRevenueDashboard />);
+    expect(getByText(/GHS not converted \(no rate\)/)).toBeTruthy();
+    expect(getByText('Lagos Academy')).toBeTruthy();
+    // The name-only assertion stayed green when this cell was re-hardcoded.
+    // Lock the visible amount and its denomination so users are not shown the
+    // right institution beside the wrong currency.
+    expect(getByText('NGN 500,000')).toBeTruthy();
   });
 
   it('aggregates the outstanding array into total, overdue and pending counts', () => {

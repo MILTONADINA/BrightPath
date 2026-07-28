@@ -1,8 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
 import {
   assertSafeTenantPath,
@@ -10,8 +8,9 @@ import {
   buildSignedUrlOptions,
   resolveStoredObjectMeta,
 } from './path-safety.helper';
+import { softDeleteFileRecord } from './files-storage-gc.helper';
 
-const STORAGE_BUCKET = 'uploads';
+export const STORAGE_BUCKET = 'uploads';
 
 /** TTL (seconds) for per-request signed download URLs minted on the guarded read. */
 const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
@@ -115,29 +114,27 @@ export class FilesStorageService {
     return this.toResponse(record);
   }
 
+  /**
+   * Soft-delete a file. Deliberately non-destructive: the bytes are destroyed
+   * by the reaper (purgeExpiredFileObjects, invoked by Vercel Cron via
+   * files-cron.controller) once FILE_PURGE_RETENTION_DAYS have passed, so an
+   * accidental delete stays recoverable and the DELETE endpoint's documented
+   * retention window is true rather than decorative.
+   */
   async deleteFile(
     fileId: string,
     tenantId: string,
     userId: string,
   ): Promise<void> {
-    const record = await this.prisma.file_records.findFirst({
-      where: { id: fileId, tenant_id: tenantId, deleted_at: null },
+    await softDeleteFileRecord({
+      prisma: this.prisma,
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      bucket: STORAGE_BUCKET,
+      fileId,
+      tenantId,
+      userId,
     });
-
-    if (!record) {
-      throw new DomainException(
-        ErrorCode.FILE_NOT_FOUND,
-        `File with ID "${fileId}" not found`,
-      );
-    }
-
-    await this.prisma.file_records.update({
-      where: { id: fileId },
-      data: { deleted_at: new Date() },
-    });
-    this.logger.log(
-      `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId}`,
-    );
   }
 
   /**

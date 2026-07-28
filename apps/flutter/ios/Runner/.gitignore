@@ -1,0 +1,3 @@
+# Firebase's Apple client file contains public app identifiers needed at build
+# time. Keep it versioned so a clean clone cannot silently lose FCM.
+!GoogleService-Info.plist

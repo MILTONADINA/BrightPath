@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 /**
  * Shared pure helpers for the tertiary academic surfaces (course enrollments,
  * GPA, academic standing). Extracted so the controllers/services stay within
@@ -5,8 +7,14 @@
  * (apps/portal/src/lib/api/grades/core.ts `gradeToPoints`).
  */
 
-/** Round to 2 decimal places. */
-export const round2 = (n: number): number => Math.round(n * 100) / 100;
+type DecimalInput = Prisma.Decimal | number | string | null | undefined;
+
+const decimal = (value: DecimalInput): Prisma.Decimal =>
+  new Prisma.Decimal(value == null ? 0 : String(value));
+
+/** Round to 2 decimal places using explicit half-up product rounding. */
+export const round2 = (n: number): number =>
+  decimal(n).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP).toNumber();
 
 /** Percentage of a grade row, falling back to marks/max when null. */
 export const gradePct = (g: {
@@ -37,6 +45,59 @@ export interface StudentGpaResult {
   term_gpa?: number;
   total_credits: number;
   total_grade_points: number;
+}
+
+interface CourseGpaRow {
+  grade: string | null;
+  credits_earned: DecimalInput;
+  semester_id: string | null;
+  courses: { credit_hours: number } | null;
+}
+
+interface GpaSummary {
+  cumulativeGpa: number;
+  totalCredits: number;
+  totalGradePoints: number;
+  termGpa: number;
+}
+
+/**
+ * Accumulate GPA in Decimal. With 1.1 credits at A and 0.1 at A-, Number
+ * accumulation produces 3.974999… and displays 3.97 instead of half-up 3.98.
+ */
+export function calculateGpaSummary(
+  rows: CourseGpaRow[],
+  termId?: string,
+): GpaSummary {
+  let totalCredits = decimal(0);
+  let totalPoints = decimal(0);
+  let termCredits = decimal(0);
+  let termPoints = decimal(0);
+  for (const row of rows) {
+    const points = letterToPoints(row.grade);
+    if (points == null) continue;
+    const credits = decimal(
+      row.credits_earned ?? row.courses?.credit_hours ?? 0,
+    );
+    if (!credits.gt(0)) continue;
+    const gradePoints = decimal(points).mul(credits);
+    totalCredits = totalCredits.add(credits);
+    totalPoints = totalPoints.add(gradePoints);
+    if (termId && row.semester_id === termId) {
+      termCredits = termCredits.add(credits);
+      termPoints = termPoints.add(gradePoints);
+    }
+  }
+  const rounded = (value: Prisma.Decimal): number =>
+    value.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP).toNumber();
+  return {
+    cumulativeGpa: totalCredits.gt(0)
+      ? rounded(totalPoints.div(totalCredits))
+      : 0,
+    totalCredits: totalCredits.toNumber(),
+    totalGradePoints: rounded(totalPoints),
+    termGpa: termCredits.gt(0) ? rounded(termPoints.div(termCredits)) : 0,
+  };
 }
 
 /** Shape consumed by apps/portal grades/academic.ts `AcademicPerformance`. */
@@ -80,11 +141,7 @@ export function letterToPoints(
 
 /** Academic-standing codes the portal renders (useCourseCredits.getStandingLabel). */
 export type AcademicStanding =
-  | 'president_list'
-  | 'dean_list'
-  | 'good'
-  | 'probation'
-  | 'suspension';
+  'president_list' | 'dean_list' | 'good' | 'probation' | 'suspension';
 
 /** Derive an academic-standing code from a cumulative GPA (0.0–4.0 scale). */
 export function standingFromGpa(gpa: number): AcademicStanding {

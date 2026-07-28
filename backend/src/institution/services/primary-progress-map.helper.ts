@@ -24,8 +24,7 @@ export function mapKcpeProgressFields(
 ): KcpeProgressFields {
   // Accept the DTO field (progress_percentage) and the legacy `score` key.
   const progressPct = (data.progress_percentage ?? data.score) as
-    | number
-    | undefined;
+    number | undefined;
   const isComplete =
     (data.is_complete as boolean | undefined) ??
     (progressPct !== undefined && progressPct >= 100);

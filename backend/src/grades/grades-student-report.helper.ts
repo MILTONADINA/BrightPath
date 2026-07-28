@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { learnerGradeVisibilitySql } from './grades-learner-visibility.helper';
 
 /**
  * DB-side aggregation for the per-student grade card / subject-performance
@@ -25,6 +26,7 @@ export function queryGradeCardAverages(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
+  learnerOnly = false,
 ) {
   return prisma.$queryRaw<GradeCardRow[]>(Prisma.sql`
     SELECT g.subject_id AS subject_id,
@@ -35,6 +37,7 @@ export function queryGradeCardAverages(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
+      AND ${learnerGradeVisibilitySql(learnerOnly)}
     GROUP BY g.subject_id, s.name
   `);
 }
@@ -58,6 +61,7 @@ export function querySubjectTermCells(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
+  learnerOnly = false,
 ) {
   return prisma.$queryRaw<SubjectTermCell[]>(Prisma.sql`
     SELECT g.subject_id AS subject_id,
@@ -71,6 +75,7 @@ export function querySubjectTermCells(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
+      AND ${learnerGradeVisibilitySql(learnerOnly)}
     GROUP BY g.subject_id, g.term_id, g.class_section_id, s.name
   `);
 }

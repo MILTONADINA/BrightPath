@@ -233,6 +233,7 @@ describe('GradesAssessmentsListService', () => {
             tenant_id: 't1',
             deleted_at: null,
             assessment_id: { in: ['a1', 'a2', 'a3'] },
+            students: { deleted_at: null },
           },
         }),
       );

@@ -11,6 +11,7 @@ import {
   createAttendanceRecord,
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
+import { assertSingleEntryEnrolled } from './attendance-entries-enrollment.helper';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -37,6 +38,11 @@ export class AttendanceRecordsService {
     // ownership). Privileged roles bypass; userId absent = internal no-op. The
     // cross-tenant FK guard already ran in the facade before this call.
     await assertCanMarkEntries(this.prisma, [data], tenantId, userId, roles);
+    // Enrolment check, same as the bulk path. Without it a single-entry write
+    // can record attendance for a student who is not enrolled in the record's
+    // class — the guard was added for the bulk endpoint and named this one in
+    // its own docstring, but was never wired here.
+    await assertSingleEntryEnrolled(this.prisma, data, tenantId);
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.attendance_entries.findFirst({
         where: {

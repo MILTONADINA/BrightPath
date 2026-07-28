@@ -1,6 +1,16 @@
 /// Grade entry models for teacher grade input workflow.
 library;
 
+// The enriched list route nests the Prisma relation while detail responses
+// may flatten it. Supporting both prevents the picker from silently dropping
+// the subject label that disambiguates otherwise identical assessment names.
+String? _assessmentSubjectName(Map<String, dynamic> json) {
+  final flatName = json['subject_name'] as String?;
+  if (flatName != null) return flatName;
+  final subjects = json['subjects'];
+  return subjects is Map ? subjects['name'] as String? : null;
+}
+
 class AssessmentInfo {
   final String id;
   final String name;
@@ -8,10 +18,10 @@ class AssessmentInfo {
   final String? subjectName;
   final String? type; // e.g. 'exam', 'quiz', 'assignment', 'test'
 
-  // FK ids required to build single-record offline grade sync ops
-  // (SyncPushGradeDto). The /grades/assessments response carries these.
+  // FK ids required to build grade writes. Despite its wire name,
+  // assessments.class_section_id is a parent classes.id, not a section id.
   final String? subjectId;
-  final String? classSectionId;
+  final String? parentClassId;
   final String? termId;
 
   const AssessmentInfo({
@@ -21,7 +31,7 @@ class AssessmentInfo {
     this.subjectName,
     this.type,
     this.subjectId,
-    this.classSectionId,
+    this.parentClassId,
     this.termId,
   });
 
@@ -33,9 +43,9 @@ class AssessmentInfo {
         // the integer grade-write DTOs would reject.
         maxMarks: ((json['max_marks'] as num?)?.round() ?? 100).toDouble(),
         type: json['type'] as String?,
-        subjectName: json['subject_name'] as String?,
+        subjectName: _assessmentSubjectName(json),
         subjectId: json['subject_id'] as String?,
-        classSectionId: json['class_section_id'] as String?,
+        parentClassId: json['class_section_id'] as String?,
         termId: json['term_id'] as String?,
       );
 
@@ -49,7 +59,7 @@ class AssessmentInfo {
         'type': type,
         'subject_name': subjectName,
         'subject_id': subjectId,
-        'class_section_id': classSectionId,
+        'class_section_id': parentClassId,
         'term_id': termId,
       };
 
@@ -60,7 +70,7 @@ class AssessmentInfo {
     String? subjectName,
     String? type,
     String? subjectId,
-    String? classSectionId,
+    String? parentClassId,
     String? termId,
   }) =>
       AssessmentInfo(
@@ -70,7 +80,7 @@ class AssessmentInfo {
         subjectName: subjectName ?? this.subjectName,
         type: type ?? this.type,
         subjectId: subjectId ?? this.subjectId,
-        classSectionId: classSectionId ?? this.classSectionId,
+        parentClassId: parentClassId ?? this.parentClassId,
         termId: termId ?? this.termId,
       );
 }
@@ -137,8 +147,10 @@ class GradeEntryModel {
         'remarks': remarks,
       };
 
-  factory GradeEntryModel.fromJson(Map<String, dynamic> json,
-      {double maxMarks = 100,}) {
+  factory GradeEntryModel.fromJson(
+    Map<String, dynamic> json, {
+    double maxMarks = 100,
+  }) {
     final marks = (json['marks_obtained'] as num?)?.toDouble();
     final entry = GradeEntryModel(
       studentId: json['student_id'] as String? ?? json['id'] as String? ?? '',
@@ -155,8 +167,7 @@ class GradeEntryModel {
     );
     // Recalculate if marks exist but no letter grade was provided
     if (marks != null && entry.letterGrade == null) {
-      entry.letterGrade =
-          GradeEntryModel.calculateLetterGrade(marks, maxMarks);
+      entry.letterGrade = GradeEntryModel.calculateLetterGrade(marks, maxMarks);
     }
     return entry;
   }

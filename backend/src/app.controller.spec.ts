@@ -1,34 +1,59 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import {
+  InternalServerErrorException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import 'reflect-metadata';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { ContactSubmissionService } from './contact-submission.service';
+import { EmailService } from './communication/email/email.service';
+import { PrismaService } from './prisma/prisma.service';
 
-const mockSend = jest.fn();
-jest.mock('resend', () => ({
-  Resend: jest.fn().mockImplementation(() => ({
-    emails: { send: (...args: unknown[]) => mockSend(...args) },
-  })),
-}));
+const mockEmailSend = jest.fn();
+const mockPersist = jest.fn();
+const originalEmailEnv = {
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  MAIL_FROM: process.env.MAIL_FROM,
+  EMAIL_FROM: process.env.EMAIL_FROM,
+};
 
 describe('AppController', () => {
   let appController: AppController;
 
   beforeEach(async () => {
-    mockSend.mockReset();
-    mockSend.mockResolvedValue({ id: 'email_id' });
+    mockEmailSend.mockReset();
+    mockEmailSend.mockResolvedValue({
+      success: true,
+      messageId: 'email_id',
+    });
+    mockPersist.mockReset();
+    mockPersist.mockResolvedValue([{ id: 'inquiry_id' }]);
 
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        ContactSubmissionService,
+        {
+          provide: EmailService,
+          useValue: { sendEmail: mockEmailSend },
+        },
+        {
+          provide: PrismaService,
+          useValue: { $queryRaw: mockPersist },
+        },
+      ],
     }).compile();
 
     appController = app.get<AppController>(AppController);
   });
 
   afterEach(() => {
-    delete process.env.RESEND_API_KEY;
-    delete process.env.MAIL_FROM;
-    delete process.env.EMAIL_FROM;
+    for (const [name, value] of Object.entries(originalEmailEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   });
 
   describe('root', () => {
@@ -38,20 +63,25 @@ describe('AppController', () => {
   });
 
   describe('submitContactForm', () => {
-    it('should return success without RESEND_API_KEY', async () => {
+    it('should persist the inquiry and refuse a simulated delivery acknowledgement', async () => {
       delete process.env.RESEND_API_KEY;
+      mockEmailSend.mockResolvedValue({
+        success: true,
+        messageId: 'mock-development-id',
+      });
       const dto = {
         name: 'John',
         email: 'john@test.com',
         message: 'Hi',
       } as any;
-      const result = await appController.submitContactForm(dto);
-      expect(result).toEqual({ success: true });
-      expect(mockSend).not.toHaveBeenCalled();
+      await expect(appController.submitContactForm(dto)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(mockPersist).toHaveBeenCalledTimes(1);
+      expect(mockEmailSend).toHaveBeenCalledTimes(1);
     });
 
-    it('should call resend when API key is set and return success', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
+    it('should persist, verify delivery, and only then return success', async () => {
       const dto = {
         name: 'Jane',
         email: 'jane@test.com',
@@ -61,11 +91,30 @@ describe('AppController', () => {
       } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
-      expect(mockSend).toHaveBeenCalledTimes(1);
+      expect(mockPersist).toHaveBeenCalledTimes(1);
+      expect(mockPersist.mock.invocationCallOrder[0]).toBeLessThan(
+        mockEmailSend.mock.invocationCallOrder[0],
+      );
+      const persistArgs = mockPersist.mock.calls[0];
+      expect(Array.from(persistArgs[0]).join('?')).toContain(
+        'INSERT INTO public.support_tickets',
+      );
+      expect(persistArgs.slice(1)).toEqual([
+        'BrightPath Contact: School',
+        expect.stringContaining('Email: jane@test.com'),
+        'general',
+      ]);
+      expect(mockEmailSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'miltonadina@gmail.com',
+          subject: 'BrightPath Contact: School',
+          text: expect.stringContaining('Message:\nHello'),
+          replyTo: 'jane@test.com',
+        }),
+      );
     });
 
     it('should handle missing optional fields', async () => {
-      delete process.env.RESEND_API_KEY;
       const dto = {
         name: 'Test',
         email: 'test@test.com',
@@ -75,10 +124,8 @@ describe('AppController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should hit catch block when Resend emails.send throws', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
-      mockSend.mockRejectedValue(new Error('Resend failed'));
-      const warnSpy = jest.spyOn((appController as any).logger, 'warn');
+    it('should reject when the shared email sender throws', async () => {
+      mockEmailSend.mockRejectedValue(new Error('Resend failed'));
       const dto = {
         name: 'Error',
         email: 'err@test.com',
@@ -86,16 +133,17 @@ describe('AppController', () => {
         country: 'KE',
         message: 'trigger error',
       } as any;
-      const result = await appController.submitContactForm(dto);
-      expect(result).toEqual({ success: true });
-      expect(warnSpy).toHaveBeenCalled();
-      warnSpy.mockRestore();
+      await expect(appController.submitContactForm(dto)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+      expect(mockPersist).toHaveBeenCalledTimes(1);
     });
 
-    it('should log warning when Resend send throws', async () => {
-      process.env.RESEND_API_KEY = 're_test_key';
-      mockSend.mockRejectedValue(new Error('Invalid API key'));
-      const warnSpy = jest.spyOn((appController as any).logger, 'warn');
+    it('should reject a resolved provider failure envelope', async () => {
+      mockEmailSend.mockResolvedValue({
+        success: false,
+        error: 'Invalid API key',
+      });
       const dto = {
         name: 'Test',
         email: 'test@example.com',
@@ -103,35 +151,37 @@ describe('AppController', () => {
         country: 'KE',
         message: 'hello',
       } as any;
-      const result = await appController.submitContactForm(dto);
-      expect(result).toEqual({ success: true });
-      expect(warnSpy).toHaveBeenCalled();
-      warnSpy.mockRestore();
+      let thrown: unknown;
+      try {
+        await appController.submitContactForm(dto);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({ code: 'CONTACT_NOTIFICATION_FAILED' });
+      expect(mockPersist).toHaveBeenCalledTimes(1);
     });
 
-    it('should use MAIL_FROM when set', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
+    it('should leave the from address to the shared sender configuration', async () => {
       process.env.MAIL_FROM = 'custom@example.com';
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(
-        expect.objectContaining({ from: 'custom@example.com' }),
-      );
+      expect(mockEmailSend.mock.calls[0][0]).not.toHaveProperty('from');
     });
 
-    it('should use EMAIL_FROM fallback when MAIL_FROM not set', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
+    it('should direct replies to the inquiry submitter', async () => {
       delete process.env.MAIL_FROM;
       process.env.EMAIL_FROM = 'fallback@example.com';
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(
-        expect.objectContaining({ from: 'fallback@example.com' }),
+      expect(mockEmailSend).toHaveBeenCalledWith(
+        expect.objectContaining({ replyTo: 'x@test.com' }),
       );
     });
 
     it('should include subject and type in the email when provided', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
       const dto = {
         name: 'Demo Lead',
         email: 'lead@school.com',
@@ -141,17 +191,18 @@ describe('AppController', () => {
       } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
-      expect(mockSend).toHaveBeenCalledWith(
+      expect(mockEmailSend).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: 'BrightPath Demo Request: Demo Request',
           text: expect.stringContaining('Type: demo'),
         }),
       );
-      expect(mockSend.mock.calls[0][0].text).toContain('Subject: Demo Request');
+      expect(mockEmailSend.mock.calls[0][0].text).toContain(
+        'Subject: Demo Request',
+      );
     });
 
     it('should label careers leads in the email subject', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
       await appController.submitContactForm({
         name: 'Job Seeker',
         email: 'jobs@x.com',
@@ -159,22 +210,123 @@ describe('AppController', () => {
         type: 'careers',
         message: 'Looking to join',
       } as any);
-      expect(mockSend).toHaveBeenCalledWith(
+      expect(mockEmailSend).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: 'BrightPath Career Inquiry: Career Inquiry',
         }),
       );
     });
 
-    it('should default from address when neither env is set', async () => {
-      process.env.RESEND_API_KEY = 'test-key';
+    it('should not synthesize a from address when sender env is unset', async () => {
       delete process.env.MAIL_FROM;
       delete process.env.EMAIL_FROM;
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(
-        expect.objectContaining({ from: 'BrightPath <onboarding@resend.dev>' }),
-      );
+      expect(mockEmailSend.mock.calls[0][0]).not.toHaveProperty('from');
+    });
+
+    it('should not deliver when durable persistence returns no id', async () => {
+      mockPersist.mockResolvedValue([]);
+      await expect(
+        appController.submitContactForm({
+          name: 'No Row',
+          email: 'no-row@test.com',
+          message: 'Persist me',
+        } as any),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      expect(mockEmailSend).not.toHaveBeenCalled();
+    });
+
+    it('should not deliver when durable persistence rejects', async () => {
+      mockPersist.mockRejectedValue(new Error('database unavailable'));
+      let thrown: unknown;
+      try {
+        await appController.submitContactForm({
+          name: 'DB Failure',
+          email: 'db-failure@test.com',
+          message: 'Persist me',
+        } as any);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(InternalServerErrorException);
+      expect(
+        (thrown as InternalServerErrorException).getResponse(),
+      ).toMatchObject({ code: 'CONTACT_PERSISTENCE_FAILED' });
+      expect(mockEmailSend).not.toHaveBeenCalled();
+    });
+
+    it('should bind hostile inquiry text as data rather than SQL', async () => {
+      const hostile = "'); DROP TABLE support_tickets; --";
+      await appController.submitContactForm({
+        name: 'Bound Input',
+        email: 'bound@test.com',
+        subject: hostile,
+        type: 'demo',
+        message: hostile,
+      } as any);
+
+      const persistArgs = mockPersist.mock.calls[0];
+      const queryText = Array.from(persistArgs[0]).join('?');
+      expect(queryText).not.toContain(hostile);
+      expect(persistArgs[1]).toContain(hostile);
+      expect(persistArgs[2]).toContain(hostile);
+    });
+
+    it('should preserve the inquiry when provider failure has no detail', async () => {
+      mockEmailSend.mockResolvedValue({ success: false });
+      await expect(
+        appController.submitContactForm({
+          name: 'Provider Failure',
+          email: 'provider@test.com',
+          message: 'Please contact me',
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(mockPersist).toHaveBeenCalledTimes(1);
+    });
+
+    it('should convert a non-Error sender throw into a delivery failure', async () => {
+      mockEmailSend.mockRejectedValue('provider unavailable');
+      await expect(
+        appController.submitContactForm({
+          name: 'Provider Throw',
+          email: 'throw@test.com',
+          message: 'Please contact me',
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it.each([
+      { success: true },
+      { success: true, messageId: 'unknown' },
+      { success: true, messageId: 'mock-123' },
+      { success: true, messageId: '   ' },
+    ])(
+      'should reject an unverified provider acknowledgement: %p',
+      async (delivery) => {
+        mockEmailSend.mockResolvedValue(delivery);
+        await expect(
+          appController.submitContactForm({
+            name: 'Unverified',
+            email: 'unverified@test.com',
+            message: 'Please contact me',
+          } as any),
+        ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      },
+    );
+
+    it('should accept a provider acknowledgement with a real message id', async () => {
+      mockEmailSend.mockResolvedValue({
+        success: true,
+        messageId: 'provider-message-123',
+      });
+      await expect(
+        appController.submitContactForm({
+          name: 'Accepted',
+          email: 'accepted@test.com',
+          message: 'Please contact me',
+        } as any),
+      ).resolves.toEqual({ success: true });
     });
   });
 
@@ -185,7 +337,6 @@ describe('AppController', () => {
   });
 
   it('submitContactForm — all fields present', async () => {
-    process.env.RESEND_API_KEY = 'test-key';
     await appController.submitContactForm({
       name: 'A',
       email: 'a@b.com',
@@ -204,8 +355,13 @@ describe('AppController', () => {
   });
 
   it('submitContactForm — missing email', async () => {
-    delete process.env.RESEND_API_KEY;
-    await appController.submitContactForm({ name: 'N', message: 'M' } as any);
+    mockEmailSend.mockResolvedValue({
+      success: false,
+      error: 'EMAIL_NOT_CONFIGURED',
+    });
+    await expect(
+      appController.submitContactForm({ name: 'N', message: 'M' } as any),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   // Findings [2]/[3]: the @Throttle override on POST /contact must target a

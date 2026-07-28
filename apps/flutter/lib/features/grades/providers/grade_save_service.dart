@@ -8,9 +8,9 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
-import '../../../shared/utils/uuid_validation.dart';
 import '../models/grade_entry.dart';
 import 'grade_dto_mapper.dart';
+import 'grade_payload_validator.dart';
 
 /// Result of a grade-save attempt.
 class GradeSaveResult {
@@ -76,29 +76,32 @@ class GradeSaveService {
 
   /// Builds the save payload. Carries the assessment FK ids needed by BOTH the
   /// online `CreateGradeDto[]` body AND the single-record offline grade sync
-  /// ops (SyncPushGradeDto). `subjectId`/`classSectionId`/`termId` come from the
-  /// selected assessment row (the /grades/assessments response includes them).
+  /// ops (SyncPushGradeDto). Each entry's section comes from its active
+  /// enrollment because the selected assessment carries only a parent class.
   static Map<String, dynamic> buildPayload({
     required String assessmentId,
-    required String classId,
     required String? tenantId,
     required List<GradeEntryModel> filledEntries,
+    required Map<String, String> classSectionByStudent,
     String? subjectId,
-    String? classSectionId,
     String? termId,
     String? baseUpdatedAt,
   }) {
     return {
       'assessment_id': assessmentId,
-      'class_id': classId,
       'tenant_id': tenantId,
       'subject_id': subjectId,
-      'class_section_id': classSectionId ?? classId,
       'term_id': termId,
       // F-023: per-student base version for 409 stale-write detection on the
       // offline replay. Null on a first offline create.
       if (baseUpdatedAt != null) 'base_updated_at': baseUpdatedAt,
-      'grades': filledEntries.map((e) => e.toJson()).toList(),
+      'grades': [
+        for (final entry in filledEntries)
+          {
+            ...entry.toJson(),
+            'class_section_id': classSectionByStudent[entry.studentId],
+          },
+      ],
     };
   }
 
@@ -106,6 +109,10 @@ class GradeSaveService {
   /// array. Offline (or after a connectivity-only fallback): enqueues ONE
   /// single-record op per grade so replay round-trips against SyncPushGradeDto.
   Future<GradeSaveResult> save(Map<String, dynamic> payload) async {
+    final validationError = validateGradeSavePayload(payload);
+    if (validationError != null) {
+      return GradeSaveResult(success: false, errorMessage: validationError);
+    }
     if (_isOnline()) {
       try {
         await _apiPost('/grades/bulk-upsert', toCreateGradeDtos(payload));
@@ -135,39 +142,6 @@ class GradeSaveService {
           (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
       final subjectId = payload['subject_id'] as String?;
       final termId = payload['term_id'] as String?;
-      final classSectionId =
-          (payload['class_section_id'] ?? payload['class_id']) as String?;
-      final assessmentId = payload['assessment_id'] as String?;
-      // Hard-validate FK ids BEFORE enqueueing: SyncPushGradeDto is @IsUUID()
-      // on every FK, so an empty OR non-UUID subject/term/section/assessment
-      // would 400 forever on every replay (poison op) and silently lose the
-      // marks. F-023: replay updated_at.
-      final missingFk = !isUuid(subjectId ?? '') ||
-          !isUuid(termId ?? '') ||
-          !isUuid(classSectionId ?? '') ||
-          !isUuid(assessmentId ?? '');
-      if (grades.isNotEmpty && missingFk) {
-        return const GradeSaveResult(
-          success: false,
-          errorMessage: 'Cannot save grades offline — assessment missing '
-              'subject/term. Reconnect and retry.',
-        );
-      }
-      // Same poison-op guard per grade: a non-UUID student id or marks outside
-      // the DTO's @Min(0)/@Max(9999.99) range fails every replay.
-      for (final g in grades) {
-        final marks = g['marks_obtained'];
-        if (!isUuid(g['student_id'] as String? ?? '') ||
-            marks is! num ||
-            marks < 0 ||
-            marks > 9999.99) {
-          return const GradeSaveResult(
-            success: false,
-            errorMessage: 'Cannot save grades offline — an entry has an '
-                'invalid student or out-of-range marks. Correct it and retry.',
-          );
-        }
-      }
       final baseDefault = payload['base_updated_at'] as String?;
       for (final g in grades) {
         await _enqueueSync(
@@ -175,7 +149,7 @@ class GradeSaveService {
             studentId: g['student_id'] as String,
             subjectId: subjectId!,
             assessmentId: payload['assessment_id'] as String,
-            classSectionId: classSectionId!,
+            classSectionId: g['class_section_id'] as String,
             termId: termId!,
             marksObtained: g['marks_obtained'] as num,
             maxMarks: g['max_marks'] as num,

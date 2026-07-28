@@ -53,11 +53,24 @@ for (const { fn, counterKey } of AI_FUNCTIONS) {
 // The increment RPC must exist as a migration (none shipped previously), and it
 // must do the atomic add, mirroring the canonical backend metering path.
 Deno.test("metering: increment_usage_counter migration defines an atomic ON CONFLICT add", async () => {
+  // Locate the migration by NAME, not by hardcoded timestamp. Pinning the exact
+  // filename made this test go red the moment the migration was renumbered
+  // (20260620090000 -> 20260709130000) even though the DDL it checks was
+  // unchanged and correct — a false failure that sat unnoticed because nothing
+  // in CI ran the Deno suite.
+  const migrationsDir = new URL("../../migrations/", import.meta.url);
+  const names: string[] = [];
+  for await (const entry of Deno.readDir(migrationsDir)) {
+    if (entry.isFile && entry.name.endsWith("_increment_usage_counter.sql")) {
+      names.push(entry.name);
+    }
+  }
+  assert(
+    names.length > 0,
+    "no *_increment_usage_counter.sql migration found — the RPC the metering path calls has no DDL",
+  );
   const migration = await Deno.readTextFile(
-    new URL(
-      "../../migrations/20260620090000_increment_usage_counter.sql",
-      import.meta.url,
-    ),
+    new URL(names.sort().at(-1)!, migrationsDir),
   );
   assert(
     /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.increment_usage_counter/i.test(

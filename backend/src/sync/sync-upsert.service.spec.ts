@@ -44,6 +44,16 @@ const gradeRaw = () => ({
   max_marks: 100,
   _base_updated_at: PAST,
 });
+const existingGrade = (overrides: Record<string, unknown> = {}) => ({
+  id: U.id,
+  student_id: U.student,
+  subject_id: U.subject,
+  assessment_id: U.assessment,
+  class_section_id: U.section,
+  term_id: U.term,
+  updated_at: new Date('2026-05-01T00:00:00Z'),
+  ...overrides,
+});
 
 describe('SyncUpsertService', () => {
   let prisma: any;
@@ -104,6 +114,15 @@ describe('SyncUpsertService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: U.assessment,
+            subject_id: U.subject,
+            term_id: U.term,
+            // assessments.class_section_id is the parent classes.id.
+            class_section_id: U.class,
+          },
+        ]),
       },
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
       // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
@@ -119,6 +138,16 @@ describe('SyncUpsertService', () => {
       // admin/privileged caller AND an assigned teacher both pass object-level
       // authz. Tests for an unassigned teacher override this to null.
       class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }) },
+      student_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            student_id: U.student,
+            class_section_id: U.section,
+            term_id: U.term,
+            class_sections: { class_id: U.class },
+          },
+        ]),
+      },
       clinic_visits: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -487,16 +516,51 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalled();
   });
 
+  it('canonicalizes a parent-class offline payload to the enrolled section', async () => {
+    const res = await service.upsert(
+      'grades',
+      {
+        ...gradeRaw(),
+        // Flutter currently copies assessments.class_section_id, whose FK is
+        // actually classes.id, into this legacy-named sync field.
+        class_section_id: U.class,
+        subject_id: U.student2,
+        term_id: U.student2,
+      },
+      USER,
+      TENANT,
+      ['teacher'],
+    );
+
+    expect(res.created).toBe(true);
+    expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          class_section_id: U.section,
+          subject_id: U.subject,
+        }),
+      }),
+    );
+    expect(tx.grades.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        class_section_id: U.section,
+        subject_id: U.subject,
+        term_id: U.term,
+      }),
+    });
+  });
+
   it('R15: blocks a sync grade UPDATE on a LIVE verified/published grade (GRADE_LOCKED, mirrors online)', async () => {
     const { DomainException } = require('../common/errors/domain.exception');
     prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' }); // assigned
-    tx.grades.findFirst.mockResolvedValue({
-      id: U.id,
-      entered_by: USER, // the caller entered it (ownership would pass)
-      verified_at: new Date(), // but it is published → LOCKED for everyone
-      deleted_at: null,
-      updated_at: new Date('2020-01-01T00:00:00Z'), // older than base → no conflict
-    });
+    tx.grades.findFirst.mockResolvedValue(
+      existingGrade({
+        entered_by: USER, // the caller entered it (ownership would pass)
+        verified_at: new Date(), // but it is published → LOCKED for everyone
+        deleted_at: null,
+        updated_at: new Date('2020-01-01T00:00:00Z'), // older than base → no conflict
+      }),
+    );
     await expect(
       service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
     ).rejects.toBeInstanceOf(DomainException);
@@ -543,11 +607,11 @@ describe('SyncUpsertService', () => {
   });
 
   it('persists the SERVER assessment max_marks on the grade UPDATE branch too', async () => {
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: USER,
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: USER,
+      }),
+    );
     await service.upsert(
       'grades',
       { ...gradeRaw(), marks_obtained: 85, max_marks: 9999 },
@@ -563,11 +627,11 @@ describe('SyncUpsertService', () => {
   // real mark the server holds) — the field must be ABSENT from the update data
   // so the stored value is preserved. Mirrors the online update paths.
   it('does NOT null the stored points on a grade UPDATE whose payload omits points', async () => {
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: USER,
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: USER,
+      }),
+    );
     // gradeRaw() has no `points` field → dto.points is undefined.
     await service.upsert('grades', gradeRaw(), USER, TENANT);
     const data = tx.grades.update.mock.calls[0][0].data;
@@ -575,23 +639,35 @@ describe('SyncUpsertService', () => {
   });
 
   it('sets points on a grade UPDATE when the payload explicitly provides it', async () => {
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: USER,
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: USER,
+      }),
+    );
     await service.upsert('grades', { ...gradeRaw(), points: 7 }, USER, TENANT);
     expect(tx.grades.update.mock.calls[0][0].data.points).toBe(7);
   });
 
   it('idempotent grade replay updates the existing grade (no duplicate create)', async () => {
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(existingGrade());
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT);
     expect(res.created).toBe(false);
     expect(tx.grades.update).toHaveBeenCalled();
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an id collision with a different immutable grade identity', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({ student_id: U.student2, entered_by: USER }),
+    );
+
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_id: U.id, fields: ['student_id'] },
+    });
+    expect(tx.grades.update).not.toHaveBeenCalled();
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
@@ -604,11 +680,11 @@ describe('SyncUpsertService', () => {
     // Assigned (assignment gate passes), but the existing row was entered by
     // a different teacher.
     prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: 'co-teacher-b',
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: 'co-teacher-b',
+      }),
+    );
     await expect(
       service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
     ).rejects.toBeInstanceOf(ForbiddenException);
@@ -617,11 +693,11 @@ describe('SyncUpsertService', () => {
 
   it('allows a grade UPDATE by the teacher who entered it (owner)', async () => {
     prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: USER, // owner
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: USER, // owner
+      }),
+    );
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
       'teacher',
     ]);
@@ -630,11 +706,11 @@ describe('SyncUpsertService', () => {
   });
 
   it('lets a privileged role (admin) UPDATE a grade entered by someone else', async () => {
-    tx.grades.findFirst.mockResolvedValueOnce({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-      entered_by: 'co-teacher-b',
-    });
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: 'co-teacher-b',
+      }),
+    );
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
       'admin',
     ]);
@@ -652,11 +728,12 @@ describe('SyncUpsertService', () => {
     // Natural-key dedup (the second lookup) returns the soft-deleted row.
     tx.grades.findFirst
       .mockResolvedValueOnce(null) // id lookup: this replay uses a fresh client id
-      .mockResolvedValueOnce({
-        id: 'tombstone-grade-id',
-        updated_at: new Date('2026-05-01T00:00:00Z'),
-        deleted_at: new Date('2026-05-15T00:00:00Z'),
-      });
+      .mockResolvedValueOnce(
+        existingGrade({
+          id: 'tombstone-grade-id',
+          deleted_at: new Date('2026-05-15T00:00:00Z'),
+        }),
+      );
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT);
     expect(res.created).toBe(false);
     // Updates the tombstone — never creates a duplicate that would hit P2002.

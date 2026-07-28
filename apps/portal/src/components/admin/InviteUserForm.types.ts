@@ -5,6 +5,7 @@
  */
 
 import * as z from "zod";
+import { redeemableInvitationEmailSchema } from "@/lib/invitations/invitationEmail";
 
 export const inviteUsernameSchema = z
   .string()
@@ -16,7 +17,7 @@ export const inviteUsernameSchema = z
 export const inviteSchema = z.object({
   username: inviteUsernameSchema,
   display_name: z.string().min(2, "Display name is required"),
-  email: z.string().email("Valid email required").optional().or(z.literal("")),
+  email: redeemableInvitationEmailSchema,
   phone: z.string().optional(),
   role: z.string().min(1, "Role is required"),
   tenant_note: z.string().optional(),

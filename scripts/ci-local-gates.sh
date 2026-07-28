@@ -302,5 +302,50 @@ elif [ -n "$AUTH_SEED" ]; then
   fail=1
 else echo "PASS"; fi
 
+hr; echo "[17] R93 migration semantic regression suite (six PGlite tests)."
+# These assertions existed but no local gate or CI job invoked them. Use TAP and
+# require the expected minimum count as well as exit 0: an emptied test file is
+# another false green, not a passing migration gate.
+MIGRATION_OUT=$(node --test --test-reporter=tap \
+  supabase/migrations/tests/r93_migrations.test.mjs 2>&1)
+MIGRATION_STATUS=$?
+MIGRATION_TESTS=$(printf '%s\n' "$MIGRATION_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+MIGRATION_PASSES=$(printf '%s\n' "$MIGRATION_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+MIGRATION_TESTS=${MIGRATION_TESTS:-0}
+MIGRATION_PASSES=${MIGRATION_PASSES:-0}
+if [ "$MIGRATION_STATUS" -ne 0 ] \
+    || [ "$MIGRATION_TESTS" -lt 6 ] \
+    || [ "$MIGRATION_PASSES" -ne "$MIGRATION_TESTS" ]; then
+  echo "FAIL: R93 migration regression tests (exit $MIGRATION_STATUS):"
+  printf '%s\n' "$MIGRATION_OUT"
+  fail=1
+else
+  echo "PASS ($MIGRATION_PASSES/$MIGRATION_TESTS)"
+fi
+
+hr; echo "[18] Dangerous-bash safety-rail regression suite."
+# This hook must inspect quoted/heredoc SQL without blocking harmless prose.
+# Gate both behavior and test count so the safety rail cannot silently go inert.
+DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
+  .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
+DANGEROUS_BASH_STATUS=$?
+DANGEROUS_BASH_TESTS=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
+DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
+if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
+    || [ "$DANGEROUS_BASH_TESTS" -lt 6 ] \
+    || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
+  echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
+  printf '%s\n' "$DANGEROUS_BASH_OUT"
+  fail=1
+else
+  echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -2,6 +2,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_secure_storage.dart';
+
 /// A [LocalStorage] backed by [FlutterSecureStorage] (Android Keystore / iOS
 /// Keychain) instead of supabase_flutter's default [SharedPreferencesLocalStorage].
 ///
@@ -18,7 +20,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SecureSupabaseLocalStorage extends LocalStorage {
   SecureSupabaseLocalStorage({
     required this.persistSessionKey,
-    FlutterSecureStorage secureStorage = const FlutterSecureStorage(),
+    FlutterSecureStorage secureStorage = appSecureStorage,
   }) : _storage = secureStorage;
 
   /// The key under which the session string is stored. Matches the default
@@ -32,8 +34,7 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   Future<void> initialize() => _migrateLegacyPlaintextSession();
 
   @override
-  Future<bool> hasAccessToken() =>
-      _storage.containsKey(key: persistSessionKey);
+  Future<bool> hasAccessToken() => _storage.containsKey(key: persistSessionKey);
 
   @override
   Future<String?> accessToken() => _storage.read(key: persistSessionKey);

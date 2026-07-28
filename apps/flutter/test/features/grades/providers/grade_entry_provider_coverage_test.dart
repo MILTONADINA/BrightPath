@@ -496,16 +496,36 @@ void main() {
     const kStu2 = '22222222-2222-4222-8222-222222222222';
     const kSubj = '44444444-4444-4444-8444-444444444444';
     const kSec = '55555555-5555-4555-8555-555555555555';
+    const kSec2 = '99999999-9999-4999-8999-999999999999';
     const kTerm = '66666666-6666-4666-8666-666666666666';
     const kAssess = '77777777-7777-4777-8777-777777777777';
+    const kClass = '88888888-8888-4888-8888-888888888888';
 
-    Future<GradeEntryNotifier> seedSelectionWithMarks(
+    Map<String, dynamic> rosterStudent({
+      required String studentId,
+      required String name,
+      required String sectionId,
+    }) =>
+        {
+          'id': studentId,
+          'first_name': name,
+          'last_name': 'Learner',
+          'student_enrollments': [
+            {
+              'id': 'enrollment-$studentId',
+              'class_sections': {
+                'id': sectionId,
+                'classes': {'id': kClass, 'name': 'Grade 5'},
+              },
+            },
+          ],
+        };
+
+    Future<GradeEntryNotifier> seedRealRoster(
       ProviderContainer container,
       _FakeApiClient api,
     ) async {
-      // A real assessment always carries its subject/term/class_section FKs;
-      // the offline replay needs them to reconstruct the row (a payload missing
-      // them is a 400-forever poison op that GradeSaveService now rejects).
+      // assessments.class_section_id is deliberately the PARENT classes.id.
       api.getResponses['/grades/assessments/list'] = [
         {
           'id': kAssess,
@@ -513,15 +533,45 @@ void main() {
           'max_marks': 100,
           'subject_id': kSubj,
           'term_id': kTerm,
-          'class_section_id': kSec,
+          'class_section_id': kClass,
+        },
+      ];
+      // GET /students returns each genuine section under active enrollments.
+      api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
+      ];
+      final n = container.read(gradeEntryProvider.notifier);
+      await n.loadAssessments(kClass);
+      await n.selectAssessment(kAssess);
+      n.updateMarks(kStu1, 75);
+      n.updateMarks(kStu2, 85);
+      return n;
+    }
+
+    Future<GradeEntryNotifier> seedSelectionWithMarks(
+      ProviderContainer container,
+      _FakeApiClient api,
+    ) async {
+      // A real assessment carries its subject/term plus a misleading
+      // class_section_id that is actually the parent classes.id. The genuine
+      // section comes from each student's active enrollment below.
+      api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
         },
       ];
       api.getResponses['/students'] = [
-        {'student_id': kStu1, 'student_name': 'Alice'},
-        {'student_id': kStu2, 'student_name': 'Bob'},
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
       ];
       final n = container.read(gradeEntryProvider.notifier);
-      await n.loadAssessments('class-1');
+      await n.loadAssessments(kClass);
       await n.selectAssessment(kAssess);
       n.updateMarks(kStu1, 75); // only kStu1 has marks → one filled entry
       return n;
@@ -579,11 +629,29 @@ void main() {
       expect(body, hasLength(1));
       expect(body.single['assessment_id'], kAssess);
       // CreateGradeDto.class_id is persisted as grades.class_section_id, so
-      // the DTO carries the assessment's SECTION id, not the screen's class.
+      // the DTO carries the student's enrolled SECTION id, not the parent.
       expect(body.single['class_id'], kSec);
       expect(body.single['tenant_id'], 'tenant-1');
       expect(body.single['student_id'], kStu1);
       expect((ctx.queue).pendingCount, 0);
+    });
+
+    test(
+        'online DTO uses each student enrollment section, not assessment class',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final n = await seedRealRoster(ctx.container, ctx.api);
+
+      expect(await n.saveGrades(), isTrue);
+
+      final body =
+          (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
+      expect(
+        body.map((dto) => dto['class_id']),
+        [kSec, kSec2],
+        reason: 'grades.class_section_id must use each enrolled section',
+      );
     });
 
     test('online failure falls back to the offline queue (savedOffline=true)',
@@ -620,6 +688,20 @@ void main() {
       expect(s.isSaving, isFalse);
       expect(ctx.api.posts, isEmpty);
       expect(ctx.queue.pendingCount, 1);
+    });
+
+    test('offline replay uses each student enrollment section', () async {
+      final ctx = await _makeContainer(isOnline: false);
+      addTearDown(ctx.container.dispose);
+      final n = await seedRealRoster(ctx.container, ctx.api);
+
+      expect(await n.saveGrades(), isTrue);
+
+      expect(
+        ctx.queue.pending.map((op) => op.data['class_section_id']),
+        [kSec, kSec2],
+        reason: 'sync replay must carry genuine per-student section FKs',
+      );
     });
 
     test('a null tenant id still saves and queues an empty tenant offline',

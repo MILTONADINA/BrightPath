@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../auth/app_secure_storage.dart';
 import 'sync_operation.dart';
 import 'sync_queue_conflict_mutations.dart';
 import 'sync_queue_lock.dart';
@@ -33,7 +34,7 @@ class SyncQueueManager extends ChangeNotifier {
     SyncQueueLock? lock,
   })  : _persistence = persistence ??
             SyncQueuePersistence(
-              storage: storage ?? const FlutterSecureStorage(),
+              storage: storage ?? appSecureStorage,
             ),
         _lock = lock ?? SyncQueueLock();
 

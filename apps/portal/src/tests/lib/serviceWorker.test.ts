@@ -94,6 +94,43 @@ describe('serviceWorker', () => {
     });
   });
 
+  // ── activateWaitingServiceWorker ─────────────────────────────────────────
+
+  describe('activateWaitingServiceWorker', () => {
+    it('activates a replacement worker that is already waiting', async () => {
+      const { activateWaitingServiceWorker } = await import('@/lib/serviceWorker');
+      const waiting = { postMessage: vi.fn() } as unknown as ServiceWorker;
+      const registration = new EventTarget() as ServiceWorkerRegistration;
+      Object.defineProperty(registration, 'waiting', { get: () => waiting });
+
+      activateWaitingServiceWorker(registration);
+
+      expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    });
+
+    it('activates a replacement once its installation completes', async () => {
+      const { activateWaitingServiceWorker } = await import('@/lib/serviceWorker');
+      const installing = new EventTarget() as ServiceWorker;
+      const postMessage = vi.fn();
+      Object.defineProperties(installing, {
+        state: { value: 'installing', writable: true },
+        postMessage: { value: postMessage },
+      });
+      const registration = new EventTarget() as ServiceWorkerRegistration;
+      Object.defineProperties(registration, {
+        installing: { get: () => installing },
+        waiting: { get: () => null },
+      });
+
+      activateWaitingServiceWorker(registration);
+      registration.dispatchEvent(new Event('updatefound'));
+      Object.defineProperty(installing, 'state', { value: 'installed' });
+      installing.dispatchEvent(new Event('statechange'));
+
+      expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    });
+  });
+
   // ── unregisterServiceWorker ───────────────────────────────────────────────
 
   describe('unregisterServiceWorker', () => {

@@ -127,7 +127,14 @@ export async function runEmailSendWithRetry(
         return { success: false, error: error.message };
       }
 
-      const messageId = data?.id || 'unknown';
+      const messageId = data?.id?.trim();
+      if (!messageId) {
+        lastError = 'EMAIL_PROVIDER_MISSING_MESSAGE_ID';
+        logger.error(
+          'Resend returned no error but did not acknowledge delivery with a message id',
+        );
+        return { success: false, error: lastError };
+      }
       logger.log(`Email sent successfully: ${messageId}`);
       return { success: true, messageId };
     } catch (err) {

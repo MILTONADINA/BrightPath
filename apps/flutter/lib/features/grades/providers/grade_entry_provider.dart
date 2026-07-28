@@ -8,6 +8,7 @@ import '../models/grade_entry.dart';
 import 'grade_base_versions.dart';
 import 'grade_entry_state.dart';
 import 'grade_save_service.dart';
+import 'grade_section_resolver.dart';
 
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
@@ -24,7 +25,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   /// base version for 409 stale-write detection AND the entry rows can show
   /// the marks already recorded server-side.
   Map<String, GradeBaseRow> _baseVersions = const {};
-
+  Map<String, String> _classSectionByStudent = const {};
   @override
   GradeEntryState build() {
     _api = ref.read(apiClientProvider);
@@ -37,6 +38,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
   /// Load assessments for a given class.
   Future<void> loadAssessments(String classId) async {
+    _classSectionByStudent = const {};
     state = state.copyWith(
       isLoadingAssessments: true,
       error: null,
@@ -46,11 +48,13 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       // The raw catalog omits subject names, making same-named assessments
       // indistinguishable. The relation-enriched list route fixes that, but it
       // cannot accept this classes.id because assessments store a
-      // class_section_id; the save path still scopes by the selected row's FKs.
+      // misleading class_section_id that is actually this parent classes.id.
       final response = await _api.get<dynamic>('/grades/assessments/list');
       if (!ref.mounted) return;
-      final assessments =
-          unwrapList(response.data).map(AssessmentInfo.fromJson).toList();
+      final assessments = unwrapList(response.data)
+          .map(AssessmentInfo.fromJson)
+          .where((a) => a.parentClassId == null || a.parentClassId == classId)
+          .toList();
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
@@ -66,6 +70,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
   /// Load enrolled students for a class and prepare grade entry rows.
   Future<void> loadStudents(String classId, double maxMarks) async {
+    _classSectionByStudent = const {};
     state = state.copyWith(isLoadingStudents: true, error: null);
     try {
       // Roster comes from the real students list filtered by class. The
@@ -79,7 +84,9 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         queryParameters: {'class_id': classId, 'limit': 100},
       );
       if (!ref.mounted) return;
-      final entries = unwrapList(response.data)
+      final roster = unwrapList(response.data);
+      _classSectionByStudent = resolveGradeSectionsByStudent(roster, classId);
+      final entries = roster
           .map((e) => GradeEntryModel.fromJson(e, maxMarks: maxMarks))
           .toList();
       // Seed rows with the marks already recorded server-side (fetched into
@@ -137,21 +144,17 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     if (state.selectedAssessmentId == null || state.selectedClassId == null) {
       return false;
     }
-
     final filledEntries =
         state.entries.where((e) => e.marksObtained != null).toList();
     if (filledEntries.isEmpty) return false;
-
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
-
     final assessment = state.selectedAssessment;
     final payload = GradeSaveService.buildPayload(
       assessmentId: state.selectedAssessmentId!,
-      classId: state.selectedClassId!,
       tenantId: _tenantId,
       filledEntries: filledEntries,
+      classSectionByStudent: _classSectionByStudent,
       subjectId: assessment?.subjectId,
-      classSectionId: assessment?.classSectionId,
       termId: assessment?.termId,
     );
     // F-023: tag each grade with the base version loaded for that student so a

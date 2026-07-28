@@ -8,6 +8,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { ContactSubmissionService } from './contact-submission.service';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
@@ -262,6 +263,7 @@ import { ImportModule } from './import/import.module';
   controllers: [AppController],
   providers: [
     AppService,
+    ContactSubmissionService,
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

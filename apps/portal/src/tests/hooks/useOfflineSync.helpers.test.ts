@@ -23,12 +23,14 @@ vi.mock('@/lib/api/offline', () => ({
 const updateOperationStatus = vi.fn();
 const removeOperation = vi.fn();
 const updateOperation = vi.fn();
+const getOperationsByStatus = vi.fn();
 
 vi.mock('@/lib/offline/offlineQueue', () => ({
   offlineQueue: {
     updateOperationStatus: (...args: unknown[]) => updateOperationStatus(...args),
     removeOperation: (...args: unknown[]) => removeOperation(...args),
     updateOperation: (...args: unknown[]) => updateOperation(...args),
+    getOperationsByStatus: (...args: unknown[]) => getOperationsByStatus(...args),
   },
 }));
 
@@ -36,6 +38,10 @@ import {
   processSingleOperation,
   resolveConflict,
   applyConflictChoice,
+  recoverInterruptedOperations,
+  SYNC_LEASE_TIMEOUT_MS,
+  claimTenantSync,
+  releaseTenantSync,
 } from '@/hooks/useOfflineSync/helpers';
 import type { QueuedOperation } from '@/lib/offline/offlineQueue';
 
@@ -61,6 +67,31 @@ describe('useOfflineSync helpers', () => {
     updateOperationStatus.mockResolvedValue(undefined);
     removeOperation.mockResolvedValue(undefined);
     updateOperation.mockResolvedValue(undefined);
+    getOperationsByStatus.mockResolvedValue([]);
+  });
+
+  it('reclaims legacy and expired leases without stealing a fresh lease', async () => {
+    const now = 1_000_000;
+    getOperationsByStatus.mockResolvedValue([
+      baseOp({ id: 'op-stuck-1', status: 'syncing' }),
+      baseOp({ id: 'op-stuck-2', status: 'syncing', syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS }),
+      baseOp({ id: 'op-active', status: 'syncing', syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS + 1 }),
+    ]);
+
+    await expect(recoverInterruptedOperations('tenant-1', now)).resolves.toBe(2);
+
+    expect(getOperationsByStatus).toHaveBeenCalledWith('syncing', 'tenant-1');
+    expect(updateOperationStatus).toHaveBeenCalledWith('op-stuck-1', 'pending');
+    expect(updateOperationStatus).toHaveBeenCalledWith('op-stuck-2', 'pending');
+    expect(updateOperationStatus).not.toHaveBeenCalledWith('op-active', 'pending');
+  });
+
+  it('serializes sync runners for the same tenant within one runtime', () => {
+    expect(claimTenantSync('tenant-lock')).toBe(true);
+    expect(claimTenantSync('tenant-lock')).toBe(false);
+    releaseTenantSync('tenant-lock');
+    expect(claimTenantSync('tenant-lock')).toBe(true);
+    releaseTenantSync('tenant-lock');
   });
 
   // ---- no-conflict happy paths ----
@@ -153,6 +184,12 @@ describe('useOfflineSync helpers', () => {
     const result = await processSingleOperation(op, setDialog);
     expect(result).toBe('conflicted');
     expect(setDialog).toHaveBeenCalledWith({ operation: op, serverData: expect.objectContaining({ id: 'rec1' }) });
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'conflicted',
+      undefined,
+      expect.objectContaining({ id: 'rec1' }),
+    );
     expect(insertRecord).not.toHaveBeenCalled();
     expect(updateRecord).not.toHaveBeenCalled();
   });
@@ -166,6 +203,12 @@ describe('useOfflineSync helpers', () => {
     const result = await processSingleOperation(op, setDialog);
     expect(result).toBe('conflicted');
     expect(setDialog).toHaveBeenCalled();
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'conflicted',
+      undefined,
+      expect.objectContaining({ id: 'rec1' }),
+    );
     expect(updateRecord).not.toHaveBeenCalled();
   });
 

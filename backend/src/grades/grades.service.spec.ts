@@ -41,6 +41,9 @@ describe('GradesService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
     },
+    student_enrollments: {
+      findMany: jest.fn(),
+    },
     profiles: {
       findUnique: jest.fn(),
     },
@@ -151,6 +154,37 @@ describe('GradesService', () => {
         }
         return undefined;
       });
+    // Grade writes derive the real class_sections.id per student from the
+    // assessment's parent classes.id. Default every requested student to one
+    // active section under every requested parent; focused tests override this
+    // to cover missing/ambiguous enrollment.
+    mockPrismaService.student_enrollments.findMany = jest
+      .fn()
+      .mockImplementation((args: any) => {
+        const studentIds: string[] = args?.where?.student_id?.in ?? [];
+        const parentIds: string[] =
+          args?.where?.class_sections?.class_id?.in ?? [];
+        const sectionForParent = (parentId: string) => {
+          if (parentId === 'parent-assessment-1') return 'class-1';
+          if (parentId === 'parent-a2') return 'c2';
+          return 'c1';
+        };
+        const termForParent = (parentId: string) => {
+          if (parentId === 'parent-assessment-1') return 'term-1';
+          if (parentId === 'parent-a2') return 'term2';
+          return 'term1';
+        };
+        return Promise.resolve(
+          studentIds.flatMap((studentId) =>
+            parentIds.map((parentId) => ({
+              student_id: studentId,
+              class_section_id: sectionForParent(parentId),
+              term_id: termForParent(parentId),
+              class_sections: { class_id: parentId },
+            })),
+          ),
+        );
+      });
     // FK-ownership guard (assertGradeRefsToCaller): every referenced
     // subject/assessment/class_section/term is owned by the caller tenant by
     // default, so the ref check passes. Its query shape is a tenant-scoped
@@ -179,6 +213,40 @@ describe('GradesService', () => {
     mockPrismaService.assessments.findMany = jest
       .fn()
       .mockImplementation((args: any) => {
+        const contextLookup =
+          args?.select?.id === true &&
+          args?.select?.subject_id === true &&
+          args?.select?.term_id === true &&
+          args?.select?.class_section_id === true;
+        if (contextLookup) {
+          const ids: string[] = args?.where?.id?.in ?? [];
+          return Promise.resolve(
+            ids.map((id) => {
+              if (id === 'assessment-1') {
+                return {
+                  id,
+                  subject_id: 'subject-1',
+                  term_id: 'term-1',
+                  class_section_id: 'parent-assessment-1',
+                };
+              }
+              if (id === 'a2') {
+                return {
+                  id,
+                  subject_id: 'sub2',
+                  term_id: 'term2',
+                  class_section_id: 'parent-a2',
+                };
+              }
+              return {
+                id,
+                subject_id: 'sub1',
+                term_id: 'term1',
+                class_section_id: 'parent-a1',
+              };
+            }),
+          );
+        }
         const idOnly =
           args?.select?.id === true &&
           args?.select?.weight === undefined &&
@@ -372,7 +440,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert
         .mockReturnValueOnce({ id: 'g1' })
@@ -414,7 +488,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert
         .mockReturnValueOnce({
@@ -475,7 +555,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       const createManySpy = jest.fn();
       (mockPrismaService as any).grades.createMany = createManySpy;
@@ -516,7 +602,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
 
       await expect(service.createBulk(grades as any, 'user-1')).rejects.toThrow(
@@ -542,7 +634,13 @@ describe('GradesService', () => {
 
     beforeEach(() => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
@@ -622,7 +720,13 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
@@ -700,12 +804,13 @@ describe('GradesService', () => {
       expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
     });
 
-    it('dedupes repeated (class,subject) pairs — one lookup per distinct pair', async () => {
+    it('canonicalizes repeated client pairs to the assessment pair before auth', async () => {
       mockPrismaService.class_subjects.findFirst.mockClear();
       mockPrismaService.class_subjects.findFirst.mockResolvedValue({
         id: 'cs-assigned',
       });
-      // Two rows share (c1, sub1); a third uses a distinct pair (c2, sub2).
+      // All rows reference assessment a1. A forged client pair on row three is
+      // replaced by a1's subject and the student's enrolled section.
       await service.bulkUpsert(
         [
           { ...dto, student_id: 's1' },
@@ -715,9 +820,37 @@ describe('GradesService', () => {
         'teacher-1',
         ['teacher'],
       );
-      // 2 distinct pairs → exactly 2 assignment lookups (not 3).
+      // One authoritative assessment pair → one assignment lookup, not the two
+      // client-claimed pairs.
       expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
-        2,
+        1,
+      );
+    });
+
+    it('persists the per-student section and assessment-owned subject/term', async () => {
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      await service.bulkUpsert(
+        [
+          {
+            ...dto,
+            // This is the parent classes.id exposed by the assessment row,
+            // not a class_sections.id.
+            class_id: 'parent-a1',
+            subject_id: 'client-wrong-subject',
+            term_id: 'client-wrong-term',
+          },
+        ] as any,
+        'admin-1',
+        ['admin'],
+      );
+
+      const create = mockPrismaService.grades.upsert.mock.calls[0][0].create;
+      expect(create).toEqual(
+        expect.objectContaining({
+          class_section_id: 'c1',
+          subject_id: 'sub1',
+          term_id: 'term1',
+        }),
       );
     });
   });
@@ -736,7 +869,13 @@ describe('GradesService', () => {
 
     it('forces the caller tenant onto createBulk, ignoring the body tenant_id', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
@@ -1376,7 +1515,13 @@ describe('GradesService', () => {
     // guard now rejects it (GRADE_OUT_OF_RANGE, 4xx) BEFORE any write.
     it('rejects upsert when marks exceed the assessment max — no write (4xx not 5xx)', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 10 },
+        {
+          id: 'a1',
+          max_marks: 10,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       const txGrades = {
         findFirst: jest.fn(),
@@ -1545,7 +1690,13 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 10 },
+        {
+          id: 'a1',
+          max_marks: 10,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          class_section_id: 'parent-a1',
+        },
       ]);
       mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
 

@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
@@ -50,6 +53,38 @@ class _RecordingApi extends ApiClient {
   }
 }
 
+class _CredentialUnavailableStorage extends FakeSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) {
+    throw PlatformException(code: 'errSecInteractionNotAllowed');
+  }
+}
+
+class _LegacyOnlyStorage extends FakeSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    return iOptions?.accessibility == KeychainAccessibility.unlocked
+        ? 'legacy-value'
+        : null;
+  }
+}
+
 /// A queued offline chat-message op, exactly as MessageOfflineQueue enqueues
 /// it (replayed via POST /messages — the backend rejects `messages` on the
 /// generic /sync/record endpoint).
@@ -68,6 +103,30 @@ SyncOperation _messageOp() => SyncOperation(
     );
 
 void main() {
+  test('shared iOS keychain policy supports locked-device background reads',
+      () {
+    expect(
+      appSecureStorage.iOptions.accessibility,
+      KeychainAccessibility.first_unlock_this_device,
+    );
+  });
+
+  test('credential-unavailable background task is reported as failed',
+      () async {
+    expect(
+      await runBackgroundSyncTask(storage: _CredentialUnavailableStorage()),
+      isFalse,
+    );
+  });
+
+  test('an unmigrated legacy session is not reported as an empty success',
+      () async {
+    expect(
+      await runBackgroundSyncTask(storage: _LegacyOnlyStorage()),
+      isFalse,
+    );
+  });
+
   test('runQueueFlush returns 0 and posts nothing for an empty queue',
       () async {
     final api = _RecordingApi();

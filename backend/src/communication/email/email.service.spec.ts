@@ -248,7 +248,7 @@ describe('EmailService', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should fallback to "unknown" messageId when data.id is undefined', async () => {
+    it('should fail closed when data.id is undefined', async () => {
       const mockSend = jest.fn().mockResolvedValue({
         data: {},
         error: null,
@@ -264,8 +264,10 @@ describe('EmailService', () => {
         html: '<p>Hello</p>',
       });
 
-      expect(result.success).toBe(true);
-      expect(result.messageId).toBe('unknown');
+      expect(result).toEqual({
+        success: false,
+        error: 'EMAIL_PROVIDER_MISSING_MESSAGE_ID',
+      });
     });
   });
 

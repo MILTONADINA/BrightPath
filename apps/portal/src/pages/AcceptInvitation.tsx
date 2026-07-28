@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -20,8 +20,12 @@ import {
   signInInvitedUser,
   type ValidationErrors,
 } from "./acceptInvitationHelpers";
+import {
+  getRedeemableInvitationEmail,
+  USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
+} from "@/lib/invitations/invitationEmail";
 
-  export default function AcceptInvitation() {
+export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get("token");
@@ -36,19 +40,6 @@ import {
   const [submitting, setSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
-  useEffect(() => {
-    if (!token) {
-      setError("Invalid invitation link");
-    } else if (loadError) {
-      setError("Invitation not found or invalid");
-    } else if (invitation) {
-      // Check expiration
-      if (new Date(invitation.expires_at) < new Date()) {
-        setError("This invitation has expired");
-      }
-    }
-  }, [token, loadError, invitation]);
-
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationErrors({});
@@ -59,15 +50,26 @@ import {
       return;
     }
 
+    if (!invitation) {
+      setError("Invitation not found or invalid");
+      return;
+    }
+
+    const invitationEmail = getRedeemableInvitationEmail(invitation.email);
+    if (!invitationEmail) {
+      setError(USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       // Step 1: Sign up the user
       const { userId, error: signUpError } = await signUpInvitedUser(
         {
-          email: invitation!.email!,
-          display_name: invitation!.display_name,
-          username: invitation!.username,
+          email: invitationEmail,
+          display_name: invitation.display_name,
+          username: invitation.username,
         },
         password
       );
@@ -83,7 +85,7 @@ import {
       // all in a single atomic transaction
       try {
         await acceptInvitation({
-          token: invitation!.invitation_token,
+          token: invitation.invitation_token,
           userId,
         });
       } catch (acceptError: unknown) {
@@ -98,10 +100,10 @@ import {
       toast.success("Account created successfully!");
 
       // Step 3: Sign in the user
-      await signInInvitedUser(invitation!.email!, password);
+      await signInInvitedUser(invitationEmail, password);
 
       // Redirect based on invitation role
-      const redirectPath = resolveRedirectForRole(invitation!.role);
+      const redirectPath = resolveRedirectForRole(invitation.role);
       setTimeout(() => {
         navigate(redirectPath);
       }, 1000);
@@ -118,10 +120,37 @@ import {
     return <AcceptInvitationLoading />;
   }
 
-  const isExpired = error === "This invitation has expired";
+  const invitationExpired =
+    !!invitation && new Date(invitation.expires_at) < new Date();
+  const invitationEmailUnavailable =
+    !!invitation &&
+    !invitationExpired &&
+    !getRedeemableInvitationEmail(invitation.email);
+  const displayError =
+    error ??
+    (!token
+      ? "Invalid invitation link"
+      : loadError
+        ? "Invitation not found or invalid"
+        : invitationExpired
+          ? "This invitation has expired"
+          : invitationEmailUnavailable
+            ? USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE
+            : null);
+  const isExpired = displayError === "This invitation has expired";
+  const usernameOnlyInvitationBlocked =
+    displayError === USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE;
 
-  if (error) {
-    return <AcceptInvitationError error={error} isExpired={isExpired} onNavigate={navigate} />;
+  if (displayError) {
+    return (
+      <AcceptInvitationError
+        error={displayError}
+        isExpired={isExpired}
+        onNavigate={navigate}
+        title={usernameOnlyInvitationBlocked ? "Account Setup Unavailable" : undefined}
+        showSignIn={!usernameOnlyInvitationBlocked}
+      />
+    );
   }
 
   if (!invitation) return null;

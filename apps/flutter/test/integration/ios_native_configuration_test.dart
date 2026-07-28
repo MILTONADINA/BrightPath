@@ -48,6 +48,39 @@ void main() {
       );
     });
 
+    test('atomically migrates legacy keychain accessibility for upgrades', () {
+      final appDelegate =
+          File('ios/Runner/AppDelegate.swift').readAsStringSync();
+
+      expect(appDelegate, contains('import Security'));
+      expect(appDelegate, contains('kSecAttrAccessibleWhenUnlocked'));
+      expect(
+        appDelegate,
+        contains('kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly'),
+      );
+      expect(appDelegate, contains('SecItemUpdate('));
+      expect(
+        appDelegate.indexOf('migrateSecureStorageForBackgroundAccess()'),
+        lessThan(
+          appDelegate.indexOf('WorkmanagerPlugin.registerPeriodicTask'),
+        ),
+      );
+      final foregroundMethod = RegExp(
+        r'override func applicationWillEnterForeground'
+        r'\(_ application: UIApplication\) \{([\s\S]*?)\n  \}',
+      ).firstMatch(appDelegate);
+      expect(foregroundMethod, isNotNull);
+      expect(
+        foregroundMethod!.group(1),
+        allOf(
+          contains('migrateSecureStorageForBackgroundAccess()'),
+          contains('super.applicationWillEnterForeground(application)'),
+        ),
+        reason: 'migration must retry when a locked background launch later '
+            'enters the foreground',
+      );
+    });
+
     test('enables the iOS push notification capabilities', () {
       final info = File('ios/Runner/Info.plist').readAsStringSync();
       final entitlementsFile = File('ios/Runner/Runner.entitlements');

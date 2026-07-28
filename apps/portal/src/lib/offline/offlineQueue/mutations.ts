@@ -45,6 +45,9 @@ export function updateStatusInDB(
       if (conflictResolution) op.conflictResolution = conflictResolution;
       if (status === "syncing") {
         op.retries += 1;
+        op.syncStartedAt = Date.now();
+      } else {
+        delete op.syncStartedAt;
       }
 
       const putRequest = store.put(op);

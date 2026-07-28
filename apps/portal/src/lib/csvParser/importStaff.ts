@@ -113,7 +113,7 @@ export async function bulkImportStaff(
       // Validate with Zod schema
       const validationResult = staffCSVSchema.safeParse(row);
       if (!validationResult.success) {
-        const errors = validationResult.error.errors
+        const errors = validationResult.error.issues
           .map((e) => `${e.path.join(".")}: ${e.message}`)
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
@@ -172,11 +172,7 @@ export async function bulkImportStaff(
       try {
         const result = await dataOps.createStaffMemberAtomic({
           p_full_name: validatedRow.full_name,
-          p_email:
-            validatedRow.email ||
-            `${validatedRow.full_name
-              .toLowerCase()
-              .replace(/\s+/g, ".")}@temp.local`,
+          p_email: validatedRow.email,
           p_phone: validatedRow.phone || "",
           p_role: normalizedRole,
           p_department_id: departmentId,
@@ -207,7 +203,7 @@ export async function bulkImportStaff(
         const inviteResult = await createInvitation({
           username,
           display_name: validatedRow.full_name,
-          email: validatedRow.email || undefined,
+          email: validatedRow.email,
           phone: validatedRow.phone || undefined,
           role: normalizedRole,
           department_id: departmentId || undefined,

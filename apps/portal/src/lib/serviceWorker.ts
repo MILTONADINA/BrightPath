@@ -68,6 +68,37 @@ export function registerServiceWorker(_config: ServiceWorkerConfig = {}): void {
   // main.tsx handles SW registration; UpdateNotification is disabled.
 }
 
+/**
+ * Activate a downloaded replacement worker without reloading the current page.
+ *
+ * We deliberately avoid an automatic reload: administrators may have an
+ * in-flight form or unsynced offline work. The current document can finish
+ * safely, while its next navigation is served by the newly activated worker.
+ */
+export function activateWaitingServiceWorker(
+  registration: ServiceWorkerRegistration
+): void {
+  const activate = (worker: ServiceWorker | null) => {
+    worker?.postMessage({ type: 'SKIP_WAITING' });
+  };
+
+  // A replacement may already be waiting when this page registers.
+  activate(registration.waiting);
+
+  registration.addEventListener('updatefound', () => {
+    const installingWorker = registration.installing;
+    if (!installingWorker) return;
+
+    const onStateChange = () => {
+      if (installingWorker.state !== 'installed') return;
+      installingWorker.removeEventListener('statechange', onStateChange);
+      activate(registration.waiting ?? installingWorker);
+    };
+
+    installingWorker.addEventListener('statechange', onStateChange);
+  });
+}
+
 export function unregisterServiceWorker(): Promise<boolean> {
   if ('serviceWorker' in navigator) {
     return navigator.serviceWorker.ready

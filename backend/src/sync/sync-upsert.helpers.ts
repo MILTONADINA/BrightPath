@@ -8,6 +8,7 @@ import {
   isHodDeptBound,
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
+import { canonicalizeAssessmentGradeRefs } from '../grades/grades-assessment-context.helper';
 
 // Roles that may write ANY grade in the tenant via sync — a plain teacher is
 // confined to (class_section, subject) pairs they are assigned to. Mirrors
@@ -121,15 +122,29 @@ export async function assertGradeRefsOwned(
     tenantId,
     'Student',
   );
-  // Load the assessment's REAL max_marks (server-authoritative) instead of just
-  // its existence, so the marks-range guard can validate against it rather than
-  // the client-supplied dto.max_marks (a client could send a huge max_marks to
-  // dodge the range check). Mirrors the online assertGradeMarksWithinAssessmentMax.
+  // An assessment stores its parent classes.id in the misleadingly named
+  // class_section_id column. Canonicalize subject/term from that assessment and
+  // resolve this student's real section from active enrollment. This runs
+  // before assignment authorization so that auth checks the real section, not
+  // the parent-class id emitted by legacy/offline clients.
+  const contexts = await canonicalizeAssessmentGradeRefs(
+    prisma,
+    [dto],
+    tenantId,
+    {
+      sectionField: 'class_section_id',
+      assessmentErrorCode: ErrorCode.SYNC_DEPENDENCY_MISSING,
+      contextErrorCode: ErrorCode.SYNC_DEPENDENCY_MISSING,
+    },
+  );
+  // Load the assessment's REAL max_marks (server-authoritative) instead of the
+  // client-supplied dto.max_marks. Kept as a separate narrow read so the shared
+  // canonicalizer is concerned only with relational identity.
   const assessment = await prisma.assessments.findFirst({
     where: { id: dto.assessment_id, tenant_id: tenantId },
     select: { id: true, max_marks: true },
   });
-  if (!assessment) {
+  if (!assessment || !contexts.has(dto.assessment_id)) {
     throw new DomainException(
       ErrorCode.SYNC_DEPENDENCY_MISSING,
       'Assessment not found in your tenant',

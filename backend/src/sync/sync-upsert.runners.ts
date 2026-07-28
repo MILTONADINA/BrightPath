@@ -57,6 +57,36 @@ function logSync(
   });
 }
 
+const GRADE_IDENTITY_FIELDS = [
+  'student_id',
+  'subject_id',
+  'assessment_id',
+  'class_section_id',
+  'term_id',
+] as const;
+
+/**
+ * A client UUID may never retarget an existing grade to another immutable
+ * student/assessment context. The sync upsert first looks up by dto.id for
+ * idempotency; without this comparison, an id collision could authorize using
+ * the canonical incoming context and then update an unrelated row.
+ */
+function assertSameGradeIdentity(
+  existing: Record<string, unknown>,
+  dto: SyncPushGradeDto,
+): void {
+  const mismatched = GRADE_IDENTITY_FIELDS.filter(
+    (field) => existing[field] !== dto[field],
+  );
+  if (mismatched.length > 0) {
+    throw new DomainException(
+      ErrorCode.SYNC_CONFLICT,
+      'Sync record id belongs to a different grade',
+      { server_id: existing.id, fields: mismatched },
+    );
+  }
+}
+
 /** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline attendance
  *  record. See SyncUpsertService for the full contract. */
 export async function upsertAttendance(
@@ -149,15 +179,15 @@ export async function upsertGrade(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
-  // Object-level authz: a plain teacher may only write grades for a
-  // (class_section, subject) they are assigned to — mirrors the online POST
-  // /grades path so /sync cannot bypass it (privileged roles bypass). Run
-  // BEFORE any FK/marks check so an unauthorized op never touches the DB.
-  await assertSyncGradeAuthorized(prisma, dto, tenantId, userId, roles);
   // Every FK (student, assessment, subject, class-section, term) must belong to
   // the caller's tenant — blocks cross-tenant FK injection from an offline
-  // client — and returns the assessment's SERVER-AUTHORITATIVE max_marks.
+  // client — canonicalizes the assessment-linked subject/term and per-student
+  // section — and returns the assessment's SERVER-AUTHORITATIVE max_marks.
   const { maxMarks } = await assertGradeRefsOwned(prisma, dto, tenantId);
+  // Object-level authz must run AFTER canonicalization: legacy Flutter payloads
+  // carry assessments.class_section_id (a parent classes.id), but teacher
+  // assignments are keyed by the student's real class_sections.id.
+  await assertSyncGradeAuthorized(prisma, dto, tenantId, userId, roles);
   // Validate against the assessment's REAL max_marks, not the client-supplied
   // dto.max_marks (a client could send a large max_marks to dodge the range
   // check). Mirrors the online assertGradeMarksWithinAssessmentMax.
@@ -214,6 +244,7 @@ export async function upsertGrade(
       remarks: dto.remarks ?? null,
     };
     if (existing) {
+      assertSameGradeIdentity(existing, dto);
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
       // A LIVE verified/published grade is LOCKED — mirror the online write lock
       // (grades-crud.update / grades-upsert reject a verified target with

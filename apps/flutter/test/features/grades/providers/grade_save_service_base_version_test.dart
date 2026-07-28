@@ -44,8 +44,10 @@ void main() {
       );
 
       expect(queue.ops, hasLength(1));
-      expect(queue.ops.single.data['_base_updated_at'],
-          '2026-06-01T10:00:00.000Z',);
+      expect(
+        queue.ops.single.data['_base_updated_at'],
+        '2026-06-01T10:00:00.000Z',
+      );
     });
 
     test('no base version → _base_updated_at omitted (first offline create)',
@@ -83,11 +85,10 @@ void main() {
 
       final payload = GradeSaveService.buildPayload(
         assessmentId: kAssess,
-        classId: 'class-1',
         tenantId: 'tenant-1',
         subjectId: kSubj,
-        classSectionId: kSec,
         termId: kTerm,
+        classSectionByStudent: const {kStu1: kSec},
         filledEntries: [
           GradeEntryModel(
             studentId: kStu1,
@@ -98,14 +99,17 @@ void main() {
         ],
       );
       // The provider injects per-student base versions onto each grade row.
-      (payload['grades'] as List).cast<Map<String, dynamic>>().single[
-          'base_updated_at'] = '2026-06-02T09:00:00.000Z';
+      (payload['grades'] as List)
+          .cast<Map<String, dynamic>>()
+          .single['base_updated_at'] = '2026-06-02T09:00:00.000Z';
 
       await service.save(payload);
 
       expect(queue.ops, hasLength(1));
-      expect(queue.ops.single.data['_base_updated_at'],
-          '2026-06-02T09:00:00.000Z',);
+      expect(
+        queue.ops.single.data['_base_updated_at'],
+        '2026-06-02T09:00:00.000Z',
+      );
     });
 
     test('assessment-level base_updated_at applies when no per-grade override',
@@ -120,11 +124,10 @@ void main() {
 
       final payload = GradeSaveService.buildPayload(
         assessmentId: kAssess,
-        classId: 'class-1',
         tenantId: 'tenant-1',
         subjectId: kSubj,
-        classSectionId: kSec,
         termId: kTerm,
+        classSectionByStudent: const {kStu1: kSec},
         baseUpdatedAt: '2026-06-03T08:00:00.000Z',
         filledEntries: [
           GradeEntryModel(
@@ -137,8 +140,10 @@ void main() {
       );
 
       await service.save(payload);
-      expect(queue.ops.single.data['_base_updated_at'],
-          '2026-06-03T08:00:00.000Z',);
+      expect(
+        queue.ops.single.data['_base_updated_at'],
+        '2026-06-03T08:00:00.000Z',
+      );
     });
   });
 }

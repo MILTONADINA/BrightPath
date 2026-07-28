@@ -72,7 +72,8 @@ describe('InviteUserForm', () => {
 
   it('shows email help text', () => {
     renderForm();
-    expect(screen.getByText(/If provided, user can login with email/)).toBeTruthy();
+    expect(screen.getByText(/Required for account activation and sign in/)).toBeTruthy();
+    expect(screen.getByLabelText(/email/i)).toBeRequired();
   });
 
   it('calls onCancel when cancel button is clicked', () => {
@@ -147,6 +148,9 @@ describe('InviteUserForm', () => {
     fireEvent.change(screen.getByLabelText(/display name/i), {
       target: { value: 'Taken User' },
     });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'taken@example.com' },
+    });
     fireEvent.mouseDown(screen.getByRole('combobox'));
     fireEvent.click(await screen.findByRole('option', { name: 'Teacher' }));
     fireEvent.submit(container.querySelector('form')!);
@@ -202,6 +206,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'abc',
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(true);
@@ -211,6 +216,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'a'.repeat(21),
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -220,6 +226,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'user name!',
         display_name: 'Test',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -229,6 +236,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'john.doe_123',
         display_name: 'John Doe',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -238,6 +246,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: '',
+        email: 'test@example.com',
         role: 'teacher',
       });
       expect(result.success).toBe(false);
@@ -247,19 +256,29 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: '',
       });
       expect(result.success).toBe(false);
     });
 
-    it('accepts empty email', () => {
+    it('rejects empty email because the invitation cannot be redeemed', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
         role: 'teacher',
         email: '',
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects missing email because the invitation cannot be redeemed', () => {
+      const result = inviteSchema.safeParse({
+        username: 'testuser',
+        display_name: 'Test User',
+        role: 'teacher',
+      });
+      expect(result.success).toBe(false);
     });
 
     it('validates email format when provided', () => {
@@ -286,6 +305,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: 'teacher',
         phone: '+254700000000',
       });
@@ -296,6 +316,7 @@ describe('InviteUserForm', () => {
       const result = inviteSchema.safeParse({
         username: 'testuser',
         display_name: 'Test User',
+        email: 'test@example.com',
         role: 'teacher',
         tenant_note: 'New hire starting January',
       });

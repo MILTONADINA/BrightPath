@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { redeemableInvitationEmailSchema } from "@/lib/invitations/invitationEmail";
 
 // CSV-friendly validation schemas (handle string dates, optional fields)
 export const studentCSVSchema = z
@@ -84,13 +85,7 @@ export const staffCSVSchema = z
       .trim()
       .min(2, "Name must be at least 2 characters")
       .max(100),
-    email: z
-      .string()
-      .trim()
-      .email("Invalid email address")
-      .max(255)
-      .optional()
-      .or(z.literal("")),
+    email: redeemableInvitationEmailSchema.max(255),
     phone: z
       .string()
       .trim()

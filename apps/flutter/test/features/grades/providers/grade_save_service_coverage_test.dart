@@ -38,7 +38,6 @@ const kSubj = '44444444-4444-4444-8444-444444444444';
 const kSec = '55555555-5555-4555-8555-555555555555';
 const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
-const kClass = '88888888-8888-4888-8888-888888888888';
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -153,12 +152,16 @@ void main() {
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(const {
           'assessment_id': kAssess,
-          'class_id': kClass,
           'tenant_id': 't1',
           'subject_id': kSubj,
           'term_id': kTerm,
           'grades': [
-            {'student_id': kStu1, 'marks_obtained': 70, 'max_marks': 100},
+            {
+              'student_id': kStu1,
+              'class_section_id': kSec,
+              'marks_obtained': 70,
+              'max_marks': 100,
+            },
           ],
         });
 
@@ -250,11 +253,10 @@ void main() {
 /// single-record offline grade DTO requires.
 Map<String, dynamic> _gradePayload() => GradeSaveService.buildPayload(
       assessmentId: kAssess,
-      classId: kClass,
       tenantId: 't1',
       subjectId: kSubj,
-      classSectionId: kSec,
       termId: kTerm,
+      classSectionByStudent: const {kStu1: kSec, kStu2: kSec},
       filledEntries: [
         GradeEntryModel(
           studentId: kStu1,

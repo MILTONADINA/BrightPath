@@ -171,6 +171,8 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
       CREATE ROLE anon;
       CREATE ROLE authenticated;
       CREATE ROLE service_role;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+        GRANT SELECT ON TABLES TO anon;
       CREATE FUNCTION public.is_platform_admin()
       RETURNS boolean
       LANGUAGE sql
@@ -198,6 +200,17 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
         platform_settings
       TO anon, authenticated;
     `);
+
+    await database.exec('CREATE TABLE default_privilege_probe (id integer)');
+    const defaultPrivilegeBefore = await database.query(`
+      SELECT has_table_privilege(
+        'anon',
+        'public.default_privilege_probe',
+        'SELECT'
+      ) AS anon_can_select
+    `);
+    assert.equal(defaultPrivilegeBefore.rows[0].anon_can_select, true);
+    await database.exec('DROP TABLE default_privilege_probe');
 
     await applyMigrationIfPresent(
       database,
@@ -258,7 +271,7 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
   });
 });
 
-test('#48 permits only the immutable legacy collision', async () => {
+test('#48 requires unique versions aligned with production history', async () => {
   const files = (await readdir(migrationsDirectory)).filter((fileName) =>
     /^\d{14}_.*\.sql$/.test(fileName),
   );
@@ -270,16 +283,16 @@ test('#48 permits only the immutable legacy collision', async () => {
   const duplicates = [...versions.entries()]
     .filter(([, names]) => names.length > 1)
     .map(([version, names]) => ({ version, names: names.sort() }));
-  assert.deepEqual(duplicates, [
-    {
-      version: '20260611010000',
-      names: [
-        '20260611010000_file_records.sql',
-        '20260611010000_tenant_admin_settings.sql',
-      ],
-    },
-  ]);
+  assert.deepEqual(duplicates, []);
 
+  assert.equal(
+    versions.get('20260611043456')?.[0],
+    '20260611043456_file_records.sql',
+  );
+  assert.equal(
+    versions.get('20260611043622')?.[0],
+    '20260611043622_tenant_admin_settings.sql',
+  );
   assert.equal(
     versions.get('20260728080000')?.[0],
     '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',

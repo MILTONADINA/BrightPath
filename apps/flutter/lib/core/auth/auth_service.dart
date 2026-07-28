@@ -13,6 +13,7 @@ import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
+import 'app_secure_storage.dart';
 import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 
@@ -21,7 +22,7 @@ export 'sync_session_fence.dart' show syncUserIdKey, syncTenantIdKey;
 
 /// Auth notifier using Riverpod Notifier (v2 pattern)
 class AuthNotifier extends Notifier<AuthState> {
-  final FlutterSecureStorage _defaultStorage = const FlutterSecureStorage();
+  final FlutterSecureStorage _defaultStorage = appSecureStorage;
   int _hydrationGeneration = 0;
 
   /// Overridable only so cold-start tests exercise this notifier without a

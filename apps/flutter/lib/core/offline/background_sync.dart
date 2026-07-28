@@ -5,8 +5,10 @@ import 'package:workmanager/workmanager.dart';
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/repositories/messages_repository.dart';
 import '../api/api_client.dart';
+import '../auth/app_secure_storage.dart';
 import '../auth/sync_session_fence.dart';
 import '../services/file_upload_service.dart';
+import 'background_task_outcome.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 
@@ -92,29 +94,58 @@ FileUploadReplay _backgroundUploadReplay(
 /// read from secure storage by the auth interceptor) and [SyncQueueManager],
 /// then flushes. Never throws: a failure simply leaves the ops queued for the
 /// next period.
-@pragma('vm:entry-point')
-void syncCallbackDispatcher() {
-  Workmanager().executeTask((task, inputData) async {
-    try {
-      const storage = FlutterSecureStorage();
+Future<bool> runBackgroundSyncTask({
+  FlutterSecureStorage storage = appSecureStorage,
+}) {
+  return reportBackgroundTaskOutcome(
+    () async {
       // F-008: fence the background drain to the user whose session is current
       // in secure storage. Signed out → no key → drain paused.
       final userId = await storage.read(key: syncUserIdKey);
       final tenantId = await storage.read(key: syncTenantIdKey);
+      await _rejectHiddenLegacyFence(storage, userId, tenantId);
       await runQueueFlush(
         api: ApiClient(storage: storage),
         queue: SyncQueueManager(storage: storage),
         currentUserId: () => userId,
         currentTenantId: () => tenantId,
       );
-      return true;
-    } catch (e) {
-      debugPrint('[background-sync] flush failed: $e');
-      // Return true so WorkManager keeps the periodic schedule rather than
-      // backing off; the ops remain queued and retry next period.
-      return true;
-    }
-  });
+    },
+    onError: (error) => debugPrint('[background-sync] flush failed: $error'),
+  );
+}
+
+/// An upgrade can first launch in the background while the device is locked.
+/// If native Keychain migration cannot touch the old WhenUnlocked entries yet,
+/// reads under the new policy return null. Probe only the missing fence keys
+/// with the legacy policy: a locked read throws, while an unlocked legacy value
+/// proves migration is still pending. Either case makes this task retry instead
+/// of falsely reporting an empty successful drain.
+Future<void> _rejectHiddenLegacyFence(
+  FlutterSecureStorage storage,
+  String? userId,
+  String? tenantId,
+) async {
+  final legacyUserId = userId == null
+      ? await storage.read(
+          key: syncUserIdKey,
+          iOptions: legacyWhenUnlockedIOSOptions,
+        )
+      : null;
+  final legacyTenantId = tenantId == null
+      ? await storage.read(
+          key: syncTenantIdKey,
+          iOptions: legacyWhenUnlockedIOSOptions,
+        )
+      : null;
+  if (legacyUserId != null || legacyTenantId != null) {
+    throw StateError('Secure-storage accessibility migration is pending');
+  }
+}
+
+@pragma('vm:entry-point')
+void syncCallbackDispatcher() {
+  Workmanager().executeTask((task, inputData) => runBackgroundSyncTask());
 }
 
 /// Initializes WorkManager and registers the periodic background sync (~15 min,

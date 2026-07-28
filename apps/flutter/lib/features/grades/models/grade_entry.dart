@@ -18,10 +18,10 @@ class AssessmentInfo {
   final String? subjectName;
   final String? type; // e.g. 'exam', 'quiz', 'assignment', 'test'
 
-  // FK ids required to build single-record offline grade sync ops
-  // (SyncPushGradeDto). The /grades/assessments/list response carries these.
+  // FK ids required to build grade writes. Despite its wire name,
+  // assessments.class_section_id is a parent classes.id, not a section id.
   final String? subjectId;
-  final String? classSectionId;
+  final String? parentClassId;
   final String? termId;
 
   const AssessmentInfo({
@@ -31,7 +31,7 @@ class AssessmentInfo {
     this.subjectName,
     this.type,
     this.subjectId,
-    this.classSectionId,
+    this.parentClassId,
     this.termId,
   });
 
@@ -45,7 +45,7 @@ class AssessmentInfo {
         type: json['type'] as String?,
         subjectName: _assessmentSubjectName(json),
         subjectId: json['subject_id'] as String?,
-        classSectionId: json['class_section_id'] as String?,
+        parentClassId: json['class_section_id'] as String?,
         termId: json['term_id'] as String?,
       );
 
@@ -59,7 +59,7 @@ class AssessmentInfo {
         'type': type,
         'subject_name': subjectName,
         'subject_id': subjectId,
-        'class_section_id': classSectionId,
+        'class_section_id': parentClassId,
         'term_id': termId,
       };
 
@@ -70,7 +70,7 @@ class AssessmentInfo {
     String? subjectName,
     String? type,
     String? subjectId,
-    String? classSectionId,
+    String? parentClassId,
     String? termId,
   }) =>
       AssessmentInfo(
@@ -80,7 +80,7 @@ class AssessmentInfo {
         subjectName: subjectName ?? this.subjectName,
         type: type ?? this.type,
         subjectId: subjectId ?? this.subjectId,
-        classSectionId: classSectionId ?? this.classSectionId,
+        parentClassId: parentClassId ?? this.parentClassId,
         termId: termId ?? this.termId,
       );
 }

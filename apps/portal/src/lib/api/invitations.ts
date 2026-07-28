@@ -4,11 +4,15 @@
  */
 
 import { backendApi } from "./backendApi";
+import {
+  getRedeemableInvitationEmail,
+  INVITATION_EMAIL_REQUIRED_MESSAGE,
+} from "@/lib/invitations/invitationEmail";
 
 export interface InvitationData {
   username: string;
   display_name: string;
-  email?: string;
+  email: string;
   phone?: string;
   role: string;
   department_id?: string;
@@ -63,13 +67,15 @@ export async function fetchInvitations(tenantId: string, status?: string): Promi
  * tenant_note) would be rejected. `expires_hours` maps to `expires_in_hours`.
  */
 export async function createInvitation(invitation: InvitationData): Promise<InvitationResult> {
+  const email = getRedeemableInvitationEmail(invitation.email);
+  if (!email) {
+    throw new Error(INVITATION_EMAIL_REQUIRED_MESSAGE);
+  }
+
   const payload: Record<string, unknown> = {
+    email,
     role: invitation.role,
   };
-  // Email is optional (username-only invites are supported). Only include it
-  // when a non-empty value was supplied so the backend's @IsEmail() rule isn't
-  // tripped by an empty string.
-  if (invitation.email) payload.email = invitation.email;
   if (invitation.username !== undefined) payload.username = invitation.username;
   if (invitation.display_name !== undefined) payload.display_name = invitation.display_name;
   if (invitation.phone !== undefined) payload.phone = invitation.phone;

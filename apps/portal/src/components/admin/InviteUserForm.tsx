@@ -167,20 +167,23 @@ export function InviteUserForm({ tenantId, isSubmitting, onSubmit, onCancel }: I
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 1.5 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="email" sx={{ fontSize: { sm: '0.875rem' } }}>Email (Optional)</Label>
+          <Label htmlFor="email" sx={{ fontSize: { sm: '0.875rem' } }}>
+            Email <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+          </Label>
           <Input
             id="email"
             type="email"
             {...register("email")}
             placeholder="john@example.com"
             disabled={isSubmitting}
+            required
             sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
           />
           {errors.email && (
             <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>{errors.email.message}</Box>
           )}
           <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
-            If provided, user can login with email. Otherwise, they'll use username only.
+            Required for account activation and sign in.
           </Box>
         </Box>
 

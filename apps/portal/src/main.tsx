@@ -15,6 +15,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler";
 import { validateEnv } from "./lib/env";
+import { activateWaitingServiceWorker } from "./lib/serviceWorker";
 
 
 // Validate environment variables at startup (CRITICAL)
@@ -155,7 +156,8 @@ if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
-        .then(() => {
+        .then((registration) => {
+          activateWaitingServiceWorker(registration);
           // Log registration success for debugging (especially in test environment)
           // console.log removed
           // Wait for service worker to be ready

@@ -43,6 +43,8 @@ describe('TeacherService', () => {
           ids.map((id: string) => ({
             student_id: id,
             class_section_id: 'class-1',
+            term_id: 'term-1',
+            class_sections: { class_id: 'class-1' },
           })),
         );
       }),
@@ -145,6 +147,8 @@ describe('TeacherService', () => {
           ids.map((id: string) => ({
             student_id: id,
             class_section_id: 'class-1',
+            term_id: 'term-1',
+            class_sections: { class_id: 'class-1' },
           })),
         );
       },

@@ -50,12 +50,13 @@ export function AddStaffFormFields({ form, departments, isDepartmentsLoading }: 
         name="email"
         render={({ field }) => (
           <FormItem>
-            <FormLabel sx={{ fontSize: '0.75rem' }}>Email (Optional)</FormLabel>
+            <FormLabel sx={{ fontSize: '0.75rem' }}>Email</FormLabel>
             <FormControl>
               <Input
                 type="email"
                 placeholder="john.smith@school.com"
                 {...field}
+                required
                 sx={{ height: 32, fontSize: '0.875rem' }}
               />
             </FormControl>

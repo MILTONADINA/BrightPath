@@ -52,15 +52,34 @@ function buildHarness(opts: { teacherAssigned?: boolean } = {}) {
       findMany: jest.fn().mockResolvedValue([{ id: 'sub1' }]),
     },
     assessments: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'a1', max_marks: 100 }]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'a1',
+          max_marks: 100,
+          subject_id: 'sub1',
+          term_id: 'term1',
+          // Legacy name: this FK points to the parent classes.id.
+          class_section_id: 'cs1',
+        },
+      ]),
+    },
+    student_enrollments: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          student_id: 's1',
+          class_section_id: 'sec1',
+          term_id: 'term1',
+          class_sections: { class_id: 'cs1' },
+        },
+      ]),
     },
     class_sections: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'cs1' }]),
+      findMany: jest.fn().mockResolvedValue([{ id: 'sec1' }]),
     },
     terms: {
       findMany: jest.fn().mockResolvedValue([{ id: 'term1' }]),
     },
-    // The admin caller is NOT the assigned teacher of cs1/sub1 — this is the
+    // The admin caller is NOT the assigned teacher of sec1/sub1 — this is the
     // lookup that produced the bogus Forbidden.
     class_subjects: {
       findFirst: jest
@@ -128,7 +147,7 @@ describe('grades-import.helper', () => {
           student_id: 's1',
           subject_id: 'sub1',
           assessment_id: 'a1',
-          class_id: 'cs1',
+          class_id: 'sec1',
           term_id: 'term1',
           marks_obtained: 80,
           max_marks: 100,

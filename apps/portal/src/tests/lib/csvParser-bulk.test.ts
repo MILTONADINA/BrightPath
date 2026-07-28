@@ -79,6 +79,24 @@ describe('bulkImportStudents', () => {
     expect(createInvitation).toHaveBeenCalledTimes(1);
   });
 
+  it('imports a phone-only student without creating an unredeemable invitation', async () => {
+    const data = [
+      {
+        full_name: 'Phone Only Student',
+        admission_number: 'ADM002',
+        phone: '+254700000002',
+        gender: 'male',
+        _rowNumber: 2,
+      },
+    ];
+
+    const result = await bulkImportStudents(data, context);
+
+    expect(result.success).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(createInvitation).not.toHaveBeenCalled();
+  });
+
   it('reports progress callback', async () => {
     const data = [
       { full_name: 'A Student', admission_number: 'ADM001', _rowNumber: 2 },
@@ -159,6 +177,25 @@ describe('bulkImportStaff', () => {
     expect(result.success).toBe(1);
     expect(result.failed).toBe(0);
     expect(dataOps.createStaffMemberAtomic).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects staff without email before DB or invitation creation', async () => {
+    const data = [
+      {
+        full_name: 'Phone Only Teacher',
+        email: '',
+        phone: '+254700000003',
+        role: 'teacher',
+        _rowNumber: 2,
+      },
+    ];
+
+    const result = await bulkImportStaff(data, context);
+
+    expect(result.failed).toBe(1);
+    expect(result.errors[0].error).toContain('valid email is required');
+    expect(dataOps.createStaffMemberAtomic).not.toHaveBeenCalled();
+    expect(createInvitation).not.toHaveBeenCalled();
   });
 
   it('normalizes role names', async () => {

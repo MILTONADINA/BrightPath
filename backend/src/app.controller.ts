@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Logger } from '@nestjs/common';
+import { Controller, Get, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
@@ -9,6 +9,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { AppService } from './app.service';
+import { ContactSubmissionService } from './contact-submission.service';
 
 class ContactDto {
   @IsString() @IsNotEmpty() name!: string;
@@ -28,9 +29,10 @@ class ContactDto {
 @ApiTags('App')
 @Controller()
 export class AppController {
-  private readonly logger = new Logger(AppController.name);
-
-  constructor(private readonly appService: AppService) {}
+  constructor(
+    private readonly appService: AppService,
+    private readonly contactSubmissionService: ContactSubmissionService,
+  ) {}
 
   @Get()
   @SkipThrottle()
@@ -47,30 +49,6 @@ export class AppController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   async submitContactForm(@Body() dto: ContactDto) {
-    this.logger.log(
-      `Contact form [${dto.type || 'general'}]: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})${dto.subject ? ` — ${dto.subject}` : ''}`,
-    );
-
-    // Fire-and-forget email to admin — failure does not affect response
-    try {
-      const apiKey = process.env.RESEND_API_KEY;
-      if (apiKey) {
-        const { Resend } = await import('resend');
-        const resend = new Resend(apiKey);
-        await resend.emails.send({
-          from:
-            process.env.MAIL_FROM ||
-            process.env.EMAIL_FROM ||
-            'BrightPath <onboarding@resend.dev>',
-          to: 'miltonadina@gmail.com',
-          subject: `BrightPath ${dto.type === 'demo' ? 'Demo Request' : dto.type === 'careers' ? 'Career Inquiry' : 'Contact'}: ${dto.subject || dto.schoolName || dto.name}`,
-          text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\nType: ${dto.type || 'general'}\nSubject: ${dto.subject || 'N/A'}\n\nMessage:\n${dto.message}`,
-        });
-      }
-    } catch (e) {
-      this.logger.warn(`Contact email failed (non-fatal): ${String(e)}`);
-    }
-
-    return { success: true };
+    return this.contactSubmissionService.submit(dto);
   }
 }

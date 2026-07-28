@@ -129,8 +129,10 @@ export async function bulkImportStudents(
 
       safeLogger.logRow(rowNum, "success", "Profile created");
 
-      // Step 2: Optionally create invitation if contact info available
-      if (validatedRow.email || validatedRow.phone) {
+      // Step 2: Create an invitation only when it can be redeemed. A phone-only
+      // row still imports the student, but Supabase password auth cannot activate
+      // its invitation until the backend owns username-only identity creation.
+      if (validatedRow.email) {
         const username = validatedRow.admission_number
           .toLowerCase()
           .replace(/\s+/g, ".");
@@ -139,7 +141,7 @@ export async function bulkImportStudents(
         const inviteResult = await createInvitation({
           username,
           display_name: validatedRow.full_name,
-          email: validatedRow.email || undefined,
+          email: validatedRow.email,
           phone: validatedRow.phone || undefined,
           role: "student",
           tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`,
@@ -149,6 +151,12 @@ export async function bulkImportStudents(
           safeLogger.logRow(rowNum, "error", "Invitation failed");
           // Log warning but don't fail the student import
         }
+      } else if (validatedRow.phone) {
+        safeLogger.logRow(
+          rowNum,
+          "error",
+          "Invitation skipped: a valid email is required for account activation",
+        );
       }
 
       result.success++;

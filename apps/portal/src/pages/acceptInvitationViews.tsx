@@ -21,16 +21,24 @@ interface ErrorViewProps {
   error: string;
   isExpired: boolean;
   onNavigate: (path: string) => void;
+  title?: string;
+  showSignIn?: boolean;
 }
 
-export function AcceptInvitationError({ error, isExpired, onNavigate }: ErrorViewProps) {
+export function AcceptInvitationError({
+  error,
+  isExpired,
+  onNavigate,
+  title,
+  showSignIn = true,
+}: ErrorViewProps) {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
             <ErrorIcon sx={{ height: 20, width: 20 }} />
-            {isExpired ? "Invitation Expired" : "Invalid Invitation"}
+            {title ?? (isExpired ? "Invitation Expired" : "Invalid Invitation")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -57,15 +65,16 @@ export function AcceptInvitationError({ error, isExpired, onNavigate }: ErrorVie
             </Box>
           )}
 
-          <Button
-            sx={{ width: '100%', mt: 2, minHeight: '44px' }}
-            onClick={() => onNavigate("/auth")}
-          >
-            Go to sign in
-          </Button>
+          {showSignIn && (
+            <Button
+              sx={{ width: '100%', mt: 2, minHeight: '44px' }}
+              onClick={() => onNavigate("/auth")}
+            >
+              Go to sign in
+            </Button>
+          )}
         </CardContent>
       </Card>
     </Box>
   );
 }
-

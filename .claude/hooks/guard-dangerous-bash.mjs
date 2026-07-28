@@ -27,6 +27,26 @@ try {
     .replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g, ' HEREDOC ')
     .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, ' STR ');
 
+  // SQL is different from the other command-position checks: its executable
+  // stays in `code`, but the SQL itself normally lives in a quoted -c argument,
+  // a heredoc, or the quoted side of a pipe. Scan the raw payload only after the
+  // stripped shell structure proves psql is actually being invoked. This keeps
+  // documentation such as `git commit -m "Never DROP TABLE"` harmless.
+  const runsPsql =
+    /(^|[;&|]\s*|\$\(\s*)(?:(?:env|command|nohup)\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:STR|[^\s;&|]+)\s+)*(?:[^\s;&|]+\/)?psql\b/m.test(
+      code,
+    );
+  const explicitlyLocalSqlTarget =
+    /\bpostgres(?:ql)?:\/\/(?:[^@\s/]+@)?(?:localhost|127\.0\.0\.1)(?=[:/?\s"'\\]|$)/i.test(
+      cmd,
+    ) ||
+    /(?:^|\s)(?:-h\s*|--host(?:=|\s+))["']?(?:localhost|127\.0\.0\.1)(?=[:\s"'\\]|$)/im.test(
+      cmd,
+    ) ||
+    /\bPGHOST\s*=\s*["']?(?:localhost|127\.0\.0\.1)(?=[:\s"'\\]|$)/i.test(
+      cmd,
+    );
+
   // rm -rf at a command position, outside temp/build paths
   if (/(^|[;&|]\s*|\$\(\s*)rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\b/m.test(code) &&
       !/(\/tmp\/|\$TMPDIR|AppData\\?\/?Local\\?\/?Temp|node_modules|\.dart_tool|coverage\/)/i.test(code)) {
@@ -38,8 +58,9 @@ try {
     deny('force-push to main/master');
   }
   // destructive SQL at anything that is not clearly local
-  if (/\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE)\b/i.test(code) &&
-      !/(localhost|127\.0\.0\.1)/.test(cmd)) {
+  if (runsPsql &&
+      /\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE)\b/i.test(cmd) &&
+      !explicitlyLocalSqlTarget) {
     deny('destructive SQL against a non-local target');
   }
   // Working-tree DESTROYERS. A parallel fix-agent ran `git stash` on the shared

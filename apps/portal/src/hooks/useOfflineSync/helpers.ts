@@ -13,6 +13,44 @@ export interface SyncOperationResult {
   conflictDialog: { operation: QueuedOperation; serverData: unknown } | null;
 }
 
+// A sync does at most two requests with the portal's 30-second API timeout.
+// Two minutes avoids stealing live work while still recovering crashes promptly.
+export const SYNC_LEASE_TIMEOUT_MS = 2 * 60 * 1000;
+const activeTenantSyncs = new Set<string>();
+
+export function claimTenantSync(tenantId: string): boolean {
+  if (activeTenantSyncs.has(tenantId)) return false;
+  activeTenantSyncs.add(tenantId);
+  return true;
+}
+
+export function releaseTenantSync(tenantId: string): void {
+  activeTenantSyncs.delete(tenantId);
+}
+
+/**
+ * Reclaim legacy `syncing` rows with no lease and expired leases. A fresh
+ * lease may belong to another tab, so it must remain untouched.
+ */
+export async function recoverInterruptedOperations(
+  tenantId: string,
+  now = Date.now()
+): Promise<number> {
+  const interrupted = await offlineQueue.getOperationsByStatus("syncing", tenantId);
+  const staleBefore = now - SYNC_LEASE_TIMEOUT_MS;
+  const stale = interrupted.filter(
+    (operation) =>
+      operation.syncStartedAt === undefined ||
+      operation.syncStartedAt <= staleBefore
+  );
+  await Promise.all(
+    stale.map((operation) =>
+      offlineQueue.updateOperationStatus(operation.id, "pending")
+    )
+  );
+  return stale.length;
+}
+
 /**
  * Merge a server record with a queued client change, letting the client's
  * fields win for the keys it actually carries while preserving every other
@@ -85,6 +123,7 @@ export async function processSingleOperation(
   if (conflict && serverData) {
     try {
       if (operation.conflictResolution === "manual") {
+        await offlineQueue.updateOperationStatus(operation.id, "conflicted", undefined, serverData);
         setConflictDialog({ operation, serverData });
         return "conflicted";
       }

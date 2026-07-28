@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  getRedeemableInvitationEmail,
+  USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
+} from "@/lib/invitations/invitationEmail";
 import { setupSchema } from "./acceptInvitationSchema";
 
 export type ValidationErrors = Record<string, string>;
@@ -29,7 +33,7 @@ export function validatePasswordForm(
 }
 
 export interface InvitationForSignup {
-  email: string;
+  email: string | null | undefined;
   display_name: string;
   username: string;
 }
@@ -42,8 +46,16 @@ export async function signUpInvitedUser(
   invitation: InvitationForSignup,
   password: string
 ): Promise<{ userId: string | null; error: string | null }> {
+  const email = getRedeemableInvitationEmail(invitation.email);
+  if (!email) {
+    return {
+      userId: null,
+      error: USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
+    };
+  }
+
   const { data: authData, error: signUpError } = await supabase.auth.signUp({
-    email: invitation.email,
+    email,
     password: password,
     options: {
       data: {

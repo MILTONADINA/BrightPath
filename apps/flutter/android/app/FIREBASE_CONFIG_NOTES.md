@@ -12,12 +12,37 @@ that negation.
 
 ## It is safe to commit
 
-The file holds public client identifiers — project id, app id, and the Android
-API key — that ship inside every APK and are extractable from any installed
-build. They are not secrets. What protects the project is Firebase Security
-Rules and the API key's package-name + SHA-1 restrictions, not the key's
-secrecy. Server-side credentials (service-account JSON, FCM server keys) are a
-different class and must NEVER be committed.
+The file holds public client identifiers — project id, project number, app id,
+storage bucket hostname and the Android API key. Field by field there is no
+service-account key, OAuth secret, FCM server key or signing material in it.
+
+This is not a theoretical claim: all of those values were extracted from the
+FRESH RELEASE AAB itself (`base/resources.pb`), so they already ship to everyone
+who installs the app. Withholding them from git protects nothing.
+
+What actually authorises sending a push is a SEPARATE server credential —
+`FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`, loaded by
+backend/src/notifications/notification-push.service.ts. Those are real secrets
+and must NEVER be committed. Device-token registration is additionally gated by
+a Supabase-authenticated Nest endpoint, so this public key does not control any
+BrightPath user or tenant authorisation.
+
+**Caveat — do not repeat the earlier mistake in the other direction.** An
+earlier draft of this file claimed the key is protected by "package-name + SHA-1
+restrictions". That was ASSERTED, NOT VERIFIED. This repository contains no
+API-key restriction config, no SHA-1 fingerprint, no Firebase Security Rules
+files, and no App Check (`firebase_app_check` is absent, and
+docs/architecture/PREFLIGHT_CHECKLIST.md already records app attestation as not
+implemented). The key's live restriction state can only be seen in the Google
+Cloud console. Owner action: confirm this key is restricted to Firebase APIs and
+to the Android package + release signing SHA-1 —
+https://console.cloud.google.com/apis/credentials
+
+Scope note: the app depends only on firebase_core and firebase_messaging. There
+are no Firestore, Realtime Database, Storage, Firebase Auth or callable-Function
+calls, so an unrestricted key's blast radius today is limited — but that is a
+property of current usage, not a control, and it changes the day a Firebase data
+product is added.
 
 ## A caution learned the hard way, 2026-07-28
 

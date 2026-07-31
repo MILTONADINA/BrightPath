@@ -20,9 +20,9 @@ class GradeBaseRow {
 /// with 409 instead of silently last-write-win) and the entry rows can be
 /// hydrated with the marks already recorded server-side.
 ///
-/// Best-effort: returns an empty map when no grades exist yet or the lookup
-/// fails (a first offline create has no base version to compare against).
-Future<Map<String, GradeBaseRow>> fetchGradeBaseVersions(
+/// Returns an empty map only when no grades exist. A null result means the
+/// paginated snapshot was incomplete and editing must fail closed.
+Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
   ApiClient api,
   String assessmentId,
 ) async {
@@ -57,8 +57,8 @@ Future<Map<String, GradeBaseRow>> fetchGradeBaseVersions(
     }
     return map;
   } catch (e) {
-    debugPrint('[Grades] base-version fetch skipped: $e');
-    return const {};
+    debugPrint('[Grades] base-version snapshot incomplete: $e');
+    return null;
   }
 }
 

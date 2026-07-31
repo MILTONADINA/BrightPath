@@ -97,12 +97,19 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     final assessment =
         state.assessments.where((a) => a.id == assessmentId).firstOrNull;
     if (assessment == null || state.selectedClassId == null) return;
-    state = state.copyWith(selectedAssessmentId: assessmentId);
+    state = state.copyWith(
+      selectedAssessmentId: assessmentId,
+      entries: const [],
+    );
     // F-023: capture existing grades (server updated_at + marks) BEFORE the
     // roster loads, so rows render pre-filled with what is already recorded
     // and offline edits carry a base version for conflict detection.
     final baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
     if (!ref.mounted) return;
+    if (baseVersions == null) {
+      state = state.copyWith(error: 'Failed to load existing grades');
+      return;
+    }
     _baseVersions = baseVersions;
     await loadStudents(
       state.selectedClassId!,

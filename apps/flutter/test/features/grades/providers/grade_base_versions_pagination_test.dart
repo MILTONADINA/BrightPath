@@ -56,14 +56,38 @@ class _PagedGradeApi extends ApiClient {
   }
 }
 
+class _FailingLaterPageApi extends _PagedGradeApi {
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) {
+    if (queryParameters?['page'] == 2) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return super.get<T>(path, queryParameters: queryParameters);
+  }
+}
+
 void main() {
   test('loads base versions beyond the first 100 assessment grades', () async {
     final api = _PagedGradeApi();
 
     final versions = await fetchGradeBaseVersions(api, 'assessment-1');
 
+    expect(versions, isNotNull);
     expect(versions, hasLength(101));
-    expect(versions['student-100']?.marks, 91);
+    expect(versions!['student-100']?.marks, 91);
     expect(api.queries.map((query) => query?['page']), [1, 2]);
+  });
+
+  test('reports an incomplete snapshot when a later page fails', () async {
+    final versions =
+        await fetchGradeBaseVersions(_FailingLaterPageApi(), 'assessment-1');
+
+    expect(versions, isNull);
   });
 }

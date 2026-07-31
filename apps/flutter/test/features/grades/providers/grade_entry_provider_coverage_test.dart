@@ -447,6 +447,29 @@ void main() {
       expect(s.entries, isEmpty);
     });
 
+    test('fails closed when the existing-grade snapshot cannot be completed',
+        () async {
+      final ctx = await _makeContainer();
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a1', 'name': 'Midterm', 'max_marks': 30},
+      ];
+      ctx.api.getResponses['/students'] = [
+        {'student_id': 's1', 'student_name': 'Alice'},
+      ];
+      ctx.api.throwGetPaths.add('/grades');
+
+      final n = _notifier(ctx.container);
+      await n.loadAssessments('class-1');
+      await n.selectAssessment('a1');
+
+      final s = _state(ctx.container);
+      expect(s.error, 'Failed to load existing grades');
+      expect(s.entries, isEmpty);
+      expect(
+          ctx.api.getCalls.where((call) => call.path == '/students'), isEmpty);
+    });
+
     test('does nothing when no class has been selected', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);

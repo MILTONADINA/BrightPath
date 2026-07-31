@@ -16,6 +16,10 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
 import { buildIncomingLogRow } from "./incoming-log.ts";
+import {
+  classifyInboundInsert,
+  classifyInboundLookup,
+} from "./incoming-persistence.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -218,25 +222,31 @@ serve(async (req) => {
                 inboundPersistFailed = true;
                 continue;
               }
-              // R63: dedup on the WhatsApp wamid (message.id -> provider_message_id).
-              // Meta redelivers the whole batch on any non-2xx, and this fn 503s
-              // when ANY message in a batch is unattributed, so a message that
-              // persisted on attempt 1 is re-sent on redelivery. communication_logs
-              // has no unique index on provider_message_id, so guard in code before
-              // inserting — otherwise the two-way inbox shows a message 2..N times.
-              const { data: existingInbound } = await supabase
+              // R63/R97: dedup on the WhatsApp wamid. Keep the checked lookup
+              // for rows written before deterministic ids were introduced; a
+              // lookup error must fail closed so Meta retries. The insert also
+              // supplies a tenant+wamid-derived UUID primary key, making the
+              // concurrent claim atomic without a new migration. PostgreSQL
+              // 23505 is the losing replay; every other write error triggers 503.
+              const lookup = await supabase
                 .from("communication_logs")
                 .select("id")
                 .eq("tenant_id", tenantId)
                 .eq("provider_message_id", message.id)
                 .limit(1)
                 .maybeSingle();
-              if (existingInbound) {
+              const lookupDisposition = classifyInboundLookup(lookup);
+              if (lookupDisposition === "replay") {
                 continue; // already stored on a prior delivery — idempotent skip
+              }
+              if (lookupDisposition === "retry") {
+                console.error("Failed to check incoming message:", lookup.error);
+                inboundPersistFailed = true;
+                continue;
               }
               const { error } = await supabase.from("communication_logs")
                 .insert(
-                  buildIncomingLogRow(
+                  await buildIncomingLogRow(
                     tenantId,
                     message.from,
                     message.text?.body || `[${message.type} message]`,
@@ -245,7 +255,7 @@ serve(async (req) => {
                   ),
                 );
 
-              if (error) {
+              if (classifyInboundInsert(error) === "retry") {
                 console.error("Failed to store incoming message:", error);
                 inboundPersistFailed = true;
               }

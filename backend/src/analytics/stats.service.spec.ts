@@ -91,6 +91,7 @@ describe('StatsService', () => {
       groupBy: jest.fn(),
     },
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -1246,8 +1247,49 @@ describe('StatsService', () => {
   });
 
   describe('trackOnboardingEvent', () => {
-    it('should return success', () => {
-      expect(service.trackOnboardingEvent()).toEqual({ success: true });
+    const caller = { userId: 'jwt-user', tenantId: 'jwt-tenant' };
+    const event = {
+      eventType: 'step_completed',
+      stepName: 'school_info',
+      startedAt: '2026-07-29T10:00:00.000Z',
+      completedAt: '2026-07-29T10:01:30.000Z',
+      metadata: { source: 'portal' },
+    };
+
+    it('persists the caller-bound onboarding contract', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+
+      await expect(
+        (service.trackOnboardingEvent as any)(caller, event),
+      ).resolves.toEqual({ success: true });
+
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      const call = mockPrismaService.$executeRaw.mock.calls[0];
+      expect((call[0] as TemplateStringsArray).join(' ')).toContain(
+        'INSERT INTO public.onboarding_analytics',
+      );
+      expect(call.slice(1)).toEqual(
+        expect.arrayContaining([
+          'jwt-user',
+          'jwt-tenant',
+          'step_completed',
+          'school_info',
+        ]),
+      );
+    });
+
+    it('rejects a zero-row insert instead of reporting success', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(0);
+      await expect(
+        (service.trackOnboardingEvent as any)(caller, event),
+      ).rejects.toThrow(/not persisted/i);
+    });
+
+    it('propagates a database rejection', async () => {
+      mockPrismaService.$executeRaw.mockRejectedValue(new Error('db rejected'));
+      await expect(
+        (service.trackOnboardingEvent as any)(caller, event),
+      ).rejects.toThrow('db rejected');
     });
   });
 

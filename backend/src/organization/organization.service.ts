@@ -9,6 +9,10 @@ import {
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
 import { OrganizationInitService } from './organization-init.service';
+import {
+  OnboardingCaller,
+  OnboardingEvent,
+} from '../analytics/onboarding-event-write.helper';
 
 // Re-export interfaces for backwards compatibility
 export type {
@@ -73,18 +77,8 @@ export class OrganizationService {
     return this.onboardingService.completeOnboarding(userId, persona);
   }
 
-  async trackOnboardingEvent(
-    userId: string,
-    eventType: string,
-    stepName: string,
-    metadata: Record<string, unknown>,
-  ) {
-    return this.onboardingService.trackOnboardingEvent(
-      userId,
-      eventType,
-      stepName,
-      metadata,
-    );
+  async trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {
+    return this.onboardingService.trackOnboardingEvent(caller, event);
   }
 
   // ── Init ─────────────────────────────────────────────────────────────

@@ -6,6 +6,10 @@ import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
 import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
+import {
+  OnboardingCaller,
+  OnboardingEvent,
+} from './onboarding-event-write.helper';
 
 @Injectable()
 export class StatsService {
@@ -108,8 +112,8 @@ export class StatsService {
     return this.metricsService.getOnboardingFunnelData(tenantId);
   }
 
-  trackOnboardingEvent() {
-    return this.metricsService.trackOnboardingEvent();
+  trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {
+    return this.metricsService.trackOnboardingEvent(caller, event);
   }
 
   // ── Class comparisons ────────────────────────────────────────────────

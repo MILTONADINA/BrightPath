@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Get,
-  Patch,
-  Post,
-  Body,
-  UseGuards,
-  Logger,
-} from '@nestjs/common';
+import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -32,8 +24,6 @@ interface AuthenticatedUser {
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationOnboardingController {
-  private readonly logger = new Logger(OrganizationOnboardingController.name);
-
   constructor(private readonly organizationService: OrganizationService) {}
 
   // F-017 dedup: GET /organization/metrics was a byte-identical duplicate of
@@ -97,12 +87,9 @@ export class OrganizationOnboardingController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: TrackOnboardingEventDto,
   ) {
-    return await this.organizationService.trackOnboardingEvent(
-      user.sub,
-      dto.eventType,
-      // stepName is optional (e.g. 'onboarding_completed' carries no step).
-      dto.stepName ?? '',
-      dto.metadata ?? {},
+    return this.organizationService.trackOnboardingEvent(
+      { userId: user.sub, tenantId: user.tenant_id },
+      dto,
     );
   }
 }

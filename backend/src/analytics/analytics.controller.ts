@@ -11,11 +11,8 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiProperty,
-  ApiPropertyOptional,
   ApiResponse,
 } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsObject } from 'class-validator';
 import { StatsService } from './stats.service';
 import { InsightsService } from './insights.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,18 +20,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
-// Qualified so Swagger publishes event/metadata, not organization eventType/stepName.
-export class AnalyticsTrackOnboardingEventDto {
-  @ApiProperty({ description: 'Event name' })
-  @IsString()
-  @IsNotEmpty()
-  event!: string;
-
-  @ApiPropertyOptional({ description: 'Event metadata' })
-  @IsOptional()
-  @IsObject()
-  metadata?: Record<string, unknown>;
-}
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')

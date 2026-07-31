@@ -4,7 +4,8 @@ import * as authApi from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { prodConsole } from "@/lib/production-logger";
-import type { OnboardingPersona, SkippedStep } from "@/types/onboarding";
+import type { OnboardingPersona } from "@/types/onboarding";
+import { isLocalDraftAhead, prepareOnboardingState } from "./onboarding-state-helper";
 
 // Re-export types from API
 export type { OnboardingState } from "@/lib/api/analytics";
@@ -13,6 +14,7 @@ type OnboardingState = analyticsApi.OnboardingState;
 interface UseOnboardingStateOptions {
   persona: OnboardingPersona;
   totalSteps: number;
+  resumeCompleted?: boolean;
 }
 
 // Helper to handle local storage drafts
@@ -36,7 +38,7 @@ const saveDraftState = (userId: string, persona: string, state: OnboardingState)
   }
 };
 
-export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOptions) {
+export function useOnboardingState({ persona, totalSteps, resumeCompleted = false }: UseOnboardingStateOptions) {
   const [state, setState] = useState<OnboardingState | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [stepStartTime, setStepStartTime] = useState<number>(Date.now());
@@ -52,7 +54,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
       const localDraft = getDraftState(user.id, persona);
       
       if (!isHeadless && localDraft && (!isMountedRef || isMountedRef.current)) {
-         setState(localDraft);
+         setState(prepareOnboardingState(localDraft, null, resumeCompleted));
       }
 
       const profile = await authApi.fetchUserProfile(user.id);
@@ -72,20 +74,23 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
       }
 
       if (existingState) {
+        const preparedState = prepareOnboardingState(
+          existingState,
+          isHeadless ? null : localDraft,
+          resumeCompleted,
+        );
         if (!isMountedRef || isMountedRef.current) {
-          setState({
-            ...existingState,
-            completed_steps: (existingState.completed_steps as number[]) || [],
-            skipped_steps: (existingState.skipped_steps as unknown as SkippedStep[]) || [],
-            metadata: (existingState.metadata as Record<string, unknown>) || {},
-          } as OnboardingState);
+          setState(preparedState);
           
           // Update local draft to match server
-          saveDraftState(user.id, persona, existingState);
+          saveDraftState(user.id, persona, preparedState);
+        }
+        if (!isHeadless && isLocalDraftAhead(existingState, localDraft)) {
+          await analyticsApi.updateOnboardingState(existingState.id, preparedState);
         }
         
         const hoursSinceStart = (Date.now() - new Date(existingState.started_at).getTime()) / (1000 * 60 * 60);
-        Analytics.trackOnboardingResumed(existingState.current_step.toString(), hoursSinceStart, existingState.correlation_id);
+        Analytics.trackOnboardingResumed(preparedState.current_step.toString(), hoursSinceStart, preparedState.correlation_id);
 
         if (!isMountedRef || isMountedRef.current) setIsLoading(false);
         return;
@@ -103,9 +108,9 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
         user_id: user.id,
         tenant_id: profile.tenant_id,
         persona,
-        current_step: 0,
+        current_step: resumeCompleted && profile.tenant_id ? 1 : 0,
         total_steps: totalSteps,
-        completed_steps: [],
+        completed_steps: resumeCompleted && profile.tenant_id ? [0] : [],
         skipped_steps: [],
         correlation_id: correlationId,
         metadata: {},
@@ -147,7 +152,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     } finally {
       if (!isMountedRef || isMountedRef.current) setIsLoading(false);
     }
-  }, [persona, totalSteps, toast]);
+  }, [persona, totalSteps, resumeCompleted, toast]);
 
   // Load effect
   useEffect(() => {
@@ -165,11 +170,8 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     saveDraftState(state.user_id, state.persona, updatedState);
 
     try {
-      // Don't try to update Supabase if it's a temp local ID
-      if (state.id === "temp-local-id") {
-        return;
-      }
-
+      // The backend scopes this write by the authenticated user, not the local
+      // placeholder id, so a temporary first-step state can still be synced.
       await analyticsApi.updateOnboardingState(state.id, updates);
     } catch (err: unknown) {
       prodConsole.error("DEBUG: Onboarding State Sync Exception:", err);

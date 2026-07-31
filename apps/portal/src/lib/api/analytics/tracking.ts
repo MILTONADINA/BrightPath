@@ -48,11 +48,11 @@ export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | U
 // These functions might belong in 'useOnboarding...' hook but are here in analytics API.
 // Migrating to use backend.
 
-export async function fetchOnboardingState(_userId: string, _persona: string): Promise<OnboardingState | null> {
-    // Mapping to GET /organization/onboarding-state ?? 
-    // Or implementing specific endpoint.
-    // Returning null for now as strictly analytics-focused migration.
-    return null;
+export async function fetchOnboardingState(_userId: string, persona: string): Promise<OnboardingState | null> {
+    // This endpoint returns the caller's actual persisted rows. The older
+    // organization GET may synthesize completion from tenant presence.
+    const { data } = await backendApi.get<OnboardingState[]>('/onboarding/state');
+    return Array.isArray(data) ? (data.find((state) => state.persona === persona) ?? null) : null;
 }
 
 export async function createOnboardingState(
@@ -78,8 +78,26 @@ export async function createOnboardingState(
   return result;
 }
 
-export async function updateOnboardingState(_id: string, _updates: Partial<OnboardingState>): Promise<void> {
-    // Stub
+export async function updateOnboardingState(_id: string, updates: Partial<OnboardingState>): Promise<void> {
+    const body: {
+      persona?: string;
+      current_step?: number;
+      completed_steps?: string[];
+      skipped_steps?: string[];
+      metadata?: Record<string, unknown>;
+    } = {};
+    if (updates.persona !== undefined) body.persona = updates.persona;
+    if (updates.current_step !== undefined && updates.current_step >= 1) body.current_step = updates.current_step;
+    if (updates.completed_steps !== undefined) body.completed_steps = updates.completed_steps.map(String);
+    if (updates.skipped_steps !== undefined) body.skipped_steps = updates.skipped_steps.map(String);
+    if (updates.metadata !== undefined) body.metadata = updates.metadata;
+
+    if (Object.keys(body).length > 0) {
+      await backendApi.patch('/organization/onboarding-state', body);
+    }
+    if (updates.completed_at) {
+      await backendApi.post('/organization/onboarding-complete');
+    }
 }
 
 export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string) {
@@ -266,4 +284,3 @@ export async function upsertAccessibilityPreferences(
   const { data } = await backendApi.post<AccessibilityPreferences>('/users/accessibility', prefs);
   return data;
 }
-

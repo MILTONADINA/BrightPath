@@ -16,12 +16,14 @@ interface OnboardingFlowProps {
   persona: OnboardingPersona;
   steps: OnboardingStepConfig[];
   completionRoute: string;
+  resumeCompleted?: boolean;
 }
 
 export function OnboardingFlow({
   persona,
   steps,
   completionRoute,
+  resumeCompleted = false,
 }: OnboardingFlowProps) {
   const navigate = useNavigate();
   const {
@@ -34,6 +36,7 @@ export function OnboardingFlow({
   } = useOnboardingState({
     persona,
     totalSteps: steps.length,
+    resumeCompleted,
   });
 
   // Phase 6 Analytics

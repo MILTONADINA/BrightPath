@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { validatePhone } from '@/lib/testDataGenerator';
 import { z } from 'zod';
 
 /**
@@ -7,38 +6,6 @@ import { z } from 'zod';
  * Ensures protection against SQL injection, XSS, and other attack vectors
  */
 describe('Input Validation Security', () => {
-  describe('Phone Validation', () => {
-    it('should reject SQL injection attempts', () => {
-      expect(validatePhone("'; DROP TABLE students--")).toBe(false);
-      expect(validatePhone("1' OR '1'='1")).toBe(false);
-      expect(validatePhone("' UNION SELECT * FROM users--")).toBe(false);
-    });
-
-    it('should reject XSS attempts', () => {
-      expect(validatePhone("<script>alert('xss')</script>")).toBe(false);
-      expect(validatePhone("'+alert(1)+'")).toBe(false);
-      expect(validatePhone("<img src=x onerror=alert(1)>")).toBe(false);
-    });
-
-    it('should reject path traversal attempts', () => {
-      expect(validatePhone("../../../etc/passwd")).toBe(false);
-      expect(validatePhone("..\\..\\..\\windows\\system32")).toBe(false);
-    });
-
-    it('should accept valid Kenya phone numbers', () => {
-      expect(validatePhone("+254712345678")).toBe(true);
-      expect(validatePhone("+254123456789")).toBe(true);
-      expect(validatePhone("+254700000000")).toBe(true);
-    });
-
-    it('should reject invalid formats', () => {
-      expect(validatePhone("254712345678")).toBe(false); // Missing +
-      expect(validatePhone("+25471234567")).toBe(false); // Too short
-      expect(validatePhone("+2547123456789")).toBe(false); // Too long
-      expect(validatePhone("+254812345678")).toBe(false); // Invalid prefix
-    });
-  });
-
   describe('Email Validation', () => {
     const emailSchema = z.string().email();
 

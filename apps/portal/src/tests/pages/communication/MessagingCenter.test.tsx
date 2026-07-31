@@ -95,7 +95,7 @@ describe('MessagingCenter', () => {
 
   it('renders search input', () => {
     render(<MessagingCenter />, { wrapper: Wrapper });
-    expect(screen.getByPlaceholderText('Search by subject, sender, or recipient...')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search subject or message text...')).toBeTruthy();
   });
 
   it('renders messages table', () => {

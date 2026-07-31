@@ -205,7 +205,7 @@ export function useTeacherMessagesLogic() {
         const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
         if (result?.success) toast.success("WhatsApp sent");
       } else {
-        sendMessage({ subject, body, recipients: recipients.map((r) => r.id), recipient_type: recipientType === "all_parents" ? "all" : recipientType === "class" ? "class" : "individual", priority: "normal", status: "sent" }, {
+        sendMessage({ subject, body, recipients: recipients.map((r) => r.id) }, {
           onSuccess: () => { toast.success(`Message sent to ${recipients.length} recipients`); setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate(""); },
         });
         setIsSending(false);

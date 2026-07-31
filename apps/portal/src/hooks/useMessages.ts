@@ -4,6 +4,7 @@
  * React Query hooks for messaging operations
  */
 
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -18,6 +19,7 @@ import {
   deleteMessage,
   getUnreadCount,
   type Message,
+  type MessageDetail,
   type SendMessageInput,
 } from '@/lib/api/messages';
 
@@ -34,7 +36,7 @@ const UNREAD_COUNT_KEY = 'unread-count';
  * Uses API layer for proper service separation
  */
 export function useMessage(messageId: string | undefined) {
-  return useQuery<Message | null>({
+  return useQuery<MessageDetail | null>({
     queryKey: [MESSAGE_KEY, messageId],
     queryFn: () => fetchMessageById(messageId!),
     enabled: !!messageId,
@@ -44,10 +46,9 @@ export function useMessage(messageId: string | undefined) {
 
 interface UseMessagesOptions {
   type?: 'inbox' | 'sent' | 'archived';
-  // Accepted for the MessagesTable call signature. Server-side message search
-  // is not yet wired (the /messages list endpoint takes only `folder`), so this
-  // is currently a no-op filter rather than a silently-dropped excess property.
+  // Server-side subject/body search within the selected mailbox.
   search?: string;
+  limit?: number;
 }
 
 /**
@@ -58,13 +59,26 @@ export function useMessages(options: UseMessagesOptions = {}) {
   const userId = profile?.id;
   const queryClient = useQueryClient();
   const folder = options.type ?? 'inbox';
+  const limit = options.limit ?? 25;
+  const search = options.search?.trim() ?? '';
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [folder, limit, search]);
   
   const messagesQuery = useQuery({
-    queryKey: [MESSAGES_KEY, userId, folder],
-    queryFn: () => fetchMessages(userId!, folder),
+    queryKey: [MESSAGES_KEY, userId, folder, page, limit, search],
+    queryFn: () => fetchMessages(userId!, folder, page, limit, search),
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
   });
+  const meta = messagesQuery.data?.meta ?? {
+    total: 0,
+    page,
+    limit,
+    hasMore: false,
+  };
   
   const sendMutation = useMutation({
     mutationFn: async (input: SendMessageInput) => {
@@ -103,8 +117,15 @@ export function useMessages(options: UseMessagesOptions = {}) {
   });
 
   return {
-    messages: messagesQuery.data ?? [],
+    messages: messagesQuery.data?.data ?? [],
     isLoading: messagesQuery.isLoading,
+    page: meta.page,
+    total: meta.total,
+    hasMore: meta.hasMore,
+    nextPage: () => {
+      if (meta.hasMore) setPage((current) => current + 1);
+    },
+    previousPage: () => setPage((current) => Math.max(1, current - 1)),
     sendMessage: sendMutation.mutateAsync,
     isSending: sendMutation.isPending,
     deleteMessage: deleteMutation.mutateAsync,

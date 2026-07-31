@@ -137,7 +137,7 @@ describe('Communication MessagesService', () => {
       });
     });
 
-    it('R41-01: drops a foreign-tenant recipient_id and stamps tenant_id on the rest', async () => {
+    it('rejects the whole send when any recipient is missing or foreign-tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -148,31 +148,25 @@ describe('Communication MessagesService', () => {
         count: 1,
       });
 
-      await service.create(
-        {
-          subject: 'Hi',
-          body: 'Body',
-          recipients: ['user-2', 'foreign-user'],
-          recipient_type: 'individual',
-        } as any,
-        'sender-1',
-      );
+      await expect(
+        service.create(
+          {
+            subject: 'Hi',
+            body: 'Body',
+            recipients: ['user-2', 'foreign-user'],
+            recipient_type: 'individual',
+          } as any,
+          'sender-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
 
-      // The foreign-tenant id is NOT written; the in-tenant row carries tenant_id.
+      // The transaction must not silently report a partially delivered send.
       expect(
         mockPrismaService.message_recipients.createMany,
-      ).toHaveBeenCalledWith({
-        data: [
-          {
-            tenant_id: 'tenant-1',
-            message_id: 'msg-9',
-            recipient_id: 'user-2',
-          },
-        ],
-      });
+      ).not.toHaveBeenCalled();
     });
 
-    it('R41-01: skips the recipient write entirely when no recipient is in-tenant', async () => {
+    it('rejects when none of the supplied recipients is in-tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -180,15 +174,17 @@ describe('Communication MessagesService', () => {
       mockPrismaService.profiles.findMany.mockResolvedValue([]);
       mockPrismaService.messages.create.mockResolvedValue({ id: 'msg-10' });
 
-      await service.create(
-        {
-          subject: 'Hi',
-          body: 'Body',
-          recipients: ['foreign-a', 'foreign-b'],
-          recipient_type: 'individual',
-        } as any,
-        'sender-1',
-      );
+      await expect(
+        service.create(
+          {
+            subject: 'Hi',
+            body: 'Body',
+            recipients: ['foreign-a', 'foreign-b'],
+            recipient_type: 'individual',
+          } as any,
+          'sender-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
 
       // No tenant row to stamp -> no createMany call (and no NULL-tenant orphan).
       expect(
@@ -234,8 +230,183 @@ describe('Communication MessagesService', () => {
   // ========== FIND ALL ==========
 
   describe('findAll', () => {
+    const listedMessage = {
+      id: 'msg-1',
+      tenant_id: 'tenant-1',
+      sender_id: 'sender-1',
+      subject: 'Hello',
+      body: 'Body text',
+      parent_message_id: null,
+      sent_at: new Date('2026-07-31T08:00:00.000Z'),
+      created_at: new Date('2026-07-31T08:00:00.000Z'),
+      users: {
+        id: 'sender-1',
+        tenant_id: 'tenant-1',
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        avatar_url: 'ada.png',
+      },
+      message_recipients: [
+        {
+          recipient_id: 'user-1',
+          read_at: new Date('2026-07-31T09:00:00.000Z'),
+          archived_at: null,
+          users: {
+            id: 'user-1',
+            tenant_id: 'tenant-1',
+            first_name: 'Grace',
+            last_name: 'Hopper',
+            avatar_url: null,
+          },
+        },
+      ],
+    };
+
+    it.each([
+      [
+        'inbox',
+        {
+          tenant_id: 'tenant-1',
+          message_recipients: {
+            some: {
+              recipient_id: 'user-1',
+              deleted_at: null,
+              archived_at: null,
+            },
+          },
+        },
+      ],
+      [
+        'sent',
+        {
+          tenant_id: 'tenant-1',
+          sender_id: 'user-1',
+          message_recipients: {
+            some: {
+              deleted_at: null,
+              users: { tenant_id: 'tenant-1' },
+            },
+          },
+        },
+      ],
+      [
+        'archived',
+        {
+          tenant_id: 'tenant-1',
+          message_recipients: {
+            some: {
+              recipient_id: 'user-1',
+              deleted_at: null,
+              archived_at: { not: null },
+            },
+          },
+        },
+      ],
+    ])(
+      'scopes the %s folder to the tenant and caller',
+      async (folder, where) => {
+        mockPrismaService.messages.findMany.mockResolvedValue([]);
+        mockPrismaService.messages.count.mockResolvedValue(0);
+
+        await service.findAll(
+          'user-1',
+          'tenant-1',
+          1,
+          25,
+          folder as 'inbox' | 'sent' | 'archived',
+        );
+
+        expect(mockPrismaService.messages.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where, take: 25 }),
+        );
+        expect(mockPrismaService.messages.count).toHaveBeenCalledWith({
+          where,
+        });
+      },
+    );
+
+    it('maps the caller read/archive state and recipient identities explicitly', async () => {
+      mockPrismaService.messages.findMany.mockResolvedValue([listedMessage]);
+      mockPrismaService.messages.count.mockResolvedValue(1);
+
+      const result = await service.findAll(
+        'user-1',
+        'tenant-1',
+        1,
+        25,
+        'inbox',
+      );
+
+      expect(result.data[0]).toEqual(
+        expect.objectContaining({
+          id: 'msg-1',
+          content: 'Body text',
+          is_read: true,
+          read_at: '2026-07-31T09:00:00.000Z',
+          is_archived: false,
+          status: 'read',
+          sender: {
+            id: 'sender-1',
+            first_name: 'Ada',
+            last_name: 'Lovelace',
+            photo_url: 'ada.png',
+          },
+          recipient: {
+            id: 'user-1',
+            first_name: 'Grace',
+            last_name: 'Hopper',
+            read_at: '2026-07-31T09:00:00.000Z',
+          },
+          recipient_count: 1,
+        }),
+      );
+    });
+
+    it('applies a tenant-mailbox-scoped subject/body search to rows and count', async () => {
+      mockPrismaService.messages.findMany.mockResolvedValue([]);
+      mockPrismaService.messages.count.mockResolvedValue(0);
+
+      await service.findAll(
+        'user-1',
+        'tenant-1',
+        1,
+        25,
+        'inbox',
+        '  attendance  ',
+      );
+
+      const where = mockPrismaService.messages.findMany.mock.calls[0][0].where;
+      expect(where.AND[0]).toEqual({
+        tenant_id: 'tenant-1',
+        message_recipients: {
+          some: {
+            recipient_id: 'user-1',
+            deleted_at: null,
+            archived_at: null,
+          },
+        },
+      });
+      expect(where.AND[1]).toEqual({
+        OR: [
+          { subject: { contains: 'attendance', mode: 'insensitive' } },
+          { body: { contains: 'attendance', mode: 'insensitive' } },
+        ],
+      });
+      expect(mockPrismaService.messages.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('fails closed when authenticated tenant or user context is absent', async () => {
+      await expect(
+        service.findAll('', 'tenant-1', 1, 25, 'inbox'),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.findAll('user-1', '', 1, 25, 'inbox'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.messages.findMany).not.toHaveBeenCalled();
+    });
+
     it('should return paginated messages for a user', async () => {
-      mockPrismaService.messages.findMany.mockResolvedValue([{ id: 'msg-1' }]);
+      mockPrismaService.messages.findMany.mockResolvedValue([listedMessage]);
       mockPrismaService.messages.count.mockResolvedValue(1);
 
       const result = await service.findAll('user-1', 'tenant-1', 1, 25);
@@ -249,7 +420,7 @@ describe('Communication MessagesService', () => {
 
     it('should calculate hasMore correctly', async () => {
       mockPrismaService.messages.findMany.mockResolvedValue(
-        new Array(25).fill({ id: 'msg' }),
+        new Array(25).fill(listedMessage),
       );
       mockPrismaService.messages.count.mockResolvedValue(50);
 
@@ -279,7 +450,7 @@ describe('Communication MessagesService', () => {
       );
     });
 
-    it('R103: excludes soft-deleted recipients from the embedded array', async () => {
+    it('includes legacy NULL-tenant delivery rows while excluding soft-deleted and foreign-user recipients', async () => {
       mockPrismaService.messages.findMany.mockResolvedValue([]);
       mockPrismaService.messages.count.mockResolvedValue(0);
 
@@ -289,11 +460,19 @@ describe('Communication MessagesService', () => {
         expect.objectContaining({
           include: expect.objectContaining({
             message_recipients: expect.objectContaining({
-              where: { deleted_at: null },
+              where: expect.objectContaining({
+                recipient_id: 'user-1',
+                deleted_at: null,
+                users: { tenant_id: 'tenant-1' },
+              }),
             }),
           }),
         }),
       );
+      const recipientWhere =
+        mockPrismaService.messages.findMany.mock.calls[0][0].include
+          .message_recipients.where;
+      expect(recipientWhere.tenant_id).toBeUndefined();
     });
 
     it('does NOT expose co-recipient email in the embedded To-list (BCC-style PII leak)', async () => {
@@ -305,7 +484,6 @@ describe('Communication MessagesService', () => {
       const arg = mockPrismaService.messages.findMany.mock.calls[0][0];
       const recipientSelect =
         arg.include.message_recipients.include.users.select;
-      expect(recipientSelect).toEqual({ first_name: true, last_name: true });
       expect(recipientSelect.email).toBeUndefined();
     });
   });
@@ -328,14 +506,43 @@ describe('Communication MessagesService', () => {
     });
 
     it('allows a recipient to read the message', async () => {
+      const callerDelivery = {
+        recipient_id: 'user-2',
+        tenant_id: null,
+        users: { first_name: 'Caller', last_name: 'Parent' },
+      };
       mockPrismaService.messages.findFirst.mockResolvedValue({
         id: 'msg-1',
         sender_id: 'someone-else',
-        message_recipients: [{ recipient_id: 'user-2' }],
+        message_recipients: [
+          callerDelivery,
+          {
+            recipient_id: 'other-parent',
+            tenant_id: 'tenant-1',
+            users: { first_name: 'Other', last_name: 'Parent' },
+          },
+        ],
       });
-      await expect(
-        service.findOne('msg-1', 'user-2', 'tenant-1'),
-      ).resolves.toBeDefined();
+
+      const result = await service.findOne('msg-1', 'user-2', 'tenant-1');
+
+      expect(result.message_recipients).toEqual([callerDelivery]);
+    });
+
+    it('keeps the complete recipient list visible to the sender', async () => {
+      const deliveries = [
+        { recipient_id: 'user-2' },
+        { recipient_id: 'other-parent' },
+      ];
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'sender-1',
+        message_recipients: deliveries,
+      });
+
+      const result = await service.findOne('msg-1', 'sender-1', 'tenant-1');
+
+      expect(result.message_recipients).toEqual(deliveries);
     });
 
     it('rejects a non-participant with 404 (SEC-1 IDOR guard, no existence oracle)', async () => {
@@ -474,7 +681,7 @@ describe('Communication MessagesService', () => {
       expect(result.totalReplies).toBe(1);
     });
 
-    it('totalReplies counts the WHOLE thread DB-side, not the capped display page', async () => {
+    it('totalReplies counts the whole caller-visible thread, not the capped display page', async () => {
       // Display page is capped at take:100; the thread has 250 replies.
       const cappedPage = Array.from({ length: 100 }, (_, i) => ({
         id: `reply-${i}`,
@@ -483,7 +690,11 @@ describe('Communication MessagesService', () => {
         message_recipients: [],
       }));
 
-      mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'user-1',
+        message_recipients: [],
+      });
       mockPrismaService.messages.findMany.mockResolvedValue(cappedPage);
       mockPrismaService.messages.count.mockResolvedValue(250);
 
@@ -502,7 +713,53 @@ describe('Communication MessagesService', () => {
       expect(countArg.where).toEqual({
         parent_message_id: 'msg-1',
         tenant_id: 'tenant-1',
+        OR: [
+          { sender_id: 'user-1' },
+          {
+            message_recipients: {
+              some: { recipient_id: 'user-1', deleted_at: null },
+            },
+          },
+        ],
       });
+    });
+
+    it('returns only the caller delivery row to a recipient, including legacy NULL-tenant rows', async () => {
+      const callerDelivery = {
+        recipient_id: 'user-1',
+        tenant_id: null,
+        users: { first_name: 'Caller', last_name: 'Parent' },
+      };
+      const coRecipient = {
+        recipient_id: 'other-parent',
+        tenant_id: 'tenant-1',
+        users: { first_name: 'Other', last_name: 'Parent' },
+      };
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'teacher-1',
+        message_recipients: [callerDelivery, coRecipient],
+      });
+      mockPrismaService.messages.findMany.mockResolvedValue([
+        {
+          id: 'msg-2',
+          sender_id: 'teacher-1',
+          message_recipients: [callerDelivery, coRecipient],
+        },
+      ]);
+      mockPrismaService.messages.count.mockResolvedValue(1);
+
+      const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
+
+      expect(result.root.message_recipients).toEqual([callerDelivery]);
+      expect(result.replies[0].message_recipients).toEqual([callerDelivery]);
+      const rootWhere =
+        mockPrismaService.messages.findFirst.mock.calls[0][0].where;
+      expect(rootWhere.OR[1].message_recipients.some).toEqual({
+        recipient_id: 'user-1',
+        deleted_at: null,
+      });
+      expect(rootWhere.OR[1].message_recipients.some.tenant_id).toBeUndefined();
     });
 
     it('should throw NotFoundException when root message not found', async () => {
@@ -514,7 +771,11 @@ describe('Communication MessagesService', () => {
     });
 
     it('should return empty replies array when no replies exist', async () => {
-      mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'user-1',
+        message_recipients: [],
+      });
       mockPrismaService.messages.findMany.mockResolvedValue([]);
       mockPrismaService.messages.count.mockResolvedValue(0);
 
@@ -524,7 +785,11 @@ describe('Communication MessagesService', () => {
     });
 
     it('does NOT expose co-recipient email on root or replies (BCC-style PII leak)', async () => {
-      mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'user-1',
+        message_recipients: [],
+      });
       mockPrismaService.messages.findMany.mockResolvedValue([]);
 
       await service.getThread('msg-1', 'user-1', 'tenant-1');

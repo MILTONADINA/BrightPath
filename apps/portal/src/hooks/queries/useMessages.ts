@@ -9,12 +9,21 @@ import * as messagesApi from '@/lib/api/messages';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-export type { Message, Conversation, SendMessageInput } from '@/lib/api/messages';
+export type {
+  Message,
+  MessageDetail,
+  Conversation,
+  SendMessageInput,
+} from '@/lib/api/messages';
 
 // Queries
 export function useMessages(folder: 'inbox' | 'sent' | 'archived' = 'inbox') {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ['messages', folder, profile?.id], queryFn: () => messagesApi.fetchMessages(profile?.id || '', folder), enabled: !!profile?.id });
+  return useQuery({
+    queryKey: ['messages', folder, profile?.id],
+    queryFn: () => messagesApi.fetchMessages(profile?.id || '', folder),
+    enabled: !!profile?.id,
+  });
 }
 
 export function useMessage(id: string) {

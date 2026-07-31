@@ -61,8 +61,6 @@ const defaultProps = {
   onSubjectChange: vi.fn(),
   body: 'Test body',
   onBodyChange: vi.fn(),
-  priority: 'normal' as const,
-  onPriorityChange: vi.fn(),
   recipientName: 'Principal Smith',
   className: 'Grade 5A',
   subjectTeachers: [],
@@ -105,13 +103,12 @@ describe('ComposeMessageForm', () => {
         subjectTeachers={teachers}
       />
     );
-    // Extra select appears for subject teacher
-    expect(getAllByTestId('select').length).toBeGreaterThan(1);
+    // Recipient + subject-teacher selectors are both present.
+    expect(getAllByTestId('select')).toHaveLength(2);
   });
 
   it('does not show subject teacher selector for principal', () => {
     const { getAllByTestId } = wrap(<ComposeMessageForm {...defaultProps} recipientType="principal" />);
-    // Only recipient and priority selects
-    expect(getAllByTestId('select').length).toBe(2);
+    expect(getAllByTestId('select')).toHaveLength(1);
   });
 });

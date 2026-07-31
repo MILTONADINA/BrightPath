@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import { CommunicationCreateMessageDto } from './dto/create-message.dto';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesStatsService } from './messages-stats.service';
+import { listMessages } from './messages-list.helper';
+import { CommMessageFolder } from './dto/comm-messages.dto';
 
 /**
  * Communication Messages Service
@@ -58,6 +60,9 @@ export class MessagesService {
           take: ids.length,
         });
         const validIds = new Set(validProfiles.map((p) => p.id));
+        if (validIds.size !== ids.length) {
+          throw new NotFoundException('One or more recipients not found');
+        }
 
         const rows = ids
           .filter((recipientId) => validIds.has(recipientId))
@@ -76,50 +81,23 @@ export class MessagesService {
     });
   }
 
-  async findAll(userId: string, tenantId: string, page = 1, limit = 25) {
-    const where: Prisma.messagesWhereInput = {
-      tenant_id: tenantId,
-      OR: [
-        { sender_id: userId },
-        {
-          message_recipients: {
-            some: { recipient_id: userId, deleted_at: null },
-          },
-        },
-      ],
-    };
-
-    const [data, total] = await Promise.all([
-      this.prisma.messages.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        include: {
-          users: { select: { first_name: true, last_name: true, email: true } },
-          // R103: exclude soft-deleted recipient rows (delete-for-me/all) from
-          // the embedded array, mirroring the getThread sibling — otherwise
-          // removed recipients + their PII/read-status leak into the inbox.
-          message_recipients: {
-            where: { deleted_at: null },
-            include: {
-              // R-PII: a To-list only needs names. Exposing every co-recipient's
-              // email to a peer recipient (PARENT/STUDENT) of a broadcast is a
-              // BCC-style PII leak — email stays on the top-level sender select.
-              users: {
-                select: { first_name: true, last_name: true },
-              },
-            },
-          },
-        },
-      }),
-      this.prisma.messages.count({ where }),
-    ]);
-
-    return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+  async findAll(
+    userId: string,
+    tenantId: string,
+    page = 1,
+    limit = 25,
+    folder = CommMessageFolder.INBOX,
+    search?: string,
+  ) {
+    return listMessages(
+      this.prisma,
+      userId,
+      tenantId,
+      page,
+      limit,
+      folder,
+      search,
+    );
   }
 
   async findOne(id: string, userId: string, tenantId: string) {
@@ -155,7 +133,13 @@ export class MessagesService {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }
 
-    return message;
+    const visibleRecipients =
+      message.sender_id === userId
+        ? message.message_recipients
+        : message.message_recipients.filter(
+            (recipient) => recipient.recipient_id === userId,
+          );
+    return { ...message, message_recipients: visibleRecipients };
   }
 
   // ── Delegated to MessagesThreadService ──

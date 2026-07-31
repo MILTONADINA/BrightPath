@@ -17,8 +17,19 @@ vi.mock('react-router-dom', async () => {
 // confirm-delete path is exercised (the prior mock forced isLoading:true and
 // never returned deleteMessage, masking the TypeError bug).
 const deleteMessageMock = vi.fn().mockResolvedValue(undefined);
+const nextPageMock = vi.fn();
+const previousPageMock = vi.fn();
 const messagesFixture = [
-  { id: 'm1', subject: 'Hello world', status: 'unread', created_at: '2026-01-01T00:00:00Z', recipient_type: 'all', users: { first_name: 'Ada', last_name: 'Lovelace' } },
+  {
+    id: 'm1',
+    subject: 'Hello world',
+    is_read: true,
+    created_at: '2026-01-01T00:00:00Z',
+    sender: { id: 'u2', first_name: 'Ada', last_name: 'Lovelace' },
+    recipients: [
+      { id: 'u1', first_name: 'Grace', last_name: 'Hopper', read_at: null },
+    ],
+  },
 ];
 
 vi.mock('@/hooks/useMessages', () => ({
@@ -29,6 +40,11 @@ vi.mock('@/hooks/useMessages', () => ({
     isSending: false,
     deleteMessage: deleteMessageMock,
     isDeleting: false,
+    page: 1,
+    total: 30,
+    hasMore: true,
+    nextPage: nextPageMock,
+    previousPage: previousPageMock,
   }),
 }));
 
@@ -50,6 +66,25 @@ const wrap = (ui: React.ReactElement) => render(
 describe('MessagesTable', () => {
   beforeEach(() => {
     deleteMessageMock.mockClear();
+    nextPageMock.mockClear();
+    previousPageMock.mockClear();
+  });
+
+  it('renders the mapped sender and caller read state', () => {
+    const { getByText } = wrap(
+      <MessagesTable searchQuery="" messageType="inbox" />
+    );
+    expect(getByText('Ada Lovelace')).toBeTruthy();
+    expect(getByText('Read')).toBeTruthy();
+  });
+
+  it('exposes preserved server pagination', () => {
+    const { getByLabelText } = wrap(
+      <MessagesTable searchQuery="" messageType="inbox" />
+    );
+    fireEvent.click(getByLabelText('Next messages page'));
+    expect(nextPageMock).toHaveBeenCalledTimes(1);
+    expect(getByLabelText('Previous messages page')).toBeDisabled();
   });
 
   it('renders without crashing', () => {

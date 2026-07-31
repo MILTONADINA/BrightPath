@@ -99,14 +99,12 @@ describe('CommunicationController', () => {
         data: [],
         total: 0,
       });
-      const query = { type: 'direct' } as any;
+      const query = { folder: 'inbox' } as any;
       const result = await messagesReadController.getMessages(mockReq(), query);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
         query,
-        1,
-        25,
       );
       expect(result).toEqual({ data: [], total: 0 });
     });
@@ -118,8 +116,6 @@ describe('CommunicationController', () => {
         'tenant-1',
         'user-1',
         query,
-        3,
-        50,
       );
     });
 
@@ -132,8 +128,6 @@ describe('CommunicationController', () => {
         'tenant-1',
         'uid-1',
         expect.anything(),
-        1,
-        25,
       );
     });
   });
@@ -144,7 +138,6 @@ describe('CommunicationController', () => {
         recipient_id: 'r1',
         subject: 'Hello',
         body: 'World',
-        priority: 'high',
       } as any;
       await controller.sendMessage(mockReq(), dto);
       // recipient_id must be lifted into recipients[] (the service writes a
@@ -153,7 +146,6 @@ describe('CommunicationController', () => {
       expect(mockCommunicationService.sendMessage).toHaveBeenCalledWith({
         subject: 'Hello',
         body: 'World',
-        priority: 'high',
         recipients: ['r1'],
         recipient_type: 'individual',
         tenant_id: 'tenant-1',
@@ -504,8 +496,6 @@ describe('CommunicationController', () => {
         '',
         '',
         expect.anything(),
-        1,
-        25,
       );
     });
   });

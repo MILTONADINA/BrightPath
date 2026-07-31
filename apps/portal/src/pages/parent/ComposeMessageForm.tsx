@@ -22,7 +22,6 @@ import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
 
 type RecipientType = "principal" | "class_teacher" | "subject_teacher";
-type Priority = "low" | "normal" | "high" | "urgent";
 
 interface ComposeMessageFormProps {
   recipientType: RecipientType;
@@ -33,8 +32,6 @@ interface ComposeMessageFormProps {
   onSubjectChange: (value: string) => void;
   body: string;
   onBodyChange: (value: string) => void;
-  priority: Priority;
-  onPriorityChange: (value: Priority) => void;
   recipientName: string;
   className?: string;
   subjectTeachers: Array<{ id: string; name: string; subject: string }>;
@@ -51,8 +48,6 @@ export function ComposeMessageForm({
   onSubjectChange,
   body,
   onBodyChange,
-  priority,
-  onPriorityChange,
   recipientName,
   className,
   subjectTeachers,
@@ -145,22 +140,6 @@ export function ComposeMessageForm({
             rows={8}
             sx={{ minHeight: '200px' }}
           />
-        </Box>
-
-        {/* Priority */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label>Priority</Label>
-          <Select value={priority} onValueChange={(v) => onPriorityChange(v as Priority)}>
-            <SelectTrigger sx={{ minHeight: '44px' }}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="low">Low</SelectItem>
-              <SelectItem value="normal">Normal</SelectItem>
-              <SelectItem value="high">High</SelectItem>
-              <SelectItem value="urgent">Urgent</SelectItem>
-            </SelectContent>
-          </Select>
         </Box>
 
         {/* Send Button */}

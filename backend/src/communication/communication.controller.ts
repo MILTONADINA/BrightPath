@@ -99,9 +99,8 @@ export class CommunicationController {
   }
 
   @Delete('messages/:id')
-  // F-017: STUDENT added to preserve the prior @SkipRoles delete reachability
-  // (sender can delete own message). The service still enforces sender_id +
-  // tenant scoping, so a student can only delete a message they authored.
+  // Senders delete for all recipients; recipients delete only their own
+  // delivery row. MessagesService enforces tenant-scoped participation.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,

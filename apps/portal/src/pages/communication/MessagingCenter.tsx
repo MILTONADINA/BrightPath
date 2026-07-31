@@ -46,7 +46,7 @@ export default function MessagingCenter() {
             <Box sx={{ position: 'relative' }}>
               <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
-                placeholder="Search by subject, sender, or recipient..."
+                placeholder="Search subject or message text..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 sx={{ pl: 5 }}

@@ -6,6 +6,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { Prisma } from '@prisma/client';
 import { isAnnouncementStaff, type AppRole } from './announcement-visibility';
+import {
+  CommMessageFolder,
+  CommMessagesQueryDto,
+} from './dto/comm-messages.dto';
+import { CommunicationServiceMessageInput } from './dto/create-message.dto';
 
 @Injectable()
 export class CommunicationService {
@@ -20,38 +25,32 @@ export class CommunicationService {
   async getMessages(
     tenantId: string,
     userId: string,
-    _query?: unknown,
-    page = 1,
-    limit = 25,
+    query?: CommMessagesQueryDto,
   ) {
-    return this.messagesService.findAll(userId, tenantId, page, limit);
+    return this.messagesService.findAll(
+      userId,
+      tenantId,
+      query?.page ?? 1,
+      query?.limit ?? 25,
+      query?.folder ?? CommMessageFolder.INBOX,
+      query?.search,
+    );
   }
 
-  async sendMessage(data: {
-    tenant_id: string;
-    sender_id: string;
-    subject: string;
-    body: string;
-    recipients?: string[];
-    recipient_type?: string;
-    priority?: string;
-  }) {
+  async sendMessage(data: CommunicationServiceMessageInput) {
     const {
       sender_id,
       subject,
       body,
       recipients = [],
       recipient_type = 'individual',
-      priority,
     } = data;
     return this.messagesService.create(
       {
         subject,
         body,
         recipients,
-        recipient_type: recipient_type as
-          'individual' | 'role' | 'class' | 'all',
-        priority: priority as 'low' | 'normal' | 'high' | 'urgent' | undefined,
+        recipient_type,
       },
       sender_id,
     );
@@ -82,14 +81,7 @@ export class CommunicationService {
   }
 
   async deleteMessage(id: string, tenantId: string, userId: string) {
-    const message = await this.prisma.messages.findFirst({
-      where: { id, tenant_id: tenantId, sender_id: userId },
-    });
-    if (!message)
-      throw new ForbiddenException('Message not found or access denied');
-    return this.prisma.messages.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return this.messagesService.delete(id, userId, tenantId);
   }
 
   async getAnnouncements(

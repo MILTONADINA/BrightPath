@@ -13,6 +13,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { CommMessagesQueryDto } from './dto/comm-messages.dto';
+import { CommMessageListResponseDto } from './dto/comm-message-list.dto';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -42,20 +44,17 @@ export class CommunicationMessagesReadController {
   @ApiOperation({
     summary: 'List messages for the current user with optional filters',
   })
-  @ApiResponse({ status: 200, description: 'Paginated message list' })
+  @ApiOkResponse({
+    description: 'Caller-scoped paginated mailbox page',
+    type: CommMessageListResponseDto,
+  })
   async getMessages(
     @Request() req: AuthenticatedRequest,
     @Query() query: CommMessagesQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
-    return this.communicationService.getMessages(
-      tenantId,
-      userId,
-      query,
-      query.page ?? 1,
-      query.limit ?? 25,
-    );
+    return this.communicationService.getMessages(tenantId, userId, query);
   }
 
   @Get('messages/:id')

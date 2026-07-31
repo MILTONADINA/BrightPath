@@ -40,7 +40,16 @@ export default function MessagesTable({
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const { messages, isLoading, deleteMessage } = useMessages({
+  const {
+    messages,
+    isLoading,
+    deleteMessage,
+    page,
+    total,
+    hasMore,
+    nextPage,
+    previousPage,
+  } = useMessages({
     type: messageType,
     search: searchQuery
   });
@@ -76,25 +85,20 @@ export default function MessagesTable({
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading messages...</Box>;
   }
 
-  const getPriorityBadge = (priority?: string) => {
-    const variants: Record<
-      string,
-      "default" | "secondary" | "destructive" | "outline"
-    > = {
-      high: "destructive",
-      normal: "secondary",
-      low: "outline",
-    };
-    return (
-      <Badge variant={variants[priority || "normal"]}>
-        {priority || "normal"}
-      </Badge>
-    );
-  };
-
   // Helper to determine if a message is read
   const isMessageRead = (message: Message) => {
-    return message.status === 'read';
+    return message.is_read;
+  };
+
+  const displayName = (person: Message['sender'] | Message['recipient']) =>
+    person
+      ? `${person.first_name || ''} ${person.last_name || ''}`.trim() || 'Unknown'
+      : 'Unknown';
+
+  const recipientDisplay = (message: Message) => {
+    if (message.recipients.length === 0) return 'No recipients';
+    if (message.recipients.length === 1) return displayName(message.recipients[0]);
+    return `${displayName(message.recipients[0])} +${message.recipients.length - 1}`;
   };
 
   // Get pending delete message for dialog
@@ -112,7 +116,6 @@ export default function MessagesTable({
               <TableRow>
                 <TableHead>{messageType === "sent" ? "To" : "From"}</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead>Priority</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
@@ -121,28 +124,18 @@ export default function MessagesTable({
             <TableBody>
               {messages?.map((message) => {
                 const isRead = isMessageRead(message);
-                // Handle recipients display
-                let recipientDisplay = "System";
-                if (messageType === "sent") {
-                  recipientDisplay = message.recipient_type === 'all' ? 'All Parents' :
-                    message.recipient_type === 'class' ? 'Class' :
-                      'Recipients';
-                }
-
                 return (
                   <TableRow
                     key={message.id}
                     sx={!isRead ? { fontWeight: 600 } : {}}
                   >
                     <TableCell>
-                      {messageType === "sent" ? recipientDisplay :
-                        (message.users ? `${message.users.first_name || ''} ${message.users.last_name || ''}` : "System")}
+                      {messageType === "sent"
+                        ? recipientDisplay(message)
+                        : displayName(message.sender)}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 'md', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {message.subject}
-                    </TableCell>
-                    <TableCell>
-                      {getPriorityBadge("normal")}
                     </TableCell>
                     <TableCell>
                       {message.created_at
@@ -182,7 +175,7 @@ export default function MessagesTable({
               {messages?.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={5}
                     sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                   >
                     No messages found
@@ -191,6 +184,32 @@ export default function MessagesTable({
               )}
             </TableBody>
           </Table>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2 }}>
+        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+          Page {page} · {total} message{total === 1 ? '' : 's'}
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Previous messages page"
+            disabled={page <= 1}
+            onClick={previousPage}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Next messages page"
+            disabled={!hasMore}
+            onClick={nextPage}
+          >
+            Next
+          </Button>
         </Box>
       </Box>
 

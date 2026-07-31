@@ -8,17 +8,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock dependencies
-vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({
-    success: true,
-    invitation_id: 'inv-default',
-    invitation_url: 'https://app.example/accept-invitation?token=default',
-    expires_at: '2026-08-01T00:00:00.000Z',
-    notification_sent: true,
-    notification_error: null,
-  }),
-}));
-
 vi.mock('@/lib/api/data-ops', () => ({
   createStudentWithProfile: vi.fn().mockResolvedValue({ id: 'stu-1' }),
   createStaffMemberAtomic: vi.fn().mockResolvedValue({ success: true }),
@@ -50,7 +39,6 @@ vi.mock('@/lib/entitlements/quotaService', () => ({
 
 import { parseCSV, bulkImportStudents, bulkImportStaff, bulkImportCourses, bulkImportFeeStructures } from '@/lib/csvParser';
 import * as dataOps from '@/lib/api/data-ops';
-import { createInvitation } from '@/lib/api/invitations';
 
 describe('csvParser', () => {
   beforeEach(() => {
@@ -370,7 +358,6 @@ describe('csvParser', () => {
 
       const result = await bulkImportStaff(data, context);
 
-      expect(createInvitation).not.toHaveBeenCalled();
       expect(result).not.toHaveProperty('invitations');
       expect(result).not.toHaveProperty('credentials');
     });

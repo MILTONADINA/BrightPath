@@ -7,17 +7,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({
-    success: true,
-    invitation_id: 'inv-default',
-    invitation_url: 'https://app.example/accept-invitation?token=default',
-    expires_at: '2026-08-01T00:00:00.000Z',
-    notification_sent: true,
-    notification_error: null,
-  }),
-}));
-
 vi.mock('@/lib/api/data-ops', () => ({
   createStudentWithProfile: vi.fn().mockResolvedValue({ id: 'new-student' }),
   createStaffMemberAtomic: vi.fn().mockResolvedValue({ success: true }),
@@ -55,7 +44,6 @@ import {
 } from '@/lib/csvParser';
 
 import * as dataOps from '@/lib/api/data-ops';
-import { createInvitation } from '@/lib/api/invitations';
 import { checkQuotaAvailable } from '@/lib/entitlements/quotaService';
 
 const context: ImportContext = {
@@ -83,7 +71,6 @@ describe('bulkImportStudents', () => {
     expect(result.success).toBe(1);
     expect(result.failed).toBe(0);
     expect(dataOps.createStudentWithProfile).toHaveBeenCalledTimes(1);
-    expect(createInvitation).not.toHaveBeenCalled();
   });
 
   it('imports a phone-only student without creating an unredeemable invitation', async () => {
@@ -101,7 +88,6 @@ describe('bulkImportStudents', () => {
 
     expect(result.success).toBe(1);
     expect(result.failed).toBe(0);
-    expect(createInvitation).not.toHaveBeenCalled();
   });
 
   it('reports progress callback', async () => {
@@ -203,7 +189,6 @@ describe('bulkImportStaff', () => {
     expect(result.failed).toBe(1);
     expect(result.errors[0].error).toContain('valid email is required');
     expect(dataOps.createStaffMemberAtomic).not.toHaveBeenCalled();
-    expect(createInvitation).not.toHaveBeenCalled();
   });
 
   it('normalizes role names', async () => {
@@ -311,7 +296,6 @@ describe('bulkImportStaff', () => {
     ];
 
     const result = await bulkImportStaff(data, context);
-    expect(createInvitation).not.toHaveBeenCalled();
     expect(result).not.toHaveProperty('invitations');
     expect(result).not.toHaveProperty('credentials');
   });

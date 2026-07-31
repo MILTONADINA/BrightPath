@@ -54,7 +54,7 @@ export default function TermsPage() {
             These Terms of Service (&quot;Terms&quot;) constitute a legally binding agreement
             between you and BrightPath Education Technologies Ltd (&quot;BrightPath&quot;, &quot;we&quot;,
             &quot;us&quot;, or &quot;our&quot;) governing your access to and use of the BrightPath platform,
-            including the web portal, native mobile applications, APIs, and related
+            including the web portal, APIs, and related
             services (collectively, the &quot;Service&quot;).
           </Typography>
           <Typography variant="body1" color="text.secondary">
@@ -79,7 +79,7 @@ export default function TermsPage() {
           'Communication tools: messaging between staff, parents, and administrators',
           'Administrative tools: staff management, role-based access control, calendar, and school configuration',
           'Analytics and reporting: dashboards, custom reports, and data exports',
-          'Native mobile applications for daily operations (attendance, grades, messaging, approvals)',
+          'Planned native mobile applications for daily operations are Coming Soon and are not part of the currently available Service',
         ]} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           The Service supports pre-primary, primary, secondary, TVET, and university-level
@@ -180,9 +180,9 @@ export default function TermsPage() {
         <SectionHeading>6. Service Availability</SectionHeading>
         <Bullets items={[
           'BrightPath strives to maintain high availability but does not guarantee uninterrupted access',
-          'No formal SLA is provided at this time; enterprise customers may negotiate custom SLA terms',
+          'No formal service-level agreement or uptime guarantee is provided at this time',
           'Planned maintenance will be communicated at least 48 hours in advance',
-          'Native mobile apps include offline functionality for critical daily operations',
+          'Native mobile apps and their offline daily workflows are planned but not currently available',
           'BrightPath is not responsible for outages caused by factors beyond our control (ISP failures, power outages, natural disasters, government-imposed network restrictions)',
           'We maintain backups and disaster recovery procedures to minimise data loss',
         ]} />
@@ -274,7 +274,8 @@ export default function TermsPage() {
 
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 1 }}>
           These Terms apply to all BrightPath services including the BrightPath web
-          portal, native mobile applications, and this marketing website.
+          portal and this marketing website. Additional terms may apply to future
+          native mobile applications when they become available.
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
           See also:{' '}

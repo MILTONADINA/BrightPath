@@ -54,7 +54,8 @@ export default function PrivacyPage() {
             &quot;our&quot;) operates the BrightPath platform, a multi-tenant Software-as-a-Service
             (SaaS) solution for education management across Africa. This Privacy Policy
             explains how we collect, process, store, and protect personal information
-            when you use our web portal, native mobile applications, and related services.
+            when you use our web portal and related services. Native mobile
+            applications are planned but not currently available.
           </Typography>
           <Typography variant="body1" color="text.secondary">
             By using BrightPath, you acknowledge that you have read and understood this
@@ -130,8 +131,6 @@ export default function PrivacyPage() {
         <Bullets items={[
           'Data is stored in Supabase-managed PostgreSQL databases with encryption at rest (AES-256)',
           'All data in transit is encrypted using TLS 1.2 or higher',
-          'Native mobile applications use certificate pinning for API communications',
-          'Offline data cached on devices is stored in encrypted local databases (SQLite via Drift)',
           'Database backups are encrypted and stored in geographically separate locations',
         ]} />
 
@@ -185,8 +184,8 @@ export default function PrivacyPage() {
         {/* 6. African Data Protection */}
         <SectionHeading>6. African Data Protection Compliance</SectionHeading>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          BrightPath serves educational institutions across 54 African countries. We
-          comply with applicable data protection laws, including:
+          BrightPath is designed for educational institutions across African markets.
+          We comply with applicable data protection laws, including:
         </Typography>
 
         <SubHeading>South Africa — POPIA</SubHeading>
@@ -295,7 +294,8 @@ export default function PrivacyPage() {
 
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
           This Privacy Policy applies to all BrightPath services including the BrightPath
-          web portal, native mobile applications, and this marketing website.
+          web portal and this marketing website. It will be updated as needed before
+          planned native mobile applications become available.
         </Typography>
       </Box>
     </Container>

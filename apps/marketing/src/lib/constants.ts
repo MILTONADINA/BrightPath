@@ -1,7 +1,37 @@
-export const PORTAL_URL =
-  process.env.NEXT_PUBLIC_PORTAL_URL || 'https://bright-path-ten.vercel.app';
-
+const DEFAULT_PORTAL_URL = 'https://bright-path-ten.vercel.app';
 const DEFAULT_API_ORIGIN = 'https://brightpath-backend-delta.vercel.app';
+
+export function normalizePortalUrl(configuredUrl?: string): string {
+  const rawUrl = configuredUrl?.trim() || DEFAULT_PORTAL_URL;
+  let parsed: URL;
+
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(
+      'NEXT_PUBLIC_PORTAL_URL must be an absolute HTTP(S) portal URL.',
+    );
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error(
+      'NEXT_PUBLIC_PORTAL_URL must use the http or https protocol.',
+    );
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error(
+      'NEXT_PUBLIC_PORTAL_URL must not contain credentials, query parameters, or a fragment.',
+    );
+  }
+
+  const path = parsed.pathname.replace(/\/+$/, '');
+  return `${parsed.origin}${path}`;
+}
+
+export const PORTAL_URL = normalizePortalUrl(
+  process.env.NEXT_PUBLIC_PORTAL_URL,
+);
+export const PORTAL_ORIGIN = new URL(PORTAL_URL).origin;
 
 /**
  * Marketing owns one public API contract: NEXT_PUBLIC_API_URL identifies the

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
+const localBaseUrl = 'http://127.0.0.1:3000';
 
 export default defineConfig({
   testDir: './e2e',
@@ -9,13 +9,13 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL,
+    baseURL: localBaseUrl,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
   webServer: {
     command: 'pnpm start',
-    url: 'http://localhost:3000',
+    url: localBaseUrl,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
   },

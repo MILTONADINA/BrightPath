@@ -7,12 +7,12 @@ import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 
 const features = [
-  { title: 'Attendance', desc: 'Mark attendance in seconds. Works offline on any Android phone.', icon: EventAvailableIcon },
+  { title: 'Attendance', desc: 'Record and review attendance in the connected web portal.', icon: EventAvailableIcon },
   { title: 'Grades & Reports', desc: 'Grade entry, report cards, transcripts — automated for every term.', icon: AssessmentIcon },
   { title: 'Fee Collection', desc: 'M-Pesa, Airtel Money, MTN MoMo, bank transfer, and card payments.', icon: PaymentsIcon },
   { title: 'Communication', desc: 'SMS, WhatsApp, in-app messaging to parents and staff.', icon: ForumIcon },
   { title: 'Multi-School Networks', desc: 'Manage 1 school or 100. Group analytics, shared billing, central admin.', icon: AccountTreeIcon },
-  { title: 'Offline-First', desc: 'Designed for unreliable connectivity. Sync when connected.', icon: CloudOffIcon },
+  { title: 'Offline Mobile', desc: 'Coming Soon — offline daily workflows are planned for the native mobile apps.', icon: CloudOffIcon },
 ];
 
 export default function FeaturesHighlight() {

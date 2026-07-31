@@ -237,7 +237,7 @@ export default function ContactPage() {
                     Serving
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#6B7280' }}>
-                    Schools across 54 African countries
+                    Educational institutions across African markets
                   </Typography>
                 </Box>
               </Box>

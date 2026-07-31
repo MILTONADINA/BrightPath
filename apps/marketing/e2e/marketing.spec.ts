@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { normalizeApiBaseUrl } from '../src/lib/constants';
+import {
+  normalizeApiBaseUrl,
+  normalizePortalUrl,
+} from '../src/lib/constants';
 
 test.describe('Marketing Site — E2E', () => {
 
   test('homepage loads with hero heading', async ({ page }) => {
     await page.goto('/');
+    expect(new URL(page.url()).origin).toBe('http://127.0.0.1:3000');
     await expect(page.locator('h1, h2, [class*="MuiTypography"]').first()).toBeVisible({ timeout: 15000 });
     const body = await page.textContent('body');
     expect(body).toContain('BrightPath');
@@ -15,7 +19,9 @@ test.describe('Marketing Site — E2E', () => {
     const cta = page.locator('a:has-text("Get Started"), button:has-text("Get Started")');
     await expect(cta.first()).toBeVisible({ timeout: 10000 });
     const href = await cta.first().getAttribute('href');
-    expect(href).toContain('bright-path-ten.vercel.app');
+    expect(href).toBe(
+      normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL),
+    );
   });
 
   test('features page loads', async ({ page }) => {
@@ -57,6 +63,36 @@ test.describe('Marketing Site — E2E', () => {
     await expect(page.getByText('App Store (Coming Soon)')).toHaveCount(1);
   });
 
+  test('describes unreleased mobile capabilities and current web access truthfully', async ({ page }) => {
+    await page.goto('/');
+    await expect(
+      page.getByText('Native Android and iOS releases are coming soon.'),
+    ).toBeVisible();
+    await expect(page.getByText(/Join thousands/i)).toHaveCount(0);
+    await expect(page.getByText(/What Educators Are Saying/i)).toHaveCount(0);
+    await expect(page.getByText('Browser access')).toBeVisible();
+
+    await page.goto('/features');
+    await expect(
+      page.getByRole('heading', {
+        name: 'Native Mobile Apps — Coming Soon',
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Offline Mobile — Coming Soon' }),
+    ).toBeVisible();
+
+    await page.goto('/pricing');
+    await expect(
+      page.getByRole('heading', { name: 'Desktop Web Access' }),
+    ).toBeVisible();
+    await expect(page.getByText('Desktop web browsers')).toBeVisible();
+    await expect(
+      page.getByText(/portal PWA caches its application shell/),
+    ).toBeVisible();
+    await expect(page.getByText(/99\.9% uptime/i)).toHaveCount(0);
+  });
+
   test('contact form uses the configured API base exactly once and CSP permits it', async ({ page }) => {
     const apiBaseUrl = normalizeApiBaseUrl(
       process.env.NEXT_PUBLIC_API_URL,
@@ -81,6 +117,11 @@ test.describe('Marketing Site — E2E', () => {
     const response = await page.goto('/contact');
     const csp = response?.headers()['content-security-policy'] ?? '';
     expect(csp).toContain(`connect-src 'self' ${apiOrigin}`);
+    expect(csp).toContain(
+      `form-action 'self' ${new URL(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL)).origin}`,
+    );
+    expect(csp).not.toContain('nonce-');
+    expect(csp).not.toContain('strict-dynamic');
 
     await page.locator('input[name="name"]').fill('Contract Test');
     await page.locator('input[name="email"]').fill('contract@example.test');
@@ -147,6 +188,9 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
+    await expect(
+      page.getByText(/Native mobile applications are planned but not currently available/),
+    ).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -155,6 +199,12 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
+    await expect(
+      page.getByText(/No formal service-level agreement or uptime guarantee is provided/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/offline daily workflows are planned but not currently available/),
+    ).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {

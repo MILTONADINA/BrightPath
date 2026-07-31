@@ -3,7 +3,7 @@ import { Box, Typography, Container, Grid, Card, CardContent } from '@mui/materi
 
 export const metadata: Metadata = {
   title: 'Features — BrightPath',
-  description: 'Explore BrightPath features: attendance tracking, grade management, fee collection, messaging, offline-first design, and more for African schools.',
+  description: 'Explore BrightPath features for attendance, grade management, fee collection, messaging, and school administration.',
 };
 import SchoolIcon from '@mui/icons-material/School';
 import GroupsIcon from '@mui/icons-material/Groups';
@@ -20,7 +20,7 @@ const categories = [
     icon: SchoolIcon,
     color: '#0A0A0A',
     features: [
-      { name: 'Attendance Tracking', desc: 'Mark attendance in under 60 seconds for 50 students. Works offline.', for: 'Teachers' },
+      { name: 'Attendance Tracking', desc: 'Record and review attendance in the connected web portal. Offline mobile attendance is coming soon.', for: 'Teachers' },
       { name: 'Grade Management', desc: 'Enter grades, calculate averages, generate report cards automatically.', for: 'Teachers, Admins' },
       { name: 'Timetable Builder', desc: 'Create and manage class schedules. Students and teachers see their daily timetable.', for: 'Admins, Teachers' },
       { name: 'Exam Management', desc: 'Schedule exams, assign rooms, publish results. Supports KCSE, BECE, WASSCE formats.', for: 'Exam Officers' },
@@ -55,17 +55,17 @@ const categories = [
     features: [
       { name: 'Multi-School Networks', desc: 'Manage multiple schools from one dashboard. Compare performance across branches.', for: 'School Owners' },
       { name: 'Staff Management', desc: 'HR records, leave tracking, performance reviews, payroll preparation.', for: 'HR Managers' },
-      { name: 'Role-Based Access', desc: '15+ roles from Platform Admin to Student. Each sees only what they need.', for: 'All Users' },
+      { name: 'Role-Based Access', desc: 'Permission-aware roles limit each user to the workflows they need.', for: 'All Users' },
       { name: 'Data Export & Reports', desc: 'Export any data to PDF, Excel, or CSV. Custom report builder for Enterprise.', for: 'Admins' },
     ],
   },
 ];
 
 const platformFeatures = [
-  { icon: WifiOffIcon, title: 'Offline-First', desc: 'Every daily workflow works without internet. Data syncs automatically when you reconnect.' },
-  { icon: PhoneAndroidIcon, title: 'Native Mobile Apps', desc: 'Real Android and iOS apps (not web wrappers). Fast, reliable, designed for low-end phones.' },
-  { icon: SecurityIcon, title: 'Bank-Grade Security', desc: 'Row-level security, tenant isolation, encrypted storage, certificate pinning on mobile.' },
-  { icon: CheckCircleIcon, title: 'Built for Africa', desc: '54 countries, 7+ languages, local currencies, low-bandwidth optimized, 2G/3G compatible.' },
+  { icon: WifiOffIcon, title: 'Offline Mobile — Coming Soon', desc: 'Offline daily workflows and reconnection sync are planned for the native mobile apps.' },
+  { icon: PhoneAndroidIcon, title: 'Native Mobile Apps — Coming Soon', desc: 'Native Android and iOS releases are in development and are not yet available in app stores.' },
+  { icon: SecurityIcon, title: 'Scoped Access', desc: 'Tenant isolation and role-based access controls protect institution boundaries.' },
+  { icon: CheckCircleIcon, title: 'Built for African Education', desc: 'Designed around local payment methods, unreliable connectivity, and varied institution types.' },
 ];
 
 export default function FeaturesPage() {

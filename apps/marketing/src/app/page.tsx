@@ -4,7 +4,7 @@ import { PORTAL_URL } from '@/lib/constants';
 import HeroSection from '@/components/HeroSection';
 import FeaturesHighlight from '@/components/FeaturesHighlight';
 import StatsSection from '@/components/StatsSection';
-import TestimonialsSection from '@/components/TestimonialsSection';
+import ProductPrinciplesSection from '@/components/ProductPrinciplesSection';
 
 export default function HomePage() {
   return (
@@ -12,7 +12,7 @@ export default function HomePage() {
       <HeroSection />
       <FeaturesHighlight />
       <StatsSection />
-      <TestimonialsSection />
+      <ProductPrinciplesSection />
 
       {/* Mobile app release status — white background */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
@@ -70,7 +70,8 @@ export default function HomePage() {
             Ready to get started?
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, color: '#6B7280' }}>
-            Join thousands of African schools using BrightPath.
+            Explore BrightPath in your browser and see whether it fits your
+            institution&apos;s workflows.
           </Typography>
           <Button
             variant="contained"

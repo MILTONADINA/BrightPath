@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { normalizeApiBaseUrl } from './constants';
+import { normalizeApiBaseUrl, normalizePortalUrl } from './constants';
+import { buildContentSecurityPolicy } from './security';
 
 describe('marketing API URL contract', () => {
   it('adds the canonical API prefix to a configured backend origin', () => {
@@ -22,5 +23,55 @@ describe('marketing API URL contract', () => {
       () => normalizeApiBaseUrl('https://api.example.test/rest/v1'),
       /path must be empty or exactly \/api\/v1/,
     );
+  });
+});
+
+describe('marketing portal URL contract', () => {
+  it('normalizes a configured portal URL without changing its path', () => {
+    assert.equal(
+      normalizePortalUrl('https://portal.example.test/sign-in/'),
+      'https://portal.example.test/sign-in',
+    );
+  });
+
+  it('rejects URLs that could leak credentials or change navigation', () => {
+    assert.throws(
+      () => normalizePortalUrl('https://user:secret@portal.example.test'),
+      /must not contain credentials/,
+    );
+    assert.throws(
+      () => normalizePortalUrl('https://portal.example.test?next=elsewhere'),
+      /must not contain credentials, query parameters, or a fragment/,
+    );
+  });
+});
+
+describe('marketing content security policy contract', () => {
+  it('uses the configured API and portal origins for their distinct purposes', () => {
+    const policy = buildContentSecurityPolicy({
+      apiOrigin: 'https://api.example.test',
+      portalOrigin: 'https://portal.example.test',
+      isDevelopment: false,
+    });
+
+    assert.match(
+      policy,
+      /connect-src 'self' https:\/\/api\.example\.test(?:;|$)/,
+    );
+    assert.match(
+      policy,
+      /form-action 'self' https:\/\/portal\.example\.test(?:;|$)/,
+    );
+    assert.doesNotMatch(policy, /nonce-|strict-dynamic|unsafe-eval/);
+  });
+
+  it('allows the development runtime without weakening production policy', () => {
+    const policy = buildContentSecurityPolicy({
+      apiOrigin: 'http://127.0.0.1:3001',
+      portalOrigin: 'http://127.0.0.1:3002',
+      isDevelopment: true,
+    });
+
+    assert.match(policy, /script-src[^;]*'unsafe-eval'/);
   });
 });

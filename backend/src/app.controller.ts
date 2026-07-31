@@ -19,27 +19,46 @@ import { ContactSubmissionService } from './contact-submission.service';
 
 export class ContactDto {
   @ApiProperty({ maxLength: 200 })
-  @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  name!: string;
 
   @ApiProperty({ format: 'email' })
-  @IsEmail() email!: string;
+  @IsEmail()
+  email!: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsString() @IsOptional() @MaxLength(200) schoolName?: string;
+  @IsString()
+  @IsOptional()
+  @MaxLength(200)
+  schoolName?: string;
 
   @ApiPropertyOptional({ maxLength: 100 })
-  @IsString() @IsOptional() @MaxLength(100) country?: string;
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  country?: string;
 
   // Portal contact/demo/careers form sends a free-text subject line.
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsString() @IsOptional() @MaxLength(200) subject?: string;
+  @IsString()
+  @IsOptional()
+  @MaxLength(200)
+  subject?: string;
 
   // Lead-capture origin: 'general' | 'demo' | 'careers' (free text, validated length only).
   @ApiPropertyOptional({ maxLength: 50 })
-  @IsString() @IsOptional() @MaxLength(50) type?: string;
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  type?: string;
 
   @ApiProperty({ maxLength: 1000 })
-  @IsString() @IsNotEmpty() @MaxLength(1000) message!: string;
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  message!: string;
 }
 
 /**

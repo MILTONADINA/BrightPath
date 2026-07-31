@@ -26,10 +26,8 @@ export async function readTenantAuditLogsPage(
 ) {
   const requestedLimit = Math.trunc(query.limit ?? 100);
   const requestedPage = Math.trunc(query.page ?? 1);
-  const limit =
-    requestedLimit > 0 ? Math.min(100, requestedLimit) : 100;
-  const page =
-    requestedPage > 0 ? Math.min(100000, requestedPage) : 1;
+  const limit = requestedLimit > 0 ? Math.min(100, requestedLimit) : 100;
+  const page = requestedPage > 0 ? Math.min(100000, requestedPage) : 1;
   const where: Prisma.audit_logsWhereInput = { tenant_id: tenantId };
 
   if (query.action) where.action = query.action;

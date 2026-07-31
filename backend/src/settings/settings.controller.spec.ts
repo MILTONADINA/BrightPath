@@ -447,7 +447,10 @@ describe('SettingsController', () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
       const query = { limit: 20 };
       controller.findAuditLogs({ user: { tenant_id: 't1' } } as any, query);
-      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('t1', query);
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
+        't1',
+        query,
+      );
     });
   });
 

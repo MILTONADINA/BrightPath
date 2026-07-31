@@ -1575,10 +1575,7 @@ describe('AuthController', () => {
     it('checkUsernameExists handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
       await expect(
-        controller.checkUsernameExists(
-          { username: 'testuser' },
-          mockReq(),
-        ),
+        controller.checkUsernameExists({ username: 'testuser' }, mockReq()),
       ).rejects.toThrow(ServiceUnavailableException);
     });
 

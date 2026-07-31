@@ -75,9 +75,9 @@ describe('AppController', () => {
 
       const errors = await validate(dto);
 
-      expect(errors.find((error) => error.property === field)?.constraints).toHaveProperty(
-        'maxLength',
-      );
+      expect(
+        errors.find((error) => error.property === field)?.constraints,
+      ).toHaveProperty('maxLength');
     });
 
     it('acknowledges a durable inquiry when delivery is simulated', async () => {

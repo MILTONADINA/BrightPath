@@ -177,10 +177,7 @@ export class SettingsAiService {
     });
   }
 
-  async findAuditLogs(
-    tenantId: string,
-    query: SettingsAuditLogsQuery = {},
-  ) {
+  async findAuditLogs(tenantId: string, query: SettingsAuditLogsQuery = {}) {
     return readTenantAuditLogsPage(this.prisma, tenantId, query);
   }
 

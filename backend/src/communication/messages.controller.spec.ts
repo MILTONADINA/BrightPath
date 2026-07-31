@@ -79,7 +79,10 @@ describe('MessagesController (communication)', () => {
         providers: [
           {
             provide: MessagesService,
-            useValue: { ...mockService, getStats: jest.fn().mockResolvedValue(stats) },
+            useValue: {
+              ...mockService,
+              getStats: jest.fn().mockResolvedValue(stats),
+            },
           },
           {
             provide: CommunicationService,

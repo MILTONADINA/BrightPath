@@ -65,6 +65,14 @@ export async function buildInvoiceUpdateData(
   const total = new Prisma.Decimal(invoice.total_amount ?? 0).toDecimalPlaces(
     2,
   );
+  // A zero-total draft is legitimate only while it remains zero-paid. Recording
+  // positive money against total<=0 creates paid>total and a negative balance;
+  // reject instead of treating an uninitialized total as an unlimited cap.
+  if (!total.greaterThan(0) && rawNewPaid.greaterThan(0)) {
+    throw new BadRequestException(
+      'Invoice must have a positive total before recording a positive amount_paid',
+    );
+  }
   // Cap the directly-set paid amount at the invoice total. Every other credit
   // path enforces amount_paid <= total_amount (recordPayment lte-guard,
   // assertNoOverCollection, validateReconcileAmount); without this clamp a

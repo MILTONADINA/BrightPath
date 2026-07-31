@@ -120,12 +120,19 @@ describe('buildInvoiceUpdateData', () => {
     expect(data.status).toBe('paid');
   });
 
-  it('R62: leaves amount_paid uncapped when the invoice total is 0 (uninitialized draft)', async () => {
+  it('rejects a positive amount_paid when the invoice total is 0', async () => {
+    findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 250 }),
+    ).rejects.toThrow('positive total');
+  });
+
+  it('preserves a legitimate zero-total, zero-paid invoice', async () => {
     findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
     const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 250,
+      amount_paid: 0,
     });
-    expect(String(data.amount_paid)).toBe('250');
-    expect(String(data.balance)).toBe('-250');
+    expect(String(data.amount_paid)).toBe('0');
+    expect(String(data.balance)).toBe('0');
   });
 });

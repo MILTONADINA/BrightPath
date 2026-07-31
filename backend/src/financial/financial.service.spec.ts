@@ -2417,9 +2417,9 @@ describe('FinancialService', () => {
     });
   });
 
-  // Branch coverage: L263 arm=1 — invoice.total_amount is null/NaN, falls back to 0
+  // A null total is an uninitialized/non-payable invoice, never an uncapped one.
   describe('recordPayment branch: total_amount is null', () => {
-    it('should handle null total_amount on invoice', async () => {
+    it('rejects a positive payment against a null total_amount', async () => {
       const tx = {
         payments: {
           create: jest
@@ -2439,14 +2439,17 @@ describe('FinancialService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(tx),
       );
-      const result = await service.recordPayment('t1', 'user1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
-      expect(result).toBeDefined();
+      await expect(
+        service.recordPayment('t1', 'user1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('positive total');
+      expect(tx.payments.create).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

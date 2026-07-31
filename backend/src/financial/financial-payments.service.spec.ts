@@ -379,7 +379,7 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
-    it('should fall back to 0 when invoice amounts are null', async () => {
+    it('rejects a positive payment when the invoice total is null/non-positive', async () => {
       const tx = {
         payments: {
           create: jest
@@ -388,15 +388,13 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValueOnce({
-              id: 'inv1',
-              amount_paid: null,
-              total_amount: null,
-            })
-            // Fresh re-read: increment applied to a null base -> 50, null total.
-            .mockResolvedValueOnce({ amount_paid: 50, total_amount: null }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'inv1',
+            amount_paid: null,
+            total_amount: null,
+            student_id: 's1',
+            status: 'pending',
+          }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -404,35 +402,23 @@ describe('FinancialPaymentsService', () => {
         cb(tx),
       );
 
-      const result = await service.recordPayment('t1', 'user-1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('positive total');
 
-      // null total -> overpayment check skipped; fresh 50 >= total(0) -> paid.
-      expect(result).toBeDefined();
-      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: {
-          id: 'inv1',
-          tenant_id: 't1',
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: 50 } },
-      });
-      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
-        where: { id: 'inv1', tenant_id: 't1' },
-        data: expect.objectContaining({ status: 'paid' }),
-      });
+      expect(tx.payments.create).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
-    it('R14: a total<=0 invoice race-cancelled mid-tx is NOT resurrected (0-row increment skips the status recompute)', async () => {
-      // Pre-read is non-terminal; total is 0/null so the overpayment throw is
-      // skipped. A concurrent cancel commits, so the terminal-filtered increment
-      // matches 0 rows — the status recompute MUST be skipped (recomputing
-      // invoiceStatusForPaid(0,0)='paid' would resurrect the written-off invoice).
+    it('R14: rejects when the atomic invoice increment matches zero rows', async () => {
+      // The pre-read is payable, but a concurrent cancel wins before the guarded
+      // increment. The completed payment insert must roll back with the conflict.
       const tx = {
         payments: {
           create: jest.fn().mockResolvedValue({ id: 'p1', amount: 50 }),
@@ -442,7 +428,7 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest.fn().mockResolvedValue({
             id: 'inv1',
             amount_paid: 0,
-            total_amount: 0,
+            total_amount: 100,
             student_id: 's1',
             status: 'pending',
           }),
@@ -453,15 +439,17 @@ describe('FinancialPaymentsService', () => {
         cb(tx),
       );
 
-      await service.recordPayment('t1', 'user-1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('exceeds outstanding balance');
 
-      // Only the (0-row) increment ran; no status-recompute write fired.
+      // Only the zero-row increment ran; no status recompute may follow it.
       const statusWrite = tx.invoices.updateMany.mock.calls.find(
         (c: [{ data?: { status?: unknown } }]) =>
           c[0].data?.status !== undefined,

@@ -14,6 +14,7 @@ describe('OnboardingOtpService', () => {
     prisma = {
       verification_codes: {
         create: jest.fn(),
+        delete: jest.fn(),
         findUnique: jest.fn(),
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
@@ -52,6 +53,21 @@ describe('OnboardingOtpService', () => {
           subject: 'Your Verification Code',
         }),
       );
+    });
+
+    it('does not acknowledge or retain a challenge when email delivery fails', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      email.sendEmail.mockResolvedValue({
+        success: false,
+        error: 'EMAIL_NOT_CONFIGURED',
+      });
+
+      const result = await service.sendOtp('parent@example.com');
+
+      expect(result).toEqual({ success: false, error: 'Failed to send OTP' });
+      expect(prisma.verification_codes.delete).toHaveBeenCalledWith({
+        where: { id: 'v1' },
+      });
     });
 
     it('skips email send for non-email identifiers', async () => {

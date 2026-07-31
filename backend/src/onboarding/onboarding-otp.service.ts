@@ -89,11 +89,20 @@ export class OnboardingOtpService {
       });
 
       if (identifier.includes('@')) {
-        await this.emailService.sendEmail({
+        const delivery = await this.emailService.sendEmail({
           to: identifier,
           subject: 'Your Verification Code',
           html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
         });
+        if (!delivery.success) {
+          // A resolved EmailResult is not proof of delivery. Remove the
+          // unusable challenge so the cooldown cannot later acknowledge the
+          // same code as "sent" when the provider rejected it.
+          await this.prisma.verification_codes.delete({
+            where: { id: dbCode.id },
+          });
+          return { success: false, error: 'Failed to send OTP' };
+        }
       }
 
       return { success: true, verificationId: dbCode.id };

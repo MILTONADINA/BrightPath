@@ -19,6 +19,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import Box from "@mui/material/Box";
+import Pagination from "@mui/material/Pagination";
 import {
     Select,
     SelectContent,
@@ -28,12 +29,14 @@ import {
 } from '@/components/ui/select';
 
 type Asset = Tables<'assets'>;
+const ASSETS_PER_PAGE = 20;
 
 export default function AssetManagementPage() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('');
     const [categoryFilter, setCategoryFilter] = useState<string>('');
+    const [page, setPage] = useState(1);
     const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
     const [viewingAsset, setViewingAsset] = useState<Asset | null>(null);
     const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
@@ -43,6 +46,9 @@ export default function AssetManagementPage() {
     const { data: assetsResponse, isLoading } = useAssets({
         status: statusFilter || undefined,
         categoryId: categoryFilter || undefined,
+        search: searchTerm.trim() || undefined,
+        page,
+        limit: ASSETS_PER_PAGE,
     });
 
     const { data: categories } = useAssetCategories();
@@ -53,10 +59,9 @@ export default function AssetManagementPage() {
         ? assetsResponse
         : (assetsResponse?.data ?? []);
 
-    const filteredAssets = assets.filter((asset) =>
-        asset.asset_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        asset.asset_code?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const totalPages = Array.isArray(assetsResponse)
+        ? 0
+        : (assetsResponse?.meta.totalPages ?? 0);
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -77,16 +82,25 @@ export default function AssetManagementPage() {
                         <Box sx={{ position: 'relative' }}>
                             <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                             <Input
-                                placeholder="Search assets by name or code..."
+                                placeholder="Search by name, description, or serial number..."
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setPage(1);
+                                }}
                                 sx={{ pl: 5 }}
                             />
                         </Box>
                     </Box>
 
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                        <Select
+                            value={categoryFilter}
+                            onValueChange={(value) => {
+                                setCategoryFilter(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger sx={{ width: '180px' }}>
                                 <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 <SelectValue placeholder="Category" />
@@ -101,7 +115,13 @@ export default function AssetManagementPage() {
                             </SelectContent>
                         </Select>
 
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger sx={{ width: '180px' }}>
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
@@ -118,12 +138,22 @@ export default function AssetManagementPage() {
                 </Box>
 
                 <AssetList
-                    assets={filteredAssets}
+                    assets={assets}
                     isLoading={isLoading}
                     onView={(asset) => setViewingAsset(asset)}
                     onEdit={(asset) => setEditingAsset(asset)}
                     onDelete={(asset) => setDeletingAsset(asset)}
                 />
+                {!isLoading && totalPages > 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                        <Pagination
+                            count={totalPages}
+                            page={page}
+                            onChange={(_event, nextPage) => setPage(nextPage)}
+                            color="primary"
+                        />
+                    </Box>
+                )}
             </Card>
 
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>

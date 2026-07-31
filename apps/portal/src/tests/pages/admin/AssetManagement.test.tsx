@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const assetMocks = vi.hoisted(() => ({ useAssets: vi.fn() }));
+
 vi.mock('@/hooks/useAssets', () => ({
-  useAssets: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useAssets: (...args: unknown[]) => {
+    assetMocks.useAssets(...args);
+    return {
+      data: {
+        data: [],
+        meta: { total: 45, page: 1, limit: 20, totalPages: 3, hasNextPage: true, hasPreviousPage: false },
+      },
+      isLoading: false,
+      error: null,
+    };
+  },
   useAssetCategories: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteAsset: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
 }));
@@ -28,7 +40,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ sx: _sx, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/admin/assets/AssetList', () => ({
@@ -54,5 +66,27 @@ describe('AssetManagementPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AssetManagementPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('sends search to the backend instead of filtering only page one', async () => {
+    wrap(<AssetManagementPage />);
+
+    fireEvent.change(screen.getByPlaceholderText(/search by name/i), {
+      target: { value: 'projector' },
+    });
+
+    await waitFor(() => expect(assetMocks.useAssets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: 'projector', page: 1, limit: 20 }),
+    ));
+  });
+
+  it('requests later backend pages from pagination metadata', async () => {
+    wrap(<AssetManagementPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+
+    await waitFor(() => expect(assetMocks.useAssets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, limit: 20 }),
+    ));
   });
 });

@@ -1211,3 +1211,152 @@ test("#R97 normalizes the alternate catering threshold without reorder_level", a
     ]);
   });
 });
+
+test("#R97 forward-only bridge makes divergent history replayable", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE SCHEMA auth;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE TABLE user_roles (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES auth.users(id),
+        role text NOT NULL
+      );
+      CREATE TABLE notification_preferences (id integer PRIMARY KEY);
+      CREATE TABLE login_attempts (id integer PRIMARY KEY);
+      CREATE TABLE payments (id integer PRIMARY KEY);
+      CREATE TABLE invoices (id integer PRIMARY KEY);
+      CREATE TABLE credit_notes (id integer PRIMARY KEY);
+      CREATE TABLE fee_structures (id integer PRIMARY KEY);
+      CREATE TABLE student_enrollments (id integer PRIMARY KEY);
+      CREATE TABLE grades (id integer PRIMARY KEY);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260117000001_bridge_clean_replay_history_divergence.sql",
+    );
+
+    const reconciledColumns = await database.query(`
+      SELECT count(*) AS column_count
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND (table_name, column_name) IN (
+          ('notification_preferences', 'tenant_id'),
+          ('login_attempts', 'tenant_id'),
+          ('payments', 'deleted_at'),
+          ('invoices', 'deleted_at'),
+          ('credit_notes', 'deleted_at'),
+          ('fee_structures', 'deleted_at'),
+          ('student_enrollments', 'deleted_at'),
+          ('grades', 'deleted_at')
+        )
+    `);
+    assert.equal(Number(reconciledColumns.rows[0].column_count), 8);
+
+    // This is the exact insert shape that aborts historical migration 00007
+    // after 00003 was neutralised. The bridge must suppress only this retired
+    // orphan role; it must not create an auth identity to satisfy the FK.
+    await database.exec(`
+      INSERT INTO public.user_roles (user_id, role)
+      SELECT '498f71d5-4b67-4791-84f3-8b353eb882ac', 'platform_admin'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM public.user_roles
+        WHERE user_id = '498f71d5-4b67-4791-84f3-8b353eb882ac'
+          AND role = 'platform_admin'
+      );
+    `);
+    const retiredRole = await database.query(`
+      SELECT count(*) AS role_count FROM public.user_roles
+    `);
+    assert.equal(Number(retiredRole.rows[0].role_count), 0);
+
+    const placeholder = await database.query(`
+      SELECT
+        obj_description(
+          'public._prisma_migrations'::regclass,
+          'pg_class'
+        ) AS marker,
+        relrowsecurity
+      FROM pg_class
+      WHERE oid = 'public._prisma_migrations'::regclass
+    `);
+    assert.deepEqual(placeholder.rows, [{
+      marker: "brightpath-clean-replay-placeholder-v1",
+      relrowsecurity: true,
+    }]);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731203100_finalize_clean_replay_history_bridge.sql",
+    );
+
+    const cleanup = await database.query(`
+      SELECT
+        to_regclass('public._prisma_migrations') IS NULL AS ledger_removed,
+        to_regprocedure(
+          'public.bp_skip_retired_test_platform_role()'
+        ) IS NULL AS function_removed,
+        NOT EXISTS (
+          SELECT 1 FROM pg_trigger
+          WHERE tgname = 'bp_skip_retired_test_platform_role'
+            AND NOT tgisinternal
+        ) AS trigger_removed
+    `);
+    assert.deepEqual(cleanup.rows, [{
+      ledger_removed: true,
+      function_removed: true,
+      trigger_removed: true,
+    }]);
+  });
+});
+
+test("#R97 replay bridge never replaces a genuine Prisma ledger", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE SCHEMA auth;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE TABLE feature_flags (id integer PRIMARY KEY);
+      CREATE TABLE user_roles (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES auth.users(id),
+        role text NOT NULL
+      );
+      CREATE TABLE notification_preferences (id integer PRIMARY KEY);
+      CREATE TABLE login_attempts (id integer PRIMARY KEY);
+      CREATE TABLE payments (id integer PRIMARY KEY);
+      CREATE TABLE invoices (id integer PRIMARY KEY);
+      CREATE TABLE credit_notes (id integer PRIMARY KEY);
+      CREATE TABLE fee_structures (id integer PRIMARY KEY);
+      CREATE TABLE student_enrollments (id integer PRIMARY KEY);
+      CREATE TABLE grades (id integer PRIMARY KEY);
+      CREATE TABLE _prisma_migrations (
+        id text PRIMARY KEY,
+        migration_name text NOT NULL
+      );
+      INSERT INTO _prisma_migrations (id, migration_name)
+      VALUES ('real-ledger-row', '0_baseline');
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260117000001_bridge_clean_replay_history_divergence.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203100_finalize_clean_replay_history_bridge.sql",
+    );
+
+    const productionState = await database.query(`
+      SELECT
+        (SELECT count(*) FROM public._prisma_migrations) AS ledger_rows,
+        to_regprocedure(
+          'public.bp_skip_retired_test_platform_role()'
+        ) IS NULL AS no_replay_function
+    `);
+    assert.deepEqual(productionState.rows, [{
+      ledger_rows: 1,
+      no_replay_function: true,
+    }]);
+  });
+});

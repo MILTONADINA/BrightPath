@@ -30,6 +30,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart'
     show ConnectivityPlatform;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import 'sync_service_test_helpers.dart';
@@ -56,6 +57,18 @@ class FakeConnectivityPlatform extends ConnectivityPlatform {
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged =>
       _controller.stream;
+}
+
+Future<void> waitForQueueDrain(SyncQueueManager queue) {
+  if (queue.pendingCount == 0) return Future<void>.value();
+  final drained = Completer<void>();
+  void onQueueChanged() {
+    if (queue.pendingCount == 0 && !drained.isCompleted) drained.complete();
+  }
+
+  queue.addListener(onQueueChanged);
+  return drained.future
+      .whenComplete(() => queue.removeListener(onQueueChanged));
 }
 
 void main() {
@@ -99,8 +112,9 @@ void main() {
       // Now restore connectivity → isOnline && _wasOffline == true →
       // the immediate-sync branch fires.
       fakePlatform.emit(const [ConnectivityResult.wifi]);
-      // processQueue is async inside the listener; give it microtasks to run.
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // Stream.listen does not await its async callback. Synchronize on the
+      // durable queue transition completed by processQueue instead of a sleep.
+      await waitForQueueDrain(queue);
 
       expect(
         api.calls.any((c) => c.startsWith('POST /sync/record/attendance')),
@@ -109,8 +123,7 @@ void main() {
       expect(queue.pendingCount, 0);
     });
 
-    test('online event while already online does NOT trigger a sync',
-        () async {
+    test('online event while already online does NOT trigger a sync', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-stay-online')]);
       final service = SyncService(api: api, queue: queue);
@@ -158,13 +171,14 @@ void main() {
 
       // results.contains(none) is true even alongside other entries →
       // isOnline=false. Drives the !results.contains(none) == false path.
-      fakePlatform.emit(const [ConnectivityResult.none, ConnectivityResult.vpn]);
+      fakePlatform
+          .emit(const [ConnectivityResult.none, ConnectivityResult.vpn]);
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(api.calls, isEmpty);
 
       // Then a clean online event → transition fires the sync.
       fakePlatform.emit(const [ConnectivityResult.ethernet]);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await waitForQueueDrain(queue);
       expect(queue.pendingCount, 0);
     });
   });
@@ -190,7 +204,7 @@ void main() {
       fakePlatform.emit(const [ConnectivityResult.none]);
       await Future<void>.delayed(Duration.zero);
       fakePlatform.emit(const [ConnectivityResult.wifi]);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await waitForQueueDrain(queue);
 
       // Exactly one sync ran (the old subscription was cancelled, so the
       // transition was not double-handled).
@@ -201,7 +215,8 @@ void main() {
       expect(queue.pendingCount, 0);
     });
 
-    test('stopPeriodicSync after start cancels the live subscription', () async {
+    test('stopPeriodicSync after start cancels the live subscription',
+        () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-stop')]);
       final service = SyncService(api: api, queue: queue);

@@ -40,6 +40,11 @@ class SyncOperation {
   /// attempt; falls back to [timestamp] when computing the next retry window.
   int? lastAttemptAt;
 
+  /// Earliest wall-clock ms when this operation may be retried after an HTTP
+  /// 429. Persisted so app restarts/background isolates honor Retry-After
+  /// without consuming the operation's permanent failure budget.
+  int? retryNotBeforeAt;
+
   /// Wall-clock ms when a drain atomically claimed this op. A separate lease
   /// prevents a second isolate's startup recovery from replaying a request that
   /// is still genuinely in flight. Null identifies legacy unleased claims.
@@ -59,6 +64,7 @@ class SyncOperation {
     this.superseded = false,
     this.lastError,
     this.lastAttemptAt,
+    this.retryNotBeforeAt,
     this.leaseAcquiredAt,
     int? timestamp,
   }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
@@ -78,6 +84,7 @@ class SyncOperation {
     String? userId,
     String? lastError,
     int? lastAttemptAt,
+    int? retryNotBeforeAt,
     int? leaseAcquiredAt,
   }) {
     return SyncOperation(
@@ -94,6 +101,7 @@ class SyncOperation {
       superseded: superseded ?? this.superseded,
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+      retryNotBeforeAt: retryNotBeforeAt ?? this.retryNotBeforeAt,
       leaseAcquiredAt: leaseAcquiredAt ?? this.leaseAcquiredAt,
       timestamp: timestamp ?? this.timestamp,
     );
@@ -114,6 +122,7 @@ class SyncOperation {
         'userId': userId,
         'lastError': lastError,
         'lastAttemptAt': lastAttemptAt,
+        'retryNotBeforeAt': retryNotBeforeAt,
         'leaseAcquiredAt': leaseAcquiredAt,
       };
 
@@ -133,6 +142,7 @@ class SyncOperation {
         superseded: (json['superseded'] as bool?) ?? false,
         lastError: json['lastError'] as String?,
         lastAttemptAt: json['lastAttemptAt'] as int?,
+        retryNotBeforeAt: json['retryNotBeforeAt'] as int?,
         leaseAcquiredAt: json['leaseAcquiredAt'] as int?,
         timestamp: json['timestamp'] as int?,
       );

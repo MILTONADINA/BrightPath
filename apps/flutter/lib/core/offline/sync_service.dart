@@ -12,6 +12,7 @@ import '../services/file_upload_service.dart'
         FileUploadReplay,
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
+import 'sync_dio_failure_helper.dart';
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_retry_policy.dart';
@@ -123,6 +124,7 @@ class SyncService {
         // long-offline op isn't deemed "due" the instant it's created.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
         final anchor = op.lastAttemptAt ?? op.timestamp;
+        if ((op.retryNotBeforeAt ?? 0) > now) continue;
         if (op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.
@@ -142,24 +144,7 @@ class SyncService {
           await _queue.markCompleted(op.id);
           processed++;
         } on DioException catch (e) {
-          if (e.response?.statusCode == 401) {
-            // AuthInterceptor has exhausted refresh and cleared the durable
-            // session fence. Preserve this edit's retry budget and stop NOW;
-            // continuing would charge every sibling op for the same logout.
-            await _queue.touchAttempt(op.id, 'authentication required');
-            break;
-          } else if (e.response?.statusCode == 409) {
-            await _queue.markConflicted(
-              op.id,
-              'Server value newer — conflict auto-resolved',
-            );
-          } else if (SyncRetryPolicy.isConnectivityError(e)) {
-            // F-007: offline → re-anchor backoff; a superseded op is dropped by
-            // the pre-execute guard on the next drain (no re-clobber).
-            await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
-          } else {
-            await _queue.markFailed(op.id, e.toString());
-          }
+          if (await handleSyncDioFailure(_queue, op, e)) break;
         } on FileUploadNonRetryableException catch (e) {
           // R4-44: source file gone — dead-letter (banner shows it), not drop.
           await _queue.markFailed(op.id, e.message, permanent: true);

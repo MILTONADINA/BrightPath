@@ -160,6 +160,14 @@ class SyncQueueManager extends ChangeNotifier {
     );
   }
 
+  /// Preserve retry budget and durably pause this owner's pending operations
+  /// until the server's Retry-After deadline, when one was supplied.
+  Future<void> deferRateLimit(String id, int? retryNotBeforeAt) async {
+    await _mutate(
+      (q) => SyncQueueStateMutations.deferRateLimit(q, id, retryNotBeforeAt),
+    );
+  }
+
   /// All ops regardless of status — diagnostics / fencing (F-008).
   List<SyncOperation> get all => List.unmodifiable(_queue);
 

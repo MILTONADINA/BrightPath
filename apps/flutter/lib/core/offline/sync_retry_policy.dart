@@ -1,4 +1,4 @@
-import 'dart:io' show SocketException;
+import 'dart:io' show HttpDate, SocketException;
 import 'package:dio/dio.dart';
 
 /// Retry/backoff policy for the offline sync drain. Extracted from SyncService
@@ -12,6 +12,46 @@ class SyncRetryPolicy {
   static int backoffDelay(int retries) {
     const delays = [0, 30000, 120000, 600000, 1800000];
     return retries < delays.length ? delays[retries] : delays.last;
+  }
+
+  /// Resolve the latest standard or named Retry-After value. Nest throttler
+  /// emits one header per configured tier (for example Retry-After-long), and
+  /// all active tiers must have expired before this owner resumes replay.
+  static int? retryAfterAt(Headers headers, {DateTime? now}) {
+    final base = now ?? DateTime.now();
+    int? latest;
+    for (final entry in headers.map.entries) {
+      final name = entry.key.toLowerCase();
+      if (name != 'retry-after' && !name.startsWith('retry-after-')) continue;
+      for (final value in entry.value) {
+        final candidate = _parseRetryAfter(value, base);
+        if (candidate != null && (latest == null || candidate > latest)) {
+          latest = candidate;
+        }
+      }
+    }
+    return latest;
+  }
+
+  static int? _parseRetryAfter(String raw, DateTime base) {
+    final value = raw.trim();
+    final seconds =
+        RegExp(r'^\d+$').hasMatch(value) ? int.tryParse(value) : null;
+    if (seconds != null) {
+      const maxDurationSeconds =
+          0x7fffffffffffffff ~/ Duration.microsecondsPerSecond;
+      if (seconds > maxDurationSeconds) return null;
+      try {
+        return base.add(Duration(seconds: seconds)).millisecondsSinceEpoch;
+      } catch (_) {
+        return null; // Untrusted header exceeded DateTime's supported range.
+      }
+    }
+    try {
+      return HttpDate.parse(value).millisecondsSinceEpoch;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// True for Dio errors caused by lack of connectivity (no server response).

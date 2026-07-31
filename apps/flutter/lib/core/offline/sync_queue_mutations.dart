@@ -17,6 +17,22 @@ class SyncQueueMutations {
     required int maxQueueSize,
     required int maxRetries,
   }) {
+    // A server quota applies to the authenticated owner, including writes
+    // queued after the 429. Inherit the latest durable deadline so a fresh edit
+    // cannot jump ahead of already-deferred siblings after a reconnect.
+    var retryAt = operation.retryNotBeforeAt;
+    for (final existing in q) {
+      if (!_sameOwnerScope(existing, operation)) continue;
+      final existingRetryAt = existing.retryNotBeforeAt;
+      if (existingRetryAt != null &&
+          (retryAt == null || existingRetryAt > retryAt)) {
+        retryAt = existingRetryAt;
+      }
+    }
+    final queuedOperation = retryAt == operation.retryNotBeforeAt
+        ? operation
+        : operation.copyWith(retryNotBeforeAt: retryAt);
+
     // A terminal predecessor represents an older intent because it was already
     // durable before this enqueue. Keeping it lets "Retry"/"Keep mine" replay
     // stale fields after the new edit has synced, visibly reverting the user.
@@ -24,7 +40,7 @@ class SyncQueueMutations {
     // owner's retained work on a shared device.
     q.removeWhere(
       (op) =>
-          _sameOwnerTarget(op, operation) &&
+          _sameOwnerTarget(op, queuedOperation) &&
           (op.status == SyncStatus.failed ||
               op.status == SyncStatus.conflicted),
     );
@@ -33,13 +49,14 @@ class SyncQueueMutations {
     // grows the queue, so it must be allowed even when the queue is full.
     final existingIndex = q.indexWhere(
       (op) =>
-          _sameOwnerTarget(op, operation) && op.status == SyncStatus.pending,
+          _sameOwnerTarget(op, queuedOperation) &&
+          op.status == SyncStatus.pending,
     );
 
     if (existingIndex >= 0) {
-      q[existingIndex] = operation.copyWith(
-        data: operation.data,
-        timestamp: operation.timestamp,
+      q[existingIndex] = queuedOperation.copyWith(
+        data: queuedOperation.data,
+        timestamp: queuedOperation.timestamp,
       );
       return;
     }
@@ -51,7 +68,8 @@ class SyncQueueMutations {
     // op AFTER the in-flight one and drops the stale op if it fails, so an older
     // op can never overwrite a newer one for the same (table, entityId, type).
     for (final op in q) {
-      if (op.status == SyncStatus.syncing && _sameOwnerTarget(op, operation)) {
+      if (op.status == SyncStatus.syncing &&
+          _sameOwnerTarget(op, queuedOperation)) {
         op.superseded = true;
       }
     }
@@ -59,15 +77,16 @@ class SyncQueueMutations {
     // Capacity is per owner scope. A retained user-A queue must neither block a
     // user-B offline write nor donate one of A's recoverable terminal entries
     // to make room for B on a shared device.
-    final ownerSize = q.where((op) => _sameOwnerScope(op, operation)).length;
+    final ownerSize =
+        q.where((op) => _sameOwnerScope(op, queuedOperation)).length;
     if (ownerSize >= maxQueueSize) {
       evictOldestTerminal(
         q,
-        owner: operation,
+        owner: queuedOperation,
         maxRetries: maxRetries,
       );
       final remainingOwnerSize =
-          q.where((op) => _sameOwnerScope(op, operation)).length;
+          q.where((op) => _sameOwnerScope(op, queuedOperation)).length;
       if (remainingOwnerSize >= maxQueueSize) {
         throw StateError(
           'Sync queue is full for this account '
@@ -78,7 +97,7 @@ class SyncQueueMutations {
       }
     }
 
-    q.add(operation);
+    q.add(queuedOperation);
   }
 
   static bool _sameOwnerTarget(SyncOperation a, SyncOperation b) =>

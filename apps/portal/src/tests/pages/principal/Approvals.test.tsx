@@ -1,8 +1,18 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const principalPortalService = vi.hoisted(() => ({
+  getPendingAssessments: vi.fn(),
+  getPendingLeaveRequests: vi.fn(),
+  approveAssessment: vi.fn(),
+  approveLeaveRequest: vi.fn(),
+  denyLeaveRequest: vi.fn(),
+}));
+const toastSuccess = vi.hoisted(() => vi.fn());
+const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -16,7 +26,20 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/lib/api/principal-portal', () => ({
-  principalPortalService: vi.fn()
+  principalPortalService,
+}));
+
+vi.mock('sonner', () => ({
+  toast: { success: toastSuccess, error: toastError },
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ error, retry }: any) => (
+    <div data-testid="errorstate">
+      {error instanceof Error ? error.message : 'Failed to load approvals'}
+      {retry && <button onClick={retry}>Retry approvals</button>}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -57,14 +80,70 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 
 import Approvals from '@/pages/principal/Approvals';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('Approvals', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    principalPortalService.getPendingAssessments.mockResolvedValue([]);
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([]);
+    principalPortalService.approveAssessment.mockResolvedValue(undefined);
+    principalPortalService.approveLeaveRequest.mockResolvedValue(undefined);
+    principalPortalService.denyLeaveRequest.mockResolvedValue(undefined);
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<Approvals />);
     expect(container).toBeTruthy();
+  });
+
+  it('describes and labels the submitted-to-verified action honestly', async () => {
+    principalPortalService.getPendingAssessments.mockResolvedValue([{
+      id: 'assessment-1',
+      name: 'Submitted Midterm',
+      type: 'exam',
+      max_marks: 100,
+      due_date: null,
+      is_published: false,
+      created_at: '2026-01-01T00:00:00.000Z',
+      terms: { name: 'Term 1' },
+    }]);
+
+    const { findByText, getByText, queryByText } = wrap(<Approvals />);
+    await findByText('Submitted Midterm');
+
+    expect(getByText('Verify')).toBeInTheDocument();
+    expect(queryByText('Publish')).not.toBeInTheDocument();
+    fireEvent.click(getByText('Verify'));
+
+    await waitFor(() => {
+      expect(principalPortalService.approveAssessment).toHaveBeenCalledWith(
+        't1',
+        'assessment-1',
+      );
+      expect(toastSuccess).toHaveBeenCalledWith('Assessment verified successfully');
+    });
+  });
+
+  it('surfaces and retries approval load failures instead of showing All clear', async () => {
+    principalPortalService.getPendingAssessments.mockRejectedValue(
+      new Error('Assessments unavailable'),
+    );
+
+    const { findByTestId, getByText, queryByText } = wrap(<Approvals />);
+    await findByTestId('errorstate');
+
+    expect(getByText('Assessments unavailable')).toBeInTheDocument();
+    expect(queryByText('All clear')).not.toBeInTheDocument();
+    fireEvent.click(getByText('Retry approvals'));
+    await waitFor(() => {
+      expect(principalPortalService.getPendingAssessments).toHaveBeenCalledTimes(2);
+      expect(principalPortalService.getPendingLeaveRequests).toHaveBeenCalledTimes(2);
+    });
   });
 });

@@ -9,9 +9,8 @@ import '../providers/clinic_providers.dart';
 
 /// Recent clinic visits for the tenant. Route: /clinic/visits.
 ///
-/// Graceful by design — the provider resolves errors to an empty list, so the
-/// screen shows a calm empty state rather than an error wall. A FAB opens the
-/// new-visit form.
+/// Graceful by design — the provider retains durable queued visits on API
+/// errors, and otherwise shows a calm empty state. A FAB opens the form.
 class ClinicVisitsScreen extends ConsumerWidget {
   const ClinicVisitsScreen({super.key});
 
@@ -61,6 +60,8 @@ class _ClinicVisitTile extends StatelessWidget {
         visit.visitTime!,
       if (visit.status != null && visit.status!.isNotEmpty)
         clinicVisitStatusLabel(visit.status),
+      if (visit.localSyncStatus != null)
+        clinicVisitLocalSyncLabel(visit.localSyncStatus),
     ];
     return ListTile(
       leading: CircleAvatar(

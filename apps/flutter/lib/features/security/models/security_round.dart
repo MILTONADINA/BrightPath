@@ -11,6 +11,7 @@ class SecurityRound {
   final String? status;
   final String? notes;
   final String? officerId;
+  final String? localSyncStatus;
 
   const SecurityRound({
     required this.id,
@@ -19,6 +20,7 @@ class SecurityRound {
     this.status,
     this.notes,
     this.officerId,
+    this.localSyncStatus,
   });
 
   factory SecurityRound.fromJson(Map<String, dynamic> json) {
@@ -31,6 +33,16 @@ class SecurityRound {
       officerId: json['officer_id']?.toString(),
     );
   }
+
+  SecurityRound copyWithLocalSyncStatus(String value) => SecurityRound(
+        id: id,
+        checkpoint: checkpoint,
+        roundTime: roundTime,
+        status: status,
+        notes: notes,
+        officerId: officerId,
+        localSyncStatus: value,
+      );
 }
 
 /// Allowed patrol-round statuses (matches the backend create DTO).
@@ -74,3 +86,10 @@ String securityRoundStatusLabel(String? status) {
       return status ?? '';
   }
 }
+
+String securityRoundLocalSyncLabel(String? status) => switch (status) {
+      'failed' => 'Sync failed',
+      'conflicted' => 'Needs review',
+      String() => 'Pending sync',
+      null => '',
+    };

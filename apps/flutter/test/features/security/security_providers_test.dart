@@ -8,10 +8,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/security/data/security_api.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
+
+class _GuardAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        user: User(
+          id: 'guard-1',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-07-31T00:00:00Z',
+        ),
+        roles: ['security'],
+        tenantId: 'tenant-1',
+      );
+}
 
 /// Fake ApiClient recording GET paths; can return canned data or throw.
 class _FakeApiClient extends ApiClient {
@@ -43,7 +64,16 @@ class _FakeApiClient extends ApiClient {
 
 ProviderContainer _container(_FakeApiClient api) {
   final container = ProviderContainer(
-    overrides: [apiClientProvider.overrideWithValue(api)],
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        ),
+      ),
+      authProvider.overrideWith(_GuardAuth.new),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -111,6 +141,44 @@ void main() {
       final rounds = await container.read(roundsProvider.future);
 
       expect(rounds, isEmpty);
+    });
+
+    test('retains this guard\'s queued round when the API is offline',
+        () async {
+      final api = _FakeApiClient()..shouldThrow = true;
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      await queue.enqueue(
+        SyncOperation(
+          id: 'op-1',
+          type: SyncOperationType.create,
+          table: 'security_rounds',
+          entityId: 'round-queued',
+          tenantId: 'tenant-1',
+          userId: 'guard-1',
+          data: const {
+            'id': 'round-queued',
+            'checkpoint': 'Main Gate',
+            'status': 'clear',
+          },
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          syncQueueProvider.overrideWithValue(queue),
+          authProvider.overrideWith(_GuardAuth.new),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final rounds = await container.read(roundsProvider.future);
+
+      expect(rounds.map((round) => round.id), ['round-queued']);
+      expect(rounds.single.localSyncStatus, 'pending');
     });
   });
 

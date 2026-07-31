@@ -105,6 +105,23 @@ void main() {
       expect(loads, greaterThan(1));
       expect(find.text('Headache'), findsOneWidget);
     });
+
+    testWidgets('labels an optimistic queued visit as pending sync',
+        (tester) async {
+      await _pumpScreen(
+        tester,
+        visits: () async => const [
+          ClinicVisit(
+            id: 'queued',
+            studentId: 'student',
+            complaint: 'Sprain',
+            localSyncStatus: 'pending',
+          ),
+        ],
+      );
+
+      expect(find.text('Pending sync'), findsOneWidget);
+    });
   });
 
   group('ClinicVisitsScreen — states', () {

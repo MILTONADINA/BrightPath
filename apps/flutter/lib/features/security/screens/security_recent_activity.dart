@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/security_providers.dart';
 
 /// Today's rounds + recent incidents summary for the Security home dashboard.
-/// Reads [todayRoundsProvider] and [incidentsProvider] (both resolve errors to
-/// an empty list), rendering a calm empty state until the first round/incident
-/// is logged — never fabricated data.
+/// Reads [todayRoundsProvider] (including durable queued rounds) and
+/// [incidentsProvider], rendering a calm genuinely-empty state until the first
+/// round or incident is logged.
 class SecurityRecentActivity extends ConsumerWidget {
   const SecurityRecentActivity({super.key});
 

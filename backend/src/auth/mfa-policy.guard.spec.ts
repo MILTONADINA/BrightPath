@@ -9,6 +9,7 @@ import { MfaPolicyGuard } from './mfa-policy.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { MFA_PROOF_MODE_KEY } from './mfa-proof.decorator';
 import * as jwt from 'jsonwebtoken';
 
 /**
@@ -182,6 +183,155 @@ describe('MfaPolicyGuard', () => {
     );
     await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
     expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('allows a first enrollment without prior session proof', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
+    );
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_mfa.findFirst.mockResolvedValue(null);
+
+    await expect(
+      guard.canActivate(
+        ctx({
+          ...authedReq(),
+          user: {
+            sub: 'user-1',
+            tenant_id: 'tenant-1',
+            sessionId: 'password-only-session',
+          },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('blocks factor rotation without session proof even when MFA is optional', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
+    );
+    prisma.tenant_security_settings.findUnique.mockResolvedValue({
+      require_mfa: false,
+    });
+    prisma.user_mfa.findFirst.mockResolvedValue({
+      id: 'factor-1',
+      verified_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    await expect(
+      guard.canActivate(
+        ctx({
+          ...authedReq(),
+          user: {
+            sub: 'user-1',
+            tenant_id: 'tenant-1',
+            sessionId: 'password-only-session',
+          },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('accepts required mutations after proof in the exact current session', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === MFA_PROOF_MODE_KEY ? 'required' : false,
+    );
+    prisma.tenant_security_settings.findUnique.mockResolvedValue({
+      require_mfa: false,
+    });
+    prisma.user_mfa.findFirst.mockResolvedValue({
+      id: 'factor-1',
+      verified_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.user_sessions.findFirst.mockResolvedValue({
+      device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+    });
+
+    await expect(
+      guard.canActivate(
+        ctx({
+          ...authedReq(),
+          user: {
+            sub: 'user-1',
+            tenant_id: 'tenant-1',
+            sessionId: 'verified-session',
+          },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('checks the target factor before allowing a cross-user re-enrollment', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
+    );
+    prisma.user_mfa.findFirst
+      .mockResolvedValueOnce({
+        id: 'target-factor',
+        verified_at: new Date('2026-01-01T00:00:00.000Z'),
+      })
+      .mockResolvedValueOnce(null);
+
+    await expect(
+      guard.canActivate(
+        ctx({
+          ...authedReq(),
+          params: { userId: 'target-user' },
+          user: {
+            sub: 'admin-1',
+            tenant_id: 'tenant-1',
+            sessionId: 'password-only-session',
+          },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({ user_id: 'target-user' }),
+      }),
+    );
+    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({ user_id: 'admin-1' }),
+      }),
+    );
+  });
+
+  it('requires actor proof for cross-user first enrollment', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
+    );
+    prisma.user_mfa.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'admin-factor',
+        verified_at: new Date('2026-01-01T00:00:00.000Z'),
+      });
+
+    await expect(
+      guard.canActivate(
+        ctx({
+          ...authedReq(),
+          params: { userId: 'target-user' },
+          user: {
+            sub: 'admin-1',
+            tenant_id: 'tenant-1',
+            sessionId: 'password-only-session',
+          },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({ user_id: 'admin-1' }),
+      }),
+    );
   });
 
   it('exempts @Public routes', async () => {

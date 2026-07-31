@@ -14,6 +14,7 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
@@ -44,6 +45,7 @@ export class SecurityMfaMethodsController {
     return this.security.verifyMfaMethodById(sub(req), mfaId);
   }
 
+  @RequireMfaProof()
   @Delete('mfa/methods/:mfaId')
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Remove a specific MFA method (by id)' })

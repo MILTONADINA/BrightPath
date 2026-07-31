@@ -2,8 +2,10 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from '../auth/allow-without-mfa.decorator';
+import { MFA_PROOF_MODE_KEY, MfaProofMode } from '../auth/mfa-proof.decorator';
 import { SecurityMfaController } from './security-mfa.controller';
 import { Security2faController } from './security-2fa.controller';
+import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { AuthController } from '../auth/auth.controller';
 
 /**
@@ -47,27 +49,49 @@ describe('MFA enrolment reachability under require_mfa', () => {
     expect(label).toBeTruthy();
   };
 
-  it.each([['enableMfa'], ['verifyMfa']])(
-    'SecurityMfaController.%s is reachable by every role',
-    (m) => {
-      const p = proto(SecurityMfaController);
-      const method = Object.getOwnPropertyNames(p).find(
-        (n) => n.toLowerCase() === m.toLowerCase(),
-      );
-      expect(method).toBeDefined();
-      assertReachable(p, method as string, m);
-    },
-  );
-
-  it('the role-agnostic /security/2fa enrolment path is MFA-exempt', () => {
-    const p = proto(Security2faController);
-    const names = Object.getOwnPropertyNames(p).filter((n) =>
-      /^(status|enable|verify|regenerateBackupCodes)$/i.test(n),
+  it('allows only first enrollment, while verification stays fully exempt', () => {
+    const p = proto(SecurityMfaController);
+    expect(meta<MfaProofMode>(MFA_PROOF_MODE_KEY, p, 'enableMfa')).toBe(
+      'first-enrollment',
     );
-    expect(names.length).toBeGreaterThan(0);
-    for (const n of names) {
-      expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, n)).toBe(true);
-    }
+    assertReachable(p, 'verifyMfa', 'verifyMfa');
+  });
+
+  it('the role-agnostic /security/2fa bootstrap path stays reachable', () => {
+    const p = proto(Security2faController);
+    expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, 'status')).toBe(true);
+    expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, 'verify')).toBe(true);
+    expect(meta<MfaProofMode>(MFA_PROOF_MODE_KEY, p, 'enable')).toBe(
+      'first-enrollment',
+    );
+  });
+
+  it('requires current proof for recovery-code regeneration and disable', () => {
+    const twoFactor = proto(Security2faController);
+    const perUser = proto(SecurityMfaController);
+    expect(
+      meta<MfaProofMode>(
+        MFA_PROOF_MODE_KEY,
+        twoFactor,
+        'regenerateBackupCodes',
+      ),
+    ).toBe('required');
+    expect(meta<MfaProofMode>(MFA_PROOF_MODE_KEY, twoFactor, 'disable')).toBe(
+      'required',
+    );
+    expect(
+      meta<MfaProofMode>(MFA_PROOF_MODE_KEY, perUser, 'regenerateBackupCodes'),
+    ).toBe('required');
+    expect(meta<MfaProofMode>(MFA_PROOF_MODE_KEY, perUser, 'disableMfa')).toBe(
+      'required',
+    );
+    expect(
+      meta<MfaProofMode>(
+        MFA_PROOF_MODE_KEY,
+        proto(SecurityMfaMethodsController),
+        'removeMethod',
+      ),
+    ).toBe('required');
   });
 
   it('permissions/check is MFA-exempt so the enrol button is not dead', () => {

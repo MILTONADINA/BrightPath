@@ -16,6 +16,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import * as Mfa from '../auth/mfa-proof.decorator';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
 
@@ -44,7 +45,7 @@ export class Security2faController {
     return this.twoFactor.status(sub(req));
   }
 
-  @AllowWithoutMfa()
+  @Mfa.FirstMfaEnrollment()
   @Post('2fa/enable')
   @HttpCode(200)
   @SkipRoles()
@@ -62,7 +63,7 @@ export class Security2faController {
     return this.twoFactor.verify(sub(req), dto.code, req.user);
   }
 
-  @AllowWithoutMfa()
+  @Mfa.RequireMfaProof()
   @Post('2fa/regenerate-backup-codes')
   @HttpCode(200)
   @SkipRoles()
@@ -71,6 +72,7 @@ export class Security2faController {
     return this.twoFactor.regenerateBackupCodes(sub(req));
   }
 
+  @Mfa.RequireMfaProof()
   @Post('2fa/disable')
   @HttpCode(200)
   @SkipRoles()

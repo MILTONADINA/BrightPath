@@ -32,6 +32,7 @@ import {
   RegenerateBackupCodesResponseDto,
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import * as Mfa from '../auth/mfa-proof.decorator';
 import { generateTotpEnrolment } from './security-mfa-enroll.helper';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { verifyMfaSession as prove } from './security-mfa-verify.helper';
@@ -59,8 +60,7 @@ export class SecurityMfaController {
   async getMfaStatus(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.securityService.getMFAStatus(userId);
   }
-
-  @AllowWithoutMfa()
+  @Mfa.FirstMfaEnrollment()
   @Post('mfa/:userId/enable')
   @ApiOperation({ summary: 'Enable MFA — returns QR code and backup codes' })
   @ApiOkResponse({ type: EnableMfaResponseDto })
@@ -116,8 +116,7 @@ export class SecurityMfaController {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
     return prove(this.backupCodes, this.prisma, userId, dto.code, req?.user);
   }
-
-  @AllowWithoutMfa()
+  @Mfa.RequireMfaProof()
   @Post('mfa/:userId/backup-codes/regenerate')
   @ApiOperation({ summary: 'Regenerate MFA backup codes (single-use)' })
   @ApiOkResponse({ type: RegenerateBackupCodesResponseDto })
@@ -137,6 +136,7 @@ export class SecurityMfaController {
     };
   }
 
+  @Mfa.RequireMfaProof()
   @Post('mfa/:userId/disable')
   @ApiOperation({ summary: 'Disable MFA for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

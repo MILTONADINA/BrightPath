@@ -9,6 +9,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
+  fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
+    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
+  ]),
   signOutGlobally: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
@@ -17,9 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/sessions', () => ({
   getAuthSession: mocks.getAuthSession,
-  fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
-    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
-  ]),
+  fetchUserSessionsWithDetails: mocks.fetchUserSessionsWithDetails,
   fetchTenantSessionSettings: vi.fn().mockResolvedValue({
     idle_timeout_minutes: 30,
     absolute_timeout_hours: 24,
@@ -93,6 +94,22 @@ describe('useActiveSessions', () => {
     expect(result.current.data?.[0]).toHaveProperty('device_type');
     expect(result.current.data?.[0]).toHaveProperty('browser');
     expect(result.current.data?.[0]).toHaveProperty('os');
+  });
+
+  it('marks the exact JWT-resolved row current instead of the newest row', async () => {
+    mocks.getAuthSession.mockResolvedValueOnce({ id: 'sess-current' });
+    mocks.fetchUserSessionsWithDetails.mockResolvedValueOnce([
+      { id: 'sess-newest-other', user_id: 'u1', is_current: true, created_at: '2026-01-02T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', last_active_at: '2026-01-02T00:00:00Z' },
+      { id: 'sess-current', user_id: 'u1', is_current: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
+    ]);
+
+    const { result } = renderHook(() => useActiveSessions(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.data?.map(({ id, is_current }) => ({ id, is_current }))).toEqual([
+      { id: 'sess-newest-other', is_current: false },
+      { id: 'sess-current', is_current: true },
+    ]);
   });
 });
 

@@ -113,6 +113,11 @@ export function useActiveSessions() {
             device_type: parsed.device,
             browser: parsed.browser,
             os: parsed.os,
+            // The details endpoint is sorted by activity and historically
+            // labelled index 0 as current. The caller-scoped endpoint resolves
+            // the exact row from the JWT session_id claim; only that ID is safe
+            // to protect from revocation.
+            is_current: Boolean(currentSession?.id && s.id === currentSession.id),
           } as Session;
         });
       }

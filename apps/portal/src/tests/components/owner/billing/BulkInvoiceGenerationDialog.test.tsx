@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,10 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/api/owner', () => ({
-  fetchActivePlanInstances: vi.fn().mockResolvedValue([]),
-  generateBulkInvoice: vi.fn().mockResolvedValue({ invoiceId: 'inv-new' }),
+const ownerApi = vi.hoisted(() => ({
+  fetchActivePlanInstances: vi.fn(),
+  generateBulkInvoice: vi.fn(),
 }));
+
+vi.mock('@/lib/api/owner', () => ownerApi);
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -43,12 +45,19 @@ vi.mock('@/components/ui/scroll-area', () => ({
 
 import { BulkInvoiceGenerationDialog } from '@/components/owner/billing/BulkInvoiceGenerationDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('BulkInvoiceGenerationDialog', () => {
+  beforeEach(() => {
+    ownerApi.fetchActivePlanInstances.mockReset().mockResolvedValue([]);
+    ownerApi.generateBulkInvoice.mockReset().mockResolvedValue({ invoiceId: 'inv-new' });
+  });
+
   it('does not render when open is false', () => {
     const { queryByTestId } = wrap(
       <BulkInvoiceGenerationDialog open={false} onOpenChange={vi.fn()} />
@@ -113,5 +122,39 @@ describe('BulkInvoiceGenerationDialog', () => {
       <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Billing Period')).toBeTruthy();
+  });
+
+  it('renders the canonical tenant, plan, cadence, currency, and price fields', async () => {
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-1',
+        tenant_id: 'tenant-1',
+        plan_definition_id: 'pd-1',
+        status: 'active',
+        started_at: '2026-07-01T00:00:00.000Z',
+        expires_at: null,
+        billing_cycle: 'monthly',
+        next_billing_date: '2026-08-01',
+        created_at: '2026-07-01T00:00:00.000Z',
+        updated_at: '2026-07-01T00:00:00.000Z',
+        tenant: { id: 'tenant-1', name: 'Accra Learning Network', currency: 'GHS' },
+        plan_definition: {
+          id: 'pd-1',
+          name: 'Growth',
+          monthly_price: '125.50',
+          yearly_price: '1250.00',
+        },
+      },
+    ]);
+
+    const { findByText, container } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(await findByText('Accra Learning Network')).toBeTruthy();
+    expect(await findByText('Growth - monthly')).toBeTruthy();
+    expect(container.textContent).toContain('125.50');
+    expect(container.textContent).not.toContain('KES 0');
+    expect(container.textContent).not.toContain('Unknown');
   });
 });

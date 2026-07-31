@@ -6,8 +6,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { useQuery } from "@tanstack/react-query";
-import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { Payment } from "@/types/common";
 import { Box } from "@mui/material";
@@ -35,13 +33,6 @@ export function SubscriptionBillingTab() {
 
   const { invoices, payments, billingHistory } = useSubscriptionBilling();
   const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
-
-  const { data: _planInstances } = useQuery({
-    queryKey: ["plan-instances"],
-    queryFn: async () => {
-      return await fetchAllPlanInstances();
-    },
-  });
 
   const handleExport = () => {
     if (selectedTab === "invoices" && invoices) {

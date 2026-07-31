@@ -22,21 +22,10 @@ export function GenerateInvoiceDialog({
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
 
-  interface PlanInstance {
-    id: string;
-    tenant_id?: string | null;
-    monthly_price?: number | null;
-    tenants?: { name: string } | null;
-    organizations?: { name: string } | null;
-    template_snapshot?: { name?: string } | null;
-  }
   // Fetch active plan instances
   const { data: planInstances } = useQuery({
     queryKey: ["active-plan-instances"],
-    queryFn: async () => {
-      const data = await fetchActivePlanInstances();
-      return data as unknown as PlanInstance[];
-    },
+    queryFn: fetchActivePlanInstances,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,8 +59,14 @@ export function GenerateInvoiceDialog({
               onValueChange={(value) => {
                 setSelectedPlanInstance(value);
                 const plan = planInstances?.find((p) => p.id === value);
-                if (plan?.monthly_price != null && !amount) {
-                  setAmount(String(plan.monthly_price));
+                const annual = ["annual", "yearly", "year"].includes(
+                  (plan?.billing_cycle ?? "").toLowerCase(),
+                );
+                const price = annual
+                  ? plan?.plan_definition?.yearly_price
+                  : plan?.plan_definition?.monthly_price;
+                if (price != null && !amount) {
+                  setAmount(price);
                 }
               }}
             >
@@ -81,7 +76,7 @@ export function GenerateInvoiceDialog({
               <SelectContent>
                 {planInstances?.map((plan) => (
                   <SelectItem key={plan.id} value={plan.id}>
-                    {plan.tenants?.name || plan.organizations?.name} - {plan.template_snapshot?.name || 'Custom Plan'}
+                    {plan.tenant?.name || plan.tenant_id} - {plan.plan_definition?.name || 'Unassigned plan'}
                   </SelectItem>
                 ))}
               </SelectContent>

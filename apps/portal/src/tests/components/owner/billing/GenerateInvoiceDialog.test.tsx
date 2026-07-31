@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -29,9 +29,11 @@ vi.mock('@/hooks/useSubscriptionBilling', async (importOriginal) => {
   return mocked;
 });
 
-vi.mock('@/lib/api/owner', () => ({
-  fetchActivePlanInstances: vi.fn().mockResolvedValue([]),
+const ownerApi = vi.hoisted(() => ({
+  fetchActivePlanInstances: vi.fn(),
 }));
+
+vi.mock('@/lib/api/owner', () => ownerApi);
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -62,12 +64,18 @@ vi.mock('@/components/ui/select', () => ({
 
 import { GenerateInvoiceDialog } from '@/components/owner/billing/GenerateInvoiceDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('GenerateInvoiceDialog', () => {
+  beforeEach(() => {
+    ownerApi.fetchActivePlanInstances.mockReset().mockResolvedValue([]);
+  });
+
   it('does not render when open is false', () => {
     const { queryByTestId } = wrap(
       <GenerateInvoiceDialog open={false} onOpenChange={vi.fn()} />
@@ -131,5 +139,35 @@ describe('GenerateInvoiceDialog', () => {
     );
     getByText('Cancel').click();
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('labels choices from the canonical tenant and plan-definition fields', async () => {
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-1',
+        tenant_id: 'tenant-1',
+        plan_definition_id: 'pd-1',
+        status: 'active',
+        started_at: '2026-07-01T00:00:00.000Z',
+        expires_at: null,
+        billing_cycle: 'annual',
+        next_billing_date: '2027-07-01',
+        created_at: '2026-07-01T00:00:00.000Z',
+        updated_at: '2026-07-01T00:00:00.000Z',
+        tenant: { id: 'tenant-1', name: 'Accra Learning Network', currency: 'GHS' },
+        plan_definition: {
+          id: 'pd-1',
+          name: 'Growth',
+          monthly_price: '125.50',
+          yearly_price: '1250.00',
+        },
+      },
+    ]);
+
+    const { findByText } = wrap(
+      <GenerateInvoiceDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(await findByText('Accra Learning Network - Growth')).toBeTruthy();
   });
 });

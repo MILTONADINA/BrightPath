@@ -2,14 +2,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import WarningIcon from "@mui/icons-material/Warning";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Badge } from "@/components/ui/badge";
-import { getChartColor } from "@/lib/chart-colors";
-import { PlanInstance } from "@/types/common";
+import type { OwnerPlanInstance } from "@/lib/api/owner";
 import { Box } from "@mui/material";
 
 interface ChurnAnalyticsCardProps {
-  planInstances?: PlanInstance[];
+  planInstances?: Array<Pick<OwnerPlanInstance, "id" | "status">>;
 }
 
 export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardProps) {
@@ -17,40 +15,23 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
   const cancelledSubscriptions = planInstances.filter(
     (p) => p.status === "cancelled"
   ).length;
-  const churnRate = totalSubscriptions > 0
+  const cancelledShare = totalSubscriptions > 0
     ? ((cancelledSubscriptions / totalSubscriptions) * 100).toFixed(1)
     : "0.0";
 
-  const monthlyChurnData = [
-    { month: "Jan", churn: 5.2, retained: 94.8 },
-    { month: "Feb", churn: 4.8, retained: 95.2 },
-    { month: "Mar", churn: 6.1, retained: 93.9 },
-    { month: "Apr", churn: 5.5, retained: 94.5 },
-    { month: "May", churn: 4.2, retained: 95.8 },
-    { month: "Jun", churn: 3.8, retained: 96.2 },
-  ];
-
-  const churnReasons = [
-    { name: "Price", value: 35, color: getChartColor('error') },
-    { name: "Features", value: 25, color: getChartColor('warning') },
-    { name: "Support", value: 15, color: getChartColor('skyBlue') },
-    { name: "Competition", value: 15, color: getChartColor('info') },
-    { name: "Other", value: 10, color: getChartColor('neutral') },
-  ];
-
   const statusData = [
-    { status: "active", count: planInstances.filter((p) => p.status === "active").length, color: getChartColor('success') },
-    { status: "trial", count: planInstances.filter((p) => p.status === "trial").length, color: getChartColor('info') },
-    { status: "past_due", count: planInstances.filter((p) => p.status === "past_due").length, color: getChartColor('warning') },
-    { status: "cancelled", count: planInstances.filter((p) => p.status === "cancelled").length, color: getChartColor('error') },
+    { status: "active", count: planInstances.filter((p) => p.status === "active").length, color: "success.main" },
+    { status: "trial", count: planInstances.filter((p) => p.status === "trial").length, color: "info.main" },
+    { status: "past_due", count: planInstances.filter((p) => p.status === "past_due").length, color: "warning.main" },
+    { status: "cancelled", count: cancelledSubscriptions, color: "error.main" },
   ];
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Churn Analytics</CardTitle>
+        <CardTitle>Subscription Status</CardTitle>
         <CardDescription>
-          Monitor subscription cancellations and retention
+          Current status of the plan instances returned by billing
         </CardDescription>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -58,11 +39,11 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
               <TrendingDownIcon sx={{ height: 16, width: 16 }} />
-              Churn Rate
+              Cancelled share
             </Box>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{churnRate}%</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{cancelledShare}%</Box>
             <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
-              Last 30 days
+              Current loaded plans
             </Badge>
           </Box>
 
@@ -94,45 +75,6 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
         </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Monthly Churn Trend</Box>
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={monthlyChurnData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="churn" stroke={getChartColor('error')} strokeWidth={2} name="Churn %" />
-            </LineChart>
-          </ResponsiveContainer>
-        </Box>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Cancellation Reasons</Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <ResponsiveContainer width="40%" height={150}>
-              <PieChart>
-                <Pie data={churnReasons} cx="50%" cy="50%" innerRadius={40} outerRadius={60} dataKey="value">
-                  {churnReasons.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {churnReasons.map((reason) => (
-                <Box key={reason.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ height: 12, width: 12, borderRadius: '50%', bgcolor: reason.color }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{reason.name}</Box>
-                  </Box>
-                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{reason.value}%</Box>
-                </Box>
-              ))}
-            </Box>
-          </Box>
-        </Box>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subscription Status</Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {statusData.map((status) => (
@@ -140,7 +82,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
                 <Box sx={{ width: 96, fontSize: '0.875rem', textTransform: 'capitalize' }}>{status.status}</Box>
                 <Box sx={{ flex: 1 }}>
                   <Box sx={{ height: 24, bgcolor: 'grey.100', borderRadius: '50px', overflow: 'hidden' }}>
-                    <Box sx={{ height: '100%', width: `${(status.count / totalSubscriptions) * 100}%`, bgcolor: status.color }} />
+                    <Box sx={{ height: '100%', width: `${totalSubscriptions > 0 ? (status.count / totalSubscriptions) * 100 : 0}%`, bgcolor: status.color }} />
                   </Box>
                 </Box>
                 <Box sx={{ width: 48, fontSize: '0.875rem', textAlign: 'right' }}>{status.count}</Box>

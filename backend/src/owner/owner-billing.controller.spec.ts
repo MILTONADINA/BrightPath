@@ -27,7 +27,7 @@ describe('OwnerBilling', () => {
     tenants: { findFirst: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
-    plan_definitions: { findUnique: jest.Mock };
+    plan_definitions: { findUnique: jest.Mock; findMany: jest.Mock };
     $executeRaw: jest.Mock;
     $transaction: jest.Mock;
   };
@@ -50,7 +50,7 @@ describe('OwnerBilling', () => {
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
-      plan_definitions: { findUnique: jest.fn() },
+      plan_definitions: { findUnique: jest.fn(), findMany: jest.fn() },
       // Invoice generation serializes find-then-create in an advisory-locked tx;
       // the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
@@ -301,7 +301,22 @@ describe('OwnerBilling', () => {
 
   describe('listPlanInstances (R81)', () => {
     it('returns the caller-tenant plan instances, status-filtered + limit-capped', async () => {
-      prisma.plan_instances.findMany.mockResolvedValue([{ id: 'pi-1' }]);
+      prisma.plan_instances.findMany.mockResolvedValue([
+        { id: 'pi-1', plan_definition_id: 'pd-1' },
+      ]);
+      prisma.tenants.findFirst.mockResolvedValue({
+        id: 'tenant-1',
+        name: 'Tenant One',
+        currency: 'KES',
+      });
+      prisma.plan_definitions.findMany.mockResolvedValue([
+        {
+          id: 'pd-1',
+          name: 'Growth',
+          monthly_price: '100.00',
+          yearly_price: '1000.00',
+        },
+      ]);
 
       const res = await controller.listPlanInstances(
         req() as any,
@@ -309,7 +324,19 @@ describe('OwnerBilling', () => {
         '250',
       );
 
-      expect(res).toEqual([{ id: 'pi-1' }]);
+      expect(res).toEqual([
+        {
+          id: 'pi-1',
+          plan_definition_id: 'pd-1',
+          tenant: { id: 'tenant-1', name: 'Tenant One', currency: 'KES' },
+          plan_definition: {
+            id: 'pd-1',
+            name: 'Growth',
+            monthly_price: '100.00',
+            yearly_price: '1000.00',
+          },
+        },
+      ]);
       const arg = prisma.plan_instances.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: 'tenant-1', status: 'active' });
       expect(arg.take).toBe(100); // capped from 250

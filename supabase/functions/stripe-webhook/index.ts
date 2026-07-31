@@ -521,37 +521,47 @@ export class StripeFeeInvoiceCreditError extends Error {
 /**
  * Settle one successful Stripe PaymentIntent across the two independent
  * payment domains that share this webhook. A replay can never credit a fee
- * invoice twice: only the delivery that wins pending->completed invokes the
- * invoice RPC, while an existing terminal fee row blocks subscription fallback.
+ * invoice twice: only the delivery that wins pending/failed->completed invokes
+ * the invoice RPC, while an existing terminal fee row blocks subscription
+ * fallback. Stripe can emit payment_failed while a PaymentIntent remains
+ * retryable, so a later success of that same intent must also claim `failed`.
  */
 export async function settleStripeSucceededPayment(
   db: StripeFeeSettlementDb,
   paymentRef: string,
   eventId: string,
 ): Promise<StripeSucceededSettlement> {
-  const feeRows = await reconcileFeePayment(db, paymentRef, "pending", {
+  let feeSourceStatus = "pending";
+  let feeRows = await reconcileFeePayment(db, paymentRef, feeSourceStatus, {
     status: "completed",
     metadata: { stripe_event_id: eventId },
   });
+  if (feeRows.length === 0) {
+    feeSourceStatus = "failed";
+    feeRows = await reconcileFeePayment(db, paymentRef, feeSourceStatus, {
+      status: "completed",
+      metadata: { stripe_event_id: eventId },
+    });
+  }
 
   if (feeRows.length > 0) {
     try {
       await creditFeeInvoice(db, feeRows[0], 1);
     } catch (creditError) {
       console.error(
-        `[Stripe Webhook] Invoice credit failed for ${paymentRef}; reverting completed->pending:`,
+        `[Stripe Webhook] Invoice credit failed for ${paymentRef}; reverting completed->${feeSourceStatus}:`,
         creditError,
       );
       await requireMatchedRollback(
         db
           .from("payments")
-          .update({ status: "pending" })
+          .update({ status: feeSourceStatus })
           .eq("id", feeRows[0].id)
           .eq("tenant_id", feeRows[0].tenant_id)
           .eq("status", "completed")
           .eq("metadata->>stripe_event_id", eventId)
           .select("id"),
-        `fee payment completed->pending rollback failed for ${paymentRef}`,
+        `fee payment completed->${feeSourceStatus} rollback failed for ${paymentRef}`,
       );
       throw new StripeFeeInvoiceCreditError(paymentRef);
     }
@@ -562,12 +572,20 @@ export async function settleStripeSucceededPayment(
     return "fee-already-settled";
   }
 
-  const settledSubscription = await reconcileStripeSubscriptionPayment(
+  let settledSubscription = await reconcileStripeSubscriptionPayment(
     db,
     paymentRef,
     "pending",
     "completed",
   );
+  if (!settledSubscription) {
+    settledSubscription = await reconcileStripeSubscriptionPayment(
+      db,
+      paymentRef,
+      "failed",
+      "completed",
+    );
+  }
   return settledSubscription ? "subscription-settled" : "payment-not-found";
 }
 
@@ -884,6 +902,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // Handle the event. Every fee-path UPDATE is scoped to its expected source
     // state so settlement is idempotent + monotonic:
     //   pending   -> completed   (succeeded)
+    //   failed    -> completed   (same PaymentIntent succeeds after retry)
     //   pending   -> failed      (payment_failed)
     //   completed -> completed   (PARTIAL charge.refunded — row stays completed
     //                             so a later partial refund still matches)

@@ -209,7 +209,7 @@ Deno.test("PaymentIntent cases wire through checked subscription settlement", as
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(
     src.match(/await reconcileStripeSubscriptionPayment\(/g)?.length,
-    2,
-    "both succeeded and failed PaymentIntents must inspect the status write",
+    3,
+    "succeeded must claim pending/failed and payment_failed must inspect its write",
   );
 });

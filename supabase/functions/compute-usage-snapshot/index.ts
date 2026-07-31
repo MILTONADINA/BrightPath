@@ -70,6 +70,7 @@ serve(async (req: Request) => {
           .from("students")
           .select("*", { count: "exact", head: true })
           .eq("tenant_id", tenantId)
+          .in("current_status", ["active", "enrolled"])
           .is("deleted_at", null);
         return { count, error };
       },
@@ -78,6 +79,7 @@ serve(async (req: Request) => {
           .from("staff")
           .select("*", { count: "exact", head: true })
           .eq("tenant_id", tenantId)
+          .neq("employment_status", "terminated")
           .is("deleted_at", null);
         return { count, error };
       },

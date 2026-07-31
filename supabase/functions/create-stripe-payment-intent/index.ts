@@ -7,7 +7,14 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { toStripeAmount } from "../_shared/stripe-amount.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
-import { cooldownCutoffIso, evaluatePendingCooldown } from "./pending-cooldown.ts";
+import {
+  buildStripeIntentReservationKey,
+  buildStripeIntentReservationRow,
+  completeStripeIntentReservation,
+  releaseStripeIntentReservation,
+  reserveStripeIntent,
+} from "./intent-reservation.ts";
+import { evaluatePendingCooldown } from "./pending-cooldown.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -18,6 +25,7 @@ interface PaymentIntentRequest {
 }
 
 serve(async (req: Request) => {
+  let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
@@ -149,6 +157,7 @@ serve(async (req: Request) => {
       .from("subscription_payments")
       .select("amount")
       .eq("invoice_id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
       .eq("status", "completed");
     if (priorPaidError) {
       return new Response(
@@ -187,8 +196,8 @@ serve(async (req: Request) => {
       .from("subscription_payments")
       .select("id")
       .eq("invoice_id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
       .eq("status", "pending")
-      .gte("created_at", cooldownCutoffIso())
       .limit(1);
     const cooldown = evaluatePendingCooldown(pendingLookup);
     if (cooldown.blocked) {
@@ -219,29 +228,97 @@ serve(async (req: Request) => {
       );
     }
 
+    // Convert to the smallest currency unit. NOT always x100: zero-decimal
+    // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
+    // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
+    const amountInSmallestUnit = toStripeAmount(amount, currency);
+
+    // Claim the exact invoice/outstanding-balance attempt before contacting
+    // Stripe. The same key is also sent to Stripe's idempotency layer, so both
+    // our database and the provider converge on one live PaymentIntent.
+    const reservationKey = buildStripeIntentReservationKey({
+      tenantId: userTenantId ?? "",
+      invoiceId: invoice_id,
+      amountInMinor: amountInSmallestUnit,
+      currency,
+    });
+    const reservationDeps = {
+      insert: async (key: string) => {
+        const { error } = await supabase.from("idempotency_keys").insert(
+          buildStripeIntentReservationRow(key, userTenantId ?? ""),
+        );
+        return { error };
+      },
+      select: async (key: string) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .select("response, status_code")
+          .eq("key", key)
+          .maybeSingle();
+        return { data, error };
+      },
+      complete: async (key: string, response: unknown, statusCode: number) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .update({ response, status_code: statusCode })
+          .eq("key", key)
+          .is("response", null)
+          .select("key");
+        return { data, error };
+      },
+      release: async (key: string) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .delete()
+          .eq("key", key)
+          .is("response", null)
+          .select("key");
+        return { data, error };
+      },
+    };
+    const reservation = await reserveStripeIntent(
+      reservationDeps,
+      reservationKey,
+    );
+    if (reservation.status === "cached") {
+      return new Response(JSON.stringify(reservation.response), {
+        status: reservation.statusCode,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    if (reservation.status === "in_flight") {
+      return new Response(
+        JSON.stringify({ error: "Payment initiation already in progress" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
+    releaseReservation = () =>
+      releaseStripeIntentReservation(reservationDeps, reservationKey);
+
     // Production: Create actual Stripe Payment Intent
     const stripe = new Stripe(stripeSecretKey, {
       apiVersion: "2023-10-16",
       httpClient: Stripe.createFetchHttpClient(),
     });
 
-    // Convert to the smallest currency unit. NOT always x100: zero-decimal
-    // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
-    // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
-    const amountInSmallestUnit = toStripeAmount(amount, currency);
-
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountInSmallestUnit,
-      currency: currency.toLowerCase(),
-      metadata: {
-        invoice_id,
-        ...metadata,
+    const paymentIntent = await stripe.paymentIntents.create(
+      {
+        amount: amountInSmallestUnit,
+        currency: currency.toLowerCase(),
+        metadata: {
+          invoice_id,
+          ...metadata,
+        },
+        receipt_email: customer_email,
+        automatic_payment_methods: {
+          enabled: true,
+        },
       },
-      receipt_email: customer_email,
-      automatic_payment_methods: {
-        enabled: true,
-      },
-    });
+      { idempotencyKey: reservationKey },
+    );
 
     // R10-11: the Stripe PaymentIntent is now LIVE (the client_secret below
     // lets the payer confirm the charge). supabase-js .insert() RESOLVES with
@@ -271,6 +348,8 @@ serve(async (req: Request) => {
     });
     if (!pendingDecision.persisted) {
       console.error(pendingDecision.logMessage);
+      await releaseReservation();
+      releaseReservation = null;
       return new Response(
         JSON.stringify({
           error:
@@ -284,18 +363,33 @@ serve(async (req: Request) => {
       );
     }
 
+    const responsePayload = {
+      success: true,
+      payment_intent_id: paymentIntent.id,
+      client_secret: paymentIntent.client_secret,
+    };
+    await completeStripeIntentReservation(
+      reservationDeps,
+      reservationKey,
+      200,
+      responsePayload,
+    );
+    releaseReservation = null;
     return new Response(
-      JSON.stringify({
-        success: true,
-        payment_intent_id: paymentIntent.id,
-        client_secret: paymentIntent.client_secret,
-      }),
+      JSON.stringify(responsePayload),
       {
         status: 200,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );
   } catch (error) {
+    if (releaseReservation) {
+      try {
+        await releaseReservation();
+      } catch (releaseError) {
+        console.error("Stripe intent reservation release error:", releaseError);
+      }
+    }
     console.error("Stripe payment error:", error);
     return new Response(
       JSON.stringify({

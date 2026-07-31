@@ -30,6 +30,7 @@ export async function initializeTenantForSignup(params: {
     slug,
     countryPresetId: params.countryCode,
     currency: params.currency,
+    schoolType: params.schoolType,
     timezone: params.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
     locale: "en",
     principalName: params.fullName,
@@ -68,5 +69,4 @@ export async function initializeTenantForGroupSignup(params: {
   });
   return response.data;
 }
-
 

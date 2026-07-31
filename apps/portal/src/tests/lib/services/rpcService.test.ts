@@ -80,6 +80,20 @@ describe('initializeTenantForSignup', () => {
     expect(body.orgName).toBe('Nairobi Academy');
   });
 
+  it('passes the selected school type to organization initialization', async () => {
+    await initializeTenantForSignup({
+      schoolName: 'Nairobi Primary',
+      countryCode: 'KE',
+      currency: 'KES',
+      schoolType: 'primary',
+      fullName: 'Test User',
+      email: 'test@nairobi.ac.ke',
+    });
+
+    const body = mockPost.mock.calls[0][1];
+    expect(body.schoolType).toBe('primary');
+  });
+
   it('passes email and fullName (as principalName)', async () => {
     await initializeTenantForSignup({
       schoolName: 'School',

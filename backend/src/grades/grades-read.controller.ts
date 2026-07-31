@@ -23,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
+import { GRADE_LIST_ROLES } from './grades-read.roles';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -34,15 +35,7 @@ export class GradesReadController {
   // ============ GRADE READS ============
 
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...GRADE_LIST_ROLES)
   // ParentChildGuard forces a parent/student caller who passes ?studentId to be
   // linked to that student (the guard reads req.query.studentId). Combined with
   // the studentId-required check below, this prevents parents/students from

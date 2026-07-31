@@ -4,6 +4,7 @@ import { GradesService } from './grades.service';
 import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('GradesReadController', () => {
@@ -57,6 +58,15 @@ describe('GradesReadController', () => {
   // ============ findAll ============
 
   describe('findAll', () => {
+    it('authorizes exam officers for the staff grade feed', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        GradesReadController.prototype.findAll,
+      ) as string[];
+
+      expect(roles).toContain(UserRole.EXAM_OFFICER);
+    });
+
     it('should list grades with filters and pagination from a single query DTO', () => {
       // Pagination now lives on the SAME GradesQueryDto (extends
       // PaginationQueryDto) — a single @Query() binding, no second DTO that

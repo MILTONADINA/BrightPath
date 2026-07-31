@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { usePrefects } from "@/hooks/primary/usePrefects";
 import { PrefectAppointDialog } from "./PrefectAppointDialog";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 const PrefectSystem: React.FC = () => {
@@ -63,11 +64,15 @@ const PrefectSystem: React.FC = () => {
             Student leadership for {academicYear?.name || 'Current'} Academic Year
           </Box>
         </div>
-        <Button onClick={() => setIsAppointDialogOpen(true)}>
+        <Button disabled onClick={() => setIsAppointDialogOpen(true)}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Appoint Prefect
         </Button>
       </Box>
+
+      <Alert severity="info">
+        Prefect appointments are not yet available. The appointment service must be enabled before this workflow can be used.
+      </Alert>
 
       {/* Stats */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

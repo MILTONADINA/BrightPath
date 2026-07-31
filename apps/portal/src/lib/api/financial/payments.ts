@@ -65,13 +65,16 @@ export async function recordPaymentFromHook(input: RecordPaymentInput) {
   return data;
 }
 
-export async function fetchPaymentsForExport(_params?: { fromDate?: string; toDate?: string }) {
+export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
   // There is no dedicated /finance/payments/export route on the backend
   // (that path collides with payments/:id → 400). The payments sheet is a
   // supplementary part of the report, so source it from the payments list
   // endpoint and degrade to an empty list rather than failing the export.
   try {
-    const { data } = await backendApi.get('/finance/payments');
+    const query: Record<string, string> = {};
+    if (params?.fromDate) query.start_date = params.fromDate;
+    if (params?.toDate) query.end_date = params.toDate;
+    const { data } = await backendApi.get('/finance/payments', { params: query });
     return Array.isArray(data) ? data : ((data as { data?: unknown[] })?.data ?? []);
   } catch {
     return [];

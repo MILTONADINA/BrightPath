@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fetchInvoicesForExport } from '@/lib/api/financial';
+import { fetchInvoicesForExport, fetchPaymentsForExport } from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchInvoicesForExport: vi.fn().mockResolvedValue([]),
@@ -130,6 +130,54 @@ describe('useFinanceExport', () => {
     expect(csv).toContain('Term 1');
     // Paid Amount column reflects amount_paid (2000), not 0; Outstanding = 3000.
     expect(csv).toMatch(/Ada L,A1,ada@example.com,5000,2000,3000/);
+  });
+
+  it('Excel payment rows map the canonical flat payment wire fields', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        invoice_number: 'INV1', student_name: 'Ada L', admission_number: 'A1',
+        student_email: 'ada@example.com', term_name: 'Term 1', total_amount: 5000,
+        amount_paid: 2500, balance: 2500, status: 'partial', due_date: '2026-08-01',
+      },
+    ]);
+    (fetchPaymentsForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        id: 'pay-1', payment_reference: 'PAY-001', amount: 2500,
+        payment_method: 'mpesa', payment_date: '2026-07-15T09:00:00.000Z',
+        status: 'completed', students: {
+          first_name: 'Amina', last_name: 'Kamau', admission_number: 'ADM-9',
+        },
+        invoices: { invoice_number: 'INV1' },
+      },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
+      capturedBlob = blob;
+      return 'blob:payments';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices?.length).toBe(1));
+    await act(async () => { await result.current.handleExport(); });
+
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(capturedBlob!);
+    });
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
+    const row = workbook.getWorksheet('Payments')?.getRow(2).values as unknown[];
+
+    expect(row[3]).toBe('Amina Kamau');
+    expect(row[4]).toBe('ADM-9');
+    expect(row[6]).toBe('mpesa');
+    expect(row[8]).not.toBe('N/A');
   });
 });
 

@@ -314,10 +314,12 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchPaymentsForExport', () => {
-    it('sources payments from the list endpoint (no dedicated export route)', async () => {
+    it('passes the selected date range to the supported payments filters', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
       const rows = await fetchPaymentsForExport({ fromDate: '2026-01-01', toDate: '2026-12-31' });
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
+        params: { start_date: '2026-01-01', end_date: '2026-12-31' },
+      });
       expect(rows).toEqual([{ id: 'p1' }]);
     });
 

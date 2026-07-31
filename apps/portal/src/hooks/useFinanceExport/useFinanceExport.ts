@@ -86,20 +86,25 @@ export function useFinanceExport() {
 
       const paymentData =
         (payments as PaymentWithInvoiceRelations[] | undefined)?.map(
-          (payment) => ({
-            "Payment Reference": payment.payment_reference || "N/A",
-            "Invoice Number": payment.invoices?.invoice_number || "N/A",
-            "Student Name":
-              payment.invoices?.students?.profiles?.full_name || "N/A",
-            "Admission Number":
-              payment.invoices?.students?.admission_number || "N/A",
-            Amount: payment.amount || 0,
-            Method: payment.method || "N/A",
-            Status: payment.status || "N/A",
-            "Paid At": payment.paid_at
-              ? new Date(payment.paid_at).toLocaleDateString()
-              : "N/A",
-          })
+          (payment) => {
+            const studentName = [
+              payment.students?.first_name,
+              payment.students?.last_name,
+            ].filter(Boolean).join(" ");
+            const paymentDate = payment.payment_date ?? payment.paid_at;
+            return {
+              "Payment Reference": payment.payment_reference || "N/A",
+              "Invoice Number": payment.invoices?.invoice_number || "N/A",
+              "Student Name": studentName || "N/A",
+              "Admission Number": payment.students?.admission_number || "N/A",
+              Amount: payment.amount || 0,
+              Method: payment.payment_method ?? payment.method ?? "N/A",
+              Status: payment.status || "N/A",
+              "Paid At": paymentDate
+                ? new Date(paymentDate).toLocaleDateString()
+                : "N/A",
+            };
+          }
         ) || [];
 
       if (exportFormat === "excel") {

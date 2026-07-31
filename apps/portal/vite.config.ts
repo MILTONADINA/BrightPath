@@ -10,6 +10,41 @@ import type {
   OutputAsset,
 } from "rollup";
 
+// Static dependency closure for first-use offline grade-entry and attendance
+// routes. Keep this a named allowlist: precaching every lazy portal chunk makes
+// low-bandwidth installs download hundreds of unrelated admin workflows.
+const criticalOfflineChunkNames = [
+  "AccessTime",
+  "Apartment",
+  "AttendanceTracker",
+  "AuthenticatedApplication",
+  "Cancel",
+  "CreditCard",
+  "DarkMode",
+  "DashboardLayout",
+  "Download",
+  "Edit",
+  "ErrorState",
+  "Grade",
+  "GradeEntry",
+  "HowToReg",
+  "LightMode",
+  "MarkAttendance",
+  "PageHeader",
+  "PersonOff",
+  "Save",
+  "Upload",
+  "core",
+  "entries",
+  "format",
+  "keys",
+  "queries",
+  "table",
+  "teacher-portal",
+  "teachers",
+  "useAttendance",
+] as const;
+
 /**
  * Vite Configuration
  *
@@ -88,13 +123,15 @@ export default defineConfig(({ mode }) => {
       devOptions: { enabled: false },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        // Keep the install transaction to the app shell. Precaching every
-        // lazy route chunk made a cold worker fetch hundreds of files before
-        // it could activate. Hashed route assets are cached after first use.
+        // Keep the install transaction to the shell plus the bounded critical
+        // offline workflow closure. Other hashed routes remain cached on use.
         globPatterns: [
           '**/*.{html,png,svg,ico,woff,woff2}',
           'assets/css/index-*.css',
           'assets/js/index-*.js',
+          ...criticalOfflineChunkNames.map(
+            (name) => `assets/js/${name}-*.js`,
+          ),
         ],
         runtimeCaching: [
           {

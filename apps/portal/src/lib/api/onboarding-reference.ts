@@ -25,7 +25,7 @@ export interface ClassSection {
 export interface ImportedStaffMember {
   id: string;
   full_name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   role: string;
   created_at: string;

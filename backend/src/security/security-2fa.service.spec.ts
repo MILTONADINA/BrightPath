@@ -14,6 +14,11 @@ describe('Security2faService', () => {
   const prisma = {
     profiles: { findUnique: profileFind },
     user_mfa: { findFirst: mfaFindFirst },
+    user_sessions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      update: jest.fn(),
+      create: jest.fn(),
+    },
   } as unknown as PrismaService;
   const mfa = {
     enableMFA: jest.fn(),
@@ -142,6 +147,23 @@ describe('Security2faService', () => {
     it('returns { valid: false } when the code is rejected', async () => {
       (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({ valid: false });
       expect(await service.verify('u-1', 'bad')).toEqual({ valid: false });
+    });
+
+    it('binds a valid self-service challenge to the current session', async () => {
+      (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({ valid: true });
+      await service.verify('u-1', '123456', {
+        sub: 'u-1',
+        tenant_id: 't-1',
+        sessionId: 'session-1',
+        exp: 1_900_000_000,
+      });
+      expect((prisma as any).user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u-1',
+          tenant_id: 't-1',
+          session_token: 'session-1',
+        }),
+      });
     });
   });
 

@@ -9,6 +9,7 @@ import { MfaPolicyGuard } from './mfa-policy.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import * as jwt from 'jsonwebtoken';
 
 /**
  * tenant_security_settings.require_mfa was persisted by POST /security/settings
@@ -24,6 +25,7 @@ describe('MfaPolicyGuard', () => {
     profiles: { findUnique: jest.Mock };
     tenant_security_settings: { findUnique: jest.Mock };
     user_mfa: { findFirst: jest.Mock };
+    user_sessions: { findFirst: jest.Mock };
   };
 
   const ctx = (req: Record<string, unknown>): ExecutionContext =>
@@ -48,6 +50,7 @@ describe('MfaPolicyGuard', () => {
         findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
       },
       user_mfa: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     guard = new MfaPolicyGuard(
       reflector as unknown as Reflector,
@@ -71,9 +74,74 @@ describe('MfaPolicyGuard', () => {
     });
   });
 
-  it('allows a caller whose factor is enabled AND verified', async () => {
-    prisma.user_mfa.findFirst.mockResolvedValue({ id: 'f1' });
-    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+  it('allows a caller with a current proof for this exact session', async () => {
+    prisma.user_mfa.findFirst.mockResolvedValue({
+      id: 'f1',
+      verified_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.user_sessions.findFirst.mockResolvedValue({
+      device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+    });
+    await expect(
+      guard.canActivate(
+        ctx(
+          authedReq({
+            user: {
+              sub: 'user-1',
+              tenant_id: 'tenant-1',
+              sessionId: 'verified-session',
+            },
+          }),
+        ),
+      ),
+    ).resolves.toBe(true);
+    expect(prisma.user_sessions.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: 'user-1',
+        tenant_id: 'tenant-1',
+        session_token: 'verified-session',
+        is_active: true,
+        ended_at: null,
+      },
+      select: { device_info: true },
+    });
+  });
+
+  it('blocks a password-only bearer despite historical MFA enrollment', async () => {
+    const oldSecret = process.env.SUPABASE_JWT_SECRET;
+    const oldUrl = process.env.SUPABASE_URL;
+    process.env.SUPABASE_JWT_SECRET = 'mfa-policy-test-secret';
+    process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
+    const token = jwt.sign(
+      {
+        sub: 'user-1',
+        role: 'authenticated',
+        aud: 'authenticated',
+        iss: 'https://brightpath-test.supabase.co/auth/v1',
+        session_id: 'password-only-session',
+      },
+      process.env.SUPABASE_JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '1h' },
+    );
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_mfa.findFirst.mockResolvedValue({
+      id: 'historical-factor',
+      verified_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    prisma.user_sessions.findFirst.mockResolvedValue(null);
+
+    try {
+      await expect(
+        guard.canActivate(
+          ctx({ headers: { authorization: `Bearer ${token}` } }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      if (oldSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+      else process.env.SUPABASE_JWT_SECRET = oldSecret;
+      if (oldUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = oldUrl;
+    }
   });
 
   // Enabling without completing the challenge is not compliance: the secret has

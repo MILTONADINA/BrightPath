@@ -22,10 +22,24 @@ describe('SecurityMfaController', () => {
     verifyMfa: jest.fn(),
     regenerate: jest.fn(),
   };
-  const prisma = { $queryRaw: jest.fn() };
+  const prisma = {
+    $queryRaw: jest.fn(),
+    user_sessions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      update: jest.fn(),
+      create: jest.fn(),
+    },
+  };
 
   const reqFor = (sub: string, tenant_id = 't-1') =>
-    ({ user: { sub, tenant_id } }) as unknown as Request;
+    ({
+      user: {
+        sub,
+        tenant_id,
+        sessionId: `session-${sub}`,
+        exp: 1_900_000_000,
+      },
+    }) as unknown as Request;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -61,6 +75,17 @@ describe('SecurityMfaController', () => {
 
       expect(res).toEqual({ valid: true });
       expect(backupCodes.verifyMfa).toHaveBeenCalledWith('u-self', '123456');
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u-self',
+          tenant_id: 't-1',
+          session_token: 'session-u-self',
+          device_info: expect.objectContaining({
+            mfa_verified_at: expect.any(String),
+          }),
+          is_active: true,
+        }),
+      });
       // Self path short-circuits before the user_roles query.
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });

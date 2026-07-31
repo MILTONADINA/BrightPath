@@ -79,11 +79,15 @@ export class SecurityMfaService {
 
   /**
    * Mark the user's enabled MFA enrollment as verified once a TOTP code has been
-   * proven valid. Idempotent — re-verifying simply refreshes verified_at.
+   * proven valid. Idempotent — once stamped, re-verification leaves the factor
+   * version stable so it does not invalidate other session-bound MFA proofs.
    */
   async markVerified(userId: string) {
     await this.prisma.user_mfa.updateMany({
-      where: { user_id: userId, is_enabled: true },
+      // verified_at versions the enrolled factor for session proofs. Do not
+      // refresh it on every login or verifying one device would invalidate all
+      // other already-verified sessions.
+      where: { user_id: userId, is_enabled: true, verified_at: null },
       data: { verified_at: new Date(), updated_at: new Date() },
     });
   }

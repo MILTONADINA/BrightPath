@@ -14,7 +14,9 @@ describe('Security2faController', () => {
     verify: jest.fn().mockResolvedValue({ valid: true }),
     regenerateBackupCodes: jest.fn().mockResolvedValue({ codes: ['a'] }),
   };
-  const req = { user: { sub: 'user-1' } } as any;
+  const req = {
+    user: { sub: 'user-1', sessionId: 'session-1' },
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -49,7 +51,7 @@ describe('Security2faController', () => {
   it('verify delegates with caller + code', async () => {
     const r = await controller.verify(req, { code: '123456' });
     expect(r).toEqual({ valid: true });
-    expect(twoFactor.verify).toHaveBeenCalledWith('user-1', '123456');
+    expect(twoFactor.verify).toHaveBeenCalledWith('user-1', '123456', req.user);
   });
 
   it('regenerateBackupCodes delegates with the caller sub', async () => {

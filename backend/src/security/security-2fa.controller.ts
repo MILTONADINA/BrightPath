@@ -59,7 +59,7 @@ export class Security2faController {
   @SkipRoles()
   @ApiOperation({ summary: 'Verify a two-factor code for the current user' })
   verify(@Req() req: Request, @Body() dto: Verify2faDto) {
-    return this.twoFactor.verify(sub(req), dto.code);
+    return this.twoFactor.verify(sub(req), dto.code, req.user);
   }
 
   @AllowWithoutMfa()

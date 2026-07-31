@@ -7,6 +7,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { ROLES_KEY, UserRole } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
+import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 
 describe('AuthSessionController', () => {
   let controller: AuthSessionController;
@@ -183,6 +184,12 @@ describe('AuthSessionController', () => {
         AuthSessionController.prototype.recordLogin,
       );
       expect(roles).toBeUndefined();
+      expect(
+        Reflect.getMetadata(
+          ALLOW_WITHOUT_MFA_KEY,
+          AuthSessionController.prototype.recordLogin,
+        ),
+      ).toBe(true);
     });
   });
 });

@@ -34,7 +34,7 @@ import {
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { generateTotpEnrolment } from './security-mfa-enroll.helper';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-
+import { verifyMfaSession as prove } from './security-mfa-verify.helper';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
@@ -114,7 +114,7 @@ export class SecurityMfaController {
     @Req() req?: Request,
   ): Promise<VerifyMfaResponseDto> {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    return this.backupCodes.verifyMfa(userId, dto.code);
+    return prove(this.backupCodes, this.prisma, userId, dto.code, req?.user);
   }
 
   @AllowWithoutMfa()

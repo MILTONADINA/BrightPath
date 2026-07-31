@@ -11,7 +11,8 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant-resolver';
+import { resolveAuthenticatedPrincipal } from '../common/guards/subscription-tenant-resolver';
+import { mfaSessionProofAt } from './mfa-session-proof.helper';
 
 /**
  * MfaPolicyGuard — enforces `tenant_security_settings.require_mfa` SERVER-SIDE.
@@ -24,9 +25,9 @@ import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant
  * alone — on the portal, the Flutter app and any direct Bearer-token caller.
  *
  * A caller in a require_mfa tenant must hold an ENABLED and VERIFIED second
- * factor (`user_mfa.is_enabled = true AND verified_at IS NOT NULL`) — enabling
- * without completing the verification challenge is not compliance, because the
- * secret has never been proven to reach the user's device.
+ * factor and must have completed a challenge in the CURRENT Supabase session.
+ * Historical enrollment is not proof that a new password-authenticated session
+ * completed MFA.
  *
  * Registered as a GLOBAL APP_GUARD (like MustChangePasswordGuard), so it runs
  * BEFORE the controller-scoped SupabaseGuard/RolesGuard and `request.user` is
@@ -60,17 +61,23 @@ export class MfaPolicyGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: { sub?: string; tenant_id?: string } }>();
+    const request = context.switchToHttp().getRequest<
+      Request & {
+        user?: {
+          sub?: string;
+          tenant_id?: string;
+          sessionId?: string | null;
+        };
+      }
+    >();
 
-    const userId =
-      request.user?.sub ??
-      resolveAuthenticatedUserId(
-        typeof request.headers?.authorization === 'string'
-          ? request.headers.authorization
-          : undefined,
-      );
+    const authorization =
+      typeof request.headers?.authorization === 'string'
+        ? request.headers.authorization
+        : undefined;
+    const bearerPrincipal = resolveAuthenticatedPrincipal(authorization);
+    const userId = request.user?.sub ?? bearerPrincipal?.userId;
+    const sessionId = request.user?.sessionId ?? bearerPrincipal?.sessionId;
     // No / invalid token → fall through to SupabaseGuard, which fails closed on
     // unauthenticated access. Answering 403 MFA_REQUIRED here would leak that
     // the tenant enforces MFA to an unauthenticated caller.
@@ -92,9 +99,22 @@ export class MfaPolicyGuard implements CanActivate {
           is_enabled: true,
           verified_at: { not: null },
         },
-        select: { id: true },
+        select: { id: true, verified_at: true },
       });
-      if (factor) return true;
+      if (factor?.verified_at && sessionId) {
+        const session = await this.prisma.user_sessions.findFirst({
+          where: {
+            user_id: userId,
+            tenant_id: tenantId,
+            session_token: sessionId,
+            is_active: true,
+            ended_at: null,
+          },
+          select: { device_info: true },
+        });
+        const proofAt = mfaSessionProofAt(session?.device_info);
+        if (proofAt && proofAt >= factor.verified_at) return true;
+      }
     } catch (error) {
       // Fail CLOSED. A settings/factor lookup can fail while an unrelated API
       // dependency still works; allowing the request turns that partial outage
@@ -112,16 +132,16 @@ export class MfaPolicyGuard implements CanActivate {
     }
 
     this.logger.warn(
-      `Blocked API access for user ${userId}: tenant requires MFA and no ` +
-        `verified second factor is enrolled`,
+      `Blocked API access for user ${userId}: tenant requires MFA and this ` +
+        `session has no current second-factor proof`,
     );
     throw new ForbiddenException({
       statusCode: 403,
       error: 'Forbidden',
       code: 'MFA_REQUIRED',
       message:
-        'Your school requires two-factor authentication. Set it up in ' +
-        'Security settings to continue.',
+        'Your school requires two-factor authentication. Complete verification ' +
+        'in Security settings to continue.',
     });
   }
 

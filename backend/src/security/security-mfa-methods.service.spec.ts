@@ -205,7 +205,11 @@ describe('SecurityMfaService (methods by id)', () => {
         .mockResolvedValue({ count: 1 });
       await service.markVerified('user-1');
       const arg = (mockPrisma.user_mfa as any).updateMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ user_id: 'user-1', is_enabled: true });
+      expect(arg.where).toEqual({
+        user_id: 'user-1',
+        is_enabled: true,
+        verified_at: null,
+      });
       expect(arg.data.verified_at).toBeInstanceOf(Date);
     });
   });

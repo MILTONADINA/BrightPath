@@ -2,6 +2,11 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildAirtelPaymentNotification } from "./payment-notification.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
+import { transitionPaymentState } from "../_shared/mobile-money-payment-state.ts";
+import {
+  settleMobileMoneyFeePayment,
+  settleMobileMoneySubscriptionPayment,
+} from "../_shared/mobile-money-settlement.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -81,21 +86,32 @@ const handleAirtelWebhook = async (req: Request) => {
 
     // --- Idempotency check (both tables) ---
     // If this transaction was already processed (completed or failed), return 200 immediately.
-    const { data: existingPayment } = await supabase
-      .from("payments")
-      .select("id, status")
-      .eq("payment_reference", transactionId)
-      .in("status", ["completed", "failed"])
-      .maybeSingle();
+    const { data: existingPayment, error: existingPaymentError } =
+      await supabase
+        .from("payments")
+        .select("id, status")
+        .eq("payment_reference", transactionId)
+        .in("status", ["completed", "failed"])
+        .maybeSingle();
+    if (existingPaymentError) {
+      throw new Error(
+        `Fee payment idempotency lookup failed: ${existingPaymentError.message}`,
+      );
+    }
 
-    const { data: existingSub } = existingPayment
-      ? { data: null }
+    const { data: existingSub, error: existingSubError } = existingPayment
+      ? { data: null, error: null }
       : await supabase
         .from("subscription_payments")
         .select("id, status")
         .eq("payment_reference", transactionId)
         .in("status", ["completed", "failed"])
         .maybeSingle();
+    if (existingSubError) {
+      throw new Error(
+        `Subscription payment idempotency lookup failed: ${existingSubError.message}`,
+      );
+    }
 
     if (existingPayment || existingSub) {
       console.info(
@@ -110,7 +126,7 @@ const handleAirtelWebhook = async (req: Request) => {
     }
 
     // Find pending student-fee payment
-    const { data: pendingPayment } = await supabase
+    const { data: pendingPayment, error: pendingPaymentError } = await supabase
       .from("payments")
       .select(
         "id, payment_reference, status, metadata, invoice_id, amount, student_id, tenant_id",
@@ -118,16 +134,26 @@ const handleAirtelWebhook = async (req: Request) => {
       .eq("payment_reference", transactionId)
       .eq("status", "pending")
       .maybeSingle();
+    if (pendingPaymentError) {
+      throw new Error(
+        `Pending fee payment lookup failed: ${pendingPaymentError.message}`,
+      );
+    }
 
     // Fall back to a pending owner-subscription payment.
-    const { data: pendingSub } = pendingPayment
-      ? { data: null }
+    const { data: pendingSub, error: pendingSubError } = pendingPayment
+      ? { data: null, error: null }
       : await supabase
         .from("subscription_payments")
         .select("id, payment_reference, status, invoice_id, amount, tenant_id")
         .eq("payment_reference", transactionId)
         .eq("status", "pending")
         .maybeSingle();
+    if (pendingSubError) {
+      throw new Error(
+        `Pending subscription payment lookup failed: ${pendingSubError.message}`,
+      );
+    }
 
     if (!pendingPayment && pendingSub) {
       const reconciled = await reconcileSubscription(
@@ -138,9 +164,8 @@ const handleAirtelWebhook = async (req: Request) => {
         data.transaction?.message,
       );
       if (!reconciled) {
-        // A settlement write failed (the completed-flip itself, or the invoice
-        // flip — in which case the payment was reverted to 'pending') — 5xx so
-        // Airtel retries and the hand-off re-drives cleanly.
+        // The transactional settlement RPC failed and PostgreSQL rolled every
+        // write back. Return 5xx so Airtel retries the still-pending hand-off.
         return new Response(
           JSON.stringify({ error: "Subscription invoice update failed" }),
           { status: 500, headers: JSON_HEADERS },
@@ -179,9 +204,12 @@ const handleAirtelWebhook = async (req: Request) => {
             transactionId,
           );
           // Mark as failed due to amount mismatch — do not credit the invoice
-          await supabase
-            .from("payments")
-            .update({
+          const mismatch = await transitionPaymentState(supabase, {
+            table: "payments",
+            id: pendingPayment.id,
+            tenantId: pendingPayment.tenant_id,
+            fromStatus: "pending",
+            values: {
               status: "failed",
               metadata: {
                 ...(pendingPayment.metadata as Record<string, unknown> || {}),
@@ -189,8 +217,18 @@ const handleAirtelWebhook = async (req: Request) => {
                 expected_amount: pendingPayment.amount,
                 callback_amount: callbackAmount,
               },
-            })
-            .eq("id", pendingPayment.id);
+            },
+          });
+          if (mismatch.state === "retryable-error") {
+            console.error(
+              "[Airtel Webhook] Failed to persist amount mismatch:",
+              mismatch.error,
+            );
+            return new Response(
+              JSON.stringify({ error: "Amount mismatch update failed" }),
+              { status: 500, headers: JSON_HEADERS },
+            );
+          }
 
           return new Response(JSON.stringify({ error: "Amount mismatch" }), {
             status: 200,
@@ -199,25 +237,36 @@ const handleAirtelWebhook = async (req: Request) => {
         }
       }
 
-      // --- Atomic updates: payment status + invoice in sequence via service_role client ---
-      // Update payment as completed (optimistic lock: only update if still pending)
-      const { data: updatedPayment, error: updateError } = await supabase
-        .from("payments")
-        .update({
-          status: "completed",
-          metadata: {
-            ...(pendingPayment.metadata as Record<string, unknown> || {}),
-            airtelMoneyId: data.transaction?.airtel_money_id,
-            transactionDate: new Date().toISOString(),
-          },
-        })
-        .eq("id", pendingPayment.id)
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
+      // One database transaction claims the payment, credits the invoice, and
+      // writes its allocation. Any downstream failure aborts the statement, so
+      // the payment remains pending and no fallible network compensation can
+      // strand it as completed beside an uncredited invoice.
+      const transactionDate = new Date().toISOString();
+      const settlement = await settleMobileMoneyFeePayment(supabase, {
+        paymentId: pendingPayment.id,
+        tenantId: pendingPayment.tenant_id,
+        metadata: {
+          ...(pendingPayment.metadata as Record<string, unknown> || {}),
+          airtelMoneyId: data.transaction?.airtel_money_id,
+          transactionDate,
+        },
+        processedAt: transactionDate,
+      });
 
-      // If update returned nothing, another webhook already processed this payment
-      if (!updatedPayment || updateError) {
+      if (settlement.state === "retryable-error") {
+        console.error(
+          "[Airtel Webhook] Atomic fee settlement failed:",
+          settlement.error,
+        );
+        return new Response(
+          JSON.stringify({ error: "Payment settlement failed" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+
+      // A clean 'unchanged' result means another callback won the pending-row
+      // lock and committed the whole transaction. It is safe to acknowledge.
+      if (settlement.state === "unchanged") {
         console.info(
           "[Airtel Webhook] Concurrent processing detected for:",
           transactionId,
@@ -226,79 +275,6 @@ const handleAirtelWebhook = async (req: Request) => {
           status: 200,
           headers: JSON_HEADERS,
         });
-      }
-
-      // Allocate to invoice if applicable
-      if (pendingPayment.invoice_id) {
-        // Atomically credit the invoice (F-031): the DB-side increment in
-        // credit_invoice_amount_paid avoids the read-then-write race where
-        // two concurrent callbacks on the same invoice clobber each other.
-        //
-        // supabase-js .rpc RESOLVES (does NOT throw) on a DB error, so the
-        // returned { error } MUST be inspected. Previously this ran unchecked
-        // AFTER the pending->completed flip committed: a transient credit
-        // failure left the payment 'completed' with the invoice permanently
-        // uncredited — the top-of-handler idempotency guard then suppressed the
-        // retry (sees 'completed') and the stale-payment cron never reconciled
-        // it (scans status='pending'). Check + try/catch, and on failure REVERT
-        // the flip to 'pending' and return 5xx so Airtel RETRIES cleanly. The
-        // allocation row is recorded only AFTER a confirmed credit, so a revert
-        // leaves no orphan allocation.
-        let creditFailed = false;
-        try {
-          const { error: creditError } = await supabase.rpc(
-            "credit_invoice_amount_paid",
-            {
-              p_invoice_id: pendingPayment.invoice_id,
-              p_tenant_id: pendingPayment.tenant_id,
-              p_amount: pendingPayment.amount,
-            },
-          );
-          if (creditError) {
-            console.error(
-              "[Airtel Webhook] credit_invoice_amount_paid failed for payment",
-              pendingPayment.id,
-              creditError,
-            );
-            creditFailed = true;
-          }
-        } catch (creditErr) {
-          console.error(
-            "[Airtel Webhook] credit_invoice_amount_paid threw for payment",
-            pendingPayment.id,
-            creditErr,
-          );
-          creditFailed = true;
-        }
-
-        if (creditFailed) {
-          // Revert the just-committed flip (guarded by status='completed' so we
-          // only undo THIS invocation's transition) and 5xx for a clean retry.
-          await supabase
-            .from("payments")
-            .update({ status: "pending" })
-            .eq("id", pendingPayment.id)
-            .eq("status", "completed");
-
-          return new Response(
-            JSON.stringify({ error: "Invoice credit failed" }),
-            { status: 500, headers: JSON_HEADERS },
-          );
-        }
-
-        // Record the allocation only after the credit is confirmed.
-        // tenant_id MUST be set: the service-role client bypasses RLS on insert,
-        // but payment_allocations RLS reads `tenant_id = get_user_tenant_id()`, so
-        // a NULL tenant_id yields a row no tenant user (or tenant-scoped Prisma
-        // read) can ever see — an orphaned allocation off the tenant ledger.
-        await supabase
-          .from("payment_allocations")
-          .insert({
-            tenant_id: pendingPayment.tenant_id,
-            payment_id: pendingPayment.id,
-            invoice_id: pendingPayment.invoice_id,
-            amount: pendingPayment.amount,
-          }).select().maybeSingle(); // Use maybeSingle to avoid errors if RLS issues
       }
 
       // Create notification (best-effort side-channel — NEVER affects the
@@ -342,17 +318,29 @@ const handleAirtelWebhook = async (req: Request) => {
       }
     } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
-      await supabase
-        .from("payments")
-        .update({
+      const failure = await transitionPaymentState(supabase, {
+        table: "payments",
+        id: pendingPayment.id,
+        tenantId: pendingPayment.tenant_id,
+        fromStatus: "pending",
+        values: {
           status: "failed",
           metadata: {
             ...(pendingPayment.metadata as Record<string, unknown> || {}),
             error: data.transaction?.message || "Payment failed",
           },
-        })
-        .eq("id", pendingPayment.id)
-        .eq("status", "pending");
+        },
+      });
+      if (failure.state === "retryable-error") {
+        console.error(
+          "[Airtel Webhook] Failed to persist terminal failure:",
+          failure.error,
+        );
+        return new Response(
+          JSON.stringify({ error: "Payment status update failed" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
     } else {
       // NON-TERMINAL status (Airtel 'TA' = ambiguous/re-query, 'TIP' = in
       // progress, or unknown): leave the row 'pending'. Marking it 'failed' here
@@ -410,74 +398,61 @@ export async function reconcileSubscription(
           "Received:",
           callbackAmount,
         );
-        await supabase
-          .from("subscription_payments")
-          .update({ status: "failed", processed_at: new Date().toISOString() })
-          .eq("id", pendingSub.id)
-          .eq("status", "pending");
+        const mismatch = await transitionPaymentState(supabase, {
+          table: "subscription_payments",
+          id: pendingSub.id,
+          tenantId: pendingSub.tenant_id,
+          fromStatus: "pending",
+          values: {
+            status: "failed",
+            processed_at: new Date().toISOString(),
+          },
+        });
+        if (mismatch.state === "retryable-error") {
+          console.error(
+            "[Airtel Webhook] Subscription mismatch marker failed:",
+            mismatch.error,
+          );
+          return false;
+        }
         return true;
       }
     }
 
-    // Optimistic lock: only flip if still pending.
-    const { data: updated, error: flipError } = await supabase
-      .from("subscription_payments")
-      .update({ status: "completed", processed_at: new Date().toISOString() })
-      .eq("id", pendingSub.id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
+    // Claim the payment and mark its invoice paid in one database transaction.
+    // A failed/missing invoice aborts the statement, leaving the payment pending.
+    const completed = await settleMobileMoneySubscriptionPayment(supabase, {
+      paymentId: pendingSub.id,
+      tenantId: pendingSub.tenant_id,
+      processedAt: new Date().toISOString(),
+    });
 
-    if (flipError) {
-      // supabase-js RESOLVES with { error } and never throws, so an unchecked
-      // failure here left `updated` null — indistinguishable from the benign
-      // concurrent-replay case — and the handler answered 200 over an
-      // UNPERSISTED 'completed': Airtel stopped retrying, the row stayed
-      // 'pending' forever, and the invoice was never marked paid (no
-      // reconciliation cron covers this flow). Return false so the handler
-      // 5xxes; Airtel's retry then finds the row still 'pending' and re-drives
-      // the whole hand-off cleanly (no double-apply — nothing was persisted).
+    if (completed.state === "retryable-error") {
       console.error(
-        "[Airtel Webhook] subscription_payments completed-flip failed for",
+        "[Airtel Webhook] Atomic subscription settlement failed for",
         pendingSub.id,
-        flipError,
+        completed.error,
       );
       return false;
     }
-
-    if (updated && pendingSub.invoice_id) {
-      // R75: this invoice flip is the ONLY record that the tenant paid, and
-      // subscription_invoices has NO reconciliation cron (only the 4 webhooks
-      // touch it). supabase-js RESOLVES with { error } instead of throwing, so
-      // an unchecked write left a paying tenant's invoice permanently unpaid ->
-      // wrong dunning/suspension. Check it, and on failure REVERT the payments
-      // flip and signal the caller to 5xx so Airtel's retry re-drives the whole
-      // hand-off (the top-of-handler guard sees 'pending' again). Mirrors the
-      // fee-path creditFailed revert above.
-      const { error: invoiceError } = await supabase
-        .from("subscription_invoices")
-        .update({ status: "paid", paid_at: new Date().toISOString() })
-        .eq("id", pendingSub.invoice_id);
-      if (invoiceError) {
-        console.error(
-          "[Airtel Webhook] subscription_invoices paid-flip failed for invoice",
-          pendingSub.invoice_id,
-          invoiceError,
-        );
-        await supabase
-          .from("subscription_payments")
-          .update({ status: "pending" })
-          .eq("id", pendingSub.id)
-          .eq("status", "completed");
-        return false;
-      }
-    }
   } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
-    await supabase
-      .from("subscription_payments")
-      .update({ status: "failed", processed_at: new Date().toISOString() })
-      .eq("id", pendingSub.id)
-      .eq("status", "pending");
+    const failure = await transitionPaymentState(supabase, {
+      table: "subscription_payments",
+      id: pendingSub.id,
+      tenantId: pendingSub.tenant_id,
+      fromStatus: "pending",
+      values: {
+        status: "failed",
+        processed_at: new Date().toISOString(),
+      },
+    });
+    if (failure.state === "retryable-error") {
+      console.error(
+        "[Airtel Webhook] Subscription terminal-status write failed:",
+        failure.error,
+      );
+      return false;
+    }
   } else {
     // NON-TERMINAL status (Airtel 'TA' = ambiguous/re-query, 'TIP' = in
     // progress): leave the row 'pending'. Marking it 'failed' here would let the

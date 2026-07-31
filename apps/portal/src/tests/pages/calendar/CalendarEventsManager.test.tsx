@@ -13,8 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const calendarEvents = Array.from({ length: 21 }, (_, index) => ({
+  id: `event-${index + 1}`,
+  title: `Monthly event ${index + 1}`,
+  start_date: '2026-07-15T09:00:00.000Z',
+}));
+
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCalendarEvents: () => ({ data: calendarEvents, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -57,5 +63,11 @@ describe('CalendarEventsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<CalendarEventsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders every event returned for the selected month', () => {
+    const { getByText } = wrap(<CalendarEventsManager />);
+
+    expect(getByText('Monthly event 21')).toBeTruthy();
   });
 });

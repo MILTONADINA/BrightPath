@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 
 /// app_router.dart tests.
@@ -67,13 +68,30 @@ void main() {
       expect(roleGuards, contains('/payments'));
     });
 
-    test('attendance routes require teacher/admin/principal', () {
-      expect(roleGuards['/attendance'], unorderedEquals(['teacher', 'admin', 'principal']));
-      expect(roleGuards['/attendance/mark'], unorderedEquals(['teacher', 'admin', 'principal']));
+    test('attendance routes require teacher or admin', () {
+      expect(roleGuards['/attendance'], unorderedEquals(['teacher', 'admin']));
+      expect(
+        roleGuards['/attendance/mark'],
+        unorderedEquals(['teacher', 'admin']),
+      );
+    });
+
+    test('principal-only sessions cannot enter backend-forbidden attendance',
+        () {
+      const principal = AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['principal'],
+      );
+
+      expect(redirectForAuthState(principal, '/attendance'), '/home');
+      expect(redirectForAuthState(principal, '/attendance/mark'), '/home');
     });
 
     test('grades/entry restricted to teacher and admin', () {
-      expect(roleGuards['/grades/entry'], unorderedEquals(['teacher', 'admin']));
+      expect(
+        roleGuards['/grades/entry'],
+        unorderedEquals(['teacher', 'admin']),
+      );
     });
 
     test('payments restricted to parent and student', () {

@@ -7,11 +7,17 @@ import '../../grades/screens/grades_screen.dart';
 class ParentGrade {
   final String subject;
   final int percentage;
+  final String? authoritativeLetter;
 
-  const ParentGrade({required this.subject, required this.percentage});
+  const ParentGrade({
+    required this.subject,
+    required this.percentage,
+    this.authoritativeLetter,
+  });
 
-  /// Letter grade for [percentage], matching the grades screen scale.
+  /// Uses the official grade when supplied, with a legacy percentage fallback.
   String get letter {
+    if (authoritativeLetter != null) return authoritativeLetter!;
     if (percentage >= 90) return 'A';
     if (percentage >= 80) return 'B';
     if (percentage >= 70) return 'C';
@@ -34,7 +40,11 @@ final parentRecentGradesProvider =
     final pct = total > 0 ? (score / total * 100).round() : 0;
     final subject =
         g['subject_name'] as String? ?? g['name'] as String? ?? 'Subject';
-    return ParentGrade(subject: subject, percentage: pct);
+    return ParentGrade(
+      subject: subject,
+      percentage: pct,
+      authoritativeLetter: g['letter_grade'] as String?,
+    );
   }).toList();
 
   // Show at most the three most recent so the dashboard card stays compact.

@@ -29,65 +29,86 @@ class GradesScreen extends ConsumerWidget {
             )
           : null,
       body: gradesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                    const SizedBox(height: 16),
-                    const Text('Failed to load grades'),
-                    const SizedBox(height: 8),
-                    FilledButton(onPressed: () => ref.invalidate(gradesProvider), child: const Text('Retry')),
-                  ],
-                ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              const Text('Failed to load grades'),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => ref.invalidate(gradesProvider),
+                child: const Text('Retry'),
               ),
-              data: (grades) {
-                if (grades.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.grade_outlined, size: 64, color: theme.colorScheme.primary),
-                        const SizedBox(height: 16),
-                        const Text('No grades available yet'),
-                      ],
-                    ),
-                  );
-                }
-                return RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(gradesProvider),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: grades.length,
-                    itemBuilder: (context, index) {
-                      final g = grades[index];
-                      final score = (g['score'] as num?)?.toDouble() ?? 0;
-                      final total = (g['total_marks'] as num?)?.toDouble() ?? 100;
-                      final pct = total > 0 ? (score / total * 100).round() : 0;
-                      final grade = _letterGrade(pct);
+            ],
+          ),
+        ),
+        data: (grades) {
+          if (grades.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.grade_outlined,
+                    size: 64,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('No grades available yet'),
+                ],
+              ),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(gradesProvider),
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: grades.length,
+              itemBuilder: (context, index) {
+                final g = grades[index];
+                final score = (g['score'] as num?)?.toDouble() ?? 0;
+                final total = (g['total_marks'] as num?)?.toDouble() ?? 100;
+                final pct = total > 0 ? (score / total * 100).round() : 0;
+                final grade = g['letter_grade'] as String? ?? _letterGrade(pct);
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: _gradeColor(grade).withValues(alpha: 0.15),
-                            child: Text(grade, style: TextStyle(fontWeight: FontWeight.bold, color: _gradeColor(grade))),
-                          ),
-                          title: Text(g['subject_name'] as String? ?? g['name'] as String? ?? 'Subject'),
-                          // Staff rows carry the student's name (tenant-wide
-                          // list); self-service rows fall back to teacher.
-                          subtitle: Text(
-                            '$pct% · ${g['student_name'] ?? g['teacher_name'] ?? ''}',
-                          ),
-                          trailing: Text('$score/${total.toInt()}', style: theme.textTheme.bodySmall),
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor:
+                          _gradeColor(grade).withValues(alpha: 0.15),
+                      child: Text(
+                        grade,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: _gradeColor(grade),
                         ),
-                      );
-                    },
+                      ),
+                    ),
+                    title: Text(
+                      g['subject_name'] as String? ??
+                          g['name'] as String? ??
+                          'Subject',
+                    ),
+                    // Staff rows carry the student's name (tenant-wide
+                    // list); self-service rows fall back to teacher.
+                    subtitle: Text(
+                      '$pct% · ${g['student_name'] ?? g['teacher_name'] ?? ''}',
+                    ),
+                    trailing: Text(
+                      '$score/${total.toInt()}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 );
               },
             ),
+          );
+        },
+      ),
     );
   }
 
@@ -101,11 +122,15 @@ class GradesScreen extends ConsumerWidget {
   }
 
   Color _gradeColor(String grade) {
-    switch (grade) {
-      case 'A': return Colors.green;
-      case 'B': return Colors.blue;
-      case 'C': return Colors.orange;
-      default: return Colors.red;
+    switch (grade.isEmpty ? '' : grade[0]) {
+      case 'A':
+        return Colors.green;
+      case 'B':
+        return Colors.blue;
+      case 'C':
+        return Colors.orange;
+      default:
+        return Colors.red;
     }
   }
 }

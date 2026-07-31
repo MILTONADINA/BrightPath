@@ -211,6 +211,50 @@ describe('OnboardingOtpService', () => {
   });
 
   describe('abuse defenses', () => {
+    it('does not share the secondary send quota across authenticated users behind one NAT', async () => {
+      const sharedIp = '203.0.113.10';
+      let ipAttempts = 0;
+      rateLimit.check.mockImplementation(async (key: string) => {
+        if (key === `otp-send:ip:${sharedIp}`) {
+          ipAttempts += 1;
+          return {
+            allowed: ipAttempts <= 10,
+            current: ipAttempts,
+            remaining: Math.max(0, 10 - ipAttempts),
+          };
+        }
+        return { allowed: true, current: 1, remaining: 9 };
+      });
+      prisma.verification_codes.create.mockImplementation(
+        async ({ data }: { data: { identifier: string } }) => ({
+          id: `verification-${data.identifier}`,
+        }),
+      );
+
+      const results = [];
+      for (let index = 1; index <= 11; index += 1) {
+        results.push(
+          await service.sendOtp(
+            `invitee-${index}@school.edu`,
+            sharedIp,
+            `user-${index}`,
+          ),
+        );
+      }
+
+      expect(results.every(({ success }) => success)).toBe(true);
+      expect(rateLimit.check).toHaveBeenCalledWith(
+        'otp-send:user:user-11',
+        10,
+        3600,
+      );
+      expect(rateLimit.check).not.toHaveBeenCalledWith(
+        `otp-send:ip:${sharedIp}`,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
     it('rejects sendOtp when the per-identifier rate limit is exceeded', async () => {
       rateLimit.check.mockResolvedValueOnce({
         allowed: false,
@@ -223,12 +267,18 @@ describe('OnboardingOtpService', () => {
       expect(email.sendEmail).not.toHaveBeenCalled();
     });
 
-    it('rejects sendOtp when the per-IP rate limit is exceeded', async () => {
+    it('retains the per-IP rate limit for anonymous callers', async () => {
       rateLimit.check
         .mockResolvedValueOnce({ allowed: true, current: 1, remaining: 2 }) // identifier ok
         .mockResolvedValueOnce({ allowed: false, current: 11, remaining: 0 }); // ip blocked
       const r = await service.sendOtp('parent@example.com', '9.9.9.9');
       expect(r.success).toBe(false);
+      expect(rateLimit.check).toHaveBeenNthCalledWith(
+        2,
+        'otp-send:ip:9.9.9.9',
+        10,
+        3600,
+      );
       expect(prisma.verification_codes.create).not.toHaveBeenCalled();
     });
 

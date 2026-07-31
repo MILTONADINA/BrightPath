@@ -7,10 +7,10 @@ import { randomInt } from 'crypto';
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
  *
- * These are public, unauthenticated endpoints, so abuse defenses are enforced
- * here with the Postgres-native RateLimitService (consistent across serverless
- * instances, unlike the in-memory ThrottlerGuard):
- *  - per-identifier + per-IP send caps (email-bombing / enumeration)
+ * These public endpoints accept optional authenticated callers, so abuse
+ * defenses are enforced here with the Postgres-native RateLimitService
+ * (consistent across serverless instances, unlike an in-memory limiter):
+ *  - per-identifier + per-authenticated-user (or anonymous-IP) send caps
  *  - a resend cooldown (don't mint/email a new code within the cooldown window)
  *  - a per-verificationId attempt cap (OTP brute-force lockout)
  */
@@ -19,7 +19,7 @@ export class OnboardingOtpService {
   private readonly logger = new Logger(OnboardingOtpService.name);
 
   private static readonly SEND_MAX_PER_IDENTIFIER = 3; // per window
-  private static readonly SEND_MAX_PER_IP = 10; // per window
+  private static readonly SEND_MAX_PER_SECONDARY_KEY = 10; // per window
   private static readonly SEND_WINDOW_SEC = 3600; // 1 hour
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
   private static readonly VERIFY_MAX_ATTEMPTS = 5; // per verificationId
@@ -39,8 +39,9 @@ export class OnboardingOtpService {
   async sendOtp(
     identifier: string,
     ip?: string,
+    actorUserId?: string,
   ): Promise<{ success: boolean; verificationId?: string; error?: string }> {
-    // Per-identifier + per-IP rate limit (cross-instance, Postgres-backed).
+    // Per-identifier + actor/IP rate limit (cross-instance, Postgres-backed).
     const idLimit = await this.rateLimit.check(
       `otp-send:id:${identifier}`,
       OnboardingOtpService.SEND_MAX_PER_IDENTIFIER,
@@ -52,13 +53,18 @@ export class OnboardingOtpService {
         error: 'Too many requests. Please try again later.',
       };
     }
-    if (ip) {
-      const ipLimit = await this.rateLimit.check(
-        `otp-send:ip:${ip}`,
-        OnboardingOtpService.SEND_MAX_PER_IP,
+    const secondaryKey = actorUserId
+      ? `otp-send:user:${actorUserId}`
+      : ip
+        ? `otp-send:ip:${ip}`
+        : undefined;
+    if (secondaryKey) {
+      const secondaryLimit = await this.rateLimit.check(
+        secondaryKey,
+        OnboardingOtpService.SEND_MAX_PER_SECONDARY_KEY,
         OnboardingOtpService.SEND_WINDOW_SEC,
       );
-      if (!ipLimit.allowed) {
+      if (!secondaryLimit.allowed) {
         return {
           success: false,
           error: 'Too many requests. Please try again later.',

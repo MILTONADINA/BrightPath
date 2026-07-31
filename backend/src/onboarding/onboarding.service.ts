@@ -139,8 +139,8 @@ export class OnboardingService {
 
   // ── Delegated to OnboardingOtpService ──
 
-  sendOtp(identifier: string, ip?: string) {
-    return this.otpService.sendOtp(identifier, ip);
+  sendOtp(identifier: string, ip?: string, actorUserId?: string) {
+    return this.otpService.sendOtp(identifier, ip, actorUserId);
   }
 
   verifyOtp(

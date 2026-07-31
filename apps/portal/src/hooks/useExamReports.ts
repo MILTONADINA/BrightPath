@@ -16,6 +16,7 @@ import {
   type CourseForReports,
   type ExamReportStats,
 } from "@/lib/api/exams";
+import { downloadBlob } from "@/lib/utils/download";
 
 export type { TermForReports, ClassSection, CourseForReports, ExamReportStats };
 
@@ -108,12 +109,8 @@ export function useGeneratePdfReport() {
       return result;
     },
     onSuccess: (data) => {
-      if (data?.url) {
-        window.open(data.url, "_blank");
-        toast.success("Report generated successfully");
-      } else {
-        toast.success("Report generation initiated");
-      }
+      downloadBlob(data.blob, data.filename);
+      toast.success("Report generated successfully");
     },
     onError: (error: Error) => {
       toast.error(`Report generation failed: ${error.message}`);

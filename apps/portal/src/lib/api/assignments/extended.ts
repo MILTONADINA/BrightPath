@@ -11,7 +11,7 @@ import type {
   AssignmentStatus,
 } from '@/types/database';
 import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData, SubmissionPayload } from './core';
-import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, gradeSubmission, returnSubmission, submitAssignment, uploadAssignmentFile, uploadSubmissionFile, deleteAssignmentFile, deleteSubmissionFile } from './core';
+import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, gradeSubmission, returnSubmission, submitAssignment, uploadAssignmentFile, uploadSubmissionFile, deleteAssignmentFile, deleteSubmissionFile, normalizeAssignment } from './core';
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK
@@ -38,16 +38,10 @@ interface RawAssignmentDetail extends AssignmentWithDetails {
 
 export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
   const { data } = await backendApi.get<RawAssignmentDetail>(`/assignments/${id}?include=files`);
-  // Boundary mapper: normalize the backend's Prisma relation shape onto the
-  // declared AssignmentWithDetails contract so consumers read `course`/`class`.
+  const normalized = normalizeAssignment(data);
   return {
-    ...data,
+    ...normalized,
     files: data.files ?? [],
-    total_points: Number(data.max_score ?? 100),
-    course: data.courses
-      ? { id: data.courses.id, name: data.courses.course_name, code: data.courses.course_code }
-      : (data.course ?? null),
-    class: data.classes ? { id: data.classes.id, name: data.classes.name } : (data.class ?? null),
   };
 }
 

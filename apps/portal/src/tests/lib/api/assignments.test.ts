@@ -82,6 +82,23 @@ describe('assignments API', () => {
         params: { courseId: undefined, classId: undefined, termId: undefined, status: undefined },
       });
     });
+
+    it('normalizes Prisma relation names and Decimal max_score for list consumers', async () => {
+      mockGet.mockResolvedValue({
+        data: [{
+          id: 'a1',
+          max_score: '75.00',
+          courses: { id: 'c1', course_name: 'Mathematics', course_code: 'MTH101' },
+          classes: { id: 'cs1', name: 'Grade 5A' },
+        }],
+      });
+
+      const [assignment] = await fetchTeacherAssignments();
+
+      expect(assignment.course).toEqual({ id: 'c1', name: 'Mathematics', code: 'MTH101' });
+      expect(assignment.class_section).toEqual({ id: 'cs1', name: 'Grade 5A' });
+      expect(assignment.total_points).toBe(75);
+    });
   });
 
   describe('fetchAssignment', () => {

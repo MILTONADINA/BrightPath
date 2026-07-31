@@ -22,11 +22,44 @@ export interface AssignmentWithDetails extends Assignment {
   total_points?: number;
   course?: { id: string; name: string; code: string } | null;
   class?: { id: string; name: string } | null;
+  class_section?: { id: string; name: string } | null;
   term?: { id: string; name: string } | null;
   created_by_profile?: { id: string; full_name: string } | null;
   files?: AssignmentFile[];
   submission_count?: number;
   graded_count?: number;
+}
+
+type AssignmentApiRow = AssignmentWithDetails & {
+  courses?: {
+    id: string;
+    course_name?: string;
+    course_code?: string;
+    name?: string;
+    code?: string;
+  } | null;
+  classes?: { id: string; name: string } | null;
+};
+
+/** Normalize Prisma relation/Decimal fields at the API boundary for all cards. */
+export function normalizeAssignment(row: AssignmentApiRow): AssignmentWithDetails {
+  const { courses, classes, ...assignment } = row;
+  const course = courses
+    ? {
+        id: courses.id,
+        name: courses.course_name ?? courses.name ?? '',
+        code: courses.course_code ?? courses.code ?? '',
+      }
+    : (assignment.course ?? null);
+  const classSection = classes ?? assignment.class_section ?? assignment.class ?? null;
+
+  return {
+    ...assignment,
+    total_points: Number(assignment.max_score ?? assignment.total_points ?? 100),
+    course,
+    class: classSection,
+    class_section: classSection,
+  };
 }
 
 export interface SubmissionWithDetails extends AssignmentSubmission {
@@ -80,12 +113,12 @@ export async function fetchTeacherAssignments(options?: {
     '/assignments',
     { params: { courseId: options?.courseId, classId: options?.classId, termId: options?.termId, status: options?.status } }
   );
-  return data;
+  return data.map((row) => normalizeAssignment(row as AssignmentApiRow));
 }
 
 export async function fetchAssignment(id: string): Promise<AssignmentWithDetails> {
   const { data } = await backendApi.get<AssignmentWithDetails>(`/assignments/${id}`);
-  return data;
+  return normalizeAssignment(data as AssignmentApiRow);
 }
 
 export async function createAssignment(data: AssignmentFormData): Promise<Assignment> {

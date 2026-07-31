@@ -502,12 +502,47 @@ test('an empty durable state file is treated as a fresh state', async (t) => {
 
 test('gate descriptors preserve the four canonical commands verbatim', () => {
   assert.deepEqual(GATE_COMMANDS, {
-    backend:
-      'docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"',
+    backend: 'node scripts/canonical-backend-verification.mjs run',
     local: 'bash scripts/ci-local-gates.sh',
     deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
     flutter: 'cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
   });
+});
+
+test('backend gate writes a round-local verification receipt', async (t) => {
+  const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'brightpath-loop-receipt-'));
+  t.after(() => rm(repoRoot, { recursive: true, force: true }));
+  const nodes = createRoundNodes({ repoRoot, roundNumber: 4, scopes: ['backend'] });
+  const backendGate = nodes.find((node) => node.id === 'gate:backend');
+  const receiptCheck = nodes.find(
+    (node) => node.id === 'gate:backend-receipt-current',
+  );
+  const report = nodes.find((node) => node.id === 'report');
+
+  assert.equal(
+    backendGate.receiptPath,
+    path.join(repoRoot, '.loop-graph', 'round-4', 'gate-backend.receipt.json'),
+  );
+  const invocation = await backendGate.invocation();
+  assert.equal(invocation.command, process.execPath);
+  assert.deepEqual(invocation.args, [
+    path.join(repoRoot, 'scripts', 'canonical-backend-verification.mjs'),
+    'run',
+    '--receipt',
+    backendGate.receiptPath,
+  ]);
+  assert.deepEqual(
+    receiptCheck.deps,
+    ['gate:backend', 'gate:local', 'gate:deno', 'gate:flutter'],
+  );
+  assert.deepEqual(report.deps, ['gate:backend-receipt-current']);
+  const checkInvocation = await receiptCheck.invocation();
+  assert.deepEqual(checkInvocation.args, [
+    path.join(repoRoot, 'scripts', 'canonical-backend-verification.mjs'),
+    'check',
+    '--receipt',
+    backendGate.receiptPath,
+  ]);
 });
 
 test('round nodes use the requested per-scope dependency and no-op clean fixers', async (t) => {

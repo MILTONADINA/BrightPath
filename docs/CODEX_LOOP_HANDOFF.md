@@ -80,23 +80,27 @@ Run these yourself. Never trust a subagent's claim of green.
 docker info                      # FIRST. A dead daemon exits 0 with an empty log = false green.
 open -a Docker                   # if down; wait for it
 
-docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm \
-  -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"
+node scripts/canonical-backend-verification.mjs run
+# Immediately before reporting green, after every tracked edit/commit:
+node scripts/canonical-backend-verification.mjs check
 ```
 
-- Mount `backend/`, **not** the repo root — `test:cov` lives in `backend/package.json`.
-- The named volumes `bp_nm` / `bp_npmcache` are required; the npm registry is flaky from this VM.
+- The runner owns the backend-only Docker mount and the `bp_nm` / `bp_npmcache` volumes.
+- It masks the ignored `backend/.env` with an empty read-only file and starts the test process with
+  no application environment. **Never add `--env-file`**: R96's live environment changed guard
+  paths and made a stale spec report green.
 - PASS = real exit 0 **and** 0 FAIL suites **and** coverage ≥ **99/99/99/80**.
-- R96 result: **1128 suites, 17,875 tests, 99.32 / 99.03 / 99.15 / 82.06**.
-- A linked worktree may not contain ignored `backend/.env`. If the real file exists in the main
-  checkout, pass it with Docker `--env-file`; never print it, copy values by hand, or invent them.
+- A PASS receipt is bound to the exact HEAD, staged/unstaged tracked state, and non-ignored
+  untracked files under `backend/` (Jest can discover or import them). Any later change to those
+  inputs requires a fresh run. Untracked files outside `backend/` are ignored, including the
+  required Android `google-services.json`; ignored `backend/.env` is masked by the runner.
 - `test:cov` **excludes** `*.integration.spec.ts` (hard-coded in
   `backend/scripts/test-with-coverage.js:21`). Run them separately: `npm run test:integration`.
 
 ### Gates
 
 ```bash
-bash scripts/ci-local-gates.sh   # 23 gates. PASS = the literal line "GATES: ALL PASS"
+bash scripts/ci-local-gates.sh   # 28 gates. PASS = the literal line "GATES: ALL PASS"
 ```
 
 The suite now includes credential/migration guards, Deno tests, migration semantics, offline-SW and

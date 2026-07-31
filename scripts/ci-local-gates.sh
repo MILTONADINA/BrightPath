@@ -473,5 +473,13 @@ else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
 
+hr; echo "[28] Canonical backend verification receipt is fail-closed."
+# Uses a fake Docker binary and temporary Git repositories. It proves live
+# environment values cannot reach the canonical container and that HEAD,
+# staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
+# failed child all invalidate the receipt. It never runs the backend suite.
+node --test scripts/canonical-backend-verification.test.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

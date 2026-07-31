@@ -222,10 +222,12 @@ fail loudly before a child is spawned.
 The orchestrator never runs `git commit`, `git push`, migration/apply/reset
 commands, or direct database operations. Fix prompts explicitly forbid those
 actions. The `db` scope edits schema/migration source files only; it does not
-apply them. The four gates are exactly the commands requested by BrightPath:
+apply them. The backend gate owns its clean environment and writes a receipt
+bound to HEAD, tracked state, and non-ignored untracked backend inputs. The
+report depends on a final receipt re-check after all parallel gates:
 
 ```bash
-docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"
+node scripts/canonical-backend-verification.mjs run
 bash scripts/ci-local-gates.sh
 deno test --no-lock --no-check --allow-all supabase/functions/
 cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test

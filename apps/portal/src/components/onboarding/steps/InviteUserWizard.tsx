@@ -16,25 +16,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { InviteStepBasicInfo } from "./InviteStepBasicInfo";
 import { InviteStepEmployment } from "./InviteStepEmployment";
-import { InviteStepTeaching } from "./InviteStepTeaching";
+import { isStaffRole, type StaffRoleOption } from "@/lib/constants/roles";
 
 // Complete invite data matching bulk import CSV structure
 const inviteSchema = z.object({
   full_name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().optional(),
-  date_of_birth: z.date().optional(),
-  gender: z.enum(["male", "female", "other"]).optional(),
   employee_number: z.string().optional(),
-  hire_date: z.date().optional(),
-  role: z.string().min(1, "Role is required"),
-  department: z.string().optional(),
-  specialization: z.string().optional(),
-  qualification: z.string().optional(),
-  subjects_taught: z.string().optional(),
-  class_teacher_for: z.string().optional(),
-  hod_for: z.string().optional(),
-  channel: z.enum(["email", "sms", "whatsapp"]),
+  hire_date: z.date({ error: "Hire date is required" }),
+  role: z.string().min(1, "Role is required").refine(isStaffRole, "Select a valid staff role"),
+  department_id: z.string().optional(),
+  designation: z.string().optional(),
 });
 
 export type InviteFormData = z.infer<typeof inviteSchema>;
@@ -44,7 +37,7 @@ interface InviteUserWizardProps {
   onClose: () => void;
   onSave: (data: InviteFormData) => void;
   departments: Array<{ id: string; name: string }>;
-  classes: Array<{ id: string; name: string }>;
+  roleOptions: readonly StaffRoleOption[];
 }
 
 export function InviteUserWizard({
@@ -52,10 +45,10 @@ export function InviteUserWizard({
   onClose,
   onSave,
   departments = [],
-  classes = [],
+  roleOptions,
 }: InviteUserWizardProps) {
   const [step, setStep] = useState(1);
-  const totalSteps = 3;
+  const totalSteps = 2;
 
   const {
     register,
@@ -68,31 +61,18 @@ export function InviteUserWizard({
     resolver: zodResolver(inviteSchema),
     defaultValues: {
       role: "teacher",
-      channel: "email",
-      gender: "male",
     },
   });
 
-  const selectedRole = watch("role");
-  const isTeacher = selectedRole === "teacher";
-
   const handleNext = () => {
     if (step < totalSteps) {
-      if (step === 2 && !isTeacher) {
-        setStep(totalSteps);
-      } else {
-        setStep(step + 1);
-      }
+      setStep(step + 1);
     }
   };
 
   const handleBack = () => {
     if (step > 1) {
-      if (step === totalSteps && !isTeacher) {
-        setStep(2);
-      } else {
-        setStep(step - 1);
-      }
+      setStep(step - 1);
     }
   };
 
@@ -113,18 +93,17 @@ export function InviteUserWizard({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle>Invite New User</DialogTitle>
+          <DialogTitle>Add Staff Member</DialogTitle>
           <DialogDescription>
-            Step {step} of {isTeacher ? totalSteps : totalSteps - 1}:{" "}
+            Step {step} of {totalSteps}:{" "}
             {step === 1 && "Basic Information"}
             {step === 2 && "Employment Details"}
-            {step === 3 && "Teaching Information"}
           </DialogDescription>
         </DialogHeader>
 
         {/* Progress Indicator */}
         <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
-          {[1, 2, !isTeacher ? null : 3].filter(Boolean).map((s) => (
+          {[1, 2].map((s) => (
             <Box
               key={s}
               sx={{ flex: 1, height: 8, borderRadius: '9999px', bgcolor: step >= s! ? 'primary.main' : 'action.disabledBackground' }}
@@ -134,13 +113,17 @@ export function InviteUserWizard({
 
         <form onSubmit={handleSubmit(onSubmit)}>
           {step === 1 && (
-            <InviteStepBasicInfo register={register} errors={errors} watch={watch} setValue={setValue} />
+            <InviteStepBasicInfo register={register} errors={errors} />
           )}
           {step === 2 && (
-            <InviteStepEmployment register={register} errors={errors} watch={watch} setValue={setValue} departments={departments} />
-          )}
-          {step === 3 && isTeacher && (
-            <InviteStepTeaching register={register} watch={watch} setValue={setValue} departments={departments} classes={classes} />
+            <InviteStepEmployment
+              register={register}
+              errors={errors}
+              watch={watch}
+              setValue={setValue}
+              departments={departments}
+              roleOptions={roleOptions}
+            />
           )}
 
           {/* Navigation Buttons */}
@@ -155,7 +138,7 @@ export function InviteUserWizard({
               Back
             </Button>
 
-            {step < (isTeacher ? totalSteps : totalSteps - 1) ? (
+            {step < totalSteps ? (
               <Button type="button" onClick={handleNext}>
                 Next
                 <ArrowForwardIcon sx={{ height: 16, width: 16, ml: 1 }} />
@@ -163,7 +146,7 @@ export function InviteUserWizard({
             ) : (
               <Button type="submit">
                 <CheckIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Add to Invite List
+                Add to Staff List
               </Button>
             )}
           </Box>

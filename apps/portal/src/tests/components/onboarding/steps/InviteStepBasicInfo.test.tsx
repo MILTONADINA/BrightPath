@@ -59,9 +59,6 @@ const createMockRegister = () => (name: string) => ({
 
 describe('InviteStepBasicInfo', () => {
   let queryClient: QueryClient;
-  const mockWatch = vi.fn().mockReturnValue(undefined);
-  const mockSetValue = vi.fn();
-
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -86,8 +83,6 @@ describe('InviteStepBasicInfo', () => {
             React.createElement(InviteStepBasicInfo, {
               register: createMockRegister() as any,
               errors: {},
-              watch: mockWatch as any,
-              setValue: mockSetValue as any,
               ...props,
             }),
           ),
@@ -110,16 +105,6 @@ describe('InviteStepBasicInfo', () => {
     expect(screen.getByText('Phone')).toBeTruthy();
   });
 
-  it('renders Date of Birth label', () => {
-    renderComponent();
-    expect(screen.getByText('Date of Birth')).toBeTruthy();
-  });
-
-  it('renders Gender label', () => {
-    renderComponent();
-    expect(screen.getByText('Gender')).toBeTruthy();
-  });
-
   it('renders full name input with placeholder', () => {
     renderComponent();
     expect(screen.getByPlaceholderText('John Doe')).toBeTruthy();
@@ -135,11 +120,6 @@ describe('InviteStepBasicInfo', () => {
     expect(screen.getByPlaceholderText('+254712345678')).toBeTruthy();
   });
 
-  it('renders date picker button with "Pick a date" when no date selected', () => {
-    renderComponent();
-    expect(screen.getByText('Pick a date')).toBeTruthy();
-  });
-
   it('shows full_name error message when provided', () => {
     const errors = { full_name: { message: 'Name is required', type: 'required' } };
     renderComponent({ errors });
@@ -152,12 +132,4 @@ describe('InviteStepBasicInfo', () => {
     expect(screen.getByText('Invalid email')).toBeTruthy();
   });
 
-  it('shows formatted date when date is selected', () => {
-    mockWatch.mockImplementation((field: string) => {
-      if (field === 'date_of_birth') return new Date('2000-01-01');
-      return undefined;
-    });
-    renderComponent();
-    expect(screen.getByText('01/01/2000')).toBeTruthy();
-  });
 });

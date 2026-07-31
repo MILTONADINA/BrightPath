@@ -4,6 +4,7 @@ import {
   ROLE_CATEGORIES,
   INSTITUTION_ROLES,
   STAFF_ROLE_OPTIONS,
+  getGrantableStaffRoleOptions,
   isStaffRole,
 } from '@/lib/constants/roles';
 
@@ -101,6 +102,20 @@ describe('roles constants', () => {
       expect(STAFF_ROLE_OPTIONS.map((role) => role.value)).toEqual(
         expect.arrayContaining(['transport_officer', 'maintenance_officer']),
       );
+    });
+
+    it('offers an admin only roles at or below the backend role ceiling', () => {
+      const values = getGrantableStaffRoleOptions(['admin']).map(({ value }) => value);
+
+      expect(values).toContain('admin');
+      expect(values).toContain('teacher');
+      expect(values).not.toContain('hod');
+      expect(values).not.toContain('principal');
+    });
+
+    it('fails closed when the inviter has no recognized role', () => {
+      expect(getGrantableStaffRoleOptions([])).toEqual([]);
+      expect(getGrantableStaffRoleOptions(['invented_role'])).toEqual([]);
     });
   });
 

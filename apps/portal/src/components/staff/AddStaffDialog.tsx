@@ -19,6 +19,7 @@ import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { staffSchema, type StaffFormData } from "./addStaffSchema";
 import { AddStaffFormFields } from "./AddStaffFormFields";
 import { staffInvitationSuccessDescription } from "./invitation-delivery-copy";
+import { getGrantableStaffRoleOptions } from "@/lib/constants/roles";
 
 interface AddStaffDialogProps {
   open: boolean;
@@ -27,7 +28,8 @@ interface AddStaffDialogProps {
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { toast } = useToast();
-  const { profile } = useAuth();
+  const { profile, roles } = useAuth();
+  const roleOptions = getGrantableStaffRoleOptions(roles.map(({ role }) => role));
   const { data: departments = [], isLoading: isDepartmentsLoading } =
     useDepartments();
   const { checkQuota, isChecking } = useQuotaCheck();
@@ -142,6 +144,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               form={form}
               departments={departments}
               isDepartmentsLoading={isDepartmentsLoading}
+              roleOptions={roleOptions}
             />
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1.5, flexShrink: 0 }}>

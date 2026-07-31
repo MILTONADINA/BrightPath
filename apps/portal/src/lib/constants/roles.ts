@@ -5,7 +5,7 @@
  * Canonical role catalogue across Secondary, University, TVET, and Support.
  */
 
-import { isValidRole } from "@/lib/rbac-constants";
+import { isValidRole, ROLE_HIERARCHY } from "@/lib/rbac-constants";
 
 export const USER_ROLES = [
   // Platform
@@ -170,6 +170,28 @@ export function isStaffRole(role: string): boolean {
 export const STAFF_ROLE_OPTIONS = USER_ROLES.filter((role) =>
   isStaffRole(role.value),
 );
+
+export type StaffRoleOption = (typeof STAFF_ROLE_OPTIONS)[number];
+
+/**
+ * UI projection of the backend role ceiling. The API remains authoritative;
+ * this keeps forms from offering roles that the current inviter cannot grant.
+ */
+export function getGrantableStaffRoleOptions(
+  inviterRoles: readonly string[],
+): readonly StaffRoleOption[] {
+  const inviterLevel = inviterRoles.reduce((minimum, role) => {
+    const level = ROLE_HIERARCHY[role];
+    return typeof level === "number" ? Math.min(minimum, level) : minimum;
+  }, Number.POSITIVE_INFINITY);
+
+  if (!Number.isFinite(inviterLevel)) return [];
+
+  return STAFF_ROLE_OPTIONS.filter(({ value }) => {
+    const targetLevel = ROLE_HIERARCHY[value];
+    return typeof targetLevel === "number" && targetLevel >= inviterLevel;
+  });
+}
 
 // Institution type to applicable roles mapping
 export const INSTITUTION_ROLES = {

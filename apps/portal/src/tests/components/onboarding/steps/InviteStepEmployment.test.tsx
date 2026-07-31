@@ -56,6 +56,10 @@ vi.mock('@/lib/constants/roles', () => ({
     { value: 'student', label: 'Student' },
     { value: 'parent', label: 'Parent' },
   ],
+  STAFF_ROLE_OPTIONS: [
+    { value: 'teacher', label: 'Teacher' },
+    { value: 'admin', label: 'Admin' },
+  ],
 }));
 
 import { InviteStepEmployment } from '@/components/onboarding/steps/InviteStepEmployment';
@@ -71,6 +75,10 @@ const mockDepartments = [
   { id: 'dept-1', name: 'Mathematics' },
   { id: 'dept-2', name: 'Science' },
 ];
+const mockRoleOptions = [
+  { value: 'teacher', label: 'Teacher' },
+  { value: 'admin', label: 'Admin' },
+] as const;
 
 describe('InviteStepEmployment', () => {
   let queryClient: QueryClient;
@@ -104,6 +112,7 @@ describe('InviteStepEmployment', () => {
               watch: mockWatch as any,
               setValue: mockSetValue as any,
               departments: mockDepartments,
+              roleOptions: mockRoleOptions,
               ...props,
             }),
           ),
@@ -118,7 +127,7 @@ describe('InviteStepEmployment', () => {
 
   it('renders Hire Date label', () => {
     renderComponent();
-    expect(screen.getByText('Hire Date')).toBeTruthy();
+    expect(screen.getByText('Hire Date *')).toBeTruthy();
   });
 
   it('renders Role label', () => {
@@ -131,9 +140,9 @@ describe('InviteStepEmployment', () => {
     expect(screen.getByText('Department')).toBeTruthy();
   });
 
-  it('renders Communication Channel label', () => {
+  it('explains secure email account setup', () => {
     renderComponent();
-    expect(screen.getByText('Communication Channel')).toBeTruthy();
+    expect(screen.getByText(/secure link where the user creates their password/i)).toBeTruthy();
   });
 
   it('renders employee number input with placeholder', () => {
@@ -161,6 +170,12 @@ describe('InviteStepEmployment', () => {
     expect(screen.getByText('Role is required')).toBeTruthy();
   });
 
+  it('shows hire-date validation errors', () => {
+    const errors = { hire_date: { message: 'Hire date is required', type: 'required' } };
+    renderComponent({ errors });
+    expect(screen.getByText('Hire date is required')).toBeTruthy();
+  });
+
   it('filters out student and parent roles', () => {
     renderComponent();
     expect(screen.queryByText('Student')).toBeNull();
@@ -177,6 +192,12 @@ describe('InviteStepEmployment', () => {
     renderComponent();
     expect(screen.getByText('Mathematics')).toBeTruthy();
     expect(screen.getByText('Science')).toBeTruthy();
+  });
+
+  it('renders the persisted job-title field', () => {
+    renderComponent();
+    expect(screen.getByText('Job Title (Optional)')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Senior Mathematics Teacher')).toBeTruthy();
   });
 
   it('renders with empty departments list', () => {

@@ -17,7 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { USER_ROLES } from "@/lib/constants/roles";
+import type { StaffRoleOption } from "@/lib/constants/roles";
 import type { UseFormRegister, FieldErrors, UseFormWatch, UseFormSetValue } from "react-hook-form";
 import type { InviteFormData } from "./InviteUserWizard";
 
@@ -27,9 +27,10 @@ interface InviteStepEmploymentProps {
   watch: UseFormWatch<InviteFormData>;
   setValue: UseFormSetValue<InviteFormData>;
   departments: Array<{ id: string; name: string }>;
+  roleOptions: readonly StaffRoleOption[];
 }
 
-export function InviteStepEmployment({ register, errors, watch, setValue, departments }: InviteStepEmploymentProps) {
+export function InviteStepEmployment({ register, errors, watch, setValue, departments, roleOptions }: InviteStepEmploymentProps) {
   const selectedRole = watch("role");
   const selectedHireDate = watch("hire_date");
 
@@ -45,7 +46,7 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label>Hire Date</Label>
+        <Label>Hire Date *</Label>
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -65,6 +66,9 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
             />
           </PopoverContent>
         </Popover>
+        {errors.hire_date && (
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.hire_date.message}</Box>
+        )}
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -79,13 +83,11 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {USER_ROLES.filter((r) => r.value !== "student" && r.value !== "parent").map(
-              (role) => (
+            {roleOptions.map((role) => (
                 <SelectItem key={role.value} value={role.value}>
                   {role.label}
                 </SelectItem>
-              )
-            )}
+              ))}
           </SelectContent>
         </Select>
         {errors.role && (
@@ -96,15 +98,15 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label>Department</Label>
         <Select
-          value={watch("department")}
-          onValueChange={(value) => setValue("department", value)}
+          value={watch("department_id")}
+          onValueChange={(value) => setValue("department_id", value)}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
           <SelectContent>
             {departments.map((dept) => (
-              <SelectItem key={dept.id} value={dept.name}>
+              <SelectItem key={dept.id} value={dept.id}>
                 {dept.name}
               </SelectItem>
             ))}
@@ -113,22 +115,17 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label>Communication Channel</Label>
-        <Select
-          value={watch("channel")}
-          onValueChange={(value) =>
-            setValue("channel", value as "email" | "sms" | "whatsapp")
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="email">Email</SelectItem>
-            <SelectItem value="sms">SMS</SelectItem>
-            <SelectItem value="whatsapp">WhatsApp</SelectItem>
-          </SelectContent>
-        </Select>
+        <Label htmlFor="designation">Job Title (Optional)</Label>
+        <Input
+          id="designation"
+          {...register("designation")}
+          placeholder="Senior Mathematics Teacher"
+        />
+      </Box>
+
+      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+        The invitation will be delivered by email with a secure link where the
+        user creates their password.
       </Box>
     </Box>
   );

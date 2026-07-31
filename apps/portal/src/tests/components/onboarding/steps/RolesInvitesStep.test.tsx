@@ -20,6 +20,14 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
+let mockRoles = ['admin'];
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    roles: mockRoles.map((role) => ({ role })),
+    hasRole: (role: string) => mockRoles.includes(role),
+  }),
+}));
+
 // ── Hook mocks ────────────────────────────────────────────────────────────────
 const mockSendInvites = vi.fn();
 vi.mock('@/components/onboarding/steps/hooks/useInviteManagement', () => ({
@@ -75,6 +83,7 @@ describe('RolesInvitesStep', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRoles = ['admin'];
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
@@ -110,9 +119,9 @@ describe('RolesInvitesStep', () => {
     expect(screen.getByText('Invite Team Members')).toBeTruthy();
   });
 
-  it('renders Add team member button', () => {
+  it('renders Add staff member button', () => {
     renderComponent();
-    expect(screen.getByText('Add team member')).toBeTruthy();
+    expect(screen.getByText('Add staff member')).toBeTruthy();
   });
 
   it('does not expose the unavailable credential-generating bulk importer', () => {
@@ -153,11 +162,21 @@ describe('RolesInvitesStep', () => {
     expect(screen.queryByText('Skip for Now')).toBeNull();
   });
 
-  it('opens InviteUserWizard when Add team member is clicked', () => {
+  it('opens InviteUserWizard when Add staff member is clicked', () => {
     renderComponent();
     expect(screen.queryByTestId('invite-wizard')).toBeNull();
-    fireEvent.click(screen.getByText('Add team member'));
+    fireEvent.click(screen.getByText('Add staff member'));
     expect(screen.getByTestId('invite-wizard')).toBeTruthy();
+  });
+
+  it('defers provisioning for organization owners until a supported owner endpoint exists', () => {
+    mockRoles = ['owner'];
+
+    renderComponent();
+
+    expect(screen.getByText(/available to a school administrator after setup/i)).toBeTruthy();
+    expect(screen.queryByText('Add staff member')).toBeNull();
+    expect(screen.queryByTestId('invite-wizard')).toBeNull();
   });
 
 });

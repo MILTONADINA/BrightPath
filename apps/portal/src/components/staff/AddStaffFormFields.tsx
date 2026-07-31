@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
+import { STAFF_ROLE_OPTIONS, type StaffRoleOption } from "@/lib/constants/roles";
 import type { UseFormReturn } from "react-hook-form";
 import type { StaffFormData } from "./addStaffSchema";
 
@@ -22,9 +22,15 @@ interface AddStaffFormFieldsProps {
   form: UseFormReturn<StaffFormData>;
   departments: Array<{ id: string; name: string; code?: string }>;
   isDepartmentsLoading: boolean;
+  roleOptions?: readonly StaffRoleOption[];
 }
 
-export function AddStaffFormFields({ form, departments, isDepartmentsLoading }: AddStaffFormFieldsProps) {
+export function AddStaffFormFields({
+  form,
+  departments,
+  isDepartmentsLoading,
+  roleOptions = STAFF_ROLE_OPTIONS,
+}: AddStaffFormFieldsProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, overflowY: 'auto', flex: 1, pr: 1, mr: -1 }}>
       <FormField
@@ -99,7 +105,7 @@ export function AddStaffFormFields({ form, departments, isDepartmentsLoading }: 
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                {STAFF_ROLE_OPTIONS.map((role) => (
+                {roleOptions.map((role) => (
                   <SelectItem
                     key={role.value}
                     value={role.value}

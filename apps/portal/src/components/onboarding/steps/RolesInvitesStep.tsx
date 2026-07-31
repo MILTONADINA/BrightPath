@@ -15,11 +15,12 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 import { InviteUserWizard } from "./InviteUserWizard";
 import {
   getDepartments,
-  getClassSections,
 } from "@/lib/api/onboarding-reference";
 import { prodConsole } from "@/lib/production-logger";
 import { useInviteManagement } from "./hooks/useInviteManagement";
 import { InvitesList } from "./InvitesList";
+import { useAuth } from "@/contexts/AuthContext";
+import { getGrantableStaffRoleOptions } from "@/lib/constants/roles";
 
 export function RolesInvitesStep({
   onNext,
@@ -29,7 +30,9 @@ export function RolesInvitesStep({
   // Wizard state
   const [wizardOpen, setWizardOpen] = useState(false);
   const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
-  const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([]);
+  const { roles, hasRole } = useAuth();
+  const canCreateStaff = hasRole("admin") || hasRole("school_admin");
+  const roleOptions = getGrantableStaffRoleOptions(roles.map(({ role }) => role));
 
   // Extracted hooks
   const {
@@ -51,15 +54,13 @@ export function RolesInvitesStep({
         const depts = await getDepartments();
         setDepartments(depts);
 
-        const cls = await getClassSections();
-        setClasses(cls);
       } catch (error) {
         prodConsole.error('Failed to load reference data:', error);
       }
     };
 
-    loadReferenceData();
-  }, []);
+    if (canCreateStaff) void loadReferenceData();
+  }, [canCreateStaff]);
 
   return (
     <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -68,7 +69,7 @@ export function RolesInvitesStep({
         <CardHeader>
           <CardTitle>Invite Team Members</CardTitle>
           <CardDescription>
-            Add staff members with complete profile information. Multi-step wizard collects the same data as bulk import for consistent profiles.
+            Provision staff records, tenant roles, and secure account invitations together.
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -82,26 +83,37 @@ export function RolesInvitesStep({
             </Alert>
           )}
 
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
-            <Button
-              type="button"
-              onClick={() => setWizardOpen(true)}
-              size="lg"
-              sx={{ width: { xs: '100%', sm: 'auto' } }}
-            >
-              <AddIcon sx={{ height: 20, width: 20, mr: 1 }} />
-              Add team member
-            </Button>
-          </Box>
+          {canCreateStaff ? (
+            <>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
+                <Button
+                  type="button"
+                  onClick={() => setWizardOpen(true)}
+                  size="lg"
+                  sx={{ width: { xs: '100%', sm: 'auto' } }}
+                >
+                  <AddIcon sx={{ height: 20, width: 20, mr: 1 }} />
+                  Add staff member
+                </Button>
+              </Box>
 
-          <InvitesList
-            invites={invites}
-            isSending={isSending}
-            sentCount={sentCount}
-            sendError={sendError}
-            onRemoveInvite={removeInvite}
-            onSendInvites={sendInvites}
-          />
+              <InvitesList
+                invites={invites}
+                isSending={isSending}
+                sentCount={sentCount}
+                sendError={sendError}
+                onRemoveInvite={removeInvite}
+                onSendInvites={sendInvites}
+              />
+            </>
+          ) : (
+            <Alert>
+              <InfoIcon sx={{ height: 16, width: 16 }} />
+              <AlertDescription>
+                Staff provisioning is available to a school administrator after setup.
+              </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
       </Card>
 
@@ -122,13 +134,15 @@ export function RolesInvitesStep({
       </Card>
 
       {/* Invite User Wizard Dialog */}
-      <InviteUserWizard
-        open={wizardOpen}
-        onClose={() => setWizardOpen(false)}
-        onSave={addInviteFromWizard}
-        departments={departments}
-        classes={classes}
-      />
+      {canCreateStaff && (
+        <InviteUserWizard
+          open={wizardOpen}
+          onClose={() => setWizardOpen(false)}
+          onSave={addInviteFromWizard}
+          departments={departments}
+          roleOptions={roleOptions}
+        />
+      )}
     </Box>
   );
 }

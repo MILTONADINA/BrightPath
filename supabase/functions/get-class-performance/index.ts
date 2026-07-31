@@ -113,18 +113,34 @@ serve(async (req) => {
       profileMap[p.id] = p.full_name
     }
 
-    // 3. Get grades for these students (tenant-scoped, honor soft-delete). The
+    // Resolve the terms that belong to the requested academic year. A student
+    // can have grades from prior years, so student_id + tenant_id alone is not
+    // enough to scope the report to the requested class/year.
+    const { data: targetYearTerms, error: termsError } = await supabase
+      .from('terms')
+      .select('id')
+      .eq('academic_year_id', academicYearId)
+      .eq('tenant_id', tenantId)
+
+    if (termsError) throw termsError
+
+    const targetYearTermIds = (targetYearTerms || []).map((term: any) => term.id)
+
+    // 3. Get grades for these students in this class and academic year
+    //    (tenant-scoped, honor soft-delete). The
     //    `grades` table has NO `score` column (the mark is `marks_obtained`
     //    DECIMAL) — selecting it 42703'd → 500, so pull `percentage` (the 0-100
     //    figure the stats use) and the link columns instead. The table DOES have
     //    a nullable `deleted_at` column (mirrors backend Prisma
     //    `gradesWhereInput.deleted_at: null`); filter it so soft-deleted grades
     //    are excluded from the stats and the returned/exported grade rows.
-    const { data: grades, error: gradesError } = studentIds.length > 0
+    const { data: grades, error: gradesError } = studentIds.length > 0 && targetYearTermIds.length > 0
       ? await supabase
           .from('grades')
           .select('percentage, marks_obtained, student_id, assessment_id')
           .in('student_id', studentIds)
+          .eq('class_section_id', classSectionId)
+          .in('term_id', targetYearTermIds)
           .eq('tenant_id', tenantId)
           .is('deleted_at', null)
       : { data: [], error: null }

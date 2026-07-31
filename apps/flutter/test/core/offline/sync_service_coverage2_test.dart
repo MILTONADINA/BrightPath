@@ -60,10 +60,12 @@ class FakeConnectivityPlatform extends ConnectivityPlatform {
 }
 
 Future<void> waitForQueueDrain(SyncQueueManager queue) {
-  if (queue.pendingCount == 0) return Future<void>.value();
+  // `pendingCount == 0` is observable as soon as the operation is CLAIMED
+  // (pending -> syncing), before the HTTP call and durable completion finish.
+  if (queue.all.isEmpty) return Future<void>.value();
   final drained = Completer<void>();
   void onQueueChanged() {
-    if (queue.pendingCount == 0 && !drained.isCompleted) drained.complete();
+    if (queue.all.isEmpty && !drained.isCompleted) drained.complete();
   }
 
   queue.addListener(onQueueChanged);

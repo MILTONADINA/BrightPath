@@ -271,7 +271,7 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
   });
 });
 
-test('#48 requires unique versions aligned with production history', async () => {
+test('#48 requires unique versions and a forward-only history repair', async () => {
   const files = (await readdir(migrationsDirectory)).filter((fileName) =>
     /^\d{14}_.*\.sql$/.test(fileName),
   );
@@ -286,20 +286,16 @@ test('#48 requires unique versions aligned with production history', async () =>
   assert.deepEqual(duplicates, []);
 
   assert.equal(
-    versions.get('20260611043456')?.[0],
-    '20260611043456_file_records.sql',
-  );
-  assert.equal(
-    versions.get('20260611043622')?.[0],
-    '20260611043622_tenant_admin_settings.sql',
-  );
-  assert.equal(
     versions.get('20260728080000')?.[0],
     '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
   );
+  assert.equal(
+    versions.get('20260731010000')?.[0],
+    '20260731010000_reconcile_file_and_tenant_settings_contracts.sql',
+  );
 });
 
-test('#48 forward replay creates tenant_admin_settings after a partial push', async () => {
+test('#48 forward replay restores both contracts after history divergence', async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE TABLE tenants (id uuid PRIMARY KEY);
@@ -317,13 +313,34 @@ test('#48 forward replay creates tenant_admin_settings after a partial push', as
 
     await applyMigrationIfPresent(
       database,
-      '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
+      '20260731010000_reconcile_file_and_tenant_settings_contracts.sql',
     );
 
-    const { rows } = await database.query(`
-      SELECT to_regclass('public.tenant_admin_settings') IS NOT NULL AS present
+    const contracts = await database.query(`
+      SELECT
+        to_regclass('public.file_records') IS NOT NULL AS file_records,
+        to_regclass('public.tenant_admin_settings') IS NOT NULL AS settings
     `);
-    assert.equal(rows[0].present, true);
+    assert.deepEqual(contracts.rows[0], {
+      file_records: true,
+      settings: true,
+    });
+
+    const isolation = await database.query(`
+      SELECT relname, relrowsecurity
+      FROM pg_class
+      WHERE relname IN ('file_records', 'tenant_admin_settings')
+      ORDER BY relname
+    `);
+    assert.deepEqual(isolation.rows, [
+      { relname: 'file_records', relrowsecurity: true },
+      { relname: 'tenant_admin_settings', relrowsecurity: true },
+    ]);
+
+    await applyMigrationIfPresent(
+      database,
+      '20260731010000_reconcile_file_and_tenant_settings_contracts.sql',
+    );
   });
 });
 

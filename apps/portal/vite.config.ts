@@ -95,8 +95,6 @@ export default defineConfig(({ mode }) => {
           '**/*.{html,png,svg,ico,woff,woff2}',
           'assets/css/index-*.css',
           'assets/js/index-*.js',
-          'assets/js/pdf-*.js',
-          'assets/js/recharts-*.js',
         ],
         runtimeCaching: [
           {
@@ -229,14 +227,6 @@ export default defineConfig(({ mode }) => {
       // Ensure proper module resolution to prevent TDZ errors
       preserveEntrySignatures: "strict",
       output: {
-        // Let Vite handle chunking automatically to prevent initialization order issues
-        // Manual chunking was causing circular dependency errors
-        // Update: Splitting standalone libraries (Recharts, PDF) should be safe
-        manualChunks: {
-          recharts: ['recharts'],
-          pdf: ['jspdf', 'jspdf-autotable'],
-          exceljs: ['exceljs'],
-        },
         // Optimize chunk file names
         chunkFileNames: "assets/js/[name]-[hash].js",
         entryFileNames: "assets/js/[name]-[hash].js",

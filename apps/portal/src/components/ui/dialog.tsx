@@ -12,20 +12,14 @@ import MuiDialogTitle from "@mui/material/DialogTitle";
 import MuiDialogActions from "@mui/material/DialogActions";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import { DialogContext } from "./dialog-context";
+
+export { DialogContext } from "./dialog-context";
+export type { DialogContextValue } from "./dialog-context";
 
 // ---------------------------------------------------------------------------
 // Context — shared open/close state between Dialog, DialogTrigger, DialogClose
 // ---------------------------------------------------------------------------
-
-interface DialogContextValue {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}
-
-export const DialogContext = React.createContext<DialogContextValue>({
-  open: false,
-  setOpen: () => undefined,
-});
 
 // ---------------------------------------------------------------------------
 // Dialog (root)

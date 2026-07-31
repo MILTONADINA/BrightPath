@@ -5,7 +5,7 @@
 import * as React from "react";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
-import { DialogContext } from "./dialog";
+import { DialogContext } from "./dialog-context";
 
 // ---------------------------------------------------------------------------
 // DialogTrigger — renders its child (or a wrapper div) and opens the dialog

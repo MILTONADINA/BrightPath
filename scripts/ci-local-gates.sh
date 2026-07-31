@@ -435,5 +435,12 @@ if [ "$SHARED_TYPECHECK_STATUS" -ne 0 ]; then
   fail=1
 else echo "PASS"; fi
 
+hr; echo "[24] Lighthouse performance workflow is fail-closed."
+# The upstream action currently discards `lhci assert`'s exit status. These
+# regression tests require valid budget shape, an assertion-only follow-up
+# step, a pinned CLI, and failure propagation for both assertion passes.
+node --test --test-reporter=tap scripts/lighthouse-ci.test.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

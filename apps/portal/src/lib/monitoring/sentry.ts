@@ -8,6 +8,8 @@
  *  - In development (DEV=true): skip unless VITE_SENTRY_FORCE_DEV=true
  */
 
+import { captureException, init, setTag, setUser, withScope } from '@sentry/browser';
+
 /**
  * Initialize Sentry with environment-specific configuration.
  * Called from main.tsx on every non-dev build, and conditionally in dev.
@@ -21,37 +23,23 @@ export async function initSentry(): Promise<void> {
   }
 
   try {
-    const Sentry = await import('@sentry/react');
-
     const dsn = import.meta.env.VITE_SENTRY_DSN;
 
     // Skip if DSN is not configured or is a placeholder
     if (!dsn || dsn.includes('***REMOVED***') || dsn.startsWith('<')) {
       const { prodConsole } = await import('@/lib/production-logger');
-      prodConsole.warn('[Sentry] DSN not configured — set VITE_SENTRY_DSN to enable error tracking');
+      prodConsole.warn(
+        '[Sentry] DSN not configured — set VITE_SENTRY_DSN to enable error tracking'
+      );
       return;
     }
 
     // environment matches Vite's MODE: "production", "staging", "preview", "development"
     const environment = import.meta.env.MODE || 'production';
 
-    // tracesSampleRate: 10 % in production, 100 % in non-production for easier debugging
-    const tracesSampleRate = import.meta.env.PROD ? 0.1 : 1.0;
-
-    Sentry.init({
+    init({
       dsn,
       environment,
-      integrations: [
-        // Instruments React Router v6 navigation as Sentry transactions
-        Sentry.browserTracingIntegration(),
-        Sentry.replayIntegration({
-          maskAllText: true,   // PII scrubbing
-          blockAllMedia: true, // PII scrubbing
-        }),
-      ],
-      tracesSampleRate,           // 10% of transactions in prod
-      replaysSessionSampleRate: 0.1,   // 10% of sessions captured
-      replaysOnErrorSampleRate: 1.0,   // 100% of sessions that include an error
       beforeSend(event, _hint) {
         // Scrub PII from events
         if (event.user) {
@@ -67,11 +55,16 @@ export async function initSentry(): Promise<void> {
 
         // Scrub sensitive data from contexts
         if (event.contexts) {
-          Object.keys(event.contexts).forEach(key => {
+          Object.keys(event.contexts).forEach((key) => {
             if (typeof event.contexts[key] === 'object' && event.contexts[key] !== null) {
               const context = event.contexts[key] as Record<string, unknown>;
               if (context.email || context.phone || context.password) {
-                event.contexts[key] = { ...context, email: '[REDACTED]', phone: '[REDACTED]', password: '[REDACTED]' };
+                event.contexts[key] = {
+                  ...context,
+                  email: '[REDACTED]',
+                  phone: '[REDACTED]',
+                  password: '[REDACTED]',
+                };
               }
             }
           });
@@ -91,13 +84,12 @@ export async function initSentry(): Promise<void> {
  */
 export async function setSentryUser(userId: string, tenantId: string): Promise<void> {
   try {
-    const Sentry = await import('@sentry/react');
-    Sentry.setUser({
+    setUser({
       id: userId,
       // Don't include email/username for PII protection
     });
 
-    Sentry.setTag('tenant_id', tenantId);
+    setTag('tenant_id', tenantId);
   } catch {
     // Sentry not available, ignore
   }
@@ -108,10 +100,21 @@ export async function setSentryUser(userId: string, tenantId: string): Promise<v
  */
 export async function clearSentryUser(): Promise<void> {
   try {
-    const Sentry = await import('@sentry/react');
-    Sentry.setUser(null);
+    setUser(null);
   } catch {
     // Sentry not available, ignore
   }
 }
 
+/**
+ * Report a React rendering failure without coupling the application shell to
+ * the React SDK, tracing, feedback, or session-replay bundles.
+ */
+export function captureSentryException(error: Error, componentStack?: string | null): void {
+  withScope((scope) => {
+    if (componentStack) {
+      scope.setExtras({ componentStack });
+    }
+    captureException(error);
+  });
+}

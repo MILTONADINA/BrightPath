@@ -57,12 +57,9 @@ class ErrorBoundaryComponent extends Component<Props, State> {
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
     // Forward to Sentry if initialised
-    import('@sentry/react')
-      .then((Sentry) => {
-        Sentry.withScope((scope) => {
-          scope.setExtras({ componentStack: errorInfo.componentStack });
-          Sentry.captureException(error);
-        });
+    import('@/lib/monitoring/sentry')
+      .then(({ captureSentryException }) => {
+        captureSentryException(error, errorInfo.componentStack);
       })
       .catch(() => {
         // Sentry not available — fall back to console logging

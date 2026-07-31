@@ -7,7 +7,10 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Dashboard & monitoring
 export const DashboardPage = lazyWithRetry(() => import("@/pages/Dashboard"), "DashboardPage");
-export { default as MonitoringDashboardDirect } from "@/pages/MonitoringDashboard";
+export const MonitoringDashboardDirect = lazyWithRetry(
+  () => import("@/pages/MonitoringDashboard"),
+  "MonitoringDashboard"
+);
 export const MessageDetailPage = lazyWithRetry(() => import("@/components/communication/MessageDetailPage").then(module => ({ default: module.MessageDetailPage })), "MessageDetailPage");
 
 // Shared pages

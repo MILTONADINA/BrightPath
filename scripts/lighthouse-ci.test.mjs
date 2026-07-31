@@ -1,0 +1,200 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import test from 'node:test';
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+async function readJson(relativePath) {
+  return JSON.parse(await readFile(resolve(repoRoot, relativePath), 'utf8'));
+}
+
+test('Lighthouse budgets use the root-array format required by LHCI', async () => {
+  const budgets = await readJson('apps/portal/lighthouse-budget.json');
+
+  assert.ok(Array.isArray(budgets), 'budget file root must be an array');
+  assert.ok(budgets.length > 0, 'at least one performance budget is required');
+});
+
+test('performance workflow isolates collection and runs fail-closed assertions', async () => {
+  const workflow = await readFile(resolve(repoRoot, '.github/workflows/performance.yml'), 'utf8');
+  const actionIndex = workflow.indexOf('uses: treosh/lighthouse-ci-action@v12');
+  const enforcementIndex = workflow.indexOf('node scripts/run-lighthouse-assertions.mjs');
+  const functionalCheckIndex = workflow.indexOf('node scripts/check-preview.mjs');
+
+  assert.ok(actionIndex >= 0, 'Lighthouse collection action is missing');
+  for (const triggerPath of [
+    '.github/workflows/performance.yml',
+    '.lighthouserc.json',
+    'package.json',
+    'scripts/lighthouse-ci.test.mjs',
+    'scripts/run-lighthouse-assertions.mjs',
+  ]) {
+    const escapedPath = triggerPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.equal(
+      workflow.match(new RegExp(`- ['"]${escapedPath}['"]`, 'g'))?.length,
+      2,
+      `${triggerPath} changes must trigger the real Lighthouse job`
+    );
+  }
+  assert.match(workflow, /configPath:\s*\.\/apps\/portal\/lighthouserc\.collect\.json/);
+  assert.doesNotMatch(
+    workflow,
+    /budgetPath:/,
+    'the action discards the LHCI assert exit code; it must only collect'
+  );
+  assert.ok(
+    enforcementIndex > actionIndex,
+    'fail-closed assertions must run after Lighthouse collection'
+  );
+  assert.ok(
+    functionalCheckIndex >= 0 && functionalCheckIndex < actionIndex,
+    'the portal must prove it is functional before Lighthouse audits it'
+  );
+  assert.match(workflow, /VITE_STORAGE_ENCRYPTION_KEY:\s*\S{32,}/);
+  assert.doesNotMatch(workflow, /VITE_SUPABASE_PUBLISHABLE_KEY:\s*test-key(?:\s|$)/);
+
+  const collectConfig = await readJson('apps/portal/lighthouserc.collect.json');
+  assert.ok(collectConfig.ci?.collect, 'collection config is missing ci.collect');
+  assert.equal(
+    collectConfig.ci.assert,
+    undefined,
+    'collection action must not own assertions because it ignores their exit code'
+  );
+});
+
+test('the repository pins the LHCI executable used by the fail-closed step', async () => {
+  const packageJson = await readJson('package.json');
+
+  assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.15.1');
+});
+
+test('landing-page dependencies stay out of eager manual chunks', async () => {
+  const viteConfig = await readFile(resolve(repoRoot, 'apps/portal/vite.config.ts'), 'utf8');
+
+  assert.doesNotMatch(viteConfig, /\bmanualChunks\s*:/);
+});
+
+test('role-only route pages are not imported into the public entry bundle', async () => {
+  for (const relativePath of [
+    'apps/portal/src/routes/nurse.routes.tsx',
+    'apps/portal/src/routes/counselor.routes.tsx',
+    'apps/portal/src/routes/shared.routes.imports.ts',
+  ]) {
+    const source = await readFile(resolve(repoRoot, relativePath), 'utf8');
+    assert.doesNotMatch(
+      source,
+      /^import\s+.+\s+from\s+["']@\/pages\//m,
+      `${relativePath} eagerly imports a role-only page`
+    );
+  }
+});
+
+test('the root launcher keeps the full application behind a dynamic import', async () => {
+  const app = await readFile(resolve(repoRoot, 'apps/portal/src/App.tsx'), 'utf8');
+  const publicRoutes = await readFile(
+    resolve(repoRoot, 'apps/portal/src/routes/public.routes.tsx'),
+    'utf8'
+  );
+  const sessionAwareIndex = await readFile(
+    resolve(repoRoot, 'apps/portal/src/pages/SessionAwareIndex.tsx'),
+    'utf8'
+  );
+
+  assert.match(app, /lazy\(\s*\(\) => import\(["']@\/AuthenticatedApplication["']\)/);
+  assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/contexts\/AuthContext/m);
+  assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/routes["']/m);
+  assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/components\/DirectionProvider["']/m);
+  assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/components\/shared\/ErrorBoundary["']/m);
+  assert.match(app, /hasPersistedAuthSession\(\)/);
+  assert.match(publicRoutes, /import SessionAwareIndex from ["']@\/pages\/SessionAwareIndex["']/);
+  assert.match(sessionAwareIndex, /function SessionAwareIndex\(\)/);
+  assert.match(sessionAwareIndex, /navigate\(["']\/auth["'], \{ replace: true \}\)/);
+});
+
+test('optional monitoring SDKs are not requested without deployment keys', async () => {
+  const main = await readFile(resolve(repoRoot, 'apps/portal/src/main.tsx'), 'utf8');
+
+  assert.match(
+    main,
+    /if \(import\.meta\.env\.VITE_SENTRY_DSN\) \{[\s\S]*?import\("\.\/lib\/monitoring\/sentry"\)/
+  );
+  assert.match(
+    main,
+    /if \(import\.meta\.env\.VITE_POSTHOG_KEY\) \{[\s\S]*?import\("\.\/lib\/posthog"\)/
+  );
+});
+
+test('startup error monitoring excludes replay and tracing payloads', async () => {
+  const sentry = await readFile(
+    resolve(repoRoot, 'apps/portal/src/lib/monitoring/sentry.ts'),
+    'utf8'
+  );
+
+  assert.match(sentry, /from '@sentry\/browser'/);
+  assert.doesNotMatch(sentry, /replayIntegration|browserTracingIntegration/);
+  assert.doesNotMatch(sentry, /from '@sentry\/react'/);
+});
+
+test('web fonts do not block the pre-rendered first paint', async () => {
+  const html = await readFile(resolve(repoRoot, 'apps/portal/index.html'), 'utf8');
+  const launcher = await readFile(
+    resolve(repoRoot, 'apps/portal/src/pages/Index.tsx'),
+    'utf8'
+  );
+
+  assert.match(html, /id="bp-font-stylesheet"[\s\S]*?media="print"/);
+  assert.doesNotMatch(html, /Fraunces[^"\n]*,500/);
+  assert.match(html, /<script src="\/load-fonts\.js" defer><\/script>/);
+  assert.match(html, /<script type="module" async src="\/src\/main\.tsx"><\/script>/);
+  assert.doesNotMatch(
+    launcher,
+    /fontFamily:\s*['"](?:\\?['"])?Fraunces/,
+    'the launcher LCP must not repaint when the deferred display font arrives'
+  );
+});
+
+test('assertion runner stops and fails when the budget assertion fails', async () => {
+  const runnerUrl = pathToFileURL(resolve(repoRoot, 'scripts/run-lighthouse-assertions.mjs'));
+  const { runLighthouseAssertions } = await import(runnerUrl.href);
+  const calls = [];
+
+  assert.throws(
+    () =>
+      runLighthouseAssertions({
+        executable: 'lhci-test-double',
+        spawn(command, args) {
+          calls.push([command, args]);
+          return { status: 1 };
+        },
+      }),
+    /budget assertion failed/
+  );
+  assert.deepEqual(calls, [
+    [
+      'lhci-test-double',
+      ['assert', '--no-lighthouserc', '--budgetsFile=apps/portal/lighthouse-budget.json'],
+    ],
+  ]);
+});
+
+test('assertion runner also propagates category assertion failures', async () => {
+  const runnerUrl = pathToFileURL(resolve(repoRoot, 'scripts/run-lighthouse-assertions.mjs'));
+  const { runLighthouseAssertions } = await import(runnerUrl.href);
+  const calls = [];
+
+  assert.throws(
+    () =>
+      runLighthouseAssertions({
+        executable: 'lhci-test-double',
+        spawn(command, args) {
+          calls.push([command, args]);
+          return { status: calls.length === 1 ? 0 : 2 };
+        },
+      }),
+    /category assertion failed/
+  );
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1], ['lhci-test-double', ['assert', '--config=.lighthouserc.json']]);
+});

@@ -1,6 +1,4 @@
-import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
@@ -15,14 +13,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
 const Index = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user) {
-      navigate("/auth", { replace: true });
-    }
-  }, [user, navigate]);
 
   return (
     <Box
@@ -44,8 +35,8 @@ const Index = () => {
               width: 60,
               height: 60,
               borderRadius: "18px",
-              bgcolor: "primary.main",
-              color: "primary.contrastText",
+              bgcolor: "common.black",
+              color: "common.white",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
@@ -58,7 +49,9 @@ const Index = () => {
             variant="h3"
             component="h1"
             sx={{
-              fontFamily: '"Fraunces", Georgia, "Times New Roman", serif',
+              // Keep the launcher's LCP text on the system serif. Loading the
+              // display webfont after first paint would trigger a second LCP.
+              fontFamily: 'Georgia, "Times New Roman", serif',
               fontWeight: 600,
               letterSpacing: "-0.02em",
               fontSize: { xs: "2.25rem", sm: "2.5rem" },
@@ -93,11 +86,11 @@ const Index = () => {
                       width: 44,
                       height: 44,
                       borderRadius: 2,
-                      bgcolor: "primary.main",
+                      bgcolor: "common.black",
                       flexShrink: 0,
                     }}
                   >
-                    <SchoolIcon sx={{ color: "primary.contrastText" }} />
+                    <SchoolIcon sx={{ color: "common.white" }} />
                   </Box>
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.3 }}>

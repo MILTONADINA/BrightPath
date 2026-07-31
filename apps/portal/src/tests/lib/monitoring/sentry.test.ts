@@ -4,13 +4,12 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock @sentry/react (loaded via dynamic import inside module)
-vi.mock('@sentry/react', () => ({
+vi.mock('@sentry/browser', () => ({
+  captureException: vi.fn(),
   init: vi.fn(),
   setUser: vi.fn(),
   setTag: vi.fn(),
-  browserTracingIntegration: vi.fn(() => ({})),
-  replayIntegration: vi.fn(() => ({})),
+  withScope: vi.fn((callback) => callback({ setExtras: vi.fn() })),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -66,7 +65,7 @@ describe('clearSentryUser', () => {
 // ------------------------------------------------------------------ PII scrubbing logic (unit)
 describe('PII scrubbing via beforeSend', () => {
   it('setSentryUser does NOT include email in the call (no PII)', async () => {
-    const Sentry = await import('@sentry/react');
+    const Sentry = await import('@sentry/browser');
     const mockSetUser = vi.mocked(Sentry.setUser);
 
     await setSentryUser('user-id', 'tenant-id');

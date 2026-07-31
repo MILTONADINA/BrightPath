@@ -64,6 +64,28 @@ jobs:
       - name: Run unit & widget tests
         run: flutter test --no-pub
 
+      - name: Run native iOS unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          pod install --deployment --project-directory=ios
+          simulator_id="$(
+            xcrun simctl list devices available |
+              sed -En '/iPhone/ s/.*\(([0-9A-Fa-f-]{36})\).*/\1/p' |
+              sed -n '1p'
+          )"
+          if [[ -z "$simulator_id" ]]; then
+            echo "No available iPhone simulator found" >&2
+            exit 1
+          fi
+          xcodebuild -quiet \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$simulator_id" \
+            -only-testing:RunnerTests \
+            test CODE_SIGNING_ALLOWED=NO
+
       # --dart-define values are baked in at compile time; without them
       # the IPA launches but every Supabase call fails (empty apikey).
       # Publishable key is client-safe by design.

@@ -34,17 +34,19 @@ export function useSchoolSettingsConfig() {
   const [privacySettings, setPrivacySettings] = useState<PrivacySettingsForm>({ requireConsentForCommunications: true, allowDataExport: true, auditLogging: true });
   const { data: tenantConfig } = useTenantConfig(profile?.tenant_id || "");
   const { mutateAsync: updateTenantConfig } = useUpdateTenantConfig();
+  const config = tenantConfig?.config ?? {};
+  const storedSettings = (config.settings as Record<string, unknown> | undefined) ?? {};
 
   useEffect(() => {
-    if (tenantConfig?.settings) {
-      const s = tenantConfig.settings as Record<string, unknown>;
+    if (tenantConfig?.config) {
+      const s = (tenantConfig.config.settings as Record<string, unknown> | undefined) ?? {};
       setPrivacySettings({ requireConsentForCommunications: (s.require_consent as boolean) ?? true, allowDataExport: (s.allow_data_export as boolean) ?? true, auditLogging: (s.audit_logging as boolean) ?? true });
     }
   }, [tenantConfig]);
 
   const handleUpdatePrivacy = async () => {
     try {
-      await updateTenantConfig({ tenantId: profile?.tenant_id || "", config: { settings: { ...(tenantConfig?.settings as Record<string, unknown> || {}), require_consent: privacySettings.requireConsentForCommunications, allow_data_export: privacySettings.allowDataExport, audit_logging: privacySettings.auditLogging } } });
+      await updateTenantConfig({ tenantId: profile?.tenant_id || "", config: { ...config, settings: { ...storedSettings, require_consent: privacySettings.requireConsentForCommunications, allow_data_export: privacySettings.allowDataExport, audit_logging: privacySettings.auditLogging } } });
       toast.success("Privacy settings updated");
     } catch { toast.error("Failed to save privacy settings"); }
   };
@@ -53,14 +55,15 @@ export function useSchoolSettingsConfig() {
   const [localizationSettings, setLocalizationSettings] = useState<LocalizationSettingsForm>({ language: "en", currency: "KES", timezone: "Africa/Nairobi", dateFormat: "DD/MM/YYYY" });
 
   useEffect(() => {
-    if (tenantConfig) {
-      setLocalizationSettings({ language: (tenantConfig.settings as Record<string, string>)?.language || "en", currency: tenantConfig.currency || "KES", timezone: tenantConfig.timezone || "Africa/Nairobi", dateFormat: (tenantConfig.settings as Record<string, string>)?.date_format || "DD/MM/YYYY" });
+    if (tenantConfig?.config) {
+      const s = (tenantConfig.config.settings as Record<string, string> | undefined) ?? {};
+      setLocalizationSettings({ language: s.language || "en", currency: (tenantConfig.config.currency as string) || "KES", timezone: (tenantConfig.config.timezone as string) || "Africa/Nairobi", dateFormat: s.date_format || "DD/MM/YYYY" });
     }
   }, [tenantConfig]);
 
   const handleSaveLocalization = async () => {
     try {
-      await backendApi.patch(`/settings/tenants`, { timezone: localizationSettings.timezone, currency: localizationSettings.currency, settings: { ...(tenantConfig?.settings as Record<string, unknown> || {}), language: localizationSettings.language, date_format: localizationSettings.dateFormat } });
+      await backendApi.patch(`/settings/tenants`, { timezone: localizationSettings.timezone, currency: localizationSettings.currency, settings: { ...storedSettings, language: localizationSettings.language, date_format: localizationSettings.dateFormat } });
       toast.success("Localization settings updated");
     } catch { toast.error("Failed to save localization settings"); }
   };

@@ -21,7 +21,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Enrollment { id: string; status: string; enrolled_at?: string; class_sections?: { name: string } | null; students?: { admission_number: string; profiles?: { full_name: string } | null } | null; academic_years?: { name: string; is_current: boolean } | null; }
+interface Enrollment { id: string; status: string; enrollment_date?: string; class_sections?: { name: string } | null; students?: { admission_number: string; profiles?: { full_name: string } | null } | null; academic_years?: { name: string; is_current: boolean } | null; }
 interface Stats { total: number; active: number; pending: number; withdrawn: number; capacity?: number; }
 
 export default function EnrollmentManager() {
@@ -94,7 +94,7 @@ export default function EnrollmentManager() {
                         <TableCell sx={{ fontWeight: 500 }}>{enroll.students?.profiles?.full_name || "-"}</TableCell>
                         <TableCell>{enroll.students?.admission_number || "-"}</TableCell>
                         <TableCell>{enroll.class_sections?.name || "-"}</TableCell>
-                        <TableCell>{enroll.enrolled_at ? format(new Date(enroll.enrolled_at), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{enroll.enrollment_date ? format(new Date(enroll.enrollment_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[enroll.status] || "outline"}>{enroll.status}</Badge></TableCell>
                       </TableRow>
                     ))}

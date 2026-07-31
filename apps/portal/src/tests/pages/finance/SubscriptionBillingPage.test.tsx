@@ -7,6 +7,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Mutable search-param state so individual tests can drive ?upgrade=true.
 const setSearchParamsSpy = vi.fn();
 let currentSearch = new URLSearchParams();
+const billingState = vi.hoisted(() => ({
+  invoices: [] as unknown[],
+  payments: [] as unknown[],
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -26,7 +30,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // Mirror the REAL useSubscriptionBilling return shape: invoices/payments plus
 // a single combined isLoading flag (no subscription/error/per-query flags).
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ invoices: [], payments: [], isLoading: false })
+  useSubscriptionBilling: () => ({
+    invoices: billingState.invoices,
+    payments: billingState.payments,
+    isLoading: false,
+  })
 }));
 
 // Surface the upgrade dialog's open state so the deep-link branch is observable.
@@ -86,6 +94,35 @@ describe('SubscriptionBillingPage', () => {
   beforeEach(() => {
     setSearchParamsSpy.mockClear();
     currentSearch = new URLSearchParams();
+    billingState.invoices = [];
+    billingState.payments = [];
+  });
+
+  it('renders the canonical invoice date when created_at is absent', () => {
+    billingState.invoices = [{
+      id: 'inv-1',
+      amount: 50,
+      status: 'pending',
+      due_date: '2026-08-15T00:00:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    expect(screen.getByText('Aug 15, 2026')).toBeInTheDocument();
+  });
+
+  it('renders the canonical payment method field', () => {
+    billingState.payments = [{
+      id: 'payment-1',
+      amount: 50,
+      status: 'completed',
+      method: 'M-Pesa',
+      created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    expect(screen.getByText('M-Pesa')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

@@ -51,6 +51,20 @@ Deno.test("normalizeImportEnvelope yields empty/undefined for a missing body", (
   assertEquals(result.options.dry_run, false);
 });
 
+Deno.test("normalizeImportEnvelope rejects an unknown runtime import type", () => {
+  const portalTypo = normalizeImportEnvelope({
+    entityType: "studnets",
+    rows: [{ full_name: "Typo User" }],
+  });
+  const legacyUnknown = normalizeImportEnvelope({
+    type: "payroll",
+    data: [{ employee_number: "E-1" }],
+  });
+
+  assertEquals(portalTypo.type, undefined);
+  assertEquals(legacyUnknown.type, undefined);
+});
+
 Deno.test("resolvePersonName splits a full_name into first/last", () => {
   assertEquals(resolvePersonName({ full_name: "Ada Lovelace" }), {
     firstName: "Ada",

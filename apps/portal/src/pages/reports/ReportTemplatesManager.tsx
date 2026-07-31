@@ -88,7 +88,7 @@ export default function ReportTemplatesManager() {
             <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead sx={{ textAlign: 'center' }}>Public</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTemplates.slice(0, 15).map((t) => (
+                {typedTemplates.map((t) => (
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                     <TableCell><Badge variant={typeColors[t.report_type] || "outline"}>{t.report_type}</Badge></TableCell>

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { applyPaymentUpdate } from './payment-recredit';
 
 const T = 'tenant-1';
@@ -23,9 +23,11 @@ const makeTx = (overrides: {
   invoices?: Record<string, { amount_paid: number; total_amount: number }>;
   // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
+  processedRefund?: unknown;
 }): {
   $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
+  refunds: { findFirst: jest.Mock };
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
   const present = overrides.invoices ?? {};
@@ -37,6 +39,9 @@ const makeTx = (overrides: {
     payments: {
       findFirst: jest.fn().mockResolvedValue(overrides.existing),
       update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
+    },
+    refunds: {
+      findFirst: jest.fn().mockResolvedValue(overrides.processedRefund ?? null),
     },
     invoices: {
       // Used for the re-pointed-target tenant validation AND for
@@ -137,6 +142,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
             },
           ),
         },
+        refunds: { findFirst: jest.fn().mockResolvedValue(null) },
         invoices: {
           findFirst: jest.fn(async () => ({
             amount_paid: shared.invoicePaid,
@@ -242,9 +248,9 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
-  it('defaults every field to the OLD state when the patch omits them', async () => {
-    // existing is completed+credits inv-1; patch only touches notes, so
-    // invoice_id/amount/status all take the `=== undefined` (old) branch.
+  it('defaults omitted ledger fields without reversing unchanged credit', async () => {
+    // A notes-only patch resolves invoice/amount/status to their old values,
+    // so there is no ledger-shape change and no reason to churn invoice credit.
     const tx = makeTx({
       existing: {
         amount: 5000,
@@ -257,26 +263,8 @@ describe('applyPaymentUpdate (R6-20)', () => {
       notes: 'corrected note',
     });
     expect(updated).toEqual({ id: 'p-1', updated: true });
-    // old contribution reversed (-5000) then new re-applied (+5000) => two
-    // creditInvoice runs => two atomic increments, both on inv-1.
-    const incs = incrementCalls(tx.invoices.updateMany);
-    expect(incs).toHaveLength(2);
-    expect(incs[0]).toMatchObject({
-      where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: -5000 } },
-    });
-    expect(incs[1]).toMatchObject({
-      where: {
-        id: 'inv-1',
-        tenant_id: T,
-        status: { notIn: ['cancelled', 'void', 'refunded'] },
-      },
-      data: { amount_paid: { increment: 5000 } },
-    });
-    // no increment write ever carries a status (that would be a stale read).
-    for (const inc of incs) {
-      expect(inc.data.status).toBeUndefined();
-    }
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.invoices.findFirst).not.toHaveBeenCalled();
   });
 
   it('treats a null/zero old amount and a non-crediting old status as no reversal', async () => {
@@ -389,7 +377,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
-  it('skips the re-point validation when the invoice does not change', async () => {
+  it('skips invoice work when invoice and contribution do not change', async () => {
     // newInvoiceId === oldInvoiceId => the `!== oldInvoiceId` guard short-
     // circuits, so the target lookup is never performed even though we credit.
     const tx = makeTx({
@@ -397,10 +385,8 @@ describe('applyPaymentUpdate (R6-20)', () => {
       invoices: { 'inv-1': { amount_paid: 400, total_amount: 400 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' });
-    // findFirst runs for the over-balance pre-guard (1), the creditInvoice
-    // post-increment status re-reads (reverse + re-apply = 2), and the R49 atomic
-    // over-credit backstop assertNoOverCollection (1). 4 total.
-    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(4);
+    expect(tx.invoices.findFirst).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('R-over-balance: rejects a PATCH that would over-credit the invoice past its total (no write)', async () => {
@@ -440,6 +426,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
         }),
         update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
       },
+      refunds: { findFirst: jest.fn().mockResolvedValue(null) },
       invoices: {
         findFirst: jest.fn(() => {
           const snapshot = { amount_paid: paid, total_amount: total };
@@ -617,6 +604,283 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // useAllocations stays true (same invoice + same amount) → untouched.
     const patched = tx.payments.update.mock.calls[0][0].data;
     expect(patched.metadata).toBeUndefined();
+  });
+
+  it('preserves all existing metadata on an empty metadata patch', async () => {
+    const existingMetadata = {
+      receipt_no: 'R-1',
+      invoice_allocations: [
+        { invoice_id: 'A', amount: 3000 },
+        { invoice_id: 'B', amount: 2000 },
+      ],
+      manual_refund_allocations: [{ invoice_id: 'A', amount: 100 }],
+      manual_refunded_amount: 100,
+      refunded_amount: 0,
+    };
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: existingMetadata,
+      },
+    });
+
+    await applyPaymentUpdate(tx as never, T, 'p-1', { metadata: {} });
+
+    expect(tx.payments.update.mock.calls[0][0].data).not.toHaveProperty(
+      'metadata',
+    );
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([null, ['malformed-legacy-metadata']])(
+    'does not replace non-object existing metadata with an empty patch (%j)',
+    async (existingMetadata) => {
+      const tx = makeTx({
+        existing: {
+          amount: 5000,
+          status: 'completed',
+          invoice_id: 'A',
+          student_id: 's1',
+          metadata: existingMetadata,
+        },
+      });
+
+      await applyPaymentUpdate(tx as never, T, 'p-1', { metadata: {} });
+
+      expect(tx.payments.update.mock.calls[0][0].data).not.toHaveProperty(
+        'metadata',
+      );
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    'invoice_allocations',
+    'manual_refund_allocations',
+    'manual_refunded_amount',
+    'refunded_amount',
+    'operator_note',
+    'needs_review',
+    'cleanup_retries',
+    'stripe_event_id',
+  ])('rejects caller-supplied metadata key %s', async (key) => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 3000, total_amount: 3000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        metadata: { [key]: 'caller-controlled' },
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['amount', { amount: 4000 }, { manual_refunded_amount: 100 }],
+    ['invoice', { invoice_id: null }, { refunded_amount: 'malformed' }],
+    [
+      'contribution status',
+      { status: 'failed' },
+      {
+        manual_refund_allocations: [{ invoice_id: 'A', amount: 100 }],
+      },
+    ],
+  ])(
+    'rejects %s changes after positive or malformed refund state',
+    async (_label, patch, refundMetadata) => {
+      const tx = makeTx({
+        existing: {
+          amount: 5000,
+          status: 'completed',
+          invoice_id: 'A',
+          student_id: 's1',
+          metadata: {
+            invoice_allocations: [
+              { invoice_id: 'A', amount: 3000 },
+              { invoice_id: 'B', amount: 2000 },
+            ],
+            ...refundMetadata,
+          },
+        },
+        invoices: {
+          A: { amount_paid: 3000, total_amount: 3000 },
+          B: { amount_paid: 2000, total_amount: 2000 },
+        },
+      });
+
+      await expect(
+        applyPaymentUpdate(tx as never, T, 'p-1', patch),
+      ).rejects.toThrow(BadRequestException);
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(tx.payments.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['non-array', { invoice_allocations: 'corrupt' }],
+    [
+      'all-malformed',
+      {
+        invoice_allocations: [null, { invoice_id: '', amount: -1 }],
+      },
+    ],
+    [
+      'mixed valid and malformed',
+      {
+        invoice_allocations: [
+          { invoice_id: 'A', amount: 3000 },
+          { invoice_id: 'B', amount: 'not-money' },
+        ],
+      },
+    ],
+    [
+      'duplicate invoice IDs',
+      {
+        invoice_allocations: [
+          { invoice_id: 'A', amount: 2500 },
+          { invoice_id: 'A', amount: 2500 },
+        ],
+      },
+    ],
+    [
+      'allocation sum mismatch',
+      {
+        invoice_allocations: [
+          { invoice_id: 'A', amount: 3000 },
+          { invoice_id: 'B', amount: 1000 },
+        ],
+      },
+    ],
+    [
+      'scalar/first-allocation mismatch',
+      {
+        invoice_allocations: [
+          { invoice_id: 'B', amount: 3000 },
+          { invoice_id: 'A', amount: 2000 },
+        ],
+      },
+    ],
+    [
+      'sub-cent amounts',
+      {
+        invoice_allocations: [
+          { invoice_id: 'A', amount: 3000.001 },
+          { invoice_id: 'B', amount: 1999.999 },
+        ],
+      },
+    ],
+    [
+      'unsafe cent amounts',
+      {
+        invoice_allocations: [{ invoice_id: 'A', amount: 100_000_000_000_000 }],
+      },
+    ],
+  ])(
+    'rejects %s allocation metadata before ledger writes',
+    async (_label, metadata) => {
+      const tx = makeTx({
+        existing: {
+          amount: 5000,
+          status: 'completed',
+          invoice_id: 'A',
+          student_id: 's1',
+          metadata,
+        },
+        invoices: {
+          A: { amount_paid: 10_000, total_amount: 20_000 },
+          B: { amount_paid: 10_000, total_amount: 20_000 },
+        },
+      });
+
+      await expect(
+        applyPaymentUpdate(tx as never, T, 'p-1', { amount: 4000 }),
+      ).rejects.toThrow(BadRequestException);
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(tx.payments.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects ledger changes when processed refund history exists, even if soft-deleted', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {},
+      },
+      processedRefund: {
+        id: 'refund-1',
+        deleted_at: new Date('2026-06-30T00:00:00.000Z'),
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 900 }),
+    ).rejects.toThrow(BadRequestException);
+    expect(tx.refunds.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: T,
+        payment_id: 'p-1',
+        status: 'processed',
+      },
+      select: { id: true },
+    });
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps canonical allocation rewriting authoritative with an empty metadata patch', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          receipt_no: 'R-1',
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 3000, total_amount: 5000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    await applyPaymentUpdate(tx as never, T, 'p-1', {
+      amount: 3000,
+      metadata: {},
+    });
+
+    expect(tx.payments.update.mock.calls[0][0].data.metadata).toEqual({
+      receipt_no: 'R-1',
+      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+    });
   });
 
   it('R60: a single-invoice payment (no allocations) still reverses the scalar invoice (regression)', async () => {

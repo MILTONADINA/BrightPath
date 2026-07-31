@@ -4,6 +4,11 @@ import { creditInvoice } from './credit-invoice';
 import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { DEFAULT_CURRENCY } from './currency-default';
+import {
+  assertNoRefundMetadataForLedgerChange,
+  preparePaymentMetadataUpdate,
+  readStrictInvoiceAllocations,
+} from './payment-update-metadata.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -84,12 +89,6 @@ export async function applyPaymentUpdate(
   });
   if (!existing) throw new NotFoundException('Payment not found');
 
-  // A payment auto-reconciled ACROSS multiple invoices records its per-invoice
-  // split in metadata.invoice_allocations (the scalar invoice_id only holds the
-  // first). Reverse/re-apply against that split so a correction doesn't
-  // over-reverse invoice #1 negative and orphan the credits on #2..N.
-  const allocations = readInvoiceAllocations(existing.metadata);
-
   // The id stays the same; resolve the OLD and NEW (invoice, amount, status).
   const oldInvoiceId = existing.invoice_id ?? null;
   const oldAmount = Number(existing.amount) || 0;
@@ -106,6 +105,49 @@ export async function applyPaymentUpdate(
       ? existing.status
       : (data.status as string | null);
   const newCredits = contributesToInvoice(newStatusRaw);
+  const ledgerShapeChanged =
+    newInvoiceId !== oldInvoiceId ||
+    newAmount !== oldAmount ||
+    newCredits !== oldCredits;
+  // Ledger mutations require the raw split to be canonical. The exported
+  // tolerant reader remains for non-mutating consumers and legacy inspection.
+  const allocations = ledgerShapeChanged
+    ? readStrictInvoiceAllocations(existing.metadata, oldAmount, oldInvoiceId)
+    : readInvoiceAllocations(existing.metadata);
+  const useAllocations =
+    allocations.length > 0 &&
+    newInvoiceId === oldInvoiceId &&
+    newAmount === oldAmount;
+  const metadata = preparePaymentMetadataUpdate({
+    existingMetadata: existing.metadata,
+    requestedMetadata: data.metadata,
+    rewriteAllocations: allocations.length > 0 && !useAllocations,
+    newCredits,
+    newInvoiceId,
+    newAmount,
+  });
+  if (ledgerShapeChanged) {
+    const processedRefund = await tx.refunds.findFirst({
+      where: {
+        tenant_id: tenantId,
+        payment_id: id,
+        status: 'processed',
+      },
+      select: { id: true },
+    });
+    if (processedRefund) {
+      throw new BadRequestException(
+        'Payment ledger fields cannot change after refund activity',
+      );
+    }
+    assertNoRefundMetadataForLedgerChange(existing.metadata);
+  }
+  if (metadata !== undefined) {
+    data = { ...data, metadata: metadata as Prisma.InputJsonValue };
+  } else if (data.metadata !== undefined) {
+    data = { ...data };
+    delete data.metadata;
+  }
 
   // R75-02: validate a re-pointed invoice belongs to the caller tenant before
   // writing — UNCONDITIONAL on any invoice_id change. The old `&& newCredits`
@@ -140,16 +182,9 @@ export async function applyPaymentUpdate(
     }
   }
 
-  // A re-point or amount change invalidates the recorded split — only reuse the
-  // allocations for a status-only correction of the same payment/amount/invoice.
-  const useAllocations =
-    allocations.length > 0 &&
-    (newInvoiceId === oldInvoiceId || newInvoiceId === null) &&
-    newAmount === oldAmount;
-
   // 1. Reverse the old contribution — across each recorded allocation when the
   // payment was reconciled across multiple invoices, else the single scalar.
-  if (oldCredits) {
+  if (ledgerShapeChanged && oldCredits) {
     if (allocations.length > 0) {
       for (const a of allocations) {
         await creditRequired(tx, tenantId, a.invoice_id, -a.amount);
@@ -165,7 +200,7 @@ export async function applyPaymentUpdate(
   // the target invoice's total + its CURRENT amount_paid (already net of the
   // step-1 reversal above) and reject when the new contribution would push paid
   // past total. Rounded to cents to match creditInvoice's accounting.
-  if (newCredits && newInvoiceId && !useAllocations) {
+  if (ledgerShapeChanged && newCredits && newInvoiceId && !useAllocations) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
       select: { amount_paid: true, total_amount: true },
@@ -182,35 +217,8 @@ export async function applyPaymentUpdate(
     }
   }
 
-  // 2. Persist the patch (tenant-scoped).
-  // R79: when the recorded split is NO LONGER VALID (an amount change or a
-  // re-point makes useAllocations false), step 3 below re-credits a SINGLE
-  // invoice — but metadata.invoice_allocations was left describing the OLD
-  // multi-invoice split. The NEXT correction then reversed against that stale
-  // split, clawing back money from invoices this payment no longer credits and
-  // leaving phantom credit behind. Rewrite the split in the same write so
-  // metadata always describes what the payment actually funds. A caller that
-  // explicitly supplied its own metadata is left untouched.
-  if (
-    allocations.length > 0 &&
-    !useAllocations &&
-    data.metadata === undefined
-  ) {
-    const base =
-      existing.metadata && typeof existing.metadata === 'object'
-        ? (existing.metadata as Record<string, unknown>)
-        : {};
-    data = {
-      ...data,
-      metadata: {
-        ...base,
-        invoice_allocations:
-          newCredits && newInvoiceId
-            ? [{ invoice_id: newInvoiceId, amount: newAmount }]
-            : [],
-      },
-    };
-  }
+  // 2. Persist the patch (tenant-scoped). The metadata policy preserves
+  // server-owned state and authoritatively rewrites invalidated allocations.
   const updated = await tx.payments.update({
     where: { id, tenant_id: tenantId },
     data,
@@ -219,11 +227,11 @@ export async function applyPaymentUpdate(
   // 3. Re-apply the new contribution. A status-only correction of a multi-invoice
   // payment re-credits EACH original allocation (symmetric with the reversal);
   // it cannot over-balance since it restores exactly what was just reversed.
-  if (newCredits && useAllocations) {
+  if (ledgerShapeChanged && newCredits && useAllocations) {
     for (const a of allocations) {
       await creditInvoice(tx, tenantId, a.invoice_id, a.amount);
     }
-  } else if (newCredits && newInvoiceId) {
+  } else if (ledgerShapeChanged && newCredits && newInvoiceId) {
     await creditInvoice(tx, tenantId, newInvoiceId, newAmount);
     // The pre-check above (96-111) reads amount_paid BEFORE this increment, so
     // two concurrent PATCHes both see the stale total, both pass, and both

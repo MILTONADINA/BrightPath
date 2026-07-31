@@ -1,0 +1,66 @@
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  canProbeTenantWhatsApp,
+  selectWhatsAppProbeCredentials,
+} from "./tenant-probe.ts";
+
+Deno.test("R97-43: tenant admins probe the credentials submitted by the dialog", () => {
+  assert(canProbeTenantWhatsApp([{ role: "admin" }]));
+  assert(canProbeTenantWhatsApp([{ role: "principal" }]));
+  assertEquals(
+    selectWhatsAppProbeCredentials(
+      {
+        access_token: "tenant-token",
+        phone_number_id: "tenant-phone",
+      },
+      { accessToken: "platform-token", phoneNumberId: "platform-phone" },
+    ),
+    {
+      kind: "submitted",
+      accessToken: "tenant-token",
+      phoneNumberId: "tenant-phone",
+    },
+  );
+});
+
+Deno.test("R97-43: non-administrators cannot use the tenant credential probe", () => {
+  for (const role of ["teacher", "student", "parent", "finance", null]) {
+    assertEquals(canProbeTenantWhatsApp([{ role }]), false);
+  }
+});
+
+Deno.test("R97-43: partial submitted credentials fail instead of falling back to platform secrets", () => {
+  assertEquals(
+    selectWhatsAppProbeCredentials(
+      { access_token: "tenant-token" },
+      { accessToken: "platform-token", phoneNumberId: "platform-phone" },
+    ),
+    { kind: "invalid" },
+  );
+});
+
+Deno.test("R97-43: the handler wires tenant-scoped authorization before probing submitted credentials", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  const body = source.indexOf("await req.json()");
+  const tenantRole = source.lastIndexOf("canProbeTenantWhatsApp");
+  const probe = source.indexOf("credentials.accessToken");
+
+  assert(body >= 0, "the connection test must parse the dialog body");
+  assert(
+    tenantRole > body,
+    "the submitted-credential path must enforce the tenant admin role gate",
+  );
+  assert(
+    probe > tenantRole,
+    "the provider probe must use the credentials selected after authorization",
+  );
+  assert(
+    source.includes('.eq("tenant_id", tenantId)'),
+    "the service-role user_roles lookup must be explicitly tenant scoped",
+  );
+});

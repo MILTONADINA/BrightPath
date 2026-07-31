@@ -226,16 +226,42 @@ describe('InvitationsManagementService', () => {
   });
 
   describe('cancelInvitation', () => {
+    it('prevents a lower-privileged actor from cancelling an owner invitation', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        role: 'owner',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+
+      await expect(
+        service.cancelInvitation('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+        select: { role: true },
+        take: 100,
+      });
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
+    });
+
     it('rejects when caller has no tenant', async () => {
       await expect(
         service.cancelInvitation('inv-1', undefined),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it('fails closed when the authenticated actor is missing', async () => {
+      await expect(
+        service.cancelInvitation('inv-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.user_invitations_v2.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
+    });
+
     it('404s when the invitation is not in the caller tenant', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
       await expect(
-        service.cancelInvitation('inv-1', 'tenant-1'),
+        service.cancelInvitation('inv-1', 'tenant-1', 'owner-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -243,7 +269,11 @@ describe('InvitationsManagementService', () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
       );
-      const result = await service.cancelInvitation('inv-1', 'tenant-1');
+      const result = await service.cancelInvitation(
+        'inv-1',
+        'tenant-1',
+        'owner-1',
+      );
       expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',
@@ -254,6 +284,11 @@ describe('InvitationsManagementService', () => {
         },
         data: { status: 'cancelled', updated_at: expect.any(Date) },
       });
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'owner-1', tenant_id: 'tenant-1' },
+        select: { role: true },
+        take: 100,
+      });
       expect(result).toEqual({ success: true, invitation_id: 'inv-1' });
     });
 
@@ -263,7 +298,7 @@ describe('InvitationsManagementService', () => {
         status: 'accepted',
       });
       await expect(
-        service.cancelInvitation('inv-1', 'tenant-1'),
+        service.cancelInvitation('inv-1', 'tenant-1', 'owner-1'),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
 
@@ -272,7 +307,7 @@ describe('InvitationsManagementService', () => {
       );
       mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        service.cancelInvitation('inv-1', 'tenant-1'),
+        service.cancelInvitation('inv-1', 'tenant-1', 'owner-1'),
       ).rejects.toBeInstanceOf(ConflictException);
     });
   });

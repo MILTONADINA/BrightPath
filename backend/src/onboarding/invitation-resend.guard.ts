@@ -90,12 +90,19 @@ export async function extendPendingInvitationForResend(
   };
 }
 
-/** Cancel is terminal and may win only while the exact row remains pending. */
+/**
+ * Cancel is terminal, so the actor must still be allowed to grant the stored
+ * role and may win only while the exact row remains pending.
+ */
 export async function cancelPendingInvitation(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  actorUserId: string | undefined,
 ): Promise<string> {
+  if (!actorUserId) {
+    throw new ForbiddenException('Cannot authorize invitation cancellation');
+  }
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: { id, tenant_id: tenantId },
   });
@@ -103,6 +110,15 @@ export async function cancelPendingInvitation(
   if (invitation.status !== 'pending') {
     throw new ConflictException('Only pending invitations can be cancelled');
   }
+  const roles = await prisma.user_roles.findMany({
+    where: { user_id: actorUserId, tenant_id: tenantId },
+    select: { role: true },
+    take: 100,
+  });
+  assertCanGrantRole(
+    roles.map(({ role }) => role),
+    invitation.role,
+  );
   const cancelled = await prisma.user_invitations_v2.updateMany({
     where: {
       id: invitation.id,

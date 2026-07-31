@@ -77,11 +77,21 @@ export class InvitationsManagementService {
   /**
    * Cancel an invitation: soft-cancel by flipping status to 'cancelled'. Only
    * invitations in the caller's tenant can be cancelled, so an admin can never
-   * cancel another tenant's invitation by guessing an id.
+   * cancel another tenant's invitation by guessing an id. The current actor
+   * must also retain authority to grant the invitation's stored role.
    */
-  async cancelInvitation(id: string, tenantId: string | undefined) {
+  async cancelInvitation(
+    id: string,
+    tenantId: string | undefined,
+    actorUserId?: string,
+  ) {
     const tenant = this.assertTenant(tenantId);
-    const invitationId = await cancelPendingInvitation(this.prisma, id, tenant);
+    const invitationId = await cancelPendingInvitation(
+      this.prisma,
+      id,
+      tenant,
+      actorUserId,
+    );
     return { success: true, invitation_id: invitationId };
   }
 

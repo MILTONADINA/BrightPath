@@ -60,10 +60,25 @@ describe('InvitationsController', () => {
     expect(service.resend).toHaveBeenCalledWith('inv-3', 't-3', 'u-3');
   });
 
-  it('cancel forwards the invitation id and tenant', () => {
+  it('cancel forwards the invitation id, tenant, and authenticated actor', () => {
     service.cancelInvitation.mockReturnValue({ success: true });
     const req = { user: { tenant_id: 't-4', sub: 'u-4' } } as never;
     controller.cancel(req, 'inv-4');
-    expect(service.cancelInvitation).toHaveBeenCalledWith('inv-4', 't-4');
+    expect(service.cancelInvitation).toHaveBeenCalledWith(
+      'inv-4',
+      't-4',
+      'u-4',
+    );
+  });
+
+  it('cancel falls back to the authenticated userId claim', () => {
+    service.cancelInvitation.mockReturnValue({ success: true });
+    const req = { user: { tenant_id: 't-5', userId: 'u-5' } } as never;
+    controller.cancel(req, 'inv-5');
+    expect(service.cancelInvitation).toHaveBeenCalledWith(
+      'inv-5',
+      't-5',
+      'u-5',
+    );
   });
 });

@@ -1,11 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { mockBackendGet } = vi.hoisted(() => ({
+  mockBackendGet: vi.fn(),
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: mockBackendGet,
     post: vi.fn().mockResolvedValue({ data: { id: 'new-tenant' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 't1' } }),
     delete: vi.fn().mockResolvedValue({}),
@@ -47,6 +51,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useTenants', () => {
+  beforeEach(() => {
+    mockBackendGet.mockReset().mockResolvedValue({ data: [] });
+  });
+
   it('returns tenants, isLoading and mutation objects', () => {
     const { result } = renderHook(() => useTenants(), { wrapper });
     expect(result.current).toHaveProperty('tenants');
@@ -84,5 +92,32 @@ describe('useTenants', () => {
     expect(result.current.createTenant.isPending).toBe(false);
     expect(result.current.updateTenant.isPending).toBe(false);
     expect(result.current.deleteTenant.isPending).toBe(false);
+  });
+
+  it('maps the platform tenant projection to the fields consumed by tenant management', async () => {
+    mockBackendGet.mockResolvedValueOnce({
+      data: [{
+        id: 'tenant-1',
+        name: 'Bright Academy',
+        domain: 'bright.example.org',
+        status: 'active',
+        subscription_tier: 'gold',
+        created_at: '2026-01-01T00:00:00.000Z',
+      }],
+    });
+
+    const { result } = renderHook(() => useTenants(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.tenants).toEqual([
+        expect.objectContaining({
+          id: 'tenant-1',
+          subdomain: 'bright.example.org',
+          custom_domain: 'bright.example.org',
+          active: true,
+          tier: 'gold',
+        }),
+      ]);
+    });
   });
 });

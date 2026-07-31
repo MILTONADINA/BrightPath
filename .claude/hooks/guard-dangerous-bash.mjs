@@ -59,6 +59,19 @@ function isLocalHost(value) {
   return LOCAL_SQL_HOSTS.has(String(value).replace(/^\[|\]$/g, '').toLowerCase());
 }
 
+function libpqKeywordHosts(value) {
+  const hosts = [];
+  const hostPattern = /(?:^|\s)(?:host|hostaddr)\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^\s]+))/gi;
+  let match;
+
+  while ((match = hostPattern.exec(value)) !== null) {
+    const host = match[1] ?? match[2] ?? match[3] ?? '';
+    hosts.push(host.replace(/\\(.)/g, '$1'));
+  }
+
+  return hosts;
+}
+
 /**
  * Return true only when every psql invocation names an unambiguous local
  * connection target outside its SQL payload.
@@ -99,6 +112,7 @@ function hasOnlyExplicitlyLocalPsqlTargets(command) {
     }
 
     const uriHosts = [];
+    const keywordHosts = [];
     const optionHosts = [];
     const envHosts = [];
     let ambiguousConnectionString = false;
@@ -112,6 +126,18 @@ function hasOnlyExplicitlyLocalPsqlTargets(command) {
         } catch {
           ambiguousConnectionString = true;
         }
+      }
+
+      const parsedKeywordHosts = libpqKeywordHosts(token);
+      keywordHosts.push(...parsedKeywordHosts);
+      if (/(?:^|\s)service\s*=/i.test(token)) {
+        // A libpq service can supply a host from pg_service.conf. Its target
+        // cannot be proven local from the command text, even if PGHOST is set.
+        ambiguousConnectionString = true;
+      }
+      if (/(?:^|\s)(?:host|hostaddr)\s*=/i.test(token)
+          && parsedKeywordHosts.length === 0) {
+        ambiguousConnectionString = true;
       }
 
       if (token === '-h' || token === '--host') {
@@ -128,7 +154,7 @@ function hasOnlyExplicitlyLocalPsqlTargets(command) {
       }
     }
 
-    const allHosts = [...uriHosts, ...optionHosts, ...envHosts];
+    const allHosts = [...uriHosts, ...keywordHosts, ...optionHosts, ...envHosts];
     if (allHosts.some((host) => !isLocalHost(host))) return false;
     if (ambiguousConnectionString && uriHosts.length === 0) return false;
     return allHosts.length > 0;

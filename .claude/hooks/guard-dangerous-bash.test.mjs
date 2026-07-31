@@ -92,6 +92,15 @@ test('does not let env PGHOST override a remote connection URI', () => {
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
 
+test('does not let PGHOST override a remote libpq keyword conninfo', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
 test('allows a simple database name with an explicitly local PGHOST', () => {
   const result = runGuard(
     'env PGHOST=localhost psql brightpath -c "DROP TABLE scratch"',

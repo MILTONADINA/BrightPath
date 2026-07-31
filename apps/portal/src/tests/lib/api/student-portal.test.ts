@@ -312,4 +312,27 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].subject).toBe('Notice');
     expect(result[0].profiles).toBeNull();
   });
+
+  it('getStudentMessages maps the canonical sender name and preserves recipient read state', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{
+          id: 'm1',
+          subject: 'Library reminder',
+          body: 'Please return your book.',
+          created_at: '2026-07-31T08:00:00.000Z',
+          read_at: '2026-07-31T09:00:00.000Z',
+          sender: { id: 'u2', first_name: 'Grace', last_name: 'Mwangi' },
+        }],
+      },
+    });
+
+    const result = await studentPortalService.getStudentMessages('student-1', 'tenant-1');
+
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: { limit: 50 },
+    });
+    expect(result[0].read_at).toBe('2026-07-31T09:00:00.000Z');
+    expect(result[0].sender?.full_name).toBe('Grace Mwangi');
+  });
 });

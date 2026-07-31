@@ -24,6 +24,7 @@ const makeTx = (overrides: {
   // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
 }): {
+  $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
@@ -32,6 +33,7 @@ const makeTx = (overrides: {
     Object.entries(present).map(([id, v]) => [id, v.amount_paid]),
   );
   return {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     payments: {
       findFirst: jest.fn().mockResolvedValue(overrides.existing),
       update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
@@ -85,6 +87,123 @@ describe('applyPaymentUpdate (R6-20)', () => {
     await expect(
       applyPaymentUpdate(tx as never, T, 'p-x', { status: 'failed' }),
     ).rejects.toThrow(NotFoundException);
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('serializes concurrent corrections so invoice credit equals the final payment', async () => {
+    const shared = {
+      payment: {
+        amount: 100,
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        metadata: null,
+        currency: 'KES',
+      },
+      invoicePaid: 100,
+    };
+    let lockHeld = false;
+    const waiters: Array<() => void> = [];
+
+    function concurrentTx() {
+      let release: (() => void) | undefined;
+      return {
+        $queryRaw: jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              const acquire = () => {
+                lockHeld = true;
+                release = () => {
+                  lockHeld = false;
+                  waiters.shift()?.();
+                };
+                resolve();
+              };
+              if (lockHeld) waiters.push(acquire);
+              else acquire();
+            }),
+        ),
+        payments: {
+          findFirst: jest.fn(async () => ({ ...shared.payment })),
+          update: jest.fn(
+            async ({ data }: { data: Record<string, unknown> }) => {
+              if (data.amount !== undefined) {
+                shared.payment.amount = Number(data.amount);
+              }
+              if (data.status !== undefined) {
+                shared.payment.status = String(data.status);
+              }
+              return { ...shared.payment };
+            },
+          ),
+        },
+        invoices: {
+          findFirst: jest.fn(async () => ({
+            amount_paid: shared.invoicePaid,
+            total_amount: 1000,
+          })),
+          update: jest.fn(),
+          updateMany: jest.fn(
+            async ({
+              where,
+              data,
+            }: {
+              where: { amount_paid?: { gte: number } };
+              data: { amount_paid?: { increment: number } };
+            }) => {
+              if (
+                where.amount_paid?.gte !== undefined &&
+                shared.invoicePaid < where.amount_paid.gte
+              ) {
+                return { count: 0 };
+              }
+              if (data.amount_paid?.increment !== undefined) {
+                shared.invoicePaid += data.amount_paid.increment;
+              }
+              return { count: 1 };
+            },
+          ),
+        },
+        release: () => release?.(),
+      };
+    }
+
+    const first = concurrentTx();
+    const second = concurrentTx();
+    const run = async (tx: ReturnType<typeof concurrentTx>, amount: number) => {
+      try {
+        return await applyPaymentUpdate(tx as never, T, 'p-1', { amount });
+      } finally {
+        tx.release();
+      }
+    };
+
+    await Promise.all([run(first, 80), run(second, 70)]);
+
+    expect(shared.invoicePaid).toBe(shared.payment.amount);
+    expect(first.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(second.$queryRaw).toHaveBeenCalledTimes(1);
+    const lockSql = first.$queryRaw.mock.calls[0][0];
+    expect(lockSql.strings.join(' ')).toMatch(/tenant_id[\s\S]*FOR UPDATE/i);
+    expect(lockSql.values).toEqual(['p-1', T]);
+    expect([70, 80]).toContain(shared.payment.amount);
+  });
+
+  it('aborts instead of persisting when the old invoice credit cannot be reversed', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 100,
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+      },
+      // Invoice is terminal/deleted/already reversed, so creditInvoice claims 0.
+      invoices: {},
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).rejects.toThrow(/reverse|invoice/i);
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
@@ -311,6 +430,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     let paid = 0;
     let concurrentApplied = false;
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           amount: 800,

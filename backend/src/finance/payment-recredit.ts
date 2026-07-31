@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
+import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { DEFAULT_CURRENCY } from './currency-default';
 
@@ -62,6 +63,14 @@ export async function applyPaymentUpdate(
   id: string,
   data: Prisma.paymentsUncheckedUpdateInput,
 ) {
+  // Serialize corrections to one payment before reading its OLD contribution.
+  // Without this lock, two transactions can both reverse the same stale amount
+  // and then independently re-credit, leaving invoice.amount_paid greater than
+  // the sole surviving payment amount. The caller always runs this helper in a
+  // transaction, so the row lock is held until the ledger update commits.
+  await tx.$queryRaw(
+    Prisma.sql`SELECT id FROM payments WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+  );
   const existing = await tx.payments.findFirst({
     where: { id, tenant_id: tenantId },
     select: {
@@ -143,10 +152,10 @@ export async function applyPaymentUpdate(
   if (oldCredits) {
     if (allocations.length > 0) {
       for (const a of allocations) {
-        await creditInvoice(tx, tenantId, a.invoice_id, -a.amount);
+        await creditRequired(tx, tenantId, a.invoice_id, -a.amount);
       }
     } else if (oldInvoiceId) {
-      await creditInvoice(tx, tenantId, oldInvoiceId, -oldAmount);
+      await creditRequired(tx, tenantId, oldInvoiceId, -oldAmount);
     }
   }
 

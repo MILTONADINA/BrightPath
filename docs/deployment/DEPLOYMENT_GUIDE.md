@@ -258,7 +258,7 @@ provides. Add any analytics or CMS keys here as the site grows:
 
 | Variable | Example value | Notes |
 |----------|--------------|-------|
-| `NEXT_PUBLIC_API_URL` | `https://brightpath-backend-delta.vercel.app/api/v1` | If marketing calls the API |
+| `NEXT_PUBLIC_API_URL` | `https://brightpath-backend-delta.vercel.app` | Optional backend origin (or the same URL ending in `/api/v1`); marketing normalizes it to one `/api/v1` prefix and uses its validated origin in CSP |
 | `NEXT_PUBLIC_SENTRY_DSN` | `***REMOVED***` | Optional error tracking |
 
 ### 6.3 Assign the custom domain
@@ -544,7 +544,7 @@ Use this checklist when setting up a new environment (staging, production).
 
 | Variable | Required | Where to get it |
 |----------|----------|----------------|
-| `NEXT_PUBLIC_API_URL` | No | `https://brightpath-backend-delta.vercel.app/api/v1` |
+| `NEXT_PUBLIC_API_URL` | No | Backend origin, for example `https://brightpath-backend-delta.vercel.app`; `/api/v1` is also accepted and is never duplicated |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry → Project → DSN |
 
 ### A.4 Flutter Native Apps (build-time configuration)

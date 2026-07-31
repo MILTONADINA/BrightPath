@@ -81,12 +81,10 @@ export default function Footer() {
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Typography
-                component="a"
-                href="https://play.google.com/store/apps/details?id=school.brightpath.brightpath"
                 variant="body2"
-                sx={{ color: '#6B7280', textDecoration: 'none', '&:hover': { color: '#0A0A0A' } }}
+                sx={{ color: '#9CA3AF' }}
               >
-                Google Play
+                Google Play (Coming Soon)
               </Typography>
               <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                 App Store (Coming Soon)

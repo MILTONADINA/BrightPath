@@ -1,18 +1,21 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useRef, useState, FormEvent } from 'react';
 import { Container, Typography, Box, TextField, Button, Alert, Grid } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EmailIcon from '@mui/icons-material/Email';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import { API_URL } from '@/lib/constants';
+import { API_BASE_URL } from '@/lib/constants';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const pendingSubmission = useRef<{ payload: string; key: string } | null>(
+    null,
+  );
 
   const validate = (fields: { name: string; email: string; message: string }) => {
     const errors: Record<string, string> = {};
@@ -48,12 +51,23 @@ export default function ContactPage() {
 
     setStatus('loading');
 
+    const payload = JSON.stringify({ name, email, schoolName, message });
+    const submission =
+      pendingSubmission.current?.payload === payload
+        ? pendingSubmission.current
+        : { payload, key: crypto.randomUUID() };
+    pendingSubmission.current = submission;
+
     try {
-      const res = await fetch(`${API_URL}/api/v1/contact`, {
+      const res = await fetch(`${API_BASE_URL}/contact`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, schoolName, message }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': submission.key,
+        },
+        body: payload,
       });
+      if (res.ok) pendingSubmission.current = null;
       setStatus(res.ok ? 'success' : 'error');
     } catch {
       setStatus('error');

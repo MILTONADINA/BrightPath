@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { API_ORIGIN } from './lib/constants';
 
 // Middleware-based CSP with per-request nonces (Q-12).
 //
@@ -56,7 +57,7 @@ function buildCsp(_nonce: string): string {
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: https: blob:`,
     `font-src 'self' https://fonts.gstatic.com data:`,
-    `connect-src 'self' https://brightpath-backend-delta.vercel.app`,
+    `connect-src 'self' ${API_ORIGIN}`,
     `frame-src 'self' https://www.youtube.com https://player.vimeo.com https://www.google.com`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
@@ -77,6 +78,7 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('X-Content-Type-Options', 'nosniff');
   return response;
 }
 

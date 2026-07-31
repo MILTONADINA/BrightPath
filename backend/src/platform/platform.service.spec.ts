@@ -989,6 +989,9 @@ describe('PlatformService', () => {
     });
 
     it('should approve transfer and swap roles', async () => {
+      prisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ id: 'active-staff-member' }]);
       prisma.principal_transfer_requests.findUnique.mockResolvedValue({
         id: 'tr1',
         status: 'pending',
@@ -1370,6 +1373,9 @@ describe('PlatformService', () => {
         create: jest.fn().mockResolvedValue({}),
         findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
       };
+      prisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ id: 'active-staff-member' }]);
       prisma.$transaction = jest.fn((cb: any) =>
         cb({
           ...prisma,

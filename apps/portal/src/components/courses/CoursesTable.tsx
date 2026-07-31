@@ -35,7 +35,6 @@ interface CourseRow {
   name?: string;
   credits?: number | null;
   program?: { id?: string; name?: string };
-  department?: { id?: string; name?: string };
 }
 
 interface CoursesTableProps {
@@ -157,7 +156,6 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
             <TableHead>Course Code</TableHead>
             <TableHead>Course Name</TableHead>
             <TableHead>Program</TableHead>
-            <TableHead>Department</TableHead>
             <TableHead>Credits</TableHead>
             <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
           </TableRow>
@@ -169,9 +167,6 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
               <TableCell>{course.name}</TableCell>
               <TableCell>
                 <Badge variant="outline">{course.program?.name}</Badge>
-              </TableCell>
-              <TableCell>
-                <Badge variant="secondary">{course.department?.name}</Badge>
               </TableCell>
               <TableCell>{course.credits || "-"}</TableCell>
               <TableCell sx={{ textAlign: 'right' }}>
@@ -205,7 +200,6 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Code</Box><Box component="span" sx={{ fontWeight: 500 }}>{viewCourse?.code || "-"}</Box></Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Name</Box><Box component="span" sx={{ fontWeight: 500 }}>{viewCourse?.name || "-"}</Box></Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Program</Box><Box component="span" sx={{ fontWeight: 500 }}>{viewCourse?.program?.name || "-"}</Box></Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Department</Box><Box component="span" sx={{ fontWeight: 500 }}>{viewCourse?.department?.name || "-"}</Box></Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Credits</Box><Box component="span" sx={{ fontWeight: 500 }}>{viewCourse?.credits ?? "-"}</Box></Box>
         </Box>
         <DialogFooter>

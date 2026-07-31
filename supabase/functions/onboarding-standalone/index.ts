@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { createStandaloneOnboardingClients } from "./clients.ts";
+import { initializeStandaloneEntitlements } from "./entitlement-setup.ts";
 import { buildOnboardingProfileUpdate } from "./profile-payload.ts";
 import { rollbackStandaloneOnboarding } from "./rollback.ts";
 
@@ -185,34 +186,14 @@ serve(async (req: Request) => {
       throw new Error(`Failed to assign admin role: ${roleError.message}`);
     }
 
-    // Initialize default settings. tenant_settings has (setting_category NOT NULL,
-    // settings JSONB NOT NULL) — one row per category, no session_settings column.
-    const { error: settingsError } = await supabase.from("tenant_settings").insert([
-      { tenant_id: tenant.id, setting_category: "session", settings: { timeout_minutes: 60 } },
-      {
-        tenant_id: tenant.id,
-        setting_category: "notification",
-        settings: { email_enabled: true, sms_enabled: true },
-      },
-    ]);
-    if (settingsError) {
-      console.error("Failed to create default tenant settings:", settingsError.message);
-    }
-
-    // If plan specified, record it. tenant_plans has expires_at (not trial_ends_at).
-    if (plan_id) {
-      const { error: planError } = await supabase.from("tenant_plans").insert({
-        tenant_id: tenant.id,
-        plan_id,
-        status: "trial",
-        expires_at: new Date(
-          Date.now() + 14 * 24 * 60 * 60 * 1000
-        ).toISOString(), // 14 day trial
-      });
-      if (planError) {
-        console.error("Failed to record tenant plan:", planError.message);
-      }
-    }
+    // Default settings and any requested plan are part of onboarding, not
+    // optional logging. The helper checks every resolved supabase-js error and
+    // compensates the identity/tenant bootstrap so the user can safely retry.
+    await initializeStandaloneEntitlements(supabase, {
+      tenantId: tenant.id,
+      userId: user.id,
+      planId: plan_id,
+    });
 
     return new Response(
       JSON.stringify({

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { writeGradeRowsInChunks } from '../grades/grade-write-chunks';
 export { fetchGradeRoster } from './grade-roster-pagination';
 export type { GradeRosterData } from './grade-roster-pagination';
 
@@ -92,11 +93,21 @@ export async function saveGrades(
   _maxMarks: number,
   grades: SaveGradeEntry[]
 ): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/teacher/assessments/${assessmentId}/grades`,
-    { grades }
+  const responses = await writeGradeRowsInChunks(
+    grades,
+    async (chunk) => {
+      const { data } = await backendApi.post<{ success: boolean }>(
+        `/teacher/assessments/${assessmentId}/grades`,
+        { grades: chunk }
+      );
+      return data;
+    },
+    (response, chunk) => {
+      if (!response.success) throw new Error('The grade chunk was not saved');
+      return chunk.length;
+    }
   );
-  return data;
+  return { success: responses.every(({ success }) => success) };
 }
 
 // ============================================================================

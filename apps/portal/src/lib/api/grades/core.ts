@@ -3,6 +3,12 @@
  */
 
 import { backendApi } from '../backendApi';
+export {
+  bulkEnterGrades,
+  bulkUpsertGrades,
+  bulkUpdateGrades,
+} from './bulk-grade-writes';
+export type { BulkGradeUpdate } from './bulk-grade-writes';
 
 // ============================================================================
 // TYPES
@@ -121,20 +127,6 @@ export interface SetupGradingSystemsInput {
   grading_systems: GradingSystem[];
 }
 
-export interface BulkGradeUpdate {
-  tenant_id: string;
-  student_id: string;
-  subject_id: string;
-  assessment_id: string;
-  term_id: string;
-  class_id: string;
-  marks_obtained: number;
-  max_marks: number;
-  letter_grade?: string;
-  points?: number;
-  remarks?: string;
-}
-
 // ============================================================================
 // GRADE ENTRY & MANAGEMENT
 // ============================================================================
@@ -145,13 +137,6 @@ interface RawGradeWithSubject extends Grade {
 
 export async function enterGrade(input: EnterGradeInput): Promise<Grade> {
   const { data } = await backendApi.post<Grade>('/grades/upsert', input);
-  return data;
-}
-
-export async function bulkEnterGrades(
-  grades: EnterGradeInput[]
-): Promise<Grade[]> {
-  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', grades);
   return data;
 }
 
@@ -167,13 +152,6 @@ export async function upsertGrade(
   input: EnterGradeInput & { tenant_id: string }
 ): Promise<Grade> {
   const { data } = await backendApi.post<Grade>('/grades/upsert', input);
-  return data;
-}
-
-export async function bulkUpsertGrades(
-  grades: (EnterGradeInput & { tenant_id: string })[]
-): Promise<Grade[]> {
-  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', grades);
   return data;
 }
 
@@ -250,21 +228,6 @@ export async function getGradeStatistics(
 export async function setupGradingSystems(input: SetupGradingSystemsInput) {
   const { data } = await backendApi.post('/grades/grading-systems', input);
   return data;
-}
-
-/**
- * Bulk save grades via POST /grades/bulk-upsert. The endpoint takes a BARE
- * ARRAY of CreateGradeDto (validated by BulkGradesArrayPipe — no { updates }
- * wrapper) and returns the BARE ARRAY of upserted grade rows. The legacy
- * POST /grades/bulk-update route does not exist (404). The saved-count is
- * derived from the returned array length.
- */
-export async function bulkUpdateGrades(
-  updates: BulkGradeUpdate[]
-): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', updates);
-  const saved = Array.isArray(data) ? data.length : 0;
-  return { success: saved, failed: updates.length - saved };
 }
 
 export async function generateReportCard(

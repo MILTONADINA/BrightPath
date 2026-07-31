@@ -702,6 +702,59 @@ describe('Teacher API', () => {
       expect(mockPost).toHaveBeenCalledWith('/teacher/assessments/a1/grades', { grades });
       expect(res.success).toBe(true);
     });
+
+    it('chunks 101 rows and preserves the boolean success contract', async () => {
+      const grades = Array.from({ length: 101 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        marks: 85,
+      }));
+      mockPost
+        .mockResolvedValueOnce({ data: { success: true } })
+        .mockResolvedValueOnce({ data: { success: true } });
+
+      const result = await saveGrades(
+        't1',
+        'a1',
+        'c1',
+        's1',
+        'tm1',
+        'u1',
+        100,
+        grades
+      );
+
+      expect(mockPost).toHaveBeenNthCalledWith(
+        1,
+        '/teacher/assessments/a1/grades',
+        { grades: grades.slice(0, 100) }
+      );
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/teacher/assessments/a1/grades',
+        { grades: grades.slice(100) }
+      );
+      expect(result).toEqual({ success: true });
+    });
+
+    it('fails fast and reports a committed prefix when a later chunk is rejected', async () => {
+      const grades = Array.from({ length: 201 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        marks: 85,
+      }));
+      mockPost
+        .mockResolvedValueOnce({ data: { success: true } })
+        .mockResolvedValueOnce({ data: { success: false } });
+
+      await expect(
+        saveGrades('t1', 'a1', 'c1', 's1', 'tm1', 'u1', 100, grades)
+      ).rejects.toMatchObject({
+        name: 'GradeWriteBatchError',
+        committedRows: 100,
+        totalRows: 201,
+      });
+      // The third chunk is never attempted after the second response fails.
+      expect(mockPost).toHaveBeenCalledTimes(2);
+    });
   });
 
   // ============================================================================

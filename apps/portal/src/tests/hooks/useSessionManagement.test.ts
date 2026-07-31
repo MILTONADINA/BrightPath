@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   signOutGlobally: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock('@/lib/api/sessions', () => ({
@@ -45,6 +46,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
     profile: { id: 'u1', tenant_id: 'ten1' },
+    signOut: mocks.signOut,
   }),
 }));
 
@@ -146,6 +148,7 @@ describe('useLogoutAllDevices', () => {
   beforeEach(() => {
     mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess-current' });
     mocks.signOutGlobally.mockReset().mockResolvedValue(undefined);
+    mocks.signOut.mockReset().mockResolvedValue(undefined);
     mocks.post.mockReset().mockResolvedValue({ data: {} });
   });
 
@@ -166,6 +169,7 @@ describe('useLogoutAllDevices', () => {
     );
     // It must NOT hit the admin-only sign-out-all route (R15-13).
     expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   // R15-13: keepCurrent:false must use the self-service me/terminate-all route,
@@ -179,6 +183,7 @@ describe('useLogoutAllDevices', () => {
       expect.anything(),
     );
     expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
 
   // No false success: if the current session can't be resolved, fail honestly

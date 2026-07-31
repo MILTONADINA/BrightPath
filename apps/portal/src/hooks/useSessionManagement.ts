@@ -231,7 +231,7 @@ export interface LogoutAllDevicesPayload {
 }
 
 export function useLogoutAllDevices() {
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -249,13 +249,19 @@ export function useLogoutAllDevices() {
       } else {
         await backendApi.post("/security/sessions/me/terminate-all");
       }
-      await logAuditEvent({
-        userId: user.id,
-        tenantId: profile.tenant_id,
-        action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
-        entityType: "session",
-        details: { keepCurrent },
-      });
+      try {
+        await logAuditEvent({
+          userId: user.id,
+          tenantId: profile.tenant_id,
+          action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
+          entityType: "session",
+          details: { keepCurrent },
+        });
+      } finally {
+        // Once the server revokes the current session, the portal must clear
+        // its Supabase session, query cache, and offline state immediately.
+        if (!keepCurrent) await signOut();
+      }
     },
     onSuccess: (_, { keepCurrent }) => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });

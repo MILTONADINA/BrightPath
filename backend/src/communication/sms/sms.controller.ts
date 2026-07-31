@@ -11,11 +11,16 @@ import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from '../comm-send-permission.guard';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../../entitlements/feature-entitlement.guard';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@RequireEntitlement('sms_notifications')
 // R70: paid external dispatch (billable Africa's Talking, and send-bulk fans out
 // to the WHOLE tenant's parents/staff) with NO per-caller audience scoping —
 // restrict to admin-tier, matching the sibling mass-comms endpoints

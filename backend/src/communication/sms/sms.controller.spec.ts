@@ -1,17 +1,33 @@
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import request = require('supertest');
 import { SmsController } from './sms.controller';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
+import { EntitlementsService } from '../../entitlements/entitlements.service';
 
 describe('SmsController', () => {
   let controller: SmsController;
+  const enabledEntitlements = {
+    getTenantEntitlements: jest.fn().mockResolvedValue([
+      {
+        feature_key: 'sms_notifications',
+        is_enabled: true,
+        limit_value: null,
+      },
+    ]),
+    logEntitlementDenial: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SmsController],
-      providers: [{ provide: SmsService, useValue: {} }],
+      providers: [
+        { provide: SmsService, useValue: {} },
+        { provide: EntitlementsService, useValue: enabledEntitlements },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -32,7 +48,10 @@ describe('SmsController', () => {
   beforeEach(async () => {
     const module2: TestingModule = await Test.createTestingModule({
       controllers: [SmsController],
-      providers: [{ provide: SmsService, useValue: mockSmsService }],
+      providers: [
+        { provide: SmsService, useValue: mockSmsService },
+        { provide: EntitlementsService, useValue: enabledEntitlements },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -64,6 +83,59 @@ describe('SmsController', () => {
     );
     expect(sendLimit).toBeDefined();
     expect(bulkLimit).toBeDefined();
+  });
+
+  it('rejects a tenant without sms_notifications before dispatch', async () => {
+    const smsService = {
+      sendSms: jest.fn().mockResolvedValue([{ success: true }]),
+    };
+    const entitlementsService = {
+      getTenantEntitlements: jest.fn().mockResolvedValue([
+        {
+          feature_key: 'sms_notifications',
+          is_enabled: false,
+          limit_value: null,
+        },
+      ]),
+      logEntitlementDenial: jest.fn().mockResolvedValue(undefined),
+    };
+    const module = await Test.createTestingModule({
+      controllers: [SmsController],
+      providers: [
+        { provide: SmsService, useValue: smsService },
+        { provide: EntitlementsService, useValue: entitlementsService },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest().user = {
+            sub: 'user-1',
+            tenant_id: 'tenant-1',
+          };
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const app: INestApplication = module.createNestApplication();
+    await app.init();
+
+    try {
+      await request(app.getHttpServer())
+        .post('/sms/send')
+        .send({
+          recipients: [{ phone: '+254700000000' }],
+          message: 'Paid dispatch',
+        })
+        .expect(403);
+      expect(smsService.sendSms).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
   });
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };

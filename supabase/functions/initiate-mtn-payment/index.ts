@@ -6,6 +6,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { isMtnSupportedCurrency } from "./currency-guard.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
+import { resolveMtnProviderConfig, sendMtnRequestToPay } from "./provider.ts";
 
 interface MtnRequest {
   phone_number: string;
@@ -252,10 +253,13 @@ serve(async (req: Request) => {
       );
     }
 
-    const mtnApiKey = Deno.env.get("MTN_API_KEY");
-    const mtnUserId = Deno.env.get("MTN_USER_ID");
-    const mtnCallbackUrl = Deno.env.get("MTN_CALLBACK_URL");
-    const environment = Deno.env.get("MTN_ENVIRONMENT") || "sandbox";
+    const providerConfig = resolveMtnProviderConfig({
+      MTN_SUBSCRIPTION_KEY: Deno.env.get("MTN_SUBSCRIPTION_KEY"),
+      MTN_API_USER: Deno.env.get("MTN_API_USER"),
+      MTN_API_KEY: Deno.env.get("MTN_API_KEY"),
+      MTN_CALLBACK_URL: Deno.env.get("MTN_CALLBACK_URL"),
+      MTN_ENVIRONMENT: Deno.env.get("MTN_ENVIRONMENT"),
+    });
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -263,7 +267,7 @@ serve(async (req: Request) => {
 
     const formattedPhone = formatMtnPhone(phone_number);
 
-    if (!mtnApiKey || !mtnUserId) {
+    if (!providerConfig) {
       // Fail-closed when the provider is not configured. Never fabricate a
       // success or insert a fabricated payment row.
       console.error(
@@ -284,37 +288,18 @@ serve(async (req: Request) => {
       );
     }
 
-    // Production: MTN MoMo API
-    const baseUrl = environment === "production"
-      ? "https://proxy.momoapi.mtn.com"
-      : "https://sandbox.momodeveloper.mtn.com";
-
     // R48: a crypto-random UUID (not `TXN${Date.now()}`) — a millisecond
     // reference collides across concurrent/cross-tenant initiations (the webhook
     // .maybeSingle() then errors on a 2-row match → money collected, never
     // credited) and is guessable. A UUID is also the valid X-Reference-Id shape.
     const externalId = crypto.randomUUID();
 
-    const response = await fetch(`${baseUrl}/collection/v1_0/requesttopay`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${mtnApiKey}`,
-        "X-Reference-Id": externalId,
-        "X-Target-Environment": environment,
-        "Ocp-Apim-Subscription-Key": mtnApiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount: String(Math.round(amount)),
-        currency: "UGX", // MTN Uganda default
-        externalId,
-        payer: {
-          partyIdType: "MSISDN",
-          partyId: formattedPhone,
-        },
-        payerMessage: reference || `School Fee Payment`,
-        payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
-      }),
+    const response = await sendMtnRequestToPay(fetch, providerConfig, {
+      externalId,
+      amount: Math.round(amount),
+      phoneNumber: formattedPhone,
+      payerMessage: reference || "School Fee Payment",
+      payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
     });
 
     if (!response.ok && response.status !== 202) {

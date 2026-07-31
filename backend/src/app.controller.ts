@@ -1,5 +1,11 @@
 import { Controller, Get, Post, Body } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
   IsString,
@@ -11,15 +17,28 @@ import {
 import { AppService } from './app.service';
 import { ContactSubmissionService } from './contact-submission.service';
 
-class ContactDto {
-  @IsString() @IsNotEmpty() name!: string;
+export class ContactDto {
+  @ApiProperty({ maxLength: 200 })
+  @IsString() @IsNotEmpty() @MaxLength(200) name!: string;
+
+  @ApiProperty({ format: 'email' })
   @IsEmail() email!: string;
-  @IsString() @IsOptional() schoolName?: string;
-  @IsString() @IsOptional() country?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsString() @IsOptional() @MaxLength(200) schoolName?: string;
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsString() @IsOptional() @MaxLength(100) country?: string;
+
   // Portal contact/demo/careers form sends a free-text subject line.
+  @ApiPropertyOptional({ maxLength: 200 })
   @IsString() @IsOptional() @MaxLength(200) subject?: string;
+
   // Lead-capture origin: 'general' | 'demo' | 'careers' (free text, validated length only).
+  @ApiPropertyOptional({ maxLength: 50 })
   @IsString() @IsOptional() @MaxLength(50) type?: string;
+
+  @ApiProperty({ maxLength: 1000 })
   @IsString() @IsNotEmpty() @MaxLength(1000) message!: string;
 }
 

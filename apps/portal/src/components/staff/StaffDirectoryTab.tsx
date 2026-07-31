@@ -32,6 +32,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { StaffMember } from "@/types/common";
 import { Box } from "@mui/material";
 import { getInitials } from "./staffUtils";
+import { filterStaffDirectory } from "./staffDirectoryFilter";
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
@@ -51,8 +52,7 @@ export function StaffDirectoryTab({
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id?: string }>({
     open: false,
   });
-  // @ts-expect-error - Response structure mismatch in types vs runtime
-  const allStaff = allStaffResult?.data || allStaffResult || [];
+  const allStaff = (allStaffResult?.data || allStaffResult || []) as StaffMember[];
 
   const { data: departments } = useDepartments();
   const deleteMutation = useDeleteStaff();
@@ -69,32 +69,12 @@ export function StaffDirectoryTab({
     }
   }, [createDialogRequest]);
 
-  const staff = allStaff?.filter((member) => {
-    const matchesSearch = searchQuery === "" ||
-      (member.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-      (member.employee_number?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-
-    // Get department names
-    const deptNames = member.departments?.map(d => d.department_name.toLowerCase()) || [];
-
-    // Map filter categories to department patterns
-    let matchesRole = true;
-    if (roleFilter !== "all") {
-      if (roleFilter === "teacher") {
-        matchesRole = deptNames.some(d => d.includes("teaching") || d === "academic");
-      } else if (roleFilter === "admin") {
-        matchesRole = deptNames.some(d => d.includes("admin"));
-      } else if (roleFilter === "support") {
-        // Support is everything that's not teaching or admin
-        matchesRole = !deptNames.some(d => d.includes("teaching") || d === "academic" || d.includes("admin"));
-      }
-    }
-
-    const matchesDepartment = departmentFilter === "all" ||
-      // SelectItem value is dept.id → compare department_id, not the name.
-      member.departments?.some(d => d.department_id === departmentFilter);
-    return matchesSearch && matchesRole && matchesDepartment;
-  });
+  const staff = filterStaffDirectory(
+    allStaff,
+    searchQuery,
+    roleFilter,
+    departmentFilter,
+  );
 
   const handleEdit = (staff: StaffMember) => {
     setEditingStaff(staff);

@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
@@ -238,6 +240,29 @@ describe('AnalyticsMetricsController', () => {
       { userId: 'user-1', tenantId: 'tenant-1' },
       dto,
     );
+  });
+
+  it('allows an authenticated non-admin persona to persist its own onboarding event', async () => {
+    const request = {
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+    };
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'parent', tenant_id: 'tenant-1' }]),
+        findFirst: jest.fn(),
+      },
+    };
+    const context = {
+      getHandler: () =>
+        AnalyticsEngagementController.prototype.trackOnboardingEvent,
+      getClass: () => AnalyticsEngagementController,
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+    const guard = new RolesGuard(new Reflector(), prisma as any);
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 
   it('getClassComparisons should call service', async () => {

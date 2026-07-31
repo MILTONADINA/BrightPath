@@ -29,6 +29,7 @@ describe('OwnerBilling', () => {
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
     plan_definitions: { findUnique: jest.Mock; findMany: jest.Mock };
     $executeRaw: jest.Mock;
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -54,6 +55,7 @@ describe('OwnerBilling', () => {
       // Invoice generation serializes find-then-create in an advisory-locked tx;
       // the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
+      $queryRaw: jest.fn(),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
@@ -136,6 +138,17 @@ describe('OwnerBilling', () => {
         id: 'school-1',
         principal_id: 'prof-old',
       });
+      const activeMembers = new Set(['u-old', 'u-new']);
+      prisma.$queryRaw.mockImplementation(
+        async (query: { values: unknown[] }) => {
+          const [tenantId, userId] = query.values;
+          return tenantId === 'tenant-1' &&
+            typeof userId === 'string' &&
+            activeMembers.has(userId)
+            ? [{ id: `staff-${userId}` }]
+            : [];
+        },
+      );
       prisma.principal_transfer_requests.findFirst.mockResolvedValue(null);
       prisma.principal_transfer_requests.create.mockResolvedValue({
         id: 'r-1',
@@ -156,6 +169,12 @@ describe('OwnerBilling', () => {
           }),
         }),
       );
+      expect(
+        prisma.$queryRaw.mock.calls.map(([query]) => query.values),
+      ).toEqual([
+        ['tenant-1', 'u-old'],
+        ['tenant-1', 'u-new'],
+      ]);
       expect(res).toEqual({ id: 'r-1' });
     });
 

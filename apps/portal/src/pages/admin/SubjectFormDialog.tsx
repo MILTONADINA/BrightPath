@@ -86,8 +86,11 @@ export function SubjectFormDialog({
                             </Box>
                         </Box>
                         <Switch
-                            checked={formData.is_core}
-                            onCheckedChange={(checked) => onFormDataChange({ ...formData, is_core: checked })}
+                            checked={formData.category === 'core'}
+                            onCheckedChange={(checked) => onFormDataChange({
+                                ...formData,
+                                category: checked ? 'core' : 'elective',
+                            })}
                         />
                     </Box>
 

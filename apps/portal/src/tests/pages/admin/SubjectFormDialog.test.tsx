@@ -52,7 +52,7 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultFormData = {
   subject_code: 'MATH101',
   name: 'Mathematics',
-  is_core: true,
+  category: 'core' as const,
   description: 'Core math subject',
 };
 

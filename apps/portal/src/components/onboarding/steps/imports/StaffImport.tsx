@@ -9,25 +9,13 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
 
-export type {
-  ValidationError,
-  ParsedStaff,
-  ImportResult,
-} from "./hooks/useStaffImportLogic";
-
 /**
  * Staff bulk import (Coming soon).
  *
- * The wizard's submit flow depends on a dedicated `/imports/staff/*` controller
- * (context lookup, email/employee-number duplicate checks, auth-profile
- * creation, and class-teacher / HOD assignment) that does not exist on the
- * backend — every one of those calls 404s. Rather than ship dead controls that
- * fail mid-import (leaving partially-created staff), the entry is GUARDED until
- * the multi-step import controller is built (needs a migration + new endpoints).
- *
- * Single-staff creation remains fully available via the Add Staff dialog
- * (POST /staff). Props are preserved so the wizard host (DataImportStep /
- * DataTools) renders without changes.
+ * BrightPath currently exposes one supported bulk-staff workflow on the Staff
+ * page. Keep this second onboarding entry guarded instead of maintaining two
+ * divergent import implementations with different validation and retry rules.
+ * Props are preserved so the wizard host renders without special cases.
  */
 export function StaffImport({
   onComplete: _onComplete,
@@ -50,8 +38,9 @@ export function StaffImport({
             <InfoOutlinedIcon sx={{ height: 20, width: 20, mt: '2px' }} />
             <AlertDescription>
               Bulk staff import is not available yet. In the meantime, add staff
-              members individually using the <strong>Add Staff</strong> dialog on
-              the Staff page — each new member is created immediately.
+              members individually or use <strong>Import Staff Members</strong> on
+              the Staff page. Both routes provision accounts through the same
+              backend staff transaction.
             </AlertDescription>
           </Box>
         </Alert>

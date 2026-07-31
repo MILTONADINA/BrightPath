@@ -182,13 +182,68 @@ describe('DepartmentsService', () => {
     it('should filter by school when schoolId is provided', async () => {
       mockPrismaService.departments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', 'school-1');
+      await service.findAll('tenant-1', { schoolId: 'school-1' });
 
       expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1', school_id: 'school-1' },
         }),
       );
+    });
+
+    it('applies an exact name predicate before the 100-row cap', async () => {
+      const target = {
+        id: 'dept-target',
+        name: 'Zoology',
+        tenant_id: 'tenant-1',
+        school_id: 'school-1',
+      };
+      const departments = [
+        ...Array.from({ length: 100 }, (_, index) => ({
+          id: `dept-${index}`,
+          name: `Department ${String(index).padStart(3, '0')}`,
+          tenant_id: 'tenant-1',
+          school_id: 'school-1',
+        })),
+        target,
+      ];
+      mockPrismaService.departments.findMany.mockImplementation(
+        ({ where, take }: any) => {
+          const name =
+            typeof where.name === 'string' ? where.name : where.name?.equals;
+          const rows = departments
+            .filter(
+              (department) =>
+                department.tenant_id === where.tenant_id &&
+                (!where.school_id ||
+                  department.school_id === where.school_id) &&
+                (!name || department.name.toLowerCase() === name.toLowerCase()),
+            )
+            .sort((left, right) => left.name.localeCompare(right.name));
+          return Promise.resolve(rows.slice(0, take));
+        },
+      );
+
+      const unfiltered = await service.findAll('tenant-1', {
+        schoolId: 'school-1',
+      });
+      const filtered = await service.findAll('tenant-1', {
+        schoolId: 'school-1',
+        name: 'zoology',
+      });
+
+      expect(unfiltered).toHaveLength(100);
+      expect(unfiltered).not.toContainEqual(target);
+      expect(filtered).toEqual([target]);
+      expect(mockPrismaService.departments.findMany.mock.calls[1][0]).toEqual({
+        where: {
+          tenant_id: 'tenant-1',
+          school_id: 'school-1',
+          name: { equals: 'zoology', mode: 'insensitive' },
+        },
+        orderBy: { name: 'asc' },
+        take: 100,
+      });
     });
 
     it('should order results by name ascending', async () => {

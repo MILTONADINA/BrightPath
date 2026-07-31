@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
+import { DepartmentsQueryDto } from './dto/departments-query.dto';
 import { assertNoDepartmentDependents } from './department-delete-guard';
 import { assertDepartmentFksInTenant } from './department-fk-guard';
 import { getDepartmentStats } from './departments-stats.helper';
@@ -69,9 +70,14 @@ export class DepartmentsService {
     return { success: true, created: result.count };
   }
 
-  async findAll(tenantId: string, schoolId?: string) {
-    const where: Prisma.departmentsWhereInput = { tenant_id: tenantId };
-    if (schoolId) where.school_id = schoolId;
+  async findAll(tenantId: string, query: DepartmentsQueryDto = {}) {
+    const where: Prisma.departmentsWhereInput = {
+      tenant_id: tenantId,
+      ...(query.schoolId && { school_id: query.schoolId }),
+      ...(query.name && {
+        name: { equals: query.name, mode: 'insensitive' },
+      }),
+    };
 
     return this.prisma.departments.findMany({
       where,

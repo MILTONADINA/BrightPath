@@ -37812,7 +37812,29 @@
       },
       "get": {
         "operationId": "DepartmentsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "Organization (school) ID to scope the department lookup",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive exact department name",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""

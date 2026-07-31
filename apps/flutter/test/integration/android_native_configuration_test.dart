@@ -60,18 +60,31 @@ void main() {
 
       expect(
         manifest,
+        contains('xmlns:tools="http://schemas.android.com/tools"'),
+        reason: 'Manifest-merger removals require the Android tools namespace.',
+      );
+      expect(
+        manifest,
         contains('android.permission.CAMERA'),
         reason: 'The camera picker still needs its runtime permission.',
       );
       for (final permission in const [
         'android.permission.READ_MEDIA_IMAGES',
         'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_AUDIO',
         'android.permission.READ_EXTERNAL_STORAGE',
       ]) {
         expect(
           manifest,
-          isNot(contains(permission)),
-          reason: '$permission grants access broader than the system picker.',
+          matches(
+            RegExp(
+              '<uses-permission\\s+'
+              'android:name="${RegExp.escape(permission)}"\\s+'
+              'tools:node="remove"\\s*/>',
+              multiLine: true,
+            ),
+          ),
+          reason: '$permission must be removed from dependency manifests.',
         );
       }
     });

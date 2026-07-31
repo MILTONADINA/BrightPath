@@ -1,4 +1,5 @@
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
+import { ConflictException } from '@nestjs/common';
 
 /**
  * R4-09 regression: a lump-sum payment that covers several invoices must credit
@@ -23,7 +24,6 @@ describe('applyPaymentAcrossInvoices', () => {
         updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
         // metadata.invoice_allocations recording (read-existing + update).
         findFirst: jest.fn().mockResolvedValue({ metadata: null }),
-        update: jest.fn().mockResolvedValue({}),
       },
       invoices: {
         updateMany: jest.fn(
@@ -66,6 +66,7 @@ describe('applyPaymentAcrossInvoices', () => {
       tx as any,
       'p1',
       't1',
+      0,
       [],
     );
     expect(credited).toEqual([]);
@@ -74,17 +75,28 @@ describe('applyPaymentAcrossInvoices', () => {
 
   it('claims the payment ONCE then credits EVERY invoice (R4-09)', async () => {
     const tx = makeTx();
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', [
-      { invoiceId: 'i1', amount: 60 },
-      { invoiceId: 'i2', amount: 40 },
-    ]);
+    const credited = await applyPaymentAcrossInvoices(
+      tx as any,
+      'p1',
+      't1',
+      100,
+      [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ],
+    );
 
     // single batch claim, marked with the first invoice id
-    expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
-    expect(tx.payments.updateMany).toHaveBeenCalledWith({
+    expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
       where: { id: 'p1', tenant_id: 't1', invoice_id: null },
       data: { invoice_id: 'i1' },
     });
+    expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+      }),
+    );
     // both invoices credited via creditInvoice: each does an atomic increment
     // then a status derived from the POST-increment total (i1: 0+60=60/100 →
     // partial; i2: 0+40=40/100 → partial). 2 invoices × (increment + status) = 4.
@@ -116,68 +128,100 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(credited).toEqual(['i1', 'i2']);
   });
 
-  it('R13-02: caps each credit to the invoice remaining balance (defense in depth)', async () => {
-    // Even if the caller passes an amount LARGER than the open balance (e.g. a
-    // stale allocation), the apply path must clamp it to total - amount_paid so
-    // amount_paid can never exceed total. i1: total 1000, already paid 800 →
-    // balance 200; an application of 1000 must be credited as only 200.
+  it('R13-02: rejects a stale split that exceeds the current remaining balance', async () => {
+    // A stale application of 1000 no longer fits an invoice whose live balance
+    // is 200. Clamping after the whole payment is claimed would strand 800, so
+    // the full transaction must abort.
     const tx = makeTx(1, { i1: 800 }, { i1: 1000 });
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', [
-      { invoiceId: 'i1', amount: 1000 },
-    ]);
-    expect(credited).toEqual(['i1']);
-    // Clamped to the 200 balance — NOT the requested 1000.
-    expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'i1',
-        tenant_id: 't1',
-        status: { notIn: ['cancelled', 'void', 'refunded'] },
-      },
-      data: { amount_paid: { increment: 200 } },
-    });
-    expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { amount_paid: { increment: 1000 } },
-      }),
-    );
-    // 800 + 200 = 1000 of 1000 → paid.
-    expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i1', tenant_id: 't1' },
-      data: expect.objectContaining({ status: 'paid' }),
-    });
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 1000, [
+        { invoiceId: 'i1', amount: 1000 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // Clamping to 200 after claiming a 1000 payment would strand 800. The
+    // transaction aborts before any invoice write instead.
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('R13-02: skips an invoice with no remaining balance (already fully paid)', async () => {
-    // i1 already fully paid (balance 0): the cap is 0, so it is skipped entirely
-    // — never credited or reported.
+  it('R13-02: aborts rather than claiming a payment for an already-paid invoice', async () => {
     const tx = makeTx(1, { i1: 1000 }, { i1: 1000 });
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', [
-      { invoiceId: 'i1', amount: 500 },
-    ]);
-    expect(credited).toEqual([]);
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 500, [
+        { invoiceId: 'i1', amount: 500 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('credits nothing and returns [] when the payment is already claimed (count 0)', async () => {
     const tx = makeTx(0);
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', [
-      { invoiceId: 'i1', amount: 60 },
-      { invoiceId: 'i2', amount: 40 },
-    ]);
+    const credited = await applyPaymentAcrossInvoices(
+      tx as any,
+      'p1',
+      't1',
+      100,
+      [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ],
+    );
     expect(credited).toEqual([]);
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('only reports invoices that were actually credited (skips missing invoices)', async () => {
+  it('throws so the entire split rolls back when any intended invoice is missing', async () => {
     const tx = makeTx();
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', [
-      { invoiceId: 'i1', amount: 60 },
-      { invoiceId: 'i-missing', amount: 40 },
-    ]);
-    // i-missing returns null on the pre-credit balance re-read → skipped before
-    // any credit (never credited or reported).
-    expect(credited).toEqual(['i1']);
-    // i1: increment + status = 2 calls; i-missing: no writes at all.
-    expect(tx.invoices.updateMany).toHaveBeenCalledTimes(2);
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i-missing', amount: 40 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // The throw causes the caller's transaction to roll back i1 and the payment
+    // claim rather than committing only a subset of the promised split.
+    expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a partial allocation before claiming the payment', async () => {
+    const tx = makeTx();
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: 60 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate invoice applications before claiming the payment', async () => {
+    const tx = makeTx();
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i1', amount: 40 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('throws so all credits roll back when allocation metadata cannot be recorded', async () => {
+    const tx = makeTx();
+    tx.payments.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.invoices.updateMany).toHaveBeenCalled();
+    expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+      }),
+    );
   });
 });

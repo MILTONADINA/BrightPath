@@ -70,26 +70,33 @@ export class ReconciliationMatchingService {
     candidates: InvoiceCandidate[],
     tenantId: string,
   ): Promise<ReconciliationResult | null> {
-    let tempRemaining = Number(payment.amount);
+    let remainingCents = Math.round(Number(payment.amount) * 100);
     const toMatch: { invoiceId: string; amount: number }[] = [];
 
     for (const invoice of candidates) {
-      if (tempRemaining <= 0) break;
+      if (remainingCents <= 0) break;
+      if (
+        (invoice.currency || DEFAULT_CURRENCY) !==
+        (payment.currency || DEFAULT_CURRENCY)
+      ) {
+        continue;
+      }
       // Allocate against remaining balance, not total, to avoid over-credit (R13-02).
-      const balance = invoiceRemainingBalance(invoice);
-      if (balance <= 0) continue;
-      const amount = Math.min(tempRemaining, balance);
-      toMatch.push({ invoiceId: invoice.id, amount });
-      tempRemaining -= amount;
+      const balanceCents = Math.round(invoiceRemainingBalance(invoice) * 100);
+      if (balanceCents <= 0) continue;
+      const amountCents = Math.min(remainingCents, balanceCents);
+      toMatch.push({ invoiceId: invoice.id, amount: amountCents / 100 });
+      remainingCents -= amountCents;
     }
 
-    if (Math.abs(tempRemaining) >= 0.01) return null;
+    if (remainingCents !== 0) return null;
 
     // Credit each matched invoice (R4-09); report only those actually credited.
     const matchedInvoices = await applyPaymentAcrossInvoices(
       tx,
       payment.id,
       tenantId,
+      payment.amount,
       toMatch,
     );
     if (matchedInvoices.length === 0) return null;
@@ -112,15 +119,32 @@ export class ReconciliationMatchingService {
       invoiceId: string,
       amount: number,
       tenantId: string,
-    ) => Promise<unknown>,
+    ) => Promise<boolean>,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
-    // Match on remaining balance, not total, so apply can't exceed it (R13-02).
+    const paymentCents = Math.round(paymentAmount * 100);
     const matchingInvoice = candidates.find(
-      (inv) => invoiceRemainingBalance(inv) - paymentAmount >= -0.01,
+      (inv) =>
+        (inv.currency || DEFAULT_CURRENCY) ===
+          (payment.currency || DEFAULT_CURRENCY) &&
+        Math.round(invoiceRemainingBalance(inv) * 100) >= paymentCents,
     );
     if (matchingInvoice) {
-      await applyFn(payment.id, matchingInvoice.id, paymentAmount, tenantId);
+      const applied = await applyFn(
+        payment.id,
+        matchingInvoice.id,
+        paymentAmount,
+        tenantId,
+      );
+      if (!applied) {
+        return {
+          payment_id: payment.id,
+          matched_invoices: [],
+          status: 'flagged',
+          confidence: 0,
+          notes: 'Payment already reconciled — no action taken',
+        };
+      }
       return {
         payment_id: payment.id,
         matched_invoices: [matchingInvoice.id],

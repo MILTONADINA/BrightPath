@@ -1,12 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from './credit-invoice';
 
-/**
- * Shape of a stale payment that has been classified by the cleanup core and
- * is ready for the idempotent status-transition transaction.
- */
+/** Stale payment classified by the cleanup core for idempotent resolution. */
 interface ResolvablePayment {
   payment: {
     id: string;
@@ -34,13 +31,7 @@ export class PaymentCleanupResolverService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Process all DB updates in an interactive transaction for idempotency.
-   * Using an interactive transaction so we can check updateMany results
-   * before incrementing invoice balances — prevents double-crediting if
-   * a provider callback already processed the payment between the query
-   * and this write.
-   */
+  /** Apply guarded transitions and linked invoice credits in one transaction. */
   async applyResolutions(
     completedPayments: ResolvablePayment[],
     failedPayments: ResolvablePayment[],
@@ -66,7 +57,11 @@ export class PaymentCleanupResolverService {
         const { payment, metadata } = entry;
         // Idempotency guard: only transition payments still in 'pending' status.
         const result = await tx.payments.updateMany({
-          where: { id: payment.id, status: 'pending' },
+          where: {
+            id: payment.id,
+            tenant_id: payment.tenant_id,
+            status: 'pending',
+          },
           data: {
             status: 'completed',
             metadata: {
@@ -86,12 +81,17 @@ export class PaymentCleanupResolverService {
           // recomputed together — a bare increment left a fully-paid invoice
           // stuck in 'pending'/'partial' (R4-19). Tenant-scoped to the
           // payment's own tenant.
-          await creditInvoice(
+          const credited = await creditInvoice(
             tx,
             payment.tenant_id,
             payment.invoice_id,
             payment.amount,
           );
+          if (credited === null) {
+            throw new ConflictException(
+              `Invoice ${payment.invoice_id} changed while payment ${payment.id} was completing; the cleanup transition was rolled back`,
+            );
+          }
           this.logger.log(
             `Payment ${payment.id} → COMPLETED (confirmed by provider)`,
           );
@@ -105,7 +105,11 @@ export class PaymentCleanupResolverService {
       for (const entry of failedPayments) {
         const { payment, metadata, retryCount } = entry;
         const result = await tx.payments.updateMany({
-          where: { id: payment.id, status: 'pending' },
+          where: {
+            id: payment.id,
+            tenant_id: payment.tenant_id,
+            status: 'pending',
+          },
           data: {
             status: 'failed',
             metadata: {
@@ -130,15 +134,25 @@ export class PaymentCleanupResolverService {
       }
 
       for (const { payment, metadata, retryCount } of stillPendingPayments) {
-        await tx.payments.update({
-          where: { id: payment.id },
+        const result = await tx.payments.updateMany({
+          where: {
+            id: payment.id,
+            tenant_id: payment.tenant_id,
+            status: 'pending',
+          },
           data: {
             metadata: { ...metadata, cleanup_retries: retryCount + 1 },
           },
         });
-        this.logger.log(
-          `Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`,
-        );
+        if (result.count > 0) {
+          this.logger.log(
+            `Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`,
+          );
+        } else {
+          this.logger.warn(
+            `Payment ${payment.id} — retry skipped, no longer pending`,
+          );
+        }
       }
     });
 

@@ -88,9 +88,10 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
   it('flips to failed only on a definitively-terminal code', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
       cb({
-        payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        payments: { updateMany },
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       }),
     );
@@ -100,6 +101,48 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(result.status).toBe('failed');
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'pay-1',
+          tenant_id: 't1',
+          status: 'pending',
+          deleted_at: null,
+        },
+      }),
+    );
+  });
+
+  it('returns the persisted status instead of false success when another callback wins the CAS', async () => {
+    mockPrisma.payments.findFirst
+      .mockResolvedValueOnce(pendingPayment)
+      .mockResolvedValueOnce({
+        status: 'failed',
+        updated_at: new Date('2026-01-02'),
+      });
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
+      cb({
+        payments: { updateMany },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      }),
+    );
+    mockDaraja('0');
+
+    const result = await service.checkMpesaStatus('t1', 'cr-1');
+
+    expect(result.status).toBe('failed');
+    expect(result.updated_at).toEqual(new Date('2026-01-02'));
+    expect(mockPrisma.payments.findFirst).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: {
+          id: 'pay-1',
+          tenant_id: 't1',
+          deleted_at: null,
+        },
+      }),
+    );
   });
 
   it('completes and credits the invoice on ResultCode 0', async () => {
@@ -145,7 +188,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     ).toBeUndefined();
   });
 
-  it('does NOT credit a written-off (cancelled) invoice on a late success — no resurrection', async () => {
+  it('keeps the payment pending when its linked invoice was written off before a late success', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {
       // the invoice was cancelled after the STK push was raised
@@ -164,9 +207,10 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    // the payment still completes (for manual reconciliation) but the cancelled
-    // invoice is NOT credited/resurrected — no amount_paid increment ran.
-    expect(result.status).toBe('completed');
+    // The linked payment and invoice are one ledger transition. The invoice is
+    // not resurrected, and throwing inside the transaction rolls the payment
+    // flip back to pending for a later explicit reconciliation.
+    expect(result.status).toBe('pending');
     const creditCall = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { amount_paid?: unknown } }]) =>
         (c[0].data as { amount_paid?: unknown }).amount_paid !== undefined,
@@ -174,7 +218,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(creditCall).toBeUndefined();
   });
 
-  it('R15: a RACE-cancelled invoice (0-row increment) skips the status recompute — no resurrection', async () => {
+  it('R15: rolls back the payment flip when a linked invoice is race-cancelled', async () => {
     // Pre-read is non-terminal (passes), but a concurrent cancel commits so the
     // terminal-filtered increment matches 0 rows. The status recompute MUST be
     // gated on that count — else it recomputes 'pending' and resurrects the row.
@@ -193,9 +237,10 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     );
     mockDaraja('0');
 
-    await service.checkMpesaStatus('t1', 'cr-1');
+    const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    // the status-recompute updateMany (data.status) never fired
+    expect(result.status).toBe('pending');
+    // The status-recompute updateMany (data.status) never fired.
     const statusWrite = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { status?: unknown } }]) => c[0].data?.status !== undefined,
     );

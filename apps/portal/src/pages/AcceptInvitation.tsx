@@ -25,6 +25,23 @@ import {
   getRedeemableInvitationEmail,
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
 } from "@/lib/invitations/invitationEmail";
+import { APP_ROLES } from "@/lib/rbac-constants";
+
+const DOMAIN_ONBOARDING_REQUIRED =
+  "This role must be provisioned through its domain onboarding endpoint";
+
+const IDENTITY_ONLY_INVITATION_ROLES = new Set<string>([
+  APP_ROLES.OWNER,
+  APP_ROLES.ORG_ADMIN,
+]);
+
+/** Mirrors backend custom-invitation-role.policy normalization. */
+function normalizeCustomInvitationRole(role: string): string | null {
+  const normalized = role.toLowerCase().trim();
+  const canonical =
+    normalized === APP_ROLES.SCHOOL_OWNER ? APP_ROLES.OWNER : normalized;
+  return IDENTITY_ONLY_INVITATION_ROLES.has(canonical) ? canonical : null;
+}
 
 export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
@@ -54,6 +71,11 @@ export default function AcceptInvitation() {
 
     if (!invitation) {
       setError("Invitation not found or invalid");
+      return;
+    }
+
+    if (!normalizeCustomInvitationRole(invitation.role)) {
+      setError(DOMAIN_ONBOARDING_REQUIRED);
       return;
     }
 
@@ -128,6 +150,10 @@ export default function AcceptInvitation() {
     !!invitation &&
     !invitationExpired &&
     !getRedeemableInvitationEmail(invitation.email);
+  const invitationRoleUnsupported =
+    !!invitation &&
+    !invitationExpired &&
+    !normalizeCustomInvitationRole(invitation.role);
   const displayError =
     !token
       ? "Invalid invitation link"
@@ -135,12 +161,15 @@ export default function AcceptInvitation() {
         ? "Invitation not found or invalid"
         : invitationExpired
           ? "This invitation has expired"
-          : invitationEmailUnavailable
-            ? USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE
+          : invitationRoleUnsupported
+            ? DOMAIN_ONBOARDING_REQUIRED
+            : invitationEmailUnavailable
+              ? USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE
             : null;
   const isExpired = displayError === "This invitation has expired";
-  const usernameOnlyInvitationBlocked =
-    displayError === USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE;
+  const accountSetupUnavailable =
+    displayError === USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE ||
+    displayError === DOMAIN_ONBOARDING_REQUIRED;
 
   if (displayError) {
     return (
@@ -148,8 +177,8 @@ export default function AcceptInvitation() {
         error={displayError}
         isExpired={isExpired}
         onNavigate={navigate}
-        title={usernameOnlyInvitationBlocked ? "Account Setup Unavailable" : undefined}
-        showSignIn={!usernameOnlyInvitationBlocked}
+        title={accountSetupUnavailable ? "Account Setup Unavailable" : undefined}
+        showSignIn={!accountSetupUnavailable}
       />
     );
   }

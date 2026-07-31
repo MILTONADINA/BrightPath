@@ -362,11 +362,7 @@ describe('assignments API', () => {
     });
   });
 
-  describe('uploadFileToStorage (real presigned /files flow)', () => {
-    // R28-03: the prior implementation POSTed to a non-existent /storage/upload
-    // route with a (file, path) signature and the hook called it (bucket, path, file)
-    // — dropping the real File. It now drives the REAL backend presigned flow:
-    //   POST /files/upload-url → PUT presigned URL (fetch) → POST /files/confirm.
+  describe('uploadFileToStorage (domain multipart persistence)', () => {
     let fetchSpy: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
@@ -381,43 +377,31 @@ describe('assignments API', () => {
       fetchSpy.mockRestore();
     });
 
-    it('drives upload-url → PUT → confirm for an assignment attachment (no /storage/* route)', async () => {
+    it('routes assignment attachments through the assignment multipart endpoint', async () => {
       const file = new File(['data'], 'doc.pdf', { type: 'application/pdf' });
-      mockPost
-        .mockResolvedValueOnce({
-          data: { uploadUrl: 'https://signed.example.com/put', path: 't1/a/doc.pdf', expiresIn: 600 },
-        })
-        .mockResolvedValueOnce({
-          data: { id: 'f1', signedUrl: 'https://cdn.example.com/doc.pdf', fileName: 'doc.pdf', fileSize: 4 },
-        });
+      mockPost.mockResolvedValue({
+        data: {
+          id: 'f1',
+          name: 'doc.pdf',
+          url: 'https://cdn.example.com/doc.pdf',
+          type: 'application/pdf',
+          size: 4,
+        },
+      });
 
       const result = await uploadFileToStorage(file, 'assignment', 'a1');
 
-      // Step 1: presigned-URL request — NOT /storage/upload.
-      expect(mockPost).toHaveBeenNthCalledWith(1, '/files/upload-url', {
-        filename: 'doc.pdf',
-        mimeType: 'application/pdf',
-        fileSize: file.size,
-        category: 'assignment',
-      });
-      // Step 2: raw PUT of the real File binary to the presigned URL.
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://signed.example.com/put',
-        expect.objectContaining({ method: 'PUT', body: file }),
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/a1/files',
+        expect.any(FormData),
+        { headers: { 'Content-Type': 'multipart/form-data' } },
       );
-      // Step 3: confirm associates the file with the parent assignment.
-      expect(mockPost).toHaveBeenNthCalledWith(2, '/files/confirm', {
-        path: 't1/a/doc.pdf',
-        category: 'assignment',
-        entityType: 'assignment',
-        entityId: 'a1',
-      });
-      // Never the dead generic storage proxy.
-      expect(mockPost).not.toHaveBeenCalledWith(
-        '/storage/upload',
-        expect.anything(),
-        expect.anything(),
-      );
+      const formData = mockPost.mock.calls[0][1] as FormData;
+      expect((formData.get('file') as File).name).toBe('doc.pdf');
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
+      expect(fetchSpy).not.toHaveBeenCalled();
       expect(result).toEqual({
         id: 'f1',
         url: 'https://cdn.example.com/doc.pdf',
@@ -426,23 +410,36 @@ describe('assignments API', () => {
       });
     });
 
-    it('associates submission attachments via entityType=submission / entityId', async () => {
+    it('routes submission attachments through the submission multipart endpoint', async () => {
       const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
-      mockPost
-        .mockResolvedValueOnce({
-          data: { uploadUrl: 'https://signed.example.com/put2', path: 't1/s/ans.pdf', expiresIn: 600 },
-        })
-        .mockResolvedValueOnce({
-          data: { id: 'f2', signedUrl: '', fileName: 'ans.pdf', fileSize: 1 },
-        });
+      mockPost.mockResolvedValue({
+        data: {
+          id: 'f2',
+          name: 'ans.pdf',
+          url: 'https://cdn.example.com/ans.pdf',
+          type: 'application/pdf',
+          size: 1,
+        },
+      });
 
-      await uploadFileToStorage(file, 'submission', 'sub1');
+      const result = await uploadFileToStorage(file, 'submission', 'sub1');
 
-      expect(mockPost).toHaveBeenNthCalledWith(2, '/files/confirm', {
-        path: 't1/s/ans.pdf',
-        category: 'assignment',
-        entityType: 'submission',
-        entityId: 'sub1',
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/submissions/sub1/files',
+        expect.any(FormData),
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      const formData = mockPost.mock.calls[0][1] as FormData;
+      expect((formData.get('file') as File).name).toBe('ans.pdf');
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'f2',
+        url: 'https://cdn.example.com/ans.pdf',
+        fileName: 'ans.pdf',
+        fileSize: 1,
       });
     });
   });

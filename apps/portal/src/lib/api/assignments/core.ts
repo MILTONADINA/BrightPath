@@ -40,6 +40,9 @@ export interface SubmissionWithDetails extends AssignmentSubmission {
   files?: SubmissionFile[];
 }
 
+/** Literal response from the assignment/submission multipart upload routes. */
+export type UploadedFileRecord = AssignmentFile & { id: string };
+
 export interface AssignmentFormData {
   title: string;
   description?: string;
@@ -155,17 +158,17 @@ export async function returnSubmission(submissionId: string, feedback?: string):
 // FILES
 // ============================================================================
 
-export async function uploadAssignmentFile(assignmentId: string, file: File): Promise<AssignmentFile> {
+export async function uploadAssignmentFile(assignmentId: string, file: File): Promise<UploadedFileRecord> {
   const formData = new FormData();
   formData.append('file', file);
-  const { data } = await backendApi.post<AssignmentFile>(`/assignments/${assignmentId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  const { data } = await backendApi.post<UploadedFileRecord>(`/assignments/${assignmentId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
   return data;
 }
 
-export async function uploadSubmissionFile(submissionId: string, file: File): Promise<SubmissionFile> {
+export async function uploadSubmissionFile(submissionId: string, file: File): Promise<UploadedFileRecord> {
   const formData = new FormData();
   formData.append('file', file);
-  const { data } = await backendApi.post<SubmissionFile>(`/assignments/submissions/${submissionId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  const { data } = await backendApi.post<UploadedFileRecord>(`/assignments/submissions/${submissionId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
   return data;
 }
 

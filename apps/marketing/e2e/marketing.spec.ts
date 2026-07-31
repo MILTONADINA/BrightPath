@@ -49,6 +49,55 @@ test.describe('Marketing Site — E2E', () => {
     await expect(form.first()).toBeVisible({ timeout: 10000 });
   });
 
+  test('contact form keeps PII out of the URL when JavaScript is unavailable', async ({ browser }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    let forwardedRequest: { method: string; body: string | null } | undefined;
+
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      forwardedRequest = {
+        method: route.request().method(),
+        body: route.request().postData(),
+      };
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
+    });
+
+    await page.goto('/contact');
+    await page.locator('input[name="name"]').fill('Native Fallback');
+    await page.locator('input[name="email"]').fill('fallback@example.test');
+    await page.locator('input[name="schoolName"]').fill('Fallback School');
+    await page
+      .locator('textarea[name="message"]')
+      .fill('Please preserve this private message.');
+
+    const nativeNavigation = page.waitForRequest(
+      (request) =>
+        request.isNavigationRequest() && request.url() !== page.url(),
+    );
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    const firstRequest = await nativeNavigation;
+
+    expect(firstRequest.method()).toBe('POST');
+    expect(new URL(firstRequest.url()).search).toBe('');
+    await expect.poll(() => forwardedRequest).toBeDefined();
+    expect(forwardedRequest?.method).toBe('POST');
+    expect(new URLSearchParams(forwardedRequest?.body ?? '')).toEqual(
+      new URLSearchParams({
+        name: 'Native Fallback',
+        email: 'fallback@example.test',
+        schoolName: 'Fallback School',
+        message: 'Please preserve this private message.',
+      }),
+    );
+
+    await context.close();
+  });
+
   test('does not link visitors to unreleased mobile-store listings', async ({ page }) => {
     await page.goto('/');
 

@@ -20,7 +20,7 @@ export function buildContentSecurityPolicy({
     `frame-src 'self' https://www.youtube.com https://player.vimeo.com https://www.google.com`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
-    `form-action 'self' ${portalOrigin}`,
+    `form-action 'self' ${portalOrigin} ${apiOrigin}`,
     `object-src 'none'`,
     `upgrade-insecure-requests`,
   ];

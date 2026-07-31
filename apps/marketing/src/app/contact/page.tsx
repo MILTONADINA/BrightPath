@@ -109,7 +109,13 @@ export default function ContactPage() {
                 Thank you! We will get back to you within 24 hours.
               </Alert>
             ) : (
-              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              <Box
+                component="form"
+                action={`${API_BASE_URL}/contact`}
+                method="post"
+                onSubmit={handleSubmit}
+                sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}
+              >
                 <Typography variant="h2" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '1.75rem' } }}>
                   Send us a message
                 </Typography>

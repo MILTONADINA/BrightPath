@@ -152,6 +152,21 @@ echo "     reads as coverage while protecting nothing."
 echo "     --no-check is required: 'deno check' fails on a pre-existing"
 echo "     npm:@types/node resolution issue unrelated to any change."
 if command -v deno >/dev/null 2>&1; then
+  STRIPE_BEHAVIOR_OUT=$(deno test --no-lock --no-check --allow-all \
+    supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts 2>&1)
+  STRIPE_BEHAVIOR_STATUS=$?
+  STRIPE_BEHAVIOR_PASSES=$(printf '%s\n' "$STRIPE_BEHAVIOR_OUT" \
+    | grep -oE '[0-9]+ passed' | tail -1 | awk '{print $1}')
+  STRIPE_BEHAVIOR_PASSES=${STRIPE_BEHAVIOR_PASSES:-0}
+  if [ "$STRIPE_BEHAVIOR_STATUS" -ne 0 ] \
+      || [ "$STRIPE_BEHAVIOR_PASSES" -lt 4 ]; then
+    echo "FAIL: Stripe fee-settlement behavior suite (exit $STRIPE_BEHAVIOR_STATUS):"
+    printf '%s\n' "$STRIPE_BEHAVIOR_OUT"
+    fail=1
+  else
+    echo "PASS: Stripe fee-settlement behavior ($STRIPE_BEHAVIOR_PASSES tests)"
+  fi
+
   DENO_OUT=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1)
   DENO_STATUS=$?
   # Gate on the real exit status, not on grepping the output — the pattern that
@@ -302,7 +317,7 @@ elif [ -n "$AUTH_SEED" ]; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[17] R93 migration semantic regression suite (six PGlite tests)."
+hr; echo "[17] R93/R96 migration semantic regression suite (seven PGlite tests)."
 # These assertions existed but no local gate or CI job invoked them. Use TAP and
 # require the expected minimum count as well as exit 0: an emptied test file is
 # another false green, not a passing migration gate.
@@ -316,9 +331,9 @@ MIGRATION_PASSES=$(printf '%s\n' "$MIGRATION_OUT" \
 MIGRATION_TESTS=${MIGRATION_TESTS:-0}
 MIGRATION_PASSES=${MIGRATION_PASSES:-0}
 if [ "$MIGRATION_STATUS" -ne 0 ] \
-    || [ "$MIGRATION_TESTS" -lt 6 ] \
+    || [ "$MIGRATION_TESTS" -lt 7 ] \
     || [ "$MIGRATION_PASSES" -ne "$MIGRATION_TESTS" ]; then
-  echo "FAIL: R93 migration regression tests (exit $MIGRATION_STATUS):"
+  echo "FAIL: R93/R96 migration regression tests (exit $MIGRATION_STATUS):"
   printf '%s\n' "$MIGRATION_OUT"
   fail=1
 else
@@ -338,7 +353,7 @@ DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
 DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
 DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
 if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
-    || [ "$DANGEROUS_BASH_TESTS" -lt 6 ] \
+    || [ "$DANGEROUS_BASH_TESTS" -lt 10 ] \
     || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
   echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
   printf '%s\n' "$DANGEROUS_BASH_OUT"
@@ -346,6 +361,67 @@ if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
 else
   echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
 fi
+
+hr; echo "[19] Offline service-worker E2E policy regression suite."
+# R95 added a policy test that distinguishes a truthful skip from mandatory
+# production-worker coverage, but no package script or CI gate invoked it.
+# Require all three branches so deleting the fail-closed assertion cannot turn
+# the check green.
+OFFLINE_POLICY_OUT=$(node --test --test-reporter=tap \
+  apps/portal/e2e/offline-service-worker-policy.check.ts 2>&1)
+OFFLINE_POLICY_STATUS=$?
+OFFLINE_POLICY_TESTS=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+OFFLINE_POLICY_PASSES=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+OFFLINE_POLICY_TESTS=${OFFLINE_POLICY_TESTS:-0}
+OFFLINE_POLICY_PASSES=${OFFLINE_POLICY_PASSES:-0}
+if [ "$OFFLINE_POLICY_STATUS" -ne 0 ] \
+    || [ "$OFFLINE_POLICY_TESTS" -lt 3 ] \
+    || [ "$OFFLINE_POLICY_PASSES" -ne "$OFFLINE_POLICY_TESTS" ]; then
+  echo "FAIL: offline service-worker policy tests (exit $OFFLINE_POLICY_STATUS):"
+  printf '%s\n' "$OFFLINE_POLICY_OUT"
+  fail=1
+else
+  echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
+fi
+
+hr; echo "[20] Loop-graph orchestrator regression suite."
+# The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
+# tests but nothing required them. Gate the file and its minimum count so an
+# emptied or partially disconnected suite cannot silently pass.
+LOOP_GRAPH_OUT=$(node --test --test-reporter=tap \
+  scripts/loop-graph/graph.test.mjs 2>&1)
+LOOP_GRAPH_STATUS=$?
+LOOP_GRAPH_TESTS=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+LOOP_GRAPH_PASSES=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+LOOP_GRAPH_TESTS=${LOOP_GRAPH_TESTS:-0}
+LOOP_GRAPH_PASSES=${LOOP_GRAPH_PASSES:-0}
+if [ "$LOOP_GRAPH_STATUS" -ne 0 ] \
+    || [ "$LOOP_GRAPH_TESTS" -lt 23 ] \
+    || [ "$LOOP_GRAPH_PASSES" -ne "$LOOP_GRAPH_TESTS" ]; then
+  echo "FAIL: loop-graph regression tests (exit $LOOP_GRAPH_STATUS):"
+  printf '%s\n' "$LOOP_GRAPH_OUT"
+  fail=1
+else
+  echo "PASS ($LOOP_GRAPH_PASSES/$LOOP_GRAPH_TESTS)"
+fi
+
+hr; echo "[21] Portal Vitest discovery matches every source test file."
+# The old include was rooted at src/tests/, so colocated tests under hooks/ and
+# lib/ existed but no runner could see them. Compare Vitest's actual discovery
+# to the filesystem inventory; this fails if the include narrows again.
+node scripts/test-portal-vitest-discovery.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
+# This also runs in workflow-guard-tests.yml. Keep an independent invocation in
+# the all-PR code-quality gate so deleting that workflow step cannot disconnect
+# the guard from every required check at once.
+bash scripts/test-flutter-workflow-guards.sh
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -8,7 +8,7 @@ export default defineConfig({
     globals: false,
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
-    include: ['src/tests/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}'],
     // Playwright specs live in e2e/ and are excluded here. `src/tests/e2e/**`
     // is kept as a guard: that directory previously held BOTH a vitest file
     // (smoke.test.ts — matched the include but was killed by this exclude) and

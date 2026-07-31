@@ -48,9 +48,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
+      # Name the replacement behavior suite explicitly. A directory-only run
+      # would stay green if the file were accidentally deleted.
+      - name: Stripe fee-settlement idempotency behavior
+        run: deno test --no-lock --no-check --allow-all supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
       # --no-check: `deno check` fails on a pre-existing npm:@types/node
       # resolution issue unrelated to any change under test.
-      - run: deno test --no-lock --no-check --allow-all supabase/functions/
+      - name: Full edge-function suite
+        run: deno test --no-lock --no-check --allow-all supabase/functions/
 
   openapi-freshness:
     name: OpenAPI spec freshness

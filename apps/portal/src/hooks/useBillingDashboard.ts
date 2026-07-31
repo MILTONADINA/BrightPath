@@ -16,9 +16,10 @@ export type { SubscriptionInvoice };
  * currency is required because the current backend normalizes a null database
  * value to the platform USD default.
  */
-export type BillingInvoice = SubscriptionInvoice & {
+export type BillingInvoice = Omit<SubscriptionInvoice, "status"> & {
   invoice_number?: string;
   currency: string;
+  status: SubscriptionInvoice["status"] | "partial" | "refunded";
 };
 
 export function useBillingDashboard() {
@@ -32,8 +33,31 @@ export function useBillingDashboard() {
       // ids. Passing (tenant_id, id) here — and below — shifted every argument by
       // two: fetchRecent/fetchUpcoming sent the tenant UUID as ?limit / ?days, and
       // the backend parseInt'd it into a junk row count / due-date window.
-      const allInvoices =
-        (await financialApi.fetchAllSubscriptionInvoices()) as BillingInvoice[];
+      const [allInvoices, subscriptionPayments] = await Promise.all([
+        financialApi.fetchAllSubscriptionInvoices() as Promise<BillingInvoice[]>,
+        financialApi.fetchSubscriptionPayments(),
+      ]);
+
+      // A partial Stripe refund leaves the payment completed but reduces its
+      // amount to the net capture. Sum those rows per invoice instead of
+      // treating the invoice face value as collected revenue.
+      const collectedByInvoice = new Map<string, number>();
+      for (const payment of subscriptionPayments) {
+        if (payment.status !== "completed" || !payment.invoice_id) continue;
+        collectedByInvoice.set(
+          payment.invoice_id,
+          (collectedByInvoice.get(payment.invoice_id) ?? 0) +
+            (Number(payment.amount) || 0),
+        );
+      }
+
+      const collectedForInvoice = (invoice: BillingInvoice): number => {
+        if (collectedByInvoice.has(invoice.id)) {
+          return collectedByInvoice.get(invoice.id) ?? 0;
+        }
+        // Preserve older paid rows that predate subscription-payment records.
+        return invoice.status === "paid" ? Number(invoice.amount) || 0 : 0;
+      };
 
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
@@ -47,17 +71,32 @@ export function useBillingDashboard() {
         return date >= thisMonthStart && date <= thisMonthEnd;
       });
 
-      const totalRevenue = allInvoices
-        .filter((inv) => inv.status === "paid")
-        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
+      const totalRevenue = allInvoices.reduce(
+        (sum, inv) => sum + collectedForInvoice(inv),
+        0,
+      );
 
-      const thisMonthRevenue = thisMonthInvoices
-        .filter((inv) => inv.status === "paid")
-        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
+      const thisMonthRevenue = thisMonthInvoices.reduce(
+        (sum, inv) => sum + collectedForInvoice(inv),
+        0,
+      );
 
       const pendingAmount = allInvoices
-        .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
+        .filter(
+          (inv) =>
+            inv.status === "pending" ||
+            inv.status === "overdue" ||
+            inv.status === "partial",
+        )
+        .reduce(
+          (sum, inv) =>
+            sum +
+            Math.max(
+              (Number(inv.amount) || 0) - collectedForInvoice(inv),
+              0,
+            ),
+          0,
+        );
 
       const overdueInvoices = allInvoices.filter(
         (inv) => inv.status === "overdue"

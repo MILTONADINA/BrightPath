@@ -6,6 +6,7 @@ import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchAllSubscriptionInvoices: vi.fn().mockResolvedValue([]),
+  fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
   fetchRecentSubscriptionInvoices: vi.fn().mockResolvedValue([]),
   fetchUpcomingDueInvoices: vi.fn().mockResolvedValue([]),
 }));
@@ -95,5 +96,40 @@ describe('useBillingDashboard', () => {
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
     const { upcomingDue } = result.current;
     expect(upcomingDue === undefined || Array.isArray(upcomingDue)).toBe(true);
+  });
+
+  it('reports net collected revenue and reopened receivable after a partial refund', async () => {
+    const now = new Date().toISOString();
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'invoice-1',
+        tenant_id: 't1',
+        amount: 500,
+        currency: 'USD',
+        status: 'partial',
+        due_date: now,
+      },
+    ] as any);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'payment-1',
+        invoice_id: 'invoice-1',
+        tenant_id: 't1',
+        amount: 400,
+        method: 'stripe',
+        status: 'completed',
+        created_at: now,
+      },
+    ]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() => expect(result.current.stats).toBeDefined());
+
+    expect(result.current.stats).toMatchObject({
+      totalRevenue: 400,
+      thisMonthRevenue: 400,
+      pendingAmount: 100,
+    });
+    expect(financialApi.fetchSubscriptionPayments).toHaveBeenCalledWith();
   });
 });

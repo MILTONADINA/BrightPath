@@ -21,7 +21,8 @@ function tokenizeShell(command) {
 
   for (const char of command) {
     if (escaped) {
-      current += char;
+      // A backslash-newline pair is removed by the shell before tokenization.
+      if (char !== '\n') current += char;
       escaped = false;
       continue;
     }
@@ -39,7 +40,8 @@ function tokenizeShell(command) {
       quote = char;
     } else if (char === '\\') {
       escaped = true;
-    } else if (char === '\n' || char === ';' || char === '|' || char === '&') {
+    } else if (char === '\n' || char === ';' || char === '|' || char === '&'
+        || char === '(' || char === ')' || char === '{' || char === '}') {
       pushCurrent();
       tokens.push(char);
     } else if (/\s/.test(char)) {
@@ -52,37 +54,588 @@ function tokenizeShell(command) {
   return tokens;
 }
 
-const COMMAND_SEPARATORS = new Set(['\n', ';', '|', '&']);
-const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
-const PSQL_OPTIONS_WITH_VALUES = new Set([
-  '-c', '--command',
-  '-f', '--file',
-  '-F', '--field-separator',
-  '-L', '--log-file',
-  '-o', '--output',
-  '-P', '--pset',
-  '-p', '--port',
-  '-R', '--record-separator',
-  '-T', '--table-attr',
-  '-U', '--username',
-  '-v', '--set', '--variable',
+const COMMAND_SEPARATORS = new Set([
+  '\n', ';', '|', '&', '(', ')', '{', '}',
 ]);
+const SHELL_COMMAND_PREFIXES = new Set([
+  '!', 'if', 'then', 'do', 'else', 'elif', 'while', 'until',
+]);
+const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const PSQL_SHORT_OPTIONS_WITH_VALUES = new Set([
+  'c', 'd', 'f', 'F', 'h', 'L', 'o', 'P', 'p', 'R', 'T', 'U', 'v',
+]);
+const PSQL_LONG_OPTIONS = [
+  { name: 'command', takesValue: true },
+  { name: 'dbname', takesValue: true, target: 'database' },
+  { name: 'file', takesValue: true },
+  { name: 'list' },
+  { name: 'variable', takesValue: true },
+  { name: 'set', takesValue: true },
+  { name: 'single-transaction' },
+  { name: 'help' },
+  { name: 'version' },
+  { name: 'echo-all' },
+  { name: 'no-readline' },
+  { name: 'no-psqlrc' },
+  { name: 'quiet' },
+  { name: 'single-step' },
+  { name: 'single-line' },
+  { name: 'no-align' },
+  { name: 'csv' },
+  { name: 'field-separator', takesValue: true },
+  { name: 'html' },
+  { name: 'pset', takesValue: true },
+  { name: 'record-separator', takesValue: true },
+  { name: 'tuples-only' },
+  { name: 'table-attr', takesValue: true },
+  { name: 'expanded' },
+  { name: 'field-separator-zero' },
+  { name: 'record-separator-zero' },
+  { name: 'output', takesValue: true },
+  { name: 'log-file', takesValue: true },
+  { name: 'no-password' },
+  { name: 'password' },
+  { name: 'host', takesValue: true, target: 'host' },
+  { name: 'port', takesValue: true },
+  { name: 'username', takesValue: true },
+];
+
+const basename = (value) => String(value).split('/').at(-1);
+const isPsqlExecutable = (value) => basename(value).toLowerCase() === 'psql';
+
+function resolvePsqlLongOption(name) {
+  const matches = PSQL_LONG_OPTIONS.filter((option) =>
+    option.name === name || option.name.startsWith(name));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function extractExecutableSubstitutions(command) {
+  const substitutions = [];
+  let quote = null;
+  let escaped = false;
+
+  const commandSubstitutionEnd = (openIndex) => {
+    let depth = 1;
+    let innerQuote = null;
+    let innerEscaped = false;
+    for (let index = openIndex + 1; index < command.length; index += 1) {
+      const char = command[index];
+      if (innerEscaped) {
+        innerEscaped = false;
+        continue;
+      }
+      if (innerQuote) {
+        if (char === innerQuote) innerQuote = null;
+        else if (char === '\\' && innerQuote === '"') innerEscaped = true;
+        continue;
+      }
+      if (char === '\\') {
+        innerEscaped = true;
+      } else if (char === '"' || char === "'") {
+        innerQuote = char;
+      } else if (char === '$' && command[index + 1] === '(') {
+        depth += 1;
+        index += 1;
+      } else if (char === ')') {
+        depth -= 1;
+        if (depth === 0) return index;
+      }
+    }
+    return -1;
+  };
+
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (char === '\\' && quote !== "'") {
+      escaped = true;
+      continue;
+    }
+    if (char === "'" && quote !== '"') {
+      quote = quote === "'" ? null : "'";
+      continue;
+    }
+    if (char === '"' && quote !== "'") {
+      quote = quote === '"' ? null : '"';
+      continue;
+    }
+    if (quote === "'") continue;
+
+    if (char === '$' && command[index + 1] === '(') {
+      const end = commandSubstitutionEnd(index + 1);
+      if (end !== -1) {
+        substitutions.push(command.slice(index + 2, end));
+        index = end;
+      }
+      continue;
+    }
+    if (char === '`') {
+      let end = index + 1;
+      for (; end < command.length; end += 1) {
+        if (command[end] === '\\') {
+          end += 1;
+        } else if (command[end] === '`') {
+          break;
+        }
+      }
+      if (end < command.length) {
+        substitutions.push(command.slice(index + 1, end));
+        index = end;
+      }
+    }
+  }
+
+  return substitutions;
+}
+
+function findPsqlInvocations(command) {
+  const withoutHeredocBodies = command.replace(
+    /<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g,
+    ' HEREDOC ',
+  );
+  const tokens = tokenizeShell(withoutHeredocBodies);
+  const invocations = [];
+
+  for (let start = 0; start < tokens.length;) {
+    while (start < tokens.length && COMMAND_SEPARATORS.has(tokens[start])) {
+      start += 1;
+    }
+    if (start >= tokens.length) break;
+
+    let end = start;
+    while (end < tokens.length && !COMMAND_SEPARATORS.has(tokens[end])) end += 1;
+
+    let cursor = start;
+    const environmentActions = [];
+    while (SHELL_COMMAND_PREFIXES.has(tokens[cursor])) cursor += 1;
+
+    const consumeAssignments = () => {
+      while (cursor < end) {
+        const match = tokens[cursor].match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s);
+        if (!match) break;
+        environmentActions.push({ type: 'set', name: match[1], value: match[2] });
+        cursor += 1;
+      }
+    };
+    const consumeRedirections = () => {
+      while (cursor < end) {
+        const match = tokens[cursor].match(
+          /^\d*(?:<<<|<<-?|<>|>>|>\||<&|>&|<|>)(.*)$/s,
+        );
+        if (!match) break;
+        cursor += match[1] ? 1 : 2;
+      }
+    };
+    const consumeCommandPrefix = () => {
+      let previousCursor;
+      do {
+        previousCursor = cursor;
+        consumeAssignments();
+        consumeRedirections();
+      } while (cursor !== previousCursor);
+    };
+    const appendNestedInvocations = (nestedCommand) => {
+      for (const nested of findPsqlInvocations(nestedCommand ?? '')) {
+        invocations.push({
+          ...nested,
+          environmentActions: [
+            ...environmentActions,
+            ...nested.environmentActions,
+          ],
+        });
+      }
+    };
+
+    consumeCommandPrefix();
+    let wrapperOnly = false;
+    let untrustedArguments = false;
+    while (cursor < end) {
+      const wrapper = basename(tokens[cursor]).toLowerCase();
+
+      if (wrapper === 'env') {
+        cursor += 1;
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (option === '-' || option === '--ignore-environment') {
+            environmentActions.push({ type: 'clear' });
+            cursor += 1;
+            continue;
+          }
+          if (option === '--unset') {
+            environmentActions.push({ type: 'unset', name: tokens[cursor + 1] ?? '' });
+            cursor += 2;
+            continue;
+          }
+          if (option.startsWith('--unset=')) {
+            environmentActions.push({ type: 'unset', name: option.slice('--unset='.length) });
+            cursor += 1;
+            continue;
+          }
+          if (option === '--chdir') {
+            cursor += 2;
+            continue;
+          }
+          if (option === '--split-string') {
+            appendNestedInvocations(tokens[cursor + 1]);
+            cursor += 2;
+            continue;
+          }
+          if (option.startsWith('--split-string=')) {
+            appendNestedInvocations(option.slice('--split-string='.length));
+            cursor += 1;
+            continue;
+          }
+          if (option.startsWith('--chdir=')) {
+            cursor += 1;
+            continue;
+          }
+          if (/^-[^-]/.test(option)) {
+            const shortOptions = option.slice(1);
+            let consumed = 1;
+            let recognized = true;
+            for (let optionIndex = 0; optionIndex < shortOptions.length; optionIndex += 1) {
+              const shortOption = shortOptions[optionIndex];
+              if (shortOption === 'i') {
+                environmentActions.push({ type: 'clear' });
+                continue;
+              }
+              if (shortOption === 'u' || shortOption === 'C' || shortOption === 'S') {
+                const attachedValue = shortOptions.slice(optionIndex + 1);
+                const value = attachedValue || tokens[cursor + 1] || '';
+                if (!attachedValue) consumed = 2;
+                if (shortOption === 'u') {
+                  environmentActions.push({ type: 'unset', name: value });
+                } else if (shortOption === 'S') {
+                  appendNestedInvocations(value);
+                }
+                break;
+              }
+              recognized = false;
+              break;
+            }
+            if (recognized) {
+              cursor += consumed;
+              continue;
+            }
+          }
+          break;
+        }
+        consumeCommandPrefix();
+        continue;
+      }
+
+      if (wrapper === 'command') {
+        cursor += 1;
+        while (cursor < end && (tokens[cursor] === '--' || tokens[cursor] === '-p')) {
+          cursor += 1;
+        }
+        if (tokens[cursor] === '-v' || tokens[cursor] === '-V') wrapperOnly = true;
+        continue;
+      }
+
+      if (wrapper === 'nohup') {
+        cursor += 1;
+        if (tokens[cursor] === '--') cursor += 1;
+        continue;
+      }
+
+      if (wrapper === 'exec') {
+        cursor += 1;
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (option === '-a') {
+            cursor += 2;
+            continue;
+          }
+          if (/^-[cl]+$/.test(option)) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        continue;
+      }
+
+      if (wrapper === 'sudo') {
+        cursor += 1;
+        const longValueOptions = new Set([
+          '--chdir', '--close-from', '--group', '--host', '--prompt', '--chroot',
+          '--role', '--command-timeout', '--type', '--user',
+        ]);
+        const shortValueOptions = new Set(['C', 'D', 'g', 'h', 'p', 'R', 'r', 'T', 't', 'u']);
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (longValueOptions.has(option)) {
+            cursor += 2;
+            continue;
+          }
+          if (/^--(?:chdir|close-from|group|host|prompt|chroot|role|command-timeout|type|user)=/.test(option)
+              ) {
+            cursor += 1;
+            continue;
+          }
+          if (/^-[^-]/.test(option)) {
+            const shortOptions = option.slice(1);
+            let consumed = 1;
+            for (let optionIndex = 0; optionIndex < shortOptions.length; optionIndex += 1) {
+              if (!shortValueOptions.has(shortOptions[optionIndex])) continue;
+              if (!shortOptions.slice(optionIndex + 1)) consumed = 2;
+              break;
+            }
+            cursor += consumed;
+            continue;
+          }
+          if (option.startsWith('--')) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        consumeCommandPrefix();
+        continue;
+      }
+
+      if (wrapper === 'time') {
+        cursor += 1;
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (option === '-f' || option === '--format'
+              || option === '-o' || option === '--output') {
+            cursor += 2;
+            continue;
+          }
+          if (option.startsWith('--format=') || option.startsWith('--output=')
+              || /^-[fo].+/.test(option) || /^-[ahlpqvV]+$/.test(option)) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        continue;
+      }
+
+      if (wrapper === 'nice') {
+        cursor += 1;
+        if (tokens[cursor] === '--') cursor += 1;
+        if (tokens[cursor] === '-n' || tokens[cursor] === '--adjustment') {
+          cursor += 2;
+        } else if (/^(?:-\d+|-n.+|--adjustment=)/.test(tokens[cursor] ?? '')) {
+          cursor += 1;
+        }
+        continue;
+      }
+
+      if (wrapper === 'timeout') {
+        cursor += 1;
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (option === '-k' || option === '--kill-after'
+              || option === '-s' || option === '--signal') {
+            cursor += 2;
+            continue;
+          }
+          if (option.startsWith('--kill-after=') || option.startsWith('--signal=')) {
+            cursor += 1;
+            continue;
+          }
+          if (/^-[^-]/.test(option)) {
+            const shortOptions = option.slice(1);
+            let consumed = 1;
+            for (let optionIndex = 0; optionIndex < shortOptions.length; optionIndex += 1) {
+              if (!['k', 's'].includes(shortOptions[optionIndex])) continue;
+              if (!shortOptions.slice(optionIndex + 1)) consumed = 2;
+              break;
+            }
+            cursor += consumed;
+            continue;
+          }
+          if (option.startsWith('--')) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        // GNU timeout's first positional argument is the duration.
+        if (cursor < end) cursor += 1;
+        continue;
+      }
+
+      if (wrapper === 'stdbuf') {
+        cursor += 1;
+        const stdbufLongOptions = ['input', 'output', 'error'];
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          const equalsAt = option.indexOf('=');
+          const longName = option.startsWith('--')
+            ? option.slice(2, equalsAt === -1 ? undefined : equalsAt)
+            : '';
+          const longMatches = stdbufLongOptions.filter((name) => name.startsWith(longName));
+          if (option === '-i' || option === '-o' || option === '-e'
+              || (equalsAt === -1 && longName && longMatches.length === 1)) {
+            cursor += 2;
+            continue;
+          }
+          if (/^-[ioe].+/.test(option)
+              || (equalsAt !== -1 && longName && longMatches.length === 1)) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        continue;
+      }
+
+      if (wrapper === 'xargs') {
+        // Stdin can append or substitute connection options after the fixed
+        // command tokens, so the effective target is not statically knowable.
+        untrustedArguments = true;
+        cursor += 1;
+        const longValueOptions = new Set([
+          '--eof', '--replace', '--max-lines', '--max-args', '--max-procs', '--max-chars',
+        ]);
+        const shortValueOptions = new Set(['E', 'I', 'L', 'n', 'P', 's']);
+        while (cursor < end) {
+          const option = tokens[cursor];
+          if (option === '--') {
+            cursor += 1;
+            break;
+          }
+          if (longValueOptions.has(option)) {
+            cursor += 2;
+            continue;
+          }
+          if (/^--(?:eof|replace|max-lines|max-args|max-procs|max-chars)=/.test(option)
+              ) {
+            cursor += 1;
+            continue;
+          }
+          if (/^-[^-]/.test(option)) {
+            const shortOptions = option.slice(1);
+            let consumed = 1;
+            for (let optionIndex = 0; optionIndex < shortOptions.length; optionIndex += 1) {
+              if (!shortValueOptions.has(shortOptions[optionIndex])) continue;
+              if (!shortOptions.slice(optionIndex + 1)) consumed = 2;
+              break;
+            }
+            cursor += consumed;
+            continue;
+          }
+          if (option.startsWith('--')) {
+            cursor += 1;
+            continue;
+          }
+          break;
+        }
+        continue;
+      }
+
+      break;
+    }
+
+    const shellFunctionDefinition = tokens[end] === '('
+      && tokens[end + 1] === ')'
+      && tokens[end + 2] === '{';
+    if (!wrapperOnly && !shellFunctionDefinition
+        && cursor < end && isPsqlExecutable(tokens[cursor])) {
+      invocations.push({
+        tokens,
+        index: cursor,
+        end,
+        environmentActions,
+        untrustedArguments,
+      });
+    }
+
+    start = end + 1;
+  }
+
+  for (const substitution of extractExecutableSubstitutions(withoutHeredocBodies)) {
+    invocations.push(...findPsqlInvocations(substitution));
+  }
+
+  return invocations;
+}
 
 function isLocalHost(value) {
   return LOCAL_SQL_HOSTS.has(String(value).replace(/^\[|\]$/g, '').toLowerCase());
 }
 
-function libpqKeywordHosts(value) {
-  const hosts = [];
-  const hostPattern = /(?:^|\s)(?:host|hostaddr)\s*=\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([^\s]+))/gi;
-  let match;
+function parseLibpqKeywords(value) {
+  const entries = [];
+  let cursor = 0;
+  let malformed = false;
 
-  while ((match = hostPattern.exec(value)) !== null) {
-    const host = match[1] ?? match[2] ?? match[3] ?? '';
-    hosts.push(host.replace(/\\(.)/g, '$1'));
+  while (cursor < value.length) {
+    while (/\s/.test(value[cursor] ?? '')) cursor += 1;
+    if (cursor >= value.length) break;
+
+    const keyStart = cursor;
+    while (cursor < value.length && !/[\s=]/.test(value[cursor])) cursor += 1;
+    const key = value.slice(keyStart, cursor).toLowerCase();
+    while (/\s/.test(value[cursor] ?? '')) cursor += 1;
+    if (value[cursor] !== '=') {
+      while (cursor < value.length && !/\s/.test(value[cursor])) cursor += 1;
+      continue;
+    }
+    cursor += 1;
+    while (/\s/.test(value[cursor] ?? '')) cursor += 1;
+
+    let parsedValue = '';
+    const quote = value[cursor] === "'" || value[cursor] === '"'
+      ? value[cursor++]
+      : null;
+    let closed = !quote;
+    while (cursor < value.length) {
+      const char = value[cursor];
+      if (char === '\\') {
+        cursor += 1;
+        if (cursor >= value.length) {
+          malformed = true;
+          break;
+        }
+        parsedValue += value[cursor++];
+        continue;
+      }
+      if (quote ? char === quote : /\s/.test(char)) {
+        if (quote) cursor += 1;
+        closed = true;
+        break;
+      }
+      parsedValue += char;
+      cursor += 1;
+    }
+    if (!closed) malformed = true;
+    entries.push({ key, value: parsedValue });
   }
 
-  return hosts;
+  return { entries, malformed };
 }
 
 function inspectLibpqTarget(value) {
@@ -92,23 +645,33 @@ function inspectLibpqTarget(value) {
 
   for (const rawUri of uriMatches) {
     try {
-      hosts.push(new URL(rawUri).hostname);
+      const uri = new URL(rawUri);
+      hosts.push(uri.hostname);
+      for (const name of ['host', 'hostaddr']) {
+        for (const queryHost of uri.searchParams.getAll(name)) {
+          if (queryHost) hosts.push(queryHost);
+          else ambiguous = true;
+        }
+      }
+      if (uri.searchParams.getAll('service').some(Boolean)) ambiguous = true;
     } catch {
       ambiguous = true;
     }
   }
 
-  const keywordHosts = libpqKeywordHosts(value);
+  const keywordTarget = parseLibpqKeywords(value);
+  const keywordHosts = keywordTarget.entries
+    .filter(({ key }) => key === 'host' || key === 'hostaddr')
+    .map((entry) => entry.value);
   hosts.push(...keywordHosts);
-  if (/(?:^|\s)service\s*=/i.test(value)) {
+  if (keywordTarget.entries.some(({ key }) => key === 'service')) {
     // pg_service.conf can supply a host that is invisible in this command.
     ambiguous = true;
   }
-  if (/(?:^|\s)(?:host|hostaddr)\s*=/i.test(value)
-      && keywordHosts.length === 0) {
-    ambiguous = true;
-  }
-  if (/\$(?:\(|\{?[A-Za-z_])|`/.test(value)) {
+  if (keywordTarget.malformed
+      && keywordTarget.entries.some(({ key }) =>
+        key === 'host' || key === 'hostaddr' || key === 'service')) ambiguous = true;
+  if (/\$|`/.test(value)) {
     ambiguous = true;
   }
 
@@ -124,27 +687,14 @@ function inspectLibpqTarget(value) {
  * positional production connection URI. Tokenising lets us ignore `-c` SQL and
  * give any explicit remote/unknown connection string precedence.
  */
-function hasOnlyExplicitlyLocalPsqlTargets(command) {
-  const withoutHeredocBodies = command.replace(
-    /<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g,
-    ' HEREDOC ',
-  );
-  const tokens = tokenizeShell(withoutHeredocBodies);
-  const invocations = [];
-
-  for (let index = 0; index < tokens.length; index += 1) {
-    if (!/(^|\/)psql$/i.test(tokens[index])) continue;
-    let start = index;
-    while (start > 0 && !COMMAND_SEPARATORS.has(tokens[start - 1])) start -= 1;
-    let end = index + 1;
-    while (end < tokens.length && !COMMAND_SEPARATORS.has(tokens[end])) end += 1;
-    invocations.push({ index, start, end });
-  }
+function hasOnlyExplicitlyLocalPsqlTargets(command, invocations = findPsqlInvocations(command)) {
   if (invocations.length === 0) return false;
 
-  return invocations.every(({ index, start, end }) => {
+  return invocations.every(({
+    tokens, index, end, environmentActions, untrustedArguments,
+  }) => {
     const hosts = [];
-    let ambiguous = false;
+    let ambiguous = Boolean(untrustedArguments);
     let databaseSeen = false;
     let optionsEnded = false;
 
@@ -154,67 +704,91 @@ function hasOnlyExplicitlyLocalPsqlTargets(command) {
       ambiguous ||= target.ambiguous;
     };
     const addHost = (value) => {
-      if (!value || /\$(?:\(|\{?[A-Za-z_])|`/.test(value)) {
+      if (!value || /\$|`/.test(value)) {
         ambiguous = true;
         return;
       }
       hosts.push(value);
     };
 
-    // Environment assignments are only connection inputs before `psql`.
-    // Text such as `-v PGHOST=prod` after it is a psql variable, not a host.
-    for (let cursor = start; cursor < index; cursor += 1) {
-      const token = tokens[cursor];
-      if (/^PGHOST(?:ADDR)?=/i.test(token)) {
-        addHost(token.slice(token.indexOf('=') + 1));
-      } else if (/^PGDATABASE=/i.test(token)) {
-        addTarget(token.slice(token.indexOf('=') + 1));
-      } else if (/^PGSERVICE=/i.test(token)) {
-        ambiguous = true;
+    // Apply wrapper/assignment effects to the inherited libpq environment in
+    // shell order. Environment names are case-sensitive on supported hosts.
+    const connectionEnvironment = new Map();
+    for (const name of ['PGHOST', 'PGHOSTADDR', 'PGDATABASE', 'PGSERVICE']) {
+      if (process.env[name] !== undefined) {
+        connectionEnvironment.set(name, process.env[name]);
       }
     }
+    for (const action of environmentActions) {
+      if (action.type === 'clear') {
+        connectionEnvironment.clear();
+      } else if (action.type === 'unset') {
+        connectionEnvironment.delete(action.name);
+      } else if (action.type === 'set'
+          && ['PGHOST', 'PGHOSTADDR', 'PGDATABASE', 'PGSERVICE'].includes(action.name)) {
+        connectionEnvironment.set(action.name, action.value);
+      }
+    }
+    for (const name of ['PGHOST', 'PGHOSTADDR']) {
+      const value = connectionEnvironment.get(name);
+      if (value) addHost(value);
+    }
+    const environmentDatabase = connectionEnvironment.get('PGDATABASE');
+    if (environmentDatabase) addTarget(environmentDatabase);
+    if (connectionEnvironment.get('PGSERVICE')) ambiguous = true;
 
     for (let cursor = index + 1; cursor < end; cursor += 1) {
       const token = tokens[cursor];
+      const redirection = token.match(
+        /^\d*(?:<<<|<<-?|<>|>>|>\||<&|>&|<|>)(.*)$/s,
+      );
+      if (redirection) {
+        if (!redirection[1]) cursor += 1;
+        continue;
+      }
 
       if (!optionsEnded && token === '--') {
         optionsEnded = true;
         continue;
       }
-      if (!optionsEnded && (token === '-d' || token === '--dbname')) {
-        addTarget(tokens[cursor + 1]);
-        databaseSeen = true;
-        cursor += 1;
+      if (!optionsEnded && token.startsWith('--') && token.length > 2) {
+        const equalsAt = token.indexOf('=');
+        const name = token.slice(2, equalsAt === -1 ? undefined : equalsAt);
+        const option = resolvePsqlLongOption(name);
+        if (!option) continue;
+        let value = equalsAt === -1 ? undefined : token.slice(equalsAt + 1);
+        if (option.takesValue && equalsAt === -1) {
+          value = tokens[cursor + 1];
+          cursor += 1;
+        }
+        if (option.target === 'database') {
+          addTarget(value);
+          databaseSeen = true;
+        } else if (option.target === 'host') {
+          addHost(value);
+        }
         continue;
       }
-      if (!optionsEnded && token.startsWith('--dbname=')) {
-        addTarget(token.slice('--dbname='.length));
-        databaseSeen = true;
+      if (!optionsEnded && /^-[^-]/.test(token)) {
+        const shortOptions = token.slice(1);
+        for (let optionIndex = 0; optionIndex < shortOptions.length; optionIndex += 1) {
+          const option = shortOptions[optionIndex];
+          if (!PSQL_SHORT_OPTIONS_WITH_VALUES.has(option)) continue;
+          let value = shortOptions.slice(optionIndex + 1);
+          if (!value) {
+            value = tokens[cursor + 1];
+            cursor += 1;
+          }
+          if (option === 'd') {
+            addTarget(value);
+            databaseSeen = true;
+          } else if (option === 'h') {
+            addHost(value);
+          }
+          break;
+        }
         continue;
       }
-      if (!optionsEnded && token.startsWith('-d') && token.length > 2) {
-        addTarget(token.slice(2));
-        databaseSeen = true;
-        continue;
-      }
-      if (!optionsEnded && (token === '-h' || token === '--host')) {
-        addHost(tokens[cursor + 1]);
-        cursor += 1;
-        continue;
-      }
-      if (!optionsEnded && token.startsWith('--host=')) {
-        addHost(token.slice('--host='.length));
-        continue;
-      }
-      if (!optionsEnded && token.startsWith('-h') && token.length > 2) {
-        addHost(token.slice(2));
-        continue;
-      }
-      if (!optionsEnded && PSQL_OPTIONS_WITH_VALUES.has(token)) {
-        cursor += 1;
-        continue;
-      }
-      if (!optionsEnded && token.startsWith('-')) continue;
 
       if (!databaseSeen) {
         addTarget(token);
@@ -252,11 +826,12 @@ try {
   // a heredoc, or the quoted side of a pipe. Scan the raw payload only after the
   // stripped shell structure proves psql is actually being invoked. This keeps
   // documentation such as `git commit -m "Never DROP TABLE"` harmless.
-  const runsPsql =
-    /(^|[;&|]\s*|\$\(\s*)(?:(?:env|command|nohup)\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:STR|[^\s;&|]+)\s+)*(?:[^\s;&|]+\/)?psql\b/m.test(
-      code,
-    );
-  const explicitlyLocalSqlTarget = hasOnlyExplicitlyLocalPsqlTargets(cmd);
+  const psqlInvocations = findPsqlInvocations(cmd);
+  const runsPsql = psqlInvocations.length > 0;
+  const explicitlyLocalSqlTarget = hasOnlyExplicitlyLocalPsqlTargets(
+    cmd,
+    psqlInvocations,
+  );
 
   // rm -rf at a command position, outside temp/build paths
   if (/(^|[;&|]\s*|\$\(\s*)rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\b/m.test(code) &&

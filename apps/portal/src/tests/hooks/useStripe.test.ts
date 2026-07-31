@@ -70,14 +70,37 @@ describe('useStripe', () => {
   });
 
   describe('useInitiateStripePayment', () => {
-    it('creates payment intent and pending payment record', async () => {
+    it('returns the backend camelCase intent without creating a duplicate pending payment', async () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
-        payment_intent_id: 'pi_123',
-        client_secret: 'cs_123',
-        checkout_url: null,
+        clientSecret: 'cs_backend_123',
+        paymentIntentId: 'pi_backend_123',
       });
       mockGetInvoiceTenantId.mockResolvedValue('tenant1');
-      mockCreatePendingPayment.mockResolvedValue('payment-1');
+      mockCreatePendingPayment.mockResolvedValue('duplicate-payment-row');
+
+      const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
+
+      let response: Awaited<ReturnType<typeof result.current.mutateAsync>>;
+      await act(async () => {
+        response = await result.current.mutateAsync({
+          invoiceId: 'inv-1',
+          amount: 50000,
+        });
+      });
+
+      expect(response!).toMatchObject({
+        success: true,
+        clientSecret: 'cs_backend_123',
+        paymentIntentId: 'pi_backend_123',
+      });
+      expect(mockCreatePendingPayment).not.toHaveBeenCalled();
+    });
+
+    it('creates and returns a usable payment intent', async () => {
+      mockCreateStripePaymentIntent.mockResolvedValue({
+        paymentIntentId: 'pi_123',
+        clientSecret: 'cs_123',
+      });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -87,17 +110,14 @@ describe('useStripe', () => {
           amount: 50000,
         });
         expect(res.success).toBe(true);
-        expect(res.paymentId).toBe('payment-1');
+        expect(res.paymentId).toBeUndefined();
         expect(res.clientSecret).toBe('cs_123');
+        expect(res.paymentIntentId).toBe('pi_123');
       });
 
       expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000);
-      expect(mockGetInvoiceTenantId).toHaveBeenCalledWith('inv-1');
-      expect(mockCreatePendingPayment).toHaveBeenCalledWith({
-        invoiceId: 'inv-1',
-        amount: 50000,
-        paymentIntentId: 'pi_123',
-      });
+      expect(mockGetInvoiceTenantId).not.toHaveBeenCalled();
+      expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
 
     it('throws error when profile is missing required fields', async () => {
@@ -117,8 +137,7 @@ describe('useStripe', () => {
     });
 
     it('throws error when invoice not found', async () => {
-      mockCreateStripePaymentIntent.mockResolvedValue({ payment_intent_id: 'pi_1' });
-      mockGetInvoiceTenantId.mockResolvedValue(null);
+      mockCreateStripePaymentIntent.mockRejectedValue(new Error('Invoice not found'));
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -132,9 +151,10 @@ describe('useStripe', () => {
     });
 
     it('shows success toast on successful payment', async () => {
-      mockCreateStripePaymentIntent.mockResolvedValue({ payment_intent_id: 'pi_1' });
-      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
-      mockCreatePendingPayment.mockResolvedValue('pay-1');
+      mockCreateStripePaymentIntent.mockResolvedValue({
+        paymentIntentId: 'pi_1',
+        clientSecret: 'cs_1',
+      });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -177,31 +197,25 @@ describe('useStripe', () => {
       expect(toast.error).toHaveBeenCalledWith('Network error');
     });
 
-    it('uses fallback transaction ref when payment_intent_id is missing', async () => {
+    it('rejects an unusable response without fabricating a transaction reference', async () => {
       mockCreateStripePaymentIntent.mockResolvedValue({});
-      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
-      mockCreatePendingPayment.mockResolvedValue('pay-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 5000 });
+        await expect(
+          result.current.mutateAsync({ invoiceId: 'inv-1', amount: 5000 })
+        ).rejects.toThrow('Stripe did not return a usable payment intent');
       });
 
-      expect(mockCreatePendingPayment).toHaveBeenCalledWith({
-        invoiceId: 'inv-1',
-        amount: 5000,
-        paymentIntentId: expect.stringMatching(/^STRIPE-\d+$/),
-      });
+      expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
 
-    it('returns checkout_url when available', async () => {
+    it('returns the literal camelCase backend fields', async () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
-        payment_intent_id: 'pi_1',
-        checkout_url: 'https://checkout.stripe.com/pay/session123',
+        paymentIntentId: 'pi_1',
+        clientSecret: 'cs_1',
       });
-      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
-      mockCreatePendingPayment.mockResolvedValue('pay-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -210,7 +224,9 @@ describe('useStripe', () => {
         res = await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 10000 });
       });
 
-      expect(res!.checkoutUrl).toBe('https://checkout.stripe.com/pay/session123');
+      expect(res!.clientSecret).toBe('cs_1');
+      expect(res!.paymentIntentId).toBe('pi_1');
+      expect(res!.checkoutUrl).toBeUndefined();
     });
   });
 

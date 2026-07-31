@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { resolveMpesaCallbackUrl } from "./callback-url.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
 // Centralized CORS allowlist (../_shared/cors.ts) — includes the deployed
@@ -250,15 +251,18 @@ serve(async (req: Request) => {
     const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
     const passkey = Deno.env.get("MPESA_PASSKEY");
     const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379"; // Sandbox default
-    const callbackUrl = Deno.env.get("MPESA_CALLBACK_URL");
+    const callbackUrl = resolveMpesaCallbackUrl(
+      Deno.env.get("MPESA_CALLBACK_URL"),
+      Deno.env.get("MPESA_WEBHOOK_SECRET"),
+    );
     const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
     // Fail-closed when the provider is not configured. We never fabricate a
     // success or insert a fabricated payment row (mirrors the backend
     // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
-    if (!consumerKey || !consumerSecret) {
+    if (!consumerKey || !consumerSecret || !callbackUrl) {
       console.error(
-        "[initiate-mpesa-payment] M-Pesa credentials not configured — failing closed",
+        "[initiate-mpesa-payment] M-Pesa credentials or callback URL not configured correctly — failing closed",
       );
       return new Response(
         JSON.stringify({
@@ -310,8 +314,7 @@ serve(async (req: Request) => {
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,
-      CallBackURL: callbackUrl ||
-        `${Deno.env.get("SUPABASE_URL")}/functions/v1/mpesa-callback`,
+      CallBackURL: callbackUrl,
       AccountReference: account_reference ||
         `INV-${invoice_id.substring(0, 8)}`,
       TransactionDesc: description || "School Fee Payment",

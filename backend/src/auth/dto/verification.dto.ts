@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
+import { IsEmail, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 
 /**
  * DTOs for the pre-tenant email verification-code flow
@@ -8,9 +8,8 @@ import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
  * `userId` is accepted because the portal signup client sends it (and the
  * global whitelist ValidationPipe runs with forbidNonWhitelisted, which would
  * otherwise 400 the payload), but the backend never trusts or persists it: the
- * verification_codes store is keyed solely by the email `identifier`. It is
- * validated as a bounded string rather than a UUID because the signup client
- * may pass a not-yet-persisted client id at this pre-account stage.
+ * verification_codes store does not trust this id. It is validated as a
+ * bounded string because the signup client may not have a persisted user yet.
  */
 export class GenerateVerificationDto {
   @ApiProperty({ description: 'Signup client id (accepted, not persisted)' })
@@ -24,11 +23,18 @@ export class GenerateVerificationDto {
   email!: string;
 }
 
-/** Body for POST /auth/verification/resend — identical shape to generate. */
-export class ResendVerificationDto extends GenerateVerificationDto {}
+/** Existing opaque challenge required for resend and verification. */
+export class ResendVerificationDto extends GenerateVerificationDto {
+  @ApiProperty({
+    description: 'Opaque verification challenge returned by generate',
+    format: 'uuid',
+  })
+  @IsUUID('4')
+  challengeId!: string;
+}
 
 /** Body for POST /auth/verification/verify — adds the 6-digit code. */
-export class VerifyVerificationDto extends GenerateVerificationDto {
+export class VerifyVerificationDto extends ResendVerificationDto {
   @ApiProperty({
     description: 'The 6-digit code the user received',
     example: '123456',

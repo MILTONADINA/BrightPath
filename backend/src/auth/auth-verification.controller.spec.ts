@@ -22,17 +22,29 @@ describe('AuthVerificationController', () => {
     expect(service.generate).toHaveBeenCalledWith('a@b.com');
   });
 
-  it('resend forwards only the email', async () => {
-    await controller.resend({ userId: 'client-1', email: 'a@b.com' });
-    expect(service.resend).toHaveBeenCalledWith('a@b.com');
+  it('resend forwards the email and opaque challenge id', async () => {
+    await controller.resend({
+      userId: 'client-1',
+      email: 'a@b.com',
+      challengeId: '11111111-1111-4111-8111-111111111111',
+    } as never);
+    expect(service.resend).toHaveBeenCalledWith(
+      'a@b.com',
+      '11111111-1111-4111-8111-111111111111',
+    );
   });
 
-  it('verify forwards the email and code', async () => {
+  it('verify forwards the email, code and opaque challenge id', async () => {
     await controller.verify({
       userId: 'client-1',
       email: 'a@b.com',
       code: '123456',
-    });
-    expect(service.verify).toHaveBeenCalledWith('a@b.com', '123456');
+      challengeId: '11111111-1111-4111-8111-111111111111',
+    } as never);
+    expect(service.verify).toHaveBeenCalledWith(
+      'a@b.com',
+      '123456',
+      '11111111-1111-4111-8111-111111111111',
+    );
   });
 });

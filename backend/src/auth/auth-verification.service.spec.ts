@@ -56,7 +56,7 @@ describe('AuthVerificationService', () => {
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
-    const res = await service.verify('a@b.com', '000000');
+    const res = await service.verify('a@b.com', '000000', 'v1');
     expect(res.success).toBe(false);
     expect(res.error).toBe('invalid_code');
   });
@@ -68,7 +68,7 @@ describe('AuthVerificationService', () => {
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
-    const res = await service.verify('a@b.com', '123456');
+    const res = await service.verify('a@b.com', '123456', 'v1');
     expect(res.success).toBe(true);
   });
 
@@ -77,13 +77,25 @@ describe('AuthVerificationService', () => {
       const res = await service.generate('User@Example.com');
       expect(res.success).toBe(true);
       expect(res.code).toMatch(/^\d{6}$/);
-      expect(prisma.verification_codes.deleteMany).toHaveBeenCalledWith({
-        where: { identifier: 'email-verify:user@example.com', verified: false },
-      });
+      expect(prisma.verification_codes.deleteMany).not.toHaveBeenCalled();
       const created = prisma.verification_codes.create.mock.calls[0][0];
       expect(created.data.identifier).toBe('email-verify:user@example.com');
       expect(created.data.code).toMatch(/^\d{6}$/);
       expect(created.data.expires_at).toBeInstanceOf(Date);
+      expect(created.select).toEqual({ id: true });
+    });
+
+    it('keeps an existing active challenge and returns a new opaque id', async () => {
+      prisma.verification_codes.create.mockResolvedValue({
+        id: 'attacker-challenge',
+      });
+
+      const res = await service.generate('victim@example.com');
+
+      expect(prisma.verification_codes.deleteMany).not.toHaveBeenCalled();
+      expect(res).toEqual(
+        expect.objectContaining({ challengeId: 'attacker-challenge' }),
+      );
     });
   });
 
@@ -93,7 +105,7 @@ describe('AuthVerificationService', () => {
         id: 'v1',
         created_at: new Date(Date.now() - 5000),
       });
-      const res = await service.resend('a@b.com');
+      const res = await service.resend('a@b.com', 'v1');
       expect(res.success).toBe(false);
       expect(res.error).toBe('rate_limited');
       expect(res.retry_after_seconds).toBeGreaterThan(0);
@@ -101,11 +113,11 @@ describe('AuthVerificationService', () => {
       expect(prisma.verification_codes.create).not.toHaveBeenCalled();
     });
 
-    it('mints when no recent unexpired code exists', async () => {
-      const res = await service.resend('a@b.com');
-      expect(res.success).toBe(true);
-      expect(res.code).toMatch(/^\d{6}$/);
-      expect(prisma.verification_codes.create).toHaveBeenCalled();
+    it('rejects resend when the opaque challenge does not exist', async () => {
+      const res = await service.resend('a@b.com', 'missing');
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('invalid_challenge');
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
     });
 
     it('mints when the last code is older than the cooldown', async () => {
@@ -113,8 +125,9 @@ describe('AuthVerificationService', () => {
         id: 'v1',
         created_at: new Date(Date.now() - 120000),
       });
-      const res = await service.resend('a@b.com');
+      const res = await service.resend('a@b.com', 'v1');
       expect(res.success).toBe(true);
+      expect(res.challengeId).toBe('v1');
       expect(prisma.verification_codes.create).toHaveBeenCalled();
     });
 
@@ -123,7 +136,7 @@ describe('AuthVerificationService', () => {
         id: 'v1',
         created_at: null,
       });
-      const res = await service.resend('a@b.com');
+      const res = await service.resend('a@b.com', 'v1');
       expect(res.success).toBe(true);
       expect(prisma.verification_codes.create).toHaveBeenCalled();
     });
@@ -134,7 +147,7 @@ describe('AuthVerificationService', () => {
     const past = () => new Date(Date.now() - 60000);
 
     it('returns invalid_code when no challenge exists', async () => {
-      const res = await service.verify('a@b.com', '123456');
+      const res = await service.verify('a@b.com', '123456', 'v1');
       expect(res.success).toBe(false);
       expect(res.error).toBe('invalid_code');
     });
@@ -146,7 +159,7 @@ describe('AuthVerificationService', () => {
         expires_at: future(),
         verified: true,
       });
-      const res = await service.verify('a@b.com', '123456');
+      const res = await service.verify('a@b.com', '123456', 'v1');
       expect(res.success).toBe(true);
       expect(prisma.verification_codes.update).not.toHaveBeenCalled();
     });
@@ -158,7 +171,7 @@ describe('AuthVerificationService', () => {
         expires_at: past(),
         verified: false,
       });
-      const res = await service.verify('a@b.com', '123456');
+      const res = await service.verify('a@b.com', '123456', 'v1');
       expect(res.success).toBe(false);
       expect(res.error).toBe('code_expired');
     });
@@ -175,7 +188,7 @@ describe('AuthVerificationService', () => {
         current: 6,
         remaining: 0,
       });
-      const res = await service.verify('a@b.com', '000000');
+      const res = await service.verify('a@b.com', '000000', 'v1');
       expect(res.success).toBe(false);
       expect(res.error).toBe('max_attempts_exceeded');
       expect(res.attempts_remaining).toBe(0);
@@ -188,7 +201,7 @@ describe('AuthVerificationService', () => {
         expires_at: future(),
         verified: false,
       });
-      const res = await service.verify('a@b.com', '999999');
+      const res = await service.verify('a@b.com', '999999', 'v1');
       expect(res.success).toBe(false);
       expect(res.error).toBe('invalid_code');
       expect(res.attempts_remaining).toBe(4);
@@ -202,12 +215,35 @@ describe('AuthVerificationService', () => {
         expires_at: future(),
         verified: false,
       });
-      const res = await service.verify('a@b.com', '123456');
+      const res = await service.verify('a@b.com', '123456', 'v1');
       expect(res.success).toBe(true);
       expect(prisma.verification_codes.update).toHaveBeenCalledWith({
         where: { id: 'v1' },
         data: { verified: true },
       });
+    });
+
+    it('scopes lookup and attempt lockout to the opaque challenge id', async () => {
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'victim-challenge',
+        code: '123456',
+        expires_at: future(),
+        verified: false,
+      });
+
+      await service.verify('victim@example.com', '000000', 'victim-challenge');
+
+      expect(prisma.verification_codes.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'victim-challenge',
+          identifier: 'email-verify:victim@example.com',
+        },
+      });
+      expect(rateLimit.check).toHaveBeenCalledWith(
+        'email-verify-attempt:victim-challenge',
+        5,
+        600,
+      );
     });
   });
 });

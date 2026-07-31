@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,35 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+const supportMocks = vi.hoisted(() => ({
+  useTickets: vi.fn(() => ({
+    data: [{
+      id: 'ticket-1',
+      tenant_id: 'tenant-1',
+      tenant_name: 'Lakeview School',
+      subject: 'Cannot sign in',
+      description: 'The principal account is locked.',
+      status: 'open',
+      priority: 'high',
+      created_at: '2026-07-31T00:00:00.000Z',
+    }],
+    isLoading: false,
+    error: null,
+  })),
+  update: vi.fn(),
+  tableProps: null as any,
+}));
+
+vi.mock('@/hooks/usePlatform', () => ({
+  useSupportTickets: (...args: unknown[]) => supportMocks.useTickets(...args),
+  useUpdateSupportTicket: () => ({ mutate: supportMocks.update, isPending: false }),
+}));
+
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({ data: [], isLoading: false, error: null }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
@@ -34,7 +63,10 @@ vi.mock('@/pages/platform/SupportTicketStatsCards', () => ({
 }));
 
 vi.mock('@/pages/platform/SupportTicketTable', () => ({
-  SupportTicketTable: (props: any) => <div data-testid="SupportTicketTable">{props.children || 'SupportTicketTable'}</div>
+  SupportTicketTable: (props: any) => {
+    supportMocks.tableProps = props;
+    return <div data-testid="SupportTicketTable">{props.children || 'SupportTicketTable'}</div>;
+  }
 }));
 
 vi.mock('@/pages/platform/SupportTicketReplyDialog', () => ({
@@ -52,5 +84,21 @@ describe('SupportTicketsDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<SupportTicketsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('reads table-backed tickets and patches status through the real API hook', () => {
+    wrap(<SupportTicketsDashboard />);
+
+    expect(supportMocks.useTickets).toHaveBeenCalled();
+    expect(supportMocks.tableProps.tickets[0]).toEqual(expect.objectContaining({
+      id: 'ticket-1',
+      description: 'The principal account is locked.',
+    }));
+
+    act(() => supportMocks.tableProps.onStatusUpdate('ticket-1', 'resolved'));
+    expect(supportMocks.update).toHaveBeenCalledWith(
+      { id: 'ticket-1', ticket: { status: 'resolved' } },
+      expect.any(Object),
+    );
   });
 });

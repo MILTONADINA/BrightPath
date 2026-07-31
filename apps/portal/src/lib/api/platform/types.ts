@@ -77,16 +77,17 @@ export interface TenantCRM {
 
 export interface SupportTicket {
     id: string;
-    tenant_id: string;
+    tenant_id?: string | null;
     subject: string;
-    description?: string;
-    status: string;
-    priority?: string;
-    created_at?: string;
-    updated_at?: string;
+    description?: string | null;
+    status: "open" | "in_progress" | "resolved" | "closed";
+    priority?: "low" | "medium" | "high" | "urgent" | null;
+    created_at?: string | null;
+    updated_at?: string | null;
     tenants?: { name: string };
+    user_id?: string | null;
     name?: string;
-    tenant_name?: string;
+    tenant_name?: string | null;
 }
 
 export interface SubscriptionPlan {

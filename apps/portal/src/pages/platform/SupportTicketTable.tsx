@@ -2,29 +2,17 @@
  * Support Tickets - Ticket Table
  */
 
-import ReplyIcon from "@mui/icons-material/Reply";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
-
-interface SupportTicket {
-  id: string;
-  subject: string;
-  message: string;
-  status: "open" | "in_progress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high" | "urgent";
-  tenant_name: string;
-  created_at: string;
-}
+import type { SupportTicket } from "@/lib/api/platform";
 
 interface SupportTicketTableProps {
   tickets: SupportTicket[] | undefined;
-  onReply: (ticket: SupportTicket) => void;
   onStatusUpdate: (ticketId: string, status: SupportTicket["status"]) => void;
 }
 
@@ -46,7 +34,7 @@ const getStatusColor = (status: string): "default" | "secondary" | "destructive"
   }
 };
 
-export function SupportTicketTable({ tickets, onReply, onStatusUpdate }: SupportTicketTableProps) {
+export function SupportTicketTable({ tickets, onStatusUpdate }: SupportTicketTableProps) {
   return (
     <Card>
       <CardHeader>
@@ -72,14 +60,14 @@ export function SupportTicketTable({ tickets, onReply, onStatusUpdate }: Support
                     <div>
                       <Box sx={{ fontWeight: 500 }}>{ticket.subject}</Box>
                       <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>
-                        {ticket.message}
+                        {ticket.description || "No description"}
                       </Box>
                     </div>
                   </TableCell>
-                  <TableCell>{ticket.tenant_name}</TableCell>
+                  <TableCell>{ticket.tenant_name || ticket.tenants?.name || "-"}</TableCell>
                   <TableCell>
-                    <Badge variant={getPriorityColor(ticket.priority)}>
-                      {ticket.priority}
+                    <Badge variant={getPriorityColor(ticket.priority || "medium")}>
+                      {ticket.priority || "medium"}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -88,18 +76,10 @@ export function SupportTicketTable({ tickets, onReply, onStatusUpdate }: Support
                     </Badge>
                   </TableCell>
                   <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {formatDistanceToNow(new Date(ticket.created_at), { addSuffix: true })}
+                    {ticket.created_at ? formatDistanceToNow(new Date(ticket.created_at), { addSuffix: true }) : "-"}
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onReply(ticket)}
-                      >
-                        <ReplyIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                        Reply
-                      </Button>
                       <Select
                         value={ticket.status}
                         onValueChange={(v) =>

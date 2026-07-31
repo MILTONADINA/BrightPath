@@ -76,8 +76,15 @@ export async function fetchSupportTickets(status?: string): Promise<SupportTicke
     return data;
 }
 
-export async function updateSupportTicket(id: string, ticket: Partial<SupportTicket>) {
-    await backendApi.patch(`/platform/support-tickets/${id}`, ticket);
+export async function updateSupportTicket(
+    id: string,
+    ticket: Partial<Pick<SupportTicket, 'status' | 'priority'>>,
+): Promise<{ success: boolean; error?: string }> {
+    const { data } = await backendApi.patch<{ success: boolean; error?: string }>(`/platform/support-tickets/${id}`, ticket);
+    if (data?.success === false) {
+      throw new Error(data.error || 'Support ticket update failed');
+    }
+    return data;
 }
 
 // Audit Logs

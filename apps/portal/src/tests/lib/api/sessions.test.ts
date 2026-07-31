@@ -159,7 +159,7 @@ describe('Sessions API', () => {
     it('should get MFA status', async () => {
       mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp' } });
       const res = await getMFAStatus('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(mockGet).toHaveBeenCalledWith('/security/2fa/status');
       expect(res.enabled).toBe(true);
     });
   });
@@ -272,7 +272,7 @@ describe('Sessions API', () => {
     it('derives methods from the real /status route (no .../methods 404)', async () => {
       mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp', verified: true } });
       const res = await fetchMFAMethods('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(mockGet).toHaveBeenCalledWith('/security/2fa/status');
       expect(res).toEqual([
         expect.objectContaining({ id: 'u1', method: 'totp', is_verified: true }),
       ]);
@@ -839,10 +839,10 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchMFASettings', () => {
-    it('should read MFA status from the real :userId/status route', async () => {
+    it('should read MFA status from the MFA-exempt self-service route', async () => {
       mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp', verified: false } });
       const res = await fetchMFASettings('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(mockGet).toHaveBeenCalledWith('/security/2fa/status');
       expect(res?.enabled).toBe(true);
       expect(res?.verified).toBe(false);
     });

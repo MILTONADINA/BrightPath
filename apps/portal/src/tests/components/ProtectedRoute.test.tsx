@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
     roles: [{ role: 'admin' }],
     hasRole: vi.fn((role: string) => role === 'admin'),
     hasAnyRole: vi.fn(() => true),
+    canAccessRoute: vi.fn(() => true),
     isLoading: false,
     user: { id: 'u1' },
   },
@@ -23,7 +24,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => state.auth }));
 vi.mock('@/hooks/useCapabilities', () => ({
   useCapabilities: () => ({
     getHomeRoute: () => '/dashboard',
-    canAccessRoute: () => true,
+    canAccessRoute: state.auth.canAccessRoute,
   }),
 }));
 
@@ -77,6 +78,7 @@ function renderRoute(path: string) {
           <Route path="*" element={<div data-testid="protected-content" />} />
         </Route>
         <Route path="/setup-required" element={<div data-testid="setup-required" />} />
+        <Route path="/" element={<div data-testid="access-denied" />} />
       </Routes>
     </MemoryRouter>
   );
@@ -92,6 +94,7 @@ describe('ProtectedRoute', () => {
     state.auth.roles = [{ role: 'admin' }];
     state.auth.hasRole.mockImplementation((role: string) => role === 'admin');
     state.auth.hasAnyRole.mockReturnValue(true);
+    state.auth.canAccessRoute.mockReturnValue(true);
   });
 
   it('renders an authorized tenant route', async () => {
@@ -115,5 +118,16 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
     expect(screen.queryByTestId('setup-required')).not.toBeInTheDocument();
+  });
+
+  it('allows any authenticated user to reach mandatory MFA enrollment', async () => {
+    state.auth.roles = [{ role: 'teacher' }];
+    state.auth.hasRole.mockImplementation((role: string) => role === 'teacher');
+    state.auth.canAccessRoute.mockReturnValue(false);
+
+    renderRoute('/security/mfa');
+
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+    expect(screen.queryByTestId('access-denied')).not.toBeInTheDocument();
   });
 });

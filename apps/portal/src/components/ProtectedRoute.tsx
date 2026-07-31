@@ -156,8 +156,9 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // - /help, /terms, /privacy — informational pages
   // - /setup-required — setup instructions
   // - /dashboard — generic landing (role-specific content handled inside)
+  // - /security/mfa — mandatory MFA setup must remain reachable before MFA is enabled
   const currentPath = location.pathname;
-  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard"];
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa"];
   const isUniversalPath = universalPaths.some((path) =>
     currentPath === path || currentPath.startsWith(path + "/")
   );

@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 
 const ownerApi = vi.hoisted(() => ({
   fetchActivePlanInstances: vi.fn(),
-  generateBulkInvoice: vi.fn(),
+  generatePlanInvoice: vi.fn(),
 }));
 
 vi.mock('@/lib/api/owner', () => ownerApi);
@@ -55,7 +55,7 @@ const wrap = (ui: React.ReactElement) => {
 describe('BulkInvoiceGenerationDialog', () => {
   beforeEach(() => {
     ownerApi.fetchActivePlanInstances.mockReset().mockResolvedValue([]);
-    ownerApi.generateBulkInvoice.mockReset().mockResolvedValue({ invoiceId: 'inv-new' });
+    ownerApi.generatePlanInvoice.mockReset().mockResolvedValue({ id: 'inv-new' });
   });
 
   it('does not render when open is false', () => {

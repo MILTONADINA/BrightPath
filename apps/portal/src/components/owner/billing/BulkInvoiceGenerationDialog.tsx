@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   fetchActivePlanInstances,
-  generateBulkInvoice,
+  generatePlanInvoice,
   type OwnerPlanInstance,
 } from "@/lib/api/owner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -60,13 +60,13 @@ export function BulkInvoiceGenerationDialog({
       
       for (const instanceId of selectedInstances) {
         try {
-          const data = await generateBulkInvoice({
+          const data = await generatePlanInvoice({
             planInstanceId: instanceId,
             billingPeriodStart: _billingPeriod.start,
             billingPeriodEnd: _billingPeriod.end,
           });
 
-          results.push({ instanceId, success: true, invoiceId: data.invoiceId });
+          results.push({ instanceId, success: true, invoiceId: data.id });
         } catch (err) {
           const errorMessage = err instanceof Error ? err.message : 'Unknown error';
           results.push({ instanceId, success: false, error: errorMessage });

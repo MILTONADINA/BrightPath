@@ -50,12 +50,12 @@ export async function generateOverageInvoice(params: {
   return data;
 }
 
-export async function generateBulkInvoice(params: {
+export async function generatePlanInvoice(params: {
   planInstanceId: string;
   billingPeriodStart: string;
   billingPeriodEnd: string;
-}): Promise<{ invoiceId?: string }> {
-  const { data } = await backendApi.post<{ invoiceId?: string }>(
+}): Promise<{ id: string }> {
+  const { data } = await backendApi.post<{ id: string }>(
     '/owner/billing/generate-invoice',
     params
   );

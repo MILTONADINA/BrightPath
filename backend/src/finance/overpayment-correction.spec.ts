@@ -42,11 +42,14 @@ describe('overpayment ledger correction', () => {
       },
       refunds: { findFirst: jest.fn().mockResolvedValue(null) },
       invoices: {
-        findFirst: jest.fn().mockImplementation(async ({ where }: any) =>
-          where.id === payment.invoice_id && where.tenant_id === payment.tenant_id
-            ? { ...invoice }
-            : null,
-        ),
+        findFirst: jest
+          .fn()
+          .mockImplementation(async ({ where }: any) =>
+            where.id === payment.invoice_id &&
+            where.tenant_id === payment.tenant_id
+              ? { ...invoice }
+              : null,
+          ),
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (where.id !== 'invoice-1' || where.tenant_id !== 'tenant-1') {
             return { count: 0 };

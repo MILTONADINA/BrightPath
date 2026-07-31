@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 type MetadataRecord = Record<string, unknown>;
-export type StrictInvoiceAllocation = { invoice_id: string; amount: number };
+export type StrictInvoiceAllocation = { invoice_id: string; amount: number }; // justified: exact cents from server-owned metadata
 
 const isRecord = (value: unknown): value is MetadataRecord =>
   !!value && typeof value === 'object' && !Array.isArray(value);

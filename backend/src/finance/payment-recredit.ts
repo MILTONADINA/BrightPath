@@ -15,6 +15,10 @@ import {
 } from './payment-overpayment-correction.helper';
 
 type Tx = Prisma.TransactionClient;
+type InvoiceAllocation = {
+  invoice_id: string;
+  amount: number; // justified: converted server-owned allocation value
+};
 
 /**
  * Treat a payment as crediting an invoice only when it is in a "money received"
@@ -30,13 +34,11 @@ function contributesToInvoice(status: string | null | undefined): boolean {
  * reconciler) into a clean list of {invoice_id, amount>0}. Empty for a
  * single-invoice payment or any malformed/legacy metadata.
  */
-export function readInvoiceAllocations(
-  metadata: unknown,
-): Array<{ invoice_id: string; amount: number }> {
+export function readInvoiceAllocations(metadata: unknown): InvoiceAllocation[] {
   if (!metadata || typeof metadata !== 'object') return [];
   const raw = (metadata as Record<string, unknown>).invoice_allocations;
   if (!Array.isArray(raw)) return [];
-  const out: Array<{ invoice_id: string; amount: number }> = [];
+  const out: InvoiceAllocation[] = [];
   for (const a of raw) {
     if (a && typeof a === 'object') {
       const inv = (a as Record<string, unknown>).invoice_id;
@@ -130,11 +132,7 @@ export async function applyPaymentUpdate(
             amount: overpaymentAllocation.invoiceAmount,
           },
         ]
-      : readStrictInvoiceAllocations(
-          existing.metadata,
-          oldAmount,
-          oldInvoiceId,
-        )
+      : readStrictInvoiceAllocations(existing.metadata, oldAmount, oldInvoiceId)
     : readInvoiceAllocations(existing.metadata);
   const useAllocations =
     !overpaymentAllocation &&

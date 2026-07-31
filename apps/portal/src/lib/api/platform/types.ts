@@ -14,6 +14,9 @@ export interface Tenant {
     name: string;
     domain?: string;
     status: string;
+    country_code?: string;
+    type?: string;
+    institution_level?: string;
     plan?: string;
     created_at?: string;
     subscription_ends_at?: string;

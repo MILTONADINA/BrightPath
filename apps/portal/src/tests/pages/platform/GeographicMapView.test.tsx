@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,25 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const { platformState } = vi.hoisted(() => ({
+  platformState: { tenants: [] as Array<Record<string, unknown>> },
+}));
+
 vi.mock('@/hooks/usePlatform', () => ({
-  useTenants: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenants: () => ({ data: platformState.tenants, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
+  BarChart: ({ children, data }: any) => <div data-testid="bar-chart" data-chart={JSON.stringify(data)}>{children}</div>,
+  PieChart: ({ children }: any) => <div>{children}</div>,
+  Bar: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  CartesianGrid: () => null,
+  Tooltip: () => null,
+  Pie: ({ children }: any) => <div>{children}</div>,
+  Cell: () => null,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -54,8 +71,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GeographicMapView', () => {
+  beforeEach(() => {
+    platformState.tenants = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<GeographicMapView />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not classify missing geography as Kenya or a missing type as primary', () => {
+    platformState.tenants = [
+      { id: 'unknown', name: 'Unknown School', status: 'active' },
+      { id: 'ng-university', name: 'Lagos University', status: 'active', country_code: 'NG', type: 'university' },
+    ];
+
+    wrap(<GeographicMapView />);
+
+    expect(screen.queryByText('Kenya')).toBeNull();
+    expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('bar-chart')[1]).toHaveAttribute(
+      'data-chart',
+      JSON.stringify([
+        { level: 'Unknown', count: 1 },
+        { level: 'University', count: 1 },
+      ]),
+    );
   });
 });

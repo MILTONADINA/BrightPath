@@ -8,6 +8,7 @@ on:
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'scripts/lighthouse-ci.test.mjs'
       - 'scripts/run-lighthouse-assertions.mjs'
   push:
@@ -19,6 +20,7 @@ on:
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'scripts/lighthouse-ci.test.mjs'
       - 'scripts/run-lighthouse-assertions.mjs'
 

@@ -28,6 +28,7 @@ test('performance workflow isolates collection and runs fail-closed assertions',
     '.github/workflows/performance.yml',
     '.lighthouserc.json',
     'package.json',
+    'pnpm-workspace.yaml',
     'scripts/lighthouse-ci.test.mjs',
     'scripts/run-lighthouse-assertions.mjs',
   ]) {

@@ -57,6 +57,7 @@ def main() -> int:
     if "pnpm exec supabase db start" not in workflow:
         failures.append("schema workflow does not build a database from local migrations")
     for trigger_path in (
+        "apps/portal/src/integrations/supabase/types.ts",
         "scripts/validate-schema.ts",
         ".github/workflows/schema-validation.yml",
     ):

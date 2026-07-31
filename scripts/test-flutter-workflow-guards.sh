@@ -86,6 +86,44 @@ def executable(path: Path, body: str) -> None:
     path.chmod(0o755)
 
 
+def require_failing_flutter_step(
+    workflow_name: str,
+    workflow: str,
+    step_name: str,
+    required_command: str,
+) -> None:
+    step = indented_block(workflow, f"      - name: {step_name}", 6)
+    script = run_script(step)
+    if required_command not in script:
+        failures.append(
+            f"{workflow_name}: {step_name} must run {required_command}"
+        )
+        return
+    if "continue-on-error:" in step or masks_failure(script):
+        failures.append(
+            f"{workflow_name}: {step_name} must not mask Flutter's exit status"
+        )
+        return
+
+    with tempfile.TemporaryDirectory(
+        prefix=f"brightpath-{workflow_name}-{step_name}-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "flutter", "#!/bin/sh\nexit 53\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                f"{workflow_name}: failing {step_name} command returns success"
+            )
+
+
 release = read(".github/workflows/flutter-release.yml")
 if not re.search(
     r">\s*android/app/brightpath-release\.jks(?:\s|$)",
@@ -116,6 +154,13 @@ for event in ("push", "pull_request"):
             failures.append(
                 f"ios-build.yml: {event} trigger does not cover {required_path}"
             )
+
+require_failing_flutter_step(
+    "ios-build.yml",
+    ios,
+    "Analyze",
+    "flutter analyze --no-fatal-infos",
+)
 
 ios_build = indented_block(
     ios, "      - name: Build iOS release (unsigned)", 6
@@ -248,6 +293,29 @@ else:
             )
 
 flutter_ci = read(".github/workflows/flutter-ci.yml")
+android = read(".github/workflows/android-build.yml")
+for event in ("push", "pull_request"):
+    trigger = indented_block(android, f"  {event}:", 2)
+    if not trigger:
+        failures.append(f"android-build.yml: {event} trigger is missing")
+        continue
+    for required_path in (
+        "apps/flutter/**",
+        "packages/dart-sdk/**",
+        ".github/workflows/android-build.yml",
+    ):
+        if required_path not in trigger:
+            failures.append(
+                f"android-build.yml: {event} trigger does not cover {required_path}"
+            )
+
+require_failing_flutter_step(
+    "android-build.yml",
+    android,
+    "Analyze",
+    "flutter analyze --no-fatal-infos",
+)
+
 flutter_version_file = read("apps/flutter/.fvmrc")
 try:
     pinned_flutter_version = json.loads(flutter_version_file).get("flutter", "")
@@ -259,7 +327,7 @@ if not re.fullmatch(r"\d+\.\d+\.\d+", pinned_flutter_version):
 for workflow_name, workflow_text in (
     ("flutter-ci.yml", flutter_ci),
     ("ios-build.yml", ios),
-    ("android-build.yml", read(".github/workflows/android-build.yml")),
+    ("android-build.yml", android),
     ("flutter-release.yml", release),
 ):
     if "channel: master" in workflow_text or "channel: 'master'" in workflow_text:

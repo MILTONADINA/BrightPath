@@ -6,13 +6,19 @@ on:
     paths:
       - 'apps/portal/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/accessibility.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'apps/portal/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/accessibility.yml'
 
 jobs:
   accessibility-tests:

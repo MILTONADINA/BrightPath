@@ -3,20 +3,24 @@ name: Marketing — Typecheck & Build (CI)
 # CI for the Next.js marketing site (apps/marketing). Until this workflow
 # existed the marketing surface had NO validating gate — a broken typecheck
 # or build could merge undetected. Scoped to the marketing app + shared
-# packages + the lockfile + this file so unrelated pushes don't burn minutes.
+# packages + workspace manifests + this file so unrelated pushes don't burn minutes.
 on:
   push:
     branches: [main]
     paths:
       - 'apps/marketing/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/marketing-ci.yml'
   pull_request:
     paths:
       - 'apps/marketing/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/marketing-ci.yml'
   workflow_dispatch:
 

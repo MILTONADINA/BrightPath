@@ -13,12 +13,14 @@ on:
       - 'scripts/test-flutter-workflow-guards.sh'
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
+      - 'scripts/test-verification-workflow-guards.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
       - 'scripts/semgrep-errors-baseline.json'
       - 'scripts/semgrep-invariants-ratchet.sh'
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
+      - 'apps/portal/package.json'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -30,12 +32,14 @@ on:
       - 'scripts/test-flutter-workflow-guards.sh'
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
+      - 'scripts/test-verification-workflow-guards.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
       - 'scripts/semgrep-errors-baseline.json'
       - 'scripts/semgrep-invariants-ratchet.sh'
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
+      - 'apps/portal/package.json'
   workflow_dispatch:
 
 permissions:
@@ -63,6 +67,9 @@ jobs:
 
       - name: Schema type freshness contract
         run: python3 scripts/test-schema-validation-guards.py
+
+      - name: Verification command and trigger contracts
+        run: python3 scripts/test-verification-workflow-guards.py
 
       - name: Production license policy tests
         run: node --test scripts/check-production-licenses.test.mjs

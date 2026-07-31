@@ -501,12 +501,18 @@ describe('Financial API Service', () => {
   });
 
   describe('sendReceiptEmail', () => {
-    it('should post email request', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      await sendReceiptEmail('pay1', 'test@example.com');
+    it('returns the backend delivery result instead of discarding non-delivery', async () => {
+      mockPost.mockResolvedValue({
+        data: { sent: false, message: 'Email provider not configured' },
+      });
+      const result = await sendReceiptEmail('pay1', 'test@example.com');
       expect(mockPost).toHaveBeenCalledWith('/finance/receipts/email', {
         paymentId: 'pay1',
         recipientEmail: 'test@example.com',
+      });
+      expect(result).toEqual({
+        sent: false,
+        message: 'Email provider not configured',
       });
     });
   });

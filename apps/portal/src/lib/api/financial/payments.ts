@@ -121,8 +121,20 @@ export async function generateReceiptPDF(paymentId: string): Promise<string> {
   return data.url;
 }
 
-export async function sendReceiptEmail(paymentId: string, recipientEmail: string): Promise<void> {
-  await backendApi.post('/finance/receipts/email', { paymentId, recipientEmail });
+export interface ReceiptEmailDeliveryResult {
+  sent: boolean;
+  message?: string;
+}
+
+export async function sendReceiptEmail(
+  paymentId: string,
+  recipientEmail: string,
+): Promise<ReceiptEmailDeliveryResult> {
+  const { data } = await backendApi.post<ReceiptEmailDeliveryResult>(
+    '/finance/receipts/email',
+    { paymentId, recipientEmail },
+  );
+  return data;
 }
 
 // Receipt Verification

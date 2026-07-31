@@ -22,9 +22,10 @@ vi.mock('sonner', () => ({
 }));
 
 const mockRecordPayment = vi.fn().mockResolvedValue({ id: 'pay-1' });
+const mockSendReceiptEmail = vi.fn();
 vi.mock('@/hooks/useFees', () => ({
   useRecordPayment: () => ({ mutateAsync: mockRecordPayment, isPending: false }),
-  useSendReceiptEmail: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSendReceiptEmail: () => ({ mutateAsync: mockSendReceiptEmail, isPending: false }),
   useFees: () => ({}),
 }));
 
@@ -33,7 +34,9 @@ vi.mock('@/hooks/useSMS', () => ({
 }));
 
 vi.mock('@/lib/api/financial', () => ({
-  fetchInvoiceStudentProfile: vi.fn().mockResolvedValue(null),
+  fetchInvoiceStudentProfile: vi.fn().mockResolvedValue({
+    students: { profiles: { email: 'parent@example.com' } },
+  }),
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -83,7 +86,14 @@ vi.mock('@/components/fees/RecordPaymentForm', () => ({
 }));
 
 vi.mock('@/components/fees/ReceiptOptions', () => ({
-  ReceiptOptions: () => <div data-testid="receipt-options">Receipt Options</div>,
+  ReceiptOptions: ({ onSendEmailReceiptChange }: any) => (
+    <div data-testid="receipt-options">
+      Receipt Options
+      <button type="button" onClick={() => onSendEmailReceiptChange(true)}>
+        Enable email receipt
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@mui/material', () => ({
@@ -186,5 +196,23 @@ describe('RecordPaymentDialog', () => {
     expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');
+  });
+
+  it('warns when the backend accepts the receipt request but does not deliver it', async () => {
+    mockSendReceiptEmail.mockResolvedValue({
+      sent: false,
+      message: 'Email provider not configured',
+    });
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enable email receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await vi.waitFor(() => expect(mockSendReceiptEmail).toHaveBeenCalledWith({
+      paymentId: 'pay-1',
+      email: 'parent@example.com',
+    }));
+    const { toast } = await import('sonner');
+    expect(toast.warning).toHaveBeenCalledWith('Email provider not configured');
   });
 });

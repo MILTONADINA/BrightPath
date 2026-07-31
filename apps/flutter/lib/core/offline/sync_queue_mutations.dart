@@ -7,6 +7,28 @@ import 'sync_operation.dart';
 class SyncQueueMutations {
   const SyncQueueMutations._();
 
+  /// Applies a Save action to a detached snapshot, then replaces [q] only
+  /// after every operation passes deduplication and capacity checks.
+  static void enqueueBatch(
+    List<SyncOperation> q,
+    List<SyncOperation> operations, {
+    required int maxQueueSize,
+    required int maxRetries,
+  }) {
+    final working = [for (final op in q) op.copyWith()];
+    for (final operation in operations) {
+      enqueue(
+        working,
+        operation,
+        maxQueueSize: maxQueueSize,
+        maxRetries: maxRetries,
+      );
+    }
+    q
+      ..clear()
+      ..addAll(working);
+  }
+
   /// Dedup-or-append an operation. An in-place update of an existing pending op
   /// never grows the queue, so it is allowed even when the queue is full;
   /// otherwise the capacity guard (Finding #23) may evict a TERMINAL op to make

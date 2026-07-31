@@ -28,11 +28,25 @@ DioException _badResponse(int status) => DioException(
 class _RecordingQueue {
   final List<SyncOperation> calls = [];
   Object? throwOnEnqueue;
+  int? maxAccepted;
 
   Future<void> enqueue(SyncOperation operation) async {
     final t = throwOnEnqueue;
     if (t != null) throw t;
+    if (maxAccepted case final limit? when calls.length >= limit) {
+      throw _queueFullError;
+    }
     calls.add(operation);
+  }
+
+  Future<void> enqueueBatch(List<SyncOperation> operations) async {
+    final t = throwOnEnqueue;
+    if (t != null) throw t;
+    if (maxAccepted case final limit?
+        when calls.length + operations.length > limit) {
+      throw _queueFullError;
+    }
+    calls.addAll(operations);
   }
 }
 
@@ -75,7 +89,7 @@ GradeSaveService _build({
   return GradeSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
-    enqueueSync: queue.enqueue,
+    enqueueSync: queue.enqueueBatch,
     tenantIdProvider: () => tenantId,
   );
 }
@@ -337,6 +351,18 @@ void main() {
       expect(ids.toSet().length, ids.length);
     });
 
+    test('a queue-cap failure persists none of the grades from one Save',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue()..maxAccepted = 1;
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save(buildSavePayload());
+
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
+    });
+
     test('empty grades list enqueues nothing', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
@@ -522,7 +548,7 @@ void main() {
           if (calls.length == 2) throw _connectionError();
         },
         isOnline: () => true,
-        enqueueSync: queue.enqueue,
+        enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
       );
       final grades = [

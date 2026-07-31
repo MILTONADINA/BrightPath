@@ -13,6 +13,8 @@ import 'package:brightpath/features/grades/models/grade_entry.dart';
 class _Recorder {
   final List<SyncOperation> ops = [];
   Future<void> enqueue(SyncOperation op) async => ops.add(op);
+  Future<void> enqueueBatch(List<SyncOperation> operations) async =>
+      ops.addAll(operations);
 }
 
 // Real UUIDs — both save services now refuse non-UUID ids before enqueueing
@@ -79,7 +81,7 @@ void main() {
       final service = GradeSaveService.withDeps(
         apiPost: (_, __) async {},
         isOnline: () => false,
-        enqueueSync: queue.enqueue,
+        enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
       );
 
@@ -118,7 +120,7 @@ void main() {
       final service = GradeSaveService.withDeps(
         apiPost: (_, __) async {},
         isOnline: () => false,
-        enqueueSync: queue.enqueue,
+        enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
       );
 

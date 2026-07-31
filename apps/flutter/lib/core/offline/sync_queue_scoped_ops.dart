@@ -2,6 +2,20 @@ part of 'sync_queue.dart';
 
 /// Less-common queue transitions kept outside the capped manager source.
 extension SyncQueueScopedOps on SyncQueueManager {
+  /// One user Save is one durable queue mutation: capacity failure on any row
+  /// leaves the entire batch unpersisted instead of committing a prefix.
+  Future<void> enqueueBatch(List<SyncOperation> operations) async {
+    if (operations.isEmpty) return;
+    await _mutate(
+      (q) => SyncQueueMutations.enqueueBatch(
+        q,
+        operations,
+        maxQueueSize: SyncQueueManager.maxQueueSize,
+        maxRetries: SyncQueueManager.maxRetries,
+      ),
+    );
+  }
+
   /// Reconsider expired claims on every drain, not only at process startup.
   /// Otherwise a relaunch inside the five-minute safety lease leaves the op
   /// permanently invisible after that lease expires while the app stays open.

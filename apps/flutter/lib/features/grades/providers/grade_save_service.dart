@@ -35,8 +35,10 @@ typedef IsOnline = bool Function();
 /// Returns the active tenant id, or null if none.
 typedef TenantIdProvider = String? Function();
 
-/// Enqueues a single sync operation for later replay.
-typedef EnqueueSync = Future<void> Function(SyncOperation operation);
+/// Atomically enqueues every operation produced by one Save action.
+typedef EnqueueSyncBatch = Future<void> Function(
+  List<SyncOperation> operations,
+);
 
 /// Persists graded entries to the API or to the offline sync queue.
 ///
@@ -50,7 +52,7 @@ class GradeSaveService {
 
   final ApiPost _apiPost;
   final IsOnline _isOnline;
-  final EnqueueSync _enqueueSync;
+  final EnqueueSyncBatch _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
 
   /// Default constructor wires the service from a [WidgetRef]. Production
@@ -58,7 +60,7 @@ class GradeSaveService {
   GradeSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ref.read(enqueueSyncProvider),
+        _enqueueSync = ref.read(enqueueSyncBatchProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId);
 
   /// Constructs the service with explicit dependencies — used by tests
@@ -67,7 +69,7 @@ class GradeSaveService {
   GradeSaveService.withDeps({
     required ApiPost apiPost,
     required IsOnline isOnline,
-    required EnqueueSync enqueueSync,
+    required EnqueueSyncBatch enqueueSync,
     required TenantIdProvider tenantIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
@@ -154,8 +156,8 @@ class GradeSaveService {
       final subjectId = payload['subject_id'] as String?;
       final termId = payload['term_id'] as String?;
       final baseDefault = payload['base_updated_at'] as String?;
-      for (final g in grades) {
-        await _enqueueSync(
+      final operations = [
+        for (final g in grades)
           SyncPayloads.gradeOp(
             studentId: g['student_id'] as String,
             subjectId: subjectId!,
@@ -169,8 +171,8 @@ class GradeSaveService {
             tenantId: tenantId,
             baseUpdatedAt: (g['base_updated_at'] as String?) ?? baseDefault,
           ),
-        );
-      }
+      ];
+      await _enqueueSync(operations);
       return const GradeSaveResult(success: true, savedOffline: true);
     } catch (qe) {
       // Queue-full StateError carries the actionable guidance — surface it.

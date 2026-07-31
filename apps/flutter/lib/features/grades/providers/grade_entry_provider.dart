@@ -18,7 +18,7 @@ export 'grade_classes_provider.dart' show gradeClassesProvider;
 
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;
-  late StampedEnqueue _enqueue;
+  late StampedEnqueueBatch _enqueue;
   late String? _tenantId;
 
   /// F-023: studentId → existing server grade row (updated_at + marks) for
@@ -32,7 +32,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     _api = ref.read(apiClientProvider);
     // F-008: stamp each offline op with the creating user so the drain fences
     // per-user on shared devices.
-    _enqueue = ref.read(enqueueSyncProvider);
+    _enqueue = ref.read(enqueueSyncBatchProvider);
     _tenantId = ref.read(authProvider).tenantId;
     return const GradeEntryState();
   }

@@ -9,6 +9,7 @@ import {
   callingCodeFor,
   formatPhoneNumber,
 } from "../send-whatsapp/phone-format.ts";
+import { classifyInfobipResult } from "./infobip-result.ts";
 
 interface SendSMSRequest {
   phone_number: string;
@@ -264,13 +265,13 @@ serve(async (req: Request) => {
       });
 
       const data = await response.json();
-      const messageId = data.messages?.[0]?.messageId;
-      await logSms(response.ok ? "sent" : "failed", "infobip", messageId);
+      const outcome = classifyInfobipResult(response.ok, data);
+      await logSms(outcome.logStatus, "infobip", outcome.messageId);
 
       return new Response(
         JSON.stringify({
-          success: response.ok,
-          message_id: messageId,
+          success: outcome.success,
+          message_id: outcome.messageId,
         }),
         {
           status: 200,

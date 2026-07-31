@@ -58,7 +58,11 @@ describe('PlatformService', () => {
             students: { count: jest.fn() },
             staff: { count: jest.fn() },
             class_sections: { count: jest.fn() },
-            plan_definitions: { findMany: jest.fn() },
+            plan_definitions: {
+              findMany: jest.fn(),
+              create: jest.fn(),
+              update: jest.fn(),
+            },
             tenant_subscription: { findMany: jest.fn().mockResolvedValue([]) },
             // R65: platform settings are now DURABLY persisted to system_settings
             // (tenant_id=null) with the cache as a read-through.
@@ -619,8 +623,9 @@ describe('PlatformService', () => {
   // upsertSubscriptionPlan
   // =========================================================================
   describe('upsertSubscriptionPlan', () => {
-    it('should update existing plan when id is provided', async () => {
+    it('updates the same plan_definitions catalog returned by getAllPlans', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
 
       const result = await service.upsertSubscriptionPlan({
         id: 'plan-1',
@@ -632,11 +637,21 @@ describe('PlatformService', () => {
       });
 
       expect(result).toEqual({ success: true });
-      expect(prisma.$executeRaw).toHaveBeenCalled();
+      expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+        data: {
+          name: 'Pro',
+          tier: 'pro',
+          monthly_price: 50,
+          yearly_price: 500,
+        },
+      });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('should insert new plan when id is not provided', async () => {
+    it('creates in the same plan_definitions catalog returned by getAllPlans', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-2' });
 
       const result = await service.upsertSubscriptionPlan({
         name: 'Starter',
@@ -644,18 +659,48 @@ describe('PlatformService', () => {
       });
 
       expect(result).toEqual({ success: true });
+      expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Starter',
+          tier: 'basic',
+          monthly_price: 0,
+          yearly_price: 0,
+        },
+      });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('does not zero an omitted annual price during a monthly-only update', async () => {
+      prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
+
+      await service.upsertSubscriptionPlan({
+        id: 'plan-1',
+        name: 'Pro',
+        tier: 'pro',
+        monthly_price: 75,
+      });
+
+      expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+        data: {
+          name: 'Pro',
+          tier: 'pro',
+          monthly_price: 75,
+        },
+      });
     });
 
     it('should return failure when query throws', async () => {
-      prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
+      prisma.plan_definitions.update.mockRejectedValue(new Error('db down'));
 
       const result = await service.upsertSubscriptionPlan({
         id: 'plan-1',
         name: 'X',
+        tier: 'basic',
       });
 
       expect(result.success).toBe(false);
-      expect(result.message).toBe('Subscription plans table not available');
+      expect(result.message).toBe('Subscription plan could not be saved');
     });
   });
 
@@ -1382,17 +1427,26 @@ describe('PlatformService', () => {
   });
 
   // =========================================================================
-  // Branch coverage: upsertSubscriptionPlan — defaults for missing fields
+  // Branch coverage: upsertSubscriptionPlan — price defaults
   // =========================================================================
   describe('upsertSubscriptionPlan — default values', () => {
-    it('should use defaults when tier, monthly_price, yearly_price are missing', async () => {
-      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+    it('should use defaults when monthly_price and yearly_price are missing', async () => {
+      prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-minimal' });
 
       const result = await service.upsertSubscriptionPlan({
         name: 'Minimal',
+        tier: 'minimal',
       });
 
       expect(result).toEqual({ success: true });
+      expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Minimal',
+          tier: 'minimal',
+          monthly_price: 0,
+          yearly_price: 0,
+        },
+      });
     });
   });
 
@@ -1690,11 +1744,9 @@ describe('PlatformService', () => {
   // ===== BRANCH: non-Error thrown in catch blocks =====
   describe('platform service — non-Error catch fallbacks', () => {
     it('upsertSubscriptionPlan handles string error', async () => {
-      prisma.subscription_plans = {
-        findFirst: jest.fn().mockRejectedValue('raw'),
-      };
+      prisma.plan_definitions.create.mockRejectedValue('raw');
       try {
-        await service.upsertSubscriptionPlan({} as any);
+        await service.upsertSubscriptionPlan({ name: 'X', tier: 'x' });
       } catch (_) {}
     });
 
@@ -1735,8 +1787,10 @@ describe('PlatformService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('upsertSubscriptionPlan catches non-Error (L169 || arm)', async () => {
+      prisma.plan_definitions.create.mockRejectedValue('raw');
       try {
-        (await service.upsertSubscriptionPlan?.({} as any)) ?? true;
+        (await service.upsertSubscriptionPlan?.({ name: 'X', tier: 'x' })) ??
+          true;
       } catch (_) {}
     });
 
@@ -1781,7 +1835,7 @@ describe('PlatformService', () => {
   // === Branch: error non-Error fallback (L169,L221,L255,L292,L316,L630) ===
   describe('error non-Error fallback branches', () => {
     it('upsertSubscriptionPlan: string throw (L169)', async () => {
-      prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
+      prisma.plan_definitions.create.mockRejectedValueOnce('raw-string-err');
       try {
         await service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' });
       } catch (_) {}

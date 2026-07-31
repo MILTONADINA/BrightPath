@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 
 @Injectable()
 export class PlatformBillingService {
@@ -54,28 +55,32 @@ export class PlatformBillingService {
     });
   }
 
-  async upsertSubscriptionPlan(plan: Record<string, unknown>) {
+  async upsertSubscriptionPlan(plan: UpsertSubscriptionPlanDto) {
     try {
-      const id = plan.id as string;
-      const name = plan.name as string;
-      const tier = (plan.tier as string) || 'basic';
-      const monthlyPrice = (plan.monthly_price as number) || 0;
-      const yearlyPrice = (plan.yearly_price as number) || 0;
-      const features = JSON.stringify(plan.features || {});
+      const data = {
+        name: plan.name,
+        tier: plan.tier,
+        ...(plan.monthly_price !== undefined
+          ? { monthly_price: plan.monthly_price }
+          : {}),
+        ...(plan.yearly_price !== undefined
+          ? { yearly_price: plan.yearly_price }
+          : {}),
+      };
 
-      if (id) {
-        await this.prisma.$executeRaw`
-          UPDATE subscription_plans SET
-            name = ${name}, tier = ${tier},
-            monthly_price = ${monthlyPrice}, yearly_price = ${yearlyPrice},
-            features = ${features}::jsonb, updated_at = NOW()
-          WHERE id = ${id}
-        `;
+      if (plan.id) {
+        await this.prisma.plan_definitions.update({
+          where: { id: plan.id },
+          data,
+        });
       } else {
-        await this.prisma.$executeRaw`
-          INSERT INTO subscription_plans (name, tier, monthly_price, yearly_price, features, created_at)
-          VALUES (${name}, ${tier}, ${monthlyPrice}, ${yearlyPrice}, ${features}::jsonb, NOW())
-        `;
+        await this.prisma.plan_definitions.create({
+          data: {
+            ...data,
+            monthly_price: plan.monthly_price ?? 0,
+            yearly_price: plan.yearly_price ?? 0,
+          },
+        });
       }
       return { success: true };
     } catch (error) {
@@ -83,11 +88,9 @@ export class PlatformBillingService {
         'upsertSubscriptionPlan failed',
         (error as Error)?.message || error,
       );
-      // envelope: intentional 200 — graceful degradation when the optional
-      // subscription_plans table is absent (SG-29/BDB-12 reviewed).
       return {
         success: false,
-        message: 'Subscription plans table not available',
+        message: 'Subscription plan could not be saved',
       };
     }
   }

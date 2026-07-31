@@ -4,7 +4,10 @@ import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
 import { AuditService } from '../audit/audit.service';
-import { UpdateTenantDto } from './dto/update-tenant.dto';
+import {
+  UpdateTenantDto,
+  UpsertSubscriptionPlanDto,
+} from './dto/update-tenant.dto';
 
 @Injectable()
 export class PlatformService {
@@ -72,7 +75,7 @@ export class PlatformService {
   getAllPlans() {
     return this.billing.getAllPlans();
   }
-  upsertSubscriptionPlan(plan: Record<string, unknown>) {
+  upsertSubscriptionPlan(plan: UpsertSubscriptionPlanDto) {
     return this.billing.upsertSubscriptionPlan(plan);
   }
   getSupportTickets(status?: string) {

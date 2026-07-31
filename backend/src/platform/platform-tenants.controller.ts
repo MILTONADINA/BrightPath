@@ -124,9 +124,7 @@ export class PlatformTenantsController {
   @ApiOperation({ summary: 'Create or update a subscription plan' })
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(
-      plan as unknown as Record<string, unknown>,
-    );
+    return this.platformService.upsertSubscriptionPlan(plan);
   }
 
   @Get('tenants/:tenantId/subscription')

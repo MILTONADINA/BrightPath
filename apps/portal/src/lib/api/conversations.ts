@@ -178,21 +178,22 @@ export interface PTConversationMessage {
 export async function fetchParentTeacherConversations(
   _tenantId: string,
   _userId: string,
-  isParent: boolean,
+  _isParent: boolean,
   status?: 'open' | 'closed' | 'archived'
 ): Promise<ParentTeacherConversation[]> {
-  // NOTE: GET /conversations/parent-teacher does not exist on the backend yet.
-  // Degrade gracefully to an empty list so the page renders its empty state.
-  try {
-    const { data } = await backendApi.get<
-      ParentTeacherConversation[] | { data?: ParentTeacherConversation[] }
-    >('/conversations/parent-teacher', { params: { isParent, status } });
-    if (Array.isArray(data)) return data;
-    const inner = (data as { data?: ParentTeacherConversation[] } | null)?.data;
-    return Array.isArray(inner) ? inner : [];
-  } catch {
-    return [];
-  }
+  // Creation persists generic conversations, so reload from the matching
+  // tenant- and participant-scoped list instead of the legacy PT endpoint,
+  // whose service intentionally returns an empty array.
+  const { data } = await backendApi.get<
+    BackendConversationResponse[] | { data?: BackendConversationResponse[] }
+  >('/messages/conversations');
+  const rows = Array.isArray(data)
+    ? data
+    : ((data as { data?: BackendConversationResponse[] } | null)?.data ?? []);
+  const conversations = rows.map(mapConversationResponse);
+  return status
+    ? conversations.filter((conversation) => conversation.status === status)
+    : conversations;
 }
 
 export async function fetchPTConversation(

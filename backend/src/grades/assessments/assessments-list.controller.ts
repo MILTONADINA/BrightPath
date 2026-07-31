@@ -56,7 +56,11 @@ export class AssessmentsListController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.listService.listForPortal(tenantId, query.search);
+    return this.listService.listForPortal(
+      tenantId,
+      query.search,
+      query.class_id,
+    );
   }
 
   @Get('workflow')

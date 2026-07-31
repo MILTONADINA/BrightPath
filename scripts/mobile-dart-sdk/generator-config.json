@@ -1,0 +1,16 @@
+{
+  "generatorName": "dart-dio",
+  "templateDir": "scripts/mobile-dart-sdk/templates",
+  "globalProperties": {
+    "apiTests": false,
+    "modelTests": false,
+    "apiDocs": false,
+    "modelDocs": false
+  },
+  "additionalProperties": {
+    "pubName": "brightpath_mobile_api",
+    "pubVersion": "1.0.0",
+    "pubPublishTo": "none",
+    "serializationLibrary": "built_value"
+  }
+}

@@ -26,6 +26,7 @@
 //                         (so build() never calls Supabase.instance)
 
 import 'package:dio/dio.dart';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,8 @@ class _FakeApiClient extends ApiClient {
 
   /// Path-substring → response data for GET requests.
   final Map<String, dynamic> getResponses = {};
+  final Map<int, dynamic> studentPageResponses = {};
+  final List<({String path, Map<String, dynamic>? query})> getCalls = [];
 
   /// When a GET path substring is present here, the GET throws instead.
   final Set<String> throwGetPaths = {};
@@ -68,13 +71,19 @@ class _FakeApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    getCalls.add((path: path, query: queryParameters));
     if (throwGetPaths.contains(path)) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
         message: 'boom',
       );
     }
-    final data = getResponses[path];
+    final page = queryParameters?['page'] ?? 1;
+    final data = path == '/students' &&
+            page is int &&
+            studentPageResponses.containsKey(page)
+        ? studentPageResponses[page]
+        : getResponses[path];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -98,6 +107,23 @@ class _FakeApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
+    );
+  }
+
+  @override
+  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
+    const path = '/grades/bulk-upsert';
+    posts.add((path: path, data: grades));
+    if (postThrows) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+        message: 'network down',
+      );
+    }
+    return Response<void>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
     );
   }
 }
@@ -204,6 +230,10 @@ void main() {
       final assessments = _state(ctx.container).assessments;
       expect(assessments, hasLength(1));
       expect(assessments.single.subjectName, 'Mathematics');
+      final request = ctx.api.getCalls.singleWhere(
+        (call) => call.path == '/grades/assessments/list',
+      );
+      expect(request.query, {'class_id': 'class-1'});
     });
 
     test('parses a bare List payload', () async {
@@ -312,6 +342,40 @@ void main() {
       expect(s.entries, hasLength(1));
       expect(s.entries.single.studentId, 's7');
       expect(s.entries.single.maxMarks, 25);
+    });
+
+    test('loads every roster page when a class has more than 100 students',
+        () async {
+      final ctx = await _makeContainer();
+      addTearDown(ctx.container.dispose);
+      ctx.api.studentPageResponses[1] = {
+        'success': true,
+        'data': {
+          'data': [
+            for (var i = 0; i < 100; i++)
+              {'id': 'student-$i', 'first_name': 'Learner', 'last_name': '$i'},
+          ],
+          'meta': {'page': 1, 'limit': 100, 'total': 101, 'hasMore': true},
+        },
+        'meta': {'timestamp': '2026-07-29T10:00:00.000Z'},
+      };
+      ctx.api.studentPageResponses[2] = {
+        'success': true,
+        'data': {
+          'data': [
+            {'id': 'student-100', 'first_name': 'Learner', 'last_name': '100'},
+          ],
+          'meta': {'page': 2, 'limit': 100, 'total': 101, 'hasMore': false},
+        },
+        'meta': {'timestamp': '2026-07-29T10:00:01.000Z'},
+      };
+
+      await _notifier(ctx.container).loadStudents('class-large', 50);
+
+      expect(_state(ctx.container).entries, hasLength(101));
+      final studentGets =
+          ctx.api.getCalls.where((call) => call.path == '/students').toList();
+      expect(studentGets.map((call) => call.query?['page']), [1, 2]);
     });
 
     test('falls back to empty entries for an unexpected payload', () async {
@@ -498,6 +562,8 @@ void main() {
     const kSec = '55555555-5555-4555-8555-555555555555';
     const kSec2 = '99999999-9999-4999-8999-999999999999';
     const kTerm = '66666666-6666-4666-8666-666666666666';
+    const kTerm2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const kTerm2Sec = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
     const kAssess = '77777777-7777-4777-8777-777777777777';
     const kClass = '88888888-8888-4888-8888-888888888888';
 
@@ -505,6 +571,7 @@ void main() {
       required String studentId,
       required String name,
       required String sectionId,
+      String termId = kTerm,
     }) =>
         {
           'id': studentId,
@@ -513,6 +580,7 @@ void main() {
           'student_enrollments': [
             {
               'id': 'enrollment-$studentId',
+              'term_id': termId,
               'class_sections': {
                 'id': sectionId,
                 'classes': {'id': kClass, 'name': 'Grade 5'},
@@ -624,15 +692,14 @@ void main() {
       expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
       // The backend validates a flat CreateGradeDto[] array. Only the filled
       // entry (s1) should be present, carrying the assessment's FK ids.
-      final body =
-          (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
+      final body = (ctx.api.posts.single.data as List).cast<CreateGradeDto>();
       expect(body, hasLength(1));
-      expect(body.single['assessment_id'], kAssess);
+      expect(body.single.assessmentId, kAssess);
       // CreateGradeDto.class_id is persisted as grades.class_section_id, so
       // the DTO carries the student's enrolled SECTION id, not the parent.
-      expect(body.single['class_id'], kSec);
-      expect(body.single['tenant_id'], 'tenant-1');
-      expect(body.single['student_id'], kStu1);
+      expect(body.single.classId, kSec);
+      expect(body.single.tenantId, 'tenant-1');
+      expect(body.single.studentId, kStu1);
       expect((ctx.queue).pendingCount, 0);
     });
 
@@ -645,12 +712,61 @@ void main() {
 
       expect(await n.saveGrades(), isTrue);
 
-      final body =
-          (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
+      final body = (ctx.api.posts.single.data as List).cast<CreateGradeDto>();
       expect(
-        body.map((dto) => dto['class_id']),
+        body.map((dto) => dto.classId),
         [kSec, kSec2],
         reason: 'grades.class_section_id must use each enrolled section',
+      );
+    });
+
+    test('selected assessment term resolves a repeated student enrollment',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Term 2 exam',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm2,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/students'] = [
+        {
+          'id': kStu1,
+          'first_name': 'Alice',
+          'last_name': 'Learner',
+          'student_enrollments': [
+            rosterStudent(
+              studentId: kStu1,
+              name: 'Alice',
+              sectionId: kSec,
+            )['student_enrollments'][0],
+            rosterStudent(
+              studentId: kStu1,
+              name: 'Alice',
+              sectionId: kTerm2Sec,
+              termId: kTerm2,
+            )['student_enrollments'][0],
+          ],
+        },
+      ];
+
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+      notifier.updateMarks(kStu1, 82);
+
+      expect(await notifier.saveGrades(), isTrue);
+      final body = (ctx.api.posts.single.data as List).cast<CreateGradeDto>();
+      expect(body.single.termId, kTerm2);
+      expect(
+        body.single.classId,
+        kTerm2Sec,
+        reason: 'the assessment term must disambiguate repeated enrollments',
       );
     });
 

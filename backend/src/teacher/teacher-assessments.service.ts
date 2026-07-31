@@ -22,7 +22,6 @@ export class TeacherAssessmentsService {
     private gradesService: TeacherGradesService,
     private gradesReads: TeacherGradesReadsService,
   ) {}
-
   async getTeacherAssessments(userId: string, tenantId: string) {
     const staff = await this.classesService.getStaffRecord(userId, tenantId);
     if (!staff) return [];
@@ -162,14 +161,15 @@ export class TeacherAssessmentsService {
     assessmentId: string,
     tenantId: string,
     caller?: TeacherCaller,
+    query?: { after?: string; limit?: number },
   ) {
     return this.gradesService.getAssessmentRoster(
       assessmentId,
       tenantId,
       caller,
+      query,
     );
   }
-
   saveGrades(
     assessmentId: string,
     grades: { student_id: string; marks: number; grade?: string }[],

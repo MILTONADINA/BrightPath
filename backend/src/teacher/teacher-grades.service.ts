@@ -6,10 +6,13 @@ import { logGradeSave } from '../grades/grade-audit.helper';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
+import {
+  loadAssessmentRosterPage,
+  AssessmentRosterPageQuery,
+} from './teacher-assessment-roster.helper';
 // prettier-ignore
-import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertMarksWithinMax, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertMarksWithinMax, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -55,12 +58,15 @@ export class TeacherGradesService {
     assessmentId: string,
     tenantId: string,
     caller?: TeacherCaller,
+    query?: AssessmentRosterPageQuery,
   ) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: assessmentId, tenant_id: tenantId },
-      select: { class_section_id: true, subject_id: true },
+      select: { class_section_id: true, subject_id: true, term_id: true },
     });
-    if (!assessment?.class_section_id) return { students: [] };
+    if (!assessment?.class_section_id || !assessment.term_id) {
+      return { students: [], hasMore: false, nextCursor: null };
+    }
 
     // Object-level auth (R88 parity): gate a plain teacher to a (class, subject)
     // they teach — cross-class roster IDOR. assessment.class_section_id is a
@@ -75,40 +81,16 @@ export class TeacherGradesService {
       caller?.roles,
     );
 
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        // enrollments key off class_sections.id; the assessment carries the
-        // parent classes.id — match every section under that class.
-        class_sections: { class_id: assessment.class_section_id },
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
+    return loadAssessmentRosterPage(
+      this.prisma,
+      {
+        assessmentId,
+        tenantId,
+        classId: assessment.class_section_id,
+        termId: assessment.term_id,
       },
-      // SECURITY: clamp OUTER students to identity fields (bare include leaks PII).
-      include: ROSTER_STUDENT_INCLUDE,
-      take: 100,
-    });
-
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        assessment_id: assessmentId,
-        tenant_id: tenantId,
-      },
-      take: 100,
-    });
-    const gradeMap = new Map(grades.map((g) => [g.student_id, g]));
-
-    return {
-      students: enrollments.map((e) => ({
-        id: e.id,
-        student_id: e.student_id,
-        name: e.students?.profiles?.full_name ?? '',
-        admission_number: e.students?.admission_number,
-        marks: gradeMap.get(e.student_id)?.marks_obtained?.toNumber(),
-        grade: gradeMap.get(e.student_id)?.letter_grade,
-      })),
-    };
+      query,
+    );
   }
 
   async saveGrades(

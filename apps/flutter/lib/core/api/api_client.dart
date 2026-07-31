@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
@@ -139,6 +141,13 @@ class ApiClient {
 
   Future<Response<T>> post<T>(String path, {dynamic data}) =>
       _dio.post<T>(path, data: data);
+
+  /// Executes the generated mobile contract through this client's configured
+  /// Dio, preserving its auth interceptor, TLS policy, timeouts, and headers.
+  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) =>
+      GradesApi(_dio, standardSerializers).gradesControllerBulkUpsert(
+        createGradeDto: BuiltList<CreateGradeDto>.of(grades),
+      );
 
   Future<Response<T>> patch<T>(String path, {dynamic data}) =>
       _dio.patch<T>(path, data: data);

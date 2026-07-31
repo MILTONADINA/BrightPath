@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Body,
   Request,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,14 +24,16 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreateTeacherAssessmentDto } from './dto/create-teacher-assessment.dto';
 import { SaveGradesDto } from './dto/save-grades.dto';
-
+import {
+  AssessmentRosterQueryDto,
+  AssessmentRosterResponseDto,
+} from './dto/assessment-roster.dto';
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentsController {
   constructor(private readonly teacherService: TeacherService) {}
-
   @Get('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List teacher assessments' })
@@ -42,7 +45,6 @@ export class TeacherAssessmentsController {
       req.tenantId ?? '',
     );
   }
-
   @Post('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Create an assessment' })
@@ -57,7 +59,6 @@ export class TeacherAssessmentsController {
     const data = { ...dto, tenant_id: req.tenantId ?? '' };
     return this.teacherService.createAssessment(data, caller);
   }
-
   @Delete('assessments/:assessmentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an assessment' })
@@ -76,7 +77,6 @@ export class TeacherAssessmentsController {
       caller,
     );
   }
-
   @Get('assessments/:assessmentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get assessment details by ID' })
@@ -93,7 +93,6 @@ export class TeacherAssessmentsController {
       req.tenantId ?? '',
     );
   }
-
   @Get('assessments/:assessmentId/roster')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get student roster for an assessment' })
@@ -101,20 +100,22 @@ export class TeacherAssessmentsController {
   @ApiResponse({
     status: 200,
     description: 'Student roster with grade entries',
+    type: AssessmentRosterResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async getAssessmentRoster(
     @Request() req: AuthenticatedRequest,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
+    @Query() query: AssessmentRosterQueryDto = new AssessmentRosterQueryDto(),
   ) {
     return this.teacherService.getAssessmentRoster(
       assessmentId,
       req.tenantId ?? '',
       { userId: req.user.sub, roles: req.userRoles },
+      query,
     );
   }
-
   @Post('assessments/:assessmentId/grades')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Save grades for an assessment' })
@@ -136,7 +137,6 @@ export class TeacherAssessmentsController {
       req.userRoles,
     );
   }
-
   @Get('term-assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List assessments for the current term' })

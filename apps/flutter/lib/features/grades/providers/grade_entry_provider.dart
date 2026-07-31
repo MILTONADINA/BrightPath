@@ -1,14 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
-import '../../../core/api/self_scope.dart' show unwrapList;
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/auth/auth_service.dart';
 import '../models/grade_entry.dart';
+import 'grade_assessment_loader.dart';
 import 'grade_base_versions.dart';
 import 'grade_entry_state.dart';
+import 'grade_generated_api.dart';
+import 'grade_roster_loader.dart';
 import 'grade_save_service.dart';
-import 'grade_section_resolver.dart';
 
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
@@ -45,16 +46,8 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       selectedClassId: classId,
     );
     try {
-      // The raw catalog omits subject names, making same-named assessments
-      // indistinguishable. The relation-enriched list route fixes that, but it
-      // cannot accept this classes.id because assessments store a
-      // misleading class_section_id that is actually this parent classes.id.
-      final response = await _api.get<dynamic>('/grades/assessments/list');
+      final assessments = await loadGradeAssessmentsForClass(_api, classId);
       if (!ref.mounted) return;
-      final assessments = unwrapList(response.data)
-          .map(AssessmentInfo.fromJson)
-          .where((a) => a.parentClassId == null || a.parentClassId == classId)
-          .toList();
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
@@ -69,31 +62,27 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   }
 
   /// Load enrolled students for a class and prepare grade entry rows.
-  Future<void> loadStudents(String classId, double maxMarks) async {
+  Future<void> loadStudents(
+    String classId,
+    double maxMarks, {
+    String? assessmentTermId,
+  }) async {
     _classSectionByStudent = const {};
     state = state.copyWith(isLoadingStudents: true, error: null);
     try {
-      // Roster comes from the real students list filtered by class. The
-      // backend has no /classes/:id/students route; GET /students supports a
-      // `class_id` filter and returns a {data:[...]} envelope of flat student
-      // records that GradeEntryModel.fromJson parses directly.
-      final response = await _api.get<dynamic>(
-        '/students',
-        // limit=100 (the backend max): the default of 25 silently truncated
-        // larger class rosters, so students 26+ could never be graded.
-        queryParameters: {'class_id': classId, 'limit': 100},
+      final loaded = await prepareCompleteGradeRoster(
+        _api,
+        classId,
+        maxMarks,
+        assessmentTermId: assessmentTermId,
+        baseRows: _baseVersions,
       );
       if (!ref.mounted) return;
-      final roster = unwrapList(response.data);
-      _classSectionByStudent = resolveGradeSectionsByStudent(roster, classId);
-      final entries = roster
-          .map((e) => GradeEntryModel.fromJson(e, maxMarks: maxMarks))
-          .toList();
-      // Seed rows with the marks already recorded server-side (fetched into
-      // _baseVersions before this roster load) — a blank re-open invited
-      // unknowing re-entry over existing marks.
-      hydrateEntriesWithBaseRows(entries, _baseVersions);
-      state = state.copyWith(entries: entries, isLoadingStudents: false);
+      _classSectionByStudent = loaded.sectionByStudent;
+      state = state.copyWith(
+        entries: loaded.entries,
+        isLoadingStudents: false,
+      );
     } catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -115,7 +104,11 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     final baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
     if (!ref.mounted) return;
     _baseVersions = baseVersions;
-    await loadStudents(state.selectedClassId!, assessment.maxMarks);
+    await loadStudents(
+      state.selectedClassId!,
+      assessment.maxMarks,
+      assessmentTermId: assessment.termId,
+    );
   }
 
   /// Update marks for a specific student (auto-calculates letter grade).
@@ -165,7 +158,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     }
 
     final service = GradeSaveService.withDeps(
-      apiPost: (path, body) async => _api.post<dynamic>(path, data: body),
+      apiPost: generatedGradeApiPost(_api),
       // R7-21: read connectivity LIVE at save time (like the sibling save
       // services) — not a frozen build()-time snapshot that misroutes the save.
       isOnline: () => ref.read(isOnlineProvider),

@@ -16,6 +16,7 @@
 //                          (so build() never calls Supabase.instance)
 
 import 'package:dio/dio.dart';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +68,23 @@ class _RecordingApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
+    );
+  }
+
+  @override
+  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
+    const path = '/grades/bulk-upsert';
+    posts.add((path: path, data: grades));
+    if (shouldThrow) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+        message: 'network error',
+      );
+    }
+    return Response<void>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
     );
   }
 }

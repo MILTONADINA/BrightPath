@@ -1318,25 +1318,31 @@ describe('TeacherService', () => {
     it('should return roster with grades merged', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'cs-1',
+        term_id: 'term-1',
       });
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        {
-          id: 'e-1',
-          student_id: 's-1',
-          students: {
-            admission_number: 'ADM001',
-            profiles: { full_name: 'Alice' },
+      mockPrismaService.student_enrollments.findMany
+        .mockResolvedValueOnce([
+          { id: 'e-1', student_id: 's-1', term_id: 'term-1' },
+          { id: 'e-2', student_id: 's-2', term_id: 'term-1' },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'e-1',
+            student_id: 's-1',
+            students: {
+              admission_number: 'ADM001',
+              profiles: { full_name: 'Alice' },
+            },
           },
-        },
-        {
-          id: 'e-2',
-          student_id: 's-2',
-          students: {
-            admission_number: 'ADM002',
-            profiles: { full_name: 'Bob' },
+          {
+            id: 'e-2',
+            student_id: 's-2',
+            students: {
+              admission_number: 'ADM002',
+              profiles: { full_name: 'Bob' },
+            },
           },
-        },
-      ]);
+        ]);
       mockPrismaService.grades.findMany.mockResolvedValue([
         {
           student_id: 's-1',
@@ -1358,14 +1364,20 @@ describe('TeacherService', () => {
     it('clamps the embedded students row to identity fields (no PII)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'cs-1',
+        term_id: 'term-1',
       });
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.findMany
+        .mockResolvedValueOnce([
+          { id: 'e-1', student_id: 's-1', term_id: 'term-1' },
+        ])
+        .mockResolvedValueOnce([]);
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
       await service.getAssessmentRoster('a-1', 'tenant-1');
 
-      const arg =
-        mockPrismaService.student_enrollments.findMany.mock.calls[0][0];
+      const arg = mockPrismaService.student_enrollments.findMany.mock.calls
+        .map(([query]) => query)
+        .find((query) => query.include);
       const studentsEmbed = arg.include.students;
       expect(studentsEmbed.select).toEqual({
         id: true,

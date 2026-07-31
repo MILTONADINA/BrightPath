@@ -17,16 +17,20 @@ export class GradesAssessmentsListService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * List the tenant's assessments for the portal grade-book grid. Optionally
-   * filtered by a free-text `search` matched (case-insensitive) against the
-   * assessment name. Returns rows enriched with class/subject/term names so the
-   * portal can render them without follow-up lookups.
+   * List the tenant's assessments for the grade-book grid. Optional name and
+   * parent-class predicates are applied in SQL before the bounded result set.
+   * Returns rows enriched with class/subject/term names.
    */
-  async listForPortal(tenantId: string, search?: string) {
+  async listForPortal(
+    tenantId: string,
+    search?: string,
+    parentClassId?: string,
+  ) {
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
     if (search && search.trim()) {
       where.name = { contains: search.trim(), mode: 'insensitive' };
     }
+    if (parentClassId) where.class_section_id = parentClassId;
     return this.prisma.assessments.findMany({
       where,
       include: {

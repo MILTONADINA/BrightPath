@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AssessmentsController } from './assessments.controller';
+import { GradesAssessmentsController } from './assessments.controller';
 import { GradesService } from '../grades.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 
-describe('AssessmentsController', () => {
-  let controller: AssessmentsController;
+describe('GradesAssessmentsController', () => {
+  let controller: GradesAssessmentsController;
 
   const mockGradesService = {
     findAllAssessments: jest.fn(),
@@ -19,7 +19,7 @@ describe('AssessmentsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AssessmentsController],
+      controllers: [GradesAssessmentsController],
       providers: [
         {
           provide: GradesService,
@@ -33,7 +33,9 @@ describe('AssessmentsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<AssessmentsController>(AssessmentsController);
+    controller = module.get<GradesAssessmentsController>(
+      GradesAssessmentsController,
+    );
   });
 
   afterEach(() => {

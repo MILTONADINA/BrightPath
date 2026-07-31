@@ -26,4 +26,18 @@ describe('ListAssessmentsQueryDto', () => {
     });
     expect(validateSync(dto).length).toBeGreaterThan(0);
   });
+
+  it('accepts a class UUID and rejects a non-UUID class filter', () => {
+    const classId = '11111111-1111-4111-8111-111111111111';
+    const valid = plainToInstance(ListAssessmentsQueryDto, {
+      class_id: classId,
+    });
+    expect(validateSync(valid)).toHaveLength(0);
+    expect(valid.class_id).toBe(classId);
+
+    const invalid = plainToInstance(ListAssessmentsQueryDto, {
+      class_id: 'Grade 5',
+    });
+    expect(validateSync(invalid).length).toBeGreaterThan(0);
+  });
 });

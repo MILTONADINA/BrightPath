@@ -27,29 +27,33 @@ Future<Map<String, GradeBaseRow>> fetchGradeBaseVersions(
   String assessmentId,
 ) async {
   try {
-    final res = await api.get<dynamic>(
-      '/grades',
-      queryParameters: {'assessmentId': assessmentId, 'limit': 100},
-    );
-    // GET /grades returns {data, meta} from the service, which the global
-    // ResponseInterceptor wraps AGAIN — the rows live at body.data.data. The
-    // old single-level unwrap always saw a Map at body.data and returned
-    // empty, so no base version was ever captured and offline stale grade
-    // writes were silently last-write-wins instead of 409-detected.
-    final list = unwrapPaginatedGradeList(res.data);
     final map = <String, GradeBaseRow>{};
-    for (final row in list) {
-      if (row is! Map<String, dynamic>) continue;
-      final sid = row['student_id']?.toString();
-      final updated = row['updated_at']?.toString();
-      if (sid == null || updated == null) continue;
-      map[sid] = GradeBaseRow(
-        updatedAt: updated,
-        // grades.marks_obtained is a Prisma Decimal — it JSON-serializes as a
-        // STRING ("85.00"); accept both forms.
-        marks: _asNum(row['marks_obtained'])?.toDouble(),
-        remarks: row['remarks'] as String?,
+    var page = 1;
+    while (true) {
+      final res = await api.get<dynamic>(
+        '/grades',
+        queryParameters: {
+          'assessmentId': assessmentId,
+          'limit': 100,
+          'page': page,
+        },
       );
+      // GET /grades returns {data, meta} from the service, which the global
+      // ResponseInterceptor may wrap again at body.data.
+      for (final row in unwrapPaginatedGradeList(res.data)) {
+        if (row is! Map<String, dynamic>) continue;
+        final sid = row['student_id']?.toString();
+        final updated = row['updated_at']?.toString();
+        if (sid == null || updated == null) continue;
+        map[sid] = GradeBaseRow(
+          updatedAt: updated,
+          // Prisma Decimal serializes as a string ("85.00"); accept both forms.
+          marks: _asNum(row['marks_obtained'])?.toDouble(),
+          remarks: row['remarks'] as String?,
+        );
+      }
+      if (!_paginatedGradeHasMore(res.data)) break;
+      page++;
     }
     return map;
   } catch (e) {
@@ -83,6 +87,18 @@ List<dynamic> unwrapPaginatedGradeList(dynamic body) {
     if (data is Map && data['data'] is List) return data['data'] as List;
   }
   return const <dynamic>[];
+}
+
+bool _paginatedGradeHasMore(dynamic body) {
+  if (body is! Map) return false;
+  final directMeta = body['meta'];
+  if (directMeta is Map && directMeta.containsKey('hasMore')) {
+    return directMeta['hasMore'] == true;
+  }
+  final data = body['data'];
+  return data is Map &&
+      data['meta'] is Map &&
+      (data['meta'] as Map)['hasMore'] == true;
 }
 
 num? _asNum(dynamic v) {

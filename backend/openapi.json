@@ -19973,8 +19973,9 @@
             "application/json": {
               "schema": {
                 "type": "array",
+                "maxItems": 100,
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/CreateGradeDto"
                 }
               }
             }
@@ -20036,8 +20037,9 @@
             "application/json": {
               "schema": {
                 "type": "array",
+                "maxItems": 100,
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/CreateGradeDto"
                 }
               }
             }
@@ -20892,6 +20894,16 @@
               "maxLength": 200,
               "type": "string"
             }
+          },
+          {
+            "name": "class_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter to assessments for one parent class",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -21012,7 +21024,7 @@
     },
     "/api/v1/grades/assessments": {
       "post": {
-        "operationId": "AssessmentsController_create",
+        "operationId": "GradesAssessmentsController_create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -21040,7 +21052,7 @@
         ]
       },
       "get": {
-        "operationId": "AssessmentsController_findAll",
+        "operationId": "GradesAssessmentsController_findAll",
         "parameters": [
           {
             "name": "termId",
@@ -21085,7 +21097,7 @@
     },
     "/api/v1/grades/assessments/{id}": {
       "get": {
-        "operationId": "AssessmentsController_findOne",
+        "operationId": "GradesAssessmentsController_findOne",
         "parameters": [
           {
             "name": "id",
@@ -21112,7 +21124,7 @@
         ]
       },
       "patch": {
-        "operationId": "AssessmentsController_update",
+        "operationId": "GradesAssessmentsController_update",
         "parameters": [
           {
             "name": "id",
@@ -21149,7 +21161,7 @@
         ]
       },
       "delete": {
-        "operationId": "AssessmentsController_remove",
+        "operationId": "GradesAssessmentsController_remove",
         "parameters": [
           {
             "name": "id",
@@ -21178,7 +21190,7 @@
     },
     "/api/v1/grades/assessments/{id}/statistics": {
       "get": {
-        "operationId": "AssessmentsController_getStatistics",
+        "operationId": "GradesAssessmentsController_getStatistics",
         "parameters": [
           {
             "name": "id",
@@ -21207,7 +21219,7 @@
     },
     "/api/v1/grades/assessments/{id}/status": {
       "patch": {
-        "operationId": "AssessmentsController_updateStatus",
+        "operationId": "GradesAssessmentsController_updateStatus",
         "parameters": [
           {
             "name": "id",
@@ -36478,11 +36490,39 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque student cursor returned by the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Student roster with grade entries"
+            "description": "Student roster with grade entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentRosterResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -67159,6 +67199,60 @@
           "type",
           "class_id",
           "subject_id"
+        ]
+      },
+      "AssessmentRosterStudentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "number"
+          },
+          "grade": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "name"
+        ]
+      },
+      "AssessmentRosterResponseDto": {
+        "type": "object",
+        "properties": {
+          "students": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentRosterStudentDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Cursor for the next page, or null on the final page",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "students",
+          "hasMore"
         ]
       },
       "TeacherGradeEntryDto": {

@@ -24,12 +24,12 @@ import { activateWaitingServiceWorker } from "./lib/serviceWorker";
 try {
   const validationResult = validateEnv(import.meta.env.MODE !== "test");
   if (!validationResult.valid) {
-    if (import.meta.env.PROD) {
+    if (import.meta.env.MODE === "test") {
+      // Production-optimized E2E bundles intentionally run without live
+      // credentials. They still exercise generated assets and service workers.
+    } else if (import.meta.env.PROD) {
       // In production, validation failures are fatal
       throw new Error("Environment validation failed");
-    } else if (import.meta.env.MODE === "test") {
-      // In test mode, just log but don't throw
-      // This allows tests to run even with incomplete env vars
     } else {
       // In development, log warning but continue
       import("@/lib/production-logger")
@@ -56,7 +56,7 @@ try {
       });
   }
   // Re-throw in production to prevent app from starting with invalid config
-  if (import.meta.env.PROD) {
+  if (import.meta.env.PROD && import.meta.env.MODE !== "test") {
     throw err;
   }
 }

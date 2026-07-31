@@ -25,8 +25,12 @@ async function waitForServiceWorkerRegistration(page: Page): Promise<boolean> {
 
 test.describe('Offline Capabilities', () => {
   test('loads the cached app shell when offline', async ({ page, context }) => {
-    await page.goto('/', { waitUntil: 'load' });
-    await expect(page.locator('#root')).toBeVisible();
+    // Opt into the app's service-worker test mode and clear any persisted
+    // emergency kill switch left by a previous browser session.
+    await page.goto('/?playwright=true&sw=on', { waitUntil: 'load' });
+    await expect(
+      page.getByRole('heading', { name: 'BrightPath', exact: true }),
+    ).toBeVisible();
 
     const registrationFound = await waitForServiceWorkerRegistration(page);
     const coverageDecision = decideOfflineCoverage(
@@ -96,7 +100,9 @@ test.describe('Offline Capabilities', () => {
         'offline navigation must be served by the service worker',
       ).toBe(true);
       expect(offlineResponse!.status()).toBe(200);
-      await expect(page.locator('#root')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'BrightPath', exact: true }),
+      ).toBeVisible();
       await expect(page).toHaveTitle(/BrightPath/);
     } finally {
       await context.setOffline(false);

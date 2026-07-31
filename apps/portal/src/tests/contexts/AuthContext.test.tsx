@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
+import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 // ---------- mocks (must be before imports) ----------
@@ -134,12 +135,16 @@ describe('AuthContext', () => {
 
   describe('useAuth outside provider', () => {
     it('should throw when used outside AuthProvider', () => {
-      // suppress console.error from React error boundary
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() => {
-        renderHook(() => useAuth());
-      }).toThrow('useAuth must be used within an AuthProvider');
-      spy.mockRestore();
+      function UseAuthWithoutProvider() {
+        useAuth();
+        return null;
+      }
+
+      // Server rendering exercises the hook synchronously without creating a
+      // client root that React can schedule again after this assertion ends.
+      expect(() => renderToString(<UseAuthWithoutProvider />)).toThrow(
+        'useAuth must be used within an AuthProvider',
+      );
     });
   });
 

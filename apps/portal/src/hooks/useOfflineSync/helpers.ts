@@ -5,6 +5,13 @@
 
 import * as offlineApi from "@/lib/api/offline";
 import { offlineQueue, type QueuedOperation } from "@/lib/offline/offlineQueue";
+import { SYNC_LEASE_TIMEOUT_MS } from "./tenantSyncLock";
+
+export {
+  createTenantSyncLockRunner,
+  runWithTenantSyncLock,
+  SYNC_LEASE_TIMEOUT_MS,
+} from "./tenantSyncLock";
 
 export interface SyncOperationResult {
   processed: string[];
@@ -12,69 +19,6 @@ export interface SyncOperationResult {
   conflicted: string[];
   conflictDialog: { operation: QueuedOperation; serverData: unknown } | null;
 }
-
-// A sync does at most two requests with the portal's 30-second API timeout.
-// Two minutes avoids stealing live work while still recovering crashes promptly.
-export const SYNC_LEASE_TIMEOUT_MS = 2 * 60 * 1000;
-
-interface OriginLock {
-  name: string;
-}
-
-interface OriginLockManager {
-  request<T>(
-    name: string,
-    options: { ifAvailable: true },
-    callback: (lock: OriginLock | null) => Promise<T> | T
-  ): Promise<T>;
-}
-
-type LockManagerResolver = () => OriginLockManager | undefined;
-
-/**
- * Build a sync runner whose Web Lock is shared by every same-origin tab.
- *
- * The in-memory set is only a compatibility fallback for browsers without the
- * Web Locks API. Each browser tab owns a separate JS runtime, so it cannot be
- * the primary lock: two tabs would otherwise both process the same queue row.
- */
-export function createTenantSyncLockRunner(
-  resolveLockManager: LockManagerResolver = () =>
-    typeof navigator === "undefined"
-      ? undefined
-      : navigator.locks as OriginLockManager | undefined
-) {
-  const activeTenantSyncs = new Set<string>();
-
-  return async function runWithTenantSyncLock(
-    tenantId: string,
-    sync: () => Promise<void>
-  ): Promise<boolean> {
-    const lockManager = resolveLockManager();
-    if (lockManager) {
-      return lockManager.request(
-        `brightpath:offline-sync:${tenantId}`,
-        { ifAvailable: true },
-        async (lock) => {
-          if (!lock) return false;
-          await sync();
-          return true;
-        }
-      );
-    }
-
-    if (activeTenantSyncs.has(tenantId)) return false;
-    activeTenantSyncs.add(tenantId);
-    try {
-      await sync();
-      return true;
-    } finally {
-      activeTenantSyncs.delete(tenantId);
-    }
-  };
-}
-
-export const runWithTenantSyncLock = createTenantSyncLockRunner();
 
 /**
  * Reclaim legacy `syncing` rows with no lease and expired leases. A fresh

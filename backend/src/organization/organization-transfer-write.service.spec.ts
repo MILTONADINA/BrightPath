@@ -115,6 +115,7 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     const res = await service.decideTransferRequest('r1', 't1', 'rev', true);
@@ -123,6 +124,30 @@ describe('OrganizationTransferWriteService', () => {
     expect(tx.user_roles.create).toHaveBeenCalledWith({
       data: { user_id: 'to', role: 'principal', tenant_id: 't1' },
     });
+  });
+
+  it('rejects approval when the target is not active staff in the caller tenant', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'r1',
+      status: 'pending',
+      from_principal_id: 'from',
+      to_principal_id: 'foreign-target',
+    });
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    await expect(
+      service.decideTransferRequest('r1', 't1', 'rev', true),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(tx.user_roles.create).not.toHaveBeenCalled();
   });
 
   it('409s when a concurrent decision claimed it first (count===0, no role swap)', async () => {

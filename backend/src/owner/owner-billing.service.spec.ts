@@ -30,6 +30,7 @@ describe('OwnerBillingService', () => {
       // Invoice generation serializes the find-then-create in an advisory-locked
       // transaction; the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'active-member' }]),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
@@ -162,6 +163,44 @@ describe('OwnerBillingService', () => {
       expect(data.from_principal_id).toBe('cur-explicit');
       expect(data.reason).toBe('Restructure');
       expect(data.effective_date).toEqual(new Date('2026-09-01'));
+    });
+
+    it('rejects an explicit source principal who is not active staff in the tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+
+      await expect(
+        service.createPrincipalTransferRequest(
+          { ...dto, currentPrincipalId: 'foreign-source' },
+          T,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.principal_transfer_requests.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a requested principal who is not active staff in the tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ id: 'source-staff' }])
+        .mockResolvedValueOnce([]);
+
+      await expect(
+        service.createPrincipalTransferRequest(
+          {
+            ...dto,
+            currentPrincipalId: 'source-1',
+            requestedPrincipalId: 'foreign-target',
+          },
+          T,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.principal_transfer_requests.create).not.toHaveBeenCalled();
     });
 
     it('rejects when there is no principal to transfer from', async () => {

@@ -1069,3 +1069,42 @@ test("#R97 never resurrects a terminal subscription invoice", async () => {
     assert.equal(replay.rows[0].outcome, "unchanged");
   });
 });
+
+test("#R97 accepts the API client-message id contract through 255 chars", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE conversation_messages (
+        id integer PRIMARY KEY,
+        client_message_id varchar(64)
+      );
+      INSERT INTO conversation_messages (id, client_message_id)
+      VALUES (1, repeat('a', 64));
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202700_widen_client_message_id_to_api_contract.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT character_maximum_length
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'conversation_messages'
+        AND column_name = 'client_message_id'
+    `);
+    assert.equal(Number(contract.rows[0].character_maximum_length), 255);
+
+    await database.exec(`
+      INSERT INTO conversation_messages (id, client_message_id)
+      VALUES (2, repeat('b', 255))
+    `);
+    await assert.rejects(
+      database.exec(`
+        INSERT INTO conversation_messages (id, client_message_id)
+        VALUES (3, repeat('c', 256))
+      `),
+      (error) => error?.code === "22001",
+    );
+  });
+});

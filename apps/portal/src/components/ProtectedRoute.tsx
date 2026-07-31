@@ -103,12 +103,17 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     return <ChangePasswordPrompt />;
   }
 
+  // Platform administrators are intentionally global identities. Their role
+  // is stored with a null tenant, so school onboarding/recovery does not apply.
+  const isGlobalPlatformAdmin =
+    !profile?.tenant_id && hasRole("platform_admin");
+
   // Onboarding redirect: only force users into onboarding if they do NOT have
   // a tenant_id yet. Users who signed up via the single-screen flow already
   // have a tenant created, so they can go straight to the dashboard.
   // The guided onboarding wizard remains accessible at /onboarding/school-admin
   // for users who want it (linked from the SetupChecklist).
-  if (shouldRedirectOnboarding && onboardingRedirectPath && !profile?.tenant_id) {
+  if (shouldRedirectOnboarding && onboardingRedirectPath && !profile?.tenant_id && !isGlobalPlatformAdmin) {
     // Don't redirect if already on the onboarding path
     if (!location.pathname.startsWith(onboardingRedirectPath)) {
       prodConsole.info("[ProtectedRoute] Redirecting to incomplete onboarding (no tenant_id):", {
@@ -122,7 +127,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // Tenant check: users with tenant_id pass through to dashboard.
   // The SetupChecklist on the dashboard handles remaining configuration.
   // Users WITHOUT tenant_id are sent to /setup-required for recovery.
-  if (!profile?.tenant_id) {
+  if (!profile?.tenant_id && !isGlobalPlatformAdmin) {
     // Allow onboarding routes (user explicitly navigated there)
     if (location.pathname.startsWith("/onboarding")) {
       return <SetupWizard />;

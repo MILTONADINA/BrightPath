@@ -55,4 +55,50 @@ describe('PaymentProviderQueryService.queryMpesaStatus', () => {
     mockDaraja('500');
     await expect(service.queryMpesaStatus('req-500')).resolves.toBe('pending');
   });
+
+  it('queries Stripe PaymentIntents with the supplied tenant merchant secret', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'succeeded' }),
+    }) as unknown as typeof fetch;
+
+    await expect(
+      (service.queryProviderStatus as any)('stripe', 'pi_tenant_1', {
+        is_enabled: true,
+        secret_key: 'sk_tenant_1',
+      }),
+    ).resolves.toBe('completed');
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/payment_intents/pi_tenant_1'),
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer sk_tenant_1' },
+      }),
+    );
+  });
+
+  it('uses supplied tenant M-Pesa credentials instead of global credentials', async () => {
+    mockDaraja('0');
+
+    await expect(
+      (service.queryProviderStatus as any)('mpesa', 'req-tenant', {
+        is_enabled: true,
+        is_sandbox: true,
+        consumer_key: 'tenant-key',
+        consumer_secret: 'tenant-secret',
+        business_shortcode: '600111',
+        passkey: 'tenant-passkey',
+      }),
+    ).resolves.toBe('completed');
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('/oauth/v1/generate'),
+      expect.objectContaining({
+        headers: {
+          Authorization: `Basic ${Buffer.from(
+            'tenant-key:tenant-secret',
+          ).toString('base64')}`,
+        },
+      }),
+    );
+  });
 });

@@ -26,20 +26,19 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import type { ExeatRequest } from '@/hooks/useBoarding';
 import { format } from 'date-fns';
 
-interface ExeatRequest {
-  id: string;
-  student_id: string;
-  start_date: string;
-  end_date: string;
-  reason: string;
-  status: string;
-  student?: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
+type ExeatStudent = NonNullable<ExeatRequest['students']> & {
+  admission_number?: string;
+};
+
+function formatExeatDate(value: string | null | undefined): string {
+  if (!value) return 'Date unavailable';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : format(date, 'MMM dd, yyyy');
 }
 
 interface ExeatRequestsSectionProps {
@@ -94,8 +93,9 @@ export function ExeatRequestsSection({
             </TableHeader>
             <TableBody>
               {exeatRequests?.slice(0, 10).map((request) => {
-                const studentName = request.student
-                  ? `${request.student.first_name} ${request.student.last_name}`
+                const student = request.students as ExeatStudent | undefined;
+                const studentName = student
+                  ? `${student.first_name} ${student.last_name}`
                   : 'Unknown Student';
 
                 return (
@@ -103,16 +103,18 @@ export function ExeatRequestsSection({
                     <TableCell>
                       <Box>
                         <Box component="p" sx={{ fontWeight: 500 }}>{studentName}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {request.student?.admission_number}
-                        </Box>
+                        {student?.admission_number && (
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                            {student.admission_number}
+                          </Box>
+                        )}
                       </Box>
                     </TableCell>
                     <TableCell>
-                      {format(new Date(request.start_date), 'MMM dd, yyyy')}
+                      {formatExeatDate(request.departure_date)}
                     </TableCell>
                     <TableCell>
-                      {format(new Date(request.end_date), 'MMM dd, yyyy')}
+                      {formatExeatDate(request.expected_return_date)}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {request.reason}

@@ -92,7 +92,7 @@ export function ExeatRequestsSection({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {exeatRequests?.slice(0, 10).map((request) => {
+              {exeatRequests?.map((request) => {
                 const student = request.students as ExeatStudent | undefined;
                 const studentName = student
                   ? `${student.first_name} ${student.last_name}`

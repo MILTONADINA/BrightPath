@@ -157,6 +157,24 @@ describe('ExeatRequestsSection', () => {
     expect(getByText('John Doe')).toBeTruthy();
   });
 
+  it('renders every pending request returned by the bounded backend roster', () => {
+    const requests = Array.from({ length: 11 }, (_, index) => ({
+      ...mockExeat,
+      id: `ex-${index + 1}`,
+      reason: `Reason ${index + 1}`,
+      students: {
+        ...mockExeat.students,
+        first_name: `Student ${index + 1}`,
+        admission_number: `ADM${index + 1}`,
+      },
+    }));
+
+    wrap(<ExeatRequestsSection {...baseProps} exeatRequests={requests} />);
+
+    expect(screen.getByText('Student 11 Doe')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(11);
+  });
+
   it('calls onApprove when Approve button clicked', () => {
     const onApprove = vi.fn();
     const { getByText } = wrap(

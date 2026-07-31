@@ -135,8 +135,9 @@ describe('api/sms', () => {
       message: 'Test edge',
     });
     // tenant_id / notification_id are not forwarded (forbidNonWhitelisted),
-    // and the array result is normalized to { success: true } on 2xx.
+    // and the per-recipient array is normalized to a real dispatch tally.
     expect(result.success).toBe(true);
+    expect(result).toEqual({ success: true, sent: 1, failed: 0 });
   });
 
   it('sendEdgeFunctionSMS supports multiple recipients', async () => {
@@ -150,5 +151,20 @@ describe('api/sms', () => {
       recipients: [{ phone: '+254700000001' }, { phone: '+254700000002' }],
       message: 'Bulk edge',
     });
+  });
+
+  it('rejects a 2xx envelope when every recipient failed', async () => {
+    mockPost.mockResolvedValue({
+      data: [
+        { success: false, error: 'SMS_NOT_CONFIGURED' },
+        { success: false, error: 'SMS_NOT_CONFIGURED' },
+      ],
+    });
+
+    await expect(sendEdgeFunctionSMS({
+      tenant_id: 't1',
+      to: ['+254700000001', '+254700000002'],
+      message: 'Urgent notice',
+    })).rejects.toThrow('SMS_NOT_CONFIGURED');
   });
 });

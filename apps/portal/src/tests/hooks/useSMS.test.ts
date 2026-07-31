@@ -26,7 +26,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 const { mockSendEdgeFunctionSMS, mockSendBulkGroupSMS, mockIncrementUsage } = vi.hoisted(() => ({
-  mockSendEdgeFunctionSMS: vi.fn().mockResolvedValue({ success: true, messageId: 'msg-1' }),
+  mockSendEdgeFunctionSMS: vi.fn().mockResolvedValue({ success: true, sent: 1, failed: 0 }),
   mockSendBulkGroupSMS: vi.fn().mockResolvedValue({ sent: 3, failed: 0 }),
   mockIncrementUsage: vi.fn().mockResolvedValue(undefined),
 }));
@@ -59,7 +59,7 @@ describe('useSMS', () => {
       profile: { id: 'user-1', tenant_id: 'tenant-abc' },
     } as never);
     // Restore implementations after clearAllMocks
-    mockSendEdgeFunctionSMS.mockResolvedValue({ success: true, messageId: 'msg-1' });
+    mockSendEdgeFunctionSMS.mockResolvedValue({ success: true, sent: 1, failed: 0 });
     mockSendBulkGroupSMS.mockResolvedValue({ sent: 3, failed: 0 });
     mockIncrementUsage.mockResolvedValue(undefined);
     vi.mocked(requirePermission).mockResolvedValue(true as never);
@@ -133,6 +133,24 @@ describe('useSMS', () => {
       expect(toast.success).toHaveBeenCalledWith('SMS sent successfully');
     });
 
+    it('audits the actual sent and failed counts for a partial dispatch', async () => {
+      mockSendEdgeFunctionSMS.mockResolvedValue({ success: true, sent: 1, failed: 1 });
+      const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });
+
+      await act(async () => {
+        await result.current.sendSMSAsync({
+          to: ['+254700000001', '+254700000002'],
+          message: 'Partial',
+        });
+      });
+
+      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'sms.sent',
+        details: { recipients: 1, failed: 1 },
+      }));
+      expect(toast.success).toHaveBeenCalledWith('SMS sent (1 delivered, 1 failed)');
+    });
+
     it('shows error toast when not authenticated', async () => {
       vi.mocked(useAuth).mockReturnValue({ profile: null } as never);
 
@@ -199,6 +217,7 @@ describe('useSMS', () => {
     });
 
     it('counts array recipients correctly', async () => {
+      mockSendEdgeFunctionSMS.mockResolvedValue({ success: true, sent: 3, failed: 0 });
       const { result } = renderHook(() => useSMS(), {
         wrapper: makeWrapper(),
       });

@@ -82,11 +82,13 @@ export class RolesGuard implements CanActivate {
       );
     }
 
-    const request = context
-      .switchToHttp()
-      .getRequest<
-        AuthenticatedRequest & { tenantId?: string; userRoles?: AppRole[] }
-      >();
+    const request = context.switchToHttp().getRequest<
+      AuthenticatedRequest & {
+        tenantId?: string;
+        userRoles?: AppRole[];
+        authorizedRoles?: AppRole[];
+      }
+    >();
     const user = request.user;
 
     // User ID can be in 'sub' (JWT standard) or 'userId' (our alias)
@@ -170,10 +172,16 @@ export class RolesGuard implements CanActivate {
     // Attach normalized roles to request for use in controllers
     request.userRoles = normalizedUserRoles;
 
-    // Check if user has any of the required roles
-    const hasRole = requiredRoles.some((role) =>
-      normalizedUserRoles.includes(role),
+    // Preserve only the roles that authorized THIS route. Downstream
+    // relationship guards must not treat an unrelated secondary staff role as
+    // permission to bypass a parent/student ownership check.
+    const authorizedRoles = normalizedUserRoles.filter((role) =>
+      requiredRoles.includes(role),
     );
+    request.authorizedRoles = authorizedRoles;
+
+    // Check if user has any of the required roles
+    const hasRole = authorizedRoles.length > 0;
 
     if (!hasRole) {
       this.logger.log(

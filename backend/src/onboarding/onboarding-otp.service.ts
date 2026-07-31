@@ -41,6 +41,12 @@ export class OnboardingOtpService {
     ip?: string,
     actorUserId?: string,
   ): Promise<{ success: boolean; verificationId?: string; error?: string }> {
+    if (!identifier.includes('@')) {
+      return {
+        success: false,
+        error: 'Phone OTP delivery is not supported. Please use email.',
+      };
+    }
     // Per-identifier + actor/IP rate limit (cross-instance, Postgres-backed).
     const idLimit = await this.rateLimit.check(
       `otp-send:id:${identifier}`,

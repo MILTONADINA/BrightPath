@@ -42,6 +42,18 @@ describe('OnboardingOtpService', () => {
   });
 
   describe('sendOtp', () => {
+    it('fails closed for a phone identifier when no onboarding SMS delivery is supported', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v-phone' });
+      const result = await service.sendOtp('+254712345678');
+
+      expect(result).toEqual({
+        success: false,
+        error: 'Phone OTP delivery is not supported. Please use email.',
+      });
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    });
+
     it('creates a verification code and sends an email for email identifiers', async () => {
       prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
       const result = await service.sendOtp('parent@example.com');
@@ -70,16 +82,16 @@ describe('OnboardingOtpService', () => {
       });
     });
 
-    it('skips email send for non-email identifiers', async () => {
-      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+    it('does not consume OTP quota for an unsupported phone identifier', async () => {
       const result = await service.sendOtp('+254712345678');
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
+      expect(rateLimit.check).not.toHaveBeenCalled();
       expect(email.sendEmail).not.toHaveBeenCalled();
     });
 
     it('persists a 6-digit code and 15-minute expiry', async () => {
       prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
-      await service.sendOtp('+1234');
+      await service.sendOtp('parent@example.com');
       const arg = prisma.verification_codes.create.mock.calls[0][0];
       expect(arg.data.code).toMatch(/^\d{6}$/);
       const diff = new Date(arg.data.expires_at).getTime() - Date.now();

@@ -23,12 +23,20 @@ export function useCountries() {
         const data = await tenantApi.fetchCountryPresets();
 
         if (data && data.length > 0) {
-          const normalizedCountries: CanonicalCountry[] = data.map((c) => ({
-            code: c.id,
-            name: c.name,
-            currency: typeof c.currency === "string" ? c.currency : "KES",
-            phoneCode: c.phone_prefix || "",
-          }));
+          const presetsByCountryCode = new Map(
+            data.map((preset) => [preset.country_code.toUpperCase(), preset]),
+          );
+          const normalizedCountries: CanonicalCountry[] = ALL_AFRICAN_COUNTRIES.map((country) => {
+            const preset = presetsByCountryCode.get(country.code);
+            return {
+              code: country.code,
+              name: preset?.country_name || country.name,
+              currency: preset?.currency || country.currency,
+              // Country presets do not contain dialing prefixes. Keep the
+              // canonical catalog value instead of fabricating an empty one.
+              phoneCode: country.phoneCode,
+            };
+          });
           setCountries(normalizedCountries);
         }
       } catch (err) {

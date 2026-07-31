@@ -74,8 +74,11 @@ export async function fetchTenantPrincipal(tenantId: string): Promise<TenantPrin
 // ============================================================================
 
 export async function fetchTenantsWithPlans(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/platform/tenants?include=plan');
-  return data;
+  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
+  return data.map((tenant) => ({
+    ...tenant,
+    plan: tenant.subscription_tier ?? tenant.plan,
+  }));
 }
 
 // ============================================================================

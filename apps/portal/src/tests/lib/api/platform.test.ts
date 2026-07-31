@@ -982,7 +982,17 @@ describe('Platform API', () => {
     it('should get tenants with plans', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchTenantsWithPlans();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants?include=plan');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+    });
+
+    it('maps canonical subscription_tier onto the bulk-operations plan field', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 't1', name: 'Tenant One', subscription_tier: 'professional' }],
+      });
+
+      const tenants = await fetchTenantsWithPlans();
+
+      expect(tenants[0].plan).toBe('professional');
     });
   });
 });

@@ -18,8 +18,8 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/usePlatform', () => ({
   useBulkTenants: () => ({
     data: [
-      { id: 't1', name: 'Tenant One', level: 'primary', plan: 'starter' },
-      { id: 't2', name: 'Tenant Two', level: 'secondary', plan: 'professional' },
+      { id: 't1', name: 'Tenant One', level: 'primary', subscription_tier: 'starter' },
+      { id: 't2', name: 'Tenant Two', level: 'secondary', subscription_tier: 'professional' },
     ],
     isLoading: false,
     error: null,
@@ -150,13 +150,13 @@ describe('BulkTenantOperations', () => {
   it('clears hidden selections when the tenant filters change', async () => {
     bulkEmailTenants.mockClear();
     const { getAllByTestId, getByText, queryByText } = wrap(<BulkTenantOperations />);
-    const levelFilter = getAllByTestId('select')[0];
+    const planFilter = getAllByTestId('select')[0];
 
-    fireEvent.change(levelFilter, { target: { value: 'primary' } });
+    fireEvent.change(planFilter, { target: { value: 'starter' } });
     fireEvent.click(getByText('Tenant One').closest('[role="button"]')!);
     expect(lastTabsProps.selectedCount).toBe(1);
 
-    fireEvent.change(levelFilter, { target: { value: 'secondary' } });
+    fireEvent.change(planFilter, { target: { value: 'professional' } });
     expect(queryByText('Tenant One')).not.toBeInTheDocument();
     expect(lastTabsProps.selectedCount).toBe(0);
 
@@ -175,5 +175,15 @@ describe('BulkTenantOperations', () => {
         'Visible tenants only',
       );
     });
+  });
+
+  it('filters canonical tenant rows by subscription_tier', () => {
+    const { getAllByTestId, getByText, queryByText } = wrap(<BulkTenantOperations />);
+    const planFilter = getAllByTestId('select')[0];
+
+    fireEvent.change(planFilter, { target: { value: 'professional' } });
+
+    expect(getByText('Tenant Two')).toBeTruthy();
+    expect(queryByText('Tenant One')).not.toBeInTheDocument();
   });
 });

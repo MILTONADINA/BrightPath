@@ -177,6 +177,25 @@ describe('InvoicesService', () => {
       ).toBe('NGN');
     });
 
+    it('rejects creating a positive invoice as paid before any payment exists', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FORGED-PAID',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 100,
+          status: 'paid',
+        } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
     // R9-07: invoice create must reject a student_id that does not belong to the
     // caller's tenant (cross-tenant FK + PII leak via getPdfData/export joins).
     it('rejects a student_id that does not belong to the caller tenant', async () => {
@@ -733,14 +752,14 @@ describe('InvoicesService', () => {
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
-        status: 'paid',
+        status: 'overdue',
       });
 
       const result = await service.update(userId, 'inv-1', {
-        status: 'paid',
+        status: 'overdue',
       } as any);
 
-      expect(result?.status).toBe('paid');
+      expect(result?.status).toBe('overdue');
       // the write is a compare-and-set that excludes terminal source statuses
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -748,8 +767,24 @@ describe('InvoicesService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: expect.objectContaining({ status: 'paid' }),
+        data: expect.objectContaining({ status: 'overdue' }),
       });
+    });
+
+    it('rejects marking a zero-paid pending invoice as paid', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        status: 'pending',
+        amount_paid: 0,
+      });
+
+      await expect(
+        service.update(userId, 'inv-1', { status: 'paid' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a PATCH on a written-off (terminal) invoice — no resurrection', async () => {

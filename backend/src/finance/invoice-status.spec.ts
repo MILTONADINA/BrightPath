@@ -104,12 +104,18 @@ describe('invoice-status', () => {
       ).toThrow(BadRequestException);
     });
 
+    it.each(['paid', 'partial'])(
+      'blocks a client-authored payment-derived transition to %s',
+      (to) => {
+        expect(() => assertGenericInvoiceTransition('pending', to, 0)).toThrow(
+          BadRequestException,
+        );
+      },
+    );
+
     it('allows forward / non-collecting transitions', () => {
       expect(() =>
         assertGenericInvoiceTransition('pending', 'overdue', 0),
-      ).not.toThrow();
-      expect(() =>
-        assertGenericInvoiceTransition('partial', 'paid', 500),
       ).not.toThrow();
       // a never-collected invoice may still return to draft
       expect(() =>

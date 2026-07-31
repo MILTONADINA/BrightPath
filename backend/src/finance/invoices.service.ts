@@ -21,7 +21,7 @@ import {
   assertInvoiceFksInTenant,
 } from './invoice-idempotency.helper';
 import { updateInvoice } from './invoice-update.helper';
-import { assertInvoiceLinesCoherent } from './invoice-line-coherence';
+import { validateInvoiceCreate } from './invoice-create.guard';
 import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
@@ -69,7 +69,7 @@ export class InvoicesService {
 
     // A supplied line dimension must agree with amount; otherwise the rendered
     // quantity × unit price differs from the amount the invoice actually bills.
-    assertInvoiceLinesCoherent(items);
+    validateInvoiceCreate(items, invoiceData.status);
 
     // R6-19: derive money fields from line items; never trust client totals verbatim.
     const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(

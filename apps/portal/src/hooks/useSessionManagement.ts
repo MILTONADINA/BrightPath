@@ -12,70 +12,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import {
+  DEFAULT_SESSION_SETTINGS,
+  parseUserAgent,
+  type Session,
+  type SessionSettings,
+} from "./session-management-helpers";
 
-// ============================================
-// Types
-// ============================================
-
-export interface Session {
-  id: string;
-  user_id: string;
-  created_at: string;
-  updated_at: string;
-  // R57: the backend (GET /security/sessions/:id/details) emits last_active_at;
-  // the prior last_activity_at was never populated for real sessions, so the
-  // session pages read undefined -> format(new Date(undefined)) crashed.
-  last_active_at: string;
-  ip_address?: string;
-  user_agent?: string;
-  device_type?: "desktop" | "mobile" | "tablet" | "unknown";
-  browser?: string;
-  os?: string;
-  location?: string;
-  is_current: boolean;
-}
-
-export interface SessionSettings {
-  idle_timeout_minutes: number;
-  absolute_timeout_hours: number;
-  remember_me_days: number;
-  max_concurrent_sessions: number;
-  require_2fa_after_days: number;
-  enforcement?: {
-    session_policy: boolean;
-    notes?: string[];
-  };
-}
-
-const DEFAULT_SETTINGS: SessionSettings = {
-  idle_timeout_minutes: 30,
-  absolute_timeout_hours: 24,
-  remember_me_days: 30,
-  max_concurrent_sessions: 5,
-  require_2fa_after_days: 7,
-  enforcement: { session_policy: false },
-};
-
-// ============================================
-// Device Detection Utilities
-// ============================================
-
-function parseUserAgent(ua?: string): { device: string; browser: string; os: string } {
-  if (!ua) return { device: "unknown", browser: "Unknown", os: "Unknown" };
-  const match = (pairs: [RegExp, string][], fallback: string) =>
-    pairs.find(([re]) => re.test(ua))?.[1] ?? fallback;
-  const device = match([[/mobile/i, "mobile"], [/tablet|ipad/i, "tablet"]], "desktop");
-  // Edge/iOS UAs also contain "Chrome"/"Safari"; check the more specific token first.
-  const browser = match(
-    [[/edge/i, "Edge"], [/chrome/i, "Chrome"], [/firefox/i, "Firefox"], [/safari/i, "Safari"]],
-    "Unknown",
-  );
-  const os = match(
-    [[/windows/i, "Windows"], [/macintosh|mac os/i, "macOS"], [/android/i, "Android"], [/iphone|ipad/i, "iOS"], [/linux/i, "Linux"]],
-    "Unknown",
-  );
-  return { device, browser, os };
-}
+export type { Session, SessionSettings } from "./session-management-helpers";
 
 // ============================================
 // Session Hooks
@@ -154,7 +98,7 @@ export function useSessionSettings() {
   return useQuery({
     queryKey: ["session-settings", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return DEFAULT_SETTINGS;
+      if (!profile?.tenant_id) return DEFAULT_SESSION_SETTINGS;
 
       // Best-effort: fall back to defaults when the tenant has no stored
       // session settings (or the endpoint is unavailable) instead of erroring.
@@ -168,7 +112,7 @@ export function useSessionSettings() {
           enforcement: securitySettings.enforcement,
         };
       } catch {
-        return DEFAULT_SETTINGS;
+        return DEFAULT_SESSION_SETTINGS;
       }
     },
     enabled: !!profile?.tenant_id,

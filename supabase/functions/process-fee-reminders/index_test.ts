@@ -144,18 +144,16 @@ Deno.test("SG-25: invoices embed selects the guardian contact columns", () => {
 
 Deno.test("SG-25: SMS recipient prefers guardian_phone, falls back to profile phone", () => {
   assert(
-    src.includes(
-      "invoice.student?.guardian_phone ?? invoice.student?.profile?.phone",
-    ),
+    /invoice\.student\?\.guardian_phone\s*\?\?\s*invoice\.student\?\.profile\?\.phone/
+      .test(src),
     "SMS recipient must prefer guardian_phone then the profile phone",
   );
 });
 
 Deno.test("SG-25: email recipient prefers guardian_email, falls back to profile email", () => {
   assert(
-    src.includes(
-      "invoice.student?.guardian_email ?? invoice.student?.profile?.email",
-    ),
+    /invoice\.student\?\.guardian_email\s*\?\?\s*invoice\.student\?\.profile\?\.email/
+      .test(src),
     "email recipient must prefer guardian_email then the profile email",
   );
 });

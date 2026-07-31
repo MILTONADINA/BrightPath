@@ -1,19 +1,23 @@
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
+import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import '../screens/attendance_base_version.dart';
 import '../screens/attendance_models.dart';
 import 'attendance_roster_cache.dart';
+import 'attendance_snapshot_cache.dart';
 
 class AttendanceRosterLoad {
   final List<AttendanceStudent> students;
   final String? baseUpdatedAt;
+  final Map<String, String> studentStatuses;
 
   const AttendanceRosterLoad({
     required this.students,
     required this.baseUpdatedAt,
+    this.studentStatuses = const {},
   });
 }
 
@@ -25,9 +29,11 @@ class AttendanceRosterLoad {
 Future<AttendanceRosterLoad> loadAttendanceRoster({
   required ApiClient api,
   required StudentsDao dao,
+  required AttendanceDao attendanceDao,
   required String? tenantId,
   required String classId,
 }) async {
+  final date = DateTime.now().toIso8601String().split('T')[0];
   try {
     // Roster via GET /students?class_id= (like the grades roster). The old
     // GET /enrollments/class/:id expects a class_sections.id but got a
@@ -37,22 +43,53 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
       queryParameters: {'class_id': classId, 'limit': 100},
     );
     final rows = unwrapList(response.data);
+    final snapshot = await fetchAttendanceSnapshot(api, classId);
     if (tenantId != null) {
       await cacheAttendanceRoster(dao, tenantId, classId, rows);
+      if (snapshot == null) {
+        await clearAttendanceSnapshot(
+          attendanceDao,
+          tenantId,
+          classId,
+          date,
+        );
+      } else {
+        await cacheAttendanceSnapshot(
+          attendanceDao,
+          tenantId,
+          classId,
+          date,
+          snapshot,
+        );
+      }
     }
     return AttendanceRosterLoad(
       students: parseAttendanceStudents(rows),
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.
-      baseUpdatedAt: await fetchAttendanceBaseVersion(api, classId),
+      baseUpdatedAt: snapshot?.baseUpdatedAt,
+      studentStatuses: snapshot?.studentStatuses ?? const {},
     );
   } on Object catch (error) {
     if (tenantId != null && isOfflineDioError(error)) {
       final rows = await readCachedAttendanceRoster(dao, tenantId, classId);
       if (rows.isNotEmpty) {
+        final snapshot = await readCachedAttendanceSnapshot(
+          attendanceDao,
+          tenantId,
+          classId,
+          date,
+        );
+        if (snapshot == null) {
+          throw StateError(
+            'Today\'s attendance snapshot is unavailable offline. '
+            'Reconnect before marking this class.',
+          );
+        }
         return AttendanceRosterLoad(
           students: parseAttendanceStudents(rows),
-          baseUpdatedAt: null,
+          baseUpdatedAt: snapshot.baseUpdatedAt,
+          studentStatuses: snapshot.studentStatuses,
         );
       }
     }

@@ -9,12 +9,14 @@ import 'attendance_models.dart';
 class AttendanceStudentRow extends StatelessWidget {
   final AttendanceStudent student;
   final bool isPresent;
+  final String? status;
   final VoidCallback onToggle;
 
   const AttendanceStudentRow({
     super.key,
     required this.student,
     required this.isPresent,
+    this.status,
     required this.onToggle,
   });
 
@@ -51,7 +53,7 @@ class AttendanceStudentRow extends StatelessWidget {
                 ),
               ),
             ),
-            if (!isPresent) _AbsentBadge(),
+            if (!isPresent) _AttendanceStatusBadge(status ?? 'absent'),
           ],
         ),
       ),
@@ -59,7 +61,11 @@ class AttendanceStudentRow extends StatelessWidget {
   }
 }
 
-class _AbsentBadge extends StatelessWidget {
+class _AttendanceStatusBadge extends StatelessWidget {
+  final String status;
+
+  const _AttendanceStatusBadge(this.status);
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -68,9 +74,9 @@ class _AbsentBadge extends StatelessWidget {
         color: Colors.red.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Text(
-        'ABSENT',
-        style: TextStyle(
+      child: Text(
+        status.toUpperCase(),
+        style: const TextStyle(
           color: Colors.red,
           fontSize: 11,
           fontWeight: FontWeight.w600,

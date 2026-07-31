@@ -69,7 +69,7 @@ class _FakeApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: enrollments as T,
+      data: (path == '/students' ? enrollments : const <dynamic>[]) as T,
     );
   }
 
@@ -130,6 +130,7 @@ Widget _buildBody({
     overrides: [
       apiClientProvider.overrideWithValue(api),
       studentsDaoProvider.overrideWithValue(db.studentsDao),
+      attendanceDaoProvider.overrideWithValue(db.attendanceDao),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),

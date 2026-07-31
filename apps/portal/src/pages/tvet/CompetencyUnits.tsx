@@ -43,12 +43,14 @@ import {
   useDeleteCompetencyUnit,
 } from "@/hooks/useTvet";
 import { usePrograms } from "@/hooks/useAcademicData";
+import { useDebounce } from "@/hooks/useDebounce";
 import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
 
 export default function CompetencyUnits() {
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
@@ -62,7 +64,9 @@ export default function CompetencyUnits() {
     practical_hours: 0,
   });
 
-  const { data: units, isLoading, error, } = useCompetencyUnits();
+  const { data: units, isLoading, error, } = useCompetencyUnits(
+    debouncedSearch ? { search: debouncedSearch } : undefined,
+  );
   const { data: programs } = usePrograms();
   const createMutation = useCreateCompetencyUnit();
   const updateMutation = useUpdateCompetencyUnit();

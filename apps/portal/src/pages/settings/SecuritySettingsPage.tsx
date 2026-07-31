@@ -5,7 +5,6 @@
 
 import SecurityIcon from "@mui/icons-material/Security";
 
-import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { useState, useEffect } from "react";
@@ -17,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useSecuritySettings, type SecuritySettings } from "@/hooks/useSecuritySettings";
+import { MFAStatusCard } from "@/components/settings/MFAStatusCard";
 
 import Box from "@mui/material/Box";
 
@@ -37,21 +37,24 @@ export default function SecuritySettingsPage() {
   };
 
   const handleSave = () => {
-    updateSettings.mutate(localSettings);
+    updateSettings.mutate({
+      session_timeout_minutes: localSettings.session_timeout_minutes,
+      auto_logout_enabled: localSettings.auto_logout_enabled,
+      remember_device_enabled: localSettings.remember_device_enabled,
+      profile_visibility: localSettings.profile_visibility,
+      data_sharing_enabled: localSettings.data_sharing_enabled,
+      analytics_tracking_enabled: localSettings.analytics_tracking_enabled,
+      login_alerts_enabled: localSettings.login_alerts_enabled,
+      password_change_alerts_enabled: localSettings.password_change_alerts_enabled,
+      security_alerts_enabled: localSettings.security_alerts_enabled,
+    });
   };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Security Settings" description="Manage your security preferences" />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>2FA</CardTitle>
-            <LockIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><div className={`text-2xl font-bold ${localSettings.two_factor_enabled ? "text-green-600" : "text-gray-400"}`}>{localSettings.two_factor_enabled ? "On" : "Off"}</div></CardContent>
-        </Card>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Session Timeout</CardTitle>
@@ -75,21 +78,7 @@ export default function SecuritySettingsPage() {
         </Card>
       </Box>
 
-      <Card>
-        <CardHeader><CardTitle>Two-Factor Authentication</CardTitle><CardDescription>Add an extra layer of security</CardDescription></CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label>Enable 2FA</Label><Switch checked={localSettings.two_factor_enabled} onCheckedChange={(v) => handleChange("two_factor_enabled", v)} /></Box>
-          {localSettings.two_factor_enabled && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Method</Label>
-              <Select value={localSettings.two_factor_method || ""} onValueChange={(v) => handleChange("two_factor_method", v)}>
-                <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
-                <SelectContent><SelectItem value="sms">SMS</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="authenticator">Authenticator App</SelectItem></SelectContent>
-              </Select>
-            </Box>
-          )}
-        </CardContent>
-      </Card>
+      <MFAStatusCard />
 
       <Card>
         <CardHeader><CardTitle>Session Settings</CardTitle><CardDescription>Control session behavior</CardDescription></CardHeader>

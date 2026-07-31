@@ -1,8 +1,25 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mocks = vi.hoisted(() => ({
+  updateSettings: vi.fn(),
+  securitySettings: {
+    two_factor_enabled: false,
+    two_factor_method: 'sms' as const,
+    session_timeout_minutes: 30,
+    auto_logout_enabled: true,
+    remember_device_enabled: true,
+    profile_visibility: 'school' as const,
+    data_sharing_enabled: false,
+    analytics_tracking_enabled: true,
+    login_alerts_enabled: true,
+    password_change_alerts_enabled: true,
+    security_alerts_enabled: true,
+  },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -16,7 +33,18 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/hooks/useSecuritySettings', () => ({
-  useSecuritySettings: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSecuritySettings: () => ({
+    settings: mocks.securitySettings,
+    isLoading: false,
+    updateSettings: { mutate: mocks.updateSettings, isPending: false },
+  })
+}));
+
+vi.mock('@/hooks/useMFASettings', () => ({
+  useMFASettings: () => ({
+    settings: { enabled: true, verified: true, method: 'totp' },
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -27,7 +55,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -74,5 +102,25 @@ describe('SecuritySettings', () => {
   it('renders SecuritySettings without crashing', () => {
     const { container } = wrap(<SecuritySettings />);
     expect(container).toBeTruthy();
+  });
+
+  it('derives the displayed MFA state from the verified enrollment record', () => {
+    const { container } = wrap(<SecuritySettings />);
+
+    expect(container.textContent).toContain('MFA is active and verified');
+    expect(container.textContent).not.toContain('Enable 2FA');
+  });
+
+  it('does not persist MFA enrollment as a security preference', () => {
+    const { getByText } = wrap(<SecuritySettings />);
+
+    fireEvent.click(getByText('Save Security Settings'));
+
+    expect(mocks.updateSettings).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        two_factor_enabled: expect.anything(),
+        two_factor_method: expect.anything(),
+      }),
+    );
   });
 });

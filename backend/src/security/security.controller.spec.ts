@@ -577,7 +577,8 @@ describe('SecurityController', () => {
   describe('disableMfa', () => {
     it('should disable MFA for a user', async () => {
       mockSecurityService.disableMFA.mockResolvedValue({ success: true });
-      const result = await controller.disableMfa('user-1');
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.disableMfa('user-1', req);
       expect(result).toEqual({ success: true });
       expect(mockSecurityService.disableMFA).toHaveBeenCalledWith('user-1');
     });

@@ -67,7 +67,9 @@ describe('SecurityMfaController', () => {
 
     it('REJECTS a low-tier caller verifying ANOTHER tenant-mate user (the brute-force hole)', async () => {
       // Caller is a student/parent/teacher: user_roles returns no admin role.
-      prisma.$queryRaw.mockResolvedValue([{ role: 'student' }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { user_id: 'attacker-student', role: 'student' },
+      ]);
 
       await expect(
         controller.verifyMfa(
@@ -91,7 +93,10 @@ describe('SecurityMfaController', () => {
     });
 
     it('ALLOWS an admin caller to verify another user (legit admin recovery flow)', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { user_id: 'admin-caller', role: 'admin' },
+        { user_id: 'some-user', role: 'teacher' },
+      ]);
       backupCodes.verifyMfa.mockResolvedValue({ valid: true });
 
       const res = await controller.verifyMfa(
@@ -127,6 +132,31 @@ describe('SecurityMfaController', () => {
     });
   });
 
+  describe('cross-user MFA role ceiling', () => {
+    const adminAndOwnerRoles = [
+      { user_id: 'admin-1', role: 'admin' },
+      { user_id: 'owner-1', role: 'owner' },
+    ];
+
+    it("rejects an ADMIN regenerating an OWNER's backup codes", async () => {
+      prisma.$queryRaw.mockResolvedValue(adminAndOwnerRoles);
+
+      await expect(
+        controller.regenerateBackupCodes('owner-1', reqFor('admin-1')),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(backupCodes.regenerate).not.toHaveBeenCalled();
+    });
+
+    it("rejects an ADMIN disabling an OWNER's MFA", async () => {
+      prisma.$queryRaw.mockResolvedValue(adminAndOwnerRoles);
+
+      await expect(
+        controller.disableMfa('owner-1', reqFor('admin-1')),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(securityService.disableMFA).not.toHaveBeenCalled();
+    });
+  });
+
   it('getMfaStatus forwards the userId', async () => {
     securityService.getMFAStatus.mockResolvedValue({ enabled: false });
     await controller.getMfaStatus('u-1');
@@ -135,7 +165,7 @@ describe('SecurityMfaController', () => {
 
   it('disableMfa forwards the userId', async () => {
     securityService.disableMFA.mockResolvedValue({ success: true });
-    await controller.disableMfa('u-1');
+    await controller.disableMfa('u-1', reqFor('u-1'));
     expect(securityService.disableMFA).toHaveBeenCalledWith('u-1');
   });
 

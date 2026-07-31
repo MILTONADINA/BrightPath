@@ -47,7 +47,6 @@ export class SecurityMfaController {
     private readonly backupCodes: SecurityMfaBackupCodesService,
     @Optional() private readonly prisma?: PrismaService,
   ) {}
-
   // MFA
   // NOT @AllowWithoutMfa: this route takes an arbitrary :userId and is
   // ADMIN/PRINCIPAL/OWNER-only, so it is for inspecting OTHER users' status —
@@ -127,6 +126,7 @@ export class SecurityMfaController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Req() req: Request,
   ): Promise<RegenerateBackupCodesResponseDto> {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     const tenantId = (req.user as { tenant_id?: string })?.tenant_id;
     const backupCodes = await this.backupCodes.regenerate(userId, tenantId);
     return {
@@ -140,7 +140,11 @@ export class SecurityMfaController {
   @Post('mfa/:userId/disable')
   @ApiOperation({ summary: 'Disable MFA for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async disableMfa(@Param('userId', ParseUUIDPipe) userId: string) {
+  async disableMfa(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Req() req: Request,
+  ) {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     return this.securityService.disableMFA(userId);
   }
 }

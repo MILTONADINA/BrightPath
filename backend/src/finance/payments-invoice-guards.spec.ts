@@ -42,6 +42,26 @@ describe('payments-invoice-guards (R44 — overpayment TOCTOU)', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it.each(['cancelled', 'void', 'refunded'])(
+      '400s when the invoice is terminal (%s)',
+      async (status) => {
+        await expect(
+          assertInvoicePayable(
+            tx({
+              student_id: 's1',
+              total_amount: 100,
+              amount_paid: 0,
+              status,
+            }),
+            't1',
+            'inv1',
+            's1',
+            50,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      },
+    );
+
     it('passes when student matches and amount is within outstanding', async () => {
       await expect(
         assertInvoicePayable(

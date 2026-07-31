@@ -7,7 +7,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { creditInvoice } from './credit-invoice';
+import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { AuditService } from '../audit/audit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
@@ -85,7 +85,7 @@ export class PaymentsWriteService {
       // A completed payment recorded against an invoice must credit it, or the
       // invoice's amount_paid/status silently drift from the money received.
       if (data.invoice_id && created.status === 'completed') {
-        await creditInvoice(tx, tenantId, data.invoice_id, created.amount);
+        await creditRequired(tx, tenantId, data.invoice_id, created.amount);
         // Atomic overpayment backstop: rejects a concurrent double-payment that
         // both passed the pre-check and both credited (rolls the whole tx back).
         if (Number(created.amount) > 0) {
@@ -155,7 +155,7 @@ export class PaymentsWriteService {
       if (claimed.count === 0)
         return { success: true, message: 'Payment already reconciled' };
 
-      const newStatus = await creditInvoice(
+      const newStatus = await creditRequired(
         tx,
         tenantId,
         payment.invoices.id,

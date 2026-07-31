@@ -80,7 +80,10 @@ void main() {
     testWidgets('renders Forgot password button', (tester) async {
       await tester.pumpWidget(_buildLoginScreen());
 
-      expect(find.widgetWithText(TextButton, 'Forgot password?'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextButton, 'Forgot password?'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('shows school icon', (tester) async {
@@ -110,7 +113,10 @@ void main() {
     testWidgets('validates empty password', (tester) async {
       await tester.pumpWidget(_buildLoginScreen());
 
-      await tester.enterText(find.byType(TextFormField).first, 'user@example.com');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'user@example.com',
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pump();
 
@@ -121,7 +127,10 @@ void main() {
       final notifier = FakeAuthNotifier();
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(find.byType(TextFormField).first, 'teacher@school.ke');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'teacher@school.ke',
+      );
       await tester.enterText(find.byType(TextFormField).last, 'secret123');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pump();
@@ -131,14 +140,18 @@ void main() {
       expect(notifier.signInCalls.first['password'], 'secret123');
     });
 
-    testWidgets('shows generic error when login throws unknown error', (tester) async {
+    testWidgets('shows generic error when login throws unknown error',
+        (tester) async {
       final notifier = FakeAuthNotifier()
         ..shouldThrow = true
         ..throwMessage = 'Something unexpected';
 
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(find.byType(TextFormField).first, 'user@example.com');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'user@example.com',
+      );
       await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pumpAndSettle();
@@ -153,7 +166,10 @@ void main() {
 
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(find.byType(TextFormField).first, 'user@example.com');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'user@example.com',
+      );
       await tester.enterText(find.byType(TextFormField).last, 'wrong');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pumpAndSettle();
@@ -161,7 +177,8 @@ void main() {
       expect(find.text('Invalid email or password'), findsOneWidget);
     });
 
-    testWidgets('forgot password requires email to be entered first', (tester) async {
+    testWidgets('forgot password requires email to be entered first',
+        (tester) async {
       final notifier = FakeAuthNotifier();
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
@@ -169,8 +186,10 @@ void main() {
       await tester.pump();
 
       expect(notifier.resetCalls, isEmpty);
-      expect(find.text('Enter your email above to reset your password'),
-          findsOneWidget);
+      expect(
+        find.text('Enter your email above to reset your password'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('forgot password sends reset and shows non-enumerating message',
@@ -179,14 +198,17 @@ void main() {
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
       await tester.enterText(
-          find.byType(TextFormField).first, 'parent@school.ke');
+        find.byType(TextFormField).first,
+        'parent@school.ke',
+      );
       await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
       await tester.pumpAndSettle();
 
       expect(notifier.resetCalls, ['parent@school.ke']);
       expect(
         find.text(
-            'If an account exists for that email, a reset link has been sent.'),
+          'If an account exists for that email, a reset link has been sent.',
+        ),
         findsOneWidget,
       );
     });
@@ -197,15 +219,20 @@ void main() {
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
       await tester.enterText(
-          find.byType(TextFormField).first, 'parent@school.ke');
+        find.byType(TextFormField).first,
+        'parent@school.ke',
+      );
       await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
       await tester.pumpAndSettle();
 
-      expect(find.text('No internet connection. Please check your network.'),
-          findsOneWidget);
+      expect(
+        find.text('No internet connection. Please check your network.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('password toggle shows visibility_off icon initially', (tester) async {
+    testWidgets('password toggle shows visibility_off icon initially',
+        (tester) async {
       await tester.pumpWidget(_buildLoginScreen());
 
       // Initially obscured — shows visibility_off icon

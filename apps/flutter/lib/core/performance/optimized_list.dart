@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'optimized_list_states.dart';
 
 // Re-export helpers so callers importing optimized_list.dart keep working.
@@ -169,9 +170,9 @@ class _OptimizedListState<T> extends State<OptimizedList<T>> {
       // itemExtent enables O(1) scroll position calculation — critical for
       // large lists on low-RAM devices.
       itemExtent: widget.itemExtent,
-      // cacheExtent: amount of off-screen content to keep in memory.
+      // scrollCacheExtent: amount of off-screen content to keep in memory.
       // 250 px is conservative — avoids building too many off-screen items.
-      cacheExtent: 250,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(250),
       physics: const AlwaysScrollableScrollPhysics(),
       itemBuilder: (context, index) {
         if (index >= widget.items.length) {

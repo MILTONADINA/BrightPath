@@ -17,25 +17,17 @@ vi.mock('@/lib/api/financial', () => ({
 const toast = vi.fn();
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast }) }));
 
+const invoiceState = vi.hoisted(() => ({
+  invoices: [] as Array<Record<string, unknown>>,
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' } }),
 }));
 
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
   usePlatformInvoices: () => ({
-    data: [
-      {
-        id: 'inv-uuid-1',
-        tenant_id: 't1',
-        tenant_name: 'Acme School',
-        invoice_number: 'SUB-0001',
-        total_amount: 5000,
-        currency: 'KES',
-        status: 'pending',
-        due_date: '2026-02-01T00:00:00.000Z',
-        paid_at: null,
-      },
-    ],
+    data: invoiceState.invoices,
     isLoading: false,
     error: null,
   }),
@@ -69,6 +61,49 @@ describe('InvoiceManagement download button', () => {
     downloadSubscriptionInvoicePdf.mockReset();
     resendSubscriptionInvoice.mockReset();
     toast.mockReset();
+    invoiceState.invoices = [
+      {
+        id: 'inv-uuid-1',
+        tenant_id: 't1',
+        tenant_name: 'Acme School',
+        invoice_number: 'SUB-0001',
+        amount: 5000,
+        currency: 'KES',
+        status: 'pending',
+        due_date: '2026-02-01T00:00:00.000Z',
+        paid_date: null,
+      },
+    ];
+  });
+
+  it('keeps collected subscription totals separated by currency', () => {
+    invoiceState.invoices = [
+      {
+        id: 'usd-paid',
+        tenant_id: 't1',
+        tenant_name: 'USD School',
+        invoice_number: 'SUB-USD',
+        amount: 1000,
+        currency: 'USD',
+        status: 'paid',
+        due_date: '2026-02-01T00:00:00.000Z',
+      },
+      {
+        id: 'kes-paid',
+        tenant_id: 't2',
+        tenant_name: 'KES School',
+        invoice_number: 'SUB-KES',
+        amount: 2000,
+        currency: 'KES',
+        status: 'paid',
+        due_date: '2026-02-01T00:00:00.000Z',
+      },
+    ];
+
+    const { getByText, queryByText } = wrap();
+
+    expect(getByText('KES 2,000 · USD 1,000')).toBeInTheDocument();
+    expect(queryByText('KES 3K')).not.toBeInTheDocument();
   });
 
   it('calls the subscription-invoice PDF endpoint when Download is clicked', async () => {

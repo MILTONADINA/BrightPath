@@ -10,7 +10,11 @@ import {
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
-import { mpesaDuplicatePendingResponse } from './pending-payment-idempotency.helper';
+import {
+  mpesaDuplicatePendingResponse,
+  releaseInvoicePaymentAttempt,
+  reserveInvoicePaymentAttempt,
+} from './pending-payment-idempotency.helper';
 import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
@@ -139,6 +143,13 @@ export class FinanceGatewayPaymentsService {
       nowMs,
     });
     if (dupResp) return dupResp;
+    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      paymentMethod: 'mpesa',
+      nowMs,
+    });
+    if (!reservation) return failed;
     // Phase 1: raise the STK prompt. A provider failure moved no money, so `failed` is safe — but log it (the old `catch {}` hid gateway outages).
     let checkoutRequestId: string;
     try {
@@ -147,6 +158,7 @@ export class FinanceGatewayPaymentsService {
       this.logger.error(
         `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
       );
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
       return failed;
     }
     // Phase 2: persist the pending row. CRITICAL — prompt is live; a persist failure must surface (502) + log, not swallow into a silent `failed` orphan.

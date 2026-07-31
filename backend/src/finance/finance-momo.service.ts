@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -9,8 +8,13 @@ import {
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
-import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  findRecentPendingPayment,
+  releaseInvoicePaymentAttempt,
+  reserveInvoicePaymentAttempt,
+} from './pending-payment-idempotency.helper';
+import { raiseMomoRequestToPay } from './momo-request-to-pay.helper';
+import { createMomoPendingPayment } from './momo-pending-payment.helper';
 
 type MoMoResult = {
   success: boolean;
@@ -105,6 +109,19 @@ export class FinanceMomoService {
         paymentId: dup.id,
       };
     }
+    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      paymentMethod: gateway,
+      nowMs: Date.now(),
+    });
+    if (!reservation) {
+      return {
+        success: false,
+        status: 'failed',
+        error_message: 'Payment already pending for invoice',
+      };
+    }
     // Phase 1: POST the request-to-pay. A network/auth/timeout failure here
     // raised no charge, so the `failed` envelope (intentional 200 — a failed
     // request-to-pay is a domain result clients poll/display, not an HTTP
@@ -112,29 +129,19 @@ export class FinanceMomoService {
     // are not invisible to operators / Sentry (the old bare catch swallowed it).
     let data: { transactionId?: string; reference?: string };
     try {
-      const res = await axios.post(
-        cfg.collection_url as string,
-        {
-          amount: dto.amount,
-          phone: dto.phone,
-          externalId: dto.reference,
-          payerMessage: 'Fee payment',
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${cfg.api_key as string}`,
-            ...(cfg.subscription_key
-              ? { 'Ocp-Apim-Subscription-Key': cfg.subscription_key as string }
-              : {}),
-          },
-          timeout: 15000,
-        },
-      );
-      data = res.data as { transactionId?: string; reference?: string };
+      data = await raiseMomoRequestToPay({
+        collectionUrl: cfg.collection_url as string,
+        apiKey: cfg.api_key as string,
+        subscriptionKey: cfg.subscription_key as string | undefined,
+        amount: dto.amount,
+        phone: dto.phone,
+        reference: dto.reference,
+      });
     } catch (e) {
       this.logger.error(
         `${gateway} MoMo request-to-pay failed for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}): ${(e as { message?: string })?.message ?? String(e)}`,
       );
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, gateway);
       return {
         success: false,
         status: 'failed',
@@ -156,23 +163,13 @@ export class FinanceMomoService {
     // PAYMENT_GATEWAY_ERROR) + log the orphaned reference so an operator can
     // reconcile, rather than reporting a recoverable-looking initiation failure.
     try {
-      const created = await this.prisma.payments.create({
-        data: {
-          tenant_id: t,
-          invoice_id: dto.invoiceId,
-          student_id: ctx.studentId,
-          amount: dto.amount,
-          payment_method: gateway,
-          payment_reference: dto.reference,
-          receipt_number: dto.reference,
-          // payment_date is @db.Date (date-only). Writing new Date() (a UTC
-          // timestamp) truncates to the UTC calendar date — off-by-one for an
-          // early-morning create in a UTC+ tenant (and payment_date is indexed +
-          // surfaces on receipts). Store the tenant-LOCAL calendar date.
-          payment_date: await resolveTenantLocalDate(this.prisma, t),
-          status: 'pending',
-        },
-        select: { id: true },
+      const paymentId = await createMomoPendingPayment(this.prisma, {
+        tenantId: t,
+        invoiceId: dto.invoiceId,
+        studentId: ctx.studentId,
+        amount: dto.amount,
+        gateway,
+        reference: dto.reference,
       });
       // Echo the pending row id back as paymentId so the portal can poll
       // GET /payments/:id for pending -> completed (mirrors initiateMpesa()).
@@ -180,7 +177,7 @@ export class FinanceMomoService {
         success: true,
         status: 'pending',
         transaction_id: data.transactionId ?? data.reference ?? dto.reference,
-        paymentId: created.id,
+        paymentId,
       };
     } catch (e) {
       this.logger.error(

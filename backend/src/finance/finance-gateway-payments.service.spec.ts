@@ -37,6 +37,11 @@ describe('FinanceGatewayPaymentsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       // R7-26: mpesaStatus derives the caller's roles + accessible students to
       // family-scope the read. Default = a STAFF role (admin) → no student
       // restriction, so the legacy tenant-only behaviour is preserved.
@@ -109,6 +114,56 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(body.BusinessShortCode).toBe('174379');
     expect(typeof body.Password).toBe('string');
     expect(prisma.payments.create).toHaveBeenCalled();
+    // Keep the short reservation after success so another gateway cannot race
+    // the now-live STK prompt before its pending row is observed.
+    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('serializes concurrent initiations for one invoice before contacting M-Pesa', async () => {
+    gateways.getForCharge.mockResolvedValue(mpesaCfg);
+    mockedAxios.get.mockResolvedValue({
+      data: { access_token: 'tok' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_first' },
+    } as any);
+    prisma.payments.create.mockResolvedValueOnce({ id: 'pay-first' });
+    let reservationHeld = false;
+    prisma.idempotency_keys.create.mockImplementation(async () => {
+      if (reservationHeld) throw { code: 'P2002' };
+      reservationHeld = true;
+      return {};
+    });
+
+    // Make both natural-key dedupe checks finish together. Without the atomic
+    // reservation that follows this read, both requests reach the provider
+    // before either pending row exists — exactly the production TOCTOU race.
+    const readers: Array<(value: null) => void> = [];
+    prisma.payments.findFirst.mockImplementation(
+      () =>
+        new Promise<null>((resolve) => {
+          readers.push(resolve);
+          if (readers.length === 2) readers.forEach((done) => done(null));
+        }),
+    );
+
+    await Promise.all([
+      service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      ),
+      service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      ),
+    ]);
+
+    // Only the reservation winner may raise a live STK prompt. Counting the
+    // provider call (not just rows/read queries) proves the double-charge path.
+    expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 
   it('initiateMpesa stores the ROUNDED charge amount on a fractional balance (R48-02)', async () => {
@@ -174,6 +229,7 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(errSpy.mock.calls[0][0]).toContain('STK push failed');
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
     errSpy.mockRestore();
   });
 

@@ -24,9 +24,10 @@ describe('common/errors barrel exports', () => {
     it('should map auth errors to 401/403', () => {
       expect(ERROR_STATUS_MAP[ErrorCode.AUTH_TOKEN_EXPIRED]).toBe(401);
       expect(ERROR_STATUS_MAP[ErrorCode.AUTH_ROLE_INSUFFICIENT]).toBe(403);
-      expect(
-        ERROR_STATUS_MAP[ErrorCode.SYNC_USER_CONTEXT_MISMATCH],
-      ).toBe(403);
+      expect(ERROR_STATUS_MAP[ErrorCode.SYNC_USER_CONTEXT_MISMATCH]).toBe(403);
+      expect(ERROR_STATUS_MAP[ErrorCode.SYNC_TENANT_CONTEXT_MISMATCH]).toBe(
+        403,
+      );
     });
 
     it('should map not-found errors to 404', () => {

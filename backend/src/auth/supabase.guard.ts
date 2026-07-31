@@ -1,8 +1,4 @@
-import {
-  ExecutionContext,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { ExecutionContext, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
@@ -51,21 +47,39 @@ export class SupabaseGuard extends AuthGuard('jwt') {
   private assertSyncReplayIdentity(context: ExecutionContext): void {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const queuedUserId = request.headers?.['x-sync-user-id'];
-    if (queuedUserId === undefined) return; // legacy/PWA request
+    if (queuedUserId !== undefined) {
+      const authenticatedUserId = request.user?.sub ?? request.user?.userId;
+      if (
+        typeof queuedUserId !== 'string' ||
+        queuedUserId.length === 0 ||
+        queuedUserId !== authenticatedUserId
+      ) {
+        this.logger.warn(
+          `Sync user context mismatch: JWT=${authenticatedUserId ?? 'null'}, queued=${String(queuedUserId)}`,
+        );
+        throw new DomainException(
+          ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+          'Sync user context mismatch',
+        );
+      }
+    }
 
-    const authenticatedUserId = request.user?.sub ?? request.user?.userId;
-    if (
-      typeof queuedUserId !== 'string' ||
-      queuedUserId.length === 0 ||
-      queuedUserId !== authenticatedUserId
-    ) {
-      this.logger.warn(
-        `Sync user context mismatch: JWT=${authenticatedUserId ?? 'null'}, queued=${String(queuedUserId)}`,
-      );
-      throw new DomainException(
-        ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
-        'Sync user context mismatch',
-      );
+    const queuedTenantId = request.headers?.['x-tenant-id'];
+    if (queuedTenantId !== undefined) {
+      const authenticatedTenantId = request.user?.tenant_id;
+      if (
+        typeof queuedTenantId !== 'string' ||
+        queuedTenantId.length === 0 ||
+        queuedTenantId !== authenticatedTenantId
+      ) {
+        this.logger.warn(
+          `Sync tenant context mismatch: JWT=${authenticatedTenantId ?? 'null'}, queued=${String(queuedTenantId)}`,
+        );
+        throw new DomainException(
+          ErrorCode.SYNC_TENANT_CONTEXT_MISMATCH,
+          'Sync tenant context mismatch',
+        );
+      }
     }
   }
 

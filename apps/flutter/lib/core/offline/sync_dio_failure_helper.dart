@@ -17,11 +17,12 @@ Future<bool> handleSyncDioFailure(
     await queue.touchAttempt(op.id, 'authentication required');
     return true;
   }
-  if (status == 403 && _errorCode(error) == 'SYNC.USER_CONTEXT.MISMATCH') {
-    // The JWT belongs to a different account than the durable operation.
+  if (status == 403 && _isSyncReplayContextMismatch(_errorCode(error))) {
+    // The JWT belongs to a different account or tenant than the durable
+    // operation.
     // Preserve this edit and every sibling's retry budget; a later session for
-    // the queued owner can replay it safely.
-    await queue.touchAttempt(op.id, 'queued operation belongs to another user');
+    // the queued owner and tenant can replay it safely.
+    await queue.touchAttempt(op.id, 'queued operation context does not match');
     return true;
   }
   if (status == 429) {
@@ -45,6 +46,10 @@ Future<bool> handleSyncDioFailure(
   await queue.markFailed(op.id, error.toString());
   return false;
 }
+
+bool _isSyncReplayContextMismatch(String? code) =>
+    code == 'SYNC.USER_CONTEXT.MISMATCH' ||
+    code == 'SYNC.TENANT_CONTEXT.MISMATCH';
 
 String? _errorCode(DioException error) {
   final data = error.response?.data;

@@ -6,8 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
 
-class _UserContextMismatchApiClient extends ApiClient {
-  _UserContextMismatchApiClient() : super(storage: FakeSecureStorage());
+class _ContextMismatchApiClient extends ApiClient {
+  _ContextMismatchApiClient(this.errorCode)
+      : super(storage: FakeSecureStorage());
+
+  final String errorCode;
 
   int calls = 0;
 
@@ -24,8 +27,8 @@ class _UserContextMismatchApiClient extends ApiClient {
           'success': false,
           'data': null,
           'error': <String, Object?>{
-            'code': 'SYNC.USER_CONTEXT.MISMATCH',
-            'message': 'Sync user context mismatch',
+            'code': errorCode,
+            'message': 'Sync replay context mismatch',
           },
         },
       ),
@@ -35,10 +38,26 @@ class _UserContextMismatchApiClient extends ApiClient {
 }
 
 void main() {
-  group('sync replay user-context mismatch', () {
-    test('preserves retry budgets and stops before charging siblings',
+  group('sync replay context mismatch', () {
+    test('user mismatch preserves retry budgets and stops before siblings',
         () async {
-      final api = _UserContextMismatchApiClient();
+      final api = _ContextMismatchApiClient('SYNC.USER_CONTEXT.MISMATCH');
+      final queue = await makeQueue([
+        makeOp(id: 'op-1'),
+        makeOp(id: 'op-2'),
+      ]);
+
+      await SyncService(api: api, queue: queue).processQueue();
+
+      expect(api.calls, 1);
+      expect(queue.pendingCount, 2);
+      expect(queue.failedCount, 0);
+      expect(queue.all.every((operation) => operation.retries == 0), isTrue);
+    });
+
+    test('tenant mismatch preserves retry budgets and stops before siblings',
+        () async {
+      final api = _ContextMismatchApiClient('SYNC.TENANT_CONTEXT.MISMATCH');
       final queue = await makeQueue([
         makeOp(id: 'op-1'),
         makeOp(id: 'op-2'),

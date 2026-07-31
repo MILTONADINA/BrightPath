@@ -10,10 +10,16 @@ export function ApiSyncReplayIdentity() {
       description:
         'Original durable-queue owner. When supplied, it must match the authenticated JWT subject.',
     }),
+    ApiHeader({
+      name: 'X-Tenant-ID',
+      required: false,
+      description:
+        'Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.',
+    }),
     ApiResponse({
       status: 403,
       description:
-        'Sync user does not match JWT subject (SYNC.USER_CONTEXT.MISMATCH)',
+        'Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)',
     }),
   );
 }

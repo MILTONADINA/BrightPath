@@ -12,7 +12,7 @@ describe('SupabaseGuard', () => {
 
   const ctx = (
     headers: Record<string, string | string[] | undefined> = {},
-    user?: { sub?: string; userId?: string },
+    user?: { sub?: string; userId?: string; tenant_id?: string },
   ): ExecutionContext =>
     ({
       getHandler: jest.fn().mockReturnValue(() => undefined),
@@ -107,6 +107,57 @@ describe('SupabaseGuard', () => {
           ctx({ 'x-sync-user-id': 'user-a' }, { sub: 'user-a' }),
         ),
       ).resolves.toBe(true);
+    });
+
+    it('returns a distinct 403 when the queued tenant differs from the JWT tenant', async () => {
+      const result = guard.canActivate(
+        ctx(
+          { 'x-tenant-id': 'tenant-a' },
+          { sub: 'user-a', tenant_id: 'tenant-b' },
+        ),
+      );
+
+      await expect(result).rejects.toBeInstanceOf(DomainException);
+      await expect(result).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
+    });
+
+    it('accepts the queued tenant when it matches the JWT tenant', async () => {
+      await expect(
+        guard.canActivate(
+          ctx(
+            { 'x-tenant-id': 'tenant-a' },
+            { sub: 'user-a', tenant_id: 'tenant-a' },
+          ),
+        ),
+      ).resolves.toBe(true);
+    });
+
+    it('rejects a queued tenant when the authenticated user has no tenant', async () => {
+      await expect(
+        guard.canActivate(
+          ctx({ 'x-tenant-id': 'tenant-a' }, { sub: 'user-a' }),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
+    });
+
+    it('fails closed on duplicate queued-tenant headers', async () => {
+      await expect(
+        guard.canActivate(
+          ctx(
+            { 'x-tenant-id': ['tenant-a', 'tenant-b'] },
+            { sub: 'user-a', tenant_id: 'tenant-a' },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
     });
 
     it('keeps older clients compatible when they omit the optional header', async () => {

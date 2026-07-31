@@ -64,6 +64,21 @@ describe('usePdf hooks', () => {
 
   // ========== useGenerateReceiptPDF ==========
   describe('useGenerateReceiptPDF', () => {
+    it('opens the bare URL returned by the receipt API adapter', async () => {
+      mockGenerateReceiptPDF.mockResolvedValueOnce('data:application/pdf;base64,receipt');
+
+      const { result } = renderHook(() => useGenerateReceiptPDF(), { wrapper: createWrapper() });
+
+      result.current.mutate({ paymentId: 'p1' });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(window.open).toHaveBeenCalledWith(
+        'data:application/pdf;base64,receipt',
+        '_blank'
+      );
+      expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
+    });
+
     it('generates receipt and opens download URL', async () => {
       mockGenerateReceiptPDF.mockResolvedValueOnce({ download_url: 'https://example.com/receipt.pdf' });
 

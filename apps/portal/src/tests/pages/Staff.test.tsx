@@ -2,12 +2,17 @@
  * Tests for Staff page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
+
+const mockSetSearchParams = vi.fn();
+let mockSearchParams = new URLSearchParams();
+const mockCanPerformAction = vi.fn(() => true);
+const mockStaffDirectoryTab = vi.fn(() => <div data-testid="staff-directory-tab">Staff Directory</div>);
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
-  useSearchParams: () => [new URLSearchParams(), vi.fn()],
+  useSearchParams: () => [mockSearchParams, mockSetSearchParams],
   Link: (p: any) => <a {...p} />,
 }));
 
@@ -16,11 +21,11 @@ vi.mock('@/hooks/useStaff', () => ({
 }));
 
 vi.mock('@/hooks/useCapabilities', () => ({
-  useCapabilities: () => ({ canPerformAction: () => true }),
+  useCapabilities: () => ({ canPerformAction: mockCanPerformAction }),
 }));
 
 vi.mock('@/components/staff/StaffDirectoryTab', () => ({
-  StaffDirectoryTab: () => <div data-testid="staff-directory-tab">Staff Directory</div>,
+  StaffDirectoryTab: (props: unknown) => mockStaffDirectoryTab(props),
 }));
 
 vi.mock('@/components/staff/DepartmentsTab', () => ({
@@ -31,15 +36,12 @@ vi.mock('@/components/staff/TeacherAssignmentsTab', () => ({
   TeacherAssignmentsTab: () => <div data-testid="assignments-tab">Assignments</div>,
 }));
 
-vi.mock('@/components/admin/InviteUserDialog', () => ({
-  InviteUserDialog: ({ open }: any) => open ? <div data-testid="invite-dialog">Invite</div> : null,
-}));
-
 import Staff from '@/pages/Staff';
 
 describe('Staff page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
   });
 
   it('renders without crash', () => {
@@ -67,9 +69,24 @@ describe('Staff page', () => {
     expect(screen.getAllByText('Departments').length).toBeGreaterThan(0);
   });
 
-  it('shows invite tab when user can manage staff', () => {
+  it('does not duplicate the directory add-staff workflow in another tab', () => {
     render(<Staff />);
-    expect(screen.getAllByText('Invite Users').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Invite Users')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add Staff')).not.toBeInTheDocument();
+  });
+
+  it('opens the directory create dialog for an authorized invite quick action', async () => {
+    mockSearchParams = new URLSearchParams('action=invite');
+
+    render(<Staff />);
+
+    await waitFor(() => {
+      expect(mockStaffDirectoryTab).toHaveBeenLastCalledWith(
+        expect.objectContaining({ createDialogRequest: 1 }),
+      );
+    });
+    expect(mockCanPerformAction).toHaveBeenCalledWith('create_staff');
+    expect(mockSetSearchParams).toHaveBeenCalledWith({});
   });
 
   it('renders StaffDirectoryTab by default', () => {

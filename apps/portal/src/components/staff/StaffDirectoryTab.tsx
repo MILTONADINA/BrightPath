@@ -35,9 +35,13 @@ import { getInitials } from "./staffUtils";
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
+  createDialogRequest?: number;
 }
 
-export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryTabProps = {}) {
+export function StaffDirectoryTab({
+  initialRoleFilter = "all",
+  createDialogRequest = 0,
+}: StaffDirectoryTabProps = {}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>(initialRoleFilter);
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
@@ -57,6 +61,13 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   useEffect(() => {
     setRoleFilter(initialRoleFilter);
   }, [initialRoleFilter]);
+
+  useEffect(() => {
+    if (createDialogRequest > 0) {
+      setEditingStaff(null);
+      setIsCreateDialogOpen(true);
+    }
+  }, [createDialogRequest]);
 
   const staff = allStaff?.filter((member) => {
     const matchesSearch = searchQuery === "" ||

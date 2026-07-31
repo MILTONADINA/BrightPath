@@ -220,6 +220,22 @@ describe('useAnnouncements', () => {
     expect(result.current.announcements[0].id).toBe('a1');
   });
 
+  it('preserves pagination metadata and requests the selected server page', async () => {
+    const meta = { total: 26, page: 2, limit: 25, hasMore: false };
+    getMock.mockResolvedValue({ data: { data: [], meta } });
+
+    const { result } = renderHook(
+      () => useAnnouncements(undefined, { page: 2, limit: 25 }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/communication/announcements?page=2&limit=25',
+    );
+    expect(result.current.pagination).toEqual(meta);
+  });
+
   it('exposes pending flags', () => {
     const { result } = renderHook(() => useAnnouncements(), { wrapper });
     expect(result.current).toHaveProperty('isCreating');

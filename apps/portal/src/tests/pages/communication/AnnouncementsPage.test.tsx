@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const useAnnouncementsMock = vi.fn(() => ({
+  announcements: [{ id: 'a1', title: 'One', message: 'x', created_at: '2026-01-01' }],
+  pagination: { total: 26, page: 1, limit: 25, hasMore: true },
+  isLoading: false,
+  error: null,
+}));
+
 vi.mock('@/hooks/useAnnouncements', () => ({
-  useAnnouncements: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAnnouncements: (...args: unknown[]) => useAnnouncementsMock(...args),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -57,5 +64,16 @@ describe('AnnouncementsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AnnouncementsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('requests the next server page', () => {
+    const { getByRole } = wrap(<AnnouncementsPage />);
+
+    fireEvent.click(getByRole('button', { name: 'Next page' }));
+
+    expect(useAnnouncementsMock).toHaveBeenLastCalledWith(undefined, {
+      page: 2,
+      limit: 25,
+    });
   });
 });

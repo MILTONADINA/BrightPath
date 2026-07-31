@@ -94,20 +94,46 @@ export function mapUpdateAnnouncementToDto(input: UpdateAnnouncementInput) {
     return dto;
 }
 
-export function useAnnouncements(targetAudience?: string) {
+export interface AnnouncementsPagination {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+}
+
+export function useAnnouncements(
+    targetAudience?: string,
+    paginationOptions?: { page?: number; limit?: number },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
     const query = useQuery({
-        queryKey: ['announcements', targetAudience],
+        queryKey: ['announcements', targetAudience, paginationOptions],
         queryFn: async () => {
-            const params = targetAudience ? `?target_audience=${targetAudience}` : '';
-            const response = await backendApi.get<Announcement[]>(`/communication/announcements${params}`);
+            const params = new URLSearchParams();
+            if (targetAudience) params.set('target_audience', targetAudience);
+            if (paginationOptions?.page) params.set('page', String(paginationOptions.page));
+            if (paginationOptions?.limit) params.set('limit', String(paginationOptions.limit));
+            const queryString = params.toString();
+            const response = await backendApi.get<Announcement[]>(`/communication/announcements${queryString ? `?${queryString}` : ''}`);
             // GET /communication/announcements paginates → backendApi unwraps only
             // the outer {success,data}, leaving response.data as the inner
             // { data: Announcement[], meta }. Return the array, not the envelope.
             const body = response.data as unknown;
-            return Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
+            const announcements = Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
+            const meta = Array.isArray(body)
+                ? undefined
+                : (body as { meta?: AnnouncementsPagination })?.meta;
+            return {
+                announcements,
+                pagination: meta ?? {
+                    total: announcements.length,
+                    page: paginationOptions?.page ?? 1,
+                    limit: paginationOptions?.limit ?? 25,
+                    hasMore: false,
+                },
+            };
         },
     });
 
@@ -203,7 +229,13 @@ export function useAnnouncements(targetAudience?: string) {
     });
 
     return {
-        announcements: Array.isArray(query.data) ? query.data : [],
+        announcements: query.data?.announcements ?? [],
+        pagination: query.data?.pagination ?? {
+            total: 0,
+            page: paginationOptions?.page ?? 1,
+            limit: paginationOptions?.limit ?? 25,
+            hasMore: false,
+        },
         isLoading: query.isLoading,
         error: query.error,
         createAnnouncement: createMutation.mutate,
@@ -226,4 +258,3 @@ export function useBroadcastRecipientCounts(tenantId: string | undefined) {
         staleTime: 5 * 60 * 1000,
     });
 }
-

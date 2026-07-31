@@ -13,6 +13,7 @@ Message buildOptimisticMessage({
   String contentType = 'text',
   String? attachmentUrl,
   String? replyToId,
+  DateTime? createdAt,
 }) =>
     Message(
       id: 'pending_$clientMessageId',
@@ -23,8 +24,36 @@ Message buildOptimisticMessage({
       attachmentUrl: attachmentUrl,
       clientMessageId: clientMessageId,
       replyToId: replyToId,
-      createdAt: DateTime.now(),
+      createdAt: createdAt ?? DateTime.now(),
     );
+
+/// Merge the server page with locally queued messages. A server row is
+/// authoritative when it carries the same client-generated id, while local
+/// rows not returned by the page remain visible. Both ids are deduplicated so
+/// a replay/realtime race cannot render the same send twice.
+List<Message> mergeConversationMessages(
+  Iterable<Message> serverMessages,
+  Iterable<Message> localMessages,
+) {
+  final merged = <Message>[];
+  final ids = <String>{};
+  final clientIds = <String>{};
+
+  void add(Message message) {
+    final clientId = message.clientMessageId;
+    if (ids.contains(message.id) ||
+        (clientId != null && clientIds.contains(clientId))) {
+      return;
+    }
+    ids.add(message.id);
+    if (clientId != null) clientIds.add(clientId);
+    merged.add(message);
+  }
+
+  serverMessages.forEach(add);
+  localMessages.forEach(add);
+  return merged;
+}
 
 /// Compute the message list after a Supabase realtime INSERT, or null when
 /// nothing changes. An OWN message reconciles the optimistic

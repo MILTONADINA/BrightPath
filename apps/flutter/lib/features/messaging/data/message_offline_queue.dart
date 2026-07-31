@@ -5,6 +5,8 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/sync_queue.dart'
     show SyncOperation, SyncOperationType, SyncQueueManager;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../models/message_models.dart';
+import 'message_mappers.dart';
 
 /// Enqueues an outbound chat message for later replay. Injected into
 /// [ConversationMessagesController] so an offline send is NOT lost: the
@@ -19,6 +21,57 @@ typedef MessageOfflineEnqueue = Future<void> Function({
   String? attachmentUrl,
   String? replyToId,
 });
+
+/// Rebuild optimistic bubbles from durable queue entries for one authenticated
+/// conversation. Exact tenant + user + conversation fences prevent a shared
+/// device session from displaying another user's queued content.
+List<Message> queuedMessagesForConversation({
+  required Iterable<SyncOperation> operations,
+  required String tenantId,
+  required String userId,
+  required String conversationId,
+}) {
+  if (tenantId.isEmpty || userId.isEmpty || conversationId.isEmpty) {
+    return const [];
+  }
+  final candidates = operations.toList()
+    ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+  final messages = <String, Message>{};
+  for (final operation in candidates) {
+    final data = operation.data;
+    final clientId = data['clientMessageId'];
+    final content = data['content'];
+    if (operation.table != 'messages' ||
+        operation.type != SyncOperationType.create ||
+        operation.tenantId != tenantId ||
+        operation.userId != userId ||
+        data['conversationId'] != conversationId ||
+        clientId is! String ||
+        clientId.isEmpty ||
+        content is! String) {
+      continue;
+    }
+    messages.putIfAbsent(
+      clientId,
+      () => buildOptimisticMessage(
+        conversationId: conversationId,
+        senderId: userId,
+        content: content,
+        clientMessageId: clientId,
+        contentType: data['contentType'] is String
+            ? data['contentType'] as String
+            : 'text',
+        attachmentUrl: data['attachmentUrl'] is String
+            ? data['attachmentUrl'] as String
+            : null,
+        replyToId:
+            data['replyToId'] is String ? data['replyToId'] as String : null,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(operation.timestamp),
+      ),
+    );
+  }
+  return List.unmodifiable(messages.values);
+}
 
 /// True for Dio errors caused by lack of connectivity (the send never reached
 /// the server), so the typed message can be safely queued rather than dropped.

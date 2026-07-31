@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/offline/sync_service.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
@@ -52,8 +53,8 @@ final availableRecipientsProvider =
 
 // ── Controller Provider (family) ──────────────────────────────────────
 
-final conversationMessagesProvider = Provider.autoDispose
-    .family<ConversationMessagesController, String>(
+final conversationMessagesProvider =
+    Provider.autoDispose.family<ConversationMessagesController, String>(
   (ref, conversationId) {
     final repo = ref.read(messagesRepositoryProvider);
     final authState = ref.read(authProvider);
@@ -65,6 +66,12 @@ final conversationMessagesProvider = Provider.autoDispose
       // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
+      queuedMessages: queuedMessagesForConversation(
+        operations: ref.read(syncQueueProvider).all,
+        tenantId: authState.tenantId ?? '',
+        userId: authState.user?.id ?? '',
+        conversationId: conversationId,
+      ),
     );
 
     ref.onDispose(() => controller.dispose());
@@ -75,8 +82,8 @@ final conversationMessagesProvider = Provider.autoDispose
 
 // ── Reactive State Provider (watch this in widgets) ──────────────────
 
-final conversationMessagesStateProvider = StreamProvider.autoDispose
-    .family<ConversationMessagesState, String>(
+final conversationMessagesStateProvider =
+    StreamProvider.autoDispose.family<ConversationMessagesState, String>(
   (ref, conversationId) {
     final controller = ref.watch(conversationMessagesProvider(conversationId));
 

@@ -13,7 +13,11 @@ import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
 
-DioException _dio(DioExceptionType type, {Response<dynamic>? response, Object? error}) =>
+DioException _dio(
+  DioExceptionType type, {
+  Response<dynamic>? response,
+  Object? error,
+}) =>
     DioException(
       requestOptions: RequestOptions(path: '/messages'),
       type: type,
@@ -24,7 +28,10 @@ DioException _dio(DioExceptionType type, {Response<dynamic>? response, Object? e
 void main() {
   group('isOfflineSendError', () {
     test('true for connectivity Dio errors with no HTTP response', () {
-      expect(isOfflineSendError(_dio(DioExceptionType.connectionError)), isTrue);
+      expect(
+        isOfflineSendError(_dio(DioExceptionType.connectionError)),
+        isTrue,
+      );
       expect(
         isOfflineSendError(_dio(DioExceptionType.connectionTimeout)),
         isTrue,
@@ -94,7 +101,8 @@ void main() {
       expect(op.data['replyToId'], 'parent-1');
     });
 
-    test('omits null optional fields and stamps an empty user id when signed out',
+    test(
+        'omits null optional fields and stamps an empty user id when signed out',
         () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
@@ -111,6 +119,81 @@ void main() {
       expect(op.userId, '');
       expect(op.data.containsKey('attachmentUrl'), isFalse);
       expect(op.data.containsKey('replyToId'), isFalse);
+    });
+  });
+
+  group('queuedMessagesForConversation', () {
+    SyncOperation operation({
+      required String id,
+      String tenantId = 'tenant-1',
+      String userId = 'user-1',
+      String conversationId = 'conv-1',
+      String table = 'messages',
+      SyncOperationType type = SyncOperationType.create,
+      int timestamp = 1000,
+    }) =>
+        SyncOperation(
+          id: id,
+          type: type,
+          table: table,
+          entityId: id,
+          tenantId: tenantId,
+          userId: userId,
+          timestamp: timestamp,
+          data: {
+            'conversationId': conversationId,
+            'content': 'content-$id',
+            'clientMessageId': id,
+            'contentType': 'text',
+          },
+        );
+
+    test('hydrates only exact tenant, user, conversation, and create scope',
+        () {
+      final messages = queuedMessagesForConversation(
+        operations: [
+          operation(id: 'mine', timestamp: 20),
+          operation(id: 'wrong-tenant', tenantId: 'tenant-2'),
+          operation(id: 'wrong-user', userId: 'user-2'),
+          operation(id: 'wrong-conversation', conversationId: 'conv-2'),
+          operation(id: 'wrong-table', table: 'attendance'),
+          operation(id: 'wrong-type', type: SyncOperationType.update),
+        ],
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        conversationId: 'conv-1',
+      );
+
+      expect(messages, hasLength(1));
+      expect(messages.single.id, 'pending_mine');
+      expect(messages.single.clientMessageId, 'mine');
+      expect(messages.single.sender.id, 'user-1');
+      expect(
+        messages.single.createdAt,
+        DateTime.fromMillisecondsSinceEpoch(20),
+      );
+    });
+
+    test('deduplicates queued ids and requires an authenticated scope', () {
+      final duplicate = operation(id: 'same');
+      expect(
+        queuedMessagesForConversation(
+          operations: [duplicate, duplicate.copyWith(timestamp: 2000)],
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          conversationId: 'conv-1',
+        ),
+        hasLength(1),
+      );
+      expect(
+        queuedMessagesForConversation(
+          operations: [duplicate],
+          tenantId: '',
+          userId: 'user-1',
+          conversationId: 'conv-1',
+        ),
+        isEmpty,
+      );
     });
   });
 
@@ -158,6 +241,38 @@ void main() {
       expect(defaults.content, '');
       expect(defaults.contentType, 'text');
       expect(defaults.isEdited, isFalse);
+    });
+
+    test('server rows reconcile queued placeholders by client id', () {
+      final server = messageFromRealtimeRecord({
+        'id': 'server-1',
+        'conversation_id': 'conv-1',
+        'sender_id': 'me',
+        'content': 'committed',
+        'client_message_id': 'cid-1',
+      });
+      final pendingSame = buildOptimisticMessage(
+        conversationId: 'conv-1',
+        senderId: 'me',
+        content: 'queued',
+        clientMessageId: 'cid-1',
+      );
+      final pendingOther = buildOptimisticMessage(
+        conversationId: 'conv-1',
+        senderId: 'me',
+        content: 'other queued',
+        clientMessageId: 'cid-2',
+      );
+
+      final merged = mergeConversationMessages(
+        [server],
+        [pendingSame, pendingOther, pendingOther],
+      );
+
+      expect(merged.map((message) => message.id), [
+        'server-1',
+        'pending_cid-2',
+      ]);
     });
   });
 }

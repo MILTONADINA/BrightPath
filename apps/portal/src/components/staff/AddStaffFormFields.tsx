@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { USER_ROLES } from "@/lib/constants/roles";
+import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
 import type { UseFormReturn } from "react-hook-form";
 import type { StaffFormData } from "./addStaffSchema";
 
@@ -99,7 +99,7 @@ export function AddStaffFormFields({ form, departments, isDepartmentsLoading }: 
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                {USER_ROLES.map((role) => (
+                {STAFF_ROLE_OPTIONS.map((role) => (
                   <SelectItem
                     key={role.value}
                     value={role.value}

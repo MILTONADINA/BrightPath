@@ -99,6 +99,8 @@ export const APP_ROLES = {
   SECURITY: 'security',
   DRIVER: 'driver',
   STORE_KEEPER: 'store_keeper',
+  TRANSPORT_OFFICER: 'transport_officer',
+  MAINTENANCE_OFFICER: 'maintenance_officer',
   COOK: 'cook',
   CLEANER: 'cleaner',
 
@@ -215,6 +217,8 @@ export const ROLE_HIERARCHY: Record<string, number> = {
   patron: 52,
   warden: 52,
   store_keeper: 55,
+  transport_officer: 55,
+  maintenance_officer: 55,
   security: 60,
   driver: 60,
   cook: 65,
@@ -301,4 +305,3 @@ export const PERMISSIONS: Record<string, string[]> = {
     'view_communications',
   ],
 };
-

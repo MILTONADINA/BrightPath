@@ -40,11 +40,6 @@ interface LocalImportResult {
   success: number;
   failed: number;
   errors: string[];
-  credentials?: Array<{
-    email: string;
-    name: string;
-    temporaryPassword: string;
-  }>;
 }
 
 export function CSVImportWizard() {
@@ -149,15 +144,6 @@ export function CSVImportWizard() {
         success: importResult.success,
         failed: importResult.failed,
         errors: formattedErrors,
-        credentials: (
-          importResult as {
-            credentials?: Array<{
-              email: string;
-              name: string;
-              temporaryPassword: string;
-            }>;
-          }
-        ).credentials,
       });
 
       if (importResult.success > 0) {

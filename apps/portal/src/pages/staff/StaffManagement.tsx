@@ -26,7 +26,7 @@ import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { exportToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
-import { USER_ROLES } from "@/lib/constants/roles";
+import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
 import Box from "@mui/material/Box";
 
 const StaffManagement = () => {
@@ -57,7 +57,7 @@ const StaffManagement = () => {
         email: "jane.smith@school.com",
         phone: "+254723456789",
         role: "hod",
-        department_name: "Science, Mathematics",
+        department_name: "Science",
         hire_date: "2023-09-01",
       },
       {
@@ -90,7 +90,7 @@ const StaffManagement = () => {
         description: "Missing account context. Please sign in again.",
         variant: "destructive",
       });
-      return { success: 0, failed: data.length, errors: [], credentials: [] };
+      return { success: 0, failed: data.length, errors: [] };
     }
 
     const result = await bulkImportStaff(data as Record<string, unknown>[], {
@@ -103,40 +103,12 @@ const StaffManagement = () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
       queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
-      // Display credentials if available
-      if (result.credentials && result.credentials.length > 0) {
-        const credentialsList = result.credentials
-          .map((c) => `${c.name} (${c.email}): ${c.temporaryPassword}`)
-          .join("\n");
-
-        toast({
-          title: "Import Successful",
-          description: (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <p>
-                {result.success} staff created in database
-                {result.failed > 0 ? `, ${result.failed} failed` : ""}
-              </p>
-              <Box sx={{ fontSize: '0.75rem', mt: 1 }}>
-                <Box component="p" sx={{ fontWeight: 600, mb: 0.5 }}>
-                  Login Credentials (if invitations sent):
-                </Box>
-                <Box component="pre" sx={{ maxHeight: 160, whiteSpace: 'pre-wrap', bgcolor: 'grey.100', p: 1, borderRadius: 1, fontSize: '0.75rem', overflowY: 'auto' }}>
-                  {credentialsList}
-                </Box>
-              </Box>
-            </Box>
-          ),
-          duration: 10000, // Show for 10 seconds
-        });
-      } else {
-        toast({
-          title: "Import Successful",
-          description: `${result.success} staff created in database${
-            result.failed > 0 ? `, ${result.failed} failed` : ""
-          }`,
-        });
-      }
+      toast({
+        title: "Import Successful",
+        description: `${result.success} staff created and invited${
+          result.failed > 0 ? `, ${result.failed} failed` : ""
+        }`,
+      });
     }
 
     if (result.failed > 0 && result.errors && result.errors.length > 0) {
@@ -239,15 +211,13 @@ const StaffManagement = () => {
             </DialogHeader>
             <ImportWizard
               title="Staff Import"
-              description={`Import multiple staff members at once. Role must be one of: ${USER_ROLES.map(
+              description={`Import multiple staff members at once. Role must be one of: ${STAFF_ROLE_OPTIONS.map(
                 (r) => r.value
               ).join(", ")}`}
-              requiredFields={["full_name", "role"]}
+              requiredFields={["full_name", "email", "role", "hire_date"]}
               optionalFields={[
-                "email",
                 "phone",
                 "department_name",
-                "hire_date",
               ]}
               fieldAliases={{
                 full_name: ["name", "full name", "staff name"],
@@ -275,7 +245,7 @@ const StaffManagement = () => {
                   email: "jane.smith@school.com",
                   phone: "+254723456789",
                   role: "hod",
-                  department_name: "Science, Mathematics",
+                  department_name: "Science",
                   hire_date: "2023-09-01",
                 },
               ]}

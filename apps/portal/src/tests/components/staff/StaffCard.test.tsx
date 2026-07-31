@@ -147,13 +147,13 @@ describe('StaffCard', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/staff/staff-1/edit');
   });
 
-  it('shows temp password when isPending and temp_password provided', () => {
-    wrap(<StaffCard member={{ ...baseMember, isPending: true, temp_password: 'TempPass@123' }} />);
-    expect(screen.getByText('TempPass@123')).toBeTruthy();
-  });
-
-  it('does not show temp password section when not pending', () => {
-    wrap(<StaffCard member={{ ...baseMember, isPending: false, temp_password: 'TempPass@123' }} />);
+  it('never renders a legacy temporary password supplied by stale data', () => {
+    const legacyMember = {
+      ...baseMember,
+      isPending: true,
+      temp_password: 'TempPass@123',
+    };
+    wrap(<StaffCard member={legacyMember} />);
     expect(screen.queryByText('TempPass@123')).toBeNull();
   });
 

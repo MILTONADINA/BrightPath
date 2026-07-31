@@ -3,6 +3,8 @@ import {
   USER_ROLES,
   ROLE_CATEGORIES,
   INSTITUTION_ROLES,
+  STAFF_ROLE_OPTIONS,
+  isStaffRole,
 } from '@/lib/constants/roles';
 
 describe('roles constants', () => {
@@ -12,8 +14,8 @@ describe('roles constants', () => {
       expect(Array.isArray(USER_ROLES)).toBe(true);
     });
 
-    it('has 55 roles', () => {
-      expect(USER_ROLES.length).toBe(55);
+    it('has 57 roles', () => {
+      expect(USER_ROLES.length).toBe(57);
     });
 
     it('contains platform_admin', () => {
@@ -73,6 +75,32 @@ describe('roles constants', () => {
       const values = USER_ROLES.map((r) => r.value);
       const unique = new Set(values);
       expect(unique.size).toBe(values.length);
+    });
+  });
+
+  describe('staff role projection', () => {
+    it('includes operational staff roles and excludes identities/governance', () => {
+      expect(isStaffRole('teacher')).toBe(true);
+      expect(isStaffRole('principal')).toBe(true);
+      expect(isStaffRole('finance')).toBe(true);
+      expect(isStaffRole('transport_officer')).toBe(true);
+      expect(isStaffRole('maintenance_officer')).toBe(true);
+      expect(isStaffRole('student')).toBe(false);
+      expect(isStaffRole('parent')).toBe(false);
+      expect(isStaffRole('platform_admin')).toBe(false);
+      expect(isStaffRole('school_owner')).toBe(false);
+      expect(isStaffRole('owner')).toBe(false);
+      expect(isStaffRole('org_admin')).toBe(false);
+    });
+
+    it('contains only canonical USER_ROLES accepted by isStaffRole', () => {
+      expect(STAFF_ROLE_OPTIONS.length).toBeGreaterThan(0);
+      expect(
+        STAFF_ROLE_OPTIONS.every((role) => isStaffRole(role.value)),
+      ).toBe(true);
+      expect(STAFF_ROLE_OPTIONS.map((role) => role.value)).toEqual(
+        expect.arrayContaining(['transport_officer', 'maintenance_officer']),
+      );
     });
   });
 

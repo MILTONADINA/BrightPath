@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,15 +46,52 @@ vi.mock('@/components/ui/confirmation-dialog', () => ({
 }));
 
 import { PendingInvitationsTab } from '@/components/staff/PendingInvitationsTab';
+import { fetchPendingInvitations } from '@/lib/api/staff';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('PendingInvitationsTab', () => {
+  beforeEach(() => {
+    vi.mocked(fetchPendingInvitations).mockResolvedValue([]);
+  });
+
   it('renders PendingInvitationsTab without crashing', () => {
     const { container } = wrap(<PendingInvitationsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('never renders a temporary-password column or stale credential value', async () => {
+    vi.mocked(fetchPendingInvitations).mockResolvedValue([
+      {
+        id: 'inv-1',
+        tenant_id: 'tenant-1',
+        invited_by: 'user-1',
+        username: 'jane',
+        display_name: 'Jane Teacher',
+        email: 'jane@school.test',
+        phone: null,
+        role: 'teacher',
+        department_id: null,
+        class_id: null,
+        status: 'pending',
+        created_at: '2026-07-30T00:00:00.000Z',
+        expires_at: '2026-08-06T00:00:00.000Z',
+        accepted_at: null,
+        tenant_note: null,
+        // Simulate a stale pre-redesign response. The UI must ignore it.
+        temp_password: 'LegacyPass123!',
+      } as never,
+    ]);
+
+    wrap(<PendingInvitationsTab />);
+
+    expect(await screen.findByText('Jane Teacher')).toBeTruthy();
+    expect(screen.queryByText('Temp Password')).toBeNull();
+    expect(screen.queryByText('LegacyPass123!')).toBeNull();
   });
 });

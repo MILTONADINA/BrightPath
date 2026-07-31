@@ -48,6 +48,11 @@ vi.mock('@/lib/constants/roles', () => ({
     { value: 'admin', label: 'Administrator / Secretary' },
     { value: 'hod', label: 'Head of Department' },
   ],
+  STAFF_ROLE_OPTIONS: [
+    { value: 'teacher', label: 'Subject Teacher' },
+    { value: 'admin', label: 'Administrator / Secretary' },
+    { value: 'hod', label: 'Head of Department' },
+  ],
 }));
 
 import { AddStaffFormFields } from '@/components/staff/AddStaffFormFields';

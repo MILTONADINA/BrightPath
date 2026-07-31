@@ -19,7 +19,6 @@ interface StaffCardProps {
     phone?: string | null;
     roles: string[];
     isPending?: boolean;
-    temp_password?: string | null;
   };
   onManageRoles?: (id: string) => void;
 }
@@ -88,24 +87,6 @@ export const StaffCard = React.memo(function StaffCard({ member, onManageRoles }
           ))}
         </Box>
 
-        {/* Temp Password */}
-        {member.isPending && member.temp_password && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, bgcolor: 'grey.100', borderRadius: 1, fontSize: '0.75rem' }}>
-            <code sx={{ flex: 1, fontFamily: 'monospace' }}>{member.temp_password}</code>
-            <Button
-              size="sm"
-              variant="ghost"
-              sx={{ height: 24, width: 24, p: 0 }}
-              onClick={() => {
-                navigator.clipboard.writeText(member.temp_password as string);
-              }}
-              aria-label="Copy password"
-            >
-              📋
-            </Button>
-          </Box>
-        )}
-
         {/* Actions */}
         <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
           {onManageRoles && !member.isPending && (
@@ -144,4 +125,3 @@ export const StaffCard = React.memo(function StaffCard({ member, onManageRoles }
     </Card>
   );
 });
-

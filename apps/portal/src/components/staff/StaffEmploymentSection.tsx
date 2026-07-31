@@ -8,56 +8,67 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
+import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
+
+export type StaffEmploymentType =
+  | "full_time"
+  | "part_time"
+  | "contract"
+  | "intern"
+  | "consultant";
 
 interface EmploymentFormData {
   employee_id: string;
   role: string;
   designation: string;
-  employee_type: "teaching" | "administrative" | "support";
+  employee_type: StaffEmploymentType;
   department_id: string;
   hire_date: string;
   salary: string;
-  qualifications: string;
 }
 
 interface StaffEmploymentSectionProps {
   formData: EmploymentFormData;
   onChange: (patch: Partial<EmploymentFormData>) => void;
   departments: unknown[] | undefined;
+  mode?: "create" | "edit";
 }
 
-export function StaffEmploymentSection({ formData, onChange, departments }: StaffEmploymentSectionProps) {
+export function StaffEmploymentSection({ formData, onChange, departments, mode = "create" }: StaffEmploymentSectionProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Employment Information</Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="employee_id">Employee ID *</Label>
-          <Input
-            id="employee_id"
-            value={formData.employee_id}
-            onChange={(e) => onChange({ employee_id: e.target.value })}
-            required
-          />
+      {mode === "create" && (
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="employee_id">Employee ID *</Label>
+            <Input
+              id="employee_id"
+              value={formData.employee_id}
+              onChange={(e) => onChange({ employee_id: e.target.value })}
+              required
+            />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="role">Role *</Label>
+            <Select
+              value={formData.role}
+              onValueChange={(value) => onChange({ role: value })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STAFF_ROLE_OPTIONS.map((role) => (
+                  <SelectItem key={role.value} value={role.value}>
+                    {role.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Box>
         </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="role">Role *</Label>
-          <Select
-            value={formData.role}
-            onValueChange={(value) => onChange({ role: value })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="teacher">Teacher</SelectItem>
-              <SelectItem value="admin">Administrator</SelectItem>
-              <SelectItem value="principal">Principal</SelectItem>
-              <SelectItem value="support">Support Staff</SelectItem>
-            </SelectContent>
-          </Select>
-        </Box>
-      </Box>
+      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="designation">Designation</Label>
@@ -99,15 +110,17 @@ export function StaffEmploymentSection({ formData, onChange, departments }: Staf
           <Label htmlFor="employee_type">Employee Type</Label>
           <Select
             value={formData.employee_type}
-            onValueChange={(value) => onChange({ employee_type: value as "teaching" | "administrative" | "support" })}
+            onValueChange={(value) => onChange({ employee_type: value as StaffEmploymentType })}
           >
             <SelectTrigger>
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="teaching">Teaching Staff</SelectItem>
-              <SelectItem value="administrative">Administrative Staff</SelectItem>
-              <SelectItem value="support">Support Staff</SelectItem>
+              <SelectItem value="full_time">Full-time</SelectItem>
+              <SelectItem value="part_time">Part-time</SelectItem>
+              <SelectItem value="contract">Contract</SelectItem>
+              <SelectItem value="intern">Intern</SelectItem>
+              <SelectItem value="consultant">Consultant</SelectItem>
             </SelectContent>
           </Select>
         </Box>
@@ -147,16 +160,17 @@ export function StaffEmploymentSection({ formData, onChange, departments }: Staf
           </Box>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="hire_date">Hire Date</Label>
+          <Label htmlFor="hire_date">Hire Date *</Label>
           <Input
             id="hire_date"
             type="date"
             value={formData.hire_date}
             onChange={(e) => onChange({ hire_date: e.target.value })}
+            required
           />
         </Box>
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+      {mode === "edit" && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="salary">Salary (KES)</Label>
           <Input
@@ -168,16 +182,7 @@ export function StaffEmploymentSection({ formData, onChange, departments }: Staf
             onChange={(e) => onChange({ salary: e.target.value })}
           />
         </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="qualifications">Qualifications</Label>
-          <Input
-            id="qualifications"
-            value={formData.qualifications}
-            onChange={(e) => onChange({ qualifications: e.target.value })}
-            placeholder="e.g., B.Ed Mathematics, M.Sc Physics"
-          />
-        </Box>
-      </Box>
+      )}
     </Box>
   );
 }

@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mocks = vi.hoisted(() => ({
+  checkQuota: vi.fn().mockResolvedValue({ allowed: true }),
+  createStaff: vi.fn(),
+  toast: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -24,22 +30,18 @@ vi.mock('@/hooks/useDepartments', () => ({
 }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useCreateStaff: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateStaff: () => ({ mutate: mocks.createStaff, isPending: false }),
   useUpdateStaff: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDepartments: () => ({ data: [], isLoading: false }),
   useStaff: () => ({ data: [], isLoading: false }),
 }));
 
-vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({ success: true, tempPassword: 'TempPass123' }),
-}));
-
 vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
+  useToast: () => ({ toast: mocks.toast }),
 }));
 
 vi.mock('@/hooks/useQuotaCheck', () => ({
-  useQuotaCheck: () => ({ checkQuota: vi.fn().mockResolvedValue({ allowed: true }), isChecking: false }),
+  useQuotaCheck: () => ({ checkQuota: mocks.checkQuota, isChecking: false }),
   QUOTA_KEYS: { MAX_STAFF: 'max_staff' },
 }));
 
@@ -68,7 +70,22 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/staff/AddStaffFormFields', () => ({
-  AddStaffFormFields: () => <div data-testid="add-staff-form-fields" />,
+  AddStaffFormFields: ({ form }: { form: { setValue: (name: string, value: string) => void } }) => (
+    <div data-testid="add-staff-form-fields">
+      <button
+        type="button"
+        onClick={() => {
+          form.setValue('full_name', 'Jane Teacher');
+          form.setValue('email', 'jane.teacher@school.test');
+          form.setValue('phone', '+254700000001');
+          form.setValue('role', 'teacher');
+          form.setValue('hire_date', '2025-01-15');
+        }}
+      >
+        Fill valid staff
+      </button>
+    </div>
+  ),
 }));
 
 import { AddStaffDialog } from '@/components/staff/AddStaffDialog';
@@ -99,7 +116,7 @@ describe('AddStaffDialog', () => {
 
   it('shows the invitation description', () => {
     wrap(<AddStaffDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText(/Create invitation with temporary credentials/i)).toBeTruthy();
+    expect(screen.getByText(/secure email link.*creates their password/i)).toBeTruthy();
   });
 
   it('renders the form fields component', () => {
@@ -115,5 +132,31 @@ describe('AddStaffDialog', () => {
   it('renders Create & Invite button', () => {
     wrap(<AddStaffDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Create & Invite')).toBeTruthy();
+  });
+
+  it('submits exactly one canonical staff provisioning request', async () => {
+    mocks.createStaff.mockClear();
+    mocks.checkQuota.mockClear();
+    wrap(<AddStaffDialog open={true} onOpenChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByText('Fill valid staff'));
+    fireEvent.click(screen.getByText('Create & Invite'));
+
+    await waitFor(() => expect(mocks.createStaff).toHaveBeenCalledTimes(1));
+    expect(mocks.createStaff).toHaveBeenCalledWith(
+      {
+        fullName: 'Jane Teacher',
+        email: 'jane.teacher@school.test',
+        phone: '+254700000001',
+        designation: 'teacher',
+        role: 'teacher',
+        departmentId: undefined,
+        hireDate: '2025-01-15',
+      },
+      expect.objectContaining({
+        onSuccess: expect.any(Function),
+        onError: expect.any(Function),
+      }),
+    );
   });
 });

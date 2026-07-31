@@ -75,7 +75,7 @@ describe('StaffPersonalInfoSection', () => {
   });
 
   it('renders Emergency Contact heading', () => {
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
     expect(screen.getByText('Emergency Contact')).toBeTruthy();
   });
 
@@ -100,17 +100,17 @@ describe('StaffPersonalInfoSection', () => {
   });
 
   it('renders Address label', () => {
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
     expect(screen.getByText('Address')).toBeTruthy();
   });
 
   it('renders Contact Name label', () => {
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
     expect(screen.getByText('Contact Name')).toBeTruthy();
   });
 
   it('renders Contact Phone label', () => {
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
     expect(screen.getByText('Contact Phone')).toBeTruthy();
   });
 
@@ -133,7 +133,7 @@ describe('StaffPersonalInfoSection', () => {
   });
 
   it('displays address in textarea', () => {
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
     const textarea = screen.getByTestId('textarea-address') as HTMLTextAreaElement;
     expect(textarea.value).toBe('123 Nairobi Street');
   });
@@ -164,7 +164,7 @@ describe('StaffPersonalInfoSection', () => {
 
   it('calls onChange when address changes', () => {
     const onChange = vi.fn();
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} mode="edit" />);
     const textarea = screen.getByTestId('textarea-address');
     fireEvent.change(textarea, { target: { value: 'New Address' } });
     expect(onChange).toHaveBeenCalledWith({ address: 'New Address' });
@@ -172,7 +172,7 @@ describe('StaffPersonalInfoSection', () => {
 
   it('calls onChange when emergency contact name changes', () => {
     const onChange = vi.fn();
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} mode="edit" />);
     const input = screen.getByTestId('input-emergency_contact_name');
     fireEvent.change(input, { target: { value: 'Mary Jane' } });
     expect(onChange).toHaveBeenCalledWith({ emergency_contact_name: 'Mary Jane' });
@@ -180,9 +180,21 @@ describe('StaffPersonalInfoSection', () => {
 
   it('calls onChange when emergency contact phone changes', () => {
     const onChange = vi.fn();
-    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} />);
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={onChange} mode="edit" />);
     const input = screen.getByTestId('input-emergency_contact_phone');
     fireEvent.change(input, { target: { value: '+254799999999' } });
     expect(onChange).toHaveBeenCalledWith({ emergency_contact_phone: '+254799999999' });
+  });
+
+  it('hides profile name and email fields in edit mode because PATCH /staff cannot persist them', () => {
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="edit" />);
+    expect(screen.queryByTestId('input-full_name')).toBeNull();
+    expect(screen.queryByTestId('input-email')).toBeNull();
+  });
+
+  it('hides edit-only address and emergency fields in create mode', () => {
+    wrap(<StaffPersonalInfoSection formData={defaultFormData} onChange={vi.fn()} mode="create" />);
+    expect(screen.queryByTestId('textarea-address')).toBeNull();
+    expect(screen.queryByTestId('input-emergency_contact_name')).toBeNull();
   });
 });

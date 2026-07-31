@@ -12,14 +12,13 @@ import { Form } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { useDepartments } from "@/hooks/useDepartments";
 import { useCreateStaff } from "@/hooks/queries/useStaff";
-import { createInvitation } from "@/lib/api/invitations";
 import { useToast } from "@/hooks/useToast";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { staffSchema, type StaffFormData } from "./addStaffSchema";
 import { AddStaffFormFields } from "./AddStaffFormFields";
+import { staffInvitationSuccessDescription } from "./invitation-delivery-copy";
 
 interface AddStaffDialogProps {
   open: boolean;
@@ -28,7 +27,6 @@ interface AddStaffDialogProps {
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { profile } = useAuth();
   const { data: departments = [], isLoading: isDepartmentsLoading } =
     useDepartments();
@@ -43,7 +41,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       phone: "",
       role: "",
       department_id: "",
-      hire_date: new Date().toISOString().split("T")[0],
+      hire_date: "",
     },
   });
 
@@ -75,11 +73,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         return;
       }
 
-      const username = data.full_name
-        .toLowerCase()
-        .replace(/\s+/g, ".")
-        .replace(/[^a-z0-9._-]/g, "");
-
       prodConsole.log("Creating staff with data:", {
         full_name: data.full_name,
         email: data.email,
@@ -88,32 +81,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         department_id: data.department_id || null,
         hire_date: data.hire_date,
       });
-
-      let tempPassword = "";
-
-      const inviteData = {
-        username,
-        display_name: data.full_name,
-        email: data.email,
-        phone: data.phone || undefined,
-        role: data.role,
-        department_id: data.department_id || undefined,
-        tenant_note: `Staff member - Hire date: ${data.hire_date}`,
-      };
-
-      try {
-        const inviteResult = await createInvitation(inviteData);
-        if (!inviteResult.success) {
-          throw new Error(inviteResult.error || "Failed to create user invitation");
-        }
-        tempPassword = inviteResult.tempPassword || "";
-        queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
-      } catch (inviteError: unknown) {
-        const errMessage = inviteError instanceof Error ? inviteError.message : 'Unknown error';
-        prodConsole.error("Invitation error:", inviteError);
-        toast({ title: "Invitation Failed", description: errMessage, variant: "destructive" });
-        return;
-      }
 
       createStaff(
         {
@@ -126,6 +93,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           // blank so the global ValidationPipe doesn't reject an empty string.
           phone: data.phone?.trim() || undefined,
           designation: data.role,
+          role: data.role,
           departmentId: data.department_id || undefined,
           hireDate: data.hire_date,
         },
@@ -133,7 +101,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           onSuccess: async () => {
             toast({
               title: "Staff Created",
-              description: `${data.full_name} added successfully. Temp Password: ${tempPassword}`,
+              description: staffInvitationSuccessDescription(data.full_name),
               duration: 10000,
             });
             form.reset();
@@ -143,7 +111,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
             prodConsole.error("Staff creation error:", error);
             toast({
               title: "Staff Creation Failed",
-              description: error.message + " (User account was created via invitation)",
+              description: error.message,
               variant: "destructive",
             });
           }
@@ -161,7 +129,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         <DialogHeader sx={{ pb: 1, flexShrink: 0 }}>
           <DialogTitle sx={{ fontSize: '1.125rem' }}>Add Staff Member</DialogTitle>
           <DialogDescription sx={{ fontSize: '0.75rem' }}>
-            Create invitation with temporary credentials.
+            Send a secure email link where the staff member creates their password.
           </DialogDescription>
         </DialogHeader>
 

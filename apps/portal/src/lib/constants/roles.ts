@@ -2,8 +2,10 @@
  * User Role Constants for UI Display
  * Synced with lib/rbac/roles.ts
  * 
- * Total: 54 roles across Secondary, University, TVET, and Support
+ * Canonical role catalogue across Secondary, University, TVET, and Support.
  */
+
+import { isValidRole } from "@/lib/rbac-constants";
 
 export const USER_ROLES = [
   // Platform
@@ -106,6 +108,8 @@ export const USER_ROLES = [
   { value: "security", label: "Security Personnel", description: "School security and gate management" },
   { value: "driver", label: "School Driver", description: "School bus/vehicle driver" },
   { value: "store_keeper", label: "Store Keeper", description: "Stores and inventory management" },
+  { value: "transport_officer", label: "Transport Officer", description: "School transport operations and safety" },
+  { value: "maintenance_officer", label: "Maintenance Officer", description: "Facilities and maintenance operations" },
   { value: "cook", label: "Kitchen Staff", description: "School kitchen and meal preparation" },
   { value: "cleaner", label: "Sanitation Staff", description: "School cleaning and sanitation" },
   
@@ -144,10 +148,28 @@ export const ROLE_CATEGORIES = {
   // Support (All institutions)
   SUPPORT_ACADEMIC: ["librarian", "lab_technician"],
   SUPPORT_WELFARE: ["nurse", "counselor", "matron", "patron", "warden"],
-  SUPPORT_OPERATIONS: ["security", "driver", "store_keeper", "cook", "cleaner"],
+  SUPPORT_OPERATIONS: ["security", "driver", "store_keeper", "transport_officer", "maintenance_officer", "cook", "cleaner"],
   
   USERS: ["parent", "student"],
 } as const;
+
+const NON_STAFF_ROLE_VALUES: ReadonlySet<string> = new Set([
+  "vendor",
+  "owner",
+  "org_admin",
+  ...ROLE_CATEGORIES.PLATFORM,
+  ...ROLE_CATEGORIES.GOVERNANCE,
+  ...ROLE_CATEGORIES.USERS,
+]);
+
+/** UI projection only; the backend validates and authorizes the role. */
+export function isStaffRole(role: string): boolean {
+  return isValidRole(role) && !NON_STAFF_ROLE_VALUES.has(role);
+}
+
+export const STAFF_ROLE_OPTIONS = USER_ROLES.filter((role) =>
+  isStaffRole(role.value),
+);
 
 // Institution type to applicable roles mapping
 export const INSTITUTION_ROLES = {

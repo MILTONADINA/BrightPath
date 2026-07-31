@@ -1,13 +1,14 @@
-import { createInvitation } from "@/lib/api/invitations";
 import * as dataOps from "@/lib/api/data-ops";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { z } from "zod";
 import { staffCSVSchema } from "./schemas";
 import { normalizeStaffRow } from "./normalizers";
 import type { StaffCSVRow, ImportResult, ImportContext } from "./types";
+import { isStaffRole } from "@/lib/constants/roles";
 
 /**
- * Validate and import staff in bulk using new invitation system
+ * Validate and import staff in bulk. POST /staff performs the complete
+ * server-side provisioning transaction and sends the identity-service invite.
  */
 export async function bulkImportStaff(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
@@ -18,18 +19,7 @@ export async function bulkImportStaff(
     success: 0,
     failed: 0,
     errors: [],
-    credentials: [],
   };
-
-  // Valid roles - must match app_role enum and AddStaffDialog
-  const validRoles = [
-    "admin",
-    "principal",
-    "teacher",
-    "finance",
-    "exam_officer",
-    "hod",
-  ];
 
   safeLogger.logMetrics({
     action: "bulk_staff_import_start",
@@ -65,52 +55,21 @@ export async function bulkImportStaff(
     );
   }
 
-  // Build department cache and auto-create missing departments
-  const deptCache: Record<string, string> = {};
-  const uniqueDeptNames = Array.from(
-    new Set(
-      data
-        .map((r) => (r.department_name || "").toString().trim())
-        .filter(Boolean)
-        .flatMap((name: string) =>
-          name
-            .split(",")
-            .map((s: string) => s.trim())
-            .filter(Boolean)
-        )
-    )
-  );
+  type PreparedRow = {
+    rowNum: number;
+    value: z.infer<typeof staffCSVSchema>;
+    role: string;
+    departmentName: string | null;
+  };
+  const preparedRows: PreparedRow[] = [];
 
-  for (const name of uniqueDeptNames) {
-    // key is lower case name, value is ID
-    const key = name.toLowerCase();
-
-    // Check if we already have it in cache (unlikely unless duplicates in uniqueDeptNames due to case)
-    if (deptCache[key]) continue;
-
-    const deptId = await dataOps.ensureDepartmentExists(context.schoolId, name);
-    if (deptId) {
-      deptCache[key] = deptId;
-    }
-  }
-
-  // Enforce single principal per school (existing roles or pending invites)
-  const principalTaken = await dataOps.isPrincipalRoleTaken(context.tenantId, context.schoolId);
-  let principalAssignedInThisImport = false;
-
+  // Validate the whole file before any durable write. A malformed row must not
+  // leave behind departments or a partially imported prefix of the file.
   for (let i = 0; i < data.length; i++) {
     const rawRow = data[i];
     const rowNum = rawRow._rowNumber || i + 2;
-
-    // Normalize the row to handle different header variations
     const row = normalizeStaffRow(rawRow);
-
-    safeLogger.logRow(rowNum, "processing");
-
-    let validatedRow: z.infer<typeof staffCSVSchema> | null = null;
-
     try {
-      // Validate with Zod schema
       const validationResult = staffCSVSchema.safeParse(row);
       if (!validationResult.success) {
         const errors = validationResult.error.issues
@@ -118,113 +77,116 @@ export async function bulkImportStaff(
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
       }
-      validatedRow = validationResult.data;
-
-      // Validate role
-      const normalizedRole = validatedRow.role.toLowerCase().trim();
-      if (!validRoles.includes(normalizedRole)) {
+      const value = validationResult.data;
+      const role = value.role.toLowerCase().trim();
+      if (!isStaffRole(role)) {
+        throw new Error(`Invalid staff role: ${value.role}`);
+      }
+      const rawDepartment = value.department_name?.trim() || "";
+      const departmentNames = rawDepartment
+        ? rawDepartment
+          .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean)
+        : [];
+      if (departmentNames.length > 1) {
         throw new Error(
-          `Invalid role: ${
-            validatedRow.role
-          }. Must be one of: ${validRoles.join(", ")}`
+          `Staff rows accept exactly one department (got: ${rawDepartment})`,
         );
       }
+      preparedRows.push({
+        rowNum,
+        value,
+        role,
+        departmentName: departmentNames[0] ?? null,
+      });
+    } catch (error: unknown) {
+      result.failed++;
+      result.errors.push({
+        row: rowNum,
+        error: sanitizeErrorMessage(error),
+        data: {
+          full_name: "[REDACTED]",
+          email: "[REDACTED]",
+          role: row.role || "[REDACTED]",
+        } as Partial<StaffCSVRow>,
+      });
+    }
+  }
 
-      // Get department ID if specified
-      let departmentId: string | null = null;
-      const rawDept = (validatedRow.department_name || "").toString().trim();
-      if (rawDept) {
-        const names = rawDept
-          .split(",")
-          .map((s: string) => s.trim())
-          .filter(Boolean);
-        if (normalizedRole === "hod") {
-          if (names.length !== 1) {
-            throw new Error(
-              `HOD must have exactly one department (got: ${rawDept})`
-            );
-          }
-        }
-        const first = names[0];
-        if (first) {
-          const key = first.toLowerCase();
-          if (deptCache[key]) {
-            departmentId = deptCache[key];
-          } else {
-            // Last resort lookup
-            const deptId = await dataOps.ensureDepartmentExists(context.schoolId, first);
-            departmentId = deptId;
-          }
-        }
-      }
+  if (result.failed > 0) {
+    safeLogger.logMetrics({
+      action: "bulk_staff_import_complete",
+      success: result.success,
+      failed: result.failed,
+      errorCount: result.errors.length,
+    });
+    return result;
+  }
 
-      // Enforce single principal
-      if (normalizedRole === "principal") {
-        if (principalTaken || principalAssignedInThisImport) {
-          throw new Error(
-            "A principal already exists or is pending for this school/tenant."
-          );
-        }
-        principalAssignedInThisImport = true;
-      }
-
-      // Step 1: Create staff in DB first (DB-first approach)
-      try {
-        const result = await dataOps.createStaffMemberAtomic({
-          p_full_name: validatedRow.full_name,
-          p_email: validatedRow.email,
-          p_phone: validatedRow.phone || "",
-          p_role: normalizedRole,
-          p_department_id: departmentId,
-          p_hire_date:
-            validatedRow.hire_date || new Date().toISOString().split("T")[0],
+  const departmentIds = new Map<string, string>();
+  const referencedDepartments = preparedRows
+    .map((row) => row.departmentName)
+    .filter((name): name is string => name !== null);
+  for (const name of new Set(referencedDepartments)) {
+    const department = await dataOps.findDepartmentByName(context.schoolId, name);
+    if (!department) {
+      for (const row of preparedRows.filter(
+        (candidate) => candidate.departmentName?.toLowerCase() === name.toLowerCase(),
+      )) {
+        result.failed++;
+        result.errors.push({
+          row: row.rowNum,
+          error: `Department not found: ${name}`,
+          data: {
+            full_name: "[REDACTED]",
+            email: "[REDACTED]",
+            role: row.role,
+          } as Partial<StaffCSVRow>,
         });
+      }
+    } else {
+      departmentIds.set(name.toLowerCase(), department.id);
+    }
+  }
 
-        if (!result?.success) {
-           throw new Error(result?.error || "Failed to create staff in database");
+  // A missing reference is also a whole-file preflight failure. No staff have
+  // been provisioned yet, so correcting the CSV and retrying is safe.
+  if (result.failed > 0) {
+    safeLogger.logMetrics({
+      action: "bulk_staff_import_complete",
+      success: result.success,
+      failed: result.failed,
+      errorCount: result.errors.length,
+    });
+    return result;
+  }
+
+  for (let i = 0; i < preparedRows.length; i++) {
+    const { rowNum, value, role, departmentName } = preparedRows[i];
+    safeLogger.logRow(rowNum, "processing");
+    try {
+      const departmentId = departmentName
+        ? departmentIds.get(departmentName.toLowerCase()) ?? null
+        : null;
+      try {
+        const creation = await dataOps.createStaffMemberAtomic({
+          p_full_name: value.full_name,
+          p_email: value.email,
+          p_phone: value.phone || "",
+          p_role: role,
+          p_department_id: departmentId,
+          p_hire_date: value.hire_date,
+        });
+        if (!creation.success) {
+          throw new Error(creation.error || "Failed to create staff");
         }
       } catch (dbError: unknown) {
-        safeLogger.logRow(rowNum, "error", "DB creation failed");
+        safeLogger.logRow(rowNum, "error", "Staff creation failed");
         throw new Error(sanitizeErrorMessage(dbError));
       }
-
-      safeLogger.logRow(rowNum, "success", "Staff created");
-
-      // Step 2: Optionally create invitation
-      const username =
-        validatedRow.username ||
-        validatedRow.full_name
-          .toLowerCase()
-          .replace(/\s+/g, ".")
-          .replace(/[^a-z0-9._-]/g, "");
-
-      try {
-        safeLogger.logRow(rowNum, "processing", "Creating invitation");
-        const inviteResult = await createInvitation({
-          username,
-          display_name: validatedRow.full_name,
-          email: validatedRow.email,
-          phone: validatedRow.phone || undefined,
-          role: normalizedRole,
-          department_id: departmentId || undefined,
-          tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`,
-        });
-
-        if (inviteResult.success) {
-          result.credentials!.push({
-            email: validatedRow.email || username,
-            name: validatedRow.full_name,
-            temporaryPassword: inviteResult.tempPassword || "N/A",
-          });
-        } else {
-          safeLogger.logRow(rowNum, "error", "Invitation failed");
-        }
-      } catch {
-        safeLogger.logRow(rowNum, "error", "Invitation failed");
-      }
-
       result.success++;
-      safeLogger.logRow(rowNum, "success");
+      safeLogger.logRow(rowNum, "success", "Staff created and invited");
     } catch (error: unknown) {
       safeLogger.logRow(rowNum, "error", sanitizeErrorMessage(error));
       result.failed++;
@@ -234,15 +196,15 @@ export async function bulkImportStaff(
         data: {
           full_name: "[REDACTED]",
           email: "[REDACTED]",
-          role: validatedRow?.role || "[REDACTED]",
-        } as unknown as Partial<StaffCSVRow>,
+          role,
+        } as Partial<StaffCSVRow>,
       });
     }
 
     // Report progress
     if (onProgress) {
-      const progress = Math.round(((i + 1) / data.length) * 100);
-      onProgress(progress, i + 1, data.length);
+      const progress = Math.round(((i + 1) / preparedRows.length) * 100);
+      onProgress(progress, i + 1, preparedRows.length);
     }
   }
 

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { redeemableInvitationEmailSchema } from "@/lib/invitations/invitationEmail";
 
+function isRealIsoDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
 // CSV-friendly validation schemas (handle string dates, optional fields)
 export const studentCSVSchema = z
   .object({
@@ -96,15 +104,9 @@ export const staffCSVSchema = z
     department_name: z.string().trim().optional().or(z.literal("")),
     hire_date: z
       .string()
-      .optional()
-      .transform((val) => {
-        if (!val || val.trim() === "")
-          return new Date().toISOString().split("T")[0];
-        const date = new Date(val);
-        return isNaN(date.getTime())
-          ? new Date().toISOString().split("T")[0]
-          : date.toISOString().split("T")[0];
-      }),
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Hire date must use YYYY-MM-DD")
+      .refine(isRealIsoDate, "Hire date must be valid"),
     username: z.string().trim().optional().or(z.literal("")),
   })
   .passthrough();

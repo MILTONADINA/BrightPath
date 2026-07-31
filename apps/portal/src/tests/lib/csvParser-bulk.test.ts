@@ -8,14 +8,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({ success: true, tempPassword: 'temp123' }),
+  createInvitation: vi.fn().mockResolvedValue({
+    success: true,
+    invitation_id: 'inv-default',
+    invitation_url: 'https://app.example/accept-invitation?token=default',
+    expires_at: '2026-08-01T00:00:00.000Z',
+    notification_sent: true,
+    notification_error: null,
+  }),
 }));
 
 vi.mock('@/lib/api/data-ops', () => ({
   createStudentWithProfile: vi.fn().mockResolvedValue({ id: 'new-student' }),
   createStaffMemberAtomic: vi.fn().mockResolvedValue({ success: true }),
   ensureDepartmentExists: vi.fn().mockResolvedValue('dept-1'),
-  isPrincipalRoleTaken: vi.fn().mockResolvedValue(false),
+  findDepartmentByName: vi.fn().mockResolvedValue({ id: 'dept-1', name: 'Math' }),
   getProgramsForSchool: vi.fn().mockResolvedValue([]),
   getDepartmentsForSchool: vi.fn().mockResolvedValue([]),
   ensureProgramExists: vi.fn().mockResolvedValue('prog-1'),
@@ -60,7 +67,7 @@ const context: ImportContext = {
 describe('bulkImportStudents', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('imports valid students successfully', async () => {
+  it('imports the academic student record without creating an unlinked auth invitation', async () => {
     const data = [
       {
         full_name: 'John Doe',
@@ -76,7 +83,7 @@ describe('bulkImportStudents', () => {
     expect(result.success).toBe(1);
     expect(result.failed).toBe(0);
     expect(dataOps.createStudentWithProfile).toHaveBeenCalledTimes(1);
-    expect(createInvitation).toHaveBeenCalledTimes(1);
+    expect(createInvitation).not.toHaveBeenCalled();
   });
 
   it('imports a phone-only student without creating an unredeemable invitation', async () => {
@@ -169,6 +176,7 @@ describe('bulkImportStaff', () => {
         full_name: 'Teacher One',
         email: 'teacher@test.com',
         role: 'teacher',
+        hire_date: '2025-01-15',
         _rowNumber: 2,
       },
     ];
@@ -200,7 +208,7 @@ describe('bulkImportStaff', () => {
 
   it('normalizes role names', async () => {
     const data = [
-      { full_name: 'Admin User', email: 'admin@test.com', role: 'administrator', _rowNumber: 2 },
+      { full_name: 'Admin User', email: 'admin@test.com', role: 'administrator', hire_date: '2025-01-15', _rowNumber: 2 },
     ];
 
     const result = await bulkImportStaff(data, context);
@@ -212,29 +220,17 @@ describe('bulkImportStaff', () => {
 
   it('rejects invalid roles', async () => {
     const data = [
-      { full_name: 'Invalid Role', email: 'bad@test.com', role: 'janitor', _rowNumber: 2 },
+      { full_name: 'Invalid Role', email: 'bad@test.com', role: 'janitor', hire_date: '2025-01-15', _rowNumber: 2 },
     ];
 
     const result = await bulkImportStaff(data, context);
     expect(result.failed).toBe(1);
-    expect(result.errors[0].error).toContain('Invalid role');
-  });
-
-  it('enforces single principal', async () => {
-    vi.mocked(dataOps.isPrincipalRoleTaken).mockResolvedValueOnce(true);
-
-    const data = [
-      { full_name: 'New Principal', email: 'principal@test.com', role: 'principal', _rowNumber: 2 },
-    ];
-
-    const result = await bulkImportStaff(data, context);
-    expect(result.failed).toBe(1);
-    expect(result.errors[0].error).toContain('principal already exists');
+    expect(result.errors[0].error).toContain('Invalid staff role');
   });
 
   it('handles HOD with multiple departments', async () => {
     const data = [
-      { full_name: 'HOD User', email: 'hod@test.com', role: 'hod', department_name: 'Math, Science', _rowNumber: 2 },
+      { full_name: 'HOD User', email: 'hod@test.com', role: 'hod', department_name: 'Math, Science', hire_date: '2025-01-15', _rowNumber: 2 },
     ];
 
     const result = await bulkImportStaff(data, context);
@@ -242,16 +238,82 @@ describe('bulkImportStaff', () => {
     expect(result.errors[0].error).toContain('exactly one department');
   });
 
-  it('tracks credentials for successful imports', async () => {
-    vi.mocked(createInvitation).mockResolvedValueOnce({ success: true, tempPassword: 'pass123' });
-
+  it('preflights invalid rows before any department lookup or staff write', async () => {
     const data = [
-      { full_name: 'Staff Member', email: 'staff@test.com', role: 'teacher', _rowNumber: 2 },
+      {
+        full_name: 'Invalid Teacher',
+        email: 'not-an-email',
+        role: 'teacher',
+        department_name: 'New Department',
+        hire_date: '2025-01-15',
+        _rowNumber: 2,
+      },
     ];
 
     const result = await bulkImportStaff(data, context);
-    expect(result.credentials).toHaveLength(1);
-    expect(result.credentials![0].temporaryPassword).toBe('pass123');
+
+    expect(result.failed).toBe(1);
+    expect(dataOps.findDepartmentByName).not.toHaveBeenCalled();
+    expect(dataOps.ensureDepartmentExists).not.toHaveBeenCalled();
+    expect(dataOps.createStaffMemberAtomic).not.toHaveBeenCalled();
+  });
+
+  it('rejects an impossible hire date instead of replacing it with today', async () => {
+    const result = await bulkImportStaff(
+      [
+        {
+          full_name: 'Time Traveller',
+          email: 'time@test.com',
+          role: 'teacher',
+          hire_date: '2025-02-31',
+          _rowNumber: 2,
+        },
+      ],
+      context,
+    );
+
+    expect(result.failed).toBe(1);
+    expect(result.errors[0].error).toContain('Hire date must be valid');
+    expect(dataOps.createStaffMemberAtomic).not.toHaveBeenCalled();
+  });
+
+  it('fails the whole preflight when an existing department cannot be resolved', async () => {
+    vi.mocked(dataOps.findDepartmentByName).mockResolvedValueOnce(null);
+    const data = [
+      {
+        full_name: 'Department Teacher',
+        email: 'teacher.department@test.com',
+        role: 'teacher',
+        department_name: 'Missing Department',
+        hire_date: '2025-01-15',
+        _rowNumber: 2,
+      },
+      {
+        full_name: 'Otherwise Valid',
+        email: 'valid@test.com',
+        role: 'teacher',
+        hire_date: '2025-01-15',
+        _rowNumber: 3,
+      },
+    ];
+
+    const result = await bulkImportStaff(data, context);
+
+    expect(result.failed).toBe(1);
+    expect(result.success).toBe(0);
+    expect(result.errors[0].error).toContain('Department not found');
+    expect(dataOps.createStaffMemberAtomic).not.toHaveBeenCalled();
+  });
+
+  it('does not create an incompatible second invitation after POST /staff', async () => {
+    const data = [
+      { full_name: 'Staff Member', email: 'staff@test.com', role: 'teacher', hire_date: '2025-01-15', _rowNumber: 2 },
+    ];
+
+    const result = await bulkImportStaff(data, context);
+    expect(createInvitation).not.toHaveBeenCalled();
+    expect(result).not.toHaveProperty('invitations');
+    expect(result).not.toHaveProperty('credentials');
   });
 });
 

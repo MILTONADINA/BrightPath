@@ -45,11 +45,31 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/staff/StaffPersonalInfoSection', () => ({
-  StaffPersonalInfoSection: () => <div data-testid="personal-info-section" />,
+  StaffPersonalInfoSection: ({ onChange }: { onChange: (value: Record<string, string>) => void }) => (
+    <div data-testid="personal-info-section">
+      <button type="button" onClick={() => onChange({
+        full_name: 'Jane Teacher',
+        email: 'jane@school.test',
+        phone: '+254700000001',
+        date_of_birth: '1990-05-15',
+      })}>Fill personal</button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/staff/StaffEmploymentSection', () => ({
-  StaffEmploymentSection: () => <div data-testid="employment-section" />,
+  StaffEmploymentSection: ({ onChange }: { onChange: (value: Record<string, string>) => void }) => (
+    <div data-testid="employment-section">
+      <button type="button" onClick={() => onChange({
+        employee_id: 'EMP-001',
+        role: 'teacher',
+        department_id: 'd1',
+        hire_date: '2025-01-15',
+        designation: 'Senior Teacher',
+        employee_type: 'full_time',
+      })}>Fill employment</button>
+    </div>
+  ),
 }));
 
 import { CreateStaffDialog } from '@/components/staff/StaffDialog';
@@ -152,21 +172,30 @@ describe('CreateStaffDialog (StaffDialog)', () => {
   it('submits a camelCase CreateStaffDto-shaped body on create (no snake_case keys)', () => {
     createMutateAsync.mockClear();
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} />);
+    fireEvent.click(screen.getByText('Fill personal'));
+    fireEvent.click(screen.getByText('Fill employment'));
     fireEvent.click(screen.getByText('Add Staff'));
 
     expect(createMutateAsync).toHaveBeenCalledTimes(1);
     const body = createMutateAsync.mock.calls[0][0];
     // camelCase keys the backend CreateStaffDto whitelists
     expect(body).toHaveProperty('fullName');
+    expect(body).toMatchObject({
+      fullName: 'Jane Teacher',
+      email: 'jane@school.test',
+      role: 'teacher',
+      staffNumber: 'EMP-001',
+      employeeType: 'full_time',
+      departmentId: 'd1',
+      dateOfBirth: '1990-05-15',
+    });
     expect(body).toHaveProperty('hireDate');
-    expect(typeof body.hireDate).toBe('string');
-    expect(body.hireDate.length).toBeGreaterThan(0);
+    expect(body.hireDate).toBe('2025-01-15');
     // snake_case keys that forbidNonWhitelisted would 400 on must NOT be present
     expect(body).not.toHaveProperty('full_name');
     expect(body).not.toHaveProperty('hire_date');
     expect(body).not.toHaveProperty('department_id');
-    // empty optionals are omitted (undefined), never null/"" — @IsUUID rejects them
-    expect(body.departmentId ?? undefined).toBeUndefined();
+    expect(body.departmentId).toBe('d1');
   });
 
   it('submits an { id, data } body on edit (not the old { staff, profile } wrapper)', () => {

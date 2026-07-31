@@ -131,6 +131,8 @@ export async function fetchStaffById(id: string): Promise<Staff> {
 export interface CreateStaffPayload {
   fullName: string;
   email: string;
+  role: string;
+  organizationId?: string;
   // Optional to mirror CreateStaffDto (@IsOptional phone). Send `undefined`
   // (not "") when empty so the field is simply omitted from the body.
   phone?: string;
@@ -143,8 +145,15 @@ export interface CreateStaffPayload {
   gender?: string;
 }
 
-export async function createStaff(input: CreateStaffPayload) {
-  const { data } = await backendApi.post('/staff', input);
+export interface CreateStaffResult {
+  id: string;
+  user_id: string;
+}
+
+export async function createStaff(
+  input: CreateStaffPayload,
+): Promise<CreateStaffResult> {
+  const { data } = await backendApi.post<CreateStaffResult>('/staff', input);
   return data;
 }
 

@@ -5,6 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
+import {
+  callingCodeFor,
+  formatPhoneNumber,
+} from "../send-whatsapp/phone-format.ts";
 
 interface SendSMSRequest {
   phone_number: string;
@@ -69,8 +73,63 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Format phone number
-    const formattedPhone = formatPhoneNumber(phone_number);
+    // A service caller must name the tenant it is acting for. Without that
+    // context a national-format number is ambiguous and consent cannot be
+    // evaluated safely.
+    if (!tenant_id) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Tenant context is required" }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const { data: tenant, error: tenantError } = await supabase
+      .from("tenants")
+      .select("country_code")
+      .eq("id", tenant_id)
+      .maybeSingle();
+    if (tenantError) {
+      throw new Error("Failed to resolve tenant country");
+    }
+    if (!tenant) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Tenant not found" }),
+        {
+          status: 404,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const normalizedPhone = formatPhoneNumber(
+      phone_number,
+      callingCodeFor(tenant.country_code),
+    );
+    if (!normalizedPhone) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Phone number cannot be resolved for the tenant country",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const formattedPhone = `+${normalizedPhone}`;
 
     // Log the SMS attempt
     const logSms = async (
@@ -232,13 +291,3 @@ serve(async (req: Request) => {
     );
   }
 });
-
-function formatPhoneNumber(phone: string): string {
-  let cleaned = phone.replace(/\D/g, "");
-  if (cleaned.startsWith("0")) {
-    cleaned = "+254" + cleaned.substring(1);
-  } else if (!cleaned.startsWith("+")) {
-    cleaned = "+" + cleaned;
-  }
-  return cleaned;
-}

@@ -153,6 +153,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
@@ -216,6 +217,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: profilesUpsertMock },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
@@ -297,6 +299,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {

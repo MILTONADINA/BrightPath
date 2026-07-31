@@ -442,5 +442,36 @@ hr; echo "[24] Lighthouse performance workflow is fail-closed."
 node --test --test-reporter=tap scripts/lighthouse-ci.test.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[25] OpenAPI freshness guard behavior."
+# Prove that the gate compares against a real export, including the historical
+# false-green case where a stale spec received an unrelated incidental edit.
+node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[26] OpenAPI document exactly matches a deterministic fresh export."
+OPENAPI_FRESHNESS_OUT=$(node scripts/check-openapi-freshness.mjs 2>&1)
+OPENAPI_FRESHNESS_STATUS=$?
+if [ "$OPENAPI_FRESHNESS_STATUS" -ne 0 ]; then
+  echo "FAIL: OpenAPI freshness (exit $OPENAPI_FRESHNESS_STATUS):"
+  printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
+  fail=1
+else
+  printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
+fi
+
+hr; echo "[27] Generated mobile Dart SDK matches the canonical OpenAPI slice."
+# This is the real pinned generator + build_runner comparison, not merely a
+# workflow-text guard. Capture its exit code so missing Dart/Java/network fails
+# closed and the remaining gates can still report their own results.
+MOBILE_SDK_OUT=$(bash scripts/mobile-dart-sdk.sh --check 2>&1)
+MOBILE_SDK_STATUS=$?
+if [ "$MOBILE_SDK_STATUS" -ne 0 ]; then
+  echo "FAIL: mobile Dart SDK freshness (exit $MOBILE_SDK_STATUS):"
+  printf '%s\n' "$MOBILE_SDK_OUT"
+  fail=1
+else
+  printf '%s\n' "$MOBILE_SDK_OUT"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

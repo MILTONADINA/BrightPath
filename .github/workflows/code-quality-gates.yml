@@ -29,6 +29,11 @@ jobs:
         with: { node-version: 24 }
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version-file: apps/flutter/.fvmrc
+          cache: true
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
       - name: Install backend deps (tsc build gate needs them)
@@ -62,36 +67,22 @@ jobs:
     name: OpenAPI spec freshness
     # Audit finding BDB-10: controllers landed without a spec regen, so the
     # published OpenAPI (and the generated Dart SDK) silently missed routes.
-    # Heuristic gate: a PR that changes controller/DTO surface must also touch
-    # backend/openapi.json (regenerate with `npm run swagger:export`).
+    # Regenerate from the current tree and compare bytes. A changed-file
+    # heuristic is insufficient: an unrelated edit to backend/openapi.json can
+    # otherwise hide a stale route or DTO contract.
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Controllers changed ⇒ spec must change too
-        # NOTE: no `pipefail` here — `printf | grep -q` legitimately closes the
-        # pipe early on a match, sending SIGPIPE to printf; with pipefail that
-        # turned into a spurious non-zero pipeline status. `set -eu` still aborts
-        # on real failures (git fetch / diff) but ignores the benign SIGPIPE.
-        run: |
-          set -eu
-          BASE="origin/${{ github.base_ref }}"
-          # checkout above used fetch-depth: 0 (full history). Do NOT re-fetch the
-          # base ref with --depth=1: shallowing origin/<base> corrupts the
-          # three-dot merge-base and makes this gate flaky (it would randomly
-          # drop files such as backend/openapi.json from the diff). Fetch the
-          # ref to refresh it, keeping full history.
-          git fetch origin "${{ github.base_ref }}" --no-tags
-          CHANGED="$(git diff --name-only "$BASE"...HEAD)"
-          if printf '%s\n' "$CHANGED" | grep -qE '^backend/src/.*(controller|\.dto)\.ts$'; then
-            if ! printf '%s\n' "$CHANGED" | grep -q '^backend/openapi\.json$'; then
-              echo "::error::Controller/DTO files changed but backend/openapi.json was not regenerated. Run: cd backend && npm run swagger:export"
-              exit 1
-            fi
-          fi
-          echo "OpenAPI freshness OK"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Prove the freshness guard fails closed
+        run: node --test scripts/check-openapi-freshness.test.mjs
+      - name: Regenerate and compare OpenAPI
+        run: node scripts/check-openapi-freshness.mjs
 
   god-files:
     name: God-file line limits

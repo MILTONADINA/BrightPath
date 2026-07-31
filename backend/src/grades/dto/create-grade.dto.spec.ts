@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { DECORATORS } from '@nestjs/swagger';
 import { CreateGradeDto } from './create-grade.dto';
 
 /**
@@ -68,6 +69,18 @@ describe('CreateGradeDto numeric bounds', () => {
   it('accepts max_marks at the bounds (1 and 9999)', async () => {
     expect(await errorsFor('max_marks', { max_marks: 1 })).toBe(false);
     expect(await errorsFor('max_marks', { max_marks: 9999 })).toBe(false);
+  });
+
+  it('publishes integer OpenAPI schemas for integer-validated fields', () => {
+    for (const field of ['max_marks', 'points']) {
+      expect(
+        Reflect.getMetadata(
+          DECORATORS.API_MODEL_PROPERTIES,
+          CreateGradeDto.prototype,
+          field,
+        ),
+      ).toEqual(expect.objectContaining({ type: 'integer', format: 'int32' }));
+    }
   });
 
   // letter_grade is @db.VarChar(5) (model grades) — the DTO must cap at 5 so an

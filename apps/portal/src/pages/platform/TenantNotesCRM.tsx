@@ -3,7 +3,7 @@
  * Platform Admin - Internal notes, tags, and custom fields per tenant
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { onActivate } from "@/lib/a11y/activate";
 import { IconButton, Tooltip } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -30,12 +30,32 @@ export default function TenantNotesCRM() {
   const [newNote, setNewNote] = useState("");
   const [filterTag, setFilterTag] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const selectedTenantRef = useRef<TenantCRM | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const { data: crmData, isLoading, error, } = useTenantCRMData();
   const saveMutation = useSaveTenantCRM();
 
+  const selectTenant = (tenant: TenantCRM) => {
+    selectedTenantRef.current = tenant;
+    setSelectedTenant(tenant);
+  };
+
+  const updateSelectedTenant = (update: (tenant: TenantCRM) => TenantCRM) => {
+    const current = selectedTenantRef.current;
+    if (!current) return;
+
+    const updated = update(current);
+    selectedTenantRef.current = updated;
+    setSelectedTenant(updated);
+    saveQueueRef.current = saveQueueRef.current
+      .then(() => saveMutation.mutateAsync(updated))
+      .then(() => undefined)
+      .catch(() => undefined);
+  };
+
   const addNote = () => {
-    if (!selectedTenant || !newNote.trim()) return;
+    if (!selectedTenantRef.current || !newNote.trim()) return;
 
     const note = {
       id: `note-${Date.now()}`,
@@ -44,29 +64,25 @@ export default function TenantNotesCRM() {
       created_at: new Date().toISOString(),
     };
 
-    const updated = {
-      ...selectedTenant,
-      notes: [note, ...selectedTenant.notes],
+    updateSelectedTenant((tenant) => ({
+      ...tenant,
+      notes: [note, ...tenant.notes],
       last_contact_at: new Date().toISOString(),
-    };
-
-    saveMutation.mutate(updated);
-    setSelectedTenant(updated);
+    }));
     setNewNote("");
   };
 
-  const toggleTag = (tenant: TenantCRM, tag: string) => {
-    const tags = tenant.tags.includes(tag)
-      ? tenant.tags.filter(t => t !== tag)
-      : [...tenant.tags, tag];
-    
-    const updated = { ...tenant, tags };
-    saveMutation.mutate(updated);
+  const toggleTag = (tag: string) => {
+    updateSelectedTenant((tenant) => ({
+      ...tenant,
+      tags: tenant.tags.includes(tag)
+        ? tenant.tags.filter(t => t !== tag)
+        : [...tenant.tags, tag],
+    }));
   };
 
-  const updateStatus = (tenant: TenantCRM, status: TenantCRM["status"]) => {
-    const updated = { ...tenant, status };
-    saveMutation.mutate(updated);
+  const updateStatus = (status: TenantCRM["status"]) => {
+    updateSelectedTenant((tenant) => ({ ...tenant, status }));
   };
 
   const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
@@ -158,7 +174,7 @@ export default function TenantNotesCRM() {
                     className={`p-3 border rounded-lg cursor-pointer hover:bg-gray-50 ${
                       selectedTenant?.tenant_id === tenant.tenant_id ? "ring-2 ring-primary" : ""
                     }`}
-                    onClick={() => setSelectedTenant(tenant)} role="button" tabIndex={0} onKeyDown={onActivate(() => { setSelectedTenant(tenant) })}>
+                    onClick={() => selectTenant(tenant)} role="button" tabIndex={0} onKeyDown={onActivate(() => { selectTenant(tenant) })}>
                     <Box sx={{ fontWeight: 500 }}>{tenant.tenant_name}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                       <Badge variant={getStatusColor(tenant.status)}>
@@ -195,7 +211,7 @@ export default function TenantNotesCRM() {
                       <Label>Status:</Label>
                       <Select
                         value={selectedTenant.status}
-                        onValueChange={(v) => updateStatus(selectedTenant, v as TenantCRM["status"])}
+                        onValueChange={(v) => updateStatus(v as TenantCRM["status"])}
                       >
                         <SelectTrigger sx={{ width: 128 }}>
                           <SelectValue />
@@ -218,7 +234,7 @@ export default function TenantNotesCRM() {
                             key={tag}
                             variant={selectedTenant.tags.includes(tag) ? "default" : "outline"}
                             sx={{ cursor: 'pointer' }}
-                            onClick={() => toggleTag(selectedTenant, tag)}
+                            onClick={() => toggleTag(tag)}
                           >
                             {tag}
                           </Badge>

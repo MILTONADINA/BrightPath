@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mockUseTenantCRMData = vi.hoisted(() => vi.fn());
+const saveTenant = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,8 +17,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  useTenantCRMData: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useSaveTenantCRM: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenantCRMData: mockUseTenantCRMData,
+  useSaveTenantCRM: () => ({
+    mutate: (tenant: unknown) => { void saveTenant(tenant); },
+    mutateAsync: (tenant: unknown) => saveTenant(tenant),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -62,7 +69,49 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TenantNotesCRM', () => {
   it('renders without crashing', () => {
+    mockUseTenantCRMData.mockReturnValue({ data: [], isLoading: false, error: null });
     const { container } = wrap(<TenantNotesCRM />);
     expect(container).toBeTruthy();
+  });
+
+  it('serializes sequential edits and carries the first edit into the second save', async () => {
+    mockUseTenantCRMData.mockReturnValue({
+      data: [{
+        id: 'crm-1',
+        tenant_id: 'tenant-1',
+        tenant_name: 'Tenant One',
+        status: 'lead',
+        tags: [],
+        notes: [],
+      }],
+      isLoading: false,
+      error: null,
+    });
+    let resolveFirstSave!: () => void;
+    const firstSave = new Promise<void>((resolve) => { resolveFirstSave = resolve; });
+    saveTenant.mockReset();
+    saveTenant
+      .mockImplementationOnce(() => firstSave)
+      .mockResolvedValueOnce(undefined);
+
+    const { getAllByTestId, getByText } = wrap(<TenantNotesCRM />);
+    const editableTag = (tag: string) => getAllByTestId('badge')
+      .find((badge) => badge.textContent === tag)!;
+    fireEvent.click(getByText('Tenant One').closest('[role="button"]')!);
+    fireEvent.click(editableTag('high-value'));
+    await waitFor(() => expect(saveTenant).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(editableTag('upsell-opportunity'));
+    expect(saveTenant).toHaveBeenCalledTimes(1);
+
+    await act(async () => { resolveFirstSave(); });
+    await waitFor(() => expect(saveTenant).toHaveBeenCalledTimes(2));
+
+    expect(saveTenant.mock.calls[0][0]).toEqual(expect.objectContaining({
+      tags: ['high-value'],
+    }));
+    expect(saveTenant.mock.calls[1][0]).toEqual(expect.objectContaining({
+      tags: ['high-value', 'upsell-opportunity'],
+    }));
   });
 });

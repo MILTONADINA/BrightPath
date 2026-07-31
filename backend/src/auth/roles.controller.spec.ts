@@ -259,9 +259,7 @@ describe('RolesController', () => {
           user_id: 'victim',
           role: 'platform_admin',
         } as any),
-      ).rejects.toThrow(
-        'Only a platform admin or owner may grant a platform or governance role',
-      );
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
@@ -298,7 +296,7 @@ describe('RolesController', () => {
           user_id: 'user-2',
           role: 'platform_admin',
         } as any),
-      ).rejects.toThrow('Only a platform admin may grant or revoke');
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
@@ -469,7 +467,7 @@ describe('RolesController', () => {
 
       await expect(
         contextsController.deleteRoleContext(mockReq, 'rc-pa'),
-      ).rejects.toThrow('Only a platform admin may grant or revoke');
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
       expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });

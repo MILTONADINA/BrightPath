@@ -16,10 +16,11 @@ jobs:
     # Depending on human discipline is the same failure mode as the .husky
     # chmod regression those gates were written to catch.
     #
-    # The dependency-heavy gates (backend tsc, portal typecheck ratchet) need
-    # installs, so this job does them; the rest are shell/python only. Gates that
-    # already have their own job here (god-files, unbounded-queries) simply run
-    # twice, which is cheap and keeps one authoritative script.
+    # The dependency-heavy gates (backend tsc, portal typecheck ratchet, and the
+    # shared TypeScript contract package) need installs, so this job does them;
+    # the rest are shell/python only. Gates that already have their own job here
+    # (god-files, unbounded-queries) simply run twice, which is cheap and keeps
+    # one authoritative script.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -423,5 +423,17 @@ hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[23] Shared TypeScript contract package typechecks in isolation."
+# packages/shared previously had a script but no caller, so ambient workspace
+# type conflicts left it permanently red without affecting any required check.
+# Capture the real status: a missing compiler is a failure, not a green grep.
+SHARED_TYPECHECK_OUT=$(pnpm --filter @brightpath/shared typecheck 2>&1)
+SHARED_TYPECHECK_STATUS=$?
+if [ "$SHARED_TYPECHECK_STATUS" -ne 0 ]; then
+  echo "FAIL: shared package typecheck (exit $SHARED_TYPECHECK_STATUS):"
+  printf '%s\n' "$SHARED_TYPECHECK_OUT"
+  fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

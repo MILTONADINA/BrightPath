@@ -21,8 +21,15 @@ import Box from "@mui/material/Box";
 
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
-interface Program { id: string; name: string; code?: string; duration?: string; }
+interface Program { id: string; name: string; code?: string; duration_years?: number | string | null; }
 interface Course { id: string; course_name: string; course_code?: string; credit_hours?: number; }
+
+const formatProgramDuration = (duration: Program["duration_years"]): string => {
+  if (duration === null || duration === undefined || duration === "") return "-";
+  const years = Number(duration);
+  if (!Number.isFinite(years)) return "-";
+  return `${years.toLocaleString("en", { maximumFractionDigits: 1 })} ${years === 1 ? "year" : "years"}`;
+};
 
 export default function AcademicDataManager() {
   const { data: years, isLoading: yearsLoading, } = useAcademicYears();
@@ -148,7 +155,7 @@ export default function AcademicDataManager() {
                       <TableRow key={p.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                         <TableCell><Badge variant="outline">{p.code || "-"}</Badge></TableCell>
-                        <TableCell>{p.duration || "-"}</TableCell>
+                        <TableCell>{formatProgramDuration(p.duration_years)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

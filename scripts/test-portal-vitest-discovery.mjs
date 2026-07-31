@@ -32,10 +32,7 @@ function collectExpectedTests(directory) {
       continue;
     }
 
-    const portalPath = asPortalPath(absolutePath);
-    if (!portalPath.startsWith('src/tests/e2e/')) {
-      tests.push(portalPath);
-    }
+    tests.push(asPortalPath(absolutePath));
   }
 
   return tests;

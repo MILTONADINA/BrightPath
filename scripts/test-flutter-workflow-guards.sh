@@ -272,6 +272,15 @@ for workflow_name, workflow_text in (
         )
 
 sdk_generator = read("scripts/mobile-dart-sdk.sh")
+mobile_sdk_lock = root / "packages/dart-sdk/mobile/pubspec.lock"
+if not mobile_sdk_lock.is_file() or mobile_sdk_lock.stat().st_size == 0:
+    failures.append("mobile Dart SDK: committed pubspec.lock is missing")
+elif subprocess.run(
+    ["git", "ls-files", "--error-unmatch", "packages/dart-sdk/mobile/pubspec.lock"],
+    cwd=root,
+    capture_output=True,
+).returncode != 0:
+    failures.append("mobile Dart SDK: pubspec.lock is not tracked")
 if "dart pub get --enforce-lockfile" not in sdk_generator:
     failures.append(
         "mobile-dart-sdk.sh: generated dependencies are not enforced by pubspec.lock"

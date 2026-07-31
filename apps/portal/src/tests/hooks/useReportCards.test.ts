@@ -195,7 +195,7 @@ describe('useReportCards hooks', () => {
     });
 
     it('calls api.get with class bulk endpoint', async () => {
-      mockApiGet.mockResolvedValue({ data: { generated: 25 } });
+      mockApiGet.mockResolvedValue({ data: { message: 'Bulk report generation started', jobId: 'job-25' } });
 
       const { result } = renderHook(() => useGenerateBulkReportCards(), {
         wrapper: makeWrapper(),
@@ -211,8 +211,8 @@ describe('useReportCards hooks', () => {
       );
     });
 
-    it('shows success toast with generated count', async () => {
-      mockApiGet.mockResolvedValue({ data: { generated: 30 } });
+    it('shows success toast with queued job id', async () => {
+      mockApiGet.mockResolvedValue({ data: { message: 'Bulk report generation started', jobId: 'job-30' } });
 
       const { result } = renderHook(() => useGenerateBulkReportCards(), {
         wrapper: makeWrapper(),
@@ -224,13 +224,34 @@ describe('useReportCards hooks', () => {
 
       await act(async () => {});
       expect(toast.success).toHaveBeenCalledWith(
-        expect.stringContaining('30')
+        expect.stringContaining('job-30')
       );
     });
 
-    // R16-05 regression: bulk generation must also fire the SG-8 funnel event.
-    it('fires the SG-8 report_generated PostHog event on bulk success', async () => {
-      mockApiGet.mockResolvedValue({ data: { generated: 30 } });
+    it('reports the canonical bulk response as queued instead of generated', async () => {
+      mockApiGet.mockResolvedValue({
+        data: { message: 'Bulk report generation started', jobId: 'job-42' },
+      });
+
+      const { result } = renderHook(() => useGenerateBulkReportCards(), {
+        wrapper: makeWrapper(),
+      });
+
+      await act(async () => {
+        result.current.mutate({ classId: 'cls-1', termId: 'term-2' });
+      });
+      await act(async () => {});
+
+      expect(toast.success).toHaveBeenCalledWith(
+        'Bulk report generation queued (job job-42)',
+      );
+      expect(toast.success).not.toHaveBeenCalledWith(
+        expect.stringContaining('undefined'),
+      );
+    });
+
+    it('tracks the accepted bulk job without claiming generation completed', async () => {
+      mockApiGet.mockResolvedValue({ data: { message: 'Bulk report generation started', jobId: 'job-30' } });
 
       const { result } = renderHook(() => useGenerateBulkReportCards(), {
         wrapper: makeWrapper(),
@@ -241,9 +262,10 @@ describe('useReportCards hooks', () => {
       });
 
       await act(async () => {});
-      expect(trackEvent).toHaveBeenCalledWith('report_generated', {
+      expect(trackEvent).toHaveBeenCalledWith('report_generation_queued', {
         report_type: 'report_card_bulk',
         format: 'pdf',
+        job_id: 'job-30',
       });
     });
 

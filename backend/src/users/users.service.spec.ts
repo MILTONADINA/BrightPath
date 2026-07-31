@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { UsersProfileService } from './users-profile.service';
@@ -249,12 +253,39 @@ describe('UsersService', () => {
   // remove
   // =========================================================================
   describe('remove', () => {
+    it('rejects an ADMIN deprovisioning a same-tenant OWNER before writes', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'owner-1' });
+      mockPrismaService.user_roles.findMany.mockImplementation(
+        ({ where }: { where: { user_id: string } }) =>
+          Promise.resolve([
+            { role: where.user_id === 'admin-1' ? 'admin' : 'owner' },
+          ]),
+      );
+
+      try {
+        await expect(
+          service.remove('tenant-1', 'owner-1', 'admin-1'),
+        ).rejects.toThrow(ForbiddenException);
+        expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+        expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.user_sessions.updateMany,
+        ).not.toHaveBeenCalled();
+      } finally {
+        // Keep the role-specific implementation isolated from later tests.
+        mockPrismaService.user_roles.findMany.mockReset();
+      }
+    });
+
     // Was "should delete a profile": the hard delete left the auth user, their
     // user_roles and their live sessions intact, so a de-provisioned user kept
     // authenticating (SupabaseStrategy's disabled gate reads profiles.status,
     // which no longer existed). Now archives + revokes + terminates instead.
     it('should archive the profile, revoke tenant roles and end sessions', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.user_roles.findMany
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.profiles.update.mockResolvedValue({
         id: 'u1',
         status: 'archived',
@@ -264,7 +295,7 @@ describe('UsersService', () => {
         count: 1,
       });
 
-      const result = await service.remove('tenant-1', 'u1');
+      const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
       expect(result.status).toBe('archived');
       expect((mockPrismaService.profiles as any).delete).toBeUndefined();
@@ -285,9 +316,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException for non-existent profile', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('tenant-1', 'bad')).rejects.toThrow(
-        'Profile not found',
-      );
+      await expect(
+        service.remove('tenant-1', 'bad', 'admin-1'),
+      ).rejects.toThrow('Profile not found');
     });
   });
 

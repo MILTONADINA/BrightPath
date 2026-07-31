@@ -141,6 +141,6 @@ export class UsersAdminController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.remove(tenantId, id);
+    return this.usersService.remove(tenantId, id, user.sub);
   }
 }

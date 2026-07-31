@@ -465,12 +465,13 @@ describe('UsersController', () => {
   });
 
   describe('remove', () => {
-    it('should call usersService.remove with tenant_id and id', () => {
+    it('should call usersService.remove with tenant, target, and actor ids', () => {
       mockUsersService.remove.mockResolvedValue({ deleted: true });
       controller.remove(mockUser, 'user-2');
       expect(mockUsersService.remove).toHaveBeenCalledWith(
         'tenant-1',
         'user-2',
+        'user-1',
       );
     });
   });

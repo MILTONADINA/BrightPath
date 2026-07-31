@@ -1,5 +1,26 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
+import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 
+/** Fail closed if the actor cannot revoke every tenant role held by target. */
+export async function assertActorCanDeprovision(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  targetUserId: string,
+): Promise<void> {
+  const [actorRoles, targetRoles] = await Promise.all([
+    resolveInviterRoles(prisma, tenantId, actorUserId),
+    prisma.user_roles.findMany({
+      where: { user_id: targetUserId, tenant_id: tenantId },
+      select: { role: true },
+      take: 100,
+    }),
+  ]);
+  for (const { role } of targetRoles) {
+    assertActorCanMutateRole(actorRoles, role);
+  }
+}
 /**
  * De-provision a user (DELETE /users/:id).
  *

@@ -253,7 +253,14 @@ describe('EventsGateway', () => {
     it('should throw UnauthorizedException when profile lookup fails', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
+      // The stream deliberately evaluates the three global guards first. Let
+      // those policy lookups pass, then fail the gateway's own tenant lookup so
+      // this test reaches the branch named in its description.
+      mockPrisma.profiles.findUnique
+        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ must_change_password: false })
+        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
+        .mockRejectedValueOnce(new Error('DB error'));
 
       const req = createMockRequest();
 

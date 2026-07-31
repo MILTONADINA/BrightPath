@@ -36,16 +36,16 @@ Deno.test("resolved Auth deletion { error } is never swallowed", async () => {
   );
 });
 
-Deno.test("handler routes both normal and catch cleanup through the checked helper", async () => {
+Deno.test("retired handler cannot create an auth user that needs compensation", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(
-    src.match(/deleteCreatedAuthUser\(/g)?.length,
-    2,
-    "local compensation and outer retry must both inspect Auth deletion",
+    src.includes('retiredEdgeResponse(req, "/onboarding/invitation/accept")'),
+    true,
+    "identity acceptance now runs only through the transactional backend",
   );
   assertEquals(
-    src.includes("deleteUser(createdNewUserId).catch"),
+    src.includes("createUser(") || src.includes("deleteUser("),
     false,
-    "the resolved-error-swallowing rollback must not return",
+    "the retired edge handler must perform no auth mutation",
   );
 });

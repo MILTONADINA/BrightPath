@@ -108,6 +108,7 @@ export function preparePaymentMetadataUpdate(args: {
   existingMetadata: unknown;
   requestedMetadata: unknown;
   rewriteAllocations: boolean;
+  removeOverpaymentAllocation: boolean;
   newCredits: boolean;
   newInvoiceId: string | null;
   newAmount: number;
@@ -124,7 +125,9 @@ export function preparePaymentMetadataUpdate(args: {
     }
   }
 
-  if (!args.rewriteAllocations) return undefined;
+  if (!args.rewriteAllocations && !args.removeOverpaymentAllocation) {
+    return undefined;
+  }
 
   const merged = { ...existing };
   if (args.rewriteAllocations) {
@@ -132,6 +135,9 @@ export function preparePaymentMetadataUpdate(args: {
       args.newCredits && args.newInvoiceId
         ? [{ invoice_id: args.newInvoiceId, amount: args.newAmount }]
         : [];
+  }
+  if (args.removeOverpaymentAllocation) {
+    delete merged.overpayment_allocation;
   }
   return merged;
 }

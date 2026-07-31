@@ -9,6 +9,10 @@ import {
   preparePaymentMetadataUpdate,
   readStrictInvoiceAllocations,
 } from './payment-update-metadata.helper';
+import {
+  readOverpaymentCorrectionAllocation,
+  reverseOverpaymentForCorrection,
+} from './payment-overpayment-correction.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -109,19 +113,40 @@ export async function applyPaymentUpdate(
     newInvoiceId !== oldInvoiceId ||
     newAmount !== oldAmount ||
     newCredits !== oldCredits;
+  const overpaymentAllocation = ledgerShapeChanged
+    ? readOverpaymentCorrectionAllocation(
+        existing.metadata,
+        oldAmount,
+        oldInvoiceId,
+      )
+    : null;
   // Ledger mutations require the raw split to be canonical. The exported
   // tolerant reader remains for non-mutating consumers and legacy inspection.
   const allocations = ledgerShapeChanged
-    ? readStrictInvoiceAllocations(existing.metadata, oldAmount, oldInvoiceId)
+    ? overpaymentAllocation
+      ? [
+          {
+            invoice_id: overpaymentAllocation.invoiceId,
+            amount: overpaymentAllocation.invoiceAmount,
+          },
+        ]
+      : readStrictInvoiceAllocations(
+          existing.metadata,
+          oldAmount,
+          oldInvoiceId,
+        )
     : readInvoiceAllocations(existing.metadata);
   const useAllocations =
+    !overpaymentAllocation &&
     allocations.length > 0 &&
     newInvoiceId === oldInvoiceId &&
     newAmount === oldAmount;
   const metadata = preparePaymentMetadataUpdate({
     existingMetadata: existing.metadata,
     requestedMetadata: data.metadata,
-    rewriteAllocations: allocations.length > 0 && !useAllocations,
+    rewriteAllocations:
+      !!overpaymentAllocation || (allocations.length > 0 && !useAllocations),
+    removeOverpaymentAllocation: !!overpaymentAllocation,
     newCredits,
     newInvoiceId,
     newAmount,
@@ -185,7 +210,13 @@ export async function applyPaymentUpdate(
   // 1. Reverse the old contribution — across each recorded allocation when the
   // payment was reconciled across multiple invoices, else the single scalar.
   if (ledgerShapeChanged && oldCredits) {
-    if (allocations.length > 0) {
+    if (overpaymentAllocation) {
+      await reverseOverpaymentForCorrection(
+        tx,
+        tenantId,
+        overpaymentAllocation,
+      );
+    } else if (allocations.length > 0) {
       for (const a of allocations) {
         await creditRequired(tx, tenantId, a.invoice_id, -a.amount);
       }

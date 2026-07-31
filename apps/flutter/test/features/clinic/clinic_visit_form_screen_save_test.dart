@@ -19,6 +19,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/clinic/data/student_directory_sync.dart';
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_form_screen.dart';
 
@@ -94,6 +95,7 @@ Future<
       overrides: [
         apiClientProvider.overrideWithValue(api),
         isOnlineProvider.overrideWithValue(isOnline),
+        clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
         studentLookupProvider.overrideWithValue(_fakeLookup()),
         syncQueueProvider.overrideWithValue(queue),
         authProvider.overrideWith(FakeAuthNotifier.new),

@@ -7,6 +7,7 @@ import 'package:brightpath/features/clinic/screens/clinic_visit_form_screen.dart
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/clinic/data/student_directory_sync.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -63,6 +64,7 @@ Widget _buildForm() {
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
       isOnlineProvider.overrideWithValue(false),
+      clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
       studentLookupProvider.overrideWithValue(_fakeLookup()),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),

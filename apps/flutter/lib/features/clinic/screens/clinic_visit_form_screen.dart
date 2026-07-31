@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../data/student_directory_sync.dart';
 import '../data/student_lookup_service.dart';
 import '../data/student_option.dart';
 import '../models/clinic_visit.dart';
@@ -84,6 +85,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(clinicStudentDirectoryPrimeProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Log Clinic Visit'),

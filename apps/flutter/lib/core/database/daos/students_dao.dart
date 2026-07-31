@@ -138,6 +138,27 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
   Future<int> deleteById(String id) =>
       (delete(cachedStudents)..where((t) => t.id.equals(id))).go();
 
+  /// Atomically installs the complete active-student directory for a tenant.
+  /// Rows absent from a successful snapshot are tombstones (for example, a
+  /// newly withdrawn student) and must not remain available to clinic lookup.
+  Future<void> replaceActiveDirectoryForTenant(
+    String tenantId,
+    List<CachedStudentsCompanion> records,
+  ) =>
+      transaction(() async {
+        final incomingIds = records.map((row) => row.id.value).toSet();
+        await (delete(cachedStudents)
+              ..where(
+                (row) =>
+                    row.tenantId.equals(tenantId) &
+                    (incomingIds.isEmpty
+                        ? const Constant(true)
+                        : row.id.isNotIn(incomingIds)),
+              ))
+            .go();
+        await upsertFromApi(records);
+      });
+
   /// Atomically replace one class roster while retaining the underlying
   /// student rows used by clinic lookup. Removed students have only their
   /// roster discriminator cleared: deleting the shared row would make them

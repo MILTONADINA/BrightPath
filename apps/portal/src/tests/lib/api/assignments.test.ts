@@ -343,6 +343,30 @@ describe('assignments API', () => {
       await fetchStudentAssignmentsWithSubmissions('s1');
       expect(mockGet).toHaveBeenCalledWith('/assignments');
     });
+
+    it("joins the student's scoped submissions onto assignments as my_submission", async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/assignments') {
+          return Promise.resolve({ data: [{ id: 'a1' }, { id: 'a2' }] });
+        }
+        if (url === '/assignments/submissions/student/s1') {
+          return Promise.resolve({
+            data: [{ id: 'sub1', assignment_id: 'a1', status: 'graded', score: 18 }],
+          });
+        }
+        return Promise.reject(new Error(`Unexpected URL: ${url}`));
+      });
+
+      const assignments = await fetchStudentAssignmentsWithSubmissions('s1');
+
+      expect(mockGet).toHaveBeenCalledWith('/assignments/submissions/student/s1');
+      expect(assignments[0].my_submission).toMatchObject({
+        id: 'sub1',
+        status: 'graded',
+        score: 18,
+      });
+      expect(assignments[1].my_submission).toBeNull();
+    });
   });
 
   describe('fetchStudentSubmission', () => {

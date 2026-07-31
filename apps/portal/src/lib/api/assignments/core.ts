@@ -28,6 +28,7 @@ export interface AssignmentWithDetails extends Assignment {
   files?: AssignmentFile[];
   submission_count?: number;
   graded_count?: number;
+  my_submission?: SubmissionWithDetails | null;
 }
 
 type AssignmentApiRow = AssignmentWithDetails & {

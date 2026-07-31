@@ -88,7 +88,30 @@ export default defineConfig(({ mode }) => {
       devOptions: { enabled: false },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ['**/*.{html,js,css,png,svg,ico,woff,woff2}'],
+        // Keep the install transaction to the app shell. Precaching every
+        // lazy route chunk made a cold worker fetch hundreds of files before
+        // it could activate. Hashed route assets are cached after first use.
+        globPatterns: [
+          '**/*.{html,png,svg,ico,woff,woff2}',
+          'assets/css/index-*.css',
+          'assets/js/index-*.js',
+          'assets/js/pdf-*.js',
+          'assets/js/recharts-*.js',
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.(?:css|js|png|svg|ico|woff2?)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'brightpath-static-assets',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 800,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+            },
+          },
+        ],
         // Skip precaching the generated service worker itself
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/rest/, /^\/functions/],

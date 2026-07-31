@@ -45,6 +45,7 @@ WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-mobile-sdk.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 FILTERED_SPEC="$WORK_DIR/mobile-openapi.json"
 GENERATED_DIR="$WORK_DIR/generated"
+LOCK_FILE="$TARGET_DIR/pubspec.lock"
 
 node scripts/mobile-dart-sdk/extract-mobile-openapi.mjs \
   "$SOURCE_SPEC" "$FILTERED_SPEC"
@@ -66,6 +67,12 @@ npx --yes "@openapitools/openapi-generator-cli@${GENERATOR_WRAPPER_VERSION}" \
   -c scripts/mobile-dart-sdk/generator-config.json \
   >/dev/null
 
+if [[ ! -s "$LOCK_FILE" ]]; then
+  echo "FAIL: committed mobile SDK dependency lock is missing: $LOCK_FILE" >&2
+  exit 1
+fi
+cp "$LOCK_FILE" "$GENERATED_DIR/pubspec.lock"
+
 if [[ "$(<"$GENERATED_DIR/.openapi-generator/VERSION")" != "$GENERATOR_VERSION" ]]; then
   echo "FAIL: generated metadata is not pinned to $GENERATOR_VERSION" >&2
   exit 1
@@ -73,7 +80,7 @@ fi
 
 (
   cd "$GENERATED_DIR"
-  if ! dart pub get >"$WORK_DIR/pub-get.log" 2>&1; then
+  if ! dart pub get --enforce-lockfile >"$WORK_DIR/pub-get.log" 2>&1; then
     cat "$WORK_DIR/pub-get.log" >&2
     exit 1
   fi
@@ -101,7 +108,6 @@ DIFF_ARGS=(
   -ruN
   --exclude=.dart_tool
   --exclude=build
-  --exclude=pubspec.lock
   --exclude=README.md
 )
 
@@ -110,7 +116,6 @@ if [[ "$MODE" == "--write" ]]; then
   rsync -a --delete \
     --exclude=.dart_tool \
     --exclude=build \
-    --exclude=pubspec.lock \
     --exclude=README.md \
     "$GENERATED_DIR/" "$TARGET_DIR/"
   echo "Generated mobile Dart SDK at $TARGET_DIR (OpenAPI Generator $GENERATOR_VERSION + build_runner)"

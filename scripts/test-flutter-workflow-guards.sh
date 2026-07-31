@@ -8,6 +8,7 @@ STATUS=0
 
 python3 - "$REPO_ROOT" <<'PY' || STATUS=1
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -247,6 +248,39 @@ else:
             )
 
 flutter_ci = read(".github/workflows/flutter-ci.yml")
+flutter_version_file = read("apps/flutter/.fvmrc")
+try:
+    pinned_flutter_version = json.loads(flutter_version_file).get("flutter", "")
+except json.JSONDecodeError:
+    pinned_flutter_version = ""
+if not re.fullmatch(r"\d+\.\d+\.\d+", pinned_flutter_version):
+    failures.append("apps/flutter/.fvmrc: exact Flutter release is missing")
+
+for workflow_name, workflow_text in (
+    ("flutter-ci.yml", flutter_ci),
+    ("ios-build.yml", ios),
+    ("android-build.yml", read(".github/workflows/android-build.yml")),
+    ("flutter-release.yml", release),
+):
+    if "channel: master" in workflow_text or "channel: 'master'" in workflow_text:
+        failures.append(f"{workflow_name}: mutable Flutter master channel is forbidden")
+    if "channel: stable" not in workflow_text and "channel: 'stable'" not in workflow_text:
+        failures.append(f"{workflow_name}: Flutter stable channel is not selected")
+    if "flutter-version-file: apps/flutter/.fvmrc" not in workflow_text:
+        failures.append(
+            f"{workflow_name}: Flutter toolchain is not bound to apps/flutter/.fvmrc"
+        )
+
+sdk_generator = read("scripts/mobile-dart-sdk.sh")
+if "dart pub get --enforce-lockfile" not in sdk_generator:
+    failures.append(
+        "mobile-dart-sdk.sh: generated dependencies are not enforced by pubspec.lock"
+    )
+if re.search(r"--exclude=pubspec\.lock", sdk_generator):
+    failures.append(
+        "mobile-dart-sdk.sh: pubspec.lock must be part of the generated contract"
+    )
+
 for event in ("push", "pull_request"):
     trigger = indented_block(flutter_ci, f"  {event}:", 2)
     for required_path in (

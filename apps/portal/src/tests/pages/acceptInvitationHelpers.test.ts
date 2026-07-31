@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const authMocks = vi.hoisted(() => ({
+  getSession: vi.fn(),
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
 }));
@@ -12,6 +13,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import {
+  signInInvitedUser,
   signUpInvitedUser,
 } from "@/pages/acceptInvitationHelpers";
 import { USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE } from "@/lib/invitations/invitationEmail";
@@ -19,6 +21,10 @@ import { USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE } from "@/lib/invitations/
 describe("signUpInvitedUser", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authMocks.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
     authMocks.signUp.mockResolvedValue({
       data: { user: { id: "auth-user-1" } },
       error: null,
@@ -59,5 +65,138 @@ describe("signUpInvitedUser", () => {
         password: "StrongPassword123!",
       }),
     );
+  });
+
+  it("resumes a matching authenticated identity without signing up again", async () => {
+    authMocks.getSession.mockResolvedValue({
+      data: {
+        session: {
+          user: {
+            id: "existing-auth-user",
+            email: "teacher@example.com",
+          },
+        },
+      },
+      error: null,
+    });
+
+    const result = await signUpInvitedUser(
+      {
+        email: "teacher@example.com",
+        display_name: "Email Teacher",
+        username: "email_teacher",
+      },
+      "StrongPassword123!",
+    );
+
+    expect(result).toEqual({ userId: "existing-auth-user", error: null });
+    expect(authMocks.signUp).not.toHaveBeenCalled();
+    expect(authMocks.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the browser session belongs to another email", async () => {
+    authMocks.getSession.mockResolvedValue({
+      data: {
+        session: {
+          user: {
+            id: "different-user",
+            email: "other@example.com",
+          },
+        },
+      },
+      error: null,
+    });
+
+    const result = await signUpInvitedUser(
+      {
+        email: "teacher@example.com",
+        display_name: "Email Teacher",
+        username: "email_teacher",
+      },
+      "StrongPassword123!",
+    );
+
+    expect(result).toEqual({
+      userId: null,
+      error: "You are signed in with a different email. Sign out before accepting this invitation.",
+    });
+    expect(authMocks.signUp).not.toHaveBeenCalled();
+  });
+
+  it("signs back in to resume when signup reports an existing identity", async () => {
+    authMocks.signUp.mockResolvedValue({
+      data: { user: null },
+      error: { message: "User already registered" },
+    });
+    authMocks.signInWithPassword.mockResolvedValue({
+      data: {
+        user: { id: "resumed-user", email: "teacher@example.com" },
+      },
+      error: null,
+    });
+
+    const result = await signUpInvitedUser(
+      {
+        email: "teacher@example.com",
+        display_name: "Email Teacher",
+        username: "email_teacher",
+      },
+      "StrongPassword123!",
+    );
+
+    expect(result).toEqual({ userId: "resumed-user", error: null });
+    expect(authMocks.signInWithPassword).toHaveBeenCalledWith({
+      email: "teacher@example.com",
+      password: "StrongPassword123!",
+    });
+  });
+});
+
+describe("signInInvitedUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authMocks.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+  });
+
+  it("throws a Supabase resolved error instead of reporting false success", async () => {
+    const authError = new Error("Invalid login credentials");
+    authMocks.signInWithPassword.mockResolvedValue({
+      data: { user: null },
+      error: authError,
+    });
+
+    await expect(
+      signInInvitedUser("teacher@example.com", "StrongPassword123!"),
+    ).rejects.toBe(authError);
+  });
+
+  it("resolves after a successful sign in", async () => {
+    authMocks.signInWithPassword.mockResolvedValue({
+      data: { user: { id: "auth-user-1" } },
+      error: null,
+    });
+
+    await expect(
+      signInInvitedUser("teacher@example.com", "StrongPassword123!"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("does not sign in twice when the matching session is already active", async () => {
+    authMocks.getSession.mockResolvedValue({
+      data: {
+        session: {
+          user: { id: "auth-user-1", email: "teacher@example.com" },
+        },
+      },
+      error: null,
+    });
+
+    await expect(
+      signInInvitedUser("teacher@example.com", "StrongPassword123!"),
+    ).resolves.toBeUndefined();
+    expect(authMocks.signInWithPassword).not.toHaveBeenCalled();
   });
 });

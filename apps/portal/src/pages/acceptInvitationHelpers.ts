@@ -38,14 +38,36 @@ export interface InvitationForSignup {
   username: string;
 }
 
+type InvitedAuthResult = {
+  userId: string | null;
+  error: string | null;
+};
+
+const DIFFERENT_ACCOUNT_MESSAGE =
+  "You are signed in with a different email. Sign out before accepting this invitation.";
+
+async function findAuthenticatedInvitee(
+  invitationEmail: string,
+): Promise<InvitedAuthResult | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) return { userId: null, error: error.message };
+
+  const currentUser = data.session?.user;
+  if (!currentUser) return null;
+  if (currentUser.email?.trim().toLowerCase() !== invitationEmail) {
+    return { userId: null, error: DIFFERENT_ACCOUNT_MESSAGE };
+  }
+  return { userId: currentUser.id, error: null };
+}
+
 /**
- * Sign the new user up via Supabase auth.
- * Returns the auth user id on success, or an error message on failure.
+ * Create the invited identity, or resume it when a prior backend-acceptance
+ * attempt failed after Supabase Auth had already succeeded.
  */
 export async function signUpInvitedUser(
   invitation: InvitationForSignup,
-  password: string
-): Promise<{ userId: string | null; error: string | null }> {
+  password: string,
+): Promise<InvitedAuthResult> {
   const email = getRedeemableInvitationEmail(invitation.email);
   if (!email) {
     return {
@@ -53,9 +75,13 @@ export async function signUpInvitedUser(
       error: USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
     };
   }
+  const normalizedEmail = email.toLowerCase();
+
+  const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
+  if (authenticatedInvitee) return authenticatedInvitee;
 
   const { data: authData, error: signUpError } = await supabase.auth.signUp({
-    email,
+    email: normalizedEmail,
     password: password,
     options: {
       data: {
@@ -68,9 +94,24 @@ export async function signUpInvitedUser(
 
   if (signUpError) {
     if (signUpError.message.includes("already registered")) {
+      // A first attempt can create Auth successfully and then lose a transient
+      // backend acceptance. If its session was not retained, the same password
+      // proves control and restores an authenticated identity for a safe retry.
+      const { data: signInData, error: signInError } =
+        await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
+      if (
+        !signInError &&
+        signInData.user?.email?.toLowerCase() === normalizedEmail
+      ) {
+        return { userId: signInData.user.id, error: null };
+      }
       return {
         userId: null,
-        error: "This email is already registered. Please sign in instead.",
+        error:
+          "This email is already registered. Enter its existing password to resume this invitation.",
       };
     }
     return { userId: null, error: signUpError.message };
@@ -87,5 +128,16 @@ export async function signUpInvitedUser(
  * Sign the user in after accepting the invitation.
  */
 export async function signInInvitedUser(email: string, password: string): Promise<void> {
-  await supabase.auth.signInWithPassword({ email, password });
+  const normalizedEmail = email.trim().toLowerCase();
+  const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
+  if (authenticatedInvitee?.userId) return;
+  if (authenticatedInvitee?.error) {
+    throw new Error(authenticatedInvitee.error);
+  }
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email: normalizedEmail,
+    password,
+  });
+  if (error) throw error;
 }

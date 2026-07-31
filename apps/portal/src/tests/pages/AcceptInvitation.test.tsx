@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +9,22 @@ const setupMocks = vi.hoisted(() => ({
   useInvitation: vi.fn(),
   acceptInvitation: vi.fn(),
 }));
+
+const invitationAuthMocks = vi.hoisted(() => ({
+  signUpInvitedUser: vi.fn(),
+  signInInvitedUser: vi.fn(),
+}));
+
+vi.mock("@/pages/acceptInvitationHelpers", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/pages/acceptInvitationHelpers")
+  >("@/pages/acceptInvitationHelpers");
+  return {
+    ...actual,
+    signUpInvitedUser: invitationAuthMocks.signUpInvitedUser,
+    signInInvitedUser: invitationAuthMocks.signInInvitedUser,
+  };
+});
 
 vi.mock("@/lib/production-logger", () => ({
   prodConsole: {
@@ -117,6 +133,11 @@ function renderPage() {
 describe("AcceptInvitation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    invitationAuthMocks.signUpInvitedUser.mockResolvedValue({
+      userId: "auth-user-1",
+      error: null,
+    });
+    invitationAuthMocks.signInInvitedUser.mockResolvedValue(undefined);
     setupMocks.useInvitation.mockReturnValue({
       data: null,
       isLoading: true,
@@ -159,5 +180,55 @@ describe("AcceptInvitation", () => {
     expect(
       screen.getByText("Accept Invitation & Create Account"),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the form available and succeeds when backend acceptance is retried", async () => {
+    setupMocks.useInvitation.mockReturnValue({
+      data: invitation,
+      isLoading: false,
+      error: null,
+    });
+    setupMocks.acceptInvitation
+      .mockRejectedValueOnce(new Error("temporary backend failure"))
+      .mockResolvedValueOnce(undefined);
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/Create Password/), {
+      target: { value: "StrongPassword123!" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/), {
+      target: { value: "StrongPassword123!" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Accept Invitation & Create Account",
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Failed to accept invitation: temporary backend failure",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Accept Invitation & Create Account",
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Accept Invitation & Create Account",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(setupMocks.acceptInvitation).toHaveBeenCalledTimes(2);
+      expect(invitationAuthMocks.signInInvitedUser).toHaveBeenCalledWith(
+        "teacher@example.com",
+        "StrongPassword123!",
+      );
+    });
   });
 });

@@ -3,9 +3,10 @@ import '../../../core/api/api_client.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/auth/auth_service.dart';
+import '../data/grade_entry_snapshot_cache.dart';
 import '../models/grade_entry.dart';
-import 'grade_assessment_loader.dart';
 import 'grade_base_versions.dart';
+import 'grade_entry_snapshot_loader.dart';
 import 'grade_entry_state.dart';
 import 'grade_generated_api.dart';
 import 'grade_roster_loader.dart';
@@ -16,106 +17,21 @@ import 'grade_save_service.dart';
 export 'grade_entry_state.dart' show GradeEntryState;
 export 'grade_classes_provider.dart' show gradeClassesProvider;
 
-class GradeEntryNotifier extends Notifier<GradeEntryState> {
-  late ApiClient _api;
+part 'grade_entry_notifier_loading.dart';
+
+class GradeEntryNotifier extends Notifier<GradeEntryState>
+    with _GradeEntryLoading {
   late StampedEnqueueBatch _enqueue;
   late String? _tenantId;
-
-  /// F-023: studentId → existing server grade row (updated_at + marks) for
-  /// the selected assessment, captured at load so an offline edit can carry a
-  /// base version for 409 stale-write detection AND the entry rows can show
-  /// the marks already recorded server-side.
-  Map<String, GradeBaseRow> _baseVersions = const {};
-  Map<String, String> _classSectionByStudent = const {};
   @override
   GradeEntryState build() {
     _api = ref.read(apiClientProvider);
     // F-008: stamp each offline op with the creating user so the drain fences
     // per-user on shared devices.
     _enqueue = ref.read(enqueueSyncBatchProvider);
-    _tenantId = ref.read(authProvider).tenantId;
+    _tenantId = ref.watch(authProvider).tenantId;
+    _snapshotCache = ref.watch(gradeEntrySnapshotCacheProvider);
     return const GradeEntryState();
-  }
-
-  /// Load assessments for a given class.
-  Future<void> loadAssessments(String classId) async {
-    _classSectionByStudent = const {};
-    state = state.copyWith(
-      isLoadingAssessments: true,
-      error: null,
-      selectedClassId: classId,
-    );
-    try {
-      final assessments = await loadGradeAssessmentsForClass(_api, classId);
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        assessments: assessments,
-        isLoadingAssessments: false,
-      );
-    } catch (e) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isLoadingAssessments: false,
-        error: 'Failed to load assessments',
-      );
-    }
-  }
-
-  /// Load enrolled students for a class and prepare grade entry rows.
-  Future<void> loadStudents(
-    String classId,
-    double maxMarks, {
-    String? assessmentTermId,
-  }) async {
-    _classSectionByStudent = const {};
-    state = state.copyWith(isLoadingStudents: true, error: null);
-    try {
-      final loaded = await prepareCompleteGradeRoster(
-        _api,
-        classId,
-        maxMarks,
-        assessmentTermId: assessmentTermId,
-        baseRows: _baseVersions,
-      );
-      if (!ref.mounted) return;
-      _classSectionByStudent = loaded.sectionByStudent;
-      state = state.copyWith(
-        entries: loaded.entries,
-        isLoadingStudents: false,
-      );
-    } catch (e) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isLoadingStudents: false,
-        error: 'Failed to load students',
-      );
-    }
-  }
-
-  /// Select an assessment and load its students.
-  Future<void> selectAssessment(String assessmentId) async {
-    final assessment =
-        state.assessments.where((a) => a.id == assessmentId).firstOrNull;
-    if (assessment == null || state.selectedClassId == null) return;
-    state = state.copyWith(
-      selectedAssessmentId: assessmentId,
-      entries: const [],
-    );
-    // F-023: capture existing grades (server updated_at + marks) BEFORE the
-    // roster loads, so rows render pre-filled with what is already recorded
-    // and offline edits carry a base version for conflict detection.
-    final baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
-    if (!ref.mounted) return;
-    if (baseVersions == null) {
-      state = state.copyWith(error: 'Failed to load existing grades');
-      return;
-    }
-    _baseVersions = baseVersions;
-    await loadStudents(
-      state.selectedClassId!,
-      assessment.maxMarks,
-      assessmentTermId: assessment.termId,
-    );
   }
 
   /// Update marks for a specific student (auto-calculates letter grade).

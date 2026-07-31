@@ -91,7 +91,7 @@ class SyncService {
   }
 
   /// Process all due pending operations (subject to backoff + user fencing).
-  Future<int> processQueue() async {
+  Future<int> processQueue({bool force = false}) async {
     if (_isSyncing) return 0;
     _isSyncing = true;
     int processed = 0;
@@ -123,9 +123,12 @@ class SyncService {
         // F-007: backoff anchored to the LAST ATTEMPT, not creation time, so a
         // long-offline op isn't deemed "due" the instant it's created.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
-        final anchor = op.lastAttemptAt ?? op.timestamp;
+        final recordedAnchor = op.lastAttemptAt ?? op.timestamp;
+        // A corrected device clock must not wedge the mutation until a bogus
+        // future wall-clock value catches up. Treat future anchors as due now.
+        final anchor = recordedAnchor > now ? now - backoffMs : recordedAnchor;
         if ((op.retryNotBeforeAt ?? 0) > now) continue;
-        if (op.retries > 0 && now < anchor + backoffMs) continue;
+        if (!force && op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.
         final blocked = blockedBySyncingSameOwnerEntity(op, _queue.all);

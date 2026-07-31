@@ -110,6 +110,42 @@ void main() {
       expect(api.calls, isEmpty);
     });
 
+    test('processes a retry whose last-attempt clock is in the future',
+        () async {
+      final api = RecordingApiClient();
+      final future = DateTime.now().millisecondsSinceEpoch + 86400000;
+      final op = makeOp(id: 'clock-skew', retries: 1, timestamp: 0)
+          .copyWith(lastAttemptAt: future);
+      final queue = await makeQueue([op]);
+      final service = SyncService(api: api, queue: queue);
+
+      final processed = await service.processQueue();
+
+      expect(processed, 1);
+      expect(api.calls, contains('POST /sync/record/grades'));
+    });
+
+    test('force sync bypasses local backoff but not server Retry-After',
+        () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final api = RecordingApiClient();
+      final localBackoff = makeOp(
+        id: 'local-backoff',
+        retries: 1,
+        timestamp: now,
+      );
+      final serverDeferred = makeOp(id: 'server-deferred').copyWith(
+        retryNotBeforeAt: now + 60000,
+      );
+      final queue = await makeQueue([localBackoff, serverDeferred]);
+      final service = SyncService(api: api, queue: queue);
+
+      final processed = await service.processQueue(force: true);
+
+      expect(processed, 1);
+      expect(queue.all.map((op) => op.id), contains('server-deferred'));
+    });
+
     test('processes op with retries=0 immediately (no backoff)', () async {
       final api = RecordingApiClient();
       // Op with retries=0 → no backoff, should process regardless of timestamp

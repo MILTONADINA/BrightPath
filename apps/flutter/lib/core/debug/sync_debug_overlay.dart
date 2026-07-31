@@ -38,7 +38,9 @@ class _SyncDebugOverlayState extends ConsumerState<SyncDebugOverlay> {
                     syncState: syncState,
                     isOnline: isOnline,
                     onClose: () => setState(() => _expanded = false),
-                    onForceSync: () => ref.read(syncServiceProvider).processQueue(),
+                    onForceSync: () => ref
+                        .read(syncServiceProvider)
+                        .processQueue(force: true),
                     onClearQueue: () async {
                       final confirmed = await showDialog<bool>(
                         context: context,

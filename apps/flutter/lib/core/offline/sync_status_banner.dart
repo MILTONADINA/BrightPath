@@ -98,7 +98,7 @@ class SyncStatusBanner extends ConsumerWidget {
       await ref
           .read(syncQueueProvider)
           .requeueFailed(userId: userId, tenantId: tenantId);
-      ref.read(syncServiceProvider).processQueue();
+      ref.read(syncServiceProvider).processQueue(force: true);
     } catch (_) {
       // syncServiceProvider may throw if API client isn't ready yet;
       // the periodic sync will pick the requeued ops up next cycle regardless.

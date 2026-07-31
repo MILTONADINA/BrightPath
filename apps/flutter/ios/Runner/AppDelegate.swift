@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 import workmanager_apple
 
 @main
@@ -30,6 +31,10 @@ import workmanager_apple
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Firebase Messaging replaces the notification-center delegate while its
+    // plugin registers. Install FlutterAppDelegate first so Firebase preserves
+    // and forwards foreground presentation and local-notification tap callbacks.
+    UNUserNotificationCenter.current().delegate = self
     migrateSecureStorageForBackgroundAccess()
     backgroundSyncRegistration()
     return finishFlutterLaunch(

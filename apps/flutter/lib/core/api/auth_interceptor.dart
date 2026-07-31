@@ -30,6 +30,9 @@ class AuthInterceptor extends Interceptor {
   ) async {
     final replayScope = currentSyncReplayScope;
     if (replayScope != null) {
+      // A lost response must replay under the same durable operation key, not
+      // re-apply an old create over a newer server correction.
+      options.headers['Idempotency-Key'] = replayScope.operationId;
       // RolesGuard compares X-Tenant-ID with the JWT-derived tenant. Without
       // this binding, a tenant change after claim could commit old-school work
       // into the new school because replay payloads intentionally omit tenant_id.

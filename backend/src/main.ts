@@ -51,4 +51,8 @@ async function bootstrap() {
 
   logger.log(`Backend server running on http://localhost:${port}`);
 }
-void bootstrap();
+void bootstrap().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  new Logger('Bootstrap').error(`Backend bootstrap failed: ${message}`);
+  process.exit(1);
+});

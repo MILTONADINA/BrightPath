@@ -153,11 +153,12 @@ export function configureApp(
   maybeSetupSwagger(app, logger);
 }
 
-/** Swagger is on outside production, or when SWAGGER_ENABLED=true (staging). */
+/** Swagger is on outside production, when explicitly enabled, or for export. */
 function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
   const enableSwagger =
     process.env.NODE_ENV !== 'production' ||
-    process.env.SWAGGER_ENABLED === 'true';
+    process.env.SWAGGER_ENABLED === 'true' ||
+    process.env.SWAGGER_EXPORT === 'true';
   if (!enableSwagger) return;
 
   const swaggerConfig = new DocumentBuilder()

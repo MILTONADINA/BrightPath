@@ -107,6 +107,16 @@ export default function BulkTenantOperations() {
     }
   };
 
+  const handleLevelFilterChange = (value: string) => {
+    setFilterLevel(value);
+    setSelectedTenants([]);
+  };
+
+  const handlePlanFilterChange = (value: string) => {
+    setFilterPlan(value);
+    setSelectedTenants([]);
+  };
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -184,7 +194,7 @@ export default function BulkTenantOperations() {
               {/* Filters */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Filter by Level</Label>
-                <Select value={filterLevel} onValueChange={setFilterLevel}>
+                <Select value={filterLevel} onValueChange={handleLevelFilterChange}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -199,7 +209,7 @@ export default function BulkTenantOperations() {
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Filter by Plan</Label>
-                <Select value={filterPlan} onValueChange={setFilterPlan}>
+                <Select value={filterPlan} onValueChange={handlePlanFilterChange}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

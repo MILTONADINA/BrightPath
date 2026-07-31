@@ -44,8 +44,37 @@ target 'Runner' do
   end
 end
 
+privacy_manifest_overrides = {
+  'firebase_messaging-firebase_messaging_Privacy' =>
+    File.join(__dir__, 'PrivacyManifests/firebase_messaging/PrivacyInfo.xcprivacy'),
+  'package_info_plus-package_info_plus_privacy' =>
+    File.join(__dir__, 'PrivacyManifests/package_info_plus/PrivacyInfo.xcprivacy'),
+}.freeze
+
 post_install do |installer|
+  replaced_privacy_targets = []
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+
+    manifest_path = privacy_manifest_overrides[target.name]
+    next if manifest_path.nil?
+    raise "Missing privacy manifest override: #{manifest_path}" unless File.file?(manifest_path)
+
+    resources_phase = target.resources_build_phase
+    resources_phase.files.dup.each do |build_file|
+      file_ref = build_file.file_ref
+      next unless file_ref && File.basename(file_ref.path.to_s) == 'PrivacyInfo.xcprivacy'
+
+      build_file.remove_from_project
+    end
+
+    manifest_ref = installer.pods_project.main_group.new_file(manifest_path)
+    resources_phase.add_file_reference(manifest_ref, true)
+    replaced_privacy_targets << target.name
+  end
+
+  missing_targets = privacy_manifest_overrides.keys - replaced_privacy_targets
+  unless missing_targets.empty?
+    raise "Privacy manifest resource targets not found: #{missing_targets.join(', ')}"
   end
 end

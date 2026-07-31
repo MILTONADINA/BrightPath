@@ -2,9 +2,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,16 +50,46 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
   const backendRoot = resolve(repoRoot, 'backend');
   const trackedSpec = resolve(backendRoot, 'openapi.json');
   const nestExecutable = resolve(backendRoot, 'node_modules/.bin/nest');
-  const compiledEntry = resolve(backendRoot, 'dist/main.js');
 
   await access(trackedSpec, constants.R_OK);
   await access(nestExecutable, constants.X_OK);
 
+  // Build below backend/ so Node resolves backend/node_modules naturally, but
+  // never touch backend/dist. Local verification is intentionally concurrent;
+  // sharing Nest's deleteOutDir target lets another build remove modules
+  // between this check's build and execution, producing false failures.
   const exportRoot = await mkdtemp(
-    resolve(tmpdir(), 'brightpath-openapi-freshness-'),
+    resolve(backendRoot, '.openapi-freshness-'),
   );
   try {
-    run(nestExecutable, ['build'], { cwd: backendRoot });
+    const compiledRoot = resolve(exportRoot, 'dist');
+    const compiledEntry = resolve(compiledRoot, 'main.js');
+    const temporaryTsconfig = resolve(exportRoot, 'tsconfig.build.json');
+    await writeFile(
+      temporaryTsconfig,
+      `${JSON.stringify(
+        {
+          extends: resolve(backendRoot, 'tsconfig.build.json'),
+          compilerOptions: {
+            outDir: compiledRoot,
+            rootDir: resolve(backendRoot, 'src'),
+            incremental: false,
+          },
+          include: [resolve(backendRoot, 'src/**/*.ts')],
+          exclude: [resolve(backendRoot, 'src/**/*.spec.ts')],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    run(
+      nestExecutable,
+      ['build', '--path', relative(backendRoot, temporaryTsconfig)],
+      {
+        cwd: backendRoot,
+      },
+    );
     await access(compiledEntry, constants.R_OK);
 
     run(process.execPath, [compiledEntry], {

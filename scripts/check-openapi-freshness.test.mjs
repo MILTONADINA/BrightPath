@@ -16,18 +16,34 @@ async function fixture(t, { tracked, generated, buildExit = 0 }) {
   const backend = resolve(root, 'backend');
   const nest = resolve(backend, 'node_modules/.bin/nest');
   await mkdir(dirname(nest), { recursive: true });
-  await mkdir(resolve(backend, 'dist'), { recursive: true });
   await writeFile(resolve(backend, 'openapi.json'), tracked);
-  await writeFile(nest, `#!/bin/sh\nexit ${buildExit}\n`);
-  await chmod(nest, 0o755);
   await writeFile(
-    resolve(backend, 'dist/main.js'),
+    nest,
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+if (${buildExit} !== 0) process.exit(${buildExit});
+const configPath = process.argv[process.argv.indexOf('--path') + 1];
+const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+const output = config.compilerOptions.outDir;
+fs.mkdirSync(output, { recursive: true });
+fs.copyFileSync(process.env.TEST_COMPILED_ENTRY, path.join(output, 'main.js'));
+`,
+  );
+  await chmod(nest, 0o755);
+  const fakeEntry = resolve(root, 'fake-main.js');
+  await writeFile(
+    fakeEntry,
     "require('node:fs').writeFileSync('openapi.json', process.env.TEST_GENERATED_SPEC);\n",
   );
 
   return spawnSync(process.execPath, [checker, '--repo-root', root], {
     encoding: 'utf8',
-    env: { ...process.env, TEST_GENERATED_SPEC: generated },
+    env: {
+      ...process.env,
+      TEST_COMPILED_ENTRY: fakeEntry,
+      TEST_GENERATED_SPEC: generated,
+    },
   });
 }
 

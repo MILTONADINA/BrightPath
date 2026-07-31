@@ -65,28 +65,29 @@ describe('PaymentPlansManager', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders a real API-shaped plan without crashing (installments count, no start_date/installment_amount)', () => {
-    // Real backend shape: `installments` count, no installment_amount /
-    // installments_paid / num_installments / start_date. The old code crashed
-    // on new Date(undefined) and undefined.toLocaleString().
-    paymentPlansState.plans = [
-      { id: 'p1', student_id: 's1', total_amount: 1200, installments: 12, frequency: 'monthly', status: 'active', payment_schedule: [] },
-    ];
-    const { getByText } = wrap(<PaymentPlansManager />);
-    // Per-installment amount derived from total_amount / installments = 100.
-    expect(getByText('100')).toBeTruthy();
-    // Progress paid/total from installments count with an empty schedule.
-    expect(getByText('0/12')).toBeTruthy();
-  });
-
-  it('derives paid progress from payment_schedule status', () => {
+  it('renders a detailed API-shaped plan without crashing', () => {
     paymentPlansState.plans = [
       {
-        id: 'p2', student_id: 's2', total_amount: 300, installments: 3, frequency: 'weekly', status: 'active',
-        payment_schedule: [
-          { due_date: '2026-01-01', amount: 100, status: 'paid' },
-          { due_date: '2026-01-08', amount: 100, status: 'pending' },
-          { due_date: '2026-01-15', amount: 100, status: 'pending' },
+        id: 'p1', total_amount: 100, status: 'active',
+        student: { first_name: 'Brian', last_name: 'Mwangi', admission_number: 'S2' },
+        installments: [{ id: 'i1', due_date: '2026-02-01', amount: 100, status: 'pending', paid_date: null }],
+      },
+    ];
+    const { getByText } = wrap(<PaymentPlansManager />);
+    expect(getByText('Brian Mwangi')).toBeTruthy();
+    expect(getByText('Feb 1, 2026')).toBeTruthy();
+    expect(getByText('0/1')).toBeTruthy();
+  });
+
+  it('derives paid progress from the detailed endpoint installment rows', () => {
+    paymentPlansState.plans = [
+      {
+        id: 'p2', total_amount: 300, status: 'active',
+        student: { first_name: 'Asha', last_name: 'Otieno', admission_number: 'S1' },
+        installments: [
+          { id: 'i1', due_date: '2026-01-01', amount: 100, status: 'paid', paid_date: '2026-01-01' },
+          { id: 'i2', due_date: '2026-01-08', amount: 100, status: 'pending', paid_date: null },
+          { id: 'i3', due_date: '2026-01-15', amount: 100, status: 'pending', paid_date: null },
         ],
       },
     ];

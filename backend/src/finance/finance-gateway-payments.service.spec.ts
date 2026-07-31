@@ -166,28 +166,43 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 
-  it('initiateMpesa stores the ROUNDED charge amount on a fractional balance (R48-02)', async () => {
+  it('initiateMpesa rejects a fractional amount below the invoice balance', async () => {
     gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
-    mockedAxios.get.mockResolvedValueOnce({
-      data: { access_token: 'tok' },
-    } as any);
-    mockedAxios.post.mockResolvedValueOnce({
-      data: { CheckoutRequestID: 'ws_CO_456' },
-    } as any);
 
-    await service.initiateMpesa(
+    const result = await service.initiateMpesa(
       U,
       { invoiceId: 'inv-1', phoneNumber: '254700', amount: 250.5 },
       1_700_000_000_000,
     );
 
-    // M-Pesa collects whole shillings; the pending row MUST store the SAME
-    // rounded value the STK push charges, else the mpesa-webhook stored-vs-
-    // callback amount check (±0.01) rejects a genuine payment.
-    const pushBody = mockedAxios.post.mock.calls[0][1] as any;
-    expect(pushBody.Amount).toBe(251);
-    const stored = prisma.payments.create.mock.calls[0][0].data;
-    expect(stored.amount).toBe(251);
+    // M-Pesa collects whole shillings. Rounding here would charge and credit
+    // more than the amount the payer approved.
+    expect(result.status).toBe('failed');
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an exact fractional invoice balance before raising an STK prompt', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 100.5,
+      amount_paid: 0,
+      currency: 'KES',
+    });
+
+    const result = await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100.5 },
+      1_700_000_000_000,
+    );
+
+    expect(result.status).toBe('failed');
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('initiateMpesa writes the tenant-LOCAL calendar date into payment_date (@db.Date), not the UTC-truncated new Date()', async () => {

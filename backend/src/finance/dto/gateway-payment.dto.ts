@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsString,
   IsNumber,
+  IsInt,
   IsUUID,
   IsOptional,
   Min,
@@ -23,7 +24,7 @@ export class MpesaInitiateDto {
   phoneNumber!: string;
 
   @ApiProperty({ example: 5000 })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   amount!: number;
 }

@@ -129,13 +129,16 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
+    // M-Pesa settles KES in whole shillings. Reject, rather than round, so an
+    // exact fractional invoice balance cannot be charged and credited higher.
+    if (!Number.isSafeInteger(dto.amount)) return failed;
     // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
     await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
     // R77-02 idempotency: short-circuit a double-click/offline-replay to any
-    // recent still-pending mpesa row (rounded amount, what the row stores below).
+    // recent still-pending M-Pesa row using the validated whole-shilling amount.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -168,7 +171,7 @@ export class FinanceGatewayPaymentsService {
         t,
         dto.invoiceId,
         ctx.studentId,
-        Math.round(dto.amount), // R48-02: store what is actually charged (the STK push above also rounds) so the mpesa-webhook stored-vs-callback amount check (±0.01) matches on a fractional-balance pay
+        Math.round(dto.amount), // DTO + service guards prove this is already a whole-shilling amount.
         'mpesa',
         reference,
       );

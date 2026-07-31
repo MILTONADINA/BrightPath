@@ -27,6 +27,12 @@ export interface ValidationError {
 export interface ImportResult {
   success: number;
   failed: number;
+  errors?: Array<{
+    row?: number;
+    error?: string;
+    errors?: string[];
+    data?: unknown;
+  }>;
 }
 
 export interface ImportWizardState {

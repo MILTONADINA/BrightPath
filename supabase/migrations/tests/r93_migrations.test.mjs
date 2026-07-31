@@ -505,6 +505,10 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       database,
       "20260731090000_atomic_mobile_money_settlement.sql",
     );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
 
     const tenant = "10000000-0000-0000-0000-000000000001";
     const feeInvoice = "20000000-0000-0000-0000-000000000001";
@@ -630,28 +634,29 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       { amount_paid: "40.00", allocation_count: 1 },
     );
 
-    await assert.rejects(
-      database.query(`
-        SELECT public.settle_mobile_money_fee_payment(
-          '${terminalPayment}',
-          '${tenant}',
-          '{}',
-          '2026-07-31T09:02:00Z'
-        )
-      `),
-      /linked fee invoice was missing or not creditable/,
-    );
-    const terminalRollback = await database.query(`
+    const terminalOutcome = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${terminalPayment}',
+        '${tenant}',
+        '{}',
+        '2026-07-31T09:02:00Z'
+      ) AS outcome
+    `);
+    assert.equal(terminalOutcome.rows[0].outcome, "settled");
+    const terminalReceipt = await database.query(`
       SELECT
         payment.status AS payment_status,
-        invoice.amount_paid,
-        invoice.status AS invoice_status
+        payment.invoice_id::text AS payment_invoice_id,
+        (SELECT amount_paid FROM invoices WHERE id = '${terminalInvoice}')
+          AS amount_paid,
+        (SELECT status FROM invoices WHERE id = '${terminalInvoice}')
+          AS invoice_status
       FROM payments AS payment
-      JOIN invoices AS invoice ON invoice.id = payment.invoice_id
       WHERE payment.id = '${terminalPayment}'
     `);
-    assert.deepEqual(terminalRollback.rows[0], {
-      payment_status: "pending",
+    assert.deepEqual(terminalReceipt.rows[0], {
+      payment_status: "completed",
+      payment_invoice_id: null,
       amount_paid: "0.00",
       invoice_status: "cancelled",
     });
@@ -758,5 +763,309 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       fee_anon: false,
       subscription_authenticated: false,
     });
+  });
+});
+
+test("#R97 preserves a late fee receipt when its invoice is terminal", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+
+      CREATE TABLE invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        amount_paid numeric(15, 2) DEFAULT 0,
+        total_amount numeric(15, 2) NOT NULL,
+        balance numeric(15, 2),
+        status varchar(50) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        amount numeric(15, 2) NOT NULL,
+        status varchar(50) NOT NULL,
+        metadata jsonb,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payment_allocations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        payment_id uuid NOT NULL,
+        invoice_id uuid NOT NULL,
+        amount numeric(15, 2) NOT NULL
+      );
+      CREATE TABLE subscription_invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        status text,
+        paid_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+      CREATE TABLE subscription_payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        status text,
+        processed_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260714130000_credit_invoice_terminal_status_guard.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731090000_atomic_mobile_money_settlement.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
+
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const invoice = "20000000-0000-0000-0000-000000000001";
+    const payment = "30000000-0000-0000-0000-000000000001";
+    await database.exec(`
+      INSERT INTO invoices
+        (id, tenant_id, amount_paid, total_amount, balance, status)
+      VALUES ('${invoice}', '${tenant}', 0, 100, 100, 'cancelled');
+      INSERT INTO payments
+        (id, tenant_id, invoice_id, amount, status, metadata)
+      VALUES (
+        '${payment}',
+        '${tenant}',
+        '${invoice}',
+        40,
+        'pending',
+        '{"provider":"mtn"}'
+      );
+    `);
+
+    const result = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${payment}',
+        '${tenant}',
+        '{"provider":"mtn","provider_receipt":"receipt-1"}',
+        '2026-07-31T20:30:00Z'
+      ) AS outcome
+    `);
+    assert.equal(result.rows[0].outcome, "settled");
+
+    const state = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        payment.invoice_id::text AS payment_invoice_id,
+        payment.metadata->>'provider_receipt' AS provider_receipt,
+        payment.metadata->>'needs_review' AS needs_review,
+        payment.metadata->>'review_reason' AS review_reason,
+        payment.metadata->>'original_invoice_id' AS original_invoice_id,
+        payment.metadata->>'linked_invoice_status' AS linked_invoice_status,
+        (SELECT status FROM invoices WHERE id = '${invoice}') AS invoice_status,
+        (SELECT amount_paid FROM invoices WHERE id = '${invoice}') AS amount_paid,
+        (SELECT balance FROM invoices WHERE id = '${invoice}') AS balance,
+        (SELECT count(*) FROM payment_allocations
+          WHERE payment_id = '${payment}') AS allocation_count
+      FROM payments AS payment
+      WHERE payment.id = '${payment}'
+    `);
+    assert.deepEqual(
+      {
+        ...state.rows[0],
+        allocation_count: Number(state.rows[0].allocation_count),
+      },
+      {
+        payment_status: "completed",
+        payment_invoice_id: null,
+        provider_receipt: "receipt-1",
+        needs_review: "true",
+        review_reason: "late_payment_for_terminal_invoice",
+        original_invoice_id: invoice,
+        linked_invoice_status: "cancelled",
+        invoice_status: "cancelled",
+        amount_paid: "0.00",
+        balance: "100.00",
+        allocation_count: 0,
+      },
+    );
+
+    const replay = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${payment}',
+        '${tenant}',
+        '{}',
+        '2026-07-31T20:31:00Z'
+      ) AS outcome
+    `);
+    assert.equal(replay.rows[0].outcome, "unchanged");
+  });
+});
+
+test("#R97 never resurrects a terminal subscription invoice", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+
+      CREATE TABLE invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        amount_paid numeric(15, 2) DEFAULT 0,
+        total_amount numeric(15, 2) NOT NULL,
+        balance numeric(15, 2),
+        status varchar(50) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        amount numeric(15, 2) NOT NULL,
+        status varchar(50) NOT NULL,
+        metadata jsonb,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payment_allocations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        payment_id uuid NOT NULL,
+        invoice_id uuid NOT NULL,
+        amount numeric(15, 2) NOT NULL
+      );
+      CREATE TABLE subscription_invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        status text,
+        paid_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+      CREATE TABLE subscription_payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        status text,
+        processed_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+    `);
+
+    await database.exec(`
+      CREATE FUNCTION public.credit_invoice_amount_paid(
+        p_invoice_id uuid,
+        p_tenant_id uuid,
+        p_amount numeric
+      )
+      RETURNS TABLE (
+        id uuid,
+        amount_paid numeric,
+        total_amount numeric,
+        status character varying
+      )
+      LANGUAGE sql
+      AS $$ SELECT NULL::uuid, NULL::numeric, NULL::numeric, NULL::varchar
+            WHERE false $$;
+    `);
+    await applyMigrationIfPresent(
+      database,
+      "20260731090000_atomic_mobile_money_settlement.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
+
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const refundedInvoice = "40000000-0000-0000-0000-000000000001";
+    const refundedPayment = "50000000-0000-0000-0000-000000000001";
+    const paidInvoice = "40000000-0000-0000-0000-000000000002";
+    const paidPayment = "50000000-0000-0000-0000-000000000002";
+    const replacementPayment = "50000000-0000-0000-0000-000000000003";
+    await database.exec(`
+      INSERT INTO subscription_invoices (id, tenant_id, status, paid_at)
+      VALUES
+        ('${refundedInvoice}', '${tenant}', 'refunded', NULL),
+        (
+          '${paidInvoice}',
+          '${tenant}',
+          'paid',
+          '2026-07-30T12:00:00Z'
+        );
+      INSERT INTO subscription_payments (id, tenant_id, invoice_id, status)
+      VALUES
+        ('${refundedPayment}', '${tenant}', '${refundedInvoice}', 'pending'),
+        ('${paidPayment}', '${tenant}', '${paidInvoice}', 'pending'),
+        ('${replacementPayment}', '${tenant}', '${paidInvoice}', 'completed');
+    `);
+
+    for (const [payment, processedAt] of [
+      [refundedPayment, "2026-07-31T20:32:00Z"],
+      [paidPayment, "2026-07-31T20:33:00Z"],
+    ]) {
+      const result = await database.query(`
+        SELECT public.settle_mobile_money_subscription_payment(
+          '${payment}',
+          '${tenant}',
+          '${processedAt}'
+        ) AS outcome
+      `);
+      assert.equal(result.rows[0].outcome, "settled");
+    }
+
+    const states = await database.query(`
+      SELECT
+        payment.id::text AS payment_id,
+        payment.status AS payment_status,
+        invoice.status AS invoice_status,
+        CASE
+          WHEN payment.id = '${refundedPayment}' THEN invoice.paid_at IS NULL
+          ELSE invoice.paid_at = '2026-07-30T12:00:00Z'::timestamptz
+        END AS paid_at_preserved
+      FROM subscription_payments AS payment
+      JOIN subscription_invoices AS invoice ON invoice.id = payment.invoice_id
+      ORDER BY payment.id
+    `);
+    assert.deepEqual(states.rows, [
+      {
+        payment_id: refundedPayment,
+        payment_status: "refund_required",
+        invoice_status: "refunded",
+        paid_at_preserved: true,
+      },
+      {
+        payment_id: paidPayment,
+        payment_status: "refund_required",
+        invoice_status: "paid",
+        paid_at_preserved: true,
+      },
+      {
+        payment_id: replacementPayment,
+        payment_status: "completed",
+        invoice_status: "paid",
+        paid_at_preserved: true,
+      },
+    ]);
+
+    const completedForPaidInvoice = await database.query(`
+      SELECT count(*) AS completed_count
+      FROM subscription_payments
+      WHERE invoice_id = '${paidInvoice}'
+        AND status = 'completed'
+    `);
+    assert.equal(Number(completedForPaidInvoice.rows[0].completed_count), 1);
+
+    const replay = await database.query(`
+      SELECT public.settle_mobile_money_subscription_payment(
+        '${paidPayment}',
+        '${tenant}',
+        '2026-07-31T20:34:00Z'
+      ) AS outcome
+    `);
+    assert.equal(replay.rows[0].outcome, "unchanged");
   });
 });

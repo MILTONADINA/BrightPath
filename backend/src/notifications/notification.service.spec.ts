@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
@@ -89,6 +89,10 @@ describe('NotificationService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$executeRaw.mockResolvedValue(1);
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationService,
@@ -490,22 +494,18 @@ describe('NotificationService', () => {
       expect(allValues).toContain(10);
     });
 
-    it('should use placeholder tenant_id when profile has no tenant', async () => {
+    it('fails closed when the profile has no tenant', async () => {
       mockPrismaService.$executeRaw.mockResolvedValue(0);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: null,
       });
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
-      await service.registerDeviceToken('user-1', 'token-1', 'web');
-
-      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: '00000000-0000-0000-0000-000000000000',
-          }),
-        }),
-      );
+      await expect(
+        service.registerDeviceToken('user-1', 'token-1', 'web'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenant_settings.create).not.toHaveBeenCalled();
     });
   });
 
@@ -3126,22 +3126,18 @@ describe('NotificationService', () => {
   // Branch coverage: registerDeviceToken — existing vs new, profile lookup
   // =========================================================================
   describe('registerDeviceToken — new record with null tenant_id', () => {
-    it('should use placeholder tenant_id when profile has no tenant_id', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+    it('fails closed instead of fabricating a tenant id', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(0);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: null,
       });
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
-      await service.registerDeviceToken('u1', 'token-123', 'android');
-
-      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: '00000000-0000-0000-0000-000000000000',
-          }),
-        }),
-      );
+      await expect(
+        service.registerDeviceToken('u1', 'token-123', 'android'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenant_settings.create).not.toHaveBeenCalled();
     });
   });
 

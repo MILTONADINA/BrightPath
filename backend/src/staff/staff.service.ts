@@ -47,8 +47,8 @@ export class StaffService {
     return this.core.update(id, tenantId, dto);
   }
 
-  remove(id: string, tenantId: string) {
-    return this.core.remove(id, tenantId);
+  remove(id: string, tenantId: string, actorUserId: string) {
+    return this.core.remove(id, tenantId, actorUserId);
   }
 
   assignSubject(data: {

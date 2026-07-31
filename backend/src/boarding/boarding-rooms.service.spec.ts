@@ -27,6 +27,9 @@ describe('BoardingRoomsService', () => {
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
     },
+    staff: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -66,6 +69,65 @@ describe('BoardingRoomsService', () => {
         'Organization not found',
       );
       expect(mockPrismaService.dormitories.create).not.toHaveBeenCalled();
+    });
+
+    it.each(['warden_id', 'assistant_warden_id'] as const)(
+      'createDormitory rejects a missing, deleted, or foreign %s',
+      async (field) => {
+        mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+        const data = {
+          name: 'Block B',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          [field]: 'staff-foreign',
+        } as never;
+
+        await expect(service.createDormitory(data)).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+
+        expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+          where: {
+            id: 'staff-foreign',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        expect(mockPrismaService.dormitories.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('createDormitory validates both non-null warden fields', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-live' });
+      mockPrismaService.dormitories.create.mockResolvedValue({ id: 'd1' });
+      const data = {
+        name: 'Block C',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        warden_id: 'warden-1',
+        assistant_warden_id: 'assistant-1',
+      } as never;
+
+      await service.createDormitory(data);
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'warden-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'assistant-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
     });
 
     it('findAllDormitories scopes by tenant only when no filters', async () => {
@@ -125,6 +187,53 @@ describe('BoardingRoomsService', () => {
         service.updateDormitory('d1', 'tenant-1', {} as never),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.dormitories.update).not.toHaveBeenCalled();
+    });
+
+    it.each(['warden_id', 'assistant_warden_id'] as const)(
+      'updateDormitory rejects a missing, deleted, or foreign %s',
+      async (field) => {
+        mockPrismaService.dormitories.findFirst.mockResolvedValueOnce({
+          id: 'd1',
+        });
+        mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+
+        await expect(
+          service.updateDormitory('d1', 'tenant-1', {
+            [field]: 'staff-foreign',
+          } as never),
+        ).rejects.toBeInstanceOf(NotFoundException);
+
+        expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+          where: {
+            id: 'staff-foreign',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        expect(mockPrismaService.dormitories.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('updateDormitory preserves explicit null clearing without a staff lookup', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValueOnce({
+        id: 'd1',
+      });
+      mockPrismaService.dormitories.update.mockResolvedValueOnce({ id: 'd1' });
+
+      await service.updateDormitory('d1', 'tenant-1', {
+        warden_id: null,
+        assistant_warden_id: null,
+      } as never);
+
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.dormitories.update).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+        data: expect.objectContaining({
+          warden_id: null,
+          assistant_warden_id: null,
+        }),
+      });
     });
 
     it('deleteDormitory deletes after the ownership check and zero allocations', async () => {

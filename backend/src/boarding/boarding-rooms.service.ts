@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { assertDormitoryWardensInTenant } from './boarding-dormitory-warden.helper';
 
 @Injectable()
 export class BoardingRoomsService {
@@ -19,6 +20,7 @@ export class BoardingRoomsService {
       data.tenant_id,
       data.organization_id,
     );
+    await assertDormitoryWardensInTenant(this.prisma, data.tenant_id, data);
     return this.prisma.dormitories.create({ data });
   }
 
@@ -70,6 +72,7 @@ export class BoardingRoomsService {
     data: Prisma.dormitoriesUncheckedUpdateInput,
   ) {
     await this.findDormitoryById(id, tenantId);
+    await assertDormitoryWardensInTenant(this.prisma, tenantId, data);
     return this.prisma.dormitories.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

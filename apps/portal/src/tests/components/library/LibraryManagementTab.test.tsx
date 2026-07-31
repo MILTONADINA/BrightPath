@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const { useLibraryBooksMock } = vi.hoisted(() => ({
+  useLibraryBooksMock: vi.fn(),
+}));
+
 vi.mock('@/hooks/useLibrary', () => ({
-  useLibraryBooks: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryTransactions: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryBooks: (filters?: unknown) => useLibraryBooksMock(filters),
+  useLibraryTransactions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useReturnBook: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
 }));
 
@@ -32,7 +36,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -59,8 +63,35 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibraryManagementTab', () => {
+  beforeEach(() => {
+    useLibraryBooksMock.mockReset().mockReturnValue({
+      data: [{
+        id: 'book-1',
+        title: 'Things Fall Apart',
+        author: 'Chinua Achebe',
+        isbn: '9780385474542',
+        category: 'fiction',
+        total_copies: 2,
+        available_copies: 1,
+      }],
+      isLoading: false,
+    });
+  });
+
   it('renders LibraryManagementTab without crashing', () => {
     const { container } = wrap(<LibraryManagementTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('queries the server when inventory search changes', () => {
+    wrap(<LibraryManagementTab />);
+
+    fireEvent.change(screen.getByPlaceholderText('Search books...'), {
+      target: { value: '978-1-later-title' },
+    });
+
+    expect(useLibraryBooksMock).toHaveBeenLastCalledWith({
+      search: '978-1-later-title',
+    });
   });
 });

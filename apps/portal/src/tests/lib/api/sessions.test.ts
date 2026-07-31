@@ -22,6 +22,7 @@ vi.mock('@/lib/api/user-context', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
+import type { BackendAuditLogRow } from '@/lib/api/sessions/audit-log-mapper';
 import {
   fetchUserSessions,
   terminateSession,
@@ -647,11 +648,75 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchAuditLogs', () => {
-    it('should get audit logs', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
-      const res = await fetchAuditLogs({ userId: 'u1', limit: 10 });
-      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { userId: 'u1', limit: 10 } });
-      expect(res).toEqual([{ id: 'al1' }]);
+    it('sends audit filters to the backend before its result cap', async () => {
+      const rows: BackendAuditLogRow[] = [
+        {
+          id: 'al1',
+          tenant_id: 'tenant-1',
+          user_id: 'u1',
+          action: 'login',
+          resource_type: 'session',
+          resource_id: 'session-1',
+          changes: { method: 'password' },
+          ip_address: '192.0.2.1',
+          user_agent: 'test-agent',
+          status: 'success',
+          error_message: null,
+          created_at: '2026-07-29T08:00:00.000Z',
+          updated_at: null,
+        },
+        {
+          id: 'al2',
+          tenant_id: 'tenant-1',
+          user_id: 'u1',
+          action: 'logout',
+          resource_type: 'session',
+          resource_id: 'session-2',
+          changes: null,
+          ip_address: null,
+          user_agent: null,
+          status: 'success',
+          error_message: null,
+          created_at: '2026-07-29T07:00:00.000Z',
+          updated_at: null,
+        },
+        {
+          id: 'al3',
+          tenant_id: 'tenant-1',
+          user_id: 'u2',
+          action: 'login',
+          resource_type: 'session',
+          resource_id: 'session-3',
+          changes: null,
+          ip_address: null,
+          user_agent: null,
+          status: 'success',
+          error_message: null,
+          created_at: '2026-07-29T06:00:00.000Z',
+          updated_at: null,
+        },
+      ];
+      mockGet.mockResolvedValue({
+        data: {
+          data: [rows[0]],
+          meta: { page: 1, limit: 1, hasMore: true },
+        },
+      });
+
+      const res = await fetchAuditLogs({ userId: 'u1', limit: 1 });
+
+      expect(mockGet).toHaveBeenCalledWith('/settings/audit-logs', {
+        params: { user_id: 'u1', limit: 1, page: 1 },
+      });
+      expect(res).toEqual([
+        expect.objectContaining({
+          id: 'al1',
+          user_id: 'u1',
+          action: 'login',
+          entity_type: 'session',
+          entity_id: 'session-1',
+        }),
+      ]);
     });
   });
 

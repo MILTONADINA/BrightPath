@@ -251,13 +251,14 @@ describe('SettingsController', () => {
   });
 
   describe('findAuditLogs', () => {
-    it('should pass parsed limit to service', () => {
+    it('should pass validated filters and pagination to service', () => {
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
-      controller.findAuditLogs(mockReq, '25');
+      const query = { action: 'login', limit: 25, page: 2 };
+      controller.findAuditLogs(mockReq, query);
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        25,
+        query,
       );
     });
   });
@@ -437,15 +438,16 @@ describe('SettingsController', () => {
     it('should fall back to empty string', () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
       controller.findAuditLogs(noTenantReq());
-      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('', 100);
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('', {});
     });
   });
 
-  describe('branch: findAuditLogs with limit string', () => {
-    it('should parse limit', () => {
+  describe('branch: findAuditLogs with query', () => {
+    it('should forward the transformed query', () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
-      controller.findAuditLogs({ user: { tenant_id: 't1' } } as any, '20');
-      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('t1', 20);
+      const query = { limit: 20 };
+      controller.findAuditLogs({ user: { tenant_id: 't1' } } as any, query);
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('t1', query);
     });
   });
 
@@ -651,26 +653,27 @@ describe('SettingsController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — findAuditLogs limit ternary
+  // Branch coverage — findAuditLogs query forwarding
   // =========================================================================
-  describe('branch coverage — findAuditLogs limit ternary', () => {
-    it('should parse limit when provided', () => {
+  describe('branch coverage — findAuditLogs query forwarding', () => {
+    it('should forward query when provided', () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
-      controller.findAuditLogs(mockReq, '25');
+      const query = { limit: 25 };
+      controller.findAuditLogs(mockReq, query);
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        25,
+        query,
       );
     });
 
-    it('should default to 100 when limit not provided', () => {
+    it('should default to an empty query when none is provided', () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
       controller.findAuditLogs(mockReq);
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        100,
+        {},
       );
     });
   });

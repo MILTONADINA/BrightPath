@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
     fetchStaff,
+    fetchStaffPage,
     fetchStaffById,
     createStaff,
     updateStaff,
@@ -29,11 +30,14 @@ function invalidateStaffPageStats(queryClient: QueryClient) {
 export function useStaff(params: StaffListParams = {}) {
     return useQuery({
         queryKey: staffKeys.list(params),
-        queryFn: async () => {
-            const response = await fetchStaff(params);
-            const typedResponse = response as { data?: unknown };
-            return typedResponse.data || response;
-        },
+        queryFn: () => fetchStaff(params),
+    });
+}
+
+export function useStaffPage(params: StaffListParams = {}) {
+    return useQuery({
+        queryKey: [...staffKeys.list(params), 'page'],
+        queryFn: () => fetchStaffPage(params),
     });
 }
 

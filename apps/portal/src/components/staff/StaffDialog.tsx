@@ -11,6 +11,7 @@ import {
 import { useCreateStaff, useUpdateStaff, useDepartments } from "@/hooks/queries/useStaff";
 import { prodConsole } from "@/lib/production-logger";
 import type { StaffMember } from "@/types/common";
+import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
 
 import { StaffPersonalInfoSection } from "./StaffPersonalInfoSection";
@@ -22,7 +23,7 @@ import {
 interface CreateStaffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  staff?: StaffMember | null;
+  staff?: Staff | StaffMember | null;
 }
 
 export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDialogProps) {
@@ -49,17 +50,20 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
 
   useEffect(() => {
     if (staff) {
+      const canonical = "staff_number" in staff;
       setFormData({
-        employee_id: staff.employee_number || "",
+        employee_id: canonical ? staff.staff_number : (staff.employee_number || ""),
         role: "teacher",
-        department_id: staff.department_id || "",
+        department_id: canonical
+          ? (departments?.find((department) => department.name === staff.department)?.id || "")
+          : (staff.department_id || ""),
         hire_date: staff.hire_date || "",
         salary: "",
         designation: staff.designation || "",
         employee_type: staff.employee_type || "full_time",
         full_name: staff.profiles?.full_name || "",
         email: staff.profiles?.email || "",
-        phone: staff.profiles?.phone || "",
+        phone: canonical ? staff.phone : (staff.profiles?.phone || ""),
         date_of_birth: "",
         address: "",
         emergency_contact_name: "",

@@ -22,6 +22,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   fetchStaff,
+  fetchStaffPage,
   fetchStaffById,
   createStaff,
   updateStaff,
@@ -67,13 +68,39 @@ describe('Staff API Service', () => {
           page: 1,
           limit: 10,
           search: 'John',
-          employmentStatus: undefined,
-          department: undefined,
-          employmentType: undefined,
-          organizationId: undefined,
+          isTeachingStaff: undefined,
         },
       });
       expect(result).toEqual([]);
+    });
+
+    it('preserves page metadata and forwards only supported server filters', async () => {
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's26', staff_number: 'EMP026' }],
+          meta: { total: 51, page: 2, limit: 25 },
+        },
+      });
+
+      const result = await fetchStaffPage({
+        page: 2,
+        limit: 25,
+        search: 'EMP026',
+        isTeachingStaff: true,
+      });
+
+      expect(mockGet).toHaveBeenCalledWith('/staff', {
+        params: {
+          page: 2,
+          limit: 25,
+          search: 'EMP026',
+          isTeachingStaff: true,
+        },
+      });
+      expect(result).toEqual({
+        data: [{ id: 's26', staff_number: 'EMP026' }],
+        meta: { total: 51, page: 2, limit: 25 },
+      });
     });
 
     it('unwraps the paginated { data, meta } envelope to a populated array', async () => {
@@ -97,15 +124,16 @@ describe('Staff API Service', () => {
       expect(result).toEqual([{ id: 's9', staff_number: 'EMP-9' }]);
     });
 
-    it('passes status as employmentStatus', async () => {
+    it('does not forward filters rejected by StaffQueryDto', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchStaff({ status: 'active', department: 'math', employmentType: 'full_time' });
       expect(mockGet).toHaveBeenCalledWith('/staff', {
-        params: expect.objectContaining({
-          employmentStatus: 'active',
-          department: 'math',
-          employmentType: 'full_time',
-        }),
+        params: {
+          page: 1,
+          limit: 25,
+          search: undefined,
+          isTeachingStaff: undefined,
+        },
       });
     });
   });

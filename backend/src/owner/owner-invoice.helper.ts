@@ -280,6 +280,7 @@ export async function listPlanInstances(
     definitionIds.length > 0
       ? prisma.plan_definitions.findMany({
           where: { id: { in: definitionIds } },
+          take: definitionIds.length,
           select: {
             id: true,
             name: true,

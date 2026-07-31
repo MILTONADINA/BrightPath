@@ -143,6 +143,16 @@ describe('owner-invoice.helper — plan-instance response contract', () => {
       orderBy: { created_at: 'desc' },
       take: 20,
     });
+    expect(prisma.plan_definitions.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['plan-1'] } },
+      select: {
+        id: true,
+        name: true,
+        monthly_price: true,
+        yearly_price: true,
+      },
+      take: 1,
+    });
   });
 
   it('does not query enrichment tables for an empty list', async () => {

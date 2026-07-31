@@ -116,6 +116,8 @@ export default function GradePublishing() {
 
     const idsToPublish = Array.from(selectedIds);
     let completed = 0;
+    let notifiedCount = 0;
+    let notificationFailures = 0;
 
     try {
       for (const id of idsToPublish) {
@@ -124,13 +126,15 @@ export default function GradePublishing() {
 
         if (assessment) {
           try {
-            await sendNotification.mutateAsync({
+            const notificationResult = await sendNotification.mutateAsync({
               assessmentId: id,
               assessmentName: assessment.name,
               courseName: assessment.subjects?.name || "Unknown Course",
               className: assessment.classes?.name || "Unknown Class",
             });
+            notifiedCount += notificationResult?.notifiedCount ?? 0;
           } catch (notifError) {
+            notificationFailures++;
             prodConsole.error("Notification error:", notifError);
           }
         }
@@ -139,9 +143,19 @@ export default function GradePublishing() {
         setPublishProgress((completed / idsToPublish.length) * 100);
       }
 
-      toast.success(
-        `${idsToPublish.length} assessment(s) published and notifications sent`
-      );
+      if (notificationFailures > 0) {
+        toast.warning(
+          `${idsToPublish.length} assessment(s) published, but notification delivery failed for ${notificationFailures} assessment(s)`,
+        );
+      } else if (notifiedCount > 0) {
+        toast.success(
+          `${idsToPublish.length} assessment(s) published; ${notifiedCount} recipient(s) notified`,
+        );
+      } else {
+        toast.success(
+          `${idsToPublish.length} assessment(s) published; no notification recipients were reached`,
+        );
+      }
       setSelectedIds(new Set());
       setPublishDialogOpen(false);
       refetch();

@@ -19,6 +19,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
@@ -66,6 +70,7 @@ vi.mock('@/pages/exam/PublishGradesDialog', () => ({
 }));
 
 import GradePublishing from '@/pages/exam/GradePublishing';
+import { toast } from 'sonner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -100,6 +105,31 @@ describe('GradePublishing', () => {
     await waitFor(() => expect(h.sendNotification).toHaveBeenCalledTimes(1));
     expect(h.sendNotification).toHaveBeenCalledWith(
       expect.objectContaining({ courseName: 'Mathematics', className: 'Grade 5A' }),
+    );
+  });
+
+  it('does not claim notifications were sent when the backend reaches zero recipients', async () => {
+    h.sendNotification.mockReset().mockResolvedValue({ notifiedCount: 0 });
+    h.updateStatus.mockReset().mockResolvedValue(undefined);
+    vi.mocked(toast.success).mockClear();
+    h.assessments = [{
+      id: 'a1',
+      name: 'Midterm Exam',
+      status: 'verified',
+      subjects: { name: 'Mathematics' },
+      classes: { name: 'Grade 5A' },
+    }];
+
+    const { getByTestId } = wrap(<GradePublishing />);
+    fireEvent.click(getByTestId('select-a1'));
+    fireEvent.click(getByTestId('do-publish'));
+
+    await waitFor(() => expect(h.updateStatus).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledWith(
+      '1 assessment(s) published; no notification recipients were reached',
+    );
+    expect(toast.success).not.toHaveBeenCalledWith(
+      expect.stringContaining('notifications sent'),
     );
   });
 });

@@ -20,6 +20,7 @@ import {
   classifyInboundInsert,
   classifyInboundLookup,
 } from "./incoming-persistence.ts";
+import { statusWriteConfirmed } from "./status-write-result.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -141,13 +142,13 @@ serve(async (req) => {
         });
       }
 
-      // Track whether any inbound message failed to persist. `communication_logs`
-      // .tenant_id is NOT NULL (20260324000001_fix_nullable_tenant_ids.sql:22),
-      // so an unmatched business number cannot be stored here. Rather than ack
+      // Track whether any status or inbound-message write failed. For inbound
+      // rows, communication_logs.tenant_id is NOT NULL (20260324000001), so
+      // an unmatched business number cannot be stored here. Rather than ack
       // with 200 and silently drop the message, we return a 5xx so Meta redelivers
       // — a later retry (or a transient DB error clearing) lets the message land
       // once the tenant's number is configured / the write succeeds. R32-07.
-      let inboundPersistFailed = false;
+      let webhookPersistFailed = false;
 
       // Process each entry
       for (const entry of payload.entry) {
@@ -170,7 +171,7 @@ serve(async (req) => {
               // advanced past 'sent'. `provider_message_id` holds the WhatsApp
               // wamid (set on send once the Cloud API responds), which is the
               // same `status.id` Meta echoes back here. R32-08.
-              const { error } = await supabase
+              const statusWrite = await supabase
                 .from("communication_logs")
                 .update({
                   status: status.status,
@@ -180,10 +181,19 @@ serve(async (req) => {
                       ? new Date(Number(status.timestamp) * 1000).toISOString()
                       : null,
                 })
-                .eq("provider_message_id", status.id);
+                .eq("provider_message_id", status.id)
+                .select("id");
 
-              if (error) {
-                console.error("Failed to update status:", error);
+              if (statusWrite.error) {
+                console.error("Failed to update status:", statusWrite.error);
+              }
+              if (!statusWriteConfirmed(statusWrite)) {
+                if (!statusWrite.error) {
+                  console.error(
+                    `No communication log matched WhatsApp status ${status.id}`,
+                  );
+                }
+                webhookPersistFailed = true;
               }
             }
           }
@@ -219,7 +229,7 @@ serve(async (req) => {
                     `${value.metadata.display_phone_number}); NOT persisting ` +
                     `(tenant_id is NOT NULL) — signaling retry`,
                 );
-                inboundPersistFailed = true;
+                webhookPersistFailed = true;
                 continue;
               }
               // R63/R97: dedup on the WhatsApp wamid. Keep the checked lookup
@@ -240,8 +250,11 @@ serve(async (req) => {
                 continue; // already stored on a prior delivery — idempotent skip
               }
               if (lookupDisposition === "retry") {
-                console.error("Failed to check incoming message:", lookup.error);
-                inboundPersistFailed = true;
+                console.error(
+                  "Failed to check incoming message:",
+                  lookup.error,
+                );
+                webhookPersistFailed = true;
                 continue;
               }
               const { error } = await supabase.from("communication_logs")
@@ -257,19 +270,19 @@ serve(async (req) => {
 
               if (classifyInboundInsert(error) === "retry") {
                 console.error("Failed to store incoming message:", error);
-                inboundPersistFailed = true;
+                webhookPersistFailed = true;
               }
             }
           }
         }
       }
 
-      // If any inbound message could not be persisted, return a 5xx so Meta
-      // redelivers the batch instead of treating a dropped message as acked.
-      if (inboundPersistFailed) {
+      // If any status or inbound message could not be persisted, return a 5xx
+      // so Meta redelivers instead of treating lost state as acknowledged.
+      if (webhookPersistFailed) {
         return new Response(
           JSON.stringify({
-            error: "One or more inbound messages could not be persisted",
+            error: "One or more webhook updates could not be persisted",
           }),
           { status: 503, headers: JSON_HEADERS },
         );

@@ -29,7 +29,6 @@ import {
   releaseImportLock,
   fetchImportDetails,
   validateBulkUserImport,
-  createBulkInvitations,
 } from '@/lib/api/imports';
 
 describe('api/imports', () => {
@@ -83,19 +82,6 @@ describe('api/imports', () => {
     it('throws without making a network call', async () => {
       const params = { emails: ['a@b.com'], usernames: ['userA'], schoolId: 'sch1' };
       await expect(validateBulkUserImport(params)).rejects.toThrow('not available');
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('createBulkInvitations', () => {
-    it('throws without making a network call', async () => {
-      const params = {
-        users: [{ email: 'a@b.com', full_name: 'Alice', role: 'teacher', username: 'alice', temp_password: 'pass' }],
-        tenantId: 't1',
-        schoolId: 'sch1',
-        invitedBy: 'admin1',
-      };
-      await expect(createBulkInvitations(params)).rejects.toThrow('not available');
       expect(mockPost).not.toHaveBeenCalled();
     });
   });

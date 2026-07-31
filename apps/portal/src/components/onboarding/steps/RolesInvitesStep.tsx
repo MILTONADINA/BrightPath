@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { InviteUserWizard } from "./InviteUserWizard";
 import {
@@ -20,8 +19,6 @@ import {
 } from "@/lib/api/onboarding-reference";
 import { prodConsole } from "@/lib/production-logger";
 import { useInviteManagement } from "./hooks/useInviteManagement";
-import { useBulkInvites } from "./hooks/useBulkInvites";
-import { ImportedStaffTable } from "./ImportedStaffTable";
 import { InvitesList } from "./InvitesList";
 
 export function RolesInvitesStep({
@@ -31,7 +28,6 @@ export function RolesInvitesStep({
 }: OnboardingStepProps) {
   // Wizard state
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([]);
 
@@ -45,8 +41,6 @@ export function RolesInvitesStep({
     removeInvite,
     sendInvites,
   } = useInviteManagement(correlationId);
-
-  const bulkInvites = useBulkInvites(correlationId);
 
   // Load departments and classes for wizard
   useEffect(() => {
@@ -69,20 +63,6 @@ export function RolesInvitesStep({
 
   return (
     <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Bulk Invitation Section - For imported staff without auth users */}
-      <ImportedStaffTable
-        importedStaff={bulkInvites.importedStaff}
-        selectedUsers={bulkInvites.selectedUsers}
-        bulkChannel={bulkInvites.bulkChannel}
-        setBulkChannel={bulkInvites.setBulkChannel}
-        isSendingBulk={bulkInvites.isSendingBulk}
-        bulkProgress={bulkInvites.bulkProgress}
-        isLoadingStaff={bulkInvites.isLoadingStaff}
-        toggleUser={bulkInvites.toggleUser}
-        toggleSelectAll={bulkInvites.toggleSelectAll}
-        sendBulkInvites={bulkInvites.sendBulkInvites}
-      />
-
       {/* Manual Invitation Card */}
       <Card>
         <CardHeader>
@@ -102,7 +82,7 @@ export function RolesInvitesStep({
             </Alert>
           )}
 
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: 'center', justifyContent: 'center', py: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
             <Button
               type="button"
               onClick={() => setWizardOpen(true)}
@@ -111,15 +91,6 @@ export function RolesInvitesStep({
             >
               <AddIcon sx={{ height: 20, width: 20, mr: 1 }} />
               Add team member
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => setBulkImportOpen(true)}
-              sx={{ width: { xs: '100%', sm: 'auto' } }}
-            >
-              Bulk Import
             </Button>
           </Box>
 
@@ -157,11 +128,6 @@ export function RolesInvitesStep({
         onSave={addInviteFromWizard}
         departments={departments}
         classes={classes}
-      />
-
-      <BulkUserImportDialog
-        open={bulkImportOpen}
-        onOpenChange={setBulkImportOpen}
       />
     </Box>
   );

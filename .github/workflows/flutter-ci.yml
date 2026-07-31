@@ -115,8 +115,13 @@ jobs:
       # fail for the reason it was written. This repo has six prior instances
       # of a check wired to nothing; that step was the seventh.
       #
-      # --release needs no keystore here: build.gradle.kts falls back to debug
-      # signing when android/key.properties is absent, so CI still exercises
-      # the real R8 + resource-shrinking path.
+      # This artifact is a compile check and is never uploaded. The explicit
+      # opt-in below permits debug signing only for this step while still
+      # exercising the real release R8 + resource-shrinking path.
+      # Do not add --no-pub: the coverage test registers the dev-only
+      # integration_test plugin. The release command must regenerate production
+      # plugin wiring; pub get continues to resolve from the committed lockfile.
       - name: Build App Bundle (the format Play actually requires)
-        run: flutter build appbundle --release --no-pub
+        env:
+          BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE: 'true'
+        run: flutter build appbundle --release

@@ -90,14 +90,17 @@ Deno.test("a persistent { error } returns false and surfaces a CRITICAL duplicat
   );
 });
 
-Deno.test("the dispatch loop routes the dedup-log write through the checked helper", async () => {
+Deno.test("the dispatch loop claims before provider delivery and finalizes afterward", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const claim = src.indexOf("await claimReminderDelivery(supabase");
+  const dispatch = src.indexOf("await sendReminder(supabase");
+  const finalize = src.indexOf("await finalizeReminderClaim(");
   assert(
-    src.includes("await persistReminderLog(supabase"),
-    "call site must use the checked persistReminderLog helper",
+    claim >= 0 && dispatch > claim && finalize > dispatch,
+    "the atomic claim must precede provider dispatch and be finalized afterward",
   );
   assert(
-    !src.includes('supabase.from("fee_reminder_logs")'),
-    "no unchecked direct fee_reminder_logs write may remain in the dispatch loop",
+    !src.includes('const { data: priorSent } = await supabase'),
+    "the nonatomic read-then-send dedup path must be gone",
   );
 });

@@ -17,6 +17,11 @@ import {
   deliveryOutcomeFromInvoke,
 } from "./delivery-result.ts";
 import { fetchAllReminderInvoiceCandidates } from "./invoice-pagination.ts";
+import {
+  claimReminderDelivery,
+  finalizeReminderClaim,
+  releaseReminderClaim,
+} from "./reminder-claim.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -137,14 +142,7 @@ const handleProcessFeeReminders = async (req: Request) => {
         );
         const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
 
-        // Start-of-today (UTC) — the idempotency window for the same-day re-fire
-        // guard below. fee_reminder_logs has no unique constraint, so this is the
-        // only dedup backstop.
-        const todayStartIso = (() => {
-          const d = new Date();
-          d.setUTCHours(0, 0, 0, 0);
-          return d.toISOString();
-        })();
+        const claimDate = today.toISOString().slice(0, 10);
 
         for (const invoice of invoices || []) {
           if (dry_run) {
@@ -152,22 +150,19 @@ const handleProcessFeeReminders = async (req: Request) => {
             continue;
           }
 
-          // Idempotency: a second cron tick, an edge retry after a timeout, or a
-          // manual re-trigger on the same day must NOT re-send the SMS/email. Skip
-          // when this (rule, invoice) already has a SUCCESSFUL 'sent' log today. A
-          // prior FAILED attempt is intentionally NOT skipped — a retry should
-          // re-attempt delivery.
-          const { data: priorSent } = await supabase
-            .from("fee_reminder_logs")
-            .select("id")
-            .eq("tenant_id", rule.tenant_id)
-            .eq("rule_id", rule.id)
-            .eq("invoice_id", invoice.id)
-            .eq("status", "sent")
-            .gte("sent_at", todayStartIso)
-            .limit(1)
-            .maybeSingle();
-          if (priorSent) {
+          // Reserve BEFORE provider dispatch. The claim id is deterministic for
+          // this tenant/rule/invoice/day, so the existing primary key is an
+          // atomic lock: overlapping cron/manual runs cannot both send.
+          const channel = rule.reminder_type || "email";
+          const claim = await claimReminderDelivery(supabase, {
+            tenant_id: rule.tenant_id,
+            rule_id: rule.id,
+            invoice_id: invoice.id,
+            student_id: invoice.student_id,
+            channel,
+            claim_date: claimDate,
+          });
+          if (!claim.claimed) {
             results.reminders_skipped++;
             continue;
           }
@@ -177,7 +172,7 @@ const handleProcessFeeReminders = async (req: Request) => {
           // reported failure must NOT be recorded as a delivered reminder
           // (R5-21). The real column is `reminder_type` (a single string,
           // 'email' | 'sms') — there is NO `channel` array on the rule.
-          const channels = [rule.reminder_type || "email"];
+          const channels = [channel];
           const outcomes: DeliveryOutcome[] = [];
           for (const channel of channels) {
             try {
@@ -199,10 +194,8 @@ const handleProcessFeeReminders = async (req: Request) => {
             }
           }
 
-          // Persist + count ONLY on a real delivery; record failures/skips
-          // distinctly so compliance records reflect what actually happened.
+          // Finalize the atomic pre-send claim with the real provider outcome.
           const { status, counts } = aggregateInvoiceStatus(outcomes);
-          const now = new Date().toISOString();
           if (counts) {
             results.reminders_sent++;
           } else if (status === "failed") {
@@ -214,19 +207,15 @@ const handleProcessFeeReminders = async (req: Request) => {
             results.reminders_skipped++;
           }
 
-          // Skipped invoices had no send attempted (no contact on file); do
-          // not fabricate a fee_reminder_logs row for them.
-          if (status !== "skipped") {
-            await persistReminderLog(supabase, {
-              tenant_id: rule.tenant_id,
-              rule_id: rule.id,
-              invoice_id: invoice.id,
-              student_id: invoice.student_id,
-              channel: channels[0] || "sms",
+          if (status === "skipped") {
+            await releaseReminderClaim(supabase, claim.id, rule.tenant_id);
+          } else {
+            await finalizeReminderClaim(
+              supabase,
+              claim.id,
+              rule.tenant_id,
               status,
-              sent_at: status === "sent" ? now : null,
-              created_at: now,
-            }, results.errors);
+            );
           }
         }
 
@@ -284,7 +273,7 @@ const handleProcessFeeReminders = async (req: Request) => {
 };
 
 // Only bind the HTTP listener when run as the function entrypoint. Importing
-// persistReminderLog in tests must not bind 0.0.0.0:8000: sibling test
+// helpers in tests must not bind 0.0.0.0:8000: sibling test
 // imports otherwise collide on that port, and restricted sandboxes reject it.
 if (import.meta.main) {
   serve(handleProcessFeeReminders);
@@ -335,21 +324,16 @@ function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
   return target.toISOString().split("T")[0];
 }
 
-// Persist the fee_reminder_logs row that the same-day dedup guard reads.
-// supabase-js RESOLVES with { error } and never throws, so an unchecked
-// insert silently vanishes — and this row is the ONLY dedup backstop
-// (fee_reminder_logs has no unique constraint): a missing 'sent' row means
-// the next cron tick re-sends the same SMS/email to the parent and the
-// tenant is billed again for every repeat.
+// Checked insert retained for direct/manual callers. Scheduled dispatch now
+// reserves a deterministic primary key before delivery via reminder-claim.ts;
+// this helper must still never mistake a resolved Supabase error for success.
 //
 // Failure behaviour, justified: the send has ALREADY happened by the time we
 // get here, so failing the run with a 5xx would be WORSE — a cron retry would
 // re-send every reminder whose log row failed, i.e. cause the exact harm the
 // row exists to prevent. Instead: retry the insert once (covers the common
 // transient blip), and on persistent failure surface a CRITICAL entry in the
-// run's errors (returned in the response payload and logged) so the
-// duplicate-send risk is visible, never silent. Returns true only when the
-// row is CONFIRMED persisted.
+// caller's errors. Returns true only when the row is CONFIRMED persisted.
 export async function persistReminderLog(
   client: SupabaseClient,
   row: {

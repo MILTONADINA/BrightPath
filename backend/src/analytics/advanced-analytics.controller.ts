@@ -16,6 +16,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
 
 interface AuthenticatedUser {
   sub: string;
@@ -25,7 +29,8 @@ interface AuthenticatedUser {
 @ApiTags('Advanced Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/advanced')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@RequireEntitlement('advanced_analytics')
 export class AdvancedAnalyticsController {
   constructor(private readonly analyticsService: AdvancedAnalyticsService) {}
 

@@ -39,9 +39,10 @@ import { AnalyticsPredictiveController } from './analytics-predictive.controller
 import { AnalyticsPredictiveService } from './analytics-predictive.service';
 import { AnalyticsListsService } from './analytics-lists.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, EntitlementsModule],
   controllers: [
     AnalyticsController,
     AnalyticsOnboardingController,

@@ -1,16 +1,32 @@
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import request = require('supertest');
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 
 describe('AdvancedAnalyticsController', () => {
   let controller: AdvancedAnalyticsController;
+  const enabledEntitlements = {
+    getTenantEntitlements: jest.fn().mockResolvedValue([
+      {
+        feature_key: 'advanced_analytics',
+        is_enabled: true,
+        limit_value: null,
+      },
+    ]),
+    logEntitlementDenial: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AdvancedAnalyticsController],
-      providers: [{ provide: AdvancedAnalyticsService, useValue: {} }],
+      providers: [
+        { provide: AdvancedAnalyticsService, useValue: {} },
+        { provide: EntitlementsService, useValue: enabledEntitlements },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -27,6 +43,53 @@ describe('AdvancedAnalyticsController', () => {
     expect(controller).toBeDefined();
   });
 
+  it('rejects a tenant without advanced_analytics before running analytics', async () => {
+    const analyticsService = {
+      getAdvancedAnalytics: jest.fn().mockResolvedValue({ secret: true }),
+    };
+    const entitlementsService = {
+      getTenantEntitlements: jest.fn().mockResolvedValue([
+        {
+          feature_key: 'advanced_analytics',
+          is_enabled: false,
+          limit_value: null,
+        },
+      ]),
+      logEntitlementDenial: jest.fn().mockResolvedValue(undefined),
+    };
+    const module = await Test.createTestingModule({
+      controllers: [AdvancedAnalyticsController],
+      providers: [
+        { provide: AdvancedAnalyticsService, useValue: analyticsService },
+        { provide: EntitlementsService, useValue: entitlementsService },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest().user = {
+            sub: 'user-1',
+            tenant_id: 'tenant-1',
+          };
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const app: INestApplication = module.createNestApplication();
+    await app.init();
+
+    try {
+      await request(app.getHttpServer())
+        .get('/analytics/advanced/overview')
+        .expect(403);
+      expect(analyticsService.getAdvancedAnalytics).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
   describe('endpoint delegation', () => {
     const mockSvc = {
       getPerformanceTrends: jest.fn().mockResolvedValue([]),
@@ -39,7 +102,10 @@ describe('AdvancedAnalyticsController', () => {
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
         controllers: [AdvancedAnalyticsController],
-        providers: [{ provide: AdvancedAnalyticsService, useValue: mockSvc }],
+        providers: [
+          { provide: AdvancedAnalyticsService, useValue: mockSvc },
+          { provide: EntitlementsService, useValue: enabledEntitlements },
+        ],
       })
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })

@@ -31,8 +31,12 @@ export interface ExamTimetableEntry {
 export interface InvigilatorAssignment {
     id: string;
     exam_timetable_entries?: ExamTimetableEntry; // backend Prisma relation key is plural
-    // Real shape: staff.users.first_name/last_name (no flat name, no `profiles`).
-    staff?: { users?: { first_name?: string | null; last_name?: string | null } | null } | null;
+    // STAFF_IDENTITY_SELECT projects profiles.full_name. Keep the older users
+    // fields optional while mixed-version responses drain from caches.
+    staff?: {
+        profiles?: { full_name?: string | null } | null;
+        users?: { first_name?: string | null; last_name?: string | null } | null;
+    } | null;
     role: InvigilatorRole;
     room: string;
     notes?: string;
@@ -142,7 +146,9 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
             {invigilators.map((inv) => (
                 <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
                     <HowToRegIcon sx={{ height: 16, width: 16 }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{`${inv.staff?.users?.first_name ?? ''} ${inv.staff?.users?.last_name ?? ''}`.trim() || 'Unknown'}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>
+                        {inv.staff?.profiles?.full_name?.trim() || `${inv.staff?.users?.first_name ?? ''} ${inv.staff?.users?.last_name ?? ''}`.trim() || 'Unknown'}
+                    </Box>
                     <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} sx={{ fontSize: '0.75rem' }}>
                         {inv.role}
                     </Badge>

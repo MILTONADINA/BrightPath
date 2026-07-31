@@ -44,7 +44,14 @@ export interface AttendanceEntryInput {
 
 export type UpdateAttendanceInput = Partial<CreateAttendanceInput>;
 
-export function useAttendance(filters?: { classId?: string; date?: string }) {
+export interface AttendancePagination {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+}
+
+export function useAttendance(filters?: { classId?: string; date?: string; page?: number; limit?: number }) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
@@ -56,10 +63,18 @@ export function useAttendance(filters?: { classId?: string; date?: string }) {
             // class_id is @IsUUID() on the backend — only send a valid UUID to avoid a 400.
             if (filters?.classId && UUID_RE.test(filters.classId)) params.append('class_id', filters.classId);
             if (filters?.date) params.append('date', filters.date);
-            const response = await backendApi.get<AttendanceRecord[] | { data: AttendanceRecord[] }>(`/attendance/records?${params.toString()}`);
+            if (filters?.page) params.append('page', String(filters.page));
+            if (filters?.limit) params.append('limit', String(filters.limit));
+            const response = await backendApi.get<AttendanceRecord[] | { data: AttendanceRecord[]; meta?: AttendancePagination }>(`/attendance/records?${params.toString()}`);
             // Endpoint is paginated → backendApi unwraps {success,data}; the inner data is {data,meta}.
-            const body = response.data as AttendanceRecord[] | { data?: AttendanceRecord[] };
-            return Array.isArray(body) ? body : (body?.data ?? []);
+            const body = response.data as AttendanceRecord[] | { data?: AttendanceRecord[]; meta?: AttendancePagination };
+            const records = Array.isArray(body) ? body : (body?.data ?? []);
+            return {
+                records,
+                pagination: Array.isArray(body) || !body?.meta
+                    ? { total: records.length, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false }
+                    : body.meta,
+            };
         },
     });
 
@@ -183,7 +198,8 @@ export function useAttendance(filters?: { classId?: string; date?: string }) {
     });
 
     return {
-        attendanceRecords: Array.isArray(query.data) ? query.data : [],
+        attendanceRecords: query.data?.records ?? [],
+        pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
         error: query.error,
         markAttendance: createMutation.mutateAsync,

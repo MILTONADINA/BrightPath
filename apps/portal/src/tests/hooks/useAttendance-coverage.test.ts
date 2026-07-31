@@ -108,6 +108,24 @@ describe('useAttendance hook', () => {
       );
     });
 
+    it('preserves server pagination metadata and requests the selected page', async () => {
+      const records = [{ id: 'rec-26', class_id: 'c1', date: '2025-01-14' }];
+      const meta = { total: 26, page: 2, limit: 25, hasMore: false };
+      mockGet.mockResolvedValue({ data: { data: records, meta } } as any);
+
+      const { result } = renderHook(
+        () => useAttendance({ page: 2, limit: 25 }),
+        { wrapper: createWrapper() },
+      );
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('page=2'));
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('limit=25'));
+      expect(result.current.attendanceRecords).toEqual(records);
+      expect(result.current.pagination).toEqual(meta);
+    });
+
     it('should return empty array when data is non-array', async () => {
       mockGet.mockResolvedValue({ data: null } as any);
 

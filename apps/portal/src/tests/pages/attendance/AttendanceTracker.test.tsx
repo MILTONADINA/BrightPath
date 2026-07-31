@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const useAttendanceMock = vi.fn(() => ({
+  attendanceRecords: [{ id: 'r1', date: '2025-01-01', attendance_entries: [] }],
+  pagination: { total: 26, page: 1, limit: 25, hasMore: true },
+  isLoading: false,
+  error: null,
+}));
+
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAttendance: (...args: unknown[]) => useAttendanceMock(...args),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -65,5 +72,18 @@ describe('AttendanceTracker', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AttendanceTracker />);
     expect(container).toBeTruthy();
+  });
+
+  it('requests the next server page instead of hiding later sessions', () => {
+    const { getByRole } = wrap(<AttendanceTracker />);
+
+    fireEvent.click(getByRole('button', { name: 'Next page' }));
+
+    expect(useAttendanceMock).toHaveBeenLastCalledWith({
+      classId: undefined,
+      date: undefined,
+      page: 2,
+      limit: 25,
+    });
   });
 });

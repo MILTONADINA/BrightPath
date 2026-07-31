@@ -21,14 +21,11 @@ vi.mock('@/hooks/useAdmin', async (importOriginal) => {
   };
 });
 
-vi.mock('@/components/admin/SendInvitationDialog', () => ({
-  SendInvitationDialog: ({ open }: any) => open ? <div data-testid="send-invitation-dialog" /> : null,
+vi.mock('@/components/staff/AddStaffDialog', () => ({
+  AddStaffDialog: ({ open }: any) => open ? <div data-testid="add-staff-dialog" /> : null,
 }));
 vi.mock('@/components/admin/EditUserRoleDialog', () => ({
   EditUserRoleDialog: ({ open }: any) => open ? <div data-testid="edit-user-role-dialog" /> : null,
-}));
-vi.mock('@/components/admin/BulkUserImportDialog', () => ({
-  BulkUserImportDialog: ({ open }: any) => open ? <div data-testid="bulk-user-import-dialog" /> : null,
 }));
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ title, description }: any) => <div data-testid="page-header"><h1>{title}</h1><p>{description}</p></div>,
@@ -71,14 +68,14 @@ describe('UsersRoles', () => {
     expect(getByText('Users & Roles')).toBeTruthy();
   });
 
-  it('shows Invite Single User button', () => {
-    const { getByText } = wrap(<UsersRoles />);
-    expect(getByText('Invite Single User')).toBeTruthy();
+  it('shows the canonical staff provisioning action', () => {
+    const { getAllByText } = wrap(<UsersRoles />);
+    expect(getAllByText('Add Staff').length).toBeGreaterThan(0);
   });
 
-  it('shows Bulk Import Users button', () => {
-    const { getByText } = wrap(<UsersRoles />);
-    expect(getByText('Bulk Import Users')).toBeTruthy();
+  it('does not expose the unavailable credential-generating bulk importer', () => {
+    const { queryByText } = wrap(<UsersRoles />);
+    expect(queryByText('Bulk Import Users')).toBeNull();
   });
 
   it('shows No users found when empty', () => {

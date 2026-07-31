@@ -218,7 +218,7 @@ const PrimaryDashboard: React.FC = () => {
                         {item.created_at ? formatDistanceToNow(new Date(item.created_at), { addSuffix: true }) : ''}
                       </Box>
                     </Box>
-                    {item.type && <Badge variant="outline">{item.type}</Badge>}
+                    {item.priority && <Badge variant="outline">{item.priority}</Badge>}
                   </Box>
                 ))}
                 {!announcementsLoading && recentAnnouncements.length === 0 && (

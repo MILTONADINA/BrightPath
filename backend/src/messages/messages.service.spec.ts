@@ -705,11 +705,11 @@ describe('RealTime MessagesService', () => {
   // Branch coverage: listMessages — with cursor (after)
   // =========================================================================
   describe('listMessages — with cursor', () => {
-    it('should use cursor for pagination', async () => {
+    it('should scope the cursor timestamp lookup to the conversation and tenant', async () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
         user_id: 'user-1',
       });
-      mockPrismaService.conversation_messages.findUnique.mockResolvedValue({
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
         created_at: new Date('2026-01-15'),
       });
       mockPrismaService.conversation_messages.findMany.mockResolvedValue([]);
@@ -722,15 +722,23 @@ describe('RealTime MessagesService', () => {
 
       expect(result.data).toHaveLength(0);
       expect(result.hasMore).toBe(false);
+      expect(
+        mockPrismaService.conversation_messages.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          id: 'msg-cursor',
+          conversation_id: 'conv-1',
+          tenant_id: 'tenant-1',
+        },
+        select: { created_at: true },
+      });
     });
 
     it('should throw DomainException when cursor message not found', async () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
         user_id: 'user-1',
       });
-      mockPrismaService.conversation_messages.findUnique.mockResolvedValue(
-        null,
-      );
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
 
       await expect(
         service.listMessages(
@@ -778,7 +786,7 @@ describe('RealTime MessagesService', () => {
       // Page 2: cursor row (msg-b) shares created_at with msg-a. A strict
       // `created_at < boundary` filter would exclude msg-a entirely; the
       // compound cursor must still surface it.
-      mockPrismaService.conversation_messages.findUnique.mockResolvedValue({
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
         created_at: boundary,
       });
       const capturedWhere: any = {};

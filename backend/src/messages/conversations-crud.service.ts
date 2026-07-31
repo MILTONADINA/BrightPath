@@ -93,7 +93,11 @@ export class ConversationsCrudService {
     // R69: compound (created_at desc, id desc) cursor so rows sharing the
     // boundary timestamp aren't dropped between pages (see message-cursor.helper).
     const beforeTs = before
-      ? await this.conversations.getMessageTimestamp(before)
+      ? await this.conversations.getMessageTimestamp(
+          before,
+          conversationId,
+          tenantId,
+        )
       : null;
     const rows = await this.prisma.conversation_messages.findMany({
       where: {

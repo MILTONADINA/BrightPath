@@ -12,9 +12,7 @@ interface MfaSessionIdentity {
 }
 
 function identityFrom(value: unknown): MfaSessionIdentity {
-  return value && typeof value === 'object'
-    ? (value as MfaSessionIdentity)
-    : {};
+  return value && typeof value === 'object' ? value : {};
 }
 
 function expiryFrom(identity: MfaSessionIdentity): Date {

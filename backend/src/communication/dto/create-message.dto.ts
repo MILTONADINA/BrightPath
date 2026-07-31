@@ -46,7 +46,6 @@ export class CommunicationCreateMessageDto {
   })
   @IsString()
   recipient_type!: 'individual' | 'role' | 'class' | 'all';
-
 }
 
 export interface CommunicationServiceMessageInput {

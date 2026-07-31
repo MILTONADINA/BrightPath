@@ -70,7 +70,7 @@ export function readOverpaymentCorrectionAllocation(
 
   const splits = root.invoice_allocations;
   if (!Array.isArray(splits) || splits.length !== 1) return invalid();
-  const split = splits[0];
+  const split: unknown = splits[0];
   if (
     !isRecord(split) ||
     split.invoice_id !== invoiceId ||

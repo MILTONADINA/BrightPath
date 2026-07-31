@@ -61,9 +61,7 @@ describe('SyncRecordController', () => {
   it('keeps authentication and role guards wired on every sync-record route', () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, SyncRecordController);
 
-    expect(guards).toEqual(
-      expect.arrayContaining([SupabaseGuard, RolesGuard]),
-    );
+    expect(guards).toEqual(expect.arrayContaining([SupabaseGuard, RolesGuard]));
   });
 
   // ── rate limiting (@Throttle on sync write endpoints) ───────────────

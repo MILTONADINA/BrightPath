@@ -76,7 +76,6 @@ export class CommCreateMessageDto {
   @IsNotEmpty()
   @MaxLength(5000)
   body!: string;
-
 }
 
 // DTO for updating a message

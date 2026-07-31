@@ -60,13 +60,8 @@ export function useInviteManagement(correlationId: string) {
     try {
       for (const invite of actionableInvites) {
         try {
-          // No client-side profile pre-create: the invitee's profile is created
-          // server-side AT ACCEPTANCE keyed on their real auth user.sub
-          // (onboarding-invitation-acceptance.service). The old STEP-1
-          // createInvitationProfile passed a client-generated UUID, which the
-          // backend guard (id === callerSub) 403'd — aborting EVERY invite.
-
-          // STEP 1: Create staff record if applicable.
+          // Create the staff identity and domain records through one canonical
+          // backend transaction.
           // Maps to the backend CreateStaffDto contract (fullName/email/phone/
           // staffNumber/hireDate/designation). The global ValidationPipe is
           // forbidNonWhitelisted, so only DTO-recognised keys may be sent, and

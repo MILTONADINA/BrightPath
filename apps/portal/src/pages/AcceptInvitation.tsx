@@ -87,10 +87,9 @@ export default function AcceptInvitation() {
       // This handles profile creation, role assignment, and invitation status update
       // all in a single atomic transaction
       try {
-        await acceptInvitation({
-          token: invitation.invitation_token,
-          userId,
-        });
+        // The URL token is the capability being redeemed. The public lookup
+        // response deliberately does not echo that secret back to the client.
+        await acceptInvitation(token!);
       } catch (acceptError: unknown) {
         const errObj = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");

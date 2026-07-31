@@ -99,22 +99,12 @@ vi.mock("@/components/ui/alert", () => ({
 import AcceptInvitation from "@/pages/AcceptInvitation";
 
 const invitation = {
-  id: "invitation-1",
-  tenant_id: "tenant-1",
-  invited_by: "admin-1",
   username: "test_teacher",
   display_name: "Test Teacher",
   email: "teacher@example.com" as string | null,
-  phone: null,
   role: "teacher",
-  department_id: null,
-  class_id: null,
   status: "pending",
-  invitation_token: "invitation-token",
   expires_at: "2099-01-01T00:00:00.000Z",
-  accepted_at: null,
-  created_at: "2026-07-28T00:00:00.000Z",
-  tenant_note: null,
 };
 
 function renderPage() {
@@ -225,6 +215,9 @@ describe("AcceptInvitation", () => {
 
     await waitFor(() => {
       expect(setupMocks.acceptInvitation).toHaveBeenCalledTimes(2);
+      expect(setupMocks.acceptInvitation).toHaveBeenLastCalledWith(
+        "invitation-token",
+      );
       expect(invitationAuthMocks.signInInvitedUser).toHaveBeenCalledWith(
         "teacher@example.com",
         "StrongPassword123!",

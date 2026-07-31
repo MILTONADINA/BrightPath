@@ -38,56 +38,56 @@ const SchoolsDirectory = () => {
   // Define school table columns
   const schoolColumns = [
     {
-      accessorKey: "name",
+      key: "name",
       header: "School Name",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
+      render: (school: SchoolDirectoryItem) => (
         <Box>
-          <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{row.original.address || "No address"}</Box>
+          <Box component="p" sx={{ fontWeight: 500 }}>{school.name}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{school.address || "No address"}</Box>
         </Box>
       ),
     },
     {
-      accessorKey: "school_type",
+      key: "school_type",
       header: "Type",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <Badge variant="outline">{row.original.school_type || "N/A"}</Badge>
+      render: (school: SchoolDirectoryItem) => (
+        <Badge variant="outline">{school.school_type || "N/A"}</Badge>
       ),
     },
     {
-      accessorKey: "principal_name",
+      key: "principal_name",
       header: "Principal",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) =>
-        row.original.principal_name || (
+      render: (school: SchoolDirectoryItem) =>
+        school.principal_name || (
           <Button
             variant="link"
             size="sm"
             sx={{ height: 'auto', p: 0 }}
-            onClick={() => navigate(`/owner/assign-principals?school=${row.original.id}`)}
+            onClick={() => navigate(`/owner/assign-principals?school=${school.id}`)}
           >
             Assign Principal
           </Button>
         ),
     },
     {
-      accessorKey: "student_count",
+      key: "student_count",
       header: "Students",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
+      render: (school: SchoolDirectoryItem) => (
+        <Box component="span" sx={{ fontWeight: 500 }}>{school.student_count}</Box>
       ),
     },
     {
-      accessorKey: "staff_count",
+      key: "staff_count",
       header: "Staff",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.staff_count}</Box>
+      render: (school: SchoolDirectoryItem) => (
+        <Box component="span" sx={{ fontWeight: 500 }}>{school.staff_count}</Box>
       ),
     },
     {
-      accessorKey: "status",
+      key: "status",
       header: "Status",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => {
-        const status = row.original.status || "active";
+      render: (school: SchoolDirectoryItem) => {
+        const status = school.status || "active";
         return (
           <Badge variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}>
             {status === "active" ? (
@@ -102,20 +102,20 @@ const SchoolsDirectory = () => {
       },
     },
     {
-      id: "actions",
+      key: "actions",
       header: "Actions",
-      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
+      render: (school: SchoolDirectoryItem) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button aria-label={`Edit ${row.original.name}`} variant="ghost" size="sm" onClick={() => openEditDialog(row.original)}>
+          <Button aria-label={`Edit ${school.name}`} variant="ghost" size="sm" onClick={() => openEditDialog(school)}>
             <EditIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          {(row.original.status || "active") === "active" ? (
-            <Button aria-label={`Suspend ${row.original.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
+          {(school.status || "active") === "active" ? (
+            <Button aria-label={`Suspend ${school.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(school)}
               sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}>
               <BlockIcon sx={{ height: 16, width: 16 }} />
             </Button>
           ) : (
-            <Button aria-label={`Reactivate ${row.original.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
+            <Button aria-label={`Reactivate ${school.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(school)}
               sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}>
               <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             </Button>
@@ -200,7 +200,7 @@ const SchoolsDirectory = () => {
       {schoolsList && schoolsList.length > 0 ? (
         <Card>
           <CardContent sx={{ p: 0 }}>
-            <DataTable columns={schoolColumns} data={schoolsList} searchKey="name" />
+            <DataTable columns={schoolColumns} data={schoolsList} />
           </CardContent>
         </Card>
       ) : (

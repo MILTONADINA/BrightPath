@@ -84,22 +84,6 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: () => <div data-testid="loading-spinner" />,
 }));
 
-vi.mock('@/components/shared/DataTable', () => ({
-  DataTable: ({ columns, data }: any) => (
-    <div data-testid="datatable">
-      {data.map((row: any) => (
-        <div key={row.id} data-testid={`row-${row.id}`}>
-          {columns.map((col: any) => (
-            <span key={col.accessorKey || col.id}>
-              {col.cell ? col.cell({ row: { original: row } }) : row[col.accessorKey]}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
-  ),
-}));
-
 vi.mock('@/lib/api/owner', () => ({}));
 
 import SchoolsDirectory from '@/pages/owner/SchoolsDirectory';
@@ -132,9 +116,17 @@ describe('SchoolsDirectory', () => {
 
   it('renders school list via DataTable', () => {
     wrap(<SchoolsDirectory />);
-    expect(screen.getByTestId('datatable')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Data table' })).toBeTruthy();
     expect(screen.getByText('Sunrise Academy')).toBeTruthy();
     expect(screen.getByText('Valley High')).toBeTruthy();
+  });
+
+  it('renders school actions through the shared DataTable contract', () => {
+    wrap(<SchoolsDirectory />);
+
+    expect(screen.getByRole('button', { name: 'Edit Sunrise Academy' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Suspend Sunrise Academy' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reactivate Valley High' })).toBeTruthy();
   });
 
   it('renders school type badges', () => {

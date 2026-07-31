@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,8 +35,32 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/shared/DataTable', () => ({
-  DataTable: ({ children, ...props }: any) => <div data-testid="datatable" {...props}>{children}</div>
+vi.mock('@/lib/api/owner', () => ({
+  fetchOwnerContext: vi.fn().mockResolvedValue({
+    organization_id: 'org-1',
+    organization_name: 'BrightPath Network',
+    tenant_id: 'tenant-1',
+    school_id: null,
+  }),
+  fetchSchoolsWithPrincipals: vi.fn().mockResolvedValue([
+    {
+      id: 'school-1',
+      name: 'Sunrise Academy',
+      principal_id: 'principal-1',
+      principal_name: 'Alice Mwangi',
+      principal_email: 'alice@sunrise.test',
+    },
+    {
+      id: 'school-2',
+      name: 'Valley High',
+      principal_id: null,
+      principal_name: null,
+      principal_email: null,
+    },
+  ]),
+  fetchAvailablePrincipals: vi.fn().mockResolvedValue([]),
+  assignPrincipal: vi.fn(),
+  invitePrincipal: vi.fn(),
 }));
 
 vi.mock('@/pages/owner/AssignPrincipalDialog', () => ({
@@ -54,5 +78,23 @@ describe('AssignPrincipals', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AssignPrincipals />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders leadership actions and searches rows through the shared DataTable contract', async () => {
+    wrap(<AssignPrincipals />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Sunrise Academy')).toBeTruthy();
+    });
+    expect(screen.getByText('Alice Mwangi')).toBeTruthy();
+    expect(screen.getByText('Change Principal')).toBeTruthy();
+    expect(screen.getByText('Assign Principal')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search table' }), {
+      target: { value: 'Valley' },
+    });
+
+    expect(screen.queryByText('Sunrise Academy')).toBeNull();
+    expect(screen.getByText('Valley High')).toBeTruthy();
   });
 });

@@ -48,20 +48,38 @@ export interface CreateClassInput {
 
 export type UpdateClassInput = Partial<CreateClassInput>;
 
+interface ClassesPageMeta {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+}
+
+async function fetchAllClasses(): Promise<Class[]> {
+    const classes: Class[] = [];
+    for (let page = 1; ; page += 1) {
+        const response = await backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(
+            '/classes',
+            { params: { page, limit: 100 } },
+        );
+        const body = response.data;
+        const rows = Array.isArray(body) ? body : (body?.data ?? []);
+        const responseMeta = (response as typeof response & { meta?: ClassesPageMeta }).meta;
+        const meta = responseMeta ?? (Array.isArray(body) ? undefined : body?.meta);
+        classes.push(...rows);
+        if (!meta?.hasMore) return classes;
+    }
+}
+
 export function useClasses() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
     const query = useQuery({
         queryKey: ['classes'],
-        queryFn: async () => {
-            // GET /classes returns a paginated `{ data, meta }` envelope (after the
-            // backendApi client strips the outer `{ success, data }`), not a plain
-            // array. Unwrap the inner array; mirrors lib/api/student-import.ts.
-            const response = await backendApi.get<Class[] | { data?: Class[] }>('/classes');
-            const body = response.data;
-            return Array.isArray(body) ? body : (body?.data ?? []);
-        },
+        // Shared selectors require the complete tenant class list. The backend
+        // caps each request, so follow its explicit hasMore metadata.
+        queryFn: fetchAllClasses,
     });
 
     const useClass = (id: string) => {

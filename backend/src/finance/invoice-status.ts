@@ -112,8 +112,8 @@ export function assertClientInvoiceStatus(
  * and on the partial/partially_paid spelling.
  */
 export function invoiceStatusForPaid(
-  amountPaid: number,
-  totalAmount: number,
+  amountPaid: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
+  totalAmount: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
 ): InvoiceStatus {
   const paid = Math.round((Number(amountPaid) || 0) * 100);
   const total = Math.round((Number(totalAmount) || 0) * 100);
@@ -144,7 +144,7 @@ export function invoiceStatusForPaid(
 export function assertGenericInvoiceTransition(
   fromStatus: string | null | undefined,
   toStatus: string | null | undefined,
-  amountPaid: number,
+  amountPaid: number, // justified: current @db.Decimal value is rounded before transition checks.
 ): void {
   if (toStatus === undefined || toStatus === null) return; // status not changing
   const from = normalizeInvoiceStatus(fromStatus ?? '');

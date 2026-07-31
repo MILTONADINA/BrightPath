@@ -40,7 +40,7 @@ export interface PaymentDedupArgs {
   transactionReference?: string;
   invoiceId?: string;
   studentId: string;
-  amount: number;
+  amount: number; // justified: validated DTO amount becomes Decimal/integer cents before comparison.
   paymentMethod?: string;
   // resolveTenantLocalDate yields YYYY-MM-DD; explicit DTO dates arrive as Date.
   paymentDate: Date | string;

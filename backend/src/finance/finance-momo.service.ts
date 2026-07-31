@@ -54,7 +54,7 @@ export class FinanceMomoService {
     dto: {
       invoiceId: string;
       phone: string;
-      amount: number;
+      amount: number; // justified: charge context validates this provider-bound value.
       reference: string;
     },
   ): Promise<MoMoResult> {

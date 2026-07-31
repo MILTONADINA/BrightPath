@@ -91,7 +91,7 @@ export class FinanceGatewayPaymentsService {
     tenantId: string,
     invoiceId: string,
     studentId: string,
-    amount: number,
+    amount: number, // justified: provider amount is validated before this @db.Decimal write.
     method: string,
     reference: string,
   ): Promise<string> {
@@ -118,7 +118,7 @@ export class FinanceGatewayPaymentsService {
 
   async initiateMpesa(
     userId: string,
-    dto: { invoiceId: string; phoneNumber: string; amount: number },
+    dto: { invoiceId: string; phoneNumber: string; amount: number }, // justified: M-Pesa guard requires a validated whole-shilling value.
     nowMs: number,
   ): Promise<MpesaResult> {
     const failed: MpesaResult = {

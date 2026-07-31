@@ -44,7 +44,7 @@ export class FinanceGatewayStripeService {
 
   async createStripeIntent(
     userId: string,
-    dto: { invoiceId: string; amount: number },
+    dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
   ): Promise<{ clientSecret: string; paymentIntentId: string }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
@@ -167,7 +167,7 @@ export class FinanceGatewayStripeService {
     tenantId: string,
     invoiceId: string,
     studentId: string,
-    amount: number,
+    amount: number, // justified: validated charge value is persisted to an @db.Decimal column.
     reference: string,
   ): Promise<void> {
     await this.prisma.payments.create({

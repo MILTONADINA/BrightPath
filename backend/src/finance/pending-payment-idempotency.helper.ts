@@ -131,7 +131,7 @@ export async function findRecentPendingPayment(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated amount is used only as an exact pending-row key.
     paymentMethod: string;
     nowMs: number;
     windowMs?: number;
@@ -168,7 +168,7 @@ export async function mpesaDuplicatePendingResponse(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated whole-shilling amount is used only for replay lookup.
     nowMs: number;
   },
 ): Promise<{
@@ -201,7 +201,7 @@ export async function stripeDuplicatePendingPaymentRef(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated Stripe amount is used only for replay lookup.
     nowMs: number;
   },
 ): Promise<string | null> {

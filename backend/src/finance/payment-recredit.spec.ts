@@ -176,7 +176,10 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     const first = concurrentTx();
     const second = concurrentTx();
-    const run = async (tx: ReturnType<typeof concurrentTx>, amount: number) => {
+    const run = async (
+      tx: ReturnType<typeof concurrentTx>,
+      amount: number /* justified: test-only already-normalized payment amount. */,
+    ) => {
       try {
         return await applyPaymentUpdate(tx as never, T, 'p-1', { amount });
       } finally {

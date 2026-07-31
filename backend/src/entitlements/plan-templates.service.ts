@@ -7,7 +7,7 @@ import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
 /**
  * Plan Templates data service.
  * plan_templates is a global pricing catalog (no tenant_id) — mutations are
- * gated to OWNER / PLATFORM_ADMIN at the controller layer.
+ * gated to PLATFORM_ADMIN at the controller layer.
  */
 @Injectable()
 export class PlanTemplatesService {

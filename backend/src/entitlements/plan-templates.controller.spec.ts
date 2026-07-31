@@ -3,6 +3,7 @@ import { PlanTemplatesController } from './plan-templates.controller';
 import { PlanTemplatesService } from './plan-templates.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('PlanTemplatesController', () => {
   let controller: PlanTemplatesController;
@@ -66,5 +67,15 @@ describe('PlanTemplatesController', () => {
       '11111111-1111-1111-1111-111111111111',
     );
     expect(result).toEqual({ id: 'p3', name: 'Basic (Copy)' });
+  });
+
+  it.each([
+    ['create', PlanTemplatesController.prototype.create],
+    ['update', PlanTemplatesController.prototype.update],
+    ['duplicate', PlanTemplatesController.prototype.duplicate],
+  ])('restricts %s to platform administrators', (_name, handler) => {
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+      UserRole.PLATFORM_ADMIN,
+    ]);
   });
 });

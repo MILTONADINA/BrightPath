@@ -22,7 +22,7 @@ import { PlanTemplatesService } from './plan-templates.service';
 /**
  * Plan Templates Controller
  * Handles plan template CRUD for the pricing page and owner plan builder.
- * plan_templates is a global pricing catalog — mutations are OWNER/PLATFORM_ADMIN only.
+ * plan_templates is a global pricing catalog — mutations are PLATFORM_ADMIN only.
  */
 @ApiTags('Plan Templates')
 @ApiBearerAuth('supabase-jwt')
@@ -49,7 +49,7 @@ export class PlanTemplatesController {
    */
   @Post()
   @ApiOperation({ summary: 'Create a new plan template' })
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN)
   create(@Body() data: CreatePlanTemplateDto) {
     return this.service.create(data);
   }
@@ -60,7 +60,7 @@ export class PlanTemplatesController {
    */
   @Patch(':id')
   @ApiOperation({ summary: 'Update a plan template' })
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN)
   update(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() data: UpdatePlanTemplateDto,
@@ -74,7 +74,7 @@ export class PlanTemplatesController {
    */
   @Post(':id/duplicate')
   @ApiOperation({ summary: 'Duplicate a plan template as a new draft' })
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN)
   duplicate(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.duplicate(id);
   }

@@ -76,9 +76,11 @@ export function computeRefundReversal(
     Math.round((refundedTotal - alreadyReversed) * 100) / 100,
   );
   const newReversed = Math.round((alreadyReversed + delta) * 100) / 100;
-  // Fully refunded within a 0.01 tolerance (same epsilon the mpesa/mtn/airtel
-  // webhooks use when comparing callback-vs-stored amounts).
-  const fullyRefunded = cap > 0 && refundedTotal >= cap - 0.01;
+  // Stripe reports cumulative refunds in integer minor units before the caller
+  // converts them to major units. Do not apply the callback amount-mismatch
+  // epsilon here: for USD, cap - 0.01 erases a real, collectible final cent and
+  // terminalizes the row before Stripe can deliver that last refund event.
+  const fullyRefunded = cap > 0 && refundedTotal >= cap;
   return { delta, newReversed, fullyRefunded };
 }
 

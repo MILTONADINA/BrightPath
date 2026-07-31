@@ -141,9 +141,17 @@ Deno.test("non-finite / negative inputs are coerced to a safe no-op", () => {
   assertEquals(r4.delta, 0);
 });
 
-Deno.test("fullyRefunded uses a 0.01 tolerance (mirrors mpesa/mtn/airtel epsilon)", () => {
+Deno.test("fullyRefunded preserves every non-zero remainder", () => {
   const { fullyRefunded } = computeRefundReversal(4999.995, 0, 5000);
-  assertEquals(fullyRefunded, true);
+  assertEquals(fullyRefunded, false);
+});
+
+Deno.test("a reachable one-cent USD remainder is not a full refund", () => {
+  // Stripe reports USD refunds as integer cents. A 9,999-cent cumulative
+  // refund therefore reaches this helper as exactly 99.99 major units and must
+  // leave the final cent available for a later charge.refunded event.
+  const { fullyRefunded } = computeRefundReversal(99.99, 0, 100);
+  assertEquals(fullyRefunded, false);
 });
 
 Deno.test("creditFeeInvoice honours an explicit override amount (partial-refund debit)", async () => {

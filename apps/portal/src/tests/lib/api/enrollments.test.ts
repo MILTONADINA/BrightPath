@@ -17,6 +17,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import { backendApi } from '@/lib/api/backendApi';
 import {
+  fetchEnrollmentPage,
   fetchEnrollments,
   fetchEnrollmentsByStudent,
   fetchClassEnrollments,
@@ -81,6 +82,21 @@ describe('enrollments API', () => {
     expect(Array.isArray(result)).toBe(true);
     expect(result).toHaveLength(2);
     expect(result[0].id).toBe('e1');
+  });
+
+  it('fetchEnrollmentPage preserves pagination metadata', async () => {
+    const page = {
+      data: [{ id: 'e26' }],
+      meta: { total: 26, page: 2, limit: 25, hasMore: false },
+    };
+    mockGet.mockResolvedValueOnce({ data: page } as any);
+
+    const result = await fetchEnrollmentPage({ classSectionId: 'cs1', page: 2, limit: 25 });
+
+    expect(mockGet).toHaveBeenCalledWith('/enrollments', {
+      params: { classSectionId: 'cs1', page: 2, limit: 25 },
+    });
+    expect(result).toEqual(page);
   });
 
   it('fetchEnrollmentsByStudent calls correct endpoint', async () => {

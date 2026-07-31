@@ -101,6 +101,68 @@ test('does not let PGHOST override a remote libpq keyword conninfo', () => {
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
 
+test('denies remote conninfo attached to the long dbname option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote conninfo attached to the short dbname option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql -d"host=prod.example.com dbname=brightpath" -c "TRUNCATE grades"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an unresolved libpq service passed as dbname', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --dbname="service=production" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not let local PGHOST override a remote PGHOSTADDR', () => {
+  const result = runGuard(
+    'PGHOST=localhost PGHOSTADDR=203.0.113.10 psql brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an unresolved PGSERVICE despite a local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost PGSERVICE=production psql brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies a dynamically substituted dbname despite a local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "$(load_prod_conninfo)" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not treat a psql variable assignment as connection conninfo', () => {
+  const result = runGuard(
+    'psql postgresql://localhost/brightpath -v "host=prod.example.com" -c "DROP TABLE scratch"',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('allows a simple database name with an explicitly local PGHOST', () => {
   const result = runGuard(
     'env PGHOST=localhost psql brightpath -c "DROP TABLE scratch"',

@@ -53,7 +53,20 @@ function tokenizeShell(command) {
 }
 
 const COMMAND_SEPARATORS = new Set(['\n', ';', '|', '&']);
-const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1']);
+const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const PSQL_OPTIONS_WITH_VALUES = new Set([
+  '-c', '--command',
+  '-f', '--file',
+  '-F', '--field-separator',
+  '-L', '--log-file',
+  '-o', '--output',
+  '-P', '--pset',
+  '-p', '--port',
+  '-R', '--record-separator',
+  '-T', '--table-attr',
+  '-U', '--username',
+  '-v', '--set', '--variable',
+]);
 
 function isLocalHost(value) {
   return LOCAL_SQL_HOSTS.has(String(value).replace(/^\[|\]$/g, '').toLowerCase());
@@ -70,6 +83,36 @@ function libpqKeywordHosts(value) {
   }
 
   return hosts;
+}
+
+function inspectLibpqTarget(value) {
+  const hosts = [];
+  let ambiguous = false;
+  const uriMatches = value.match(/postgres(?:ql)?:\/\/[^\s]+/gi) ?? [];
+
+  for (const rawUri of uriMatches) {
+    try {
+      hosts.push(new URL(rawUri).hostname);
+    } catch {
+      ambiguous = true;
+    }
+  }
+
+  const keywordHosts = libpqKeywordHosts(value);
+  hosts.push(...keywordHosts);
+  if (/(?:^|\s)service\s*=/i.test(value)) {
+    // pg_service.conf can supply a host that is invisible in this command.
+    ambiguous = true;
+  }
+  if (/(?:^|\s)(?:host|hostaddr)\s*=/i.test(value)
+      && keywordHosts.length === 0) {
+    ambiguous = true;
+  }
+  if (/\$(?:\(|\{?[A-Za-z_])|`/.test(value)) {
+    ambiguous = true;
+  }
+
+  return { hosts, ambiguous };
 }
 
 /**
@@ -100,64 +143,88 @@ function hasOnlyExplicitlyLocalPsqlTargets(command) {
   if (invocations.length === 0) return false;
 
   return invocations.every(({ index, start, end }) => {
-    const connectionTokens = [];
-    for (let cursor = start; cursor < end; cursor += 1) {
+    const hosts = [];
+    let ambiguous = false;
+    let databaseSeen = false;
+    let optionsEnded = false;
+
+    const addTarget = (value) => {
+      const target = inspectLibpqTarget(value ?? '');
+      hosts.push(...target.hosts);
+      ambiguous ||= target.ambiguous;
+    };
+    const addHost = (value) => {
+      if (!value || /\$(?:\(|\{?[A-Za-z_])|`/.test(value)) {
+        ambiguous = true;
+        return;
+      }
+      hosts.push(value);
+    };
+
+    // Environment assignments are only connection inputs before `psql`.
+    // Text such as `-v PGHOST=prod` after it is a psql variable, not a host.
+    for (let cursor = start; cursor < index; cursor += 1) {
       const token = tokens[cursor];
-      if (cursor > index && (token === '-c' || token === '--command')) {
-        cursor += 1; // the next shell word is SQL, never connection syntax
+      if (/^PGHOST(?:ADDR)?=/i.test(token)) {
+        addHost(token.slice(token.indexOf('=') + 1));
+      } else if (/^PGDATABASE=/i.test(token)) {
+        addTarget(token.slice(token.indexOf('=') + 1));
+      } else if (/^PGSERVICE=/i.test(token)) {
+        ambiguous = true;
+      }
+    }
+
+    for (let cursor = index + 1; cursor < end; cursor += 1) {
+      const token = tokens[cursor];
+
+      if (!optionsEnded && token === '--') {
+        optionsEnded = true;
         continue;
       }
-      if (cursor > index && token.startsWith('--command=')) continue;
-      connectionTokens.push(token);
+      if (!optionsEnded && (token === '-d' || token === '--dbname')) {
+        addTarget(tokens[cursor + 1]);
+        databaseSeen = true;
+        cursor += 1;
+        continue;
+      }
+      if (!optionsEnded && token.startsWith('--dbname=')) {
+        addTarget(token.slice('--dbname='.length));
+        databaseSeen = true;
+        continue;
+      }
+      if (!optionsEnded && token.startsWith('-d') && token.length > 2) {
+        addTarget(token.slice(2));
+        databaseSeen = true;
+        continue;
+      }
+      if (!optionsEnded && (token === '-h' || token === '--host')) {
+        addHost(tokens[cursor + 1]);
+        cursor += 1;
+        continue;
+      }
+      if (!optionsEnded && token.startsWith('--host=')) {
+        addHost(token.slice('--host='.length));
+        continue;
+      }
+      if (!optionsEnded && token.startsWith('-h') && token.length > 2) {
+        addHost(token.slice(2));
+        continue;
+      }
+      if (!optionsEnded && PSQL_OPTIONS_WITH_VALUES.has(token)) {
+        cursor += 1;
+        continue;
+      }
+      if (!optionsEnded && token.startsWith('-')) continue;
+
+      if (!databaseSeen) {
+        addTarget(token);
+        databaseSeen = true;
+      }
+      // A second positional argument is USERNAME, never connection conninfo.
     }
 
-    const uriHosts = [];
-    const keywordHosts = [];
-    const optionHosts = [];
-    const envHosts = [];
-    let ambiguousConnectionString = false;
-
-    for (let cursor = 0; cursor < connectionTokens.length; cursor += 1) {
-      const token = connectionTokens[cursor];
-      const uriMatches = token.match(/postgres(?:ql)?:\/\/[^\s]+/gi) ?? [];
-      for (const rawUri of uriMatches) {
-        try {
-          uriHosts.push(new URL(rawUri).hostname);
-        } catch {
-          ambiguousConnectionString = true;
-        }
-      }
-
-      const parsedKeywordHosts = libpqKeywordHosts(token);
-      keywordHosts.push(...parsedKeywordHosts);
-      if (/(?:^|\s)service\s*=/i.test(token)) {
-        // A libpq service can supply a host from pg_service.conf. Its target
-        // cannot be proven local from the command text, even if PGHOST is set.
-        ambiguousConnectionString = true;
-      }
-      if (/(?:^|\s)(?:host|hostaddr)\s*=/i.test(token)
-          && parsedKeywordHosts.length === 0) {
-        ambiguousConnectionString = true;
-      }
-
-      if (token === '-h' || token === '--host') {
-        const host = connectionTokens[cursor + 1];
-        if (host) optionHosts.push(host);
-      } else if (token.startsWith('--host=')) {
-        optionHosts.push(token.slice('--host='.length));
-      } else if (/^PGHOST=/i.test(token)) {
-        envHosts.push(token.slice(token.indexOf('=') + 1));
-      }
-
-      if (/\$(?:\{)?[A-Za-z_][A-Za-z0-9_]*(?:\})?/.test(token)) {
-        ambiguousConnectionString = true;
-      }
-    }
-
-    const allHosts = [...uriHosts, ...keywordHosts, ...optionHosts, ...envHosts];
-    if (allHosts.some((host) => !isLocalHost(host))) return false;
-    if (ambiguousConnectionString && uriHosts.length === 0) return false;
-    return allHosts.length > 0;
+    if (ambiguous) return false;
+    return hosts.length > 0 && hosts.every(isLocalHost);
   });
 }
 

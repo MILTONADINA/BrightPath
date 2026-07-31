@@ -8,6 +8,7 @@ import '../offline/sync_service.dart'
     show CurrentTenantIdProvider, CurrentUserIdProvider, syncQueueProvider;
 import 'file_upload_http.dart';
 import 'file_upload_models.dart';
+import 'file_upload_outbox.dart';
 import 'file_upload_protocol.dart';
 import 'file_upload_queue_operation.dart';
 import 'file_upload_reconciler.dart';
@@ -21,11 +22,14 @@ export 'file_upload_models.dart'
         FileUploadException,
         FileUploadOfflineException,
         FileUploadNonRetryableException;
+export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_reconciler.dart'
     show
         FileUploadReconcile,
         FileUploadReconciler,
         FileUploadReconcileException;
+
+part 'file_upload_service_provider.dart';
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real
 /// 3-step presigned protocol. Injected into [SyncService] (typedef-DI) so the
@@ -43,6 +47,7 @@ class FileUploadService {
   /// Whether the device has connectivity (injected so tests control offline).
   final bool Function() _isOnline;
   final SyncQueueManager _syncQueue;
+  final FileUploadOutbox _outbox;
 
   /// R74: writes a replayed upload's server `fileUrl` back into the originating
   /// entity (send the deferred chat image / set avatar).
@@ -62,9 +67,11 @@ class FileUploadService {
     FileUploadReconcile? reconcile,
     CurrentUserIdProvider? currentUserId,
     CurrentTenantIdProvider? currentTenantId,
+    FileUploadOutbox? outbox,
   })  : _protocol = FileUploadProtocol(FileUploadHttp(apiClient)),
         _isOnline = isOnline,
         _syncQueue = syncQueue,
+        _outbox = outbox ?? FileUploadOutbox(),
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
         _reconcile = reconcile ?? FileUploadReconciler(apiClient).reconcile;
@@ -125,11 +132,12 @@ class FileUploadService {
         op.data,
         UploadResult(fileUrl: url, fileId: confirmedFileId),
       );
+      await _outbox.deleteIfOwned(op.data['filePath'] as String?);
       return;
     }
     var checkpoint = FileUploadCheckpoint.fromData(op.data);
     if (checkpoint == null) {
-      final file = _replaySource(op);
+      final file = _outbox.replaySource(op);
       checkpoint = await _protocol.uploadBytes(
         file,
         context: op.data['context'] as String?,
@@ -149,22 +157,13 @@ class FileUploadService {
       preserveDioException: true,
     );
     await _reconcile(op.data, UploadResult(fileUrl: url, fileId: fileId));
+    await _outbox.deleteIfOwned(op.data['filePath'] as String?);
   }
 
-  File _replaySource(SyncOperation op) {
-    final filePath = op.data['filePath'] as String?;
-    if (filePath == null) {
-      throw const FileUploadNonRetryableException(
-        'Queued upload op has no filePath — cannot replay.',
-      );
-    }
-    final file = File(filePath);
-    if (!file.existsSync()) {
-      throw FileUploadNonRetryableException(
-        'Queued upload source file is gone ($filePath) — cannot replay.',
-      );
-    }
-    return file;
+  /// User-confirmed discard: remove the durable operation before its bytes.
+  Future<void> discardQueued(SyncOperation op) async {
+    await _syncQueue.markCompleted(op.id);
+    await _outbox.deleteIfOwned(op.data['filePath'] as String?);
   }
 
   /// Queue the upload as a pending sync op. Self-describing (R74): [reconcile]
@@ -175,26 +174,19 @@ class FileUploadService {
     String? context,
     Map<String, dynamic>? reconcile,
   }) async {
+    final staged = await _outbox.stage(file);
     final operation = FileUploadQueueOperation.build(
-      filePath: file.path,
+      filePath: staged.path,
       tenantId: _currentTenantId?.call() ?? '',
       userId: _currentUserId?.call() ?? '',
       context: context,
       reconcile: reconcile,
     );
-    await _syncQueue.enqueue(operation);
+    try {
+      await _syncQueue.enqueue(operation);
+    } catch (_) {
+      await _outbox.deleteIfOwned(staged.path);
+      rethrow;
+    }
   }
 }
-
-// ── Riverpod Provider ─────────────────────────────────────────────────────────
-
-final fileUploadServiceProvider = Provider<FileUploadService>((ref) {
-  return FileUploadService(
-    apiClient: ref.read(apiClientProvider),
-    isOnline: () => ref.read(isOnlineProvider),
-    syncQueue: ref.read(syncQueueProvider),
-    // F-008: stamp queued offline uploads with the signed-in user.
-    currentUserId: () => ref.read(authProvider).user?.id,
-    currentTenantId: () => ref.read(authProvider).tenantId,
-  );
-});

@@ -13,6 +13,7 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     student_id: 's1',
     amount: 150,
     currency: 'USD',
+    metadata: { provider_reference: 'provider-1' },
   };
   const candidates = [
     { id: 'inv2', total_amount: 20, amount_paid: 0, currency: 'USD' },
@@ -89,8 +90,21 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
         id: 'p1',
         tenant_id: 't1',
         invoice_id: 'inv2',
+        deleted_at: null,
       },
-      data: { status: 'completed' },
+      data: {
+        status: 'completed',
+        metadata: {
+          provider_reference: 'provider-1',
+          invoice_allocations: [{ invoice_id: 'inv2', amount: 20 }],
+          overpayment_allocation: {
+            invoice_id: 'inv2',
+            invoice_amount: 20,
+            credit_note_id: 'cn1',
+            credit_note_amount: 130,
+          },
+        },
+      },
     });
   });
 

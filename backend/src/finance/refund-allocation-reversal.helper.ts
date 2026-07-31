@@ -1,9 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { reverseInvoiceCreditForRefund } from './refund-invoice-reversal.helper';
 import { readInvoiceAllocations } from './payment-recredit';
+import { reverseOverpaymentRefund } from './refund-overpayment-reversal.helper';
 
 type Tx = Prisma.TransactionClient;
 type PaymentAllocationState = {
+  amount?: unknown;
   invoice_id?: string | null;
   metadata?: unknown;
 };
@@ -146,6 +148,13 @@ export async function reverseRefundAcrossAllocations(
   const amountCents = toCents(refundAmount);
   if (amountCents === null) return false;
   if (amountCents <= 0) return true;
+  const overpaymentReversed = await reverseOverpaymentRefund(
+    tx,
+    tenantId,
+    payment,
+    refundAmount,
+  );
+  if (overpaymentReversed !== null) return overpaymentReversed;
   const metadata = metadataRecord(payment?.metadata);
   const caps = allocationCaps(metadata);
   if (!caps) return false;

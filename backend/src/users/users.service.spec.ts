@@ -41,6 +41,10 @@ describe('UsersService', () => {
       cb(mockPrismaService),
     ),
   };
+  const mockUpdateAuthUser = jest.fn().mockResolvedValue({
+    data: { user: { id: 'u1' } },
+    error: null,
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -50,6 +54,12 @@ describe('UsersService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: 'SUPABASE_CLIENT',
+          useValue: {
+            auth: { admin: { updateUserById: mockUpdateAuthUser } },
+          },
         },
       ],
     }).compile();
@@ -63,6 +73,14 @@ describe('UsersService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('updates the authenticated credential through Supabase Auth', async () => {
+    await service.updateForcedPassword('u1', 'StrongP@ss1!');
+
+    expect(mockUpdateAuthUser).toHaveBeenCalledWith('u1', {
+      password: 'StrongP@ss1!',
+    });
   });
 
   // =========================================================================

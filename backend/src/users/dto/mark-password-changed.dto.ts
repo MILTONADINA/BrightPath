@@ -1,22 +1,20 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 /**
  * DTO for acknowledging a password change.
  * Used by POST /users/me/password-changed
  *
- * Both fields are optional: when newPassword is present it is validated
- * against the password policy; when currentSessionId is present all OTHER
- * sessions are terminated, otherwise ALL sessions are terminated.
+ * newPassword is mandatory and is applied to Supabase Auth before the forced
+ * change flag is cleared. currentSessionId optionally preserves that one row.
  */
 export class MarkPasswordChangedDto {
-  @ApiPropertyOptional({
-    description: 'New password to validate against the password policy',
+  @ApiProperty({
+    description: 'New password to apply after password-policy validation',
   })
-  @IsOptional()
   @IsString()
   @MaxLength(200, { message: 'Password must not exceed 200 characters' })
-  newPassword?: string;
+  newPassword!: string;
 
   @ApiPropertyOptional({
     description: 'Current session ID to keep alive while terminating others',

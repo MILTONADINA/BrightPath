@@ -124,15 +124,15 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: MarkPasswordChangedDto,
   ) {
-    if (body?.newPassword) {
-      const result = PasswordPolicy.validate(body.newPassword);
-      if (!result.valid) {
-        throw new BadRequestException({
-          message: 'Password does not meet policy requirements',
-          errors: result.errors,
-        });
-      }
+    const result = PasswordPolicy.validate(body?.newPassword ?? '');
+    if (!result.valid) {
+      throw new BadRequestException({
+        message: 'Password does not meet policy requirements',
+        errors: result.errors,
+      });
     }
+
+    await this.usersService.updateForcedPassword(user.sub, body.newPassword);
 
     // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
     // device. Blanket-terminating was a no-op while user_sessions was unwritten;

@@ -5,10 +5,10 @@ import { MarkPasswordChangedDto } from './mark-password-changed.dto';
 describe('MarkPasswordChangedDto', () => {
   const validUuid = '11111111-1111-4111-8111-111111111111';
 
-  it('accepts an empty body (both fields optional)', async () => {
+  it('rejects an empty acknowledgement without a replacement password', async () => {
     const dto = plainToInstance(MarkPasswordChangedDto, {});
     const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
+    expect(errors.filter((e) => e.property === 'newPassword')).toHaveLength(1);
   });
 
   it('accepts a valid newPassword and currentSessionId', async () => {

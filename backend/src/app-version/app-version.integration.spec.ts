@@ -36,7 +36,7 @@ function buildConfigServiceMock(
     APP_VERSION_ANDROID_CURRENT: '2.3.0',
     APP_VERSION_ANDROID_MINIMUM: '2.0.0',
     APP_STORE_URL_ANDROID:
-      'https://play.google.com/store/apps/details?id=school.brightpath',
+      'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
     APP_VERSION_IOS_CURRENT: '2.3.0',
     APP_VERSION_IOS_MINIMUM: '2.1.0',
     APP_STORE_URL_IOS: 'https://apps.apple.com/app/brightpath/id0000000000',
@@ -362,6 +362,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
 
       expect(res.body.data.currentVersion).toBe('1.0.0');
       expect(res.body.data.minimumVersion).toBe('1.0.0');
+      expect(res.body.data.updateUrl).toBe(
+        'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
+      );
 
       await testApp.close();
     });

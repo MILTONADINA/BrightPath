@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ForbiddenException,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { HttpExceptionFilter } from './http-exception.filter';
@@ -324,6 +325,32 @@ describe('HttpExceptionFilter', () => {
   // =========================================================================
 
   describe('Sentry integration', () => {
+    it('does not copy an SSE query token into error sinks', () => {
+      const token = 'eyJhbGciOiJIUzI1NiJ9.sensitive-session.signature';
+      const path = '/api/v1/events/stream';
+      mockRequest.url = `${path}?token=${token}&studentId=student-1`;
+      const loggerError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+
+      filter.catch(new Error('database unavailable'), mockHost);
+
+      const sentryExtras = (mockSentryService.captureException as jest.Mock)
+        .mock.calls[0][1];
+      const body = mockResponse.json.mock.calls[0][0];
+      expect({
+        logger: JSON.stringify(loggerError.mock.calls),
+        sentryUrl: sentryExtras.url,
+        responsePath: body.meta.path,
+      }).toEqual({
+        logger: expect.not.stringContaining(token),
+        sentryUrl: path,
+        responsePath: path,
+      });
+
+      loggerError.mockRestore();
+    });
+
     it('should forward 5xx errors to Sentry', () => {
       const exception = new InternalServerErrorException('DB down');
 

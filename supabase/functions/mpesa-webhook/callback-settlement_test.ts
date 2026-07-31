@@ -13,8 +13,12 @@
 import {
   assert,
   assertEquals,
+  assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { processCallback } from "./index.ts";
+import {
+  processCallback,
+  RetryableMpesaSettlementError,
+} from "./index.ts";
 
 type PaymentRow = {
   id: string;
@@ -95,7 +99,14 @@ function callback(metadataMode: MetadataMode) {
  * Thus Promise.all can model two deliveries that both read "pending" before
  * only one wins the database compare-and-set.
  */
-function fakeSupabase(options: { webhookInsertError?: unknown } = {}) {
+function fakeSupabase(
+  options: {
+    webhookInsertError?: unknown;
+    paymentLookupError?: unknown;
+    subscriptionLookupError?: unknown;
+    includePayment?: boolean;
+  } = {},
+) {
   const payment: PaymentRow = {
     id: "payment-1",
     status: "pending",
@@ -109,7 +120,7 @@ function fakeSupabase(options: { webhookInsertError?: unknown } = {}) {
   const webhookLogs: Record<string, unknown>[] = [];
 
   const matchesPayment = (filters: Array<[string, unknown]>) =>
-    filters.every(([column, value]) =>
+    options.includePayment !== false && filters.every(([column, value]) =>
       (payment as unknown as Record<string, unknown>)[column] === value
     );
 
@@ -126,6 +137,9 @@ function fakeSupabase(options: { webhookInsertError?: unknown } = {}) {
               },
               // deno-lint-ignore require-await
               async maybeSingle() {
+                if (options.paymentLookupError) {
+                  return { data: null, error: options.paymentLookupError };
+                }
                 if (!matchesPayment(filters)) {
                   return { data: null, error: null };
                 }
@@ -174,7 +188,10 @@ function fakeSupabase(options: { webhookInsertError?: unknown } = {}) {
               },
               // deno-lint-ignore require-await
               async maybeSingle() {
-                return { data: null, error: null };
+                return {
+                  data: null,
+                  error: options.subscriptionLookupError ?? null,
+                };
               },
             };
             return query;
@@ -300,4 +317,43 @@ Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice cre
     "both competing claims must be guarded by status='pending'",
   );
   assertEquals(fake.rpcCalls.length, 1);
+});
+
+Deno.test("fee lookup errors are retryable and never fall through as no matching payment", async () => {
+  const fake = fakeSupabase({
+    paymentLookupError: { message: "connection reset" },
+  });
+
+  await assertRejects(
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    RetryableMpesaSettlementError,
+    "payments pending lookup failed",
+  );
+  assertEquals(fake.rpcCalls.length, 0);
+});
+
+Deno.test("subscription lookup errors are retryable and never ACK as an unknown payment", async () => {
+  const fake = fakeSupabase({
+    includePayment: false,
+    subscriptionLookupError: { message: "connection reset" },
+  });
+
+  await assertRejects(
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    RetryableMpesaSettlementError,
+    "subscription_payments pending lookup failed",
+  );
+  assertEquals(fake.rpcCalls.length, 0);
+});
+
+Deno.test("a resolved callback-log insert error is surfaced instead of ACKed", async () => {
+  const fake = fakeSupabase({
+    webhookInsertError: { message: "webhook log unavailable" },
+  });
+
+  await assertRejects(
+    () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    RetryableMpesaSettlementError,
+    "webhook_logs insert failed",
+  );
 });

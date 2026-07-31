@@ -236,9 +236,17 @@ export async function settleFeePayment(
         .select('id')
         .maybeSingle()
 
+    if (claimError) {
+        throw new RetryableMpesaSettlementError(
+            `payments ${status}-flip failed for ${pendingPayment.id}: ${
+                claimError instanceof Error ? claimError.message : String(claimError)
+            }`,
+        )
+    }
+
     // No row transitioned -> a concurrent/replayed callback already settled
     // this payment. Crediting here would double-count the invoice.
-    if (!claimedPayment || claimError) {
+    if (!claimedPayment) {
         return 'already-processed'
     }
 
@@ -456,21 +464,35 @@ const handleMpesaWebhook = async (req: Request) => {
         // re-processing to avoid double-crediting. Checks BOTH the student-fee
         // `payments` table and the owner-subscription `subscription_payments`
         // table, since this endpoint reconciles both flows.
-        const { data: existingPayment } = await supabase
+        const { data: existingPayment, error: existingPaymentError } = await supabase
             .from('payments')
             .select('id, status')
             .eq('payment_reference', CheckoutRequestID)
             .neq('status', 'pending')
             .maybeSingle()
+        if (existingPaymentError) {
+            throw new RetryableMpesaSettlementError(
+                `payments idempotency lookup failed for ${CheckoutRequestID}: ${
+                    existingPaymentError.message ?? String(existingPaymentError)
+                }`,
+            )
+        }
 
-        const { data: existingSub } = existingPayment
-            ? { data: null }
+        const { data: existingSub, error: existingSubError } = existingPayment
+            ? { data: null, error: null }
             : await supabase
                 .from('subscription_payments')
                 .select('id, status')
                 .eq('payment_reference', CheckoutRequestID)
                 .neq('status', 'pending')
                 .maybeSingle()
+        if (existingSubError) {
+            throw new RetryableMpesaSettlementError(
+                `subscription_payments idempotency lookup failed for ${CheckoutRequestID}: ${
+                    existingSubError.message ?? String(existingSubError)
+                }`,
+            )
+        }
 
         if (existingPayment || existingSub) {
             console.log(
@@ -566,12 +588,19 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
     // payment (`subscription_payments`, created by initiate-mpesa-payment).
     // The CheckoutRequestID is globally unique, so reconcile the student-fee
     // row first and fall back to the subscription row only if none exists.
-    const { data: pendingPayment } = await supabase
+    const { data: pendingPayment, error: pendingPaymentError } = await supabase
         .from('payments')
         .select('*')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
         .maybeSingle()
+    if (pendingPaymentError) {
+        throw new RetryableMpesaSettlementError(
+            `payments pending lookup failed for ${CheckoutRequestID}: ${
+                pendingPaymentError.message ?? String(pendingPaymentError)
+            }`,
+        )
+    }
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
@@ -620,7 +649,7 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                 .eq('id', pendingPayment.id)
                 .eq('status', 'pending')
             if (mismatchUpdateError) {
-                throw new Error(
+                throw new RetryableMpesaSettlementError(
                     `Failed to mark amount-mismatched payment ${pendingPayment.id}: ${
                         mismatchUpdateError instanceof Error
                             ? mismatchUpdateError.message
@@ -660,6 +689,11 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                 hasUsableMetadata,
             )
         } catch (creditErr) {
+            // A failed compare-and-set never claimed the row, so there is
+            // nothing to compensate. Preserve the retryable classification.
+            if (creditErr instanceof RetryableMpesaSettlementError) {
+                throw creditErr
+            }
             // The credit failed AFTER the claim flipped the row to 'completed'.
             // REVERT it to 'pending' (guarded by status='completed' so only this
             // invocation's flip is undone) so the stale-payment reconciliation
@@ -687,7 +721,11 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                     }`,
                 )
             }
-            throw creditErr
+            throw new RetryableMpesaSettlementError(
+                `Invoice credit failed for payment ${pendingPayment.id}: ${
+                    creditErr instanceof Error ? creditErr.message : String(creditErr)
+                }`,
+            )
         }
 
         if (settlement === 'already-processed') {
@@ -702,12 +740,19 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
     }
 
     // --- Owner-subscription flow ---------------------------------------------
-    const { data: pendingSub } = await supabase
+    const { data: pendingSub, error: pendingSubError } = await supabase
         .from('subscription_payments')
         .select('id, tenant_id, invoice_id, status, amount')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
         .maybeSingle()
+    if (pendingSubError) {
+        throw new RetryableMpesaSettlementError(
+            `subscription_payments pending lookup failed for ${CheckoutRequestID}: ${
+                pendingSubError.message ?? String(pendingSubError)
+            }`,
+        )
+    }
 
     if (pendingSub) {
         // --- Amount validation (defence-in-depth) ----------------------------
@@ -800,7 +845,7 @@ function extractMetadata(callback: MpesaCallback) {
     }
 }
 
-async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
+export async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     // Resolve the tenant from the pending payment's tenant_id rather than
     // doing a blind first-row query.  Fall back to the first tenant only as a
     // last resort so the log row is never silently dropped.
@@ -808,34 +853,47 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
 
     // Resolve tenant from the student-fee payment first, then the
     // owner-subscription payment, since this endpoint reconciles both flows.
-    const { data: payment } = await supabase
+    const { data: payment, error: paymentError } = await supabase
         .from('payments')
         .select('tenant_id')
         .eq('payment_reference', checkoutRequestId)
         .maybeSingle()
+    if (paymentError) {
+        throw new RetryableMpesaSettlementError(
+            `payments callback-log lookup failed for ${checkoutRequestId}: ${
+                paymentError.message ?? String(paymentError)
+            }`,
+        )
+    }
 
     let tenantId = payment?.tenant_id ?? null
     if (!tenantId) {
-        const { data: subPayment } = await supabase
+        const { data: subPayment, error: subPaymentError } = await supabase
             .from('subscription_payments')
             .select('tenant_id')
             .eq('payment_reference', checkoutRequestId)
             .maybeSingle()
+        if (subPaymentError) {
+            throw new RetryableMpesaSettlementError(
+                `subscription_payments callback-log lookup failed for ${checkoutRequestId}: ${
+                    subPaymentError.message ?? String(subPaymentError)
+                }`,
+            )
+        }
         tenantId = subPayment?.tenant_id ?? null
     }
 
     if (!tenantId) {
-        // No tenant found — log a warning and skip the DB insert rather than
-        // silently attributing the webhook to an arbitrary first tenant.
+        // webhook_logs.tenant_id is nullable. Persist the unmatched event for
+        // investigation without attributing it to an arbitrary tenant.
         console.warn(
             '[M-Pesa Webhook] Cannot log callback — no tenant found for CheckoutRequestID:',
             checkoutRequestId
         )
-        return
     }
 
     // Log to webhook_logs (dedicated table with correct schema)
-    await supabase.from('webhook_logs').insert({
+    const { error: insertError } = await supabase.from('webhook_logs').insert({
         tenant_id: tenantId,
         provider: 'mpesa',
         event_type: 'stk_callback',
@@ -844,6 +902,13 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
         status: 'received',
         processed_at: new Date().toISOString(),
     })
+    if (insertError) {
+        throw new RetryableMpesaSettlementError(
+            `webhook_logs insert failed for ${checkoutRequestId}: ${
+                insertError.message ?? String(insertError)
+            }`,
+        )
+    }
 }
 
 // Durable error record. Called from the top-level catch to guarantee a

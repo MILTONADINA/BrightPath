@@ -56,13 +56,22 @@ class SyncQueueMutations {
       }
     }
 
-    // Capacity guard (Finding #23). Only evict TERMINAL (retry-exhausted) ops,
-    // oldest-first; never drop an unresolved op — surface an error.
-    if (q.length >= maxQueueSize) {
-      evictOldestTerminal(q, maxRetries: maxRetries);
-      if (q.length >= maxQueueSize) {
+    // Capacity is per owner scope. A retained user-A queue must neither block a
+    // user-B offline write nor donate one of A's recoverable terminal entries
+    // to make room for B on a shared device.
+    final ownerSize = q.where((op) => _sameOwnerScope(op, operation)).length;
+    if (ownerSize >= maxQueueSize) {
+      evictOldestTerminal(
+        q,
+        owner: operation,
+        maxRetries: maxRetries,
+      );
+      final remainingOwnerSize =
+          q.where((op) => _sameOwnerScope(op, operation)).length;
+      if (remainingOwnerSize >= maxQueueSize) {
         throw StateError(
-          'Sync queue is full ($maxQueueSize unresolved operations); '
+          'Sync queue is full for this account '
+          '($maxQueueSize unresolved operations); '
           'cannot accept new offline write without dropping pending data. '
           'Reconnect to sync before saving more.',
         );
@@ -76,19 +85,23 @@ class SyncQueueMutations {
       a.table == b.table &&
       a.entityId == b.entityId &&
       a.type == b.type &&
-      a.tenantId == b.tenantId &&
-      a.userId == b.userId;
+      _sameOwnerScope(a, b);
+
+  static bool _sameOwnerScope(SyncOperation a, SyncOperation b) =>
+      a.tenantId == b.tenantId && a.userId == b.userId;
 
   /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
   /// server-wins-resolved + never otherwise drained, so they are evictable too).
   static void evictOldestTerminal(
     List<SyncOperation> q, {
+    required SyncOperation owner,
     required int maxRetries,
   }) {
     var oldestIndex = -1;
     int? oldestTs;
     for (var i = 0; i < q.length; i++) {
       final op = q[i];
+      if (!_sameOwnerScope(op, owner)) continue;
       final terminal = op.status == SyncStatus.conflicted ||
           (op.status == SyncStatus.failed && op.retries >= maxRetries);
       if (!terminal) continue;

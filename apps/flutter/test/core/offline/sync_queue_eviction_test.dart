@@ -1,9 +1,9 @@
 // test/core/offline/sync_queue_eviction_test.dart
 //
-// Tests for Finding #23: queue eviction must NEVER silently drop a still
-// pending/conflicted offline write at the 500-item cap. Only terminal
-// (retry-exhausted failed) ops may be evicted, oldest-first; a queue full of
-// unresolved ops surfaces an error instead of discarding the new write.
+// Tests for Finding #23: capacity is per user+tenant owner. A new write may
+// evict only that same owner's terminal (retry-exhausted failed/conflicted)
+// op, oldest-first; it must never block on or delete another account's retained
+// work. A same-owner queue full of unresolved ops surfaces an error.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -25,29 +25,36 @@ void main() {
     int retries = 0,
   }) async {
     for (var i = 0; i < count; i++) {
-      await manager.enqueue(makeOp(
-        id: 'op-$i-${status.name}',
-        entityId: 'entity-$i-${status.name}',
-        status: status,
-        retries: retries,
-        timestamp: i, // ascending so 'oldest' is deterministic
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'op-$i-${status.name}',
+          entityId: 'entity-$i-${status.name}',
+          status: status,
+          retries: retries,
+          timestamp: i, // ascending so 'oldest' is deterministic
+        ),
+      );
     }
   }
 
   group('SyncQueueManager capacity guard (Finding #23)', () {
     test('evicts the OLDEST terminal failed op to admit a new write', () async {
       // 500 terminal (retry-exhausted) failed ops, ascending timestamps.
-      await fill(SyncQueueManager.maxQueueSize,
-          status: SyncStatus.failed, retries: SyncQueueManager.maxRetries,);
+      await fill(
+        SyncQueueManager.maxQueueSize,
+        status: SyncStatus.failed,
+        retries: SyncQueueManager.maxRetries,
+      );
       expect(manager.failedCount, SyncQueueManager.maxQueueSize);
 
-      await manager.enqueue(makeOp(
-        id: 'new-pending',
-        entityId: 'fresh',
-        status: SyncStatus.pending,
-        timestamp: 999999,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'new-pending',
+          entityId: 'fresh',
+          status: SyncStatus.pending,
+          timestamp: 999999,
+        ),
+      );
 
       // New op admitted; queue still capped; oldest terminal (op-0) evicted.
       expect(manager.pendingCount, 1);
@@ -78,14 +85,19 @@ void main() {
       // A conflicted op is server-wins-resolved (the server already holds the
       // newer value), so it is terminal and evictable — it must NOT starve the
       // cap and block a NEW legitimate offline write.
-      await fill(SyncQueueManager.maxQueueSize,
-          status: SyncStatus.conflicted, retries: 0,);
+      await fill(
+        SyncQueueManager.maxQueueSize,
+        status: SyncStatus.conflicted,
+        retries: 0,
+      );
 
-      await manager.enqueue(makeOp(
-        id: 'overflow',
-        entityId: 'overflow',
-        timestamp: 999999,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'overflow',
+          entityId: 'overflow',
+          timestamp: 999999,
+        ),
+      );
 
       // New op admitted, queue still capped, oldest conflicted (op-0) evicted.
       expect(manager.pendingCount, 1);
@@ -104,16 +116,131 @@ void main() {
 
       // Re-enqueue an EXISTING pending op (same table+entityId+type) → updates
       // in place, never grows the queue, must not trip the capacity guard.
-      await manager.enqueue(makeOp(
-        id: 'dup',
-        entityId: 'entity-0-pending',
-        data: {'updated': true},
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'dup',
+          entityId: 'entity-0-pending',
+          data: {'updated': true},
+        ),
+      );
 
       expect(manager.pendingCount, SyncQueueManager.maxQueueSize);
       final updated =
           manager.pending.firstWhere((o) => o.entityId == 'entity-0-pending');
       expect(updated.data['updated'], true);
     });
+
+    test('another owner\'s full queue does not block a new offline write',
+        () async {
+      for (var i = 0; i < SyncQueueManager.maxQueueSize; i++) {
+        await manager.enqueue(
+          makeOp(
+            id: 'user-a-$i',
+            entityId: 'user-a-entity-$i',
+            userId: 'user-a',
+            status: SyncStatus.pending,
+            timestamp: i,
+          ),
+        );
+      }
+
+      await manager.enqueue(
+        makeOp(
+          id: 'user-b-new',
+          entityId: 'user-b-new-entity',
+          userId: 'user-b',
+          status: SyncStatus.pending,
+          timestamp: 999999,
+        ),
+      );
+
+      expect(manager.all, hasLength(SyncQueueManager.maxQueueSize + 1));
+      expect(
+        manager.all.where((op) => op.userId == 'user-a'),
+        hasLength(SyncQueueManager.maxQueueSize),
+      );
+      expect(
+        manager.all.any((op) => op.id == 'user-b-new'),
+        isTrue,
+      );
+    });
+
+    for (final terminalCase in <({
+      String label,
+      SyncStatus status,
+      int retries,
+    })>[
+      (
+        label: 'retry-exhausted failed',
+        status: SyncStatus.failed,
+        retries: SyncQueueManager.maxRetries,
+      ),
+      (
+        label: 'conflicted',
+        status: SyncStatus.conflicted,
+        retries: 0,
+      ),
+    ]) {
+      test('never evicts another owner\'s ${terminalCase.label} mutation',
+          () async {
+        await manager.enqueue(
+          makeOp(
+            id: 'user-a-terminal',
+            entityId: 'user-a-terminal-entity',
+            userId: 'user-a',
+            status: terminalCase.status,
+            retries: terminalCase.retries,
+            timestamp: 0,
+          ),
+        );
+        await manager.enqueue(
+          makeOp(
+            id: 'user-b-terminal',
+            entityId: 'user-b-terminal-entity',
+            userId: 'user-b',
+            status: terminalCase.status,
+            retries: terminalCase.retries,
+            timestamp: 1,
+          ),
+        );
+        for (var i = 0; i < SyncQueueManager.maxQueueSize - 1; i++) {
+          await manager.enqueue(
+            makeOp(
+              id: 'user-b-$i',
+              entityId: 'user-b-entity-$i',
+              userId: 'user-b',
+              status: SyncStatus.pending,
+              timestamp: i + 2,
+            ),
+          );
+        }
+
+        await manager.enqueue(
+          makeOp(
+            id: 'user-b-new',
+            entityId: 'user-b-new-entity',
+            userId: 'user-b',
+            status: SyncStatus.pending,
+            timestamp: 999999,
+          ),
+        );
+
+        expect(
+          manager.all.any((op) => op.id == 'user-a-terminal'),
+          isTrue,
+          reason: 'one account must never discard another account\'s work',
+        );
+        expect(
+          manager.all.any((op) => op.id == 'user-b-terminal'),
+          isFalse,
+          reason: 'only this account\'s own terminal work may make room',
+        );
+        expect(
+          manager.all.where((op) => op.userId == 'user-b'),
+          hasLength(SyncQueueManager.maxQueueSize),
+        );
+        expect(manager.all, hasLength(SyncQueueManager.maxQueueSize + 1));
+      });
+    }
   });
 }

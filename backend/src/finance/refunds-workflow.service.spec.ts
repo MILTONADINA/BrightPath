@@ -625,6 +625,46 @@ describe('RefundsWorkflowService', () => {
       );
     });
 
+    it('persists exact per-invoice refund allocation state for later partials', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-split-partial',
+        status: 'approved',
+        amount: 0.5,
+        payment_id: 'pay-split-partial',
+        payments: {
+          amount: 1,
+          status: 'completed',
+          invoice_id: 'inv-A',
+          metadata: {
+            invoice_allocations: [
+              { invoice_id: 'inv-A', amount: 0.01 },
+              { invoice_id: 'inv-B', amount: 0.99 },
+            ],
+          },
+        },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 1,
+      });
+
+      await service.process('ref-split-partial', tenantId, userId);
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({
+              manual_refund_allocations: [
+                { invoice_id: 'inv-A', amount: 0.01 },
+                { invoice_id: 'inv-B', amount: 0.49 },
+              ],
+            }),
+          }),
+        }),
+      );
+    });
+
     it('does not touch any invoice when the payment is not linked to one', async () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-3',

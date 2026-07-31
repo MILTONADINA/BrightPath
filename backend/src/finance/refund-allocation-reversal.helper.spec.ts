@@ -1,0 +1,333 @@
+import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
+import { reverseInvoiceCreditForRefund } from './refund-invoice-reversal.helper';
+
+jest.mock('./refund-invoice-reversal.helper', () => ({
+  reverseInvoiceCreditForRefund: jest.fn(),
+}));
+
+const reverseInvoice = reverseInvoiceCreditForRefund as jest.MockedFunction<
+  typeof reverseInvoiceCreditForRefund
+>;
+
+describe('reverseRefundAcrossAllocations', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('applies repeated partial refunds only to each allocation remaining balance', async () => {
+    const remaining = new Map([
+      ['inv-A', 1],
+      ['inv-B', 99],
+    ]);
+    reverseInvoice.mockImplementation(
+      async (_tx, tenantId, invoiceId, amount) => {
+        expect(tenantId).toBe('tenant-1');
+        const cents = Math.round(amount * 100);
+        const available = remaining.get(invoiceId ?? '') ?? 0;
+        if (cents > available) return false;
+        remaining.set(invoiceId ?? '', available - cents);
+        return true;
+      },
+    );
+    const payment: {
+      invoice_id: string;
+      metadata: Record<string, unknown>;
+    } = {
+      invoice_id: 'inv-A',
+      metadata: {
+        invoice_allocations: [
+          { invoice_id: 'inv-A', amount: 0.01 },
+          { invoice_id: 'inv-B', amount: 0.99 },
+        ],
+      },
+    };
+
+    expect(
+      await reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-1',
+        payment,
+        0.5,
+      ),
+    ).toBe(true);
+    // The workflow persists this authoritative aggregate alongside the staged
+    // exact state before any later refund loads the payment.
+    payment.metadata.manual_refunded_amount = 0.5;
+    expect(
+      await reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-1',
+        payment,
+        0.5,
+      ),
+    ).toBe(true);
+
+    expect(remaining).toEqual(
+      new Map([
+        ['inv-A', 0],
+        ['inv-B', 0],
+      ]),
+    );
+    expect(reverseInvoice.mock.calls.map((c) => [c[2], c[3]])).toEqual([
+      ['inv-A', 0.01],
+      ['inv-B', 0.49],
+      ['inv-B', 0.5],
+    ]);
+    expect(payment.metadata).toEqual(
+      expect.objectContaining({
+        manual_refund_allocations: [
+          { invoice_id: 'inv-A', amount: 0.01 },
+          { invoice_id: 'inv-B', amount: 0.99 },
+        ],
+      }),
+    );
+  });
+
+  it('does not advance persisted allocation state when a reversal fails', async () => {
+    reverseInvoice.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const metadata = {
+      invoice_allocations: [
+        { invoice_id: 'inv-A', amount: 0.6 },
+        { invoice_id: 'inv-B', amount: 0.4 },
+      ],
+    };
+    const payment = { invoice_id: 'inv-A', metadata };
+
+    await expect(
+      reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-rollback',
+        payment,
+        0.5,
+      ),
+    ).resolves.toBe(false);
+
+    expect(reverseInvoice.mock.calls.map((call) => call.slice(1))).toEqual([
+      ['tenant-rollback', 'inv-A', 0.3],
+      ['tenant-rollback', 'inv-B', 0.2],
+    ]);
+    expect(payment.metadata).toBe(metadata);
+    expect(payment.metadata).not.toHaveProperty('manual_refund_allocations');
+  });
+
+  it.each([
+    ['mismatched', true, 0.2],
+    ['missing', false, 0],
+    ['non-finite', true, Number.POSITIVE_INFINITY],
+    ['negative', true, -0.01],
+  ])(
+    'fails closed for %s cumulative metadata alongside exact state',
+    async (_label, includeCumulative, cumulative) => {
+      const metadata: Record<string, unknown> = {
+        invoice_allocations: [
+          { invoice_id: 'inv-A', amount: 0.4 },
+          { invoice_id: 'inv-B', amount: 0.6 },
+        ],
+        manual_refund_allocations: [
+          { invoice_id: 'inv-A', amount: 0.1 },
+          { invoice_id: 'inv-B', amount: 0.2 },
+        ],
+      };
+      if (includeCumulative) metadata.manual_refunded_amount = cumulative;
+
+      await expect(
+        reverseRefundAcrossAllocations(
+          {} as never,
+          'tenant-state',
+          { invoice_id: 'inv-A', metadata },
+          0.1,
+        ),
+      ).resolves.toBe(false);
+      expect(reverseInvoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts explicit zero cumulative metadata with empty exact state', async () => {
+    reverseInvoice.mockResolvedValue(true);
+    const payment = {
+      invoice_id: 'inv-A',
+      metadata: {
+        invoice_allocations: [
+          { invoice_id: 'inv-A', amount: 0.4 },
+          { invoice_id: 'inv-B', amount: 0.6 },
+        ],
+        manual_refund_allocations: [],
+        manual_refunded_amount: 0,
+        refunded_amount: '0',
+      },
+    };
+
+    await expect(
+      reverseRefundAcrossAllocations({} as never, 'tenant-zero', payment, 0.1),
+    ).resolves.toBe(true);
+    expect(reverseInvoice.mock.calls.map((call) => call.slice(1))).toEqual([
+      ['tenant-zero', 'inv-A', 0.04],
+      ['tenant-zero', 'inv-B', 0.06],
+    ]);
+  });
+
+  it.each([
+    [
+      'all-malformed',
+      [
+        { invoice_id: '', amount: 0.4 },
+        { invoice_id: 'inv-B', amount: 'not-money' },
+      ],
+    ],
+    [
+      'mixed valid and malformed',
+      [
+        { invoice_id: 'inv-A', amount: 0.4 },
+        { invoice_id: '', amount: 0.6 },
+      ],
+    ],
+    [
+      'duplicate invoice ids',
+      [
+        { invoice_id: 'inv-A', amount: 0.2 },
+        { invoice_id: 'inv-A', amount: 0.2 },
+      ],
+    ],
+    [
+      'unsafe accumulated cents',
+      [
+        { invoice_id: 'inv-A', amount: 50_000_000_000_000 },
+        { invoice_id: 'inv-B', amount: 50_000_000_000_000 },
+      ],
+    ],
+  ])('fails closed for %s split metadata', async (_label, allocations) => {
+    await expect(
+      reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-malformed-split',
+        {
+          invoice_id: 'scalar-fallback-must-not-run',
+          metadata: { invoice_allocations: allocations },
+        },
+        0.1,
+      ),
+    ).resolves.toBe(false);
+    expect(reverseInvoice).not.toHaveBeenCalled();
+  });
+
+  it('keeps scalar fallback for an explicitly empty valid split', async () => {
+    reverseInvoice.mockResolvedValue(true);
+
+    await expect(
+      reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-empty-split',
+        {
+          invoice_id: 'inv-scalar',
+          metadata: { invoice_allocations: [] },
+        },
+        0.1,
+      ),
+    ).resolves.toBe(true);
+    expect(reverseInvoice).toHaveBeenCalledWith(
+      expect.anything(),
+      'tenant-empty-split',
+      'inv-scalar',
+      0.1,
+    );
+  });
+
+  it.each([
+    ['missing', false],
+    ['explicitly empty', true],
+  ])(
+    'fails closed when invoice allocations are %s but exact split state exists',
+    async (_label, includeEmptySplit) => {
+      const metadata: Record<string, unknown> = {
+        manual_refund_allocations: [{ invoice_id: 'inv-A', amount: 0.1 }],
+        manual_refunded_amount: 0.1,
+      };
+      if (includeEmptySplit) metadata.invoice_allocations = [];
+
+      await expect(
+        reverseRefundAcrossAllocations(
+          {} as never,
+          'tenant-erased-split',
+          { invoice_id: 'scalar-must-not-run', metadata },
+          0.1,
+        ),
+      ).resolves.toBe(false);
+      expect(reverseInvoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([0.01, Number.POSITIVE_INFINITY, -0.01, 'not-a-number'])(
+    'fails closed for split payments with unsafe Stripe refund state (%s)',
+    async (stripeRefundedAmount) => {
+      await expect(
+        reverseRefundAcrossAllocations(
+          {} as never,
+          'tenant-stripe-state',
+          {
+            invoice_id: 'inv-A',
+            metadata: {
+              invoice_allocations: [
+                { invoice_id: 'inv-A', amount: 0.4 },
+                { invoice_id: 'inv-B', amount: 0.6 },
+              ],
+              refunded_amount: stripeRefundedAmount,
+            },
+          },
+          0.1,
+        ),
+      ).resolves.toBe(false);
+      expect(reverseInvoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['non-finite', Number.POSITIVE_INFINITY],
+    ['malformed', { unexpected: true }],
+  ])(
+    'fails closed for %s cumulative refund metadata without throwing',
+    async (_label, manualRefundedAmount) => {
+      const payment = {
+        invoice_id: 'inv-A',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'inv-A', amount: 0.4 },
+            { invoice_id: 'inv-B', amount: 0.6 },
+          ],
+          manual_refunded_amount: manualRefundedAmount,
+        },
+      };
+
+      await expect(
+        reverseRefundAcrossAllocations(
+          {} as never,
+          'tenant-invalid',
+          payment,
+          0.1,
+        ),
+      ).resolves.toBe(false);
+      expect(reverseInvoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fails closed when legacy cumulative state cannot identify prior invoice shares', async () => {
+    const payment = {
+      invoice_id: 'inv-A',
+      metadata: {
+        invoice_allocations: [
+          { invoice_id: 'inv-A', amount: 0.01 },
+          { invoice_id: 'inv-B', amount: 0.99 },
+        ],
+        manual_refunded_amount: 0.5,
+      },
+    };
+
+    await expect(
+      reverseRefundAcrossAllocations(
+        {} as never,
+        'tenant-legacy',
+        payment,
+        0.5,
+      ),
+    ).resolves.toBe(false);
+    expect(reverseInvoice).not.toHaveBeenCalled();
+    expect(payment.metadata).not.toHaveProperty('manual_refund_allocations');
+  });
+});

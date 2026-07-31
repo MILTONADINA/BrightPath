@@ -25,7 +25,9 @@ export default defineConfig({
       : 'pnpm dev',
     port: 8080,
     timeout: serviceWorkerRequired ? 120000 : 60000,
-    reuseExistingServer: !process.env.CI,
+    // Never let the offline job attach to an unrelated development server:
+    // it must exercise the production build and its generated /sw.js.
+    reuseExistingServer: !process.env.CI && !serviceWorkerRequired,
     env: {
       // Default to the real prod Supabase project so authenticated specs
       // (auth.fixture.ts) can sign in against the live auth API. The

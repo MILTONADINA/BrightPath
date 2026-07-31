@@ -27,6 +27,33 @@ void main() {
       );
     });
 
+    test('release signing never silently falls back to the debug key', () {
+      final appBuild = File('android/app/build.gradle.kts').readAsStringSync();
+
+      expect(
+        appBuild,
+        contains('BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE'),
+        reason: 'Non-publishable release artifacts require an explicit opt-in.',
+      );
+      expect(
+        appBuild,
+        contains('throw GradleException('),
+        reason: 'A normal release build must fail without upload credentials.',
+      );
+      expect(
+        appBuild,
+        isNot(
+          matches(
+            RegExp(
+              r'else\s*\{\s*signingConfigs\.getByName\("debug"\)\s*\}',
+              multiLine: true,
+            ),
+          ),
+        ),
+        reason: 'An unconditional debug-key fallback produces a rejected AAB.',
+      );
+    });
+
     test('one-shot gallery picking does not request broad media access', () {
       final manifest =
           File('android/app/src/main/AndroidManifest.xml').readAsStringSync();

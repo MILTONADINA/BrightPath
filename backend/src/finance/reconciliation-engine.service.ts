@@ -33,7 +33,7 @@ export class ReconciliationEngineService {
   ): Promise<ReconciliationResult> {
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
-        where: { id: paymentId, tenant_id: tenantId },
+        where: { id: paymentId, tenant_id: tenantId, status: 'completed', invoice_id: null, deleted_at: null },
       });
 
       if (!payment) {

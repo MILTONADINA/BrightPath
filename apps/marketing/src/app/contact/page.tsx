@@ -9,6 +9,11 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { API_BASE_URL } from '@/lib/constants';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTACT_MAX_LENGTH = {
+  name: 200,
+  schoolName: 200,
+  message: 1000,
+} as const;
 
 export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -17,17 +22,29 @@ export default function ContactPage() {
     null,
   );
 
-  const validate = (fields: { name: string; email: string; message: string }) => {
+  const validate = (fields: {
+    name: string;
+    email: string;
+    schoolName: string;
+    message: string;
+  }) => {
     const errors: Record<string, string> = {};
 
     if (fields.name.length < 2) {
       errors.name = 'Name must be at least 2 characters.';
+    } else if (fields.name.length > CONTACT_MAX_LENGTH.name) {
+      errors.name = 'Name must be 200 characters or fewer.';
     }
     if (!EMAIL_REGEX.test(fields.email)) {
       errors.email = 'Please enter a valid email address.';
     }
+    if (fields.schoolName.length > CONTACT_MAX_LENGTH.schoolName) {
+      errors.schoolName = 'School name must be 200 characters or fewer.';
+    }
     if (fields.message.length < 10) {
       errors.message = 'Message must be at least 10 characters.';
+    } else if (fields.message.length > CONTACT_MAX_LENGTH.message) {
+      errors.message = 'Message must be 1000 characters or fewer.';
     }
 
     return errors;
@@ -43,7 +60,7 @@ export default function ContactPage() {
     const schoolName = (form.get('schoolName') as string).trim();
     const message = (form.get('message') as string).trim();
 
-    const errors = validate({ name, email, message });
+    const errors = validate({ name, email, schoolName, message });
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -126,6 +143,9 @@ export default function ContactPage() {
                   fullWidth
                   error={!!fieldErrors.name}
                   helperText={fieldErrors.name}
+                  slotProps={{
+                    htmlInput: { maxLength: CONTACT_MAX_LENGTH.name },
+                  }}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,
@@ -150,6 +170,11 @@ export default function ContactPage() {
                   name="schoolName"
                   label="School Name"
                   fullWidth
+                  error={!!fieldErrors.schoolName}
+                  helperText={fieldErrors.schoolName}
+                  slotProps={{
+                    htmlInput: { maxLength: CONTACT_MAX_LENGTH.schoolName },
+                  }}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,
@@ -165,6 +190,9 @@ export default function ContactPage() {
                   fullWidth
                   error={!!fieldErrors.message}
                   helperText={fieldErrors.message}
+                  slotProps={{
+                    htmlInput: { maxLength: CONTACT_MAX_LENGTH.message },
+                  }}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,

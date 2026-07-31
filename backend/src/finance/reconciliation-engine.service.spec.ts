@@ -40,6 +40,38 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     return { service, matching, credit, txPayments };
   }
 
+  it('rejects a pending row even when reconciliation is called directly', async () => {
+    const pendingPayment = { ...payment, status: 'pending', invoice_id: null };
+    const txPayments = {
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(
+          where.status === 'completed' &&
+            where.invoice_id === null &&
+            where.deleted_at === null
+            ? null
+            : pendingPayment,
+        ),
+      ),
+      updateMany: jest.fn(),
+    };
+    const matching: any = {
+      findCandidateInvoicesTx: jest.fn().mockResolvedValue([]),
+      applyPaymentToInvoice: jest.fn(),
+      tryMultipleInvoiceMatch: jest.fn(),
+      tryPartialMatch: jest.fn(),
+    };
+    const service = new ReconciliationEngineService(
+      { $transaction: (fn: any) => fn({ payments: txPayments }) } as any,
+      matching,
+      { createCreditNote: jest.fn() } as any,
+    );
+
+    await expect(service.reconcilePayment('p1', 't1')).rejects.toThrow(
+      'Payment p1 not found',
+    );
+    expect(matching.findCandidateInvoicesTx).not.toHaveBeenCalled();
+  });
+
   it('mints a credit note + marks the payment completed when the apply lands', async () => {
     const { service, credit, txPayments } = build(true);
 

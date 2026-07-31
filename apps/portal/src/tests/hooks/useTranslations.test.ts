@@ -6,7 +6,7 @@ import * as tenantApi from '@/lib/api/tenant';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchTranslations: vi.fn().mockResolvedValue([
-    { id: 't1', translation_key: 'hello', translation_value: 'Hello', locale_code: 'en' },
+    { id: 't1', key: 'hello', value: 'Hello', language: 'en' },
   ]),
   createTranslation: vi.fn().mockResolvedValue({ id: 't2' }),
   updateTranslation: vi.fn().mockResolvedValue({ id: 't1' }),
@@ -65,6 +65,12 @@ describe('useTranslations', () => {
   it('t() returns provided fallback when not found', () => {
     const { result } = renderHook(() => useTranslations(), { wrapper });
     expect(result.current.t('missing_key', 'Fallback')).toBe('Fallback');
+  });
+
+  it('t() resolves the canonical key/value fields', async () => {
+    const { result } = renderHook(() => useTranslations(), { wrapper });
+    await waitFor(() => expect(result.current.translations).toHaveLength(1));
+    expect(result.current.t('hello')).toBe('Hello');
   });
 
   it('accepts optional localeCode', () => {

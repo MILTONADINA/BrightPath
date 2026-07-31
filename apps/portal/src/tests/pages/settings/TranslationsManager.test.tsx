@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+let mockTranslations: Array<Record<string, unknown>> = [];
 vi.mock('@/hooks/useTranslations', () => ({
-  useTranslations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTranslations: () => ({ translations: mockTranslations, isLoading: false, error: null })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -57,5 +58,23 @@ describe('TranslationsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TranslationsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the canonical key/language/value translation contract', () => {
+    mockTranslations = [{
+      id: 'tr-1',
+      tenant_id: 'tenant-1',
+      key: 'attendance.present',
+      language: 'sw',
+      value: 'Yupo',
+      created_at: '2026-07-31T00:00:00.000Z',
+      updated_at: '2026-07-31T00:00:00.000Z',
+    }];
+
+    const { getByText } = wrap(<TranslationsManager />);
+
+    expect(getByText('attendance.present')).toBeTruthy();
+    expect(getByText('SW')).toBeTruthy();
+    expect(getByText('Yupo')).toBeTruthy();
   });
 });

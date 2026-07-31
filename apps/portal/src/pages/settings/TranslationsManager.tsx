@@ -16,8 +16,6 @@ import { useTranslations } from "@/hooks/useTranslations";
 
 import Box from "@mui/material/Box";
 
-interface Translation { id: string; translation_key: string; locale_code: string; translation_value: string; context?: string }
-
 export default function TranslationsManager() {
   const { translations, isLoading, error, } = useTranslations();
 
@@ -36,9 +34,9 @@ export default function TranslationsManager() {
       />
     );
   }
-  const typedTranslations = (translations || []) as Translation[];
-  const locales = [...new Set(typedTranslations.map(t => t.locale_code))];
-  const keys = [...new Set(typedTranslations.map(t => t.translation_key))];
+  const typedTranslations = translations || [];
+  const locales = [...new Set(typedTranslations.map(t => t.language))];
+  const keys = [...new Set(typedTranslations.map(t => t.key))];
 
   const localeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { en: "secondary", sw: "success", fr: "secondary", ar: "warning" };
 
@@ -75,14 +73,13 @@ export default function TranslationsManager() {
         <CardContent>
           {typedTranslations.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Key</TableHead><TableHead sx={{ textAlign: 'center' }}>Locale</TableHead><TableHead>Value</TableHead><TableHead>Context</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Key</TableHead><TableHead sx={{ textAlign: 'center' }}>Locale</TableHead><TableHead>Value</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedTranslations.slice(0, 20).map((t_item) => (
                   <TableRow key={t_item.id}>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{t_item.translation_key}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={localeColors[t_item.locale_code] || "outline"}>{t_item.locale_code.toUpperCase()}</Badge></TableCell>
-                    <TableCell sx={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t_item.translation_value}</TableCell>
-                    <TableCell sx={{ color: 'text.secondary' }}>{t_item.context || "-"}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{t_item.key}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={localeColors[t_item.language] || "outline"}>{t_item.language.toUpperCase()}</Badge></TableCell>
+                    <TableCell sx={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t_item.value}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

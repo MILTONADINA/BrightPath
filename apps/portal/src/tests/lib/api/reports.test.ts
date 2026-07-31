@@ -145,6 +145,13 @@ describe('api/reports', () => {
     expect(result[0].id).toBe('tpl1');
   });
 
+  it('fetchReportTemplates propagates request failures', async () => {
+    const requestError = new Error('templates unavailable');
+    mockGet.mockRejectedValueOnce(requestError);
+
+    await expect(fetchReportTemplates()).rejects.toBe(requestError);
+  });
+
   it('createReportTemplate calls POST /reports/templates', async () => {
     const template = { id: 'tpl1', name: 'Finance', tenant_id: 't1', organization_id: null, description: null, report_type: 'finance' as const, query_config: {}, visualization_config: {}, filters: {}, is_public: false, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' };
     mockPost.mockResolvedValue({ data: template });

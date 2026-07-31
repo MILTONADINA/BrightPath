@@ -13,6 +13,7 @@ import '../services/file_upload_service.dart'
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
 import 'sync_dio_failure_helper.dart';
+import 'sync_create_preflight.dart';
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_retry_policy.dart';
@@ -143,7 +144,10 @@ class SyncService {
           continue;
         }
         try {
-          await runInSyncReplayScope(op, () => _executeOperation(op));
+          await runInSyncReplayScope(op, () async {
+            if (await createReplayAlreadyCommitted(_api, op)) return;
+            await _executeOperation(op);
+          });
           await _queue.markCompleted(op.id);
           processed++;
         } on DioException catch (e) {

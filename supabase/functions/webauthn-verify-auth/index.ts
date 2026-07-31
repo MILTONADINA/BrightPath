@@ -12,6 +12,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  ChallengeConsumptionError,
+  consumeChallengeBeforeCommit,
+} from "../_shared/webauthn-challenge-consumption.ts";
+import {
   allowedWebAuthnOrigins,
   b64ToBytes,
   bytesEqual,
@@ -46,13 +50,18 @@ interface VerifyAuthRequest {
 function json(req: Request, body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
   });
 }
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -64,12 +73,16 @@ serve(async (req: Request) => {
 
     // Normalize the request shape (top-level fields or nested credential.response).
     const credentialId = body.credentialId ?? body.credential?.id;
-    const clientDataJSONB64 = body.clientDataJSON ?? body.credential?.response?.clientDataJSON;
-    const authenticatorDataB64 =
-      body.authenticatorData ?? body.credential?.response?.authenticatorData;
+    const clientDataJSONB64 = body.clientDataJSON ??
+      body.credential?.response?.clientDataJSON;
+    const authenticatorDataB64 = body.authenticatorData ??
+      body.credential?.response?.authenticatorData;
     const signatureB64 = body.signature ?? body.credential?.response?.signature;
 
-    if (!credentialId || !clientDataJSONB64 || !authenticatorDataB64 || !signatureB64) {
+    if (
+      !credentialId || !clientDataJSONB64 || !authenticatorDataB64 ||
+      !signatureB64
+    ) {
       return json(req, { error: "Missing credential assertion fields" }, 400);
     }
 
@@ -84,17 +97,24 @@ serve(async (req: Request) => {
       return json(req, { error: "Credential not found" }, 404);
     }
     if (!storedCred.public_key) {
-      return json(req, { error: "Credential has no registered public key" }, 400);
+      return json(
+        req,
+        { error: "Credential has no registered public key" },
+        400,
+      );
     }
 
     // Look up the active authentication challenge for this credential's user.
-    const { data: challenge } = await supabase
+    const { data: challenge, error: challengeError } = await supabase
       .from("webauthn_challenges")
       .select("*")
       .eq("user_id", storedCred.user_id)
       .eq("type", "authentication")
-      .single();
+      .maybeSingle();
 
+    if (challengeError) {
+      return json(req, { error: "Challenge lookup unavailable" }, 503);
+    }
     if (!challenge || new Date(challenge.expires_at) < new Date()) {
       return json(req, { error: "Invalid or expired challenge" }, 400);
     }
@@ -116,14 +136,20 @@ serve(async (req: Request) => {
     // Challenge MUST match the server-issued challenge (compare normalized b64url).
     if (
       !clientData.challenge ||
-      !timingSafeEqualStr(toB64Url(clientData.challenge), toB64Url(challenge.challenge))
+      !timingSafeEqualStr(
+        toB64Url(clientData.challenge),
+        toB64Url(challenge.challenge),
+      )
     ) {
       return json(req, { error: "Challenge mismatch" }, 400);
     }
 
     // Origin MUST be in the allowlist.
     const allowedOrigins = allowedWebAuthnOrigins();
-    if (!clientData.origin || !allowedOrigins.includes(clientData.origin.replace(/\/+$/, ""))) {
+    if (
+      !clientData.origin ||
+      !allowedOrigins.includes(clientData.origin.replace(/\/+$/, ""))
+    ) {
       return json(req, { error: "Origin not allowed" }, 400);
     }
 
@@ -167,31 +193,59 @@ serve(async (req: Request) => {
     const storedCounter = Number(storedCred.counter ?? 0);
     const newCounter = authData.signCount;
     if ((storedCounter > 0 || newCounter > 0) && newCounter <= storedCounter) {
-      return json(req, { error: "Authenticator counter regression (possible clone)" }, 401);
+      return json(req, {
+        error: "Authenticator counter regression (possible clone)",
+      }, 401);
     }
 
-    // Persist the new counter (compare-and-set to avoid races/replays).
-    const { data: updated, error: updErr } = await supabase
-      .from("webauthn_credentials")
-      .update({
-        counter: newCounter,
-        last_used_at: new Date().toISOString(),
-      })
-      .eq("id", storedCred.id)
-      .eq("counter", storedCounter)
-      .select("id");
+    // Consume the exact verified challenge before advancing the counter. This
+    // makes challenge use and concurrent assertions single-winner even when the
+    // subsequent credential write fails: the caller must begin a fresh ceremony.
+    let counterUpdate;
+    try {
+      counterUpdate = await consumeChallengeBeforeCommit(
+        async () =>
+          await supabase
+            .from("webauthn_challenges")
+            .delete()
+            .eq("user_id", storedCred.user_id)
+            .eq("type", "authentication")
+            .eq("challenge", challenge.challenge)
+            .select("user_id"),
+        async () =>
+          await supabase
+            .from("webauthn_credentials")
+            .update({
+              counter: newCounter,
+              last_used_at: new Date().toISOString(),
+            })
+            .eq("id", storedCred.id)
+            .eq("counter", storedCounter)
+            .select("id"),
+      );
+    } catch (consumeError) {
+      if (consumeError instanceof ChallengeConsumptionError) {
+        return json(
+          req,
+          {
+            error: consumeError.code === "challenge_already_consumed"
+              ? "Challenge already consumed"
+              : "Challenge consumption unavailable",
+          },
+          consumeError.code === "challenge_already_consumed" ? 409 : 503,
+        );
+      }
+      throw consumeError;
+    }
+    const { data: updated, error: updErr } = counterUpdate;
 
-    if (updErr || !updated || updated.length === 0) {
+    if (updErr) {
+      return json(req, { error: "Credential update unavailable" }, 503);
+    }
+    if (!updated || updated.length === 0) {
       // Another concurrent assertion already advanced the counter — reject.
       return json(req, { error: "Concurrent assertion detected" }, 409);
     }
-
-    // Consume the challenge (single-use) only after a fully verified assertion.
-    await supabase
-      .from("webauthn_challenges")
-      .delete()
-      .eq("user_id", storedCred.user_id)
-      .eq("type", "authentication");
 
     return json(
       req,

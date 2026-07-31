@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
@@ -11,7 +7,11 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
-import { generateInvitationPassword } from './invitation-password';
+import { CreateInvitationDto } from './dto/create-invitation.dto';
+import { resolveInvitationOrganization } from './onboarding-invitation-organization.guard';
+import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
+import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
+import { normalizeRole } from '../auth/app-roles';
 
 @Injectable()
 export class OnboardingService {
@@ -25,39 +25,40 @@ export class OnboardingService {
   async createInvitation(
     tenantId: string,
     invitedByUserId: string,
-    data: {
-      email?: string;
-      role: string;
-      username?: string;
-      display_name?: string;
-      temp_password?: string;
-      phone?: string;
-      channel?: string;
-      metadata?: Record<string, unknown>;
-      expires_in_hours?: number;
-    },
+    data: CreateInvitationDto,
   ) {
     const {
       email,
       role,
       username: providedUsername,
       display_name,
-      temp_password,
-      channel = 'email',
+      phone,
       expires_in_hours = 168,
     } = data;
 
-    // Email is OPTIONAL: username-only users log in with username + temp
-    // password. Only role is mandatory, and a username must be derivable.
+    if (!email?.trim()) {
+      throw new BadRequestException('Missing required field: email');
+    }
     if (!role) {
       throw new BadRequestException('Missing required field: role');
     }
 
-    const lowerEmail = email ? email.toLowerCase() : undefined;
+    const lowerEmail = email.trim().toLowerCase();
 
     // R18-11: enforce the role ceiling BEFORE persisting (the controller's
     // @Roles gate only checks who may call, not which role they may grant).
     await assertInviterCanGrant(this.prisma, tenantId, invitedByUserId, role);
+    assertCustomInvitationRoleSupported(role);
+    const normalizedRole = normalizeRole(role);
+    if (!normalizedRole) {
+      throw new BadRequestException(`Unknown role: ${role}`);
+    }
+    const organizationId = await resolveInvitationOrganization(
+      this.prisma,
+      tenantId,
+      invitedByUserId,
+      normalizedRole,
+    );
 
     const username = deriveInvitationUsername(
       providedUsername,
@@ -70,39 +71,21 @@ export class OnboardingService {
       );
     }
 
-    // Dedupe pending invites by email when given, else by username.
-    const existing = await this.prisma.user_invitations_v2.findFirst({
-      where: {
-        tenant_id: tenantId,
-        status: 'pending',
-        ...(lowerEmail ? { email: lowerEmail } : { username }),
-      },
-    });
-    if (existing) {
-      throw new ConflictException(
-        lowerEmail
-          ? 'Invitation already exists for this email'
-          : 'Invitation already exists for this username',
-      );
-    }
-
     const token =
       randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
-    const tempPassword = temp_password || generateInvitationPassword();
 
-    const invitation = await this.prisma.user_invitations_v2.create({
-      data: {
-        email: lowerEmail ?? null,
-        role,
-        tenant_id: tenantId,
-        invited_by: invitedByUserId,
-        invitation_token: token,
-        username,
-        display_name: display_name || username,
-        expires_at: expiresAt,
-        status: 'pending',
-      },
+    const invitation = await persistCustomInvitation(this.prisma, {
+      tenantId,
+      invitedByUserId,
+      organizationId,
+      email: lowerEmail,
+      phone,
+      role: normalizedRole,
+      username,
+      displayName: display_name || username,
+      token,
+      expiresAt,
     });
 
     const frontendUrl =
@@ -110,37 +93,21 @@ export class OnboardingService {
       'https://bright-path-ten.vercel.app';
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
-    let notificationSent = false;
-    let notificationError: string | null = null;
-
-    if (!lowerEmail) {
-      // Username-only invite — nothing to email; admin shares the link/password.
-      notificationError = 'No email provided';
-    } else if (channel === 'email') {
-      const emailResult = await this.sendInvitationEmail(
-        lowerEmail,
-        display_name || username,
-        role,
-        invitationUrl,
-        tempPassword,
-        expires_in_hours,
-      );
-      notificationSent = emailResult.success;
-      notificationError = emailResult.error ?? null;
-    } else {
-      notificationError = 'Channel not supported yet';
-    }
+    const emailResult = await this.sendInvitationEmail(
+      lowerEmail,
+      display_name || username,
+      normalizedRole,
+      invitationUrl,
+      expires_in_hours,
+    );
 
     return {
       success: true,
       invitation_id: invitation.id,
       invitation_url: invitationUrl,
       expires_at: expiresAt,
-      notification_sent: notificationSent,
-      notification_error: notificationError,
-      // This is the only delivery path for username-only invitation credentials.
-      invitation,
-      tempPassword,
+      notification_sent: emailResult.success,
+      notification_error: emailResult.error ?? null,
     };
   }
 
@@ -149,7 +116,6 @@ export class OnboardingService {
     displayName: string,
     role: string,
     invitationUrl: string,
-    tempPassword: string,
     expiresInHours: number,
   ) {
     const schoolName =
@@ -161,7 +127,6 @@ export class OnboardingService {
       email,
       role,
       invitationUrl,
-      tempPassword,
       expiresInHours,
     });
 

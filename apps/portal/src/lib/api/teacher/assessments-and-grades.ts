@@ -3,6 +3,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { writeGradeRowsInChunks } from '../grades/grade-write-chunks';
+export { fetchGradeRoster } from './grade-roster-pagination';
+export type { GradeRosterData } from './grade-roster-pagination';
 
 // ============================================================================
 // GRADE ENTRY
@@ -69,17 +72,6 @@ export interface AssessmentDetail {
   subject_id: string;
 }
 
-export interface GradeRosterData {
-  students: {
-    id: string;
-    student_id: string;
-    name: string;
-    admission_number?: string;
-    marks?: number;
-    grade?: string;
-  }[];
-}
-
 export interface SaveGradeEntry {
   student_id: string;
   marks: number;
@@ -88,16 +80,6 @@ export interface SaveGradeEntry {
 
 export async function fetchAssessmentDetail(assessmentId: string): Promise<AssessmentDetail> {
   const { data } = await backendApi.get<AssessmentDetail>(`/teacher/assessments/${assessmentId}`);
-  return data;
-}
-
-export async function fetchGradeRoster(
-  _tenantId: string,
-  assessmentId: string,
-  _classId: string,
-  _subjectId: string
-): Promise<GradeRosterData> {
-  const { data } = await backendApi.get<GradeRosterData>(`/teacher/assessments/${assessmentId}/roster`);
   return data;
 }
 
@@ -111,11 +93,21 @@ export async function saveGrades(
   _maxMarks: number,
   grades: SaveGradeEntry[]
 ): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/teacher/assessments/${assessmentId}/grades`,
-    { grades }
+  const responses = await writeGradeRowsInChunks(
+    grades,
+    async (chunk) => {
+      const { data } = await backendApi.post<{ success: boolean }>(
+        `/teacher/assessments/${assessmentId}/grades`,
+        { grades: chunk }
+      );
+      return data;
+    },
+    (response, chunk) => {
+      if (!response.success) throw new Error('The grade chunk was not saved');
+      return chunk.length;
+    }
   );
-  return data;
+  return { success: responses.every(({ success }) => success) };
 }
 
 // ============================================================================

@@ -21,22 +21,12 @@ export interface InitializeGroupTenantInput {
 }
 
 export interface InvitationData {
-  id: string;
-  tenant_id: string;
-  invited_by: string;
   username: string;
   display_name: string;
   email: string | null;
-  phone: string | null;
   role: string;
-  department_id: string | null;
-  class_id: string | null;
   status: string;
-  invitation_token: string;
   expires_at: string;
-  accepted_at: string | null;
-  created_at: string;
-  tenant_note: string | null;
 }
 
 export const setupService = {
@@ -102,7 +92,7 @@ export const setupService = {
    * Accepts a user invitation via backend API.
    * Server-side calls the accept_user_invitation RPC.
    */
-  async acceptInvitation(invitationToken: string, _userId: string): Promise<void> {
+  async acceptInvitation(invitationToken: string): Promise<void> {
     const { data } = await backendApi.post('/onboarding/invitation/accept', {
       invitationToken,
     });

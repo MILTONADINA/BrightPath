@@ -20,11 +20,11 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   ensureDepartmentExists,
+  findDepartmentByName,
   ensureProgramExists,
   checkCourseExists,
   createCourse,
   createFeeProfile,
-  isPrincipalRoleTaken,
   createStudentWithProfile,
   createStaffMemberAtomic,
   logImportExecution,
@@ -47,7 +47,9 @@ describe('api/data-ops', () => {
     mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
     const result = await ensureDepartmentExists('sc1', '  mathematics ');
     // existing match short-circuits — no create POST
-    expect(mockGet).toHaveBeenCalledWith('/departments', { params: { schoolId: 'sc1' } });
+    expect(mockGet).toHaveBeenCalledWith('/departments', {
+      params: { schoolId: 'sc1', name: 'mathematics' },
+    });
     expect(mockPost).not.toHaveBeenCalled();
     expect(result).toBe('dept1');
   });
@@ -67,6 +69,23 @@ describe('api/data-ops', () => {
     const result = await ensureDepartmentExists('sc1', '   ');
     expect(result).toBeNull();
     expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('findDepartmentByName uses the server-side exact filter and verifies the response', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'wrong', name: 'Applied Mathematics' },
+        { id: 'target', name: 'Mathematics' },
+      ],
+    });
+
+    await expect(findDepartmentByName('sc1', ' mathematics ')).resolves.toEqual({
+      id: 'target',
+      name: 'Mathematics',
+    });
+    expect(mockGet).toHaveBeenCalledWith('/departments', {
+      params: { schoolId: 'sc1', name: 'mathematics' },
+    });
   });
 
   it('ensureProgramExists reuses an existing program (program_name normalized)', async () => {
@@ -151,15 +170,6 @@ describe('api/data-ops', () => {
     expect(body).not.toHaveProperty('tenant_id');
   });
 
-  // ---- Principal Check (no backend route — honest no-op) ----
-
-  it('isPrincipalRoleTaken returns false without hitting any endpoint', async () => {
-    const result = await isPrincipalRoleTaken('t1', 'sc1');
-    expect(result).toBe(false);
-    expect(mockGet).not.toHaveBeenCalled();
-    expect(mockPost).not.toHaveBeenCalled();
-  });
-
   // ---- Create With Profile ----
 
   it('createStudentWithProfile calls POST /students/create-with-profile', async () => {
@@ -202,6 +212,8 @@ describe('api/data-ops', () => {
         email: 'teachera@school.ac.ke',
         phone: '+254722222222',
         hireDate: '2026-01-06',
+        role: 'teacher',
+        designation: 'teacher',
         departmentId: 'dept1',
       })
     );
@@ -220,6 +232,22 @@ describe('api/data-ops', () => {
     });
     expect(result.success).toBe(false);
     expect(result.error).toContain('Email exists');
+  });
+
+  it('omits a blank optional phone instead of inventing one', async () => {
+    await createStaffMemberAtomic({
+      p_full_name: 'Teacher B',
+      p_email: 'teacherb@school.ac.ke',
+      p_phone: '',
+      p_role: 'teacher',
+      p_department_id: null,
+      p_hire_date: '2026-01-06',
+    });
+
+    expect(mockPost).toHaveBeenCalledWith(
+      '/staff',
+      expect.objectContaining({ phone: undefined }),
+    );
   });
 
   // ---- Import Log ----

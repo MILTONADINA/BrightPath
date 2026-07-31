@@ -637,10 +637,60 @@ describe('Teacher API', () => {
 
   describe('fetchGradeRoster', () => {
     it('should get grade roster', async () => {
-      mockGet.mockResolvedValue({ data: { students: [] } });
+      mockGet.mockResolvedValue({
+        data: { students: [], hasMore: false, nextCursor: null },
+      });
       const res = await fetchGradeRoster('t1', 'a1', 'c1', 's1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/assessments/a1/roster');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/assessments/a1/roster', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual({ students: [] });
+    });
+
+    it('drains every roster page so student 101 and its grade are retained', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `e${index + 1}`,
+        student_id: `s${index + 1}`,
+        name: `Student ${index + 1}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            students: firstPage,
+            hasMore: true,
+            nextCursor: 's100',
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            students: [
+              {
+                id: 'e101',
+                student_id: 's101',
+                name: 'Student 101',
+                marks: 88,
+                grade: 'A',
+              },
+            ],
+            hasMore: false,
+            nextCursor: null,
+          },
+        });
+
+      const result = await fetchGradeRoster('t1', 'a1', 'c1', 'subj1');
+
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/teacher/assessments/a1/roster', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/teacher/assessments/a1/roster', {
+        params: { limit: 100, after: 's100' },
+      });
+      expect(result.students).toHaveLength(101);
+      expect(result.students[100]).toMatchObject({
+        student_id: 's101',
+        marks: 88,
+        grade: 'A',
+      });
     });
   });
 
@@ -651,6 +701,59 @@ describe('Teacher API', () => {
       const res = await saveGrades('t1', 'a1', 'c1', 's1', 'tm1', 'u1', 100, grades);
       expect(mockPost).toHaveBeenCalledWith('/teacher/assessments/a1/grades', { grades });
       expect(res.success).toBe(true);
+    });
+
+    it('chunks 101 rows and preserves the boolean success contract', async () => {
+      const grades = Array.from({ length: 101 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        marks: 85,
+      }));
+      mockPost
+        .mockResolvedValueOnce({ data: { success: true } })
+        .mockResolvedValueOnce({ data: { success: true } });
+
+      const result = await saveGrades(
+        't1',
+        'a1',
+        'c1',
+        's1',
+        'tm1',
+        'u1',
+        100,
+        grades
+      );
+
+      expect(mockPost).toHaveBeenNthCalledWith(
+        1,
+        '/teacher/assessments/a1/grades',
+        { grades: grades.slice(0, 100) }
+      );
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/teacher/assessments/a1/grades',
+        { grades: grades.slice(100) }
+      );
+      expect(result).toEqual({ success: true });
+    });
+
+    it('fails fast and reports a committed prefix when a later chunk is rejected', async () => {
+      const grades = Array.from({ length: 201 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        marks: 85,
+      }));
+      mockPost
+        .mockResolvedValueOnce({ data: { success: true } })
+        .mockResolvedValueOnce({ data: { success: false } });
+
+      await expect(
+        saveGrades('t1', 'a1', 'c1', 's1', 'tm1', 'u1', 100, grades)
+      ).rejects.toMatchObject({
+        name: 'GradeWriteBatchError',
+        committedRows: 100,
+        totalRows: 201,
+      });
+      // The third chunk is never attempted after the second response fails.
+      expect(mockPost).toHaveBeenCalledTimes(2);
     });
   });
 

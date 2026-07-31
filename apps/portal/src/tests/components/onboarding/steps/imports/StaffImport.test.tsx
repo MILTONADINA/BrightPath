@@ -1,9 +1,8 @@
 /**
  * Tests for StaffImport component.
  *
- * Bulk staff import is GUARDED (Coming soon) because the `/imports/staff/*`
- * controller it depends on does not exist on the backend. The component now
- * renders an informational guard instead of dead controls that would 404.
+ * The duplicate onboarding entry remains guarded while the Staff page owns the
+ * supported bulk workflow.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
@@ -75,9 +74,9 @@ describe('StaffImport (guarded — Coming soon)', () => {
     expect(screen.getByText(/coming soon/i)).toBeTruthy();
   });
 
-  it('directs the user to the Add Staff dialog as the supported path', () => {
+  it('directs the user to the Staff page as the supported path', () => {
     renderComponent();
-    expect(screen.getByText(/Add Staff/)).toBeTruthy();
+    expect(screen.getByText(/Import Staff Members/)).toBeTruthy();
   });
 
   it('does not render any dead import controls (no 404 buttons)', () => {

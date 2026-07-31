@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 
@@ -15,7 +19,9 @@ describe('MiscStaffImportWriteService', () => {
         upsert: jest.fn(),
       },
       staff: { findFirst: jest.fn(), create: jest.fn() },
-      organizations: { findFirst: jest.fn() },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 's1' }),
+      },
       class_sections: { findFirst: jest.fn(), update: jest.fn() },
       departments: { findFirst: jest.fn(), update: jest.fn() },
       hod_assignments: { upsert: jest.fn() },
@@ -31,7 +37,10 @@ describe('MiscStaffImportWriteService', () => {
       auth: {
         admin: {
           inviteUserByEmail: jest.fn(),
-          deleteUser: jest.fn(),
+          deleteUser: jest.fn().mockResolvedValue({
+            data: { user: null },
+            error: null,
+          }),
         },
       },
     };
@@ -69,9 +78,37 @@ describe('MiscStaffImportWriteService', () => {
           create: expect.objectContaining({
             id: 'real-id',
             tenant_id: 't1',
+            school_id: 's1',
+            organization_id: 's1',
+          }),
+          update: expect.objectContaining({
+            tenant_id: 't1',
+            school_id: 's1',
+            organization_id: 's1',
           }),
         }),
       );
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: 's1' },
+        select: { id: true },
+      });
+    });
+
+    it('rejects a requested school that cannot be resolved in the caller tenant', async () => {
+      prisma.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createProfile('u1', {
+          school_id: 'other-school',
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toThrow('Tenant has no organization defined');
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: 'other-school' },
+        select: { id: true },
+      });
+      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
     });
 
     it('rejects when email is missing', async () => {
@@ -93,25 +130,110 @@ describe('MiscStaffImportWriteService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it('rolls back the auth user when the profile write fails', async () => {
+    it('rejects a malformed resolved auth response before writing a profile', async () => {
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
         data: { user: { id: 'real-id' } },
-        error: null,
+        error: undefined,
       });
-      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+
       await expect(
         service.createProfile('u1', {
           full_name: 'A',
           email: 'a@b.c',
         } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.profiles.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rolls back the auth user when the profile write fails', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: { id: 'real-id' } },
+        error: null,
+      });
+      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+      const result = service.createProfile('u1', {
+        full_name: 'A',
+        email: 'a@b.c',
+      } as any);
+      await expect(result).rejects.toThrow(
+        'Failed to create imported staff profile',
+      );
+      await expect(result).rejects.toBeInstanceOf(InternalServerErrorException);
       expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith('real-id');
+    });
+
+    it('does not expose the underlying database failure after compensation', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: { id: 'real-id' } },
+        error: null,
+      });
+      prisma.profiles.upsert.mockRejectedValue(new Error('secret db detail'));
+
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.not.toThrow('secret db detail');
+    });
+
+    it('fails before inviting when the caller has no in-tenant organization', async () => {
+      prisma.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toThrow('Tenant has no organization defined');
+      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('requires an explicit organization when the caller profile is unbound', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't1',
+        school_id: null,
+      });
+
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toThrow('Organization context is required');
+      expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
+      expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not hide a failed auth compensation after the profile write fails', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: { id: 'orphan-id' } },
+        error: null,
+      });
+      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+      supabase.auth.admin.deleteUser.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'auth cleanup denied' },
+      });
+
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toThrow(
+        'Failed to create profile and auth rollback could not be confirmed',
+      );
     });
   });
 
   describe('createStaffRecord', () => {
     it('stamps user_id/profile_id from the import profileId, not the admin', async () => {
-      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: 'legacy-school',
+      });
       prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
       prisma.staff.create.mockResolvedValue({
         id: 'staff1',
@@ -126,6 +248,18 @@ describe('MiscStaffImportWriteService', () => {
         hireDate: '2025-01-15',
       } as any);
       expect(out).toEqual({ id: 'staff1', user_id: 'p1', profile_id: 'p1' });
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p1', tenant_id: 't1' },
+        select: {
+          tenant_id: true,
+          organization_id: true,
+          school_id: true,
+        },
+      });
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: 'org1' },
+        select: { id: true },
+      });
       expect(prisma.staff.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -140,8 +274,29 @@ describe('MiscStaffImportWriteService', () => {
       );
     });
 
+    it('falls back to the profile legacy school when organization_id is null', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: null,
+        school_id: 'legacy-school',
+      });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'legacy-school' });
+      prisma.staff.create.mockResolvedValue({ id: 'staff1' });
+
+      await service.createStaffRecord('admin-sub', { profileId: 'p1' } as any);
+
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: 'legacy-school' },
+        select: { id: true },
+      });
+    });
+
     it('retries with a fresh generated number on a P2002 when none was supplied', async () => {
-      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
+      });
       prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
       const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
         code: 'P2002',
@@ -165,7 +320,11 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('does not retry a P2002 when the caller supplied an explicit number', async () => {
-      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
+      });
       prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
       const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
         code: 'P2002',
@@ -190,11 +349,29 @@ describe('MiscStaffImportWriteService', () => {
     });
 
     it('throws when the tenant has no organization', async () => {
-      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
+      });
       prisma.organizations.findFirst.mockResolvedValue(null);
       await expect(
         service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('never chooses an unordered organization for an unbound profile', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: null,
+        school_id: null,
+      });
+
+      await expect(
+        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+      ).rejects.toThrow('Staff profile has no organization defined');
+      expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.staff.create).not.toHaveBeenCalled();
     });
   });
 

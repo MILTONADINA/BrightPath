@@ -20,15 +20,6 @@
       "source_sha256": "bdb7fe28f5a4fe37d3c4d20452014b0a5f53d245183d37ca42a92c17cd5c7de8"
     },
     {
-      "col": 50,
-      "count": 1,
-      "fingerprint": "06868282a7171cc78b31a088991fa5a8f4035acc42b0eb625f0ad6bd52075193",
-      "line": 75,
-      "path": "backend/src/finance/reconciliation-multi-apply.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "7bd98040dec1e60c0fac3fdec9c411511f03002918219f4018c973e386d83258"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "08197fa730f7c7e333f3c11bbc511d73f384b50809261d5d111e4a4771e3649d",
@@ -45,6 +36,15 @@
       "path": "backend/src/financial/financial-mpesa-persist.helper.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
+    },
+    {
+      "col": 5,
+      "count": 1,
+      "fingerprint": "0e1835b419e50bbf6fb0e1be2419a186272388bbc4b160f9df0c9aa99145dc1b",
+      "line": 162,
+      "path": "backend/src/finance/reconciliation-matching.service.ts",
+      "rule": "brightpath-no-float-money",
+      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
     },
     {
       "col": 5,
@@ -101,13 +101,13 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 7,
+      "col": 3,
       "count": 1,
-      "fingerprint": "21d546b7d115925621f15802ab005882321b80ce17672fc771b827dd8c10a2f2",
-      "line": 113,
-      "path": "backend/src/finance/reconciliation-matching.service.ts",
+      "fingerprint": "2247f005a6eb2057cc185b6baf4d600fcddc00ee30ebea182b4f6a23e9a87285",
+      "line": 9,
+      "path": "backend/src/finance/reconciliation-multi-apply.ts",
       "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
+      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
       "col": 9,
@@ -144,6 +144,24 @@
       "path": "backend/src/finance/reconciliation-credit.service.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
+    },
+    {
+      "col": 50,
+      "count": 1,
+      "fingerprint": "373212a2f41a6b70851392b1ccf104e11992db861a979827464f4debe0f633f3",
+      "line": 103,
+      "path": "backend/src/finance/reconciliation-multi-apply.ts",
+      "rule": "brightpath-no-float-money",
+      "source_sha256": "7bd98040dec1e60c0fac3fdec9c411511f03002918219f4018c973e386d83258"
+    },
+    {
+      "col": 7,
+      "count": 1,
+      "fingerprint": "3df8d879df2967f33c39107528aab0d8942b3cf256185584d587767a1dfc7d8b",
+      "line": 120,
+      "path": "backend/src/finance/reconciliation-matching.service.ts",
+      "rule": "brightpath-no-float-money",
+      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
     },
     {
       "col": 3,
@@ -236,15 +254,6 @@
       "source_sha256": "3fe0f7d3c568a885992c0d1364f2d7caa166bc6b913d0bc38bf53411ed17a1f1"
     },
     {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "7155d1314a1efc362fc1ad21084bfe30df12512d0bff9a27e0c9da104ad7cad1",
-      "line": 18,
-      "path": "backend/src/finance/reconciliation-apply.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
       "col": 36,
       "count": 1,
       "fingerprint": "78083ea35a5cdfb76b18e8b87809d4dabf91ed6e26fe2f3cf1b5ed47b5cfe6b5",
@@ -279,15 +288,6 @@
       "path": "backend/src/financial/invoice-balance.helper.spec.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "15c1c5a6b624ab9e9881ce6474fb1986b7f5cfcc8c5f17eaac41f42b1db32848"
-    },
-    {
-      "col": 3,
-      "count": 1,
-      "fingerprint": "93abdaf4844948f487cad27ef77ae7dc540216e160740bccb0def2b51895e1e8",
-      "line": 8,
-      "path": "backend/src/finance/reconciliation-multi-apply.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
       "col": 31,
@@ -427,11 +427,11 @@
     {
       "col": 5,
       "count": 1,
-      "fingerprint": "e29cea0667ee63426a74287c4bad2581d9223481af94a748491f2f04e90d317f",
-      "line": 138,
-      "path": "backend/src/finance/reconciliation-matching.service.ts",
+      "fingerprint": "e6d61438b3c51a04cf468faef88dac7efa87b632bfa0cb9ed729ea3658fcf73f",
+      "line": 22,
+      "path": "backend/src/finance/reconciliation-apply.helper.ts",
       "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
+      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
       "col": 3,

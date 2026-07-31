@@ -102,5 +102,6 @@ describe('StaffTable', () => {
     expect(screen.getByText('+254700111222')).toBeInTheDocument();
     // The broken-nesting fallback must NOT appear for a row that has a profile.
     expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
+    expect(screen.queryByText('Password')).not.toBeInTheDocument();
   });
 });

@@ -3,69 +3,64 @@ import {
   IsString,
   IsOptional,
   IsEmail,
-  IsObject,
   IsNumber,
+  IsIn,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
+import { CUSTOM_INVITATION_ROLE_INPUTS } from '../custom-invitation-role.policy';
 
 export class CreateInvitationDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Email address for the invitation. Optional — when omitted the ' +
-      'invited user logs in with their username only.',
+      'Email address that receives the secure account-setup invitation link.',
+    format: 'email',
+    maxLength: 255,
   })
-  @IsOptional()
   @IsEmail()
   @MaxLength(255)
-  email?: string;
+  email!: string;
 
-  @ApiProperty({ description: 'Role to assign to the invited user' })
+  @ApiProperty({
+    description: 'Governance identity role to assign to the invited user',
+    enum: CUSTOM_INVITATION_ROLE_INPUTS,
+    maxLength: 50,
+  })
   @IsString()
+  @IsIn(CUSTOM_INVITATION_ROLE_INPUTS)
   @MaxLength(50)
   role!: string;
 
-  @ApiPropertyOptional({ description: 'Username to pre-assign' })
+  @ApiPropertyOptional({
+    description: 'Username to pre-assign',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   username?: string;
 
-  @ApiPropertyOptional({ description: 'Display name for the user' })
+  @ApiPropertyOptional({
+    description: 'Display name for the user',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   display_name?: string;
 
-  @ApiPropertyOptional({ description: 'Temporary password' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  temp_password?: string;
-
-  @ApiPropertyOptional({ description: 'Phone number' })
+  @ApiPropertyOptional({ description: 'Phone number', maxLength: 20 })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   phone?: string;
 
   @ApiPropertyOptional({
-    description: 'Delivery channel (e.g. email, sms, whatsapp)',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  channel?: string;
-
-  @ApiPropertyOptional({ description: 'Additional metadata' })
-  @IsOptional()
-  @IsObject()
-  metadata?: Record<string, unknown>;
-
-  @ApiPropertyOptional({
     description: 'Hours until invitation expires',
-    default: 72,
+    default: 168,
+    minimum: 1,
+    maximum: 720,
   })
   @IsOptional()
   @IsNumber()

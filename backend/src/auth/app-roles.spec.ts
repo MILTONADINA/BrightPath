@@ -3,6 +3,8 @@ import {
   normalizeRole,
   isValidRole,
   getAllRoles,
+  getStaffRoles,
+  isStaffRole,
   getRoleLevel,
   hasAuthorityOver,
   ROLE_HIERARCHY,
@@ -79,6 +81,19 @@ describe('app-roles', () => {
       expect(roles).toContain('admin');
       expect(roles).toContain('teacher');
       expect(roles).toContain('student');
+    });
+  });
+
+  describe('staff role projection', () => {
+    it('includes staff roles and excludes identities and governance', () => {
+      expect(getStaffRoles()).toEqual(
+        expect.arrayContaining(['admin', 'principal', 'teacher', 'nurse']),
+      );
+      expect(isStaffRole('school_admin')).toBe(true);
+      expect(isStaffRole('student')).toBe(false);
+      expect(isStaffRole('parent')).toBe(false);
+      expect(isStaffRole('owner')).toBe(false);
+      expect(isStaffRole('platform_admin')).toBe(false);
     });
   });
 

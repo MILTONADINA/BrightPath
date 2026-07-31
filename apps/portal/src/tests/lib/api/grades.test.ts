@@ -123,6 +123,36 @@ describe('grades API', () => {
       expect(mockPost).toHaveBeenCalledWith('/grades/bulk-upsert', grades);
       expect(result).toEqual(grades);
     });
+
+    it('chunks 101 rows and concatenates the saved grade arrays in order', async () => {
+      const grades = Array.from({ length: 101 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        class_id: 'c1',
+        term_id: 't1',
+        marks_obtained: 80,
+        max_marks: 100,
+      }));
+      mockPost.mockImplementation(async (_path, chunk: typeof grades) => ({
+        data: chunk.map((grade) => ({ id: `g-${grade.student_id}`, ...grade })),
+      }));
+
+      const result = await bulkEnterGrades(grades);
+
+      expect(mockPost).toHaveBeenNthCalledWith(
+        1,
+        '/grades/bulk-upsert',
+        grades.slice(0, 100)
+      );
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/grades/bulk-upsert',
+        grades.slice(100)
+      );
+      expect(result).toHaveLength(101);
+      expect(result[100]).toMatchObject({ id: 'g-s101', student_id: 's101' });
+    });
   });
 
   describe('updateGrade', () => {
@@ -153,6 +183,31 @@ describe('grades API', () => {
 
       await bulkUpsertGrades(grades);
       expect(mockPost).toHaveBeenCalledWith('/grades/bulk-upsert', grades);
+    });
+
+    it('never sends more than 100 tenant-bound rows in one request', async () => {
+      const grades = Array.from({ length: 101 }, (_, index) => ({
+        student_id: `s${index + 1}`,
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        class_id: 'c1',
+        term_id: 't1',
+        marks_obtained: 80,
+        max_marks: 100,
+        tenant_id: 'ten1',
+      }));
+      mockPost.mockImplementation(async (_path, chunk: typeof grades) => ({
+        data: chunk.map((grade) => ({ id: `g-${grade.student_id}`, ...grade })),
+      }));
+
+      const result = await bulkUpsertGrades(grades);
+
+      expect(mockPost).toHaveBeenCalledTimes(2);
+      expect(mockPost.mock.calls[0][1]).toHaveLength(100);
+      expect(mockPost.mock.calls[1][1]).toEqual([grades[100]]);
+      expect(result.map(({ id }) => id)).toEqual(
+        grades.map(({ student_id }) => `g-${student_id}`)
+      );
     });
   });
 
@@ -380,6 +435,62 @@ describe('grades API', () => {
       const result = await bulkUpdateGrades(updates);
       expect(mockPost).toHaveBeenCalledWith('/grades/bulk-upsert', updates);
       expect(result).toEqual({ success: 2, failed: 0 });
+    });
+
+    it('chunks 101 rows and aggregates saved and failed counts', async () => {
+      const updates = Array.from({ length: 101 }, (_, index) => ({
+        tenant_id: 'ten1',
+        student_id: `s${index + 1}`,
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        term_id: 't1',
+        class_id: 'c1',
+        marks_obtained: 80,
+        max_marks: 100,
+      }));
+      mockPost
+        .mockResolvedValueOnce({
+          data: updates.slice(0, 99).map((update) => ({ id: `g-${update.student_id}` })),
+        })
+        .mockResolvedValueOnce({ data: [{ id: 'g-s101' }] });
+
+      const result = await bulkUpdateGrades(updates);
+
+      expect(mockPost).toHaveBeenNthCalledWith(
+        1,
+        '/grades/bulk-upsert',
+        updates.slice(0, 100)
+      );
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/grades/bulk-upsert',
+        updates.slice(100)
+      );
+      expect(result).toEqual({ success: 100, failed: 1 });
+    });
+
+    it('reports committed rows when a later chunk fails', async () => {
+      const updates = Array.from({ length: 201 }, (_, index) => ({
+        tenant_id: 'ten1',
+        student_id: `s${index + 1}`,
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        term_id: 't1',
+        class_id: 'c1',
+        marks_obtained: 80,
+        max_marks: 100,
+      }));
+      mockPost
+        .mockResolvedValueOnce({ data: updates.slice(0, 97) })
+        .mockRejectedValueOnce(new Error('second chunk failed'));
+
+      await expect(bulkUpdateGrades(updates)).rejects.toMatchObject({
+        name: 'GradeWriteBatchError',
+        committedRows: 97,
+        totalRows: 201,
+      });
+      // The third chunk is never attempted after the second request fails.
+      expect(mockPost).toHaveBeenCalledTimes(2);
     });
   });
 

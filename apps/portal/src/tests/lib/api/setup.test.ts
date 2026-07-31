@@ -161,13 +161,12 @@ describe('setupService', () => {
   describe('getInvitationByToken', () => {
     it('should fetch invitation by token', async () => {
       const invitation = {
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
         username: 'johndoe',
         display_name: 'John Doe',
+        email: 'john@example.com',
         role: 'teacher',
         status: 'pending',
-        invitation_token: 'abc123',
+        expires_at: '2099-01-01T00:00:00.000Z',
       };
       mockGet.mockResolvedValue({ data: invitation } as any);
 
@@ -192,7 +191,7 @@ describe('setupService', () => {
     it('should accept an invitation', async () => {
       mockPost.mockResolvedValue({ data: {} } as any);
 
-      await setupService.acceptInvitation('token-123', 'user-1');
+      await setupService.acceptInvitation('token-123');
 
       expect(mockPost).toHaveBeenCalledWith('/onboarding/invitation/accept', {
         invitationToken: 'token-123',
@@ -202,7 +201,7 @@ describe('setupService', () => {
     it('should throw on error response', async () => {
       mockPost.mockResolvedValue({ data: { error: 'Already accepted' } } as any);
 
-      await expect(setupService.acceptInvitation('token-123', 'user-1')).rejects.toThrow('Already accepted');
+      await expect(setupService.acceptInvitation('token-123')).rejects.toThrow('Already accepted');
     });
   });
 

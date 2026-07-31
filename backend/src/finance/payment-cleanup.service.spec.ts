@@ -162,7 +162,6 @@ describe('PaymentCleanupService', () => {
       const mockTx = {
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-          update: jest.fn().mockResolvedValue({}),
         },
         invoices: {
           // re-read returns the POST-increment total: 0 + 500 = 500 of 500.
@@ -182,7 +181,7 @@ describe('PaymentCleanupService', () => {
       expect(mockFetch).toHaveBeenCalledTimes(2);
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-2', status: 'pending' },
+          where: { id: 'pay-2', tenant_id: 't1', status: 'pending' },
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
@@ -303,8 +302,7 @@ describe('PaymentCleanupService', () => {
 
       const mockTx = {
         payments: {
-          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-          update: jest.fn().mockResolvedValue({}),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         invoices: { update: jest.fn() },
       };
@@ -312,9 +310,9 @@ describe('PaymentCleanupService', () => {
 
       await service.handleStalePendingPayments();
 
-      expect(mockTx.payments.update).toHaveBeenCalledWith(
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-4' },
+          where: { id: 'pay-4', tenant_id: 't1', status: 'pending' },
           data: expect.objectContaining({
             metadata: expect.objectContaining({ cleanup_retries: 1 }),
           }),

@@ -1,7 +1,7 @@
 import { backendApi } from '../backendApi';
 import type { UserSession } from './core';
 import {
-  filterAndMapAuditLogs,
+  mapAuditLogs,
   type AuditLog,
   type AuditLogFilters,
   type BackendAuditLogRow,
@@ -156,13 +156,28 @@ export async function updateSessionActivity(sessionId: string): Promise<void> {
 export async function fetchAuditLogs(
   filters?: AuditLogFilters
 ): Promise<AuditLog[]> {
-  // /security/audit-logs reads only `limit` and returns security-event keys, so
-  // action/entity filters rendered an unchanged table with blank entity cells.
-  // Read the tenant's general audit rows, then apply unsupported filters here.
-  const { data } = await backendApi.get<BackendAuditLogRow[]>('/settings/audit-logs', {
-    params: { limit: 100 },
+  const requestedLimit = Number.isFinite(filters?.limit)
+    ? Math.trunc(filters?.limit as number)
+    : 100;
+  const params: Record<string, string | number> = {
+    limit: Math.min(100, Math.max(1, requestedLimit)),
+    page: Math.max(1, Math.trunc(filters?.page ?? 1)),
+  };
+  if (filters?.action) params.action = filters.action;
+  if (filters?.entity_type) params.entity_type = filters.entity_type;
+  if (filters?.user_id ?? filters?.userId) {
+    params.user_id = (filters?.user_id ?? filters?.userId) as string;
+  }
+  if (filters?.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters?.dateTo) params.dateTo = filters.dateTo;
+
+  const { data } = await backendApi.get<{
+    data: BackendAuditLogRow[];
+    meta: { page: number; limit: number; hasMore: boolean };
+  }>('/settings/audit-logs', {
+    params,
   });
-  return filterAndMapAuditLogs(data, filters);
+  return mapAuditLogs(data.data);
 }
 
 /**
@@ -248,49 +263,4 @@ export async function revokeUserSession(sessionId: string): Promise<void> {
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
   await backendApi.post(`/security/sessions/${userId}/revoke-all`);
-}
-
-// ============================================================================
-// MFA SETTINGS
-// ============================================================================
-
-// Mirrors GET /security/mfa/:userId/status (SecurityMfaService.getMFAStatus).
-export interface MFASettings {
-  enabled: boolean;
-  method?: 'totp' | 'sms' | 'email';
-  verified: boolean;
-}
-
-export async function fetchMFASettings(userId: string): Promise<MFASettings | null> {
-  try {
-    // Real read route is `:userId/status`; there is no `/settings` route, so the
-    // old path 404'd and the config card (Enable/Disable) never rendered.
-    const { data } = await backendApi.get<MFASettings>(`/security/mfa/${userId}/status`);
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-export async function setupMFASettings(
-  userId: string,
-  method: 'totp' | 'sms' | 'email'
-): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
-  // `:userId/enable` returns the secret + QR + backup codes (EnableMfaDto.method).
-  const { data } = await backendApi.post<{
-    secret?: string;
-    qrCode?: string;
-    backupCodes?: string[];
-  }>(`/security/mfa/${userId}/enable`, { method });
-  return data;
-}
-
-export async function enableMFASettings(userId: string, code: string): Promise<void> {
-  // Completing enrollment is the VERIFY step. `{ code }` on /enable 400s
-  // (EnableMfaDto wants `method`); the real route is :userId/verify (VerifyMfaDto).
-  await backendApi.post(`/security/mfa/${userId}/verify`, { code });
-}
-
-export async function disableMFASettings(userId: string): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/disable`);
 }

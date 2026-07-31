@@ -7,11 +7,12 @@ import {
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
-import { AnalyticsTrackOnboardingEventDto } from './analytics.controller';
+import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-event.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { AuthUser } from '../auth/authenticated-request.interface';
 
 /**
  * Analytics Engagement Controller (split from AnalyticsMetricsController)
@@ -93,8 +94,14 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 201, description: 'Created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  trackOnboardingEvent(@Body() _data: AnalyticsTrackOnboardingEventDto) {
-    return this.statsService.trackOnboardingEvent();
+  trackOnboardingEvent(
+    @CurrentUser() user: AuthUser,
+    @Body() data: TrackOnboardingEventDto,
+  ) {
+    return this.statsService.trackOnboardingEvent(
+      { userId: user.sub, tenantId: user.tenant_id },
+      data,
+    );
   }
 
   @Get('class-comparisons')

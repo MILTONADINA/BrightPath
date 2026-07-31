@@ -220,6 +220,36 @@ void main() {
       expect(queue.calls, isEmpty);
     });
 
+    test('chunks a 101-row roster into backend-safe writes', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: true);
+      final grades = [
+        for (var i = 0; i < 101; i++)
+          {
+            'student_id':
+                '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+            'class_section_id': kSec,
+            'marks_obtained': 80,
+            'max_marks': 100,
+          },
+      ];
+
+      final result = await service.save({
+        'assessment_id': kAssess,
+        'tenant_id': 't1',
+        'subject_id': kSubj,
+        'term_id': kTerm,
+        'grades': grades,
+      });
+
+      expect(result.success, isTrue);
+      expect(api.calls, hasLength(2));
+      expect(api.calls[0].body, hasLength(100));
+      expect(api.calls[1].body, hasLength(1));
+      expect(queue.calls, isEmpty);
+    });
+
     test('does not POST when a student section could not be resolved',
         () async {
       final api = _ApiPostRecorder();
@@ -479,6 +509,49 @@ void main() {
       expect(api.calls, hasLength(1));
       // One op per grade (2 filled entries) on fallback.
       expect(queue.calls, hasLength(2));
+    });
+
+    test(
+        'queues only the unwritten tail after a later batch loses connectivity',
+        () async {
+      final calls = <Object>[];
+      final queue = _RecordingQueue();
+      final service = GradeSaveService.withDeps(
+        apiPost: (_, body) async {
+          calls.add(body);
+          if (calls.length == 2) throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: queue.enqueue,
+        tenantIdProvider: () => 'tenant-1',
+      );
+      final grades = [
+        for (var i = 0; i < 101; i++)
+          {
+            'student_id':
+                '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+            'class_section_id': kSec,
+            'marks_obtained': 80,
+            'max_marks': 100,
+          },
+      ];
+
+      final result = await service.save({
+        'assessment_id': kAssess,
+        'tenant_id': 't1',
+        'subject_id': kSubj,
+        'term_id': kTerm,
+        'grades': grades,
+      });
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(calls, hasLength(2));
+      expect(queue.calls, hasLength(1));
+      expect(
+        queue.calls.single.data['student_id'],
+        '00000000-0000-4000-8000-000000000100',
+      );
     });
 
     test('returns failure with original error when conn-drop and queue fail',

@@ -1,56 +1,55 @@
-import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { TrackOnboardingEventDto } from './track-onboarding-event.dto';
 
 describe('TrackOnboardingEventDto', () => {
-  it('validates with metadata provided (L20 arm=0)', async () => {
+  it('accepts the complete payload sent by the portal analytics client', async () => {
     const dto = plainToInstance(TrackOnboardingEventDto, {
-      metadata: { key: 'value' },
-      name: 'test',
-      tenant_id: 't1',
+      eventType: 'step_completed',
+      stepName: 'school_info',
+      startedAt: '2026-07-29T10:00:00.000Z',
+      completedAt: '2026-07-29T10:01:30.000Z',
+      metadata: { source: 'portal' },
     });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'metadata');
-    expect(propErrors).toHaveLength(0);
+
+    await expect(validate(dto)).resolves.toEqual([]);
   });
 
-  it('validates without metadata (L20 arm=1)', async () => {
+  it('allows onboarding_completed without a step or timestamps', async () => {
     const dto = plainToInstance(TrackOnboardingEventDto, {
-      name: 'test',
-      tenant_id: 't1',
+      eventType: 'onboarding_completed',
     });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'metadata');
-    expect(propErrors).toHaveLength(0);
+
+    await expect(validate(dto)).resolves.toEqual([]);
   });
 
-  // Branch coverage: L20 arm=0/1 — metadata present/absent
-  it('should accept dto with metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./track-onboarding-event.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
+  it('rejects the obsolete event field and requires eventType', async () => {
+    const dto = plainToInstance(TrackOnboardingEventDto, {
       event: 'step_completed',
-      metadata: { step: 1 },
     });
-    const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+
+    const errors = await validate(dto, { whitelist: true });
+    expect(errors.some((error) => error.property === 'eventType')).toBe(true);
   });
 
-  it('should accept dto without metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./track-onboarding-event.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, { event: 'step_completed' });
+  it('rejects unsupported event types and malformed optional fields', async () => {
+    const dto = plainToInstance(TrackOnboardingEventDto, {
+      eventType: 'arbitrary_event',
+      stepName: 'x'.repeat(101),
+      startedAt: 'not-a-date',
+      completedAt: 'also-not-a-date',
+      metadata: 'not-an-object',
+    });
+
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+    expect(errors.map((error) => error.property)).toEqual(
+      expect.arrayContaining([
+        'eventType',
+        'stepName',
+        'startedAt',
+        'completedAt',
+        'metadata',
+      ]),
+    );
   });
 });

@@ -242,7 +242,7 @@ export async function fetchPendingInvitations(): Promise<Array<{
   id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
   email: string | null; phone: string | null; role: string; department_id: string | null;
   class_id: string | null; status: string; created_at: string; expires_at: string;
-  accepted_at: string | null; tenant_note: string | null; temp_password: string | null;
+  accepted_at: string | null; tenant_note: string | null;
 }>> {
   const { data } = await backendApi.get('/invitations', { params: { status: 'pending' } });
   return data;

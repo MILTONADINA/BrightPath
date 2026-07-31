@@ -42,6 +42,9 @@ describe('StaffService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+    },
     // Batch-transaction stub: resolve the array of already-built operation
     // promises, rejecting the whole batch when any op rejects (rollback shape).
     $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
@@ -87,6 +90,19 @@ describe('StaffService', () => {
     mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
     mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
     mockPrismaService.academic_years.findFirst.mockImplementation(ownEcho);
+    (mockPrismaService as any).organizations = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    };
+    (mockPrismaService as any).profiles = {
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        school_id: null,
+      }),
+    };
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin' },
+    ]);
     // Restore the batch-form $transaction stub — some create() tests overwrite
     // it with an interactive-form (callback) mock, which persists otherwise.
     mockPrismaService.$transaction = jest.fn((ops: Promise<unknown>[]) =>
@@ -104,7 +120,11 @@ describe('StaffService', () => {
 
   describe('create', () => {
     it('should create a staff member with auth user and profile', async () => {
-      const mockCreator = { tenant_id: 'tenant-1' };
+      const mockCreator = {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        school_id: null,
+      };
       mockPrismaService.staff.findFirst = jest.fn();
       (mockPrismaService as any).profiles = {
         findUnique: jest.fn().mockResolvedValue(mockCreator),
@@ -134,6 +154,7 @@ describe('StaffService', () => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
+            user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
             },
@@ -147,6 +168,7 @@ describe('StaffService', () => {
         hireDate: '2025-01-01',
         designation: 'Teacher',
         departmentId: 'dept-1',
+        role: 'teacher',
       } as any;
 
       const result = await service.create(dto, 'creator-1', 'tenant-1');
@@ -169,7 +191,11 @@ describe('StaffService', () => {
       // phone is now optional on CreateStaffDto. profiles.phone is nullable so it
       // takes null; staff.phone is NOT NULL (VarChar 20) so it must take ''.
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          school_id: null,
+        }),
       };
 
       mockSupabaseClient.auth.admin = {
@@ -191,6 +217,7 @@ describe('StaffService', () => {
           return fn({
             profiles: { upsert: profilesUpsertMock },
             staff: { create: staffCreateMock },
+            user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
             },
@@ -202,6 +229,7 @@ describe('StaffService', () => {
         email: 'nophone@school.edu',
         fullName: 'No Phone',
         hireDate: '2025-01-01',
+        role: 'teacher',
       } as any;
 
       const result = await service.create(dto, 'creator-1', 'tenant-1');
@@ -237,6 +265,7 @@ describe('StaffService', () => {
         fullName: 'Duplicate',
         phone: '+254700000000',
         hireDate: '2025-01-01',
+        role: 'teacher',
       } as any;
 
       await expect(
@@ -246,9 +275,11 @@ describe('StaffService', () => {
 
     it('should resolve tenant from creator when tenantId not provided', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 'resolved-tenant' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'resolved-tenant',
+          organization_id: 'org-1',
+          school_id: null,
+        }),
       };
 
       mockSupabaseClient.auth.admin = {
@@ -267,6 +298,7 @@ describe('StaffService', () => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
+            user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
             },
@@ -278,6 +310,7 @@ describe('StaffService', () => {
         fullName: 'New Staff',
         phone: '+254711111111',
         hireDate: '2025-06-01',
+        role: 'teacher',
       } as any;
 
       const result = await service.create(dto, 'creator-1');
@@ -295,6 +328,7 @@ describe('StaffService', () => {
         fullName: 'New',
         phone: '+254',
         hireDate: '2025-01-01',
+        role: 'teacher',
       } as any;
 
       await expect(service.create(dto, 'creator-1')).rejects.toThrow(
@@ -304,10 +338,17 @@ describe('StaffService', () => {
 
     it('should rollback auth user when transaction fails', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          school_id: null,
+        }),
       };
 
-      const deleteUserMock = jest.fn();
+      const deleteUserMock = jest.fn().mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
       mockSupabaseClient.auth.admin = {
         inviteUserByEmail: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-rollback' } },
@@ -325,6 +366,7 @@ describe('StaffService', () => {
         fullName: 'Fail',
         phone: '+254',
         hireDate: '2025-01-01',
+        role: 'teacher',
       } as any;
 
       await expect(
@@ -333,41 +375,42 @@ describe('StaffService', () => {
       expect(deleteUserMock).toHaveBeenCalledWith('auth-rollback');
     });
 
-    it('throws NotFoundException when tenant has no organization (L120)', async () => {
+    it('throws NotFoundException when the bound organization is not in the tenant', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          school_id: null,
+        }),
       };
       mockSupabaseClient.auth.admin = {
         inviteUserByEmail: jest.fn().mockResolvedValue({
           data: { user: { id: 'auth-no-org' } },
           error: null,
         }),
-        deleteUser: jest.fn(),
+        deleteUser: jest.fn().mockResolvedValue({
+          data: { user: null },
+          error: null,
+        }),
       } as any;
-      // The tx callback runs with a tx mock whose organizations.findFirst
-      // returns null — getTenantOrganizationId throws NotFoundException
-      // and the transaction rejects, triggering the outer catch which
-      // wraps it as InternalServerErrorException.
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockImplementation(async (fn) => {
-          return fn({
-            profiles: { upsert: jest.fn() },
-            staff: { create: jest.fn() },
-            organizations: { findFirst: jest.fn().mockResolvedValue(null) },
-          });
-        });
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
 
       const dto = {
         email: 'noorg@school.edu',
         fullName: 'No Org',
         phone: '+254',
         hireDate: '2025-01-01',
+        role: 'teacher',
       } as any;
 
       await expect(
         service.create(dto, 'creator-1', 'tenant-1'),
-      ).rejects.toThrow(/Tenant has no organization defined/);
+      ).rejects.toThrow(/Organization not found in tenant/);
+      expect(
+        mockSupabaseClient.auth.admin.inviteUserByEmail,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -940,6 +983,8 @@ describe('StaffService', () => {
     it('create with dateOfBirth (L97 arm0)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
+        organization_id: 'org-1',
+        school_id: null,
       });
       try {
         await service.create(
@@ -947,6 +992,7 @@ describe('StaffService', () => {
             dateOfBirth: '1990-01-01',
             first_name: 'Test',
             last_name: 'User',
+            role: 'teacher',
           } as any,
           'u1',
         );
@@ -956,13 +1002,19 @@ describe('StaffService', () => {
     it('create catches non-Error (L123 arm1)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
+        organization_id: 'org-1',
+        school_id: null,
       });
       (mockPrismaService as any).staff = {
         create: jest.fn().mockRejectedValue('string error'),
       };
       try {
         await service.create(
-          { first_name: 'Test', last_name: 'User' } as any,
+          {
+            first_name: 'Test',
+            last_name: 'User',
+            role: 'teacher',
+          } as any,
           'u1',
         );
       } catch (_) {}
@@ -992,7 +1044,11 @@ describe('StaffService', () => {
         });
       });
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tn1',
+          organization_id: 'org-1',
+          school_id: null,
+        }),
       };
 
       try {
@@ -1003,6 +1059,7 @@ describe('StaffService', () => {
             last_name: 'Doe',
             hireDate: '2026-01-01',
             dateOfBirth: '1990-05-15',
+            role: 'teacher',
           } as any,
           'u1',
         );
@@ -1034,6 +1091,7 @@ describe('StaffService', () => {
             first_name: 'Test',
             last_name: 'User',
             hireDate: '2026-01-01',
+            role: 'teacher',
           } as any,
           'u1',
         );
@@ -1048,6 +1106,8 @@ describe('StaffService', () => {
     it('should use provided dateOfBirth', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
       });
       (mockPrismaService as any).organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),

@@ -17,20 +17,6 @@ export interface Department {
   name: string;
 }
 
-export interface ClassSection {
-  id: string;
-  name: string;
-}
-
-export interface ImportedStaffMember {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  role: string;
-  created_at: string;
-}
-
 // ============================================================================
 // REFERENCE DATA
 // ============================================================================
@@ -38,64 +24,11 @@ export interface ImportedStaffMember {
 /**
  * Get departments for the caller's tenant.
  *
- * Backend (GET /imports/staff/departments) resolves the tenant from the JWT
- * and returns `{ name }[]`. The wizard dropdowns key by `id` and submit `name`,
- * so we synthesize `id` from `name` (department names are unique per tenant).
+ * Backend resolves the tenant from the JWT and returns canonical department
+ * IDs. POST /staff validates departmentId as a UUID, so names must never be
+ * synthesized as identifiers here.
  */
 export async function getDepartments(): Promise<Department[]> {
-  const { data } = await backendApi.get<Array<{ name: string }>>(
-    '/imports/staff/departments'
-  );
-  return (data || []).map((d) => ({ id: d.name, name: d.name }));
-}
-
-/**
- * Get class sections for the caller's tenant.
- *
- * Backend (GET /imports/staff/classes) resolves the tenant from the JWT and
- * returns `{ name, program }[]`. The wizard dropdowns key by `id` and submit
- * `name`, so we synthesize `id` from `name`.
- */
-export async function getClassSections(): Promise<ClassSection[]> {
-  const { data } = await backendApi.get<
-    Array<{ name: string; program?: { name: string } | null }>
-  >('/imports/staff/classes');
-  return (data || []).map((c) => ({ id: c.name, name: c.name }));
-}
-
-// ============================================================================
-// STAFF MANAGEMENT
-// ============================================================================
-
-/**
- * Get imported staff who have not yet activated their auth account.
- *
- * Backend (GET /imports/staff/imported-without-auth) resolves the tenant from
- * the JWT — no tenant id is sent from the client.
- */
-export async function getImportedStaffWithoutAuth(): Promise<
-  ImportedStaffMember[]
-> {
-  const { data } = await backendApi.get<ImportedStaffMember[]>(
-    '/imports/staff/imported-without-auth'
-  );
-  return data || [];
-}
-
-/**
- * Create the profile record during invitation.
- *
- * tenant_id is NOT sent — the backend (POST /onboarding/invitation-profile)
- * forces it to the caller's JWT tenant server-side.
- */
-export async function createInvitationProfile(profile: {
-  id: string;
-  school_id?: string;
-  full_name: string;
-  email: string;
-  phone?: string | null;
-  date_of_birth?: string | null;
-  gender?: string | null;
-}): Promise<void> {
-  await backendApi.post('/onboarding/invitation-profile', profile);
+  const { data } = await backendApi.get<Department[]>('/departments');
+  return (data || []).map(({ id, name }) => ({ id, name }));
 }

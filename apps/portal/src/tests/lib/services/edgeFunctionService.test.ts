@@ -30,7 +30,6 @@ import {
   createStripePaymentIntent,
   bulkImportValidate,
   bulkImportExecute,
-  createInvitation,
   sendVerificationEmail,
   testSMSCredentials,
   testStripeConnection,
@@ -244,22 +243,6 @@ describe('edgeFunctionService', () => {
       const result = await bulkImportExecute(data);
       expect(result.success).toBe(true);
       expect(result.created).toBe(5);
-    });
-  });
-
-  // ---------- Invitations ----------
-  describe('invitation functions', () => {
-    it('createInvitation calls correct function', async () => {
-      mockInvoke.mockResolvedValue({ data: { success: true }, error: null });
-
-      const data = {
-        email: 'teacher@school.com',
-        role: 'teacher',
-        temp_password: 'Temp123!',
-        channel: 'email' as const,
-      };
-      const result = await createInvitation(data);
-      expect(result.success).toBe(true);
     });
   });
 

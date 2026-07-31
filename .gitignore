@@ -96,6 +96,11 @@ package-lock.json
 # Flutter generated files
 *.g.dart
 *.freezed.dart
+# The reviewable mobile OpenAPI slice is generator-owned but committed so a
+# clean checkout can compile before build_runner has run.
+!packages/dart-sdk/mobile/lib/src/model/create_grade_dto.g.dart
+!packages/dart-sdk/mobile/lib/src/serializers.g.dart
+packages/dart-sdk/mobile/README.md
 apps/flutter/build/
 apps/flutter/.dart_tool/
 

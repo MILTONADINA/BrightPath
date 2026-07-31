@@ -1,12 +1,15 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
+import {
+  OnboardingCaller,
+  OnboardingEvent,
+  persistOnboardingEvent,
+} from '../analytics/onboarding-event-write.helper';
 
 @Injectable()
 export class OrganizationOnboardingService {
-  private readonly logger = new Logger(OrganizationOnboardingService.name);
-
   constructor(private prisma: PrismaService) {}
 
   async getOrCreateOnboardingState(
@@ -109,23 +112,7 @@ export class OrganizationOnboardingService {
     return { success: true };
   }
 
-  async trackOnboardingEvent(
-    userId: string,
-    eventType: string,
-    stepName: string,
-    metadata: Record<string, unknown>,
-  ) {
-    try {
-      await this.prisma.$executeRaw`
-        SELECT track_onboarding_event(${eventType}::text, ${stepName}::text, ${metadata}::jsonb)
-      `;
-      return { success: true };
-    } catch (error) {
-      this.logger.error('Failed to track onboarding event:', error);
-      // envelope: intentional 200 — onboarding telemetry is fire-and-forget;
-      // a tracking failure must never surface as an HTTP error and break the
-      // onboarding wizard flow (SG-29/BDB-12 reviewed).
-      return { success: false, error: 'Tracking failed' };
-    }
+  async trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {
+    return persistOnboardingEvent(this.prisma, caller, event);
   }
 }

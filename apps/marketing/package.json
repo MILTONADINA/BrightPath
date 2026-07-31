@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\" --fix",
     "lint:ci": "eslint \"src/**/*.{ts,tsx}\" --max-warnings=0",
-    "test:e2e": "playwright test"
+    "test:contracts": "tsx --test src/lib/constants.test.ts",
+    "test:e2e": "pnpm run test:contracts && playwright test"
   },
   "keywords": [],
   "author": "",

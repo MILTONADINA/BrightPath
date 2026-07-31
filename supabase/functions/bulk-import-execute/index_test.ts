@@ -8,9 +8,10 @@
 // whole staff import path silently dead (created stayed 0).
 //
 // THE FIX: mirror the account into public.users (id = auth user id, supplying
-// the NOT-NULL email/first_name/last_name) BEFORE inserting the staff row, and
-// roll that row back alongside profiles/user_roles/auth if the users insert OR
-// the staff insert fails.
+// the NOT-NULL email/first_name/last_name) BEFORE inserting the staff row.
+// Rollback semantics are behavior-tested separately in
+// `_shared/provisioning-rollback_test.ts`; source-grepping an error branch
+// cannot prove that resolved Supabase `{ error }` results are handled.
 //
 // A true DB-backed end-to-end run needs a live Supabase; the static assertions
 // below lock in that this function WIRES the fix (every one fails against the
@@ -74,34 +75,6 @@ Deno.test("public.users mirror is written BEFORE the staff insert", () => {
   assert(
     usersIdx < staffIdx,
     "the public.users mirror must precede the staff insert (FK dependency)",
-  );
-});
-
-Deno.test("a failed staff insert rolls back the public.users mirror", () => {
-  // The staff-insert failure branch must delete the users row so a failed row is
-  // not left orphaned NOR the account left half-provisioned.
-  const staffErrIdx = importStaffSrc.indexOf("if (staffError) {");
-  assert(staffErrIdx >= 0, "staffError rollback branch must exist");
-  const rollback = importStaffSrc.slice(staffErrIdx, staffErrIdx + 400);
-  assert(
-    /\.from\("users"\)\s*\.delete\(\)/.test(rollback),
-    "staffError rollback must delete the public.users mirror",
-  );
-  assert(
-    rollback.includes("deleteUser"),
-    "staffError rollback must still delete the auth account",
-  );
-});
-
-Deno.test("a failed public.users mirror rolls back profile/role/auth", () => {
-  const userErrIdx = importStaffSrc.indexOf("if (userError) {");
-  assert(userErrIdx >= 0, "userError rollback branch must exist");
-  const rollback = importStaffSrc.slice(userErrIdx, userErrIdx + 400);
-  assert(
-    rollback.includes('.from("user_roles")') &&
-      rollback.includes('.from("profiles")') &&
-      rollback.includes("deleteUser"),
-    "a failed users insert must roll back user_roles, profiles and the auth user",
   );
 });
 

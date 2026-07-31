@@ -753,41 +753,77 @@ describe('OrganizationService', () => {
   // ============================================
   describe('trackOnboardingEvent', () => {
     const mockExecuteRaw = jest.fn();
+    const caller = { userId: 'jwt-user', tenantId: 'jwt-tenant' };
+    const event = {
+      eventType: 'step_completed',
+      stepName: 'school_info',
+      startedAt: '2026-07-29T10:00:00.000Z',
+      completedAt: '2026-07-29T10:01:30.000Z',
+      metadata: { duration: 90000 },
+    };
 
     beforeEach(() => {
       mockPrismaService.$executeRaw = mockExecuteRaw;
     });
 
-    it('should call RPC and return success', async () => {
-      mockExecuteRaw.mockResolvedValue(undefined);
+    it('writes the same caller-bound onboarding analytics contract', async () => {
+      mockExecuteRaw.mockResolvedValue(1);
 
-      const result = await service.trackOnboardingEvent(
-        'user-1',
-        'step_completed',
-        'school_info',
-        { duration: 5000 },
-      );
+      const result = await (service.trackOnboardingEvent as any)(caller, event);
 
       expect(result).toEqual({ success: true });
+      const call = mockExecuteRaw.mock.calls[0];
+      expect((call[0] as TemplateStringsArray).join(' ')).toContain(
+        'INSERT INTO public.onboarding_analytics',
+      );
+      expect(call.slice(1)).toEqual(
+        expect.arrayContaining([
+          'jwt-user',
+          'jwt-tenant',
+          'step_completed',
+          'school_info',
+        ]),
+      );
     });
 
-    it('should return failure gracefully when RPC fails', async () => {
-      mockExecuteRaw.mockRejectedValue(new Error('RPC not found'));
+    it('rejects a zero-row insert instead of reporting success', async () => {
+      mockExecuteRaw.mockResolvedValue(0);
+      await expect(
+        (service.trackOnboardingEvent as any)(caller, event),
+      ).rejects.toThrow(/not persisted/i);
+    });
 
-      const result = await service.trackOnboardingEvent(
-        'user-1',
-        'step_completed',
-        'school_info',
-        {},
-      );
+    it('propagates a database rejection instead of returning a false success', async () => {
+      mockExecuteRaw.mockRejectedValue(new Error('database rejected'));
+      await expect(
+        (service.trackOnboardingEvent as any)(caller, event),
+      ).rejects.toThrow('database rejected');
+    });
 
-      expect(result).toEqual({ success: false, error: 'Tracking failed' });
+    it('fails closed before SQL when tenant context is absent', async () => {
+      await expect(
+        (service.trackOnboardingEvent as any)({ userId: 'jwt-user' }, event),
+      ).rejects.toThrow(/tenant context/i);
+      expect(mockExecuteRaw).not.toHaveBeenCalled();
+    });
+
+    it('does not let event metadata override caller identity or tenant', async () => {
+      mockExecuteRaw.mockResolvedValue(1);
+      await (service.trackOnboardingEvent as any)(caller, {
+        ...event,
+        userId: 'spoof-user',
+        tenantId: 'spoof-tenant',
+        metadata: { tenant_id: 'spoof-tenant', user_id: 'spoof-user' },
+      });
+
+      const values = mockExecuteRaw.mock.calls[0].slice(1);
+      expect(values).toContain('jwt-user');
+      expect(values).toContain('jwt-tenant');
+      expect(values).not.toContain('spoof-user');
+      expect(values).not.toContain('spoof-tenant');
     });
   });
 
-  // ============================================
-  // initializeOrganization
-  // ============================================
   describe('initializeOrganization', () => {
     beforeEach(() => {
       // R75: applyPostRpcConfiguration now merges organizations.settings via an

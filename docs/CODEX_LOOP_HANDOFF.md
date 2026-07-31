@@ -4,10 +4,11 @@
 an audit loop that has run ~94 rounds. It exists because the previous operator (Claude Code) is out
 of budget mid-loop. Everything here is verified fact unless explicitly marked otherwise.
 
-Handoff written 2026-07-28. **Last updated after R95 merged to `main`.**
+Handoff written 2026-07-28. **Last updated during the verified R96 closeout on 2026-07-31.**
 
-**Current base: `main` @ `541a9e91e`** (PR #211 merged all R92–R95 work). Start from `main`, cut a
-new branch, never commit to `main` directly.
+**R96 started from `main` @ `9206835a5`.** Its integration record is PR #218
+(`audit/r96` → `main`). Resolve the current merged `main` SHA before starting R97; never commit to
+`main` directly.
 
 ---
 
@@ -86,19 +87,22 @@ docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache
 - Mount `backend/`, **not** the repo root — `test:cov` lives in `backend/package.json`.
 - The named volumes `bp_nm` / `bp_npmcache` are required; the npm registry is flaky from this VM.
 - PASS = real exit 0 **and** 0 FAIL suites **and** coverage ≥ **99/99/99/80**.
-- Current baseline: **1117 suites, 17,696 tests, 99.34 / 99.05 / 99.15 / 81.99**.
+- R96 result: **1128 suites, 17,875 tests, 99.32 / 99.03 / 99.15 / 82.06**.
+- A linked worktree may not contain ignored `backend/.env`. If the real file exists in the main
+  checkout, pass it with Docker `--env-file`; never print it, copy values by hand, or invent them.
 - `test:cov` **excludes** `*.integration.spec.ts` (hard-coded in
   `backend/scripts/test-with-coverage.js:21`). Run them separately: `npm run test:integration`.
 
 ### Gates
 
 ```bash
-bash scripts/ci-local-gates.sh   # 16 gates. PASS = the literal line "GATES: ALL PASS"
+bash scripts/ci-local-gates.sh   # 23 gates. PASS = the literal line "GATES: ALL PASS"
 ```
 
-Gate 16 (added 2026-07-27) fails on any credential literal or direct `auth.users` write under
-`supabase/migrations/`. It exists because a migration once shipped 56 shared-password accounts into
-production.
+The suite now includes credential/migration guards, Deno tests, migration semantics, offline-SW and
+loop-graph policy tests, portal test discovery, Flutter workflow/codegen guards, and isolated
+`packages/shared` typechecking. The count is part of the contract; update this handoff when gates
+are added or removed.
 
 ### Flutter
 
@@ -106,7 +110,16 @@ production.
 cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test
 ```
 
-The env var is mandatory — the CLI hangs without it. Baseline: **2,225 tests**.
+The env var is mandatory — the CLI hangs without it. R96 result: **2,242 tests**.
+
+### Portal
+
+```bash
+cd apps/portal && ./node_modules/.bin/vitest run
+```
+
+Never run `pnpm install` merely to execute this suite; use the checked-out dependencies. R96 result:
+**2,258 files, 20,769 tests**. Gate 21 independently proves Vitest discovers every source test file.
 
 ### Edge functions
 
@@ -115,7 +128,7 @@ deno test --no-lock --no-check --allow-all supabase/functions/
 ```
 
 `--no-check` is required: `deno check` fails on a pre-existing `npm:@types/node` resolution issue
-unrelated to any change. Baseline: **626 tests**.
+unrelated to any change. R96 result: **666 tests**.
 
 ### Artifacts — MANDATORY, and the reason the loop exists in this form
 
@@ -132,7 +145,7 @@ cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter build appbundle --rel
 AAB=build/app/outputs/bundle/release/app-release.aab
 [ -s "$AAB" ] && [ "$AAB" -nt "$STAMP" ] && echo "PASS fresh AAB" || echo "FAIL stale or missing"
 
-FLUTTER_SUPPRESS_ANALYTICS=true flutter build ios --release --no-codesign --no-pub
+FLUTTER_SUPPRESS_ANALYTICS=true flutter build ios --release --no-codesign
 cd ../../backend && npm run build
 cd ../apps/portal && npx vite build
 ```
@@ -141,7 +154,10 @@ cd ../apps/portal && npx vite build
 while the build exited 1. Always stamp first.
 
 Never accept `--debug` as evidence about the release path (debug disables R8 and the resource
-shrinker). Never accept `--noEmit` as evidence anything compiles into an artifact.
+shrinker). Never accept `--noEmit` as evidence anything compiles into an artifact. R96 produced a
+fresh 69,152,689-byte AAB and a fresh unsigned 30 MB `Runner.app`; Android used the repository's
+documented debug-key fallback because `android/key.properties` was absent. This proves the release
+build path, not production signing readiness.
 
 ---
 
@@ -228,73 +244,139 @@ Run the full battery in §3, including the artifact builds. Do not skip 4b.
 
 ---
 
-## 5. Current state — verified green on `main` @ `541a9e91e`
+## 5. R96 verified candidate state — PR #218
 
-| Surface | Result |
+R96 is **not a clean round**: it found and fixed actionable defects, so the consecutive-clean counter
+remains zero. The source candidate passed the full local battery; migration and edge-function changes
+are not live until an owner deploys them.
+
+| Surface | R96 result |
 |---|---|
-| Backend (Docker) | 1118 suites · **17,729 tests** · 0 fail · 99.34/99.05/99.15/82.01 |
-| Flutter | **2,236 tests** · 0 fail |
-| Edge (Deno) | **626 tests** · 0 fail |
-| Gates | **18/18 ALL PASS** (was 16 — R95 wired the orphaned migration tests into a real runner) |
-| Android AAB | ✅ fresh 66 MB, stamp-checked |
-| Android APK | ✅ signed (universal + arm64 + armeabi-v7a) |
-| iOS device | ✅ `Runner.app` via CocoaPods |
-| Production auth | ✅ 0 unscoped platform admins; 105 shared-password accounts neutralised |
+| Backend (Docker) | 1,128 suites · **17,875 tests** · 0 fail · 99.32/99.03/99.15/82.06 |
+| Backend integration | 7 suites · **85 tests** · 0 fail |
+| Portal | 2,258 files · **20,769 tests** · 0 fail; fresh production PWA bundle |
+| Flutter | **2,242 tests** · 0 fail |
+| Edge (Deno) | **666 tests** · 0 fail |
+| Gates | **23/23 ALL PASS** — literal `GATES: ALL PASS` |
+| Marketing | 7/7 contracts · 16/16 Playwright · lint/typecheck/build pass |
+| Offline PWA | required-SW E2E 1/1 · repeated stress run 10/10 |
+| Android AAB | ✅ fresh 69,152,689 bytes, stamp-checked; debug-key fallback only |
+| iOS device | ✅ fresh unsigned 30 MB `Runner.app`, stamp-checked |
 
 **Uncommitted and intentionally so:** `apps/flutter/android/app/google-services.json`. It is REAL
 (from the owner's Firebase download) and REQUIRED — the Google Services Gradle plugin fails the
 release build without it. `.husky/pre-commit` blocks it alongside `.jks` and `key.properties`.
-**Do not bypass that hook.** Exempting it is the owner's security-policy call (§8). If the file is
-missing from your working tree, ask the owner for it; do NOT generate one.
+**Do not stage it or bypass that hook.** Exempting it is the owner's security-policy call (§8). The
+R96 worktree used the byte-identical real file from the main checkout; never generate a substitute.
 
 ### Branch / PR state at handoff
 
-- `main` @ `541a9e91e` — PR #211 merged R92–R95 (12 commits).
-- `audit/launch-final` — DELETED (0 unique commits; its PRs #161/#196 were already merged).
-- Dependabot: **#206, #197, #203, #209, #208 MERGED.**
-- **#207 and #210 still open** — they are NOT simple merges:
-  - **#207** carries a real CVE fix (PostCSS path traversal GHSA-r28c-9q8g-f849, vulnerable
-    ≤8.5.15) but updates NEITHER override map, so the vulnerable floor stays permitted. PostCSS must
-    be set to `>=8.5.23` in BOTH `package.json` `pnpm.overrides` AND `pnpm-workspace.yaml`
-    `overrides` — changing only one FAILS gate [7], which exists to catch exactly that drift.
-  - **#210** changes the backend manifest without regenerating `backend/package-lock.json`. That
-    lockfile MUST be regenerated on **Linux** (`docker run --rm -v "$PWD/backend":/app -w /app
-    node:24 bash -c "npm install --package-lock-only"`); a macOS/Windows npm prunes the `@emnapi`
-    optional packages and CI's `npm ci` then fails. Verify `@emnapi` survives before committing.
+- R96 started from `main` @ `9206835a5`; PR #218 is the integration record for `audit/r96`.
+- Dependabot PR #217's only remaining change (`react-router-dom` 7.18.2) is already included in R96
+  commit `481daecc5`. Treat #217 as superseded; do not merge it separately.
+- Resolve the current remote `main` SHA before R97. Do not infer it from this document.
 
 ### CI reality
 
-GitHub Actions quota on this repo is exhausted. Failed jobs show **zero steps and no logs** — even
-"CI - Simple (Always Pass)". That is billing, not code. Do not chase a red check that never ran a
-step; local gates are the reliable signal.
+GitHub Actions did not execute PR #218's jobs. Representative required checks had `runner_id: 0`,
+an empty runner name, `steps: []`, and the GitHub annotation: account payment failed or the spending
+limit must be increased. That is billing infrastructure, not a test result. Do not call those checks
+green, but do not change product code to chase a job where no runner executed a step; the complete
+local battery above is the available evidence. The stale Vercel backend preview is external and not
+the canonical Render backend deployment.
 
 ---
 
-## 6. STATUS OF R94's FINDINGS — all 12 addressed in R95, now on `main`
+## 6. R96 outcome
 
-**Do not re-fix these.** They are listed so you can recognise a REGRESSION if one reappears, and
-because the self-review angle (§4 Phase 1a) must read R95's diff as hostile code — R94 found three
-HIGH regressions that R93 itself introduced, so assume R95 introduced some too.
+R96 recovered 206 uncommitted files left by two interrupted runs, re-triaged every requested item,
+and committed/pushed each coherent fix separately. It is not a clean round.
+
+### Confirmed defects closed in source
+
+- The Stripe webhook source-regex test was replaced with behavioral duplicate-settlement coverage;
+  the order-dependent AuthContext leak was fixed at the component cleanup source; offline E2E now
+  builds and serves the service worker it requires.
+- Contact returns success once the lead is durably stored instead of returning a retryable failure
+  that causes duplicate submissions. Flutter grade resolution now includes assessment term and
+  handles rosters larger than 100 without guessing an enrolment.
+- Portal offline synchronization uses a cross-tab lease, not a tab-local lock. Assessment lookups
+  filter before limiting, and roster/grade writes page or chunk at the API's 100-row boundary.
+- MTN and Airtel callbacks now share atomic/idempotent settlement semantics. Usage snapshots fail
+  closed when persistence fails. Reconciliation claims, invoice credits, and split allocation
+  metadata are transactionally consistent.
+- Audit-log pagination filters before the cap; usernames, device tokens, onboarding events,
+  assignments, OTP/WebAuthn challenges, staff provisioning, and invitation redemption are bound to
+  the caller, tenant, or identity lifecycle they mutate.
+- Dead/fictitious onboarding, invitation, report-generator, and custom-user contracts were removed.
+  The marketing site now labels unreleased native/offline features accurately, makes no unsupported
+  SLA/customer/testimonial claims, and validates its portal contract.
+
+All changes under `supabase/functions/**` and `supabase/migrations/**` are **FIXED-NOT-LIVE** until
+the owner independently deploys them. Source changes alone are not evidence of production state.
+
+### Detection and power-rule evidence
+
+The three pinned angles all found defects, so none was accepted as a zero: hostile R95 self-review,
+verification wired to nothing, and contract fiction. Fresh `apps/marketing` and `packages/` audits
+ran. The marketing route detector caught 2/2 seeded broken legal routes and its contract detector
+caught 2/2 seeded endpoint/field drifts. Package mutation checks caught both seeded generated-Dart
+contract drifts, both role/hierarchy drifts, and seeded dependency/import consumers. R96 therefore
+has valid detection evidence but resets the clean-round counter to zero because it found real bugs.
+
+### Migration history blocker — OWNER-GATED
+
+Plain PostgreSQL 16 replay in filename order aborts after 27 migrations at
+`20260207000007_create_feature_flags_and_fix_platform_rls.sql`. R95 neutralised the already-applied
+`20260207000003_assign_role_to_test_user.sql`; the later historical migration still inserts that
+user's platform-admin role and hits its foreign key. R95 also renamed applied migrations, so the
+repository no longer describes the ledger production actually applied.
+
+A later forward migration cannot repair a chain that aborts before reaching it. R96 adds only a
+forward repair for states that can reach it; reconciliation/reset/squash of historical files and the
+production migration ledger is an owner decision. Never edit either applied migration again, never
+write production during audit verification, and never use the Supabase CLI unattended on this Mac.
+Use plain PostgreSQL Docker for replay; any real `db push` remains owner-gated.
+
+### Package architecture debt — not a live runtime defect
+
+- `packages/shared` now typechecks in isolation under gate 23, but no application consumes it. It
+  contains roles/tokens, not the documented shared API client. Portal's manual RBAC copy currently
+  matches byte-for-byte; adoption or documentation correction remains architecture work.
+- Flutter consumes and mutation-verifies the generated `packages/dart-sdk/mobile` grades slice.
+  Its Flutter/codegen toolchain and lockfile are pinned and CI-wired.
+- The legacy root `packages/dart-sdk/` remains a large orphan with stale generated contracts and no
+  consumers. Do not hand-edit generated files or claim Flutter consumes the whole SDK; explicitly
+  adopt, regenerate, or retire it in a future architecture decision.
+
+## 6A. R95/R94 historical context
+
+**Do not re-fix these from the historical description.** R96 already read R95's diff as hostile
+code and found incomplete/unsafe repairs. Use the R96 outcome above and current literal code when
+checking for regressions.
 
 R95 outcome: **13 FIXED · 5 OUT-OF-SCOPE · 2 OWNER-GATED · 1 PRODUCT-DECISION · 0 refuted.**
 
-The five that were blocking release, and how they were closed:
+The five that were blocking release, including where R96 had to complete or correct R95:
 
 1. **Teacher grade save 403'd on every save.** `assessments.class_section_id` is a misleadingly-named
    FK to `classes(id)`, so Flutter shipped a `classes.id` where `grades-tenant-guard.ts` resolves
    against `class_sections`. New `grade_section_resolver.dart` resolves the genuine section id PER
    STUDENT from their active enrolment and deliberately omits zero-or-multiple matches rather than
-   guessing (guessing files a grade against the wrong enrolment). Field renamed `parentClassId` so
-   the name stops lying. ⚠️ Commit `3089f90b2` had previously "fixed" this by swapping one wrong id
-   for another — if you touch this area, verify against `students-list-select.ts:29-34`, which is
-   what actually puts `student_enrollments.class_sections.{id, classes.id}` on the wire.
+   guessing (guessing files a grade against the wrong enrolment). R96 proved that class+student was
+   still ambiguous across terms and completed the resolver with the assessment term. Field renamed
+   `parentClassId` so the name stops lying. ⚠️ Commit `3089f90b2` had previously "fixed" this by
+   swapping one wrong id for another — verify against the literal enrolment projection and term.
 2. **Username-only invitations were unredeemable** — `signUp({email: null})` → 422 before the role
    grant ran, so no identity, no profile, no role, while the admin saw success.
 3. **Portal offline queue never drained** — reconnect fired a stale closure, mount never synced.
-4. **Duplicate migration version `20260611010000`** aborted every clean-database run.
+4. **Duplicate migration version `20260611010000`** was real, but R95's repair renamed applied
+   history and was not forward-only. R96 did not rewrite it again; see the owner-gated replay
+   blocker above.
 5. **Blocking offline E2E** awaited `navigator.serviceWorker.ready` where no SW was registered.
 
-Also closed: `POST /contact` acknowledging leads it never stored or delivered; the dangerous-bash
+Also addressed in R95: `POST /contact` acknowledging leads it never stored or delivered (R96 then
+fixed the retry-after-durable-store duplicate path); the dangerous-bash
 guard stripping SQL before scanning (a real `DROP TABLE` passed the safety rail — dead-check #9);
 offline rows stuck in `syncing` never recovered; iOS background sync no-op'ing while locked and
 reporting success; the service worker never activating its update; and R93's six migration tests,
@@ -336,9 +418,10 @@ explanations ruled out; the reasoning is in `git log` and the notes below.
    `schema_migrations.version` is a PK and the apply path has no `ON CONFLICT`, so the second
    **hard-errors and aborts the whole run** — every later migration (~50 files) never applies, and
    the forward repair `20260728080000_…` is inert on the exact scenario it targets.
-   Production is fine (both applied under distinct versions `20260611043456` / `20260611043622`), so
-   this blocks clean-env provisioning, DR rebuild, local bootstrap and the migration CI gate — not
-   live users. Fix by renumbering the *unapplied* file, forward-only.
+   This blocks clean-env provisioning, DR rebuild, local bootstrap and the migration CI gate. R95
+   treated the files as unapplied and renamed history; R96 established that this premise was false.
+   Do not rename them again. The owner must reconcile the recorded production ledger and repository
+   history; see the R96 migration blocker above.
 
 5. **Blocking offline E2E cannot pass in clean CI.** `HIGH / trivial`
    `apps/portal/e2e/offline.spec.ts:12` awaits `navigator.serviceWorker.ready` in a run where no SW
@@ -369,7 +452,7 @@ explanations ruled out; the reasoning is in `git log` and the notes below.
 
 ---
 
-## 7. Nine confirmed "verification wired to nothing" instances
+## 7. At least fifteen confirmed "verification wired to nothing" instances
 
 This repo's signature failure mode. A green board proves nothing about a check that never runs.
 
@@ -382,7 +465,13 @@ This repo's signature failure mode. A green board proves nothing about a check t
 7. An AAB CI step built with `--debug`, so it could never reach the shrinker whose error it targeted
 8. An artifact check asserting a file EXISTED — passed against a 10-hour-old stale AAB while the
    build exited 1
-9. The dangerous-bash guard stripping SQL before scanning it (open — see §6)
+9. The dangerous-bash guard stripping SQL before scanning it (fixed in R95, target-bound in R96)
+10. A Stripe webhook source-shape regex that could pass while duplicate settlement double-credited
+11. Offline service-worker policy tests that no required gate invoked
+12. Loop-graph orchestration tests that no required gate invoked
+13. Portal Vitest configuration silently excluding colocated source tests
+14. Flutter/mobile-SDK workflows with incomplete triggers and swallowed failure propagation
+15. `packages/shared` typechecking that was neither green nor required by any consumer/CI gate
 
 **Every new check you add must be mutation-proven before you believe it.**
 
@@ -407,18 +496,24 @@ This repo's signature failure mode. A green board proves nothing about a check t
 4. **Play App Signing** at first upload, and **backing up `brightpath-release.jks`** off-machine —
    without Play App Signing, losing that keystore permanently ends updates to the listing.
 5. **Edge function deploys** (`supabase functions deploy`) and any `supabase db push`.
-6. **App Store / Play submission.**
+6. **Migration-history reconciliation.** Clean replay currently aborts before the R96 forward repair;
+   deciding whether to reset/squash history and reconciling the real production ledger requires the
+   owner. Do not edit applied files or use `supabase db push` as an audit experiment.
+7. **App Store / Play submission.**
 
 ---
 
 ## 9. Hard rules for you specifically
 
-- **Never `git push` to `main`.** Work on `audit/r92-mobile-only` or a new branch off it.
+- **Never `git push` to `main`.** After PR #218 merges, cut `audit/r97` from current `main`.
 - **Never bypass `.husky/pre-commit`.** If it blocks you, that is a decision for the owner.
-- **Never modify** `supabase/migrations/20260208001000` or `20260207000003` — already remediated
-  (they are deliberate no-ops documenting a security incident).
+- **Never modify an applied migration**, including `20260208001000` and `20260207000003`; R96 proved
+  that rewriting the latter already desynchronised replay history. Repair forward or owner-gate it.
 - **Never write to the production database** without being explicitly asked. Reading to verify a
   finding is fine and encouraged.
+- **Never run the Supabase CLI unattended on this Mac.** Its keychain dialog cannot be answered by a
+  background process and silently stalls the round. Use plain PostgreSQL Docker for clean replay;
+  anything genuinely requiring the CLI is owner-gated.
 - **Never invent a value.** See §4 Phase 3.
 - **Do not edit** `apps/portal/src/integrations/supabase/types.ts`, `…/client.ts`,
   `supabase/config.toml`, or generated OpenAPI client code.
@@ -429,30 +524,27 @@ This repo's signature failure mode. A green board proves nothing about a check t
 
 ---
 
-## 10. Suggested first move — R96
+## 10. Suggested first move — R97
 
-R95 is merged. The blockers are closed. Your job is the next round.
-
-1. Read `CLAUDE.md`, then `.claude/skills/masterpiece-round/SKILL.md` (the full protocol).
-2. `git checkout main && git pull`, then cut a branch (e.g. `audit/r96`). Never commit to `main`.
-3. Run the battery in §3 to confirm you start from the state in §5. If anything differs, find out
-   why BEFORE changing code — a drift you cannot explain is itself a finding.
-4. Finish #207 and #210 if Codex has not already (§5) — both have a specific trap documented.
-5. Run R96 detection with the three PINNED angles (§4 Phase 1.2). Weight the self-review angle
-   heavily: R94 found three HIGH regressions introduced by R93's own fixes, and R95 changed 86 files
-   across five surfaces, so treat its diff as the most likely source of new defects.
-6. Fresh angles from the surface ledger — the coldest are **`apps/marketing`** (audited once, in
-   R94) and **`packages/`** (never audited; `packages/dart-sdk` is a 535-file orphan nothing
-   imports, so CLAUDE.md rule 10's "OpenAPI contract bridge" is not actually connected on the Dart
-   side).
-7. Verify refute-by-default, fix all confirmed, re-run the FULL battery **including 4b artifacts**,
-   then commit and open a PR to `main`.
+1. Confirm PR #218 is merged, resolve the current remote `main` SHA, and cut `audit/r97`. If #218 is
+   not merged, finish that integration rather than branching around it.
+2. Read `CLAUDE.md`, then `.claude/skills/masterpiece-round/SKILL.md` in full.
+3. Run the battery in §3 to establish the R97 start state. Explain every drift before changing code.
+4. Run all three pinned angles. Hostile-review **R96's** diff, enumerate every verification path,
+   and compare client contracts with literal backend handlers rather than generated descriptions.
+5. Power-prove any angle before accepting its zero. `apps/marketing` and `packages/` were freshly
+   audited in R96, so choose fresh surfaces from the ledger rather than presenting those as new.
+6. Preserve the migration-history owner gate. Separately verify whether R96's edge functions and
+   migrations have been deployed; until then they remain FIXED-NOT-LIVE.
+7. Treat PR #217 as superseded by R96 commit `481daecc5`; do not merge its duplicate router change.
+8. Verify refute-by-default, fix every confirmed defect, and rerun the full battery including
+   stamp-checked release artifacts before opening the next PR.
 
 ### Where the loop stands
 
-**0 consecutive clean rounds.** R92, R93, R94 and R95 all found real defects — R94 found 13 and R95
-fixed 12 of them. The loop is nowhere near converged, and the last four rounds each found something
-that would have shipped.
+**0 consecutive clean rounds.** R92 through R96 all found real defects. R96 itself found incomplete
+R95 fixes, payment-integrity defects, cross-tab/offline failures, dead verification, and fictional
+contracts. The loop is nowhere near converged.
 
 The single most damaging thing you can do is declare a round clean when it was not. A round where an
 agent died, a gate did not run, an angle was not power-proven, or no fresh artifact was produced is

@@ -22,6 +22,7 @@ import { DepartmentsService } from './departments.service';
 import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkCreateDepartmentsDto } from './dto/bulk-create-departments.dto';
+import { DepartmentsQueryDto } from './dto/departments-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -56,15 +57,9 @@ export class DepartmentsController {
 
   @Get()
   @ApiOperation({ summary: 'List all departments' })
-  findAll(
-    // optional: a malformed schoolId 400s at the pipe instead of 500ing in
-    // Prisma (school_id is @db.Uuid); omitting the param stays valid.
-    @Query('schoolId', new ParseUUIDPipe({ optional: true }))
-    schoolId: string | undefined,
-    @Req() req: Request,
-  ) {
+  findAll(@Query() query: DepartmentsQueryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.departmentsService.findAll(tenantId, schoolId);
+    return this.departmentsService.findAll(tenantId, query);
   }
 
   @Get(':id')

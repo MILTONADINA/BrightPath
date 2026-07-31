@@ -1,6 +1,6 @@
 /**
  * CSV Import Result Display
- * Shows import results including success count, errors, and credentials
+ * Shows import results including success count and row errors.
  */
 
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -13,11 +13,6 @@ interface LocalImportResult {
   success: number;
   failed: number;
   errors: string[];
-  credentials?: Array<{
-    email: string;
-    name: string;
-    temporaryPassword: string;
-  }>;
 }
 
 interface CSVImportResultProps {
@@ -57,26 +52,6 @@ export function CSVImportResult({ result }: CSVImportResultProps) {
               </ScrollArea>
             </>
           )}
-          {Array.isArray(result.credentials) &&
-            result.credentials.length > 0 && (
-              <Box sx={{ mt: 1 }}>
-                <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
-                  Temporary credentials
-                </Box>
-                <ScrollArea sx={{ height: 80, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', p: 0.5, mt: 0.5 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                    {result.credentials.map((c) => (
-                      <Box component="p"
-                        key={c.email}
-                        sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', lineHeight: 1.25 }}
-                      >
-                        {c.name} — {c.email}: {c.temporaryPassword}
-                      </Box>
-                    ))}
-                  </Box>
-                </ScrollArea>
-              </Box>
-            )}
         </Box>
       </AlertDescription>
     </Alert>

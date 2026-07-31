@@ -1,8 +1,6 @@
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
-import CheckIcon from "@mui/icons-material/Check";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/useToast";
-import { useAuth } from "@/contexts/AuthContext";
 import { resendInvitation, cancelInvitation } from "@/lib/api/invitations";
 import { fetchPendingInvitations } from "@/lib/api/staff";
 import {
@@ -28,8 +25,6 @@ import { Box } from "@mui/material";
 export function PendingInvitationsTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [cancelConfirmation, setCancelConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: invitations, isLoading } = useQuery({
@@ -92,24 +87,6 @@ export function PendingInvitationsTab() {
     }
   };
 
-  const copyToClipboard = async (text: string, inviteId: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(inviteId);
-      toast({
-        title: "Copied",
-        description: "Temporary password copied to clipboard",
-      });
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      toast({
-        title: "Failed to copy",
-        description: "Could not copy to clipboard",
-        variant: "destructive",
-      });
-    }
-  };
-
   return (
     <>
       <Card>
@@ -133,7 +110,6 @@ export function PendingInvitationsTab() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Username</TableHead>
-                  <TableHead>Temp Password</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead>Expires</TableHead>
@@ -150,32 +126,6 @@ export function PendingInvitationsTab() {
                     <TableRow key={invite.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invite.display_name}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{invite.username}</TableCell>
-                      <TableCell>
-                        {user?.id === invite.invited_by ? (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1, fontFamily: 'monospace' }}>
-                              {invite.temp_password || 'N/A'}
-                            </code>
-                            {invite.temp_password && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                sx={{ height: 24, width: 24, p: 0 }}
-                                onClick={() => copyToClipboard(invite.temp_password!, invite.id)}
-                                aria-label="Copy temporary password"
-                              >
-                                {copiedId === invite.id ? (
-                                  <CheckIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
-                                ) : (
-                                  <ContentCopyIcon sx={{ height: 12, width: 12 }} />
-                                )}
-                              </Button>
-                            )}
-                          </Box>
-                        ) : (
-                          <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Hidden</Box>
-                        )}
-                      </TableCell>
                       <TableCell>
                         <Badge variant={getRoleBadgeColor(invite.role)}>
                           {invite.role.replace('_', ' ')}

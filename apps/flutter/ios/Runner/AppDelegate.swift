@@ -1,15 +1,18 @@
 import Flutter
-import Security
 import UIKit
 import workmanager_apple
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    migrateSecureStorageForBackgroundAccess()
+  typealias KeychainMigration = () -> KeychainAccessibilityMigrationResult
+
+  // Internal seams let RunnerTests invoke the real UIApplication lifecycle
+  // methods while replacing native side effects. A test therefore fails if
+  // either lifecycle hook becomes unwired or their launch order changes.
+  var keychainMigration: KeychainMigration = {
+    KeychainAccessibilityMigrator().migrate()
+  }
+  var backgroundSyncRegistration: () -> Void = {
     // The sync isolate uses secure storage and SQLite, so registering only the
     // Workmanager plugin leaves the callback alive but unable to drain its queue.
     WorkmanagerPlugin.setPluginRegistrantCallback {
@@ -21,32 +24,47 @@ import workmanager_apple
       withIdentifier: "brightpath.backgroundSync",
       frequency: NSNumber(value: 15 * 60)
     )
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    migrateSecureStorageForBackgroundAccess()
+    backgroundSyncRegistration()
+    return finishFlutterLaunch(
+      application,
+      didFinishLaunchingWithOptions: launchOptions
+    )
   }
 
   override func applicationWillEnterForeground(_ application: UIApplication) {
     // A background launch while locked may not be allowed to update legacy
     // WhenUnlocked items. Retry as the app returns to an unlocked foreground.
     migrateSecureStorageForBackgroundAccess()
-    super.applicationWillEnterForeground(application)
+    notifyFlutterWillEnterForeground(application)
   }
 
   /// Existing installs wrote flutter_secure_storage items as WhenUnlocked.
   /// Update the accessibility attribute atomically so switching Dart readers
   /// to AfterFirstUnlockThisDeviceOnly cannot hide tokens or queued writes.
   private func migrateSecureStorageForBackgroundAccess() {
-    let query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: "flutter_secure_storage_service",
-      kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
-    ]
-    let update: [String: Any] = [
-      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-    ]
-    let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
-    if status != errSecSuccess && status != errSecItemNotFound {
+    if case let .failed(status) = keychainMigration() {
       NSLog("[BrightPath] Keychain accessibility migration failed: %d", status)
     }
+  }
+
+  // Overridden only by RunnerTests to avoid starting a second Flutter engine
+  // while exercising the real AppDelegate lifecycle entry points.
+  func finishFlutterLaunch(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func notifyFlutterWillEnterForeground(_ application: UIApplication) {
+    super.applicationWillEnterForeground(application)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

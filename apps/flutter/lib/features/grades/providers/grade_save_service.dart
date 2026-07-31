@@ -10,6 +10,7 @@ import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../models/grade_entry.dart';
 import 'grade_dto_mapper.dart';
+import 'grade_generated_api.dart';
 import 'grade_payload_validator.dart';
 
 /// Result of a grade-save attempt.
@@ -43,6 +44,10 @@ typedef EnqueueSync = Future<void> Function(SyncOperation operation);
 /// as plain function typedefs so the service can be unit-tested without a
 /// Riverpod ProviderScope, secure storage, or platform channels.
 class GradeSaveService {
+  // The mobile OpenAPI extraction gate requires bulk-upsert maxItems=100, and
+  // the 101-row regression test proves this client boundary stays aligned.
+  static const _onlineBatchSize = 100;
+
   final ApiPost _apiPost;
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
@@ -71,7 +76,7 @@ class GradeSaveService {
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
-    return (path, body) async => api.post<dynamic>(path, data: body);
+    return generatedGradeApiPost(api);
   }
 
   /// Builds the save payload. Carries the assessment FK ids needed by BOTH the
@@ -114,20 +119,26 @@ class GradeSaveService {
       return GradeSaveResult(success: false, errorMessage: validationError);
     }
     if (_isOnline()) {
-      try {
-        await _apiPost('/grades/bulk-upsert', toCreateGradeDtos(payload));
-        return const GradeSaveResult(success: true);
-      } catch (e) {
-        // R9-22: ONLY a genuine connectivity drop falls to the offline queue. A
-        // server response (400 forbidNonWhitelisted/validation, 409 stale-write)
-        // means the grades were REJECTED — queueing it makes a poison op that
-        // 400s forever and silently loses marks while the teacher thinks it
-        // saved. Surface the real error so the entry screen can correct it.
-        if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
-          return _queueOffline(payload, originalError: e);
+      final dtos = toCreateGradeDtos(payload);
+      for (var start = 0; start < dtos.length; start += _onlineBatchSize) {
+        final end = (start + _onlineBatchSize).clamp(0, dtos.length);
+        try {
+          await _apiPost('/grades/bulk-upsert', dtos.sublist(start, end));
+        } catch (e) {
+          // Only the unwritten tail falls back. Earlier batches already
+          // succeeded, and re-queueing them with stale base versions would
+          // manufacture conflicts during replay.
+          if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
+            final remaining = Map<String, dynamic>.from(payload);
+            remaining['grades'] = (payload['grades'] as List).sublist(start);
+            return _queueOffline(remaining, originalError: e);
+          }
+          // A server response (400 validation, 409 stale-write) is a real
+          // rejection and must never become a poison offline operation.
+          return GradeSaveResult(success: false, errorMessage: '$e');
         }
-        return GradeSaveResult(success: false, errorMessage: '$e');
       }
+      return const GradeSaveResult(success: true);
     }
     return _queueOffline(payload, originalError: null);
   }

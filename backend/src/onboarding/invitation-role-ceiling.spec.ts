@@ -50,9 +50,15 @@ describe('invitation-role-ceiling (R18-11)', () => {
       expect(() => assertCanGrantRole(['owner'], 'org_admin')).not.toThrow();
     });
 
-    it('treats school_owner (alias of owner) as a governance granter', () => {
+    it('does not let an owner alias grant a platform role', () => {
       expect(() =>
         assertCanGrantRole(['school_owner'], 'platform_admin'),
+      ).toThrow(ForbiddenException);
+    });
+
+    it('allows a platform admin to grant a platform role', () => {
+      expect(() =>
+        assertCanGrantRole(['platform_admin'], 'platform_admin'),
       ).not.toThrow();
     });
 

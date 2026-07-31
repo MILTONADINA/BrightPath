@@ -59,22 +59,22 @@ describe('CSVImportResult', () => {
     expect(getByText('Row 5: Missing name')).toBeTruthy();
   });
 
-  it('does not show credentials section when credentials is empty', () => {
-    const result = { success: 5, failed: 0, errors: [], credentials: [] };
-    const { queryByText } = wrap(<CSVImportResult result={result} />);
-    expect(queryByText('Temporary credentials')).toBeNull();
-  });
-
-  it('shows credentials when provided', () => {
+  it('does not claim an import returned credentials or invitation links', () => {
     const result = {
       success: 2,
       failed: 0,
       errors: [],
-      credentials: [
-        { email: 'student@school.com', name: 'John Doe', temporaryPassword: 'Pass123!' }
+      invitations: [
+        {
+          email: 'student@school.com',
+          name: 'John Doe',
+          invitationUrl: 'https://app.example/accept-invitation?token=abc',
+          notificationSent: true,
+        },
       ]
     };
-    const { getByText } = wrap(<CSVImportResult result={result} />);
-    expect(getByText('Temporary credentials')).toBeTruthy();
+    const { queryByText } = wrap(<CSVImportResult result={result} />);
+    expect(queryByText('Secure invitation links')).toBeNull();
+    expect(queryByText(/temporary/i)).toBeNull();
   });
 });

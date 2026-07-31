@@ -1,0 +1,227 @@
+import {
+  assertEquals,
+  assertRejects,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  settleStripeSucceededPayment,
+  StripeFeeInvoiceCreditError,
+  type StripeFeeSettlementDb,
+} from "./index.ts";
+
+type FeePayment = {
+  id: string;
+  tenant_id: string;
+  amount: string;
+  invoice_id: string;
+  payment_reference: string;
+  status: string;
+  metadata: Record<string, unknown> | null;
+};
+
+type SubscriptionPayment = {
+  id: string;
+  tenant_id: string;
+  amount: string;
+  invoice_id: null;
+  payment_reference: string;
+  status: string;
+  processed_at: string | null;
+};
+
+type Filter = [column: string, value: unknown];
+
+function matches(
+  row: Record<string, unknown>,
+  filters: Filter[],
+): boolean {
+  return filters.every(([column, value]) => {
+    if (column === "metadata->>stripe_event_id") {
+      const metadata = row.metadata as Record<string, unknown> | null;
+      return metadata?.stripe_event_id === value;
+    }
+    return row[column] === value;
+  });
+}
+
+function fakeSettlementDb(options: {
+  fee?: FeePayment | null;
+  subscription?: SubscriptionPayment | null;
+  feeReadError?: { message: string };
+  invoiceCreditError?: { message: string };
+}) {
+  const state = {
+    fee: options.fee ?? null,
+    subscription: options.subscription ?? null,
+    invoiceCredits: 0,
+    subscriptionClaims: 0,
+  };
+
+  function rowFor(table: string): Record<string, unknown> | null {
+    if (table === "payments") return state.fee;
+    if (table === "subscription_payments") return state.subscription;
+    return null;
+  }
+
+  const db = {
+    from(table: string) {
+      return {
+        update(values: Record<string, unknown>) {
+          const filters: Filter[] = [];
+          const query = {
+            eq(column: string, value: unknown) {
+              filters.push([column, value]);
+              return query;
+            },
+            select(_columns: string) {
+              const row = rowFor(table);
+              const matched = !!row && matches(row, filters);
+              if (
+                table === "subscription_payments" &&
+                values.status === "completed"
+              ) {
+                state.subscriptionClaims += 1;
+              }
+              if (matched) Object.assign(row, values);
+              return Promise.resolve({
+                data: matched ? [{ ...row }] : [],
+                error: null,
+              });
+            },
+          };
+          return query;
+        },
+        select(_columns: string) {
+          const filters: Filter[] = [];
+          const query = {
+            eq(column: string, value: unknown) {
+              filters.push([column, value]);
+              return query;
+            },
+            maybeSingle() {
+              if (table === "payments" && options.feeReadError) {
+                return Promise.resolve({
+                  data: null,
+                  error: options.feeReadError,
+                });
+              }
+              const row = rowFor(table);
+              return Promise.resolve({
+                data: row && matches(row, filters) ? { ...row } : null,
+                error: null,
+              });
+            },
+          };
+          return query;
+        },
+      };
+    },
+    rpc(
+      fn: string,
+      _args: {
+        p_invoice_id: string;
+        p_tenant_id: string;
+        p_amount: number;
+      },
+    ) {
+      assertEquals(fn, "credit_invoice_amount_paid");
+      state.invoiceCredits += 1;
+      return Promise.resolve({
+        data: null,
+        error: options.invoiceCreditError ?? null,
+      });
+    },
+  } as StripeFeeSettlementDb;
+
+  return { db, state };
+}
+
+const feePayment = (): FeePayment => ({
+  id: "fee-1",
+  tenant_id: "11111111-1111-1111-1111-111111111111",
+  amount: "125.00",
+  invoice_id: "22222222-2222-2222-2222-222222222222",
+  payment_reference: "pi_fee",
+  status: "pending",
+  metadata: null,
+});
+
+const subscriptionPayment = (): SubscriptionPayment => ({
+  id: "sub-1",
+  tenant_id: "11111111-1111-1111-1111-111111111111",
+  amount: "500.00",
+  invoice_id: null,
+  payment_reference: "pi_subscription",
+  status: "pending",
+  processed_at: null,
+});
+
+Deno.test("concurrent duplicate succeeded webhooks credit a fee invoice exactly once", async () => {
+  const fake = fakeSettlementDb({ fee: feePayment() });
+
+  const [first, duplicate] = await Promise.all([
+    settleStripeSucceededPayment(fake.db, "pi_fee", "evt_1"),
+    settleStripeSucceededPayment(fake.db, "pi_fee", "evt_1"),
+  ]);
+
+  assertEquals(first, "fee-settled");
+  assertEquals(duplicate, "fee-already-settled");
+  assertEquals(fake.state.fee?.status, "completed");
+  assertEquals(fake.state.invoiceCredits, 1);
+  assertEquals(fake.state.subscriptionClaims, 0);
+});
+
+Deno.test("a genuinely absent fee row falls back to subscription settlement", async () => {
+  const fake = fakeSettlementDb({
+    fee: null,
+    subscription: subscriptionPayment(),
+  });
+
+  assertEquals(
+    await settleStripeSucceededPayment(
+      fake.db,
+      "pi_subscription",
+      "evt_subscription",
+    ),
+    "subscription-settled",
+  );
+  assertEquals(fake.state.subscription?.status, "completed");
+  assertEquals(fake.state.subscriptionClaims, 1);
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
+Deno.test("an invoice-credit failure re-arms the fee payment for provider retry", async () => {
+  const fake = fakeSettlementDb({
+    fee: feePayment(),
+    invoiceCreditError: { message: "invoice unavailable" },
+  });
+
+  await assertRejects(
+    () => settleStripeSucceededPayment(fake.db, "pi_fee", "evt_credit_error"),
+    StripeFeeInvoiceCreditError,
+    "invoice credit failed",
+  );
+  assertEquals(fake.state.fee?.status, "pending");
+  assertEquals(fake.state.invoiceCredits, 1);
+  assertEquals(fake.state.subscriptionClaims, 0);
+});
+
+Deno.test("a fee lookup error fails closed before subscription fallback", async () => {
+  const fake = fakeSettlementDb({
+    fee: null,
+    subscription: subscriptionPayment(),
+    feeReadError: { message: "database unavailable" },
+  });
+
+  await assertRejects(
+    () =>
+      settleStripeSucceededPayment(
+        fake.db,
+        "pi_subscription",
+        "evt_read_error",
+      ),
+    Error,
+    "fee payment lookup failed",
+  );
+  assertEquals(fake.state.subscriptionClaims, 0);
+  assertEquals(fake.state.subscription?.status, "pending");
+});

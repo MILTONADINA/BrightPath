@@ -57,16 +57,36 @@ function deriveCode(name: string, prefix: string): string {
 }
 
 /**
- * Ensures a department exists by name for a school. Looks the name up in the
- * routed departments list; creates it via POST /departments if missing.
+ * Resolve one department by exact case-insensitive name. The backend applies
+ * this predicate before its 100-row response cap.
+ */
+export async function findDepartmentByName(
+  schoolId: string,
+  name: string,
+): Promise<{ id: string; name: string } | null> {
+  const target = name.trim();
+  if (!target) return null;
+  const { data } = await backendApi.get<Array<{ id: string; name: string }>>(
+    '/departments',
+    { params: { schoolId, name: target } },
+  );
+  const rows = Array.isArray(data) ? data : [];
+  return (
+    rows.find(
+      (department) =>
+        department.name.trim().toLowerCase() === target.toLowerCase(),
+    ) ?? null
+  );
+}
+
+/**
+ * Ensures a department exists by name for a school. The exact server-filtered
+ * lookup cannot lose a match merely because the tenant has over 100 rows.
  */
 export async function ensureDepartmentExists(schoolId: string, name: string): Promise<string | null> {
   const target = name.trim();
   if (!target) return null;
-  const existing = await getDepartmentsForSchool(schoolId);
-  const match = existing.find(
-    (d) => (d.name ?? '').trim().toLowerCase() === target.toLowerCase()
-  );
+  const match = await findDepartmentByName(schoolId, target);
   if (match) return match.id;
   const { data } = await backendApi.post<{ id: string } | null>('/departments', {
     name: target,
@@ -150,18 +170,6 @@ export async function createFeeProfile(params: { tenant_id: string, school_id: s
 }
 
 /**
- * Whether a principal role is already taken in the school.
- *
- * The backend exposes no principal-uniqueness endpoint and POST /staff does not
- * assign a role (roles are granted via the invitation flow), so there is no
- * server-side check to call here. Return false (no client-side block) rather
- * than 404 against a non-existent route — the invitation path enforces roles.
- */
-export async function isPrincipalRoleTaken(_tenantId: string, _schoolId: string): Promise<boolean> {
-  return false;
-}
-
-/**
  * Calls the routed POST /students/create-with-profile to create a student.
  */
 export async function createStudentWithProfile(params: CreateStudentParams) {
@@ -181,8 +189,10 @@ export async function createStaffMemberAtomic(
     const { data } = await backendApi.post<{ id?: string } | null>('/staff', {
       fullName: params.p_full_name,
       email: params.p_email,
-      phone: params.p_phone || 'N/A',
+      phone: params.p_phone || undefined,
       hireDate: params.p_hire_date,
+      role: params.p_role,
+      designation: params.p_role,
       departmentId: params.p_department_id ?? undefined,
     });
     return { success: true, id: data?.id };

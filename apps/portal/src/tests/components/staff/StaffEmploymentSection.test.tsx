@@ -61,11 +61,10 @@ const defaultFormData = {
   employee_id: 'EMP001',
   role: 'teacher',
   designation: 'class_teacher',
-  employee_type: 'teaching' as const,
+  employee_type: 'full_time' as const,
   department_id: '',
   hire_date: '2024-01-15',
   salary: '50000',
-  qualifications: 'B.Ed Mathematics',
 };
 
 const mockDepartments = [
@@ -111,19 +110,19 @@ describe('StaffEmploymentSection', () => {
   });
 
   it('renders salary input', () => {
-    wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} />);
+    wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} mode="edit" />);
     expect(screen.getByTestId('input-salary')).toBeTruthy();
   });
 
-  it('renders qualifications input', () => {
+  it('does not render unsupported qualifications input', () => {
     wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} />);
-    expect(screen.getByTestId('input-qualifications')).toBeTruthy();
+    expect(screen.queryByTestId('input-qualifications')).toBeNull();
   });
 
-  it('displays qualifications value', () => {
+  it('does not offer the invalid support pseudo-role', () => {
     wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} />);
-    const input = screen.getByTestId('input-qualifications') as HTMLInputElement;
-    expect(input.value).toBe('B.Ed Mathematics');
+    expect(screen.queryByTestId('select-item-support')).toBeNull();
+    expect(screen.getByTestId('select-item-transport_officer')).toBeTruthy();
   });
 
   it('renders Role label', () => {
@@ -147,13 +146,26 @@ describe('StaffEmploymentSection', () => {
   });
 
   it('renders Salary label with currency', () => {
-    wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} />);
+    wrap(
+      <StaffEmploymentSection
+        formData={defaultFormData}
+        onChange={vi.fn()}
+        departments={mockDepartments}
+        mode="edit"
+      />,
+    );
     expect(screen.getByText('Salary (KES)')).toBeTruthy();
   });
 
-  it('renders Qualifications label', () => {
+  it('does not render an unsupported Qualifications label', () => {
     wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} />);
-    expect(screen.getByText('Qualifications')).toBeTruthy();
+    expect(screen.queryByText('Qualifications')).toBeNull();
+  });
+
+  it('hides immutable employee id and role controls in edit mode', () => {
+    wrap(<StaffEmploymentSection formData={defaultFormData} onChange={vi.fn()} departments={mockDepartments} mode="edit" />);
+    expect(screen.queryByTestId('input-employee_id')).toBeNull();
+    expect(screen.queryByText('Role *')).toBeNull();
   });
 
   it('shows no departments message when departments is empty array', () => {

@@ -7,6 +7,7 @@ import {
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { completeClaimedPayment } from './reconciliation-apply.helper';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -54,28 +55,33 @@ export class ReconciliationEngineService {
         };
       }
 
-      const paymentAmount = Number(payment.amount);
+      const paymentAmount = Math.round(Number(payment.amount) * 100) / 100;
+      const paymentCents = Math.round(paymentAmount * 100);
       const paymentCurrency = payment.currency || DEFAULT_CURRENCY;
 
-      // Step 1: Exact amount match — compare the payment to the invoice's
-      // REMAINING BALANCE (total - amount_paid), never the raw total. A
-      // 'partial' candidate is already partly paid, so an exact match on total
-      // would apply more than the open balance and make validateReconcileAmount
-      // throw, permanently blocking auto-reconciliation (R13-02, mirrors Step 2).
       const exactMatch = candidates.find(
         (inv) =>
-          Math.abs(invoiceRemainingBalance(inv) - paymentAmount) < 0.01 &&
+          Math.round(invoiceRemainingBalance(inv) * 100) === paymentCents &&
           (inv.currency || DEFAULT_CURRENCY) === paymentCurrency,
       );
 
       if (exactMatch) {
-        await this.matching.applyPaymentToInvoice(
+        const applied = await this.matching.applyPaymentToInvoice(
           payment.id,
           exactMatch.id,
           paymentAmount,
           tenantId,
           tx,
         );
+        if (!applied) {
+          return {
+            payment_id: payment.id,
+            matched_invoices: [],
+            status: 'flagged' as const,
+            confidence: 0,
+            notes: 'Payment already reconciled — no action taken',
+          };
+        }
         return {
           payment_id: payment.id,
           matched_invoices: [exactMatch.id],
@@ -85,9 +91,7 @@ export class ReconciliationEngineService {
         };
       }
 
-      // Step 2: Multiple invoice match — pass the engine's tx so the whole
-      // multi-invoice apply joins this single transaction (atomic) and credits
-      // EVERY matched invoice, not just the first (R4-09).
+      // The multi-invoice apply joins this transaction.
       const multiMatch = await this.matching.tryMultipleInvoiceMatch(
         tx,
         payment,
@@ -96,12 +100,10 @@ export class ReconciliationEngineService {
       );
       if (multiMatch) return multiMatch;
 
-      // Bind the engine's tx so the single-invoice partial apply also joins
-      // this transaction (atomic reconciliation).
+      // Keep the partial apply in this transaction.
       const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
         this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
 
-      // Step 3: Partial payment match
       const partialMatch = await this.matching.tryPartialMatch(
         payment,
         candidates,
@@ -142,7 +144,8 @@ export class ReconciliationEngineService {
             notes: 'Payment already reconciled — no action taken',
           };
         }
-        const remainingAmount = paymentAmount - appliedAmount;
+        const remainingAmount =
+          Math.round((paymentAmount - appliedAmount) * 100) / 100;
 
         let creditNoteId: string | null = null;
         if (payment.student_id && payment.tenant_id) {
@@ -163,12 +166,13 @@ export class ReconciliationEngineService {
           );
         }
 
-        // Mark the payment terminal so it leaves autoMatchAll's non-completed
-        // working set — otherwise this overpayment is re-reconciled on every run.
-        await tx.payments.update({
-          where: { id: payment.id },
-          data: { status: 'completed' },
-        });
+        // Make the overpayment terminal so auto-match cannot repeat it.
+        await completeClaimedPayment(
+          tx,
+          payment.id,
+          tenantId,
+          smallestInvoice.id,
+        );
 
         return {
           payment_id: payment.id,

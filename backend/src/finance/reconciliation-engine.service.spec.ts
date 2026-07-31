@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 
 // Focused unit tests for the overpayment idempotency guard (R42): a payment that
@@ -18,7 +19,10 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
   ];
 
   function build(applied: boolean) {
-    const txPayments = { findFirst: jest.fn(), update: jest.fn() };
+    const txPayments = {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
     const prisma: any = {
       $transaction: jest.fn((fn: any) => fn({ payments: txPayments })),
     };
@@ -48,12 +52,14 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
       expect.objectContaining({ amount: 130 }),
     );
     // Payment marked terminal so it leaves the auto-match working set.
-    expect(txPayments.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'p1' },
-        data: { status: 'completed' },
-      }),
-    );
+    expect(txPayments.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: 'inv2',
+      },
+      data: { status: 'completed' },
+    });
   });
 
   it('does NOT mint a credit note when the payment was already reconciled', async () => {
@@ -63,6 +69,77 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
 
     expect(result.status).toBe('flagged');
     expect(credit.createCreditNote).not.toHaveBeenCalled(); // no phantom credit
-    expect(txPayments.update).not.toHaveBeenCalled();
+    expect(txPayments.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not report an exact match when the payment claim was already lost', async () => {
+    const txPayments = {
+      findFirst: jest.fn().mockResolvedValue({
+        ...payment,
+        amount: 20,
+      }),
+      updateMany: jest.fn(),
+    };
+    const prisma: any = {
+      $transaction: jest.fn((fn: any) => fn({ payments: txPayments })),
+    };
+    const matching: any = {
+      findCandidateInvoicesTx: jest.fn().mockResolvedValue(candidates),
+      applyPaymentToInvoice: jest.fn().mockResolvedValue(false),
+      tryMultipleInvoiceMatch: jest.fn(),
+      tryPartialMatch: jest.fn(),
+    };
+    const credit: any = { createCreditNote: jest.fn() };
+    const service = new ReconciliationEngineService(prisma, matching, credit);
+
+    const result = await service.reconcilePayment('p1', 't1');
+
+    expect(result.status).toBe('flagged');
+    expect(result.matched_invoices).toEqual([]);
+    expect(matching.tryMultipleInvoiceMatch).not.toHaveBeenCalled();
+  });
+
+  it('does not classify a one-cent amount difference as an exact match', async () => {
+    const txPayments = {
+      findFirst: jest.fn().mockResolvedValue({
+        ...payment,
+        amount: 20.01,
+      }),
+      updateMany: jest.fn(),
+    };
+    const multiResult = {
+      payment_id: 'p1',
+      matched_invoices: ['inv2'],
+      status: 'matched',
+      confidence: 95,
+      notes: 'non-exact',
+    };
+    const matching: any = {
+      findCandidateInvoicesTx: jest.fn().mockResolvedValue(candidates),
+      applyPaymentToInvoice: jest.fn(),
+      tryMultipleInvoiceMatch: jest.fn().mockResolvedValue(multiResult),
+      tryPartialMatch: jest.fn(),
+    };
+    const service = new ReconciliationEngineService(
+      { $transaction: (fn: any) => fn({ payments: txPayments }) } as any,
+      matching,
+      { createCreditNote: jest.fn() } as any,
+    );
+
+    const result = await service.reconcilePayment('p1', 't1');
+
+    expect(result).toBe(multiResult);
+    expect(matching.applyPaymentToInvoice).not.toHaveBeenCalled();
+    expect(matching.tryMultipleInvoiceMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('rolls back the overpayment ledger transition when its final payment CAS is lost', async () => {
+    const { service, credit, txPayments } = build(true);
+    txPayments.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.reconcilePayment('p1', 't1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(credit.createCreditNote).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,8 +2,10 @@
  * Tests for UsersRoles page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
+
+let mockRoles = ['admin'];
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
@@ -14,7 +16,8 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
     profile: { tenant_id: 't1', school_id: 's1' },
-    roles: ['admin'],
+    roles: mockRoles.map((role) => ({ role })),
+    hasRole: (role: string) => mockRoles.includes(role),
   }),
 }));
 
@@ -36,17 +39,16 @@ vi.mock('@/components/shared/PageHeader', () => ({
   ),
 }));
 
-vi.mock('@/components/admin/SendInvitationDialog', () => ({
-  SendInvitationDialog: () => <div data-testid="send-invitation-dialog" />,
+vi.mock('@/components/staff/AddStaffDialog', () => ({
+  AddStaffDialog: ({ open }: { open: boolean }) => open
+    ? <div data-testid="add-staff-dialog" />
+    : null,
 }));
 
 vi.mock('@/components/admin/EditUserRoleDialog', () => ({
   EditUserRoleDialog: () => <div data-testid="edit-user-role-dialog" />,
 }));
 
-vi.mock('@/components/admin/BulkUserImportDialog', () => ({
-  BulkUserImportDialog: () => <div data-testid="bulk-import-dialog" />,
-}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div data-testid="card">{children}</div>,
@@ -84,19 +86,31 @@ describe('UsersRoles', () => {
     vi.clearAllMocks();
     mockUsers = undefined;
     mockIsLoading = false;
+    mockRoles = ['admin'];
   });
 
   it('renders page header', () => {
     render(<UsersRoles />);
     expect(screen.getByText('Users & Roles')).toBeInTheDocument();
-    expect(screen.getByText('Invite users and manage role assignments')).toBeInTheDocument();
+    expect(screen.getByText('Add staff and manage role assignments')).toBeInTheDocument();
   });
 
-  it('renders add users section', () => {
+  it('renders canonical add-staff section', () => {
     render(<UsersRoles />);
-    expect(screen.getByText('Add Users')).toBeInTheDocument();
-    expect(screen.getByText(/Invite Single User/)).toBeInTheDocument();
-    expect(screen.getByText(/Bulk Import Users/)).toBeInTheDocument();
+    expect(screen.getAllByText('Add Staff').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Bulk Import Users/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByText('Add Staff').at(-1)!);
+    expect(screen.getByTestId('add-staff-dialog')).toBeInTheDocument();
+  });
+
+  it('does not offer staff provisioning to roles the endpoint rejects', () => {
+    mockRoles = ['org_admin'];
+
+    render(<UsersRoles />);
+
+    expect(screen.queryByText('Add Staff')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('add-staff-dialog')).not.toBeInTheDocument();
   });
 
   it('renders existing users section', () => {

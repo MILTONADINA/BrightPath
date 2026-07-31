@@ -8,6 +8,7 @@ STATUS=0
 
 python3 - "$REPO_ROOT" <<'PY' || STATUS=1
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -43,16 +44,46 @@ def indented_block(text: str, marker: str, indent: int) -> str:
 
 def run_script(step: str) -> str:
     lines = step.splitlines()
-    try:
-        start = lines.index("        run: |")
-    except ValueError:
-        return ""
-    body: list[str] = []
-    for line in lines[start + 1 :]:
-        if line.strip() and not line.startswith("          "):
-            break
-        body.append(line[10:] if line else "")
-    return "\n".join(body)
+    for start, line in enumerate(lines):
+        match = re.match(r"^(\s*)run:\s*(.*?)\s*$", line)
+        if not match:
+            continue
+
+        run_indent = len(match.group(1))
+        value = match.group(2)
+        if value not in ("|", "|-", "|+", ">", ">-", ">+"):
+            if (
+                len(value) >= 2
+                and value[0] == value[-1]
+                and value[0] in ("'", '"')
+            ):
+                return value[1:-1]
+            return value
+
+        body: list[str] = []
+        body_indent: int | None = None
+        for body_line in lines[start + 1 :]:
+            current_indent = len(body_line) - len(body_line.lstrip())
+            if body_line.strip() and current_indent <= run_indent:
+                break
+            if body_line.strip() and body_indent is None:
+                body_indent = current_indent
+            if body_indent is None:
+                body.append("")
+            else:
+                body.append(body_line[body_indent:])
+        return "\n".join(body)
+    return ""
+
+
+def masks_failure(script: str) -> bool:
+    # Whitespace is optional around Bash control operators (`false||true`).
+    return "||" in script
+
+
+def executable(path: Path, body: str) -> None:
+    path.write_text(body)
+    path.chmod(0o755)
 
 
 release = read(".github/workflows/flutter-release.yml")
@@ -101,7 +132,7 @@ else:
             "ios-build.yml: unsigned release build must not use continue-on-error"
         )
     ios_run_script = run_script(ios_build)
-    if re.search(r"(^|\s)\|\|(\s|$)", ios_run_script):
+    if masks_failure(ios_run_script):
         failures.append(
             "ios-build.yml: unsigned release build must not mask flutter's exit status"
         )
@@ -110,10 +141,9 @@ else:
             fake_bin = Path(temp) / "bin"
             fake_bin.mkdir()
             fake_flutter = fake_bin / "flutter"
-            fake_flutter.write_text("#!/bin/sh\nexit 29\n")
-            fake_flutter.chmod(0o755)
+            executable(fake_flutter, "#!/bin/sh\nexit 29\n")
             result = subprocess.run(
-                ["bash", "-c", ios_run_script],
+                ["/bin/bash", "-c", ios_run_script],
                 env=os.environ
                 | {
                     "PATH": f"{fake_bin}:{os.environ['PATH']}",
@@ -129,6 +159,56 @@ else:
                     "ios-build.yml: a failing flutter compiler still returns success"
                 )
 
+ios_native_tests = indented_block(
+    ios, "      - name: Run native iOS unit tests", 6
+)
+if not ios_native_tests:
+    failures.append("ios-build.yml: native RunnerTests step is missing")
+else:
+    ios_native_script = run_script(ios_native_tests)
+    if (
+        "xcodebuild" not in ios_native_script
+        or "-only-testing:RunnerTests" not in ios_native_script
+    ):
+        failures.append(
+            "ios-build.yml: native gate must execute only the RunnerTests target"
+        )
+    if (
+        "continue-on-error:" in ios_native_tests
+        or masks_failure(ios_native_script)
+    ):
+        failures.append(
+            "ios-build.yml: native RunnerTests gate must fail closed"
+        )
+    if ios_native_script:
+        with tempfile.TemporaryDirectory(
+            prefix="brightpath-ios-native-guard-"
+        ) as temp:
+            fake_bin = Path(temp) / "bin"
+            fake_bin.mkdir()
+            executable(fake_bin / "pod", "#!/bin/sh\nexit 0\n")
+            executable(
+                fake_bin / "xcrun",
+                "#!/bin/sh\n"
+                "if [ \"${1:-}\" = simctl ]; then\n"
+                "  echo 'iPhone 16 (11111111-1111-4111-8111-111111111111) (Shutdown)'\n"
+                "fi\n"
+                "exit 0\n",
+            )
+            executable(fake_bin / "xcodebuild", "#!/bin/sh\nexit 37\n")
+            result = subprocess.run(
+                ["/bin/bash", "-c", ios_native_script],
+                cwd=root / "apps/flutter",
+                env=os.environ
+                | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                failures.append(
+                    "ios-build.yml: failing native RunnerTests still return success"
+                )
+
 ios_upload = indented_block(
     ios, "      - name: Upload iOS build artifact", 6
 )
@@ -137,13 +217,148 @@ if "if-no-files-found: error" not in ios_upload:
         "ios-build.yml: missing iOS output must fail artifact upload"
     )
 
+ios_flutter_tests = indented_block(
+    ios, "      - name: Run unit & widget tests", 6
+)
+ios_flutter_test_script = run_script(ios_flutter_tests)
+if "flutter test --no-pub" not in ios_flutter_test_script:
+    failures.append("ios-build.yml: Flutter unit/widget test step is missing")
+elif (
+    "continue-on-error:" in ios_flutter_tests
+    or masks_failure(ios_flutter_test_script)
+):
+    failures.append("ios-build.yml: Flutter unit/widget tests must fail closed")
+else:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-ios-flutter-test-guard-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "flutter", "#!/bin/sh\nexit 43\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", ios_flutter_test_script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "ios-build.yml: failing Flutter unit/widget tests return success"
+            )
+
 flutter_ci = read(".github/workflows/flutter-ci.yml")
+flutter_version_file = read("apps/flutter/.fvmrc")
+try:
+    pinned_flutter_version = json.loads(flutter_version_file).get("flutter", "")
+except json.JSONDecodeError:
+    pinned_flutter_version = ""
+if not re.fullmatch(r"\d+\.\d+\.\d+", pinned_flutter_version):
+    failures.append("apps/flutter/.fvmrc: exact Flutter release is missing")
+
+for workflow_name, workflow_text in (
+    ("flutter-ci.yml", flutter_ci),
+    ("ios-build.yml", ios),
+    ("android-build.yml", read(".github/workflows/android-build.yml")),
+    ("flutter-release.yml", release),
+):
+    if "channel: master" in workflow_text or "channel: 'master'" in workflow_text:
+        failures.append(f"{workflow_name}: mutable Flutter master channel is forbidden")
+    if "channel: stable" not in workflow_text and "channel: 'stable'" not in workflow_text:
+        failures.append(f"{workflow_name}: Flutter stable channel is not selected")
+    if "flutter-version-file: apps/flutter/.fvmrc" not in workflow_text:
+        failures.append(
+            f"{workflow_name}: Flutter toolchain is not bound to apps/flutter/.fvmrc"
+        )
+
+sdk_generator = read("scripts/mobile-dart-sdk.sh")
+if "dart pub get --enforce-lockfile" not in sdk_generator:
+    failures.append(
+        "mobile-dart-sdk.sh: generated dependencies are not enforced by pubspec.lock"
+    )
+if re.search(r"--exclude=pubspec\.lock", sdk_generator):
+    failures.append(
+        "mobile-dart-sdk.sh: pubspec.lock must be part of the generated contract"
+    )
+
 for event in ("push", "pull_request"):
     trigger = indented_block(flutter_ci, f"  {event}:", 2)
-    if ".github/workflows/flutter-ci.yml" not in trigger:
-        failures.append(
-            f"flutter-ci.yml: {event} paths must include the workflow itself"
+    for required_path in (
+        "backend/openapi.json",
+        "openapitools.json",
+        "packages/dart-sdk/**",
+        "scripts/mobile-dart-sdk.sh",
+        "scripts/mobile-dart-sdk/**",
+        ".github/workflows/flutter-ci.yml",
+    ):
+        if required_path not in trigger:
+            failures.append(
+                f"flutter-ci.yml: {event} paths must include {required_path}"
+            )
+
+sdk_freshness = indented_block(
+    flutter_ci, "      - name: Verify generated mobile OpenAPI contract is fresh", 6
+)
+sdk_freshness_script = run_script(sdk_freshness)
+if "bash scripts/mobile-dart-sdk.sh --check" not in sdk_freshness_script:
+    failures.append(
+        "flutter-ci.yml: generated mobile OpenAPI freshness check is missing"
+    )
+if (
+    "continue-on-error:" in sdk_freshness
+    or masks_failure(sdk_freshness_script)
+):
+    failures.append(
+        "flutter-ci.yml: generated mobile OpenAPI freshness check must fail closed"
+    )
+if sdk_freshness_script:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-mobile-sdk-guard-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "bash", "#!/bin/sh\nexit 41\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", sdk_freshness_script],
+            cwd=root,
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
         )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: failing generated-contract check returns success"
+            )
+
+flutter_tests = indented_block(
+    flutter_ci, "      - name: Test with coverage", 6
+)
+flutter_test_script = run_script(flutter_tests)
+if "flutter test --no-pub --coverage" not in flutter_test_script:
+    failures.append("flutter-ci.yml: Flutter coverage test step is missing")
+elif (
+    "continue-on-error:" in flutter_tests
+    or masks_failure(flutter_test_script)
+):
+    failures.append("flutter-ci.yml: Flutter coverage tests must fail closed")
+else:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-flutter-test-guard-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "flutter", "#!/bin/sh\nexit 47\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", flutter_test_script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: failing Flutter coverage tests return success"
+            )
 
 if failures:
     for failure in failures:

@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
+import * as acceptanceGuard from './onboarding-invitation-acceptance.guard';
+import {
+  INVITATION_PREVIEW_SELECT,
+  toInvitationPreview,
+} from './invitation-preview.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -25,10 +30,15 @@ export class OnboardingInvitationAcceptanceService {
   async getInvitationByToken(token: string) {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
-        where: { invitation_token: token, status: 'pending' },
+        where: {
+          invitation_token: token,
+          status: 'pending',
+          expires_at: { gt: new Date() },
+        },
+        select: INVITATION_PREVIEW_SELECT,
       });
       if (!invitation) return { error: 'Invitation not found or expired' };
-      return invitation;
+      return toInvitationPreview(invitation);
     } catch {
       return { error: 'Failed to fetch invitation' };
     }
@@ -65,26 +75,66 @@ export class OnboardingInvitationAcceptanceService {
           error: 'This invitation was sent to a different email address',
         };
       }
+      if (user.tenant_id && user.tenant_id !== invitation.tenant_id) {
+        return {
+          success: false,
+          error: acceptanceGuard.CROSS_TENANT_ACCOUNT,
+        };
+      }
 
       await this.prisma.$transaction(async (tx) => {
-        await tx.user_invitations_v2.update({
-          where: { id: invitation.id },
-          data: { status: 'accepted', accepted_at: new Date() },
+        const acceptedAt = new Date();
+        const { organizationId, role: acceptedRole } =
+          await acceptanceGuard.claimInvitation(
+            tx,
+            invitation,
+            dto.invitationToken,
+            acceptedAt,
+          );
+
+        // This deliberately reads the caller's own globally-unique profile id
+        // without tenant scope so an existing foreign tenant is detected rather
+        // than overwritten by the invitation tenant.
+        const existingProfile = await tx.profiles.findUnique({
+          where: { id: user.sub },
+          select: { tenant_id: true },
         });
+        if (
+          existingProfile?.tenant_id &&
+          existingProfile.tenant_id !== invitation.tenant_id
+        ) {
+          throw new acceptanceGuard.InvitationAcceptanceGuardError(
+            acceptanceGuard.CROSS_TENANT_ACCOUNT,
+          );
+        }
+
         const profileData = {
           tenant_id: invitation.tenant_id,
           // Dual-write during the school_id → organization_id transition
           // (Q-3). Both columns share the same FK target (organizations.id).
-          school_id: invitation.school_id,
-          organization_id: invitation.school_id,
+          school_id: organizationId,
+          organization_id: organizationId,
           full_name: invitation.display_name,
           email: invitation.email,
         };
-        await tx.profiles.upsert({
-          where: { id: user.sub },
-          update: profileData,
-          create: { id: user.sub, ...profileData },
-        });
+        if (existingProfile) {
+          const updated = await tx.profiles.updateMany({
+            where: {
+              id: user.sub,
+              OR: [{ tenant_id: invitation.tenant_id }, { tenant_id: null }],
+            },
+            data: profileData,
+          });
+          if (updated.count !== 1) {
+            throw new acceptanceGuard.InvitationAcceptanceGuardError(
+              acceptanceGuard.CROSS_TENANT_ACCOUNT,
+            );
+          }
+        } else {
+          await tx.profiles.create({
+            data: { id: user.sub, ...profileData },
+          });
+        }
         await tx.user_roles.create({
           data: {
             user_id: user.sub,
@@ -94,8 +144,8 @@ export class OnboardingInvitationAcceptanceService {
             // organizations(id), pending its own rename — see
             // docs/CTO_QUALITY_STATE.md). Drop the value into the now
             // correctly-named user_roles.organization_id field.
-            organization_id: invitation.school_id,
-            role: invitation.role,
+            organization_id: organizationId,
+            role: acceptedRole,
           },
         });
         await tx.audit_logs
@@ -107,10 +157,11 @@ export class OnboardingInvitationAcceptanceService {
               resource_id: invitation.id,
               status: 'success',
               changes: {
-                role: invitation.role,
+                role: acceptedRole,
                 invited_by: invitation.invited_by,
                 tenant_id: invitation.tenant_id,
                 school_id: invitation.school_id,
+                organization_id: organizationId,
               },
               tenant_id: invitation.tenant_id,
             },
@@ -125,6 +176,9 @@ export class OnboardingInvitationAcceptanceService {
 
       return { success: true };
     } catch (error) {
+      if (error instanceof acceptanceGuard.InvitationAcceptanceGuardError) {
+        return { success: false, error: error.message };
+      }
       // R71-12: the role-grant onboarding transaction failing was swallowed with
       // no operator observability — log it (Sentry picks up logger.error) before
       // returning the {success:false,error} envelope the portal branches on.

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { ForbiddenException } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
@@ -75,6 +76,10 @@ describe('NotificationService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$executeRaw.mockResolvedValue(1);
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationService,
@@ -751,18 +756,16 @@ describe('NotificationService', () => {
       expect(allValues).toContain(10);
     });
 
-    it('should use placeholder tenant_id when user has no tenant', async () => {
+    it('fails closed when the user has no tenant profile', async () => {
       mockPrismaService.$executeRaw.mockResolvedValue(0);
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
-      await service.registerDeviceToken('user-1', 'token-abc', 'web');
-
-      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: '00000000-0000-0000-0000-000000000000',
-        }),
-      });
+      await expect(
+        service.registerDeviceToken('user-1', 'token-abc', 'web'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenant_settings.create).not.toHaveBeenCalled();
     });
 
     it('concurrent registrations of the same user each land atomically (lock)', async () => {

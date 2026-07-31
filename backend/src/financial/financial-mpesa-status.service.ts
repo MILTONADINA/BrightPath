@@ -1,7 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
+import { creditInvoice } from '../finance/credit-invoice';
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 import {
@@ -13,8 +13,6 @@ import {
   generateMpesaPassword,
 } from './financial-mpesa-daraja.helper';
 
-// M-Pesa STK status read/reconcile path (Q-10): queries Daraja for a pending
-// push's result and reconciles the linked invoice. Daraja auth fns duplicated.
 @Injectable()
 export class FinancialMpesaStatusService {
   private readonly logger = new Logger(FinancialMpesaStatusService.name);
@@ -56,6 +54,7 @@ export class FinancialMpesaStatusService {
     const payment = await this.prisma.payments.findFirst({
       where: {
         tenant_id: tenantId,
+        deleted_at: null,
         OR: [
           { payment_reference: checkoutRequestId },
           { receipt_number: checkoutRequestId },
@@ -76,9 +75,6 @@ export class FinancialMpesaStatusService {
     });
 
     if (!payment) return { status: 'NOT_FOUND', checkoutRequestId };
-
-    // R55-02: clamp parent/student to OWN children BEFORE Daraja (guessable
-    // receipt_number OR-arm → cross-family IDOR). NOT_FOUND = no oracle.
     if (
       parentScopeUserId &&
       !(await paymentBelongsToParentChildren(
@@ -90,7 +86,6 @@ export class FinancialMpesaStatusService {
     ) {
       return { status: 'NOT_FOUND', checkoutRequestId };
     }
-
     if (this.mpesaCredentialsPresent && payment.status === 'pending') {
       try {
         const accessToken = await getMpesaAccessToken(
@@ -116,9 +111,6 @@ export class FinancialMpesaStatusService {
               Timestamp: timestamp,
               CheckoutRequestID: checkoutRequestId,
             }),
-            // Cap a reachable-but-hung Daraja host so it can't pin the
-            // serverless invocation to undici's ~300s default; the surrounding
-            // try/catch degrades to the last-known status on AbortError.
             signal: AbortSignal.timeout(15000),
           },
         );
@@ -131,58 +123,66 @@ export class FinancialMpesaStatusService {
           const newStatus = classifyMpesaResultCode(queryData.ResultCode);
 
           if (newStatus !== payment.status) {
-            // Atomic CAS: only the flip credits the invoice (no double-credit).
-            await this.prisma.$transaction(async (tx) => {
+            const transitioned = await this.prisma.$transaction(async (tx) => {
               const flip = await tx.payments.updateMany({
-                where: { id: payment.id, status: 'pending' },
+                where: {
+                  id: payment.id,
+                  tenant_id: tenantId,
+                  status: 'pending',
+                  deleted_at: null,
+                },
                 data: {
                   status: newStatus,
                   notes: `Daraja result: ${queryData.ResultDesc}`,
                   updated_at: new Date(),
                 },
               });
-              if (flip.count === 0) return;
+              if (flip.count === 0) return false;
               if (newStatus === 'completed' && payment.invoice_id) {
                 const invoice = await tx.invoices.findFirst({
                   where: { id: payment.invoice_id, tenant_id: tenantId },
                   select: { id: true, status: true },
                 });
-                // Do NOT credit a written-off invoice. If it was cancelled/void/
-                // refunded after the STK push was raised, a late Daraja success
-                // must leave the payment 'completed' (for manual reconciliation)
-                // but must NOT resurrect the invoice back to paid/partial.
                 const terminal =
                   !!invoice?.status &&
                   TERMINAL_CREDIT_STATUSES.includes(
                     String(invoice.status).toLowerCase(),
                   );
-                if (invoice && !terminal) {
-                  const amt = Math.round(Number(payment.amount) * 100) / 100;
-                  // Increment FIRST, then derive status from fresh total (R27-01).
-                  // Terminal filter in the WHERE keeps it race-safe.
-                  const credited = await tx.invoices.updateMany({
-                    where: {
-                      id: invoice.id,
-                      tenant_id: tenantId,
-                      status: { notIn: TERMINAL_CREDIT_STATUSES },
-                    },
-                    data: {
-                      amount_paid: { increment: amt },
-                      updated_at: new Date(),
-                    },
-                  });
-                  // Recompute ONLY when credited: a race-cancelled invoice's
-                  // 0-row increment must not recompute status (resurrection).
-                  if (credited.count > 0)
-                    await setInvoiceStatusFromCurrentPaid(
-                      tx,
-                      tenantId,
-                      invoice.id,
-                    );
+                if (!invoice || terminal) {
+                  throw new ConflictException(
+                    `Invoice ${payment.invoice_id} cannot receive the completed M-Pesa payment`,
+                  );
+                }
+                const credited = await creditInvoice(
+                  tx,
+                  tenantId,
+                  invoice.id,
+                  payment.amount,
+                );
+                if (credited === null) {
+                  throw new ConflictException(
+                    `Invoice ${invoice.id} changed while the M-Pesa payment was completing`,
+                  );
                 }
               }
+              return true;
             });
 
+            if (!transitioned) {
+              const current = await this.prisma.payments.findFirst({
+                where: {
+                  id: payment.id,
+                  tenant_id: tenantId,
+                  deleted_at: null,
+                },
+                select: { status: true, updated_at: true },
+              });
+              return shapeMpesaStatus(
+                payment,
+                current?.status ?? payment.status,
+                current?.updated_at ?? payment.updated_at,
+              );
+            }
             return shapeMpesaStatus(payment, newStatus, new Date(), {
               daraja_result: queryData.ResultDesc,
             });

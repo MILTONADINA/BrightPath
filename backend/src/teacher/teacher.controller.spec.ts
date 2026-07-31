@@ -478,11 +478,17 @@ describe('TeacherController', () => {
   describe('getAssessmentRoster', () => {
     it('should call teacherService.getAssessmentRoster', async () => {
       mockTeacherService.getAssessmentRoster.mockResolvedValue([]);
-      const result = await controller.getAssessmentRoster(mockReq, 'assess-1');
+      const query = { limit: 42, after: 'cursor-1' } as any;
+      const result = await controller.getAssessmentRoster(
+        mockReq,
+        'assess-1',
+        query,
+      );
       expect(mockTeacherService.getAssessmentRoster).toHaveBeenCalledWith(
         'assess-1',
         'tenant-1',
         { userId: 'user-1', roles: ['teacher'] },
+        query,
       );
       expect(result).toEqual([]);
     });
@@ -970,6 +976,7 @@ describe('TeacherController', () => {
         'a1',
         '',
         { userId: 'u1', roles: undefined },
+        expect.objectContaining({ limit: 100 }),
       );
     });
 
@@ -1391,6 +1398,7 @@ describe('TeacherController', () => {
         'a1',
         'tenant-1',
         { userId: 'user-1', roles: ['teacher'] },
+        expect.objectContaining({ limit: 100 }),
       );
     });
 

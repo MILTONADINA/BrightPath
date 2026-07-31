@@ -6,8 +6,13 @@ describe('OnboardingInvitationAcceptanceService', () => {
   let service: OnboardingInvitationAcceptanceService;
 
   const mockPrisma = {
-    user_invitations_v2: { findFirst: jest.fn(), update: jest.fn() },
-    profiles: { upsert: jest.fn() },
+    user_invitations_v2: { findFirst: jest.fn(), updateMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
+    profiles: {
+      findUnique: jest.fn(),
+      updateMany: jest.fn(),
+      create: jest.fn(),
+    },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
@@ -21,7 +26,9 @@ describe('OnboardingInvitationAcceptanceService', () => {
     id: 'inv-1',
     tenant_id: 't1',
     school_id: 's1',
-    role: 'teacher',
+    organization_id: null,
+    username: 'test.user',
+    role: 'org_admin',
     status: 'pending',
     display_name: 'Test',
     email: 'test@test.com',
@@ -38,6 +45,13 @@ describe('OnboardingInvitationAcceptanceService', () => {
     }).compile();
 
     service = module.get(OnboardingInvitationAcceptanceService);
+    mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.organizations.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    mockPrisma.profiles.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.profiles.create.mockResolvedValue({});
+    mockPrisma.user_roles.create.mockResolvedValue({});
+    mockPrisma.audit_logs.create.mockResolvedValue({});
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -47,13 +61,47 @@ describe('OnboardingInvitationAcceptanceService', () => {
   });
 
   describe('getInvitationByToken', () => {
-    it('returns the invitation when found', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
-        pendingInvitation,
-      );
-      expect(await service.getInvitationByToken('tok')).toEqual(
-        pendingInvitation,
-      );
+    it('returns only the public preview when found', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        invitation_token: 'tok',
+        tenant_note: 'internal note',
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await service.getInvitationByToken('tok');
+
+      expect(result).toEqual({
+        username: 'test.user',
+        display_name: 'Test',
+        email: 'test@test.com',
+        role: 'org_admin',
+        status: 'pending',
+        expires_at: pendingInvitation.expires_at,
+      });
+      expect(result).not.toHaveProperty('id');
+      expect(result).not.toHaveProperty('tenant_id');
+      expect(result).not.toHaveProperty('invited_by');
+      expect(result).not.toHaveProperty('invitation_token');
+      expect(result).not.toHaveProperty('tenant_note');
+      expect(result).not.toHaveProperty('created_at');
+      expect(result).not.toHaveProperty('updated_at');
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: {
+          invitation_token: 'tok',
+          status: 'pending',
+          expires_at: { gt: expect.any(Date) },
+        },
+        select: {
+          username: true,
+          display_name: true,
+          email: true,
+          role: true,
+          status: true,
+          expires_at: true,
+        },
+      });
     });
 
     it('returns not-found error when missing', async () => {
@@ -74,6 +122,23 @@ describe('OnboardingInvitationAcceptanceService', () => {
   });
 
   describe('acceptInvitation', () => {
+    it('rejects a role that requires domain provisioning before claiming it', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        role: 'teacher',
+      });
+
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({
+        success: false,
+        error:
+          'This role must be provisioned through its domain onboarding endpoint',
+      });
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
     it('accepts a valid invitation', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
@@ -82,8 +147,207 @@ describe('OnboardingInvitationAcceptanceService', () => {
         invitationToken: 'tok',
       });
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.profiles.upsert).toHaveBeenCalled();
+      expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          invitation_token: 'tok',
+          status: 'pending',
+          expires_at: { gt: expect.any(Date) },
+        },
+        data: {
+          status: 'accepted',
+          accepted_at: expect.any(Date),
+        },
+      });
+      expect(mockPrisma.profiles.create).toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+    });
+
+    it('loses safely when cancellation, token rotation, or another accept wins the claim', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.user_invitations_v2.updateMany.mockResolvedValueOnce({
+        count: 0,
+      });
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({
+        success: false,
+        error: 'Invitation is no longer available',
+      });
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when an organization-bound role has no binding', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        school_id: null,
+        organization_id: null,
+      });
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({
+        success: false,
+        error: 'Invitation is missing a valid organization binding',
+      });
+      expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('requires an organization binding for org_admin', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        school_id: null,
+        organization_id: null,
+        role: 'org_admin',
+      });
+
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({
+        success: false,
+        error: 'Invitation is missing a valid organization binding',
+      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an organization binding outside the invitation tenant', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.organizations.findFirst.mockResolvedValueOnce(null);
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({
+        success: false,
+        error: 'Invitation is missing a valid organization binding',
+      });
+      expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('uses the canonical organization_id binding when present', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        school_id: 'legacy-org',
+        organization_id: 'canonical-org',
+      });
+      mockPrisma.organizations.findFirst.mockResolvedValueOnce({
+        id: 'canonical-org',
+      });
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({ success: true });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          organization_id: 'canonical-org',
+        }),
+      });
+    });
+
+    it('allows a tenant-governance role without an organization binding', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        school_id: null,
+        organization_id: null,
+        role: 'owner',
+      });
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({ success: true });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: null, role: 'owner' }),
+      });
+    });
+
+    it('grants a legacy school_owner invitation as canonical owner', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        school_id: null,
+        organization_id: null,
+        role: 'school_owner',
+      });
+
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({ success: true });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: null, role: 'owner' }),
+      });
+    });
+
+    it('does not rehome an existing profile from another tenant', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.profiles.findUnique.mockResolvedValueOnce({
+        tenant_id: 'other-tenant',
+      });
+
+      expect(
+        await service.acceptInvitation(
+          { sub: 'u1', email: 'test@test.com' },
+          { invitationToken: 'tok' },
+        ),
+      ).toEqual({
+        success: false,
+        error: 'This account already belongs to a different tenant',
+      });
+      expect(mockPrisma.profiles.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rechecks tenant ownership while updating an existing profile', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 't1' });
+      mockPrisma.profiles.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      expect(
+        await service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).toEqual({
+        success: false,
+        error: 'This account already belongs to a different tenant',
+      });
+      expect(mockPrisma.profiles.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'u1',
+          OR: [{ tenant_id: 't1' }, { tenant_id: null }],
+        },
+        data: expect.objectContaining({ tenant_id: 't1' }),
+      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the authenticated tenant claim belongs elsewhere', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+
+      expect(
+        await service.acceptInvitation(
+          { ...user, tenant_id: 'other-tenant' },
+          { invitationToken: 'tok' },
+        ),
+      ).toEqual({
+        success: false,
+        error: 'This account already belongs to a different tenant',
+      });
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('fails when invitation not found', async () => {

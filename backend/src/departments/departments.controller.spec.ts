@@ -3,6 +3,7 @@ import { DepartmentsController } from './departments.controller';
 import { DepartmentsService } from './departments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { DepartmentsQueryDto } from './dto/departments-query.dto';
 
 describe('DepartmentsController', () => {
   let controller: DepartmentsController;
@@ -64,9 +65,21 @@ describe('DepartmentsController', () => {
       expect(mockService.createBulk).toHaveBeenCalledWith(departments, 't1');
     });
 
-    it('findAll should delegate with tenantId and schoolId', () => {
-      ctrl.findAll('school1', req);
-      expect(mockService.findAll).toHaveBeenCalledWith('t1', 'school1');
+    it('findAll should delegate validated filters with the JWT tenantId', () => {
+      const query = {
+        schoolId: '11111111-1111-4111-8111-111111111111',
+        name: 'Mathematics',
+      };
+
+      ctrl.findAll(query, req);
+
+      expect(mockService.findAll).toHaveBeenCalledWith('t1', query);
+      const parameterTypes = Reflect.getMetadata(
+        'design:paramtypes',
+        DepartmentsController.prototype,
+        'findAll',
+      ) as unknown[];
+      expect(parameterTypes[0]).toBe(DepartmentsQueryDto);
     });
 
     it('findOne should delegate with id and tenantId', () => {
@@ -115,7 +128,7 @@ describe('DepartmentsController', () => {
 
   it('findAll — user absent', async () => {
     try {
-      await Promise.resolve(controller.findAll(undefined as any, {} as any));
+      await Promise.resolve(controller.findAll({} as any, {} as any));
     } catch (_) {}
   });
 
@@ -123,7 +136,7 @@ describe('DepartmentsController', () => {
     try {
       await Promise.resolve(
         controller.findAll(
-          undefined as any,
+          {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
       );

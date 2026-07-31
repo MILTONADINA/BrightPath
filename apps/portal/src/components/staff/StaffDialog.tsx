@@ -14,7 +14,10 @@ import type { StaffMember } from "@/types/common";
 import { Box } from "@mui/material";
 
 import { StaffPersonalInfoSection } from "./StaffPersonalInfoSection";
-import { StaffEmploymentSection } from "./StaffEmploymentSection";
+import {
+  StaffEmploymentSection,
+  type StaffEmploymentType,
+} from "./StaffEmploymentSection";
 
 interface CreateStaffDialogProps {
   open: boolean;
@@ -33,9 +36,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     department_id: "",
     hire_date: "",
     salary: "",
-    qualifications: "",
     designation: "",
-    employee_type: "teaching" as "teaching" | "administrative" | "support",
+    employee_type: "full_time" as StaffEmploymentType,
     full_name: "",
     email: "",
     phone: "",
@@ -53,9 +55,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         department_id: staff.department_id || "",
         hire_date: staff.hire_date || "",
         salary: "",
-        qualifications: staff.qualification || "",
         designation: staff.designation || "",
-        employee_type: staff.employee_type || "teaching",
+        employee_type: staff.employee_type || "full_time",
         full_name: staff.profiles?.full_name || "",
         email: staff.profiles?.email || "",
         phone: staff.profiles?.phone || "",
@@ -71,9 +72,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         department_id: "",
         hire_date: "",
         salary: "",
-        qualifications: "",
         designation: "",
-        employee_type: "teaching",
+        employee_type: "full_time",
         full_name: "",
         email: "",
         phone: "",
@@ -99,6 +99,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
           id: staff.id,
           data: {
             designation: formData.designation || undefined,
+            employee_type: formData.employee_type,
             // staff.department is a NAME string column (UpdateStaffDto.department,
             // @db.VarChar(50)), but the <Select> binds the department's UUID. Resolve
             // the selected UUID back to its name before sending so we don't clobber
@@ -111,6 +112,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
             emergency_contact_name: formData.emergency_contact_name || undefined,
             emergency_contact_phone: formData.emergency_contact_phone || undefined,
             date_of_birth: formData.date_of_birth || undefined,
+            salary: formData.salary ? Number(formData.salary) : undefined,
           },
         });
       } else {
@@ -120,10 +122,14 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         await createMutation.mutateAsync({
           fullName: formData.full_name,
           email: formData.email,
+          role: formData.role,
           phone: formData.phone || undefined,
+          staffNumber: formData.employee_id,
           departmentId: formData.department_id || undefined,
-          hireDate: formData.hire_date || new Date().toISOString().split("T")[0],
+          hireDate: formData.hire_date,
           designation: formData.designation || undefined,
+          employeeType: formData.employee_type,
+          dateOfBirth: formData.date_of_birth || undefined,
         });
       }
       onOpenChange(false);
@@ -147,8 +153,17 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
-            <StaffPersonalInfoSection formData={formData} onChange={updateFormData} />
-            <StaffEmploymentSection formData={formData} onChange={updateFormData} departments={departments} />
+            <StaffPersonalInfoSection
+              formData={formData}
+              onChange={updateFormData}
+              mode={staff ? "edit" : "create"}
+            />
+            <StaffEmploymentSection
+              formData={formData}
+              onChange={updateFormData}
+              departments={departments}
+              mode={staff ? "edit" : "create"}
+            />
 
             {formData.role === "teacher" && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

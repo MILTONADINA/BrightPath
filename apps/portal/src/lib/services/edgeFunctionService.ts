@@ -201,32 +201,6 @@ export async function bulkImportExecute(data: BulkImportExecuteData) {
 }
 
 // ============================================================================
-// INVITATION FUNCTIONS
-// ============================================================================
-
-export interface CreateInvitationData {
-  email: string;
-  role: string;
-  display_name?: string;
-  temp_password: string;
-  phone?: string | null;
-  channel: 'email' | 'sms' | 'whatsapp';
-  expires_in_hours?: number;
-  username?: string;
-  invitation_token?: string;
-  expires_at?: string;
-}
-
-export interface CreateInvitationResult {
-  success: boolean;
-  error?: string;
-}
-
-export async function createInvitation(data: CreateInvitationData) {
-  return invokeEdgeFunction<CreateInvitationResult>('create-invitation', data);
-}
-
-// ============================================================================
 // EMAIL FUNCTIONS
 // ============================================================================
 

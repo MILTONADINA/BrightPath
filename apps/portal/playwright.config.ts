@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const serviceWorkerRequired =
+  process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30000,
@@ -12,10 +15,19 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'pnpm dev',
+    // Vite's development server never emits the generated /sw.js worker.
+    // The dedicated offline command builds with VITE_ENABLE_PWA=true, then
+    // sets E2E_REQUIRE_SERVICE_WORKER=true so Playwright serves that build.
+    // Ordinary E2E remains on the development server and may honestly skip
+    // the production-only service-worker assertion.
+    command: serviceWorkerRequired
+      ? 'pnpm preview --host 127.0.0.1 --port 8080'
+      : 'pnpm dev',
     port: 8080,
-    timeout: 60000,
-    reuseExistingServer: !process.env.CI,
+    timeout: serviceWorkerRequired ? 120000 : 60000,
+    // Never let the offline job attach to an unrelated development server:
+    // it must exercise the production build and its generated /sw.js.
+    reuseExistingServer: !process.env.CI && !serviceWorkerRequired,
     env: {
       // Default to the real prod Supabase project so authenticated specs
       // (auth.fixture.ts) can sign in against the live auth API. The

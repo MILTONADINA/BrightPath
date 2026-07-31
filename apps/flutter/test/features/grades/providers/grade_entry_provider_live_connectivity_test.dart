@@ -16,6 +16,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -62,6 +63,16 @@ class _FakeApiClient extends ApiClient {
       statusCode: 200,
     );
   }
+
+  @override
+  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
+    const path = '/grades/bulk-upsert';
+    posts.add((path: path, data: grades));
+    return Response<void>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
+    );
+  }
 }
 
 // Real UUIDs — the offline save path refuses non-UUID FK/student ids
@@ -79,6 +90,7 @@ Map<String, dynamic> _studentRow() => {
       'last_name': 'Learner',
       'student_enrollments': [
         {
+          'term_id': kTerm,
           'class_sections': {
             'id': kSec,
             'classes': {'id': kClass, 'name': 'Grade 5'},

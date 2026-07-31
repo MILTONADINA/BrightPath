@@ -10,6 +10,7 @@ import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SettingsAuditLogsQueryDto } from './dto/settings-audit-logs-query.dto';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
@@ -52,12 +53,12 @@ export class SettingsAdminController {
   @ApiResponse({ status: 200, description: 'List of audit logs' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  findAuditLogs(@Req() req: Request, @Query('limit') limit?: string) {
+  findAuditLogs(
+    @Req() req: Request,
+    @Query() query: SettingsAuditLogsQueryDto = {},
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.settingsService.findAuditLogs(
-      tenantId,
-      limit ? parseInt(limit, 10) : 100,
-    );
+    return this.settingsService.findAuditLogs(tenantId, query);
   }
 
   // ========== ACADEMIC YEARS ==========

@@ -1,17 +1,17 @@
-import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
 
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = resolve(
-  process.env.MIGRATIONS_DIR ?? join(thisDirectory, '..'),
+  process.env.MIGRATIONS_DIR ?? join(thisDirectory, ".."),
 );
 
 async function migrationSql(fileName) {
-  return readFile(join(migrationsDirectory, fileName), 'utf8');
+  return readFile(join(migrationsDirectory, fileName), "utf8");
 }
 
 async function applyMigrationIfPresent(database, fileName) {
@@ -19,7 +19,7 @@ async function applyMigrationIfPresent(database, fileName) {
     await database.exec(await migrationSql(fileName));
     return true;
   } catch (error) {
-    if (error?.code === 'ENOENT') return false;
+    if (error?.code === "ENOENT") return false;
     throw error;
   }
 }
@@ -33,7 +33,7 @@ async function withDatabase(run) {
   }
 }
 
-test('#53 restores all Prisma-projected created_at columns and defaults', async () => {
+test("#53 restores all Prisma-projected created_at columns and defaults", async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE TABLE alumni_event_registrations (
@@ -55,7 +55,7 @@ test('#53 restores all Prisma-projected created_at columns and defaults', async 
 
     await applyMigrationIfPresent(
       database,
-      '20260728081000_add_missing_created_at_columns.sql',
+      "20260728081000_add_missing_created_at_columns.sql",
     );
 
     const contract = await database.query(`
@@ -119,7 +119,7 @@ test('#53 restores all Prisma-projected created_at columns and defaults', async 
   });
 });
 
-test('#55 makes grades.percentage stored, generated, and self-updating', async () => {
+test("#55 makes grades.percentage stored, generated, and self-updating", async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE TABLE grades (
@@ -133,7 +133,7 @@ test('#55 makes grades.percentage stored, generated, and self-updating', async (
 
     await applyMigrationIfPresent(
       database,
-      '20260728082000_restore_grades_generated_percentage.sql',
+      "20260728082000_restore_grades_generated_percentage.sql",
     );
 
     const contract = await database.query(`
@@ -143,29 +143,29 @@ test('#55 makes grades.percentage stored, generated, and self-updating', async (
         AND table_name = 'grades'
         AND column_name = 'percentage'
     `);
-    assert.equal(contract.rows[0].is_generated, 'ALWAYS');
+    assert.equal(contract.rows[0].is_generated, "ALWAYS");
 
     let percentage = await database.query(
-      'SELECT percentage FROM grades WHERE id = 1',
+      "SELECT percentage FROM grades WHERE id = 1",
     );
-    assert.equal(percentage.rows[0].percentage, '62.50');
+    assert.equal(percentage.rows[0].percentage, "62.50");
 
     await database.exec(
-      'UPDATE grades SET marks_obtained = 30 WHERE id = 1',
+      "UPDATE grades SET marks_obtained = 30 WHERE id = 1",
     );
     percentage = await database.query(
-      'SELECT percentage FROM grades WHERE id = 1',
+      "SELECT percentage FROM grades WHERE id = 1",
     );
-    assert.equal(percentage.rows[0].percentage, '75.00');
+    assert.equal(percentage.rows[0].percentage, "75.00");
 
     await assert.rejects(
-      database.exec('UPDATE grades SET percentage = 99 WHERE id = 1'),
-      (error) => error?.code === '428C9',
+      database.exec("UPDATE grades SET percentage = 99 WHERE id = 1"),
+      (error) => error?.code === "428C9",
     );
   });
 });
 
-test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', async () => {
+test("#45 removes anon ACL and PUBLIC read policies from sensitive tables", async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE ROLE anon;
@@ -201,7 +201,7 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
       TO anon, authenticated;
     `);
 
-    await database.exec('CREATE TABLE default_privilege_probe (id integer)');
+    await database.exec("CREATE TABLE default_privilege_probe (id integer)");
     const defaultPrivilegeBefore = await database.query(`
       SELECT has_table_privilege(
         'anon',
@@ -210,11 +210,11 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
       ) AS anon_can_select
     `);
     assert.equal(defaultPrivilegeBefore.rows[0].anon_can_select, true);
-    await database.exec('DROP TABLE default_privilege_probe');
+    await database.exec("DROP TABLE default_privilege_probe");
 
     await applyMigrationIfPresent(
       database,
-      '20260728083000_restrict_sensitive_platform_table_reads.sql',
+      "20260728083000_restrict_sensitive_platform_table_reads.sql",
     );
 
     const privileges = await database.query(`
@@ -255,11 +255,11 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
     `);
     assert.equal(policies.rows.length, 3);
     for (const policy of policies.rows) {
-      assert.deepEqual(policy.roles, ['authenticated']);
+      assert.deepEqual(policy.roles, ["authenticated"]);
       assert.match(policy.qual, /is_platform_admin\(\)/);
     }
 
-    await database.exec('CREATE TABLE future_sensitive_table (id integer)');
+    await database.exec("CREATE TABLE future_sensitive_table (id integer)");
     const futurePrivilege = await database.query(`
       SELECT has_table_privilege(
         'anon',
@@ -271,9 +271,9 @@ test('#45 removes anon ACL and PUBLIC read policies from sensitive tables', asyn
   });
 });
 
-test('#48 requires unique versions aligned with production history', async () => {
+test("#48 requires unique versions and a forward-only history repair", async () => {
   const files = (await readdir(migrationsDirectory)).filter((fileName) =>
-    /^\d{14}_.*\.sql$/.test(fileName),
+    /^\d{14}_.*\.sql$/.test(fileName)
   );
   const versions = new Map();
   for (const fileName of files) {
@@ -286,20 +286,16 @@ test('#48 requires unique versions aligned with production history', async () =>
   assert.deepEqual(duplicates, []);
 
   assert.equal(
-    versions.get('20260611043456')?.[0],
-    '20260611043456_file_records.sql',
+    versions.get("20260728080000")?.[0],
+    "20260728080000_reconcile_tenant_admin_settings_migration_history.sql",
   );
   assert.equal(
-    versions.get('20260611043622')?.[0],
-    '20260611043622_tenant_admin_settings.sql',
-  );
-  assert.equal(
-    versions.get('20260728080000')?.[0],
-    '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
+    versions.get("20260731010000")?.[0],
+    "20260731010000_reconcile_file_and_tenant_settings_contracts.sql",
   );
 });
 
-test('#48 forward replay creates tenant_admin_settings after a partial push', async () => {
+test("#48 forward replay restores both contracts after history divergence", async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE TABLE tenants (id uuid PRIMARY KEY);
@@ -317,17 +313,38 @@ test('#48 forward replay creates tenant_admin_settings after a partial push', as
 
     await applyMigrationIfPresent(
       database,
-      '20260728080000_reconcile_tenant_admin_settings_migration_history.sql',
+      "20260731010000_reconcile_file_and_tenant_settings_contracts.sql",
     );
 
-    const { rows } = await database.query(`
-      SELECT to_regclass('public.tenant_admin_settings') IS NOT NULL AS present
+    const contracts = await database.query(`
+      SELECT
+        to_regclass('public.file_records') IS NOT NULL AS file_records,
+        to_regclass('public.tenant_admin_settings') IS NOT NULL AS settings
     `);
-    assert.equal(rows[0].present, true);
+    assert.deepEqual(contracts.rows[0], {
+      file_records: true,
+      settings: true,
+    });
+
+    const isolation = await database.query(`
+      SELECT relname, relrowsecurity
+      FROM pg_class
+      WHERE relname IN ('file_records', 'tenant_admin_settings')
+      ORDER BY relname
+    `);
+    assert.deepEqual(isolation.rows, [
+      { relname: "file_records", relrowsecurity: true },
+      { relname: "tenant_admin_settings", relrowsecurity: true },
+    ]);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731010000_reconcile_file_and_tenant_settings_contracts.sql",
+    );
   });
 });
 
-test('#50 restores school_id until the application contract is cut over', async () => {
+test("#50 restores school_id until the application contract is cut over", async () => {
   await withDatabase(async (database) => {
     await database.exec(`
       CREATE TABLE organizations (id uuid PRIMARY KEY);
@@ -364,7 +381,7 @@ test('#50 restores school_id until the application contract is cut over', async 
 
     await applyMigrationIfPresent(
       database,
-      '20260728084000_restore_school_id_until_contract_cutover.sql',
+      "20260728084000_restore_school_id_until_contract_cutover.sql",
     );
 
     const columns = await database.query(`
@@ -387,9 +404,9 @@ test('#50 restores school_id until the application contract is cut over', async 
         (SELECT school_id::text FROM departments) AS department_school_id
     `);
     assert.deepEqual(backfill.rows[0], {
-      profile_school_id: '81000000-0000-0000-0000-000000000001',
-      invite_school_id: '82000000-0000-0000-0000-000000000001',
-      department_school_id: '83000000-0000-0000-0000-000000000001',
+      profile_school_id: "81000000-0000-0000-0000-000000000001",
+      invite_school_id: "82000000-0000-0000-0000-000000000001",
+      department_school_id: "83000000-0000-0000-0000-000000000001",
     });
 
     const indexes = await database.query(`
@@ -404,7 +421,7 @@ test('#50 restores school_id until the application contract is cut over', async 
     `);
     assert.deepEqual(
       indexes.rows.map((row) => row.indexname),
-      ['idx_profiles_school', 'idx_user_invitations_v2_school_id_fk'],
+      ["idx_profiles_school", "idx_user_invitations_v2_school_id_fk"],
     );
 
     await database.exec(`
@@ -428,5 +445,318 @@ test('#50 restores school_id until the application contract is cut over', async 
       },
       { profileCount: 1, nulledProfiles: 1, inviteCount: 0 },
     );
+  });
+});
+
+test("#R96 settles mobile-money payments and invoices in one transaction", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+
+      CREATE TABLE invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        amount_paid numeric(15, 2) DEFAULT 0,
+        total_amount numeric(15, 2) NOT NULL,
+        balance numeric(15, 2),
+        status varchar(50) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        amount numeric(15, 2) NOT NULL,
+        status varchar(50) NOT NULL,
+        metadata jsonb,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payment_allocations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        payment_id uuid NOT NULL,
+        invoice_id uuid NOT NULL,
+        amount numeric(15, 2) NOT NULL CHECK (amount <> 13)
+      );
+      CREATE TABLE subscription_invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        status text,
+        paid_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+      CREATE TABLE subscription_payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        status text,
+        processed_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260714130000_credit_invoice_terminal_status_guard.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731090000_atomic_mobile_money_settlement.sql",
+    );
+
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const feeInvoice = "20000000-0000-0000-0000-000000000001";
+    const feePayment = "30000000-0000-0000-0000-000000000001";
+    const terminalInvoice = "20000000-0000-0000-0000-000000000002";
+    const terminalPayment = "30000000-0000-0000-0000-000000000002";
+    const allocationFailInvoice = "20000000-0000-0000-0000-000000000003";
+    const allocationFailPayment = "30000000-0000-0000-0000-000000000003";
+    const subscriptionInvoice = "40000000-0000-0000-0000-000000000001";
+    const subscriptionPayment = "50000000-0000-0000-0000-000000000001";
+    const missingSubscriptionInvoice = "40000000-0000-0000-0000-000000000002";
+    const missingSubscriptionPayment = "50000000-0000-0000-0000-000000000002";
+
+    await database.exec(`
+      INSERT INTO invoices
+        (id, tenant_id, amount_paid, total_amount, balance, status)
+      VALUES
+        ('${feeInvoice}', '${tenant}', 0, 100, 100, 'pending'),
+        ('${terminalInvoice}', '${tenant}', 0, 100, 100, 'cancelled'),
+        ('${allocationFailInvoice}', '${tenant}', 0, 100, 100, 'pending');
+      INSERT INTO payments
+        (id, tenant_id, invoice_id, amount, status, metadata)
+      VALUES
+        ('${feePayment}', '${tenant}', '${feeInvoice}', 40, 'pending', '{}'),
+        (
+          '${terminalPayment}',
+          '${tenant}',
+          '${terminalInvoice}',
+          20,
+          'pending',
+          '{}'
+        ),
+        (
+          '${allocationFailPayment}',
+          '${tenant}',
+          '${allocationFailInvoice}',
+          13,
+          'pending',
+          '{}'
+        );
+      INSERT INTO subscription_invoices (id, tenant_id, status)
+      VALUES ('${subscriptionInvoice}', '${tenant}', 'pending');
+      INSERT INTO subscription_payments
+        (id, tenant_id, invoice_id, status)
+      VALUES
+        (
+          '${subscriptionPayment}',
+          '${tenant}',
+          '${subscriptionInvoice}',
+          'pending'
+        ),
+        (
+          '${missingSubscriptionPayment}',
+          '${tenant}',
+          '${missingSubscriptionInvoice}',
+          'pending'
+        );
+    `);
+
+    const feeOutcome = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${feePayment}',
+        '${tenant}',
+        '{"provider":"mtn"}',
+        '2026-07-31T09:00:00Z'
+      ) AS outcome
+    `);
+    assert.equal(feeOutcome.rows[0].outcome, "settled");
+
+    const settledFee = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        payment.metadata->>'provider' AS provider,
+        invoice.amount_paid,
+        invoice.balance,
+        invoice.status AS invoice_status,
+        (
+          SELECT count(*)
+          FROM payment_allocations
+          WHERE payment_id = '${feePayment}'
+            AND tenant_id = '${tenant}'
+        ) AS allocation_count
+      FROM payments AS payment
+      JOIN invoices AS invoice ON invoice.id = payment.invoice_id
+      WHERE payment.id = '${feePayment}'
+    `);
+    assert.deepEqual(
+      {
+        ...settledFee.rows[0],
+        allocation_count: Number(settledFee.rows[0].allocation_count),
+      },
+      {
+        payment_status: "completed",
+        provider: "mtn",
+        amount_paid: "40.00",
+        balance: "60.00",
+        invoice_status: "partial",
+        allocation_count: 1,
+      },
+    );
+
+    const replay = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${feePayment}',
+        '${tenant}',
+        '{"provider":"airtel"}',
+        '2026-07-31T09:01:00Z'
+      ) AS outcome
+    `);
+    assert.equal(replay.rows[0].outcome, "unchanged");
+    const replayState = await database.query(`
+      SELECT
+        (SELECT amount_paid FROM invoices WHERE id = '${feeInvoice}')
+          AS amount_paid,
+        (SELECT count(*) FROM payment_allocations
+          WHERE payment_id = '${feePayment}') AS allocation_count
+    `);
+    assert.deepEqual(
+      {
+        amount_paid: replayState.rows[0].amount_paid,
+        allocation_count: Number(replayState.rows[0].allocation_count),
+      },
+      { amount_paid: "40.00", allocation_count: 1 },
+    );
+
+    await assert.rejects(
+      database.query(`
+        SELECT public.settle_mobile_money_fee_payment(
+          '${terminalPayment}',
+          '${tenant}',
+          '{}',
+          '2026-07-31T09:02:00Z'
+        )
+      `),
+      /linked fee invoice was missing or not creditable/,
+    );
+    const terminalRollback = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        invoice.amount_paid,
+        invoice.status AS invoice_status
+      FROM payments AS payment
+      JOIN invoices AS invoice ON invoice.id = payment.invoice_id
+      WHERE payment.id = '${terminalPayment}'
+    `);
+    assert.deepEqual(terminalRollback.rows[0], {
+      payment_status: "pending",
+      amount_paid: "0.00",
+      invoice_status: "cancelled",
+    });
+
+    await assert.rejects(
+      database.query(`
+        SELECT public.settle_mobile_money_fee_payment(
+          '${allocationFailPayment}',
+          '${tenant}',
+          '{}',
+          '2026-07-31T09:03:00Z'
+        )
+      `),
+      (error) => error?.code === "23514",
+    );
+    const allocationRollback = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        invoice.amount_paid,
+        (SELECT count(*) FROM payment_allocations
+          WHERE payment_id = '${allocationFailPayment}') AS allocation_count
+      FROM payments AS payment
+      JOIN invoices AS invoice ON invoice.id = payment.invoice_id
+      WHERE payment.id = '${allocationFailPayment}'
+    `);
+    assert.deepEqual(
+      {
+        ...allocationRollback.rows[0],
+        allocation_count: Number(
+          allocationRollback.rows[0].allocation_count,
+        ),
+      },
+      {
+        payment_status: "pending",
+        amount_paid: "0.00",
+        allocation_count: 0,
+      },
+    );
+
+    const subscriptionOutcome = await database.query(`
+      SELECT public.settle_mobile_money_subscription_payment(
+        '${subscriptionPayment}',
+        '${tenant}',
+        '2026-07-31T09:04:00Z'
+      ) AS outcome
+    `);
+    assert.equal(subscriptionOutcome.rows[0].outcome, "settled");
+    const settledSubscription = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        invoice.status AS invoice_status,
+        invoice.paid_at
+      FROM subscription_payments AS payment
+      JOIN subscription_invoices AS invoice ON invoice.id = payment.invoice_id
+      WHERE payment.id = '${subscriptionPayment}'
+    `);
+    assert.equal(settledSubscription.rows[0].payment_status, "completed");
+    assert.equal(settledSubscription.rows[0].invoice_status, "paid");
+    assert.ok(settledSubscription.rows[0].paid_at);
+
+    await assert.rejects(
+      database.query(`
+        SELECT public.settle_mobile_money_subscription_payment(
+          '${missingSubscriptionPayment}',
+          '${tenant}',
+          '2026-07-31T09:05:00Z'
+        )
+      `),
+      /linked subscription invoice was missing/,
+    );
+    const missingInvoiceRollback = await database.query(`
+      SELECT status
+      FROM subscription_payments
+      WHERE id = '${missingSubscriptionPayment}'
+    `);
+    assert.equal(missingInvoiceRollback.rows[0].status, "pending");
+
+    const privileges = await database.query(`
+      SELECT
+        has_function_privilege(
+          'service_role',
+          'public.settle_mobile_money_fee_payment(
+            uuid, uuid, jsonb, timestamptz
+          )',
+          'EXECUTE'
+        ) AS fee_service,
+        has_function_privilege(
+          'anon',
+          'public.settle_mobile_money_fee_payment(
+            uuid, uuid, jsonb, timestamptz
+          )',
+          'EXECUTE'
+        ) AS fee_anon,
+        has_function_privilege(
+          'authenticated',
+          'public.settle_mobile_money_subscription_payment(
+            uuid, uuid, timestamptz
+          )',
+          'EXECUTE'
+        ) AS subscription_authenticated
+    `);
+    assert.deepEqual(privileges.rows[0], {
+      fee_service: true,
+      fee_anon: false,
+      subscription_authenticated: false,
+    });
   });
 });

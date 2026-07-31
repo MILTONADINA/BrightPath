@@ -64,3 +64,38 @@ test('does not treat localhost inside the SQL payload as a local target', () => 
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
+
+test('does not let a local PGHOST override a remote connection URI', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "postgresql://prod.example.com/brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not parse PGHOST text inside SQL as connection configuration', () => {
+  const result = runGuard(
+    'psql "$DATABASE_URL" -c "-- PGHOST=localhost\nDROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not let env PGHOST override a remote connection URI', () => {
+  const result = runGuard(
+    'env PGHOST=localhost psql "postgresql://prod.example.com/brightpath" -c "TRUNCATE grades"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('allows a simple database name with an explicitly local PGHOST', () => {
+  const result = runGuard(
+    'env PGHOST=localhost psql brightpath -c "DROP TABLE scratch"',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});

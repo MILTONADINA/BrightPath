@@ -40,8 +40,7 @@ import {
   applyConflictChoice,
   recoverInterruptedOperations,
   SYNC_LEASE_TIMEOUT_MS,
-  claimTenantSync,
-  releaseTenantSync,
+  createTenantSyncLockRunner,
 } from '@/hooks/useOfflineSync/helpers';
 import type { QueuedOperation } from '@/lib/offline/offlineQueue';
 
@@ -86,12 +85,56 @@ describe('useOfflineSync helpers', () => {
     expect(updateOperationStatus).not.toHaveBeenCalledWith('op-active', 'pending');
   });
 
-  it('serializes sync runners for the same tenant within one runtime', () => {
-    expect(claimTenantSync('tenant-lock')).toBe(true);
-    expect(claimTenantSync('tenant-lock')).toBe(false);
-    releaseTenantSync('tenant-lock');
-    expect(claimTenantSync('tenant-lock')).toBe(true);
-    releaseTenantSync('tenant-lock');
+  it('serializes the same tenant across independent browser-tab runtimes', async () => {
+    let activeLock: string | null = null;
+    const originLocks = {
+      async request<T>(
+        name: string,
+        _options: { ifAvailable: true },
+        callback: (lock: { name: string } | null) => Promise<T> | T,
+      ): Promise<T> {
+        if (activeLock === name) return callback(null);
+        activeLock = name;
+        try {
+          return await callback({ name });
+        } finally {
+          activeLock = null;
+        }
+      },
+    };
+
+    // Each runner owns a distinct in-memory fallback set, just as two tabs load
+    // distinct JS runtimes. Only the shared origin lock can serialize them.
+    const firstTab = createTenantSyncLockRunner(() => originLocks);
+    const secondTab = createTenantSyncLockRunner(() => originLocks);
+    let releaseFirst!: () => void;
+    const firstStarted = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let firstEntered = false;
+    let secondEntered = false;
+
+    const first = firstTab('tenant-lock', async () => {
+      firstEntered = true;
+      await firstStarted;
+    });
+    await vi.waitFor(() => expect(firstEntered).toBe(true));
+
+    await expect(
+      secondTab('tenant-lock', async () => {
+        secondEntered = true;
+      }),
+    ).resolves.toBe(false);
+    expect(secondEntered).toBe(false);
+
+    releaseFirst();
+    await expect(first).resolves.toBe(true);
+    await expect(
+      secondTab('tenant-lock', async () => {
+        secondEntered = true;
+      }),
+    ).resolves.toBe(true);
+    expect(secondEntered).toBe(true);
   });
 
   // ---- no-conflict happy paths ----

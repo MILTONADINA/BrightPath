@@ -309,7 +309,11 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
 // plain teacher must only see the roster of a (class, subject) they teach — not
 // any in-tenant assessment (cross-class / cross-subject IDOR).
 describe('TeacherGradesService.getAssessmentRoster — object-level auth', () => {
-  const assessment = { class_section_id: 'cls1', subject_id: 'subj1' };
+  const assessment = {
+    class_section_id: 'cls1',
+    subject_id: 'subj1',
+    term_id: 'term1',
+  };
 
   function makeRosterService() {
     const prisma = {
@@ -377,16 +381,18 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
 
   it('lets an assigned teacher read the roster, querying enrollments by class relation', async () => {
     const { service, prisma, ownership } = makeRosterService();
-    prisma.student_enrollments.findMany.mockResolvedValue([
-      {
-        id: 'e1',
-        student_id: 's1',
-        students: {
-          admission_number: 'ADM1',
-          profiles: { full_name: 'Ada' },
+    prisma.student_enrollments.findMany
+      .mockResolvedValueOnce([{ id: 'e1', student_id: 's1', term_id: 'term1' }])
+      .mockResolvedValueOnce([
+        {
+          id: 'e1',
+          student_id: 's1',
+          students: {
+            admission_number: 'ADM1',
+            profiles: { full_name: 'Ada' },
+          },
         },
-      },
-    ]);
+      ]);
 
     const result = await service.getAssessmentRoster('a1', 't1', {
       userId: 'teacher1',
@@ -402,9 +408,15 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
     );
     // Enrollments are filtered via the class_sections relation (class_id), NOT by
     // class_section_id = the assessment's classes.id (the always-empty bug).
-    const where = prisma.student_enrollments.findMany.mock.calls[0][0].where;
-    expect(where.class_sections).toEqual({ class_id: 'cls1' });
+    const query = prisma.student_enrollments.findMany.mock.calls[0][0];
+    const where = query.where;
+    expect(where.class_sections).toEqual({
+      tenant_id: 't1',
+      class_id: 'cls1',
+    });
     expect(where.class_section_id).toBeUndefined();
+    expect(where.OR).toEqual([{ term_id: 'term1' }, { term_id: null }]);
+    expect(query.take).toBe(100);
     expect(result.students).toEqual([
       {
         id: 'e1',

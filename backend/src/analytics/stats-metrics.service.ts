@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  OnboardingCaller,
+  OnboardingEvent,
+  persistOnboardingEvent,
+} from './onboarding-event-write.helper';
 
 @Injectable()
 export class StatsMetricsService {
@@ -117,7 +122,6 @@ export class StatsMetricsService {
   }
   async getStudentEnrollmentStats(tenantId: string) {
     try {
-      // deleted_at: null excludes soft-deleted students.
       const countByStatus = (status: string) =>
         this.prisma.students.count({
           where: {
@@ -143,8 +147,6 @@ export class StatsMetricsService {
   }
   async getOnboardingFunnelData(tenantId: string) {
     try {
-      // Aggregate DB-side over the FULL set (no 100-row cap) — a capped
-      // findMany biased total_started + every rate. Mirrors getOnboardingStats.
       const [total, completed, durationRows, stepGroups] = await Promise.all([
         this.prisma.onboarding_state.count({ where: { tenant_id: tenantId } }),
         this.prisma.onboarding_state.count({
@@ -162,9 +164,7 @@ export class StatsMetricsService {
           _count: { _all: true },
         }),
       ]);
-      // AVG() returns numeric (pg → string); coerce and default to 0.
       const avgCompletion = Number(durationRows?.[0]?.avg_seconds) || 0;
-      // Merge null/0 current_step into one step-0 bucket (old `|| 0`).
       const stepCounts = new Map<number, number>();
       for (const g of stepGroups) {
         const step = g.current_step ?? 0;
@@ -193,7 +193,7 @@ export class StatsMetricsService {
       return null;
     }
   }
-  trackOnboardingEvent() {
-    return { success: true };
+  trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {
+    return persistOnboardingEvent(this.prisma, caller, event);
   }
 }

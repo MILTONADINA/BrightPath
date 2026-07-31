@@ -845,6 +845,7 @@ describe('StudentsService', () => {
       expect(arg.select.last_name).toBe(true);
       expect(arg.select.current_status).toBe(true);
       expect(arg.select.student_enrollments).toBeDefined();
+      expect(arg.select.student_enrollments.select.term_id).toBe(true);
       expect(arg.select.student_guardians).toBeDefined();
     });
 

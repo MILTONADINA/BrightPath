@@ -17,7 +17,7 @@ describe('fetchAuditLogs', () => {
     vi.clearAllMocks();
   });
 
-  it('maps general audit rows and applies filters the backend route does not support', async () => {
+  it('sends filters to the paginated backend before mapping its page', async () => {
     const rows: BackendAuditLogRow[] = [
       {
         id: 'audit-1',
@@ -51,16 +51,32 @@ describe('fetchAuditLogs', () => {
       },
     ];
     mockGet.mockResolvedValueOnce({
-      data: rows,
+      data: {
+        data: [rows[0]],
+        meta: { page: 2, limit: 25, hasMore: false },
+      },
     } as never);
 
     const result = await fetchAuditLogs({
       action: 'delete',
       entity_type: 'invoice',
+      user_id: 'user-1',
+      dateFrom: '2026-07-01',
+      dateTo: '2026-07-31',
+      limit: 25,
+      page: 2,
     });
 
     expect(mockGet).toHaveBeenCalledWith('/settings/audit-logs', {
-      params: { limit: 100 },
+      params: {
+        action: 'delete',
+        entity_type: 'invoice',
+        user_id: 'user-1',
+        dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
+        limit: 25,
+        page: 2,
+      },
     });
     expect(result).toEqual([
       expect.objectContaining({

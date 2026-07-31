@@ -3,16 +3,20 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
-import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { DECORATORS, getSchemaPath } from '@nestjs/swagger';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import {
+  InvitationLookupErrorResponseDto,
+  InvitationPreviewResponseDto,
+} from './dto/invitation-preview-response.dto';
 
 describe('OnboardingController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: OnboardingController & OnboardingInvitationsController;
   let service: typeof mockService;
-  let managementService: { createInvitationProfile: jest.Mock };
 
   const mockService = {
     getIncompleteState: jest.fn(),
@@ -22,15 +26,14 @@ describe('OnboardingController', () => {
     verifyOtp: jest.fn(),
   };
 
-  const mockManagementService = {
-    createInvitationProfile: jest.fn(),
-    list: jest.fn(),
-    resend: jest.fn(),
-  };
-
   const mockPrisma = {
-    user_invitations_v2: { findFirst: jest.fn(), update: jest.fn() },
-    profiles: { findUnique: jest.fn(), upsert: jest.fn() },
+    user_invitations_v2: { findFirst: jest.fn(), updateMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
+    profiles: {
+      findUnique: jest.fn(),
+      updateMany: jest.fn(),
+      create: jest.fn(),
+    },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),
@@ -52,10 +55,6 @@ describe('OnboardingController', () => {
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
         OnboardingInvitationAcceptanceService,
-        {
-          provide: InvitationsManagementService,
-          useValue: mockManagementService,
-        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -83,7 +82,13 @@ describe('OnboardingController', () => {
       }
     }
     service = mockService;
-    managementService = mockManagementService;
+    mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.organizations.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    mockPrisma.profiles.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.profiles.create.mockResolvedValue({});
+    mockPrisma.user_roles.create.mockResolvedValue({});
+    mockPrisma.audit_logs.create.mockResolvedValue({});
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -134,44 +139,17 @@ describe('OnboardingController', () => {
         id: 'inv-1',
         tenant_id: 't1',
         school_id: 's1',
-        role: 'teacher',
+        role: 'org_admin',
         status: 'pending',
         display_name: 'Test',
         email: 'test@test.com',
         expires_at: new Date(Date.now() + 86400000),
       });
-      mockPrisma.user_invitations_v2.update.mockResolvedValue({});
-      mockPrisma.profiles.upsert.mockResolvedValue({});
       mockPrisma.user_roles.create.mockResolvedValue({});
       const result = await controller.acceptInvitation(user, {
         invitationToken: 'tok',
       } as any);
       expect(result).toEqual({ success: true });
-    });
-
-    it('createInvitationProfile forwards tenant AND JWT subject to the service', async () => {
-      managementService.createInvitationProfile.mockResolvedValue({ id: 'u1' });
-      const req = { user: { tenant_id: 't1', sub: 'u1' } } as any;
-      await controller.createInvitationProfile(req, {
-        id: 'u1',
-        school_id: 's1',
-        full_name: 'A',
-        email: 'a@b.com',
-        phone: '+254700000000',
-        gender: 'F',
-      } as any);
-      expect(managementService.createInvitationProfile).toHaveBeenCalledWith(
-        't1',
-        'u1',
-        {
-          id: 'u1',
-          school_id: 's1',
-          full_name: 'A',
-          email: 'a@b.com',
-          phone: '+254700000000',
-          gender: 'F',
-        },
-      );
     });
   });
 
@@ -192,7 +170,7 @@ describe('OnboardingController', () => {
         id: 'inv-1',
         tenant_id: 't1',
         school_id: 's1',
-        role: 'teacher',
+        role: 'org_admin',
         status: 'pending',
         display_name: 'Test',
         email: 'test@test.com',
@@ -212,7 +190,7 @@ describe('OnboardingController', () => {
         id: 'inv-1',
         tenant_id: 't1',
         school_id: 's1',
-        role: 'teacher',
+        role: 'org_admin',
         status: 'pending',
         display_name: 'Test',
         email: 'test@test.com',
@@ -231,7 +209,7 @@ describe('OnboardingController', () => {
         id: 'inv-1',
         tenant_id: 't1',
         school_id: 's1',
-        role: 'teacher',
+        role: 'org_admin',
         status: 'pending',
         display_name: 'Test',
         email: 'invited@test.com',
@@ -252,15 +230,13 @@ describe('OnboardingController', () => {
         id: 'inv-1',
         tenant_id: 't1',
         school_id: 's1',
-        role: 'teacher',
+        role: 'org_admin',
         status: 'pending',
         display_name: 'Test',
         email: 'test@test.com',
         invited_by: 'admin-1',
         expires_at: new Date(Date.now() + 86400000),
       });
-      mockPrisma.user_invitations_v2.update.mockResolvedValue({});
-      mockPrisma.profiles.upsert.mockResolvedValue({});
       mockPrisma.user_roles.create.mockResolvedValue({});
       // Force audit_logs.create to reject — the .catch() should swallow it
       mockPrisma.audit_logs.create.mockRejectedValueOnce(
@@ -278,11 +254,45 @@ describe('OnboardingController', () => {
   });
 
   describe('getInvitationByToken', () => {
-    it('should return invitation when found', async () => {
-      const invitation = { id: 'inv-1', status: 'pending', role: 'teacher' };
+    it('should return only the public invitation preview when found', async () => {
+      const invitation = {
+        id: 'inv-1',
+        tenant_id: 't1',
+        invitation_token: 'valid-token',
+        invited_by: 'owner-1',
+        tenant_note: 'private',
+        username: 'test.user',
+        display_name: 'Test User',
+        email: 'test@test.com',
+        status: 'pending',
+        role: 'org_admin',
+        expires_at: new Date(Date.now() + 86400000),
+      };
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(invitation);
       const result = await controller.getInvitationByToken('valid-token');
-      expect(result).toEqual(invitation);
+      expect(result).toEqual({
+        username: 'test.user',
+        display_name: 'Test User',
+        email: 'test@test.com',
+        status: 'pending',
+        role: 'org_admin',
+        expires_at: invitation.expires_at,
+      });
+      expect(result).not.toHaveProperty('invitation_token');
+      expect(result).not.toHaveProperty('tenant_id');
+      expect(result).not.toHaveProperty('invited_by');
+      expect(result).not.toHaveProperty('tenant_note');
+    });
+
+    it('documents both preview and error envelopes in Swagger', () => {
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        OnboardingInvitationsController.prototype.getInvitationByToken,
+      );
+      expect(responses['200'].schema.oneOf).toEqual([
+        { $ref: getSchemaPath(InvitationPreviewResponseDto) },
+        { $ref: getSchemaPath(InvitationLookupErrorResponseDto) },
+      ]);
     });
 
     it('should return error when not found', async () => {
@@ -322,6 +332,15 @@ describe('OnboardingController', () => {
   });
 
   describe('createInvitation', () => {
+    it('allows only identity-governance actors at the controller boundary', () => {
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          OnboardingInvitationsController.prototype.createInvitation,
+        ),
+      ).toEqual([UserRole.OWNER, UserRole.PLATFORM_ADMIN]);
+    });
+
     it('should create invitation with tenant context', async () => {
       service.createInvitation.mockResolvedValue({ id: 'inv-1' });
       const authReq: any = {
@@ -329,7 +348,7 @@ describe('OnboardingController', () => {
       };
       const result = await controller.createInvitation(authReq, {
         email: 'new@e.com',
-        role: 'teacher',
+        role: 'org_admin',
       } as any);
       expect(result).toEqual({ id: 'inv-1' });
     });
@@ -381,7 +400,7 @@ describe('OnboardingController', () => {
           status: 'pending',
           expires_at: new Date(Date.now() + 86400000), // not expired
           tenant_id: 't1',
-          role: 'teacher',
+          role: 'org_admin',
         },
       );
 

@@ -39,6 +39,10 @@ export function InvitesList({
     return null;
   }
 
+  const pendingCount = invites.filter((invite) => invite.status === "pending").length;
+  const failedCount = invites.filter((invite) => invite.status === "failed").length;
+  const hasActionableInvites = pendingCount + failedCount > 0;
+
   return (
     <>
       <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
@@ -47,7 +51,6 @@ export function InvitesList({
             <TableRow>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead>Channel</TableHead>
               <TableHead>Status</TableHead>
               <TableHead sx={{ width: 50 }}></TableHead>
             </TableRow>
@@ -64,7 +67,6 @@ export function InvitesList({
                       ?.label || invite.role}
                   </Badge>
                 </TableCell>
-                <TableCell>{invite.channel}</TableCell>
                 <TableCell>
                   {invite.status === "sent" && (
                     <Badge variant="default" data-testid="invite-status-sent">
@@ -105,7 +107,7 @@ export function InvitesList({
         <Alert>
           <CheckCircleIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            Successfully sent {sentCount} invitations
+            Successfully provisioned and invited {sentCount} staff member{sentCount === 1 ? "" : "s"}.
           </AlertDescription>
         </Alert>
       )}
@@ -133,7 +135,7 @@ export function InvitesList({
           onClick={onSendInvites}
           disabled={
             isSending ||
-            invites.every((inv) => inv.status !== "pending")
+            !hasActionableInvites
           }
           data-testid="send-invitations-button"
         >
@@ -145,11 +147,11 @@ export function InvitesList({
           ) : (
             <>
               <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {invites.some((inv) => inv.status === "failed")
-                ? "Retry Failed Invites"
-                : invites.length > 0
-                ? "Send All Invites"
-                : "Send invitations"}
+              {failedCount > 0 && pendingCount > 0
+                ? "Send Pending & Retry Failed"
+                : failedCount > 0
+                  ? "Retry Failed Invites"
+                  : "Send All Invites"}
             </>
           )}
         </Button>

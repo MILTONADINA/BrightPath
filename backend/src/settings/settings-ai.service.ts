@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { claimNextAdmissionNumber } from './admission-number.helper';
+import {
+  readTenantAuditLogsPage,
+  type SettingsAuditLogsQuery,
+} from './audit-logs-read.helper';
 
 @Injectable()
 export class SettingsAiService {
@@ -173,12 +177,8 @@ export class SettingsAiService {
     });
   }
 
-  async findAuditLogs(tenantId: string, limit = 100) {
-    return this.prisma.audit_logs.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
-    });
+  async findAuditLogs(tenantId: string, query: SettingsAuditLogsQuery = {}) {
+    return readTenantAuditLogsPage(this.prisma, tenantId, query);
   }
 
   async findAllTenants() {

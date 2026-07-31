@@ -1,11 +1,10 @@
 import { Box, Typography, Button, Container } from '@mui/material';
 import SmartphoneIcon from '@mui/icons-material/Smartphone';
-import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { PORTAL_URL } from '@/lib/constants';
 import HeroSection from '@/components/HeroSection';
 import FeaturesHighlight from '@/components/FeaturesHighlight';
 import StatsSection from '@/components/StatsSection';
-import TestimonialsSection from '@/components/TestimonialsSection';
+import ProductPrinciplesSection from '@/components/ProductPrinciplesSection';
 
 export default function HomePage() {
   return (
@@ -13,36 +12,36 @@ export default function HomePage() {
       <HeroSection />
       <FeaturesHighlight />
       <StatsSection />
-      <TestimonialsSection />
+      <ProductPrinciplesSection />
 
-      {/* Download the App — white background */}
+      {/* Mobile app release status — white background */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="md">
           <SmartphoneIcon aria-hidden="true" sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
           <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}>
-            Download the App
+            BrightPath Mobile Apps
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, maxWidth: 520, mx: 'auto', color: '#6B7280' }}>
-            Get BrightPath on your phone for attendance, grades, and payments on the go.
+            Native Android and iOS releases are coming soon. Store download
+            links will be published here when they are available.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 4 }}>
             <Button
               variant="contained"
               size="large"
-              href="https://play.google.com/store/apps/details?id=school.brightpath.brightpath"
+              disabled
               sx={{
                 bgcolor: '#0A0A0A',
-                color: '#FFFFFF',
+                color: 'rgba(0,0,0,0.35)',
                 px: 3,
                 py: 1.5,
                 borderRadius: 2,
                 textTransform: 'none',
                 fontSize: '1rem',
                 fontWeight: 600,
-                '&:hover': { bgcolor: '#222222' },
               }}
             >
-              Available on Google Play
+              Google Play (Coming Soon)
             </Button>
             <Button
               variant="outlined"
@@ -61,12 +60,6 @@ export default function HomePage() {
               Coming Soon on App Store
             </Button>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: '#6B7280' }}>
-            <QrCode2Icon aria-hidden="true" sx={{ fontSize: 20 }} />
-            <Typography variant="body2">
-              Scan the QR code on our Play Store listing to download instantly
-            </Typography>
-          </Box>
         </Container>
       </Box>
 
@@ -77,7 +70,8 @@ export default function HomePage() {
             Ready to get started?
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, color: '#6B7280' }}>
-            Join thousands of African schools using BrightPath.
+            Explore BrightPath in your browser and see whether it fits your
+            institution&apos;s workflows.
           </Typography>
           <Button
             variant="contained"

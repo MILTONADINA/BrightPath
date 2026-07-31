@@ -1,9 +1,14 @@
 import { test, expect } from '@playwright/test';
+import {
+  normalizeApiBaseUrl,
+  normalizePortalUrl,
+} from '../src/lib/constants';
 
 test.describe('Marketing Site — E2E', () => {
 
   test('homepage loads with hero heading', async ({ page }) => {
     await page.goto('/');
+    expect(new URL(page.url()).origin).toBe('http://127.0.0.1:3000');
     await expect(page.locator('h1, h2, [class*="MuiTypography"]').first()).toBeVisible({ timeout: 15000 });
     const body = await page.textContent('body');
     expect(body).toContain('BrightPath');
@@ -14,7 +19,9 @@ test.describe('Marketing Site — E2E', () => {
     const cta = page.locator('a:has-text("Get Started"), button:has-text("Get Started")');
     await expect(cta.first()).toBeVisible({ timeout: 10000 });
     const href = await cta.first().getAttribute('href');
-    expect(href).toContain('bright-path-ten.vercel.app');
+    expect(href).toBe(
+      normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL),
+    );
   });
 
   test('features page loads', async ({ page }) => {
@@ -42,12 +49,148 @@ test.describe('Marketing Site — E2E', () => {
     await expect(form.first()).toBeVisible({ timeout: 10000 });
   });
 
+  test('does not link visitors to unreleased mobile-store listings', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('button', { name: 'Google Play (Coming Soon)' }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: 'Coming Soon on App Store' }),
+    ).toBeDisabled();
+    await expect(page.getByRole('link', { name: /Google Play/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /App Store/i })).toHaveCount(0);
+    await expect(page.getByText('App Store (Coming Soon)')).toHaveCount(1);
+  });
+
+  test('describes unreleased mobile capabilities and current web access truthfully', async ({ page }) => {
+    await page.goto('/');
+    await expect(
+      page.getByText('Native Android and iOS releases are coming soon.'),
+    ).toBeVisible();
+    await expect(page.getByText(/Join thousands/i)).toHaveCount(0);
+    await expect(page.getByText(/What Educators Are Saying/i)).toHaveCount(0);
+    await expect(page.getByText('Browser access')).toBeVisible();
+
+    await page.goto('/features');
+    await expect(
+      page.getByRole('heading', {
+        name: 'Native Mobile Apps — Coming Soon',
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Offline Mobile — Coming Soon' }),
+    ).toBeVisible();
+
+    await page.goto('/pricing');
+    await expect(
+      page.getByRole('heading', { name: 'Desktop Web Access' }),
+    ).toBeVisible();
+    await expect(page.getByText('Desktop web browsers')).toBeVisible();
+    await expect(
+      page.getByText(/portal PWA caches its application shell/),
+    ).toBeVisible();
+    await expect(page.getByText(/99\.9% uptime/i)).toHaveCount(0);
+  });
+
+  test('contact form uses the configured API base exactly once and CSP permits it', async ({ page }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(
+      process.env.NEXT_PUBLIC_API_URL,
+    );
+    const apiOrigin = new URL(apiBaseUrl).origin;
+    let submittedUrl = '';
+    let submittedBody: unknown;
+    let idempotencyKey = '';
+
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      submittedUrl = route.request().url();
+      submittedBody = route.request().postDataJSON();
+      idempotencyKey =
+        route.request().headers()['x-idempotency-key'] ?? '';
+      await route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ accepted: true }),
+      });
+    });
+
+    const response = await page.goto('/contact');
+    const csp = response?.headers()['content-security-policy'] ?? '';
+    expect(csp).toContain(`connect-src 'self' ${apiOrigin}`);
+    expect(csp).toContain(
+      `form-action 'self' ${new URL(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL)).origin}`,
+    );
+    expect(csp).not.toContain('nonce-');
+    expect(csp).not.toContain('strict-dynamic');
+
+    await page.locator('input[name="name"]').fill('Contract Test');
+    await page.locator('input[name="email"]').fill('contract@example.test');
+    await page
+      .locator('input[name="schoolName"]')
+      .fill('BrightPath Test School');
+    await page
+      .locator('textarea[name="message"]')
+      .fill('Please send the product details.');
+    await page.getByRole('button', { name: 'Send Message' }).click();
+
+    await expect(page.getByText(/Thank you!/)).toBeVisible();
+    expect(submittedUrl).toBe(`${apiBaseUrl}/contact`);
+    expect(submittedBody).toEqual({
+      name: 'Contract Test',
+      email: 'contract@example.test',
+      schoolName: 'BrightPath Test School',
+      message: 'Please send the product details.',
+    });
+    expect(idempotencyKey).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+  });
+
+  test('reuses one idempotency key when a transport failure is retried', async ({ page }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+    const keys: string[] = [];
+    let attempts = 0;
+
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      attempts += 1;
+      keys.push(route.request().headers()['x-idempotency-key'] ?? '');
+      if (attempts === 1) {
+        await route.abort('connectionreset');
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
+    });
+
+    await page.goto('/contact');
+    await page.locator('input[name="name"]').fill('Retry Test');
+    await page.locator('input[name="email"]').fill('retry@example.test');
+    await page
+      .locator('textarea[name="message"]')
+      .fill('Please preserve this logical submission.');
+
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    await expect(page.getByText(/Something went wrong/)).toBeVisible();
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    await expect(page.getByText(/Thank you!/)).toBeVisible();
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
   test('privacy page loads', async ({ page }) => {
     await page.goto('/privacy');
     await page.waitForLoadState('networkidle');
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
+    await expect(
+      page.getByText(/Native mobile applications are planned but not currently available/),
+    ).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -56,6 +199,12 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
+    await expect(
+      page.getByText(/No formal service-level agreement or uptime guarantee is provided/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/offline daily workflows are planned but not currently available/),
+    ).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {
@@ -73,11 +222,11 @@ test.describe('Marketing Site — E2E', () => {
     await page.waitForLoadState('networkidle');
     // Click Features link in header nav
     const featuresLink = page.locator('header').getByRole('link', { name: 'Features' });
-    if (await featuresLink.isVisible()) {
-      await featuresLink.click();
-      await page.waitForURL('**/features', { timeout: 10000 });
-      expect(page.url()).toContain('/features');
-    }
+    await expect(featuresLink).toBeVisible();
+    await expect(featuresLink).toHaveAttribute('href', '/features');
+    await featuresLink.click();
+    await page.waitForURL('**/features', { timeout: 10000 });
+    expect(page.url()).toContain('/features');
   });
 
   test('no console errors on homepage', async ({ page }) => {

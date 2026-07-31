@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
 import { Box } from "@mui/material";
@@ -42,6 +43,7 @@ export default function AcceptInvitation() {
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setValidationErrors({});
 
     const formErrors = validatePasswordForm(password, confirmPassword);
@@ -64,7 +66,8 @@ export default function AcceptInvitation() {
     setSubmitting(true);
 
     try {
-      // Step 1: Sign up the user
+      // Step 1: Create the auth identity, or resume the matching authenticated
+      // identity when an earlier backend acceptance attempt failed.
       const { userId, error: signUpError } = await signUpInvitedUser(
         {
           email: invitationEmail,
@@ -84,10 +87,9 @@ export default function AcceptInvitation() {
       // This handles profile creation, role assignment, and invitation status update
       // all in a single atomic transaction
       try {
-        await acceptInvitation({
-          token: invitation.invitation_token,
-          userId,
-        });
+        // The URL token is the capability being redeemed. The public lookup
+        // response deliberately does not echo that secret back to the client.
+        await acceptInvitation(token!);
       } catch (acceptError: unknown) {
         const errObj = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");
@@ -127,8 +129,7 @@ export default function AcceptInvitation() {
     !invitationExpired &&
     !getRedeemableInvitationEmail(invitation.email);
   const displayError =
-    error ??
-    (!token
+    !token
       ? "Invalid invitation link"
       : loadError
         ? "Invitation not found or invalid"
@@ -136,7 +137,7 @@ export default function AcceptInvitation() {
           ? "This invitation has expired"
           : invitationEmailUnavailable
             ? USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE
-            : null);
+            : null;
   const isExpired = displayError === "This invitation has expired";
   const usernameOnlyInvitationBlocked =
     displayError === USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE;
@@ -184,6 +185,11 @@ export default function AcceptInvitation() {
           </Box>
 
           <Box component="form" onSubmit={handleAccept} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {error && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="password">
                 Create Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>

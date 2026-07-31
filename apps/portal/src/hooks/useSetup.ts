@@ -31,7 +31,6 @@ export const useInvitation = (token: string | null) => {
 
 export const useAcceptInvitation = () => {
   return useMutation({
-    mutationFn: ({ token, userId }: { token: string; userId: string }) =>
-      setupService.acceptInvitation(token, userId),
+    mutationFn: (token: string) => setupService.acceptInvitation(token),
   });
 };

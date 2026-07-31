@@ -12,6 +12,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  ChallengeConsumptionError,
+  consumeChallengeBeforeCommit,
+} from "../_shared/webauthn-challenge-consumption.ts";
+import {
   allowedWebAuthnOrigins,
   b64ToBytes,
   bytesEqual,
@@ -44,13 +48,18 @@ interface VerifyRequest {
 function json(req: Request, body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
   });
 }
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -75,9 +84,10 @@ serve(async (req: Request) => {
     const body: VerifyRequest = await req.json();
 
     const credentialId = body.credentialId ?? body.credential?.id;
-    const clientDataJSONB64 = body.clientDataJSON ?? body.credential?.response?.clientDataJSON;
-    const attestationObjectB64 =
-      body.attestationObject ?? body.credential?.response?.attestationObject;
+    const clientDataJSONB64 = body.clientDataJSON ??
+      body.credential?.response?.clientDataJSON;
+    const attestationObjectB64 = body.attestationObject ??
+      body.credential?.response?.attestationObject;
     const name = body.name;
 
     if (!credentialId || !clientDataJSONB64 || !attestationObjectB64) {
@@ -85,13 +95,16 @@ serve(async (req: Request) => {
     }
 
     // Verify challenge.
-    const { data: challenge } = await supabase
+    const { data: challenge, error: challengeError } = await supabase
       .from("webauthn_challenges")
       .select("*")
       .eq("user_id", user.id)
       .eq("type", "registration")
-      .single();
+      .maybeSingle();
 
+    if (challengeError) {
+      return json(req, { error: "Challenge lookup unavailable" }, 503);
+    }
     if (!challenge || new Date(challenge.expires_at) < new Date()) {
       return json(req, { error: "Invalid or expired challenge" }, 400);
     }
@@ -111,13 +124,19 @@ serve(async (req: Request) => {
 
     if (
       !clientData.challenge ||
-      !timingSafeEqualStr(toB64Url(clientData.challenge), toB64Url(challenge.challenge))
+      !timingSafeEqualStr(
+        toB64Url(clientData.challenge),
+        toB64Url(challenge.challenge),
+      )
     ) {
       return json(req, { error: "Challenge mismatch" }, 400);
     }
 
     const allowedOrigins = allowedWebAuthnOrigins();
-    if (!clientData.origin || !allowedOrigins.includes(clientData.origin.replace(/\/+$/, ""))) {
+    if (
+      !clientData.origin ||
+      !allowedOrigins.includes(clientData.origin.replace(/\/+$/, ""))
+    ) {
       return json(req, { error: "Origin not allowed" }, 400);
     }
 
@@ -143,34 +162,63 @@ serve(async (req: Request) => {
       return json(req, { error: "User presence flag not set" }, 400);
     }
     if (!authData.coseKey) {
-      return json(req, { error: "Attestation has no attested credential data" }, 400);
+      return json(
+        req,
+        { error: "Attestation has no attested credential data" },
+        400,
+      );
     }
 
-    // Store credential (full attestationObject; auth handler extracts the COSE
-    // key from it) plus the authenticator's initial signCount.
-    const { error: credError } = await supabase
-      .from("webauthn_credentials")
-      .insert({
-        user_id: user.id,
-        credential_id: credentialId,
-        public_key: attestationObjectB64,
-        name: name || "Passkey",
-        counter: authData.signCount,
-        created_at: new Date().toISOString(),
-      });
+    // Consume the exact verified challenge before storing the credential. A
+    // failed storage commit leaves the ceremony safely consumed, so the client
+    // must request a new challenge rather than replaying this one.
+    let credentialInsert;
+    try {
+      credentialInsert = await consumeChallengeBeforeCommit(
+        async () =>
+          await supabase
+            .from("webauthn_challenges")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("type", "registration")
+            .eq("challenge", challenge.challenge)
+            .select("user_id"),
+        async () =>
+          await supabase
+            .from("webauthn_credentials")
+            .insert({
+              user_id: user.id,
+              credential_id: credentialId,
+              public_key: attestationObjectB64,
+              name: name || "Passkey",
+              counter: authData.signCount,
+              created_at: new Date().toISOString(),
+            }),
+      );
+    } catch (consumeError) {
+      if (consumeError instanceof ChallengeConsumptionError) {
+        return json(
+          req,
+          {
+            error: consumeError.code === "challenge_already_consumed"
+              ? "Challenge already consumed"
+              : "Challenge consumption unavailable",
+          },
+          consumeError.code === "challenge_already_consumed" ? 409 : 503,
+        );
+      }
+      throw consumeError;
+    }
+    const { error: credError } = credentialInsert;
 
     if (credError) {
       throw new Error(`Failed to store credential: ${credError.message}`);
     }
 
-    // Consume the registration challenge (single-use).
-    await supabase
-      .from("webauthn_challenges")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("type", "registration");
-
-    return json(req, { success: true, message: "Passkey registered successfully" }, 200);
+    return json(req, {
+      success: true,
+      message: "Passkey registered successfully",
+    }, 200);
   } catch (error) {
     console.error("WebAuthn verify error:", error);
     return json(req, { error: "Verification failed" }, 500);

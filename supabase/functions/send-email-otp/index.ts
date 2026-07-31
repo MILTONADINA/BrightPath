@@ -13,6 +13,12 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  cleanupUndeliveredOtp,
+  OtpSendIntegrityError,
+  requirePersistedOtp,
+  requireRateLimitCount,
+} from "./integrity.ts";
 import { generateNumericOtp } from "./otp.ts";
 
 serve(async (req: Request) => {
@@ -48,13 +54,14 @@ serve(async (req: Request) => {
     // lockout.
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
       .toISOString();
-    const { count } = await rateLimitClient
+    const rateLimitResult = await rateLimitClient
       .from("email_otps")
       .select("*", { count: "exact", head: true })
       .eq("email", normalizedEmail)
       .gte("created_at", fifteenMinutesAgo);
+    const count = requireRateLimitCount(rateLimitResult);
 
-    if (count !== null && count >= 5) {
+    if (count >= 5) {
       return new Response(
         JSON.stringify({ error: "Too many requests. Please try again later." }),
         {
@@ -86,7 +93,7 @@ serve(async (req: Request) => {
     // Store hashed OTP (not plaintext). Capture the row id so a failed provider
     // send can be rolled back — otherwise the orphaned row still counts against
     // the per-recipient rate-limit budget even though no code reached the user.
-    const { data: otpRow } = await supabase
+    const otpInsertResult = await supabase
       .from("email_otps")
       .insert({
         email: normalizedEmail,
@@ -95,6 +102,7 @@ serve(async (req: Request) => {
       })
       .select("id")
       .single();
+    const otpRowId = requirePersistedOtp(otpInsertResult);
 
     // Send email. supabase-js `invoke` RESOLVES (does not throw) with a non-null
     // `error` when the invoked function returns a non-2xx status, and send-email
@@ -103,25 +111,36 @@ serve(async (req: Request) => {
     // genuine dispatch failure we must surface instead of falsely reporting
     // "OTP sent" (the caller would then wait for a code that never arrives). The
     // dev simulation branch also returns success:true, so it is not a failure.
-    const { data: sendData, error: sendError } = await supabase.functions.invoke(
-      "send-email",
-      {
-        body: {
-          to: email,
-          subject: "Your Verification Code",
-          text:
-            `Your verification code is: ${otp}. This code expires in 10 minutes.`,
-          html:
-            `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
+    const { data: sendData, error: sendError } = await supabase.functions
+      .invoke(
+        "send-email",
+        {
+          body: {
+            to: email,
+            subject: "Your Verification Code",
+            text:
+              `Your verification code is: ${otp}. This code expires in 10 minutes.`,
+            html:
+              `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
+          },
         },
-      },
-    );
+      );
 
     if (sendError || !(sendData as { success?: boolean } | null)?.success) {
       // Roll back the orphaned OTP row so a failed send does not consume the
       // recipient's rate-limit budget (id is a confirmed email_otps column).
-      if (otpRow?.id) {
-        await supabase.from("email_otps").delete().eq("id", otpRow.id);
+      const cleaned = await cleanupUndeliveredOtp(async () =>
+        await supabase
+          .from("email_otps")
+          .delete()
+          .eq("id", otpRowId)
+          .select("id")
+      );
+      if (!cleaned) {
+        console.error(
+          "send-email-otp: failed to remove the OTP after email delivery failed",
+          { otpRowId },
+        );
       }
       return new Response(
         JSON.stringify({ error: "Failed to send OTP" }),
@@ -147,10 +166,11 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Send OTP error:", error);
+    const status = error instanceof OtpSendIntegrityError ? 503 : 500;
     return new Response(
       JSON.stringify({ error: "Failed to send OTP" }),
       {
-        status: 500,
+        status,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

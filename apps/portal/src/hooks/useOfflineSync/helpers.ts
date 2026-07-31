@@ -5,27 +5,19 @@
 
 import * as offlineApi from "@/lib/api/offline";
 import { offlineQueue, type QueuedOperation } from "@/lib/offline/offlineQueue";
+import { SYNC_LEASE_TIMEOUT_MS } from "./tenantSyncLock";
+
+export {
+  createTenantSyncLockRunner,
+  runWithTenantSyncLock,
+  SYNC_LEASE_TIMEOUT_MS,
+} from "./tenantSyncLock";
 
 export interface SyncOperationResult {
   processed: string[];
   failed: string[];
   conflicted: string[];
   conflictDialog: { operation: QueuedOperation; serverData: unknown } | null;
-}
-
-// A sync does at most two requests with the portal's 30-second API timeout.
-// Two minutes avoids stealing live work while still recovering crashes promptly.
-export const SYNC_LEASE_TIMEOUT_MS = 2 * 60 * 1000;
-const activeTenantSyncs = new Set<string>();
-
-export function claimTenantSync(tenantId: string): boolean {
-  if (activeTenantSyncs.has(tenantId)) return false;
-  activeTenantSyncs.add(tenantId);
-  return true;
-}
-
-export function releaseTenantSync(tenantId: string): void {
-  activeTenantSyncs.delete(tenantId);
 }
 
 /**

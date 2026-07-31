@@ -22,6 +22,7 @@ export interface AuditLogFilters {
   dateFrom?: string;
   dateTo?: string;
   limit?: number;
+  page?: number;
 }
 
 type WireJson =
@@ -73,36 +74,6 @@ function mapAuditLog(row: BackendAuditLogRow): AuditLog {
   };
 }
 
-function endBoundary(value: string): number {
-  const date = new Date(value);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    // A date-only upper bound is a calendar day; include that entire UTC day
-    // instead of dropping every event after midnight.
-    date.setUTCHours(23, 59, 59, 999);
-  }
-  return date.getTime();
-}
-
-export function filterAndMapAuditLogs(
-  rows: BackendAuditLogRow[],
-  filters?: AuditLogFilters,
-): AuditLog[] {
-  const userId = filters?.user_id ?? filters?.userId;
-  const from = filters?.dateFrom ? new Date(filters.dateFrom).getTime() : undefined;
-  const to = filters?.dateTo ? endBoundary(filters.dateTo) : undefined;
-  const limit = Math.min(100, Math.max(1, Math.trunc(filters?.limit ?? 100)));
-
-  return rows
-    .map(mapAuditLog)
-    .filter((row) => {
-      const createdAt = new Date(row.created_at).getTime();
-      return (
-        (!filters?.action || row.action === filters.action) &&
-        (!filters?.entity_type || row.entity_type === filters.entity_type) &&
-        (!userId || row.user_id === userId) &&
-        (from === undefined || createdAt >= from) &&
-        (to === undefined || createdAt <= to)
-      );
-    })
-    .slice(0, limit);
+export function mapAuditLogs(rows: BackendAuditLogRow[]): AuditLog[] {
+  return rows.map(mapAuditLog);
 }

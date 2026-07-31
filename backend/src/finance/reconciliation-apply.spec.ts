@@ -1,5 +1,12 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  applyPaymentToInvoiceRun,
+  completeClaimedPayment,
+} from './reconciliation-apply.helper';
 
 // R44: the MANUAL reconcile path (client-supplied paymentId + invoiceId) must
 // enforce the same-student and same-currency invariants the create/recredit
@@ -67,7 +74,7 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     );
   });
 
-  it('applies when student and currency match (null currency treated as USD)', async () => {
+  it('applies when student and currency match (null currency treated as KES)', async () => {
     const tx = makeTx(
       { id: 'p1', student_id: 'A', currency: null, amount: 100 },
       {
@@ -81,5 +88,63 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     );
     const ok = await applyPaymentToInvoiceRun(tx, base);
     expect(ok).toBe(true);
+  });
+
+  it('throws so the payment claim rolls back when the invoice credit loses a terminal-status race', async () => {
+    const tx = makeTx(
+      { id: 'p1', student_id: 'A', currency: 'USD', amount: 100 },
+      {
+        id: 'inv1',
+        student_id: 'A',
+        currency: 'USD',
+        total_amount: 100,
+        amount_paid: 0,
+        status: 'pending',
+      },
+    ) as {
+      payments: { updateMany: jest.Mock };
+      invoices: { updateMany: jest.Mock };
+    };
+    tx.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      applyPaymentToInvoiceRun(tx as never, base),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('completeClaimedPayment — tenant-scoped terminal CAS', () => {
+  it('completes only the payment claimed for this tenant and invoice', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+
+    await completeClaimedPayment(
+      { payments: { updateMany } } as never,
+      'p1',
+      't1',
+      'inv1',
+    );
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: 'inv1',
+      },
+      data: { status: 'completed' },
+    });
+  });
+
+  it('throws so the invoice credit and credit note roll back when the claim changed', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+
+    await expect(
+      completeClaimedPayment(
+        { payments: { updateMany } } as never,
+        'p1',
+        't1',
+        'inv1',
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 });

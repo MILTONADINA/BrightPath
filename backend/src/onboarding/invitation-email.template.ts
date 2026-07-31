@@ -10,7 +10,6 @@ export function buildInvitationEmailHtml(params: {
   email: string;
   role: string;
   invitationUrl: string;
-  tempPassword: string;
   expiresInHours: number;
 }): string {
   const {
@@ -19,7 +18,6 @@ export function buildInvitationEmailHtml(params: {
     email,
     role,
     invitationUrl,
-    tempPassword,
     expiresInHours,
   } = params;
 
@@ -46,16 +44,16 @@ export function buildInvitationEmailHtml(params: {
             <p style="font-size: 16px;">Hello ${safeDisplayName},</p>
             <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${safeRole}</strong>.</p>
             <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
-              <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
-              <p style="margin: 10px 0;"><strong>Email:</strong> ${safeEmail}</p>
-              <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
+              <h3 style="margin-top: 0; color: #667eea;">Set Up Your Account</h3>
+              <p style="margin: 10px 0;"><strong>Account email:</strong> ${safeEmail}</p>
+              <p style="margin: 10px 0;">Use the secure invitation link below to create your password and finish setting up your account.</p>
             </div>
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${invitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+              <a href="${invitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Create Password</a>
             </div>
             <p style="font-size: 14px; color: #666;">This invitation expires in ${expiresInHours} hours.</p>
             <p style="font-size: 14px; color: #666; margin-top: 30px;">
-              <strong>Important:</strong> Please change your password after your first login for security.
+              <strong>Important:</strong> This link is unique to your invitation. Do not forward it.
             </p>
           </div>
           <div style="text-align: center; margin-top: 20px; padding: 20px; font-size: 12px; color: #999;">

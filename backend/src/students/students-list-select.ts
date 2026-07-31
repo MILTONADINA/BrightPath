@@ -28,6 +28,10 @@ export const STUDENTS_LIST_SELECT = {
     },
     select: {
       id: true,
+      // Grade entry resolves a student's genuine section for the assessment
+      // term. Without this FK, two active term enrollments in one parent class
+      // are indistinguishable on the mobile client.
+      term_id: true,
       class_sections: {
         select: {
           id: true,

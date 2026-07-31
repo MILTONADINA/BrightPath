@@ -4,20 +4,27 @@ on:
   push:
     branches: [main, develop]
     # This pipeline only exercises the portal (vitest, typecheck, lint, build,
-    # a11y). Scope it to portal + shared deps so backend-only / dependency-lock /
-    # docs / workflow-config pushes don't burn its ~24 jobs of Actions minutes.
+    # a11y). Scope it to portal + shared deps so backend-only / docs changes do
+    # not burn its ~24 jobs of Actions minutes. Its own workflow and discovery
+    # guard are included so wiring-only corrections exercise the gate they edit.
     paths:
       - 'apps/portal/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'scripts/test-portal-vitest-discovery.mjs'
+      - '.github/workflows/ci-comprehensive.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'apps/portal/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'scripts/test-portal-vitest-discovery.mjs'
+      - '.github/workflows/ci-comprehensive.yml'
 
 # Cancel in-progress runs when a new run is triggered
 concurrency:
@@ -139,6 +146,10 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      - name: Verify Vitest discovers the complete portal test inventory
+        if: ${{ matrix.shard == 1 }}
+        working-directory: ${{ github.workspace }}
+        run: node scripts/test-portal-vitest-discovery.mjs
       - name: Run tests (shard ${{ matrix.shard }}/16)
         # Invoke vitest via `exec`, NOT the pnpm `test` script with `-- --shard`:
         # the script form forwards a literal `--` that vitest treats as a filename
@@ -253,11 +264,33 @@ jobs:
           path: apps/portal/test-results/a11y/
           retention-days: 30
 
-  # Job 9: E2E Tests — BLOCKING on main pushes (skipped on PRs: needs live
-  # Supabase). Previously this job was DOUBLY non-blocking: the step swallowed
-  # failure with `exit 0` AND the job was excluded from all-checks-passed, so a
-  # fully broken E2E suite still showed green. Now a genuine failure (after one
-  # retry for live-service flakiness) fails this job and all-checks-passed.
+  # Job 9: production-PWA offline proof — BLOCKING on pull requests and pushes.
+  # This is deliberately separate from the live-service E2E job below. Keeping
+  # it inside a main-push-only job made the PR gate look wired while never
+  # exercising the service worker before merge.
+  pwa-offline:
+    name: Production PWA works offline
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browser
+        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+      - name: Prove the production PWA app shell works offline
+        run: pnpm --filter @brightpath/portal test:e2e:offline
+        env:
+          CI: true
+
+  # Job 10: live-service E2E — BLOCKING on main pushes. It is skipped on PRs
+  # because it needs the live Supabase project; the local production-PWA proof
+  # above still runs before merge.
   e2e:
     name: E2E Tests (blocking on main push)
     needs: [typecheck, lint, test, build]
@@ -300,9 +333,9 @@ jobs:
           path: apps/portal/playwright-report/
           retention-days: 30
 
-  # Job 10: Status check (aggregate)
+  # Job 11: Status check (aggregate)
   all-checks-passed:
-    needs: [setup, typecheck, lint, test, build, accessibility, e2e]
+    needs: [setup, typecheck, lint, test, build, accessibility, pwa-offline, e2e]
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -315,6 +348,7 @@ jobs:
           echo "Test: ${{ needs.test.result }}"
           echo "Build: ${{ needs.build.result }}"
           echo "Accessibility: ${{ needs.accessibility.result }}"
+          echo "PWA offline: ${{ needs.pwa-offline.result }}"
           echo "E2E: ${{ needs.e2e.result }}"
 
           FAILED=0
@@ -338,6 +372,10 @@ jobs:
           fi
           if [[ "${{ needs.build.result }}" != "success" ]]; then
             echo "Build failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.pwa-offline.result }}" != "success" ]]; then
+            echo "Production PWA offline proof failed"
             FAILED=1
           fi
 

@@ -1,4 +1,3 @@
-import { createInvitation } from "@/lib/api/invitations";
 import * as dataOps from "@/lib/api/data-ops";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { z } from "zod";
@@ -129,35 +128,11 @@ export async function bulkImportStudents(
 
       safeLogger.logRow(rowNum, "success", "Profile created");
 
-      // Step 2: Create an invitation only when it can be redeemed. A phone-only
-      // row still imports the student, but Supabase password auth cannot activate
-      // its invitation until the backend owns username-only identity creation.
-      if (validatedRow.email) {
-        const username = validatedRow.admission_number
-          .toLowerCase()
-          .replace(/\s+/g, ".");
-        safeLogger.logRow(rowNum, "processing", "Creating invitation");
-
-        const inviteResult = await createInvitation({
-          username,
-          display_name: validatedRow.full_name,
-          email: validatedRow.email,
-          phone: validatedRow.phone || undefined,
-          role: "student",
-          tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`,
-        });
-
-        if (!inviteResult.success) {
-          safeLogger.logRow(rowNum, "error", "Invitation failed");
-          // Log warning but don't fail the student import
-        }
-      } else if (validatedRow.phone) {
-        safeLogger.logRow(
-          rowNum,
-          "error",
-          "Invitation skipped: a valid email is required for account activation",
-        );
-      }
+      // This endpoint creates the academic student record, not an auth
+      // identity. Do not layer a custom invitation on top: its acceptance path
+      // cannot link the new profile back to students.profile_id and would give
+      // the family an account that cannot access this student. Account linking
+      // belongs in a dedicated server-side provisioning workflow.
 
       result.success++;
       safeLogger.logRow(rowNum, "success");

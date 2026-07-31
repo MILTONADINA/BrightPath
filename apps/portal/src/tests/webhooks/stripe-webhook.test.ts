@@ -1,21 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-
-// Resolve the Deno edge-function source + its idempotency migration from the
-// repo root so the contract tests below assert against the real deployed code
-// (the edge function uses https:// imports and cannot be imported by vitest).
-const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(here, '../../../../..');
-const edgeSource = readFileSync(
-  resolve(repoRoot, 'supabase/functions/stripe-webhook/index.ts'),
-  'utf8',
-);
-const dedupMigration = readFileSync(
-  resolve(repoRoot, 'supabase/migrations/20260612000000_webhook_logs_event_id_unique.sql'),
-  'utf8',
-);
 
 /**
  * Stripe Webhook Signature Verification Tests
@@ -29,8 +12,11 @@ const dedupMigration = readFileSync(
  * 1. Valid signatures are accepted
  * 2. Invalid signatures are rejected with 401
  * 3. Missing signatures are rejected with 401
- * 4. Duplicate event IDs are handled (idempotency)
- * 5. Missing webhook secret returns 503
+ * 4. Missing webhook secret returns 503
+ *
+ * Fee-settlement idempotency is exercised against the real Deno settlement
+ * function in fee-settlement-idempotency_test.ts. This Vitest suite
+ * intentionally does not parse edge-function source text.
  *
  * Note: These tests use mocked fetch responses in test environment.
  * Real webhook testing should be done in integration environment.
@@ -82,63 +68,6 @@ describe('Stripe Webhook Security', () => {
       // Note: This test requires a way to temporarily unset the secret
       // or use a test environment where it's not set
       // Implementation depends on test environment setup
-    });
-  });
-
-  // The edge function runs on Deno and cannot be imported here, so these are
-  // source-contract tests: they assert the idempotency + monotonicity
-  // invariants that prevent re-delivered Stripe events from double-crediting an
-  // invoice (HIGH payments finding). They fail loudly if a future edit removes
-  // a guard, which a live network test against an undeployed function cannot.
-  describe('Idempotency (fee settlement)', () => {
-    it('persists the Stripe event.id to a UNIQUE webhook_logs key', () => {
-      // Migration creates the unique (provider, event_id) key the handler
-      // races a single INSERT against to detect replays.
-      expect(dedupMigration).toMatch(/CREATE UNIQUE INDEX[\s\S]*webhook_logs[\s\S]*\(provider, event_id\)/i);
-    });
-
-    it('inserts the dedup log row BEFORE any settlement mutation', () => {
-      const dedupIdx = edgeSource.indexOf('.from("webhook_logs")');
-      const switchIdx = edgeSource.indexOf('switch (event.type)');
-      expect(dedupIdx).toBeGreaterThan(-1);
-      expect(switchIdx).toBeGreaterThan(-1);
-      // The webhook_logs insert (dedup gate) must come before the settlement switch.
-      expect(dedupIdx).toBeLessThan(switchIdx);
-    });
-
-    it('drops a replayed event on unique violation (23505) without mutating', () => {
-      expect(edgeSource).toContain('"23505"');
-      expect(edgeSource).toMatch(/duplicate:\s*true/);
-    });
-
-    it('scopes every fee-path settlement UPDATE by source status (monotonic)', () => {
-      // succeeded / payment_failed only transition from pending.
-      expect(edgeSource).toContain('reconcileFeePayment(paymentIntent.id, "pending"');
-      // R66: refund (charge.refunded) reverses ONLY the new delta via
-      // computeRefundReversal, and the charge.refunded path is scoped to the
-      // completed source row (monotonic completed -> refunded; a partial refund
-      // keeps the row 'completed' so a later partial refund still matches).
-      expect(edgeSource).toContain('computeRefundReversal');
-      expect(edgeSource).toMatch(/charge\.refunded[\s\S]*?\.eq\("status", "completed"\)/);
-      // reconcileFeePayment adds the .eq("status", fromStatus) guard.
-      expect(edgeSource).toMatch(/reconcileFeePayment[\s\S]*?\.eq\("status", fromStatus\)/);
-    });
-
-    it('never allows refunded -> completed (succeeded guarded on pending)', () => {
-      // A re-delivered succeeded after a refund matches 0 rows because the row
-      // is no longer pending — the completed transition is unreachable post-refund.
-      const succeededBlock = edgeSource.slice(
-        edgeSource.indexOf('case "payment_intent.succeeded"'),
-        edgeSource.indexOf('case "payment_intent.payment_failed"'),
-      );
-      expect(succeededBlock).toContain('"pending"');
-      expect(succeededBlock).not.toContain('"refunded"');
-    });
-
-    it('only falls back to the subscription flow when no fee row exists', () => {
-      expect(edgeSource).toContain('feePaymentExists');
-      // The subscription reconcile is gated on the fee row being absent.
-      expect(edgeSource).toMatch(/!\(await feePaymentExists\([^)]*\)\)\)?\s*\)?\s*\{?[\s\S]*?reconcileSubscriptionPayment/);
     });
   });
 

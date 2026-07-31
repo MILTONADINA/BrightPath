@@ -33,5 +33,6 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffAssignmentsController,
     StaffHomeroomController,
   ],
+  exports: [StaffService],
 })
 export class StaffModule {}

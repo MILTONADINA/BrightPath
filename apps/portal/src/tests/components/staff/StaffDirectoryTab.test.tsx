@@ -212,6 +212,26 @@ describe('StaffDirectoryTab', () => {
     expect(screen.getByText('Creating')).toBeTruthy();
   });
 
+  it('opens the create dialog when the parent issues a new request', () => {
+    const { rerender } = renderTab({ createDialogRequest: 0 });
+    expect(screen.queryByTestId('create-staff-dialog')).toBeNull();
+
+    rerender(
+      React.createElement(
+        MuiThemeProvider,
+        { theme: lightTheme },
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(StaffDirectoryTab, { createDialogRequest: 1 }),
+        ),
+      ),
+    );
+
+    expect(screen.getByTestId('create-staff-dialog')).toBeTruthy();
+    expect(screen.getByText('Creating')).toBeTruthy();
+  });
+
   it('opens edit staff dialog', () => {
     renderTab();
     const editButtons = screen.getAllByLabelText('Edit staff member');

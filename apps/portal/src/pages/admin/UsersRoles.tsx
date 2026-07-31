@@ -4,13 +4,10 @@
  */
 
 import { useState } from "react";
-import MailIcon from "@mui/icons-material/Mail";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import SearchIcon from "@mui/icons-material/Search";
-import UploadIcon from "@mui/icons-material/Upload";
-import { SendInvitationDialog } from "@/components/admin/SendInvitationDialog";
+import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { EditUserRoleDialog } from "@/components/admin/EditUserRoleDialog";
-import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,10 +20,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
 
 export default function UsersRoles() {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
-  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [addStaffDialogOpen, setAddStaffDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   // State for user editing
   const [selectedUser, setSelectedUser] = useState<{
@@ -39,6 +35,7 @@ export default function UsersRoles() {
 
   // Fetch users in the tenant using the refactored hook
   const { data: users, isLoading } = useTenantUsers(profile?.tenant_id);
+  const canCreateStaff = hasRole("admin") || hasRole("school_admin");
 
   const filteredUsers = users?.filter(user =>
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -49,33 +46,30 @@ export default function UsersRoles() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Users & Roles"
-        description="Invite users and manage role assignments"
+        description="Add staff and manage role assignments"
       />
 
-      {/* Invite User Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <PersonAddIcon sx={{ height: 20, width: 20 }} />
-            Add Users
-          </CardTitle>
-          <CardDescription>
-            Invite individual users or import multiple users at once
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Button onClick={() => setInviteDialogOpen(true)} sx={{ flex: 1 }}>
-              <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Invite Single User
-            </Button>
-            <Button onClick={() => setBulkImportOpen(true)} variant="outline" sx={{ flex: 1 }}>
-              <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Bulk Import Users
-            </Button>
-          </Box>
-        </CardContent>
-      </Card>
+      {canCreateStaff && (
+        <Card>
+          <CardHeader>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PersonAddIcon sx={{ height: 20, width: 20 }} />
+              Add Staff
+            </CardTitle>
+            <CardDescription>
+              Create the staff record, tenant role, and secure account invitation in one workflow
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ display: 'flex' }}>
+              <Button onClick={() => setAddStaffDialogOpen(true)}>
+                <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Add Staff
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Existing Users */}
       <Card>
@@ -168,8 +162,9 @@ export default function UsersRoles() {
         </CardContent>
       </Card>
 
-      <SendInvitationDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
-      <BulkUserImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} />
+      {canCreateStaff && (
+        <AddStaffDialog open={addStaffDialogOpen} onOpenChange={setAddStaffDialogOpen} />
+      )}
       <EditUserRoleDialog
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
@@ -178,4 +173,3 @@ export default function UsersRoles() {
     </Box>
   );
 }
-

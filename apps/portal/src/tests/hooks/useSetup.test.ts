@@ -13,11 +13,12 @@ vi.mock('@/lib/api/setup', () => ({
     initializeGroupTenant: vi.fn().mockResolvedValue(undefined),
     waitForTenantSetup: vi.fn().mockResolvedValue(undefined),
     getInvitationByToken: vi.fn().mockResolvedValue({
-      id: 'inv1',
-      tenant_id: 'ten1',
+      username: 'teacher1',
+      display_name: 'Teacher One',
+      email: 'teacher@example.com',
       role: 'teacher',
-      invitation_token: 'tok123',
       status: 'pending',
+      expires_at: '2099-01-01T00:00:00.000Z',
     }),
     acceptInvitation: vi.fn().mockResolvedValue(undefined),
   },
@@ -99,8 +100,7 @@ describe('useInvitation', () => {
     const { result } = renderHook(() => useInvitation('tok123'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toEqual(expect.objectContaining({
-      id: 'inv1',
-      tenant_id: 'ten1',
+      username: 'teacher1',
       role: 'teacher',
     }));
   });
@@ -120,11 +120,11 @@ describe('useAcceptInvitation', () => {
     expect(result.current).toHaveProperty('isPending');
   });
 
-  it('calls acceptInvitation with token and userId', async () => {
+  it('calls acceptInvitation with the URL token only', async () => {
     const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ token: 'tok123', userId: 'u1' });
+      await result.current.mutateAsync('tok123');
     });
-    expect(setupService.acceptInvitation).toHaveBeenCalledWith('tok123', 'u1');
+    expect(setupService.acceptInvitation).toHaveBeenCalledWith('tok123');
   });
 });

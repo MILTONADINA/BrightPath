@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,18 +16,25 @@ describe('InvitationsManagementService', () => {
     user_invitations_v2: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
-    profiles: {
-      upsert: jest.fn(),
-      findUnique: jest.fn(),
-    },
-    organizations: {
-      findFirst: jest.fn(),
-    },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
   };
   const mockEmail = { sendEmail: jest.fn() };
   const mockConfig = { get: jest.fn() };
+  const pendingInvitation = {
+    id: 'inv-1',
+    email: 'a@b.com',
+    display_name: 'A B',
+    role: 'org_admin',
+    tenant_id: 'tenant-1',
+    school_id: 'org-1',
+    organization_id: 'org-1',
+    status: 'pending',
+    invitation_token: 'old-token',
+    updated_at: new Date('2026-07-31T00:00:00.000Z'),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -35,6 +46,11 @@ describe('InvitationsManagementService', () => {
       ],
     }).compile();
     service = module.get(InvitationsManagementService);
+    mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
+    mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 1 });
+    mockEmail.sendEmail.mockResolvedValue({ success: true });
+    mockConfig.get.mockReturnValue(undefined);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -51,7 +67,6 @@ describe('InvitationsManagementService', () => {
       await service.list('tenant-1', 'pending');
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },
-        // SEC R65: the acceptance credential must never be surfaced in the list.
         omit: { invitation_token: true },
         orderBy: { created_at: 'desc' },
         take: 100,
@@ -62,71 +77,151 @@ describe('InvitationsManagementService', () => {
   describe('resend', () => {
     it('404s when the invitation is not in the caller tenant', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
+      await expect(
+        service.resend('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('extends the exact pending row and reuses its still-valid token', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+
+      const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+
+      const updateArg =
+        mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
+      expect(updateArg.where).toEqual({
+        id: 'inv-1',
+        tenant_id: 'tenant-1',
+        status: 'pending',
+        invitation_token: 'old-token',
+        updated_at: pendingInvitation.updated_at,
+      });
+      expect(updateArg.data).not.toHaveProperty('invitation_token');
+      expect(updateArg.data).not.toHaveProperty('status');
+      expect(updateArg.data).not.toHaveProperty('accepted_at');
+      expect(mockEmail.sendEmail.mock.calls[0][0].html).toContain(
+        'token=old-token',
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: true,
+          notification_sent: true,
+          notification_error: null,
+        }),
+      );
+    });
+
+    it.each(['accepted', 'cancelled'])(
+      'does not resurrect a terminal %s invitation',
+      async (status) => {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+          ...pendingInvitation,
+          status,
+        });
+        await expect(
+          service.resend('inv-1', 'tenant-1', 'admin-1'),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(
+          mockPrisma.user_invitations_v2.updateMany,
+        ).not.toHaveBeenCalled();
+        expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+      },
+    );
+
+    it('loses safely when acceptance or another lifecycle write wins the CAS', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.resend('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('reports provider failure without changing the invitation token', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockEmail.sendEmail.mockResolvedValue({
+        success: false,
+        error: 'Provider unavailable',
+      });
+
+      const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+
+      const updateData =
+        mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0].data;
+      expect(updateData).not.toHaveProperty('invitation_token');
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          error: 'Provider unavailable',
+          notification_sent: false,
+          notification_error: 'Provider unavailable',
+        }),
+      );
+    });
+
+    it('fails closed when the current actor can no longer grant the role', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        role: 'owner',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+
+      await expect(
+        service.resend('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
+      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid or foreign stored organization binding', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.resend('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockEmail.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing actor and a legacy invitation without email', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
       await expect(service.resend('inv-1', 'tenant-1')).rejects.toBeInstanceOf(
-        NotFoundException,
+        ForbiddenException,
       );
-    });
 
-    it('rotates the token, extends expiry and re-emails', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        email: 'a@b.com',
-        display_name: 'A B',
-        role: 'teacher',
-        tenant_id: 'tenant-1',
+        ...pendingInvitation,
+        email: null,
       });
-      mockPrisma.user_invitations_v2.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) => ({
-          id: 'inv-1',
-          email: 'a@b.com',
-          display_name: 'A B',
-          role: 'teacher',
-          ...data,
-        }),
-      );
-      mockEmail.sendEmail.mockResolvedValue({ success: true });
-      mockConfig.get.mockReturnValue(undefined);
-
-      const result = await service.resend('inv-1', 'tenant-1');
-
-      const updateArg = mockPrisma.user_invitations_v2.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'inv-1' });
-      expect(updateArg.data.status).toBe('pending');
-      expect(typeof updateArg.data.invitation_token).toBe('string');
-      expect(mockEmail.sendEmail).toHaveBeenCalled();
-      expect(result.success).toBe(true);
+      await expect(
+        service.resend('inv-1', 'tenant-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
-    // Injection: display_name and role are client-controlled — they must be
-    // HTML-escaped before interpolation into the email body so an attacker
-    // cannot inject markup/script (stored/reflected HTML injection).
-    it('escapes client-controlled display_name and role in the email HTML', async () => {
+    it('escapes the client-controlled display name in email HTML', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        email: 'a@b.com',
+        ...pendingInvitation,
         display_name: '<img src=x onerror=alert(1)>',
-        role: '<b>admin</b>',
-        tenant_id: 'tenant-1',
       });
-      mockPrisma.user_invitations_v2.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) => ({
-          id: 'inv-1',
-          email: 'a@b.com',
-          display_name: '<img src=x onerror=alert(1)>',
-          role: '<b>admin</b>',
-          ...data,
-        }),
-      );
-      mockEmail.sendEmail.mockResolvedValue({ success: true });
-      mockConfig.get.mockReturnValue(undefined);
 
-      await service.resend('inv-1', 'tenant-1');
-
+      await service.resend('inv-1', 'tenant-1', 'admin-1');
       const html = mockEmail.sendEmail.mock.calls[0][0].html as string;
       expect(html).not.toContain('<img src=x onerror=alert(1)>');
-      expect(html).not.toContain('<b>admin</b>');
       expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
-      expect(html).toContain('&lt;b&gt;admin&lt;/b&gt;');
     });
   });
 
@@ -144,115 +239,41 @@ describe('InvitationsManagementService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('soft-cancels the invitation in the caller tenant', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
-      });
-      mockPrisma.user_invitations_v2.update.mockResolvedValue({ id: 'inv-1' });
-
+    it('soft-cancels only the exact still-pending invitation', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
       const result = await service.cancelInvitation('inv-1', 'tenant-1');
-
-      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+      expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          status: 'pending',
+          invitation_token: 'old-token',
+          updated_at: pendingInvitation.updated_at,
+        },
+        data: { status: 'cancelled', updated_at: expect.any(Date) },
       });
-      const updateArg = mockPrisma.user_invitations_v2.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'inv-1' });
-      expect(updateArg.data.status).toBe('cancelled');
       expect(result).toEqual({ success: true, invitation_id: 'inv-1' });
     });
-  });
 
-  describe('createInvitationProfile', () => {
-    it('rejects without a tenant', async () => {
-      await expect(
-        service.createInvitationProfile(undefined, 'u1', {
-          id: 'u1',
-          full_name: 'A',
-          email: 'a@b.com',
-        }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('rejects when data.id is not the caller JWT subject (cross-user tamper)', async () => {
-      await expect(
-        service.createInvitationProfile('tenant-1', 'attacker-id', {
-          id: 'victim-id',
-          full_name: 'Mallory',
-          email: 'm@evil.com',
-        }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
-      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
-    });
-
-    it('rejects when the caller JWT subject is missing', async () => {
-      await expect(
-        service.createInvitationProfile('tenant-1', undefined, {
-          id: 'u1',
-          full_name: 'A',
-          email: 'a@b.com',
-        }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
-    });
-
-    it('forces the JWT tenant onto the upserted profile', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
-      mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
-      await service.createInvitationProfile('tenant-1', 'u1', {
-        id: 'u1',
-        school_id: 'org-1',
-        full_name: 'A',
-        email: 'a@b.com',
-        phone: '+254700000000',
-      });
-      const arg = mockPrisma.profiles.upsert.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 'u1' });
-      expect(arg.create.tenant_id).toBe('tenant-1');
-      expect(arg.create.organization_id).toBe('org-1');
-    });
-
-    it('updates an existing same-tenant profile (own-tenant id)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-1',
-      });
-      mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
-      await service.createInvitationProfile('tenant-1', 'u1', {
-        id: 'u1',
-        full_name: 'A',
-        email: 'a@b.com',
-      });
-      expect(mockPrisma.profiles.upsert).toHaveBeenCalled();
-    });
-
-    it('rejects when the target id belongs to another tenant (cross-tenant takeover)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-2',
+    it('does not overwrite an accepted invitation and loses a concurrent race safely', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        status: 'accepted',
       });
       await expect(
-        service.createInvitationProfile('tenant-1', 'victim-id', {
-          id: 'victim-id',
-          full_name: 'Mallory',
-          email: 'm@evil.com',
-        }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
-    });
+        service.cancelInvitation('inv-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
 
-    it('404s when school_id (org FK) is not in the caller tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      mockPrisma.organizations.findFirst.mockResolvedValue(null);
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.user_invitations_v2.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        service.createInvitationProfile('tenant-1', 'u1', {
-          id: 'u1',
-          school_id: 'foreign-org',
-          full_name: 'A',
-          email: 'a@b.com',
-        }),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
+        service.cancelInvitation('inv-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 });

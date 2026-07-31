@@ -8,15 +8,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock dependencies
-vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({ success: true, tempPassword: 'TempPass1!' }),
-}));
-
 vi.mock('@/lib/api/data-ops', () => ({
   createStudentWithProfile: vi.fn().mockResolvedValue({ id: 'stu-1' }),
   createStaffMemberAtomic: vi.fn().mockResolvedValue({ success: true }),
   ensureDepartmentExists: vi.fn().mockResolvedValue('dept-1'),
-  isPrincipalRoleTaken: vi.fn().mockResolvedValue(false),
+  findDepartmentByName: vi.fn().mockResolvedValue({ id: 'dept-1', name: 'Math' }),
   getProgramsForSchool: vi.fn().mockResolvedValue([]),
   getDepartmentsForSchool: vi.fn().mockResolvedValue([]),
   ensureProgramExists: vi.fn().mockResolvedValue('prog-1'),
@@ -43,7 +39,6 @@ vi.mock('@/lib/entitlements/quotaService', () => ({
 
 import { parseCSV, bulkImportStudents, bulkImportStaff, bulkImportCourses, bulkImportFeeStructures } from '@/lib/csvParser';
 import * as dataOps from '@/lib/api/data-ops';
-import { createInvitation } from '@/lib/api/invitations';
 
 describe('csvParser', () => {
   beforeEach(() => {
@@ -282,6 +277,7 @@ describe('csvParser', () => {
           full_name: 'Mr. Teacher',
           email: 'teacher@school.com',
           role: 'teacher',
+          hire_date: '2025-01-15',
           _rowNumber: 2,
         },
       ];
@@ -294,8 +290,8 @@ describe('csvParser', () => {
 
     it('should normalize role names', async () => {
       const data = [
-        { full_name: 'Admin User', email: 'admin@school.com', role: 'administrator', _rowNumber: 2 },
-        { full_name: 'Finance Officer', email: 'finance@school.com', role: 'finance officer', _rowNumber: 3 },
+        { full_name: 'Admin User', email: 'admin@school.com', role: 'administrator', hire_date: '2025-01-15', _rowNumber: 2 },
+        { full_name: 'Finance Officer', email: 'finance@school.com', role: 'finance officer', hire_date: '2025-01-15', _rowNumber: 3 },
       ];
 
       const result = await bulkImportStaff(data, context);
@@ -305,40 +301,25 @@ describe('csvParser', () => {
 
     it('should reject invalid roles', async () => {
       const data = [
-        { full_name: 'Unknown Role', email: 'unknown@school.com', role: 'janitor', _rowNumber: 2 },
+        { full_name: 'Unknown Role', email: 'unknown@school.com', role: 'janitor', hire_date: '2025-01-15', _rowNumber: 2 },
       ];
 
       const result = await bulkImportStaff(data, context);
 
       expect(result.failed).toBe(1);
-      expect(result.errors[0].error).toContain('Invalid role');
+      expect(result.errors[0].error).toContain('Invalid staff role');
     });
 
-    it('should enforce single principal per school', async () => {
-      vi.mocked(dataOps.isPrincipalRoleTaken).mockResolvedValue(true);
-
+    it('does not pretend to enforce principal cardinality in the client', async () => {
       const data = [
-        { full_name: 'New Principal', email: 'principal@school.com', role: 'principal', _rowNumber: 2 },
+        { full_name: 'Principal A', email: 'a@school.com', role: 'principal', hire_date: '2025-01-15', _rowNumber: 2 },
+        { full_name: 'Principal B', email: 'b@school.com', role: 'principal', hire_date: '2025-01-15', _rowNumber: 3 },
       ];
 
       const result = await bulkImportStaff(data, context);
 
-      expect(result.failed).toBe(1);
-      expect(result.errors[0].error).toContain('principal already exists');
-    });
-
-    it('should prevent duplicate principals in same batch', async () => {
-      vi.mocked(dataOps.isPrincipalRoleTaken).mockResolvedValue(false);
-
-      const data = [
-        { full_name: 'Principal A', email: 'a@school.com', role: 'principal', _rowNumber: 2 },
-        { full_name: 'Principal B', email: 'b@school.com', role: 'principal', _rowNumber: 3 },
-      ];
-
-      const result = await bulkImportStaff(data, context);
-
-      expect(result.success).toBe(1);
-      expect(result.failed).toBe(1);
+      expect(result.success).toBe(2);
+      expect(result.failed).toBe(0);
     });
 
     it('should require exactly one department for HOD', async () => {
@@ -348,6 +329,7 @@ describe('csvParser', () => {
           email: 'hod@school.com',
           role: 'hod',
           department_name: 'Math, Science',
+          hire_date: '2025-01-15',
           _rowNumber: 2,
         },
       ];
@@ -355,13 +337,13 @@ describe('csvParser', () => {
       const result = await bulkImportStaff(data, context);
 
       expect(result.failed).toBe(1);
-      expect(result.errors[0].error).toContain('HOD must have exactly one department');
+      expect(result.errors[0].error).toContain('exactly one department');
     });
 
     it('should call progress callback', async () => {
       const onProgress = vi.fn();
       const data = [
-        { full_name: 'Teacher A', email: 'a@school.com', role: 'teacher', _rowNumber: 2 },
+        { full_name: 'Teacher A', email: 'a@school.com', role: 'teacher', hire_date: '2025-01-15', _rowNumber: 2 },
       ];
 
       await bulkImportStaff(data, context, onProgress);
@@ -369,17 +351,15 @@ describe('csvParser', () => {
       expect(onProgress).toHaveBeenCalledWith(100, 1, 1);
     });
 
-    it('should include credentials for successful imports', async () => {
-      vi.mocked(createInvitation).mockResolvedValue({ success: true, tempPassword: 'Pass123!' } as any);
-
+    it('should rely on the single identity-service invite sent by POST /staff', async () => {
       const data = [
-        { full_name: 'Teacher A', email: 'a@school.com', role: 'teacher', _rowNumber: 2 },
+        { full_name: 'Teacher A', email: 'a@school.com', role: 'teacher', hire_date: '2025-01-15', _rowNumber: 2 },
       ];
 
       const result = await bulkImportStaff(data, context);
 
-      expect(result.credentials).toBeDefined();
-      expect(result.credentials!.length).toBeGreaterThanOrEqual(0);
+      expect(result).not.toHaveProperty('invitations');
+      expect(result).not.toHaveProperty('credentials');
     });
   });
 

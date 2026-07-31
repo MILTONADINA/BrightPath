@@ -41,11 +41,11 @@ const plans = [
       { text: 'Up to 2,000 students', included: true },
       { text: '1 school', included: true },
       { text: 'Everything in Starter', included: true },
-      { text: 'Offline sync (works without internet)', included: true },
+      { text: 'Offline mobile sync — Coming Soon', included: false },
       { text: 'Teacher-parent messaging', included: true },
       { text: 'Timetable management', included: true },
       { text: 'Advanced reports & exports', included: true },
-      { text: 'Native mobile apps (Android & iOS)', included: true },
+      { text: 'Native Android & iOS apps — Coming Soon', included: false },
       { text: 'Priority email support', included: true },
       { text: 'Mobile money integration', included: false },
     ],
@@ -65,7 +65,7 @@ const plans = [
       { text: 'API access & webhooks', included: true },
       { text: 'Custom branding', included: true },
       { text: 'Dedicated account manager', included: true },
-      { text: 'SLA guarantee (99.9% uptime)', included: true },
+      { text: 'Tenant-scoped access controls', included: true },
       { text: 'On-site training', included: true },
     ],
   },
@@ -73,9 +73,9 @@ const plans = [
 
 const faqs = [
   { q: 'Can I pay in local currency?', a: 'Yes. We accept M-Pesa, MTN Mobile Money, Airtel Money, bank transfer, and Stripe. Prices are shown in USD but billed in your local currency at current exchange rates.' },
-  { q: 'What happens when the internet goes down?', a: 'BrightPath works offline. Teachers can mark attendance, view grades, and check timetables without internet. Data syncs automatically when connectivity returns.' },
-  { q: 'Do you support TVET and university institutions?', a: 'Yes. BrightPath serves pre-primary through university and TVET institutions across all 54 African countries.' },
-  { q: 'How long does setup take?', a: 'Most schools are up and running within 1 day. Our onboarding wizard guides you through school setup, class creation, and staff invitations.' },
+  { q: 'What happens when the internet goes down?', a: 'The portal PWA caches its application shell for fallback access. Fully offline daily workflows and data synchronisation are planned for the native Android and iOS apps, which are coming soon.' },
+  { q: 'Do you support TVET and university institutions?', a: 'BrightPath is designed for pre-primary through university and TVET institutions across African markets.' },
+  { q: 'How long does setup take?', a: 'The onboarding wizard guides administrators through school setup, class creation, and staff invitations.' },
   { q: 'Can I migrate from another system?', a: 'Yes. We support CSV import for students, staff, and grades. Our team can help with complex migrations at no extra cost on Enterprise plans.' },
   { q: 'Is my data secure?', a: 'Absolutely. We use row-level security, encrypted storage, and tenant isolation. Your school data is completely separate from other schools on the platform.' },
 ];
@@ -243,13 +243,14 @@ export default function PricingPage() {
         <Container maxWidth="sm">
           <DevicesIcon aria-hidden="true" sx={{ fontSize: 40, color: '#0A0A0A', mb: 1.5 }} />
           <Typography variant="h2" sx={{ fontWeight: 700, mb: 1.5, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '1.75rem' } }}>
-            Works on Every Platform
+            Desktop Web Access
           </Typography>
           <Typography variant="body1" sx={{ mb: 2, color: '#6B7280' }}>
-            BrightPath runs on web, Android, iOS, Windows, and macOS — so your team can work from any device, anywhere.
+            Use the BrightPath portal in a supported desktop web browser.
+            Native Android and iOS apps are coming soon.
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 1.5, mt: 3 }}>
-            {['Web', 'Android', 'iOS', 'Windows', 'macOS'].map((platform) => (
+            {['Desktop web browsers', 'Android — Coming Soon', 'iOS — Coming Soon'].map((platform) => (
               <Chip
                 key={platform}
                 label={platform}

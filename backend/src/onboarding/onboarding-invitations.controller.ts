@@ -6,9 +6,19 @@ import {
   Param,
   UseGuards,
   Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiOkResponse,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import {
   OnboardingInvitationAcceptanceService,
@@ -24,11 +34,15 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
-import { CreateInvitationProfileDto } from './dto/create-invitation-profile.dto';
-import { InvitationsManagementService } from './invitations-management.service';
+import { CreateInvitationResponseDto } from './dto/create-invitation-response.dto';
+import { AcceptInvitationResponseDto } from './dto/accept-invitation-response.dto';
+import {
+  InvitationLookupErrorResponseDto,
+  InvitationPreviewResponseDto,
+} from './dto/invitation-preview-response.dto';
 
 @ApiTags('Onboarding')
-@ApiBearerAuth('supabase-jwt')
+@ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
 @Controller('onboarding')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -36,12 +50,13 @@ export class OnboardingInvitationsController {
   constructor(
     private readonly onboardingService: OnboardingService,
     private readonly acceptanceService: OnboardingInvitationAcceptanceService,
-    private readonly managementService: InvitationsManagementService,
   ) {}
 
   @Post('invitations')
+  @ApiBearerAuth('supabase-jwt')
   @ApiOperation({ summary: 'Create an invitation for a new user' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @ApiCreatedResponse({ type: CreateInvitationResponseDto })
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async createInvitation(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateInvitationDto,
@@ -58,39 +73,25 @@ export class OnboardingInvitationsController {
    */
   @Get('invitation/:token')
   @ApiOperation({ summary: 'Look up an invitation by token' })
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(InvitationPreviewResponseDto) },
+        { $ref: getSchemaPath(InvitationLookupErrorResponseDto) },
+      ],
+    },
+  })
   @Throttle({ long: { ttl: 60000, limit: 10 } }) // 10/min — prevent brute-force token guessing
   @Public()
   async getInvitationByToken(@Param('token') token: string) {
     return this.acceptanceService.getInvitationByToken(token);
   }
 
-  /**
-   * Create the new user's profile during invitation acceptance.
-   * The invitation flow signs the user up, then posts their profile fields here.
-   */
-  @Post('invitation-profile')
-  @SkipRoles() // The newly-invited user creates their own profile post-signup
-  @ApiOperation({ summary: 'Create profile during invitation acceptance' })
-  async createInvitationProfile(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: CreateInvitationProfileDto,
-  ) {
-    return this.managementService.createInvitationProfile(
-      req.user?.tenant_id,
-      req.user?.sub,
-      {
-        id: dto.id,
-        school_id: dto.school_id,
-        full_name: dto.full_name,
-        email: dto.email,
-        phone: dto.phone,
-        gender: dto.gender,
-      },
-    );
-  }
-
-  /** Accept an invitation by token and user ID. */
+  /** Accept an invitation for the authenticated user by token. */
   @Post('invitation/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('supabase-jwt')
+  @ApiOkResponse({ type: AcceptInvitationResponseDto })
   @SkipRoles()
   @ApiOperation({ summary: 'Accept an invitation' })
   async acceptInvitation(

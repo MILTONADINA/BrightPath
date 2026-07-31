@@ -150,7 +150,7 @@ describe('UsersRolesAdminService', () => {
 
       await expect(
         service.assignRole('user-1', 'platform_admin', 'tenant-1', 'owner-1'),
-      ).rejects.toThrow('Only a platform admin may grant or revoke');
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
 

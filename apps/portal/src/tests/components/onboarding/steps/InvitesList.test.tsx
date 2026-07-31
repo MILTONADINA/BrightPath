@@ -51,7 +51,6 @@ const makeInvite = (overrides: Partial<Invite> = {}): Invite => ({
   id: 'invite-1',
   email: 'teacher@school.com',
   role: 'teacher',
-  channel: 'email',
   status: 'pending',
   full_name: 'Test Teacher',
   ...overrides,
@@ -112,11 +111,6 @@ describe('InvitesList', () => {
     expect(screen.getByText('Teacher')).toBeTruthy();
   });
 
-  it('renders channel for invite', () => {
-    renderComponent({ invites: [makeInvite()] });
-    expect(screen.getByText('email')).toBeTruthy();
-  });
-
   it('shows Pending badge for pending invite', () => {
     renderComponent({ invites: [makeInvite({ status: 'pending' })] });
     expect(screen.getByTestId('invite-status-pending')).toBeTruthy();
@@ -161,7 +155,7 @@ describe('InvitesList', () => {
 
   it('shows success alert when sentCount > 0', () => {
     renderComponent({ invites: [makeInvite({ status: 'sent' })], sentCount: 1 });
-    expect(screen.getByText('Successfully sent 1 invitations')).toBeTruthy();
+    expect(screen.getByText(/Successfully provisioned and invited 1 staff member/)).toBeTruthy();
   });
 
   it('shows error alert when sendError is provided', () => {
@@ -173,6 +167,12 @@ describe('InvitesList', () => {
   it('shows Retry Failed Invites when some failed', () => {
     renderComponent({ invites: [makeInvite({ status: 'failed' })] });
     expect(screen.getByText('Retry Failed Invites')).toBeTruthy();
+    expect(screen.getByTestId('send-invitations-button')).toHaveProperty('disabled', false);
+  });
+
+  it('does not offer to resend already-successful invitations', () => {
+    renderComponent({ invites: [makeInvite({ status: 'sent' })] });
+    expect(screen.getByTestId('send-invitations-button')).toHaveProperty('disabled', true);
   });
 
   it('shows Sending... when isSending', () => {
@@ -184,7 +184,6 @@ describe('InvitesList', () => {
     renderComponent({ invites: [makeInvite()] });
     expect(screen.getByText('Email')).toBeTruthy();
     expect(screen.getByText('Role')).toBeTruthy();
-    expect(screen.getByText('Channel')).toBeTruthy();
     expect(screen.getByText('Status')).toBeTruthy();
   });
 });

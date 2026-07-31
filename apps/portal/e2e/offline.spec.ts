@@ -5,28 +5,41 @@ import {
 } from './offline-service-worker-policy';
 
 const SERVICE_WORKER_DISCOVERY_MS = 3_000;
-const SERVICE_WORKER_READY_MS = 10_000;
+const SERVICE_WORKER_READY_MS = 30_000;
 const SERVICE_WORKER_REQUIRED =
   process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
 
 async function waitForServiceWorkerRegistration(page: Page): Promise<boolean> {
-  return page.evaluate(async (timeoutMs) => {
-    if (!('serviceWorker' in navigator)) return false;
-
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-      if (await navigator.serviceWorker.getRegistration('/')) return true;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-
-    return Boolean(await navigator.serviceWorker.getRegistration('/'));
-  }, SERVICE_WORKER_DISCOVERY_MS);
+  try {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            if (!('serviceWorker' in navigator)) return false;
+            return Boolean(await navigator.serviceWorker.getRegistration('/'));
+          }),
+        {
+          message: 'the app should register a service worker',
+          timeout: SERVICE_WORKER_DISCOVERY_MS,
+        },
+      )
+      .toBe(true);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 test.describe('Offline Capabilities', () => {
   test('loads the cached app shell when offline', async ({ page, context }) => {
-    await page.goto('/', { waitUntil: 'load' });
-    await expect(page.locator('#root')).toBeVisible();
+    test.setTimeout(60_000);
+
+    // Opt into the app's service-worker test mode and clear any persisted
+    // emergency kill switch left by a previous browser session.
+    await page.goto('/?playwright=true&sw=on', { waitUntil: 'load' });
+    await expect(
+      page.getByRole('heading', { name: 'BrightPath', exact: true }),
+    ).toBeVisible();
 
     const registrationFound = await waitForServiceWorkerRegistration(page);
     const coverageDecision = decideOfflineCoverage(
@@ -42,29 +55,54 @@ test.describe('Offline Capabilities', () => {
       return;
     }
 
-    const worker = await page.evaluate(async (timeoutMs) => {
-      const timeout = new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error('Service worker did not become active in time')),
-          timeoutMs,
-        );
-      });
-      const registration = await Promise.race([
-        navigator.serviceWorker.ready,
-        timeout,
-      ]);
-      if (!registration.active) {
-        throw new Error('Service worker registration has no active worker');
-      }
-      return {
-        scopePath: new URL(registration.scope).pathname,
-        scriptPath: new URL(registration.active.scriptURL).pathname,
-      };
-    }, SERVICE_WORKER_READY_MS);
-
+    // Poll from the Playwright process instead of racing a page timer. A cold
+    // install can keep the renderer busy while Workbox fills its cache, which
+    // made the in-page timeout itself unreliable.
     // Only the generated production worker represents the deployed PWA. The
     // legacy /service-worker.js asset must not make this test look covered.
-    expect(worker).toEqual({ scopePath: '/', scriptPath: '/sw.js' });
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const registration =
+              await navigator.serviceWorker.getRegistration('/');
+            if (!registration?.active) return null;
+            return {
+              scopePath: new URL(registration.scope).pathname,
+              scriptPath: new URL(registration.active.scriptURL).pathname,
+            };
+          }),
+        {
+          message: 'the generated service worker should become active',
+          timeout: SERVICE_WORKER_READY_MS,
+        },
+      )
+      .toEqual({ scopePath: '/', scriptPath: '/sw.js' });
+
+    const missingCachedShellAssets = await page.evaluate(async () => {
+      const sameOriginAssets = [
+        '/index.html',
+        ...Array.from(
+          document.querySelectorAll<HTMLScriptElement>('script[src]'),
+          (script) => script.src,
+        ),
+        ...Array.from(
+          document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+          (stylesheet) => stylesheet.href,
+        ),
+      ].filter((asset) => new URL(asset, location.href).origin === location.origin);
+
+      const missing: string[] = [];
+      for (const asset of sameOriginAssets) {
+        const response = await caches.match(asset, { ignoreSearch: true });
+        if (!response) missing.push(new URL(asset, location.href).pathname);
+      }
+      return missing;
+    });
+    expect(
+      missingCachedShellAssets,
+      'the worker must cache the HTML, scripts, and styles needed by the shell',
+    ).toEqual([]);
 
     // The first page can install a worker without being controlled by it.
     // Reload online once, then prove /sw.js owns the page before going offline.
@@ -96,7 +134,14 @@ test.describe('Offline Capabilities', () => {
         'offline navigation must be served by the service worker',
       ).toBe(true);
       expect(offlineResponse!.status()).toBe(200);
-      await expect(page.locator('#root')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'BrightPath', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', {
+          name: /Set up my school — create your school account/i,
+        }),
+      ).toBeVisible();
       await expect(page).toHaveTitle(/BrightPath/);
     } finally {
       await context.setOffline(false);

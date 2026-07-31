@@ -17,9 +17,9 @@ export interface StaffCSVRow {
   full_name: string;
   email: string;
   phone: string;
-  role: string; // admin, principal, teacher, finance, exam_officer, hod
+  role: string; // canonical backend staff role
   department_name?: string;
-  hire_date?: string;
+  hire_date: string;
 }
 
 export interface CourseCSVRow {
@@ -47,11 +47,6 @@ export interface ImportResult {
     row: number;
     error: string;
     data: Partial<StudentCSVRow | StaffCSVRow>;
-  }>;
-  credentials?: Array<{
-    email: string;
-    name: string;
-    temporaryPassword: string;
   }>;
 }
 

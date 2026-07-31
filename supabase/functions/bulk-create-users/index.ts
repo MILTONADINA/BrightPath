@@ -9,6 +9,7 @@ import {
   batchTooLargeMessage,
   MAX_BULK_ACCOUNTS,
 } from "../_shared/batch-limits.ts";
+import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
 
 interface UserRecord {
   email: string;
@@ -30,7 +31,9 @@ interface BulkCreateRequest {
 serve(async (req: Request) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -40,8 +43,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -53,7 +59,7 @@ serve(async (req: Request) => {
     // Verify the requesting user has permission
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabase.auth.getUser(
-      token
+      token,
     );
 
     if (userError || !userData.user) {
@@ -61,8 +67,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Invalid authentication" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -81,8 +90,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "User profile not found" }),
         {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -103,8 +115,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Insufficient privilege to create users" }),
         {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -128,8 +143,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Insufficient privilege to create users" }),
         {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -164,8 +182,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "No users provided" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -185,7 +206,10 @@ serve(async (req: Request) => {
     for (const userRecord of users) {
       try {
         // Validate required fields
-        if (!userRecord.email || !userRecord.username || !userRecord.full_name || !userRecord.role) {
+        if (
+          !userRecord.email || !userRecord.username || !userRecord.full_name ||
+          !userRecord.role
+        ) {
           results.errors.push({
             email: userRecord.email || "unknown",
             error: "Missing required fields: email, username, full_name, role",
@@ -210,21 +234,22 @@ serve(async (req: Request) => {
         const tempPassword = generateSecurePassword();
 
         // Create auth user
-        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-          email: userRecord.email,
-          password: tempPassword,
-          email_confirm: !send_invitation_email, // Auto-confirm if not sending email
-          user_metadata: {
-            full_name: userRecord.full_name,
-            username: userRecord.username,
-            role: userRecord.role,
-          },
-        });
+        const { data: authData, error: authError } = await supabase.auth.admin
+          .createUser({
+            email: userRecord.email,
+            password: tempPassword,
+            email_confirm: !send_invitation_email, // Auto-confirm if not sending email
+            user_metadata: {
+              full_name: userRecord.full_name,
+              username: userRecord.username,
+              role: userRecord.role,
+            },
+          });
 
         if (authError) {
           console.error(
             `Auth user creation failed for ${userRecord.email}:`,
-            authError.message
+            authError.message,
           );
           results.errors.push({
             email: userRecord.email,
@@ -261,12 +286,17 @@ serve(async (req: Request) => {
           });
 
         if (profileInsertError) {
-          // Rollback: delete the auth user
-          await supabase.auth.admin.deleteUser(authData.user.id);
+          // The profile insert itself did not commit, so only Auth exists.
+          // Confirm the compensation: supabase-js resolves delete failures as
+          // `{ error }`, which the previous bare await silently ignored.
           console.error(
             `Profile creation failed for ${userRecord.email}:`,
-            profileInsertError.message
+            profileInsertError.message,
           );
+          await rollbackProvisionedUser(supabase, {
+            userId: authData.user.id,
+            tenantId: profile.tenant_id,
+          });
           results.errors.push({
             email: userRecord.email,
             error: "Failed to create user record",
@@ -284,13 +314,15 @@ serve(async (req: Request) => {
           });
 
         if (roleError) {
-          // Rollback
-          await supabase.from("profiles").delete().eq("id", authData.user.id);
-          await supabase.auth.admin.deleteUser(authData.user.id);
           console.error(
             `Role assignment failed for ${userRecord.email}:`,
-            roleError.message
+            roleError.message,
           );
+          await rollbackProvisionedUser(supabase, {
+            userId: authData.user.id,
+            tenantId: profile.tenant_id,
+            profile: true,
+          });
           results.errors.push({
             email: userRecord.email,
             error: "Failed to create user record",
@@ -320,7 +352,8 @@ serve(async (req: Request) => {
           if (!organizationId) {
             validationError = "No organization for tenant";
           } else if (!firstName || !lastName) {
-            validationError = "Student full_name must include first and last name";
+            validationError =
+              "Student full_name must include first and last name";
           } else if (!dateOfBirth) {
             validationError = "Student date_of_birth is required";
           } else if (!gender) {
@@ -328,10 +361,12 @@ serve(async (req: Request) => {
           }
 
           if (validationError) {
-            // Rollback the auth user + profile + role we already created.
-            await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
-            await supabase.from("profiles").delete().eq("id", authData.user.id);
-            await supabase.auth.admin.deleteUser(authData.user.id);
+            await rollbackProvisionedUser(supabase, {
+              userId: authData.user.id,
+              tenantId: profile.tenant_id,
+              role: true,
+              profile: true,
+            });
             results.errors.push({
               email: userRecord.email,
               error: validationError,
@@ -355,14 +390,16 @@ serve(async (req: Request) => {
             });
 
           if (studentError) {
-            // Rollback
-            await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
-            await supabase.from("profiles").delete().eq("id", authData.user.id);
-            await supabase.auth.admin.deleteUser(authData.user.id);
             console.error(
               `Student record creation failed for ${userRecord.email}:`,
-              studentError.message
+              studentError.message,
             );
+            await rollbackProvisionedUser(supabase, {
+              userId: authData.user.id,
+              tenantId: profile.tenant_id,
+              role: true,
+              profile: true,
+            });
             results.errors.push({
               email: userRecord.email,
               error: "Failed to create user record",
@@ -386,8 +423,8 @@ serve(async (req: Request) => {
         // the invitee got NO email while the temp password was lost: a silently
         // stranded, login-impossible account counted as success.
         if (send_invitation_email) {
-          const token =
-            crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
+          const token = crypto.randomUUID() +
+            crypto.randomUUID().replace(/-/g, "");
 
           const { error: inviteInsertError } = await supabase
             .from("user_invitations")
@@ -399,7 +436,7 @@ serve(async (req: Request) => {
               invited_by: userData.user.id,
               status: "pending",
               expires_at: new Date(
-                Date.now() + 7 * 24 * 60 * 60 * 1000
+                Date.now() + 7 * 24 * 60 * 60 * 1000,
               ).toISOString(),
             });
 
@@ -416,16 +453,17 @@ serve(async (req: Request) => {
               {
                 body: {
                   email: userRecord.email,
-                  invitation_url: `${frontendUrl}/accept-invitation?token=${token}`,
+                  invitation_url:
+                    `${frontendUrl}/accept-invitation?token=${token}`,
                   role: userRecord.role,
                 },
-              }
+              },
             );
             if (error) {
               inviteError = error.message ?? "send failed";
             } else if (!(data as { success?: boolean } | null)?.success) {
-              inviteError =
-                (data as { error?: string } | null)?.error ?? "send failed";
+              inviteError = (data as { error?: string } | null)?.error ??
+                "send failed";
             }
           }
 
@@ -434,7 +472,7 @@ serve(async (req: Request) => {
             // delivered credential link. Surface it so an admin can re-invite.
             console.error(
               `Invitation email failed for ${userRecord.email}:`,
-              inviteError
+              inviteError,
             );
             results.email_warnings.push({
               email: userRecord.email,
@@ -444,7 +482,6 @@ serve(async (req: Request) => {
         }
 
         results.success.push(userRecord.email);
-
       } catch (error: unknown) {
         console.error(`Failed to create user ${userRecord.email}:`, error);
         results.errors.push({
@@ -470,10 +507,12 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
-
   } catch (error: unknown) {
     console.error("Bulk user creation error:", error);
     return new Response(
@@ -482,8 +521,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -491,7 +533,9 @@ serve(async (req: Request) => {
 // Split a full_name into first/last for the students table's NOT NULL
 // first_name/last_name columns: first token is first_name, the remainder is
 // last_name. A single-token name yields an empty last_name (caller rejects it).
-function splitFullName(fullName: string): { firstName: string; lastName: string } {
+function splitFullName(
+  fullName: string,
+): { firstName: string; lastName: string } {
   const parts = (fullName || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { firstName: "", lastName: "" };
   if (parts.length === 1) return { firstName: parts[0], lastName: "" };
@@ -501,7 +545,8 @@ function splitFullName(fullName: string): { firstName: string; lastName: string 
 // Helper function to generate secure random password
 function generateSecurePassword(): string {
   const length = 16;
-  const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+  const charset =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
   let password = "";
   const array = new Uint8Array(length);
   crypto.getRandomValues(array);

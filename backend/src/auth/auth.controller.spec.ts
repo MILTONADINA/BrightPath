@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   BadRequestException,
   InternalServerErrorException,
+  ServiceUnavailableException,
   ValidationPipe,
 } from '@nestjs/common';
 import { ValidateUsernameDto, LookupEmailByUsernameDto } from './dto/auth.dto';
@@ -600,10 +601,35 @@ describe('AuthController', () => {
   // ============ USERNAME ============
 
   describe('checkUsernameExists', () => {
+    it('scopes availability to the signed tenant context', async () => {
+      const tenantId = '11111111-1111-4111-8111-111111111111';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await controller.checkUsernameExists(
+        { username: 'alice' },
+        mockReq({ tenant_id: tenantId }),
+      );
+
+      expect(mockPrisma.$queryRaw.mock.calls[0]).toContain(tenantId);
+    });
+
+    it('rejects availability checks without signed tenant context', async () => {
+      await expect(
+        controller.checkUsernameExists(
+          { username: 'alice' },
+          mockReq({ tenant_id: undefined }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
     it('should return exists true when username found', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1' }]);
 
-      const result = await controller.checkUsernameExists('alice');
+      const result = await controller.checkUsernameExists(
+        { username: 'alice' },
+        mockReq(),
+      );
 
       expect(result.exists).toBe(true);
     });
@@ -611,25 +637,51 @@ describe('AuthController', () => {
     it('should return exists false when not found', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await controller.checkUsernameExists('alice');
+      const result = await controller.checkUsernameExists(
+        { username: 'alice' },
+        mockReq(),
+      );
 
       expect(result.exists).toBe(false);
     });
 
-    it('should return exists false on error', async () => {
+    it('fails closed when availability cannot be read', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.checkUsernameExists('alice');
-
-      expect(result.exists).toBe(false);
+      await expect(
+        controller.checkUsernameExists({ username: 'alice' }, mockReq()),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 
   describe('validateUsername', () => {
+    it('scopes validation to the signed tenant context', async () => {
+      const tenantId = '22222222-2222-4222-8222-222222222222';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await controller.validateUsername(
+        { username: 'alice_123' },
+        mockReq({ tenant_id: tenantId }),
+      );
+
+      expect(mockPrisma.$queryRaw.mock.calls[0]).toContain(tenantId);
+    });
+
+    it('rejects validation without signed tenant context', async () => {
+      await expect(
+        controller.validateUsername(
+          { username: 'alice_123' },
+          mockReq({ tenant_id: undefined }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
     it('should reject invalid format (too short)', async () => {
-      const result = await controller.validateUsername({
-        username: 'ab',
-      } as any);
+      const result = await controller.validateUsername(
+        { username: 'ab' } as any,
+        mockReq(),
+      );
 
       expect(result.valid).toBe(false);
       expect(result.available).toBe(false);
@@ -637,9 +689,10 @@ describe('AuthController', () => {
     });
 
     it('should reject invalid format (special chars)', async () => {
-      const result = await controller.validateUsername({
-        username: 'user@name!',
-      } as any);
+      const result = await controller.validateUsername(
+        { username: 'user@name!' } as any,
+        mockReq(),
+      );
 
       expect(result.valid).toBe(false);
     });
@@ -647,9 +700,10 @@ describe('AuthController', () => {
     it('should return valid and available for new username', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await controller.validateUsername({
-        username: 'alice_123',
-      } as any);
+      const result = await controller.validateUsername(
+        { username: 'alice_123' } as any,
+        mockReq(),
+      );
 
       expect(result.valid).toBe(true);
       expect(result.available).toBe(true);
@@ -659,24 +713,25 @@ describe('AuthController', () => {
     it('should return valid but not available for taken username', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1' }]);
 
-      const result = await controller.validateUsername({
-        username: 'alice_123',
-      } as any);
+      const result = await controller.validateUsername(
+        { username: 'alice_123' } as any,
+        mockReq(),
+      );
 
       expect(result.valid).toBe(true);
       expect(result.available).toBe(false);
       expect(result.error).toContain('already taken');
     });
 
-    it('should return failure on DB error', async () => {
+    it('fails closed on a database error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.validateUsername({
-        username: 'valid_name',
-      } as any);
-
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('Validation check failed');
+      await expect(
+        controller.validateUsername(
+          { username: 'valid_name' } as any,
+          mockReq(),
+        ),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 
@@ -1196,13 +1251,19 @@ describe('AuthController', () => {
   describe('branch coverage — checkUsernameExists result length', () => {
     it('should handle null result', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.checkUsernameExists('alice');
+      const result = await controller.checkUsernameExists(
+        { username: 'alice' },
+        mockReq(),
+      );
       expect(result.exists).toBe(false);
     });
 
     it('should return true when result has entries', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ id: '1' }]);
-      const result = await controller.checkUsernameExists('alice');
+      const result = await controller.checkUsernameExists(
+        { username: 'alice' },
+        mockReq(),
+      );
       expect(result.exists).toBe(true);
     });
   });
@@ -1213,9 +1274,10 @@ describe('AuthController', () => {
   describe('branch coverage — validateUsername result length', () => {
     it('should handle null result from DB', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.validateUsername({
-        username: 'valid_user',
-      } as any);
+      const result = await controller.validateUsername(
+        { username: 'valid_user' } as any,
+        mockReq(),
+      );
       expect(result.valid).toBe(true);
       expect(result.available).toBe(true);
     });
@@ -1512,14 +1574,16 @@ describe('AuthController', () => {
 
     it('checkUsernameExists handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.checkUsernameExists('testuser');
-      expect(result).toEqual({ exists: false });
+      await expect(
+        controller.checkUsernameExists({ username: 'testuser' }, mockReq()),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
 
     it('validateUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.validateUsername('testuser');
-      expect(result.valid).toBe(false);
+      await expect(
+        controller.validateUsername({ username: 'testuser' }, mockReq()),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
 
     it('lookupEmailByUsername handles string error', async () => {

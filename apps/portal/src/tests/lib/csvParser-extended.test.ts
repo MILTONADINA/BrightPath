@@ -7,10 +7,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/api/invitations', () => ({
-  createInvitation: vi.fn().mockResolvedValue({ success: true, tempPassword: 'TempPass1!' }),
-}));
-
 vi.mock('@/lib/api/data-ops', () => ({
   createStudentWithProfile: vi.fn().mockResolvedValue({ id: 'stu-1' }),
   createStaffMemberAtomic: vi.fn().mockResolvedValue({ success: true }),

@@ -125,6 +125,7 @@ describe('Staff API Service', () => {
       const input = {
         fullName: 'Test',
         email: 'test@test.com',
+        role: 'teacher',
         phone: '+254712345678',
         hireDate: '2025-01-15',
         designation: 'teacher',

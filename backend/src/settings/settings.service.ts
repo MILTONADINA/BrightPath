@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
+import type { SettingsAuditLogsQuery } from './audit-logs-read.helper';
 
 @Injectable()
 export class SettingsService {
@@ -53,8 +54,8 @@ export class SettingsService {
   findSecurityAuditLogs(tenantId: string, limit?: number) {
     return this.aiService.findSecurityAuditLogs(tenantId, limit);
   }
-  findAuditLogs(tenantId: string, limit?: number) {
-    return this.aiService.findAuditLogs(tenantId, limit);
+  findAuditLogs(tenantId: string, query?: SettingsAuditLogsQuery) {
+    return this.aiService.findAuditLogs(tenantId, query);
   }
   findAcademicYears(tenantId: string) {
     return this.aiService.findAcademicYears(tenantId);

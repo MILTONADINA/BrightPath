@@ -4,14 +4,15 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OnboardingService } from '../onboarding/onboarding.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { APP_ROLES } from '../auth/app-roles';
+import { StaffService } from '../staff/staff.service';
 
 @Injectable()
 export class OwnerSchoolsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly onboarding: OnboardingService,
+    private readonly staffService: StaffService,
   ) {}
 
   async findOrganization(organizationId: string, tenantId: string) {
@@ -166,31 +167,33 @@ export class OwnerSchoolsService {
     tenantId: string,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    // The school must belong to the caller's tenant.
     const school = await this.prisma.schools.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!school) throw new NotFoundException('School not found');
+    if (!school.organization_id) {
+      throw new NotFoundException('School has no organization defined');
+    }
 
-    // Delegate to the canonical invite path: writes to user_invitations_v2
-    // (the table the /accept-invitation flow consumes) AND actually sends the
-    // invitation email via the (fail-closed) EmailService. The former write to
-    // the orphaned user_invitations table was never emailed or acceptable.
-    const result = await this.onboarding.createInvitation(tenantId, userId, {
-      email,
-      role: 'principal',
-      display_name: name || undefined,
-      channel: 'email',
-    });
+    // Canonical provisioning sends the invite and atomically creates staff + role.
+    const staff = await this.staffService.create(
+      {
+        fullName: name,
+        email,
+        hireDate: new Date().toISOString(),
+        designation: 'Principal',
+        role: APP_ROLES.PRINCIPAL,
+        organizationId: school.organization_id,
+      },
+      userId,
+      tenantId,
+    );
 
     return {
       success: true,
       invited: email,
-      invitationId: result.invitation_id,
-      invitationUrl: result.invitation_url,
-      notificationSent: result.notification_sent,
-      notificationError: result.notification_error,
+      staffId: staff.id,
     };
   }
 }

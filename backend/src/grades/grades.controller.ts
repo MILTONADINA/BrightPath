@@ -24,6 +24,7 @@ import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -60,6 +61,7 @@ export class GradesController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
+  @ApiBulkGradesBody()
   @ApiResponse({ status: 201, description: 'Grades created' })
   createBulk(
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
@@ -83,6 +85,7 @@ export class GradesController {
   @Post('bulk-upsert')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk create or update grade entries' })
+  @ApiBulkGradesBody()
   @ApiResponse({ status: 201, description: 'Grades created/updated' })
   bulkUpsert(
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],

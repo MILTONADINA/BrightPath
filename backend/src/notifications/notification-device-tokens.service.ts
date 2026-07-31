@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevicePlatform } from './dto/device-token.dto';
@@ -33,6 +33,18 @@ export class NotificationDeviceTokensService {
     platform: DevicePlatform,
   ): Promise<void> {
     const settingCategory = `device_tokens_${userId}`;
+    // Resolve tenant ownership before ANY token mutation. A missing profile
+    // must not evict the token from its current owner and must never create a
+    // cross-tenant sentinel row.
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException(
+        'A tenant-scoped user profile is required to register a device token',
+      );
+    }
     // R69: an FCM token is bound to ONE physical device. On a shared family
     // phone, if the prior owner never unregistered (logout while offline /
     // session-expiry / reinstall — the Flutter best-effort DELETE is swallowed
@@ -81,14 +93,9 @@ export class NotificationDeviceTokensService {
     if (affected === 0) {
       // Row does not exist yet — create it. (Preserves the original create
       // path; first-registration is not the concurrent-clobber case.)
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { tenant_id: true },
-      });
       await this.prisma.tenant_settings.create({
         data: {
-          tenant_id:
-            profile?.tenant_id ?? '00000000-0000-0000-0000-000000000000',
+          tenant_id: profile.tenant_id,
           setting_category: settingCategory,
           settings: {
             tokens: [{ token, platform, registered_at: registeredAt }],

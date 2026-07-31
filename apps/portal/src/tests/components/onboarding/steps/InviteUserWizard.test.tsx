@@ -37,14 +37,10 @@ vi.mock('@/components/onboarding/steps/InviteStepEmployment', () => ({
   InviteStepEmployment: () => React.createElement('div', { 'data-testid': 'step-employment' }, 'Employment Step'),
 }));
 
-vi.mock('@/components/onboarding/steps/InviteStepTeaching', () => ({
-  InviteStepTeaching: () => React.createElement('div', { 'data-testid': 'step-teaching' }, 'Teaching Step'),
-}));
-
 import { InviteUserWizard } from '@/components/onboarding/steps/InviteUserWizard';
 
 const mockDepartments = [{ id: 'dept-1', name: 'Math' }];
-const mockClasses = [{ id: 'cls-1', name: 'Form 1A' }];
+const mockRoleOptions = [{ value: 'teacher', label: 'Teacher', description: 'Teaching staff' }] as const;
 
 describe('InviteUserWizard', () => {
   let queryClient: QueryClient;
@@ -77,7 +73,7 @@ describe('InviteUserWizard', () => {
               onClose: mockOnClose,
               onSave: mockOnSave,
               departments: mockDepartments,
-              classes: mockClasses,
+              roleOptions: mockRoleOptions,
               ...props,
             }),
           ),
@@ -95,9 +91,9 @@ describe('InviteUserWizard', () => {
     expect(screen.queryByTestId('dialog')).toBeNull();
   });
 
-  it('renders Invite New User title', () => {
+  it('renders Add Staff Member title', () => {
     renderComponent();
-    expect(screen.getByText('Invite New User')).toBeTruthy();
+    expect(screen.getByText('Add Staff Member')).toBeTruthy();
   });
 
   it('shows step description with step 1 info', () => {
@@ -142,12 +138,9 @@ describe('InviteUserWizard', () => {
     expect(screen.getByTestId('step-basic-info')).toBeTruthy();
   });
 
-  it('shows Add to Invite List button on final step for non-teacher', () => {
-    // Default role is teacher, so mock a non-teacher by going next twice
-    // For non-teacher (default is teacher, so we test teacher path going to step 3)
+  it('shows Add to Staff List button on the employment step', () => {
     renderComponent();
     fireEvent.click(screen.getByText('Next')); // step 2
-    fireEvent.click(screen.getByText('Next')); // step 3 (teacher)
-    expect(screen.getByText('Add to Invite List')).toBeTruthy();
+    expect(screen.getByText('Add to Staff List')).toBeTruthy();
   });
 });

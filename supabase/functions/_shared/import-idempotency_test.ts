@@ -127,7 +127,8 @@ Deno.test("buildIdempotencyKey namespaces by tenant so tenants never collide", (
   );
   // Same raw key, different tenants → distinct PKs.
   assert(
-    buildIdempotencyKey("tenant-1", "k") !== buildIdempotencyKey("tenant-2", "k"),
+    buildIdempotencyKey("tenant-1", "k") !==
+      buildIdempotencyKey("tenant-2", "k"),
   );
 });
 
@@ -366,7 +367,9 @@ Deno.test("index.ts releases its unfinished reservation on request failure", () 
 });
 
 Deno.test("index.ts releases before its handled missing-organization failure", () => {
-  const failureAt = src.indexOf("if (organizationId === null");
+  // Deno formats a multi-clause `if (` across lines. Anchor on the semantic
+  // guard rather than requiring a formatter-specific parenthesis layout.
+  const failureAt = src.indexOf("organizationId === null");
   assert(failureAt >= 0, "missing-organization failure path must exist");
   const failureBlock = src.slice(failureAt, failureAt + 1_000);
   const releaseAt = failureBlock.indexOf("await releaseReservation()");

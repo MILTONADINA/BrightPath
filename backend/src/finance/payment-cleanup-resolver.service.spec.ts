@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -8,7 +9,6 @@ describe('PaymentCleanupResolverService', () => {
   const mockTx = {
     payments: {
       updateMany: jest.fn(),
-      update: jest.fn(),
     },
     invoices: {
       findFirst: jest.fn(),
@@ -47,7 +47,6 @@ describe('PaymentCleanupResolverService', () => {
     );
 
     mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
-    mockTx.payments.update.mockResolvedValue({});
     // creditInvoice() does an atomic {increment} (claimed → count 1) then
     // re-reads the POST-increment total to derive status (R10-09 sibling).
     // Default re-read = fully paid (500 of 500).
@@ -85,7 +84,7 @@ describe('PaymentCleanupResolverService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', status: 'pending' },
+          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
@@ -150,6 +149,20 @@ describe('PaymentCleanupResolverService', () => {
         where: { id: 'inv-1', tenant_id: 't1' },
         data: expect.objectContaining({ status: 'partial' }),
       });
+    });
+
+    it('rolls back a completed transition when its linked invoice cannot be credited', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.applyResolutions(
+          [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+          [],
+          [],
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
 
     it('skips invoice increment when payment was already processed (count=0)', async () => {
@@ -260,7 +273,11 @@ describe('PaymentCleanupResolverService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-fail', status: 'pending' },
+          where: {
+            id: 'pay-fail',
+            tenant_id: 't1',
+            status: 'pending',
+          },
           data: expect.objectContaining({
             status: 'failed',
             metadata: expect.objectContaining({ cleanup_retries: 2 }),
@@ -287,15 +304,50 @@ describe('PaymentCleanupResolverService', () => {
         ],
       );
 
-      expect(mockTx.payments.update).toHaveBeenCalledWith(
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-pending' },
+          where: {
+            id: 'pay-pending',
+            tenant_id: 't1',
+            status: 'pending',
+          },
           data: expect.objectContaining({
             metadata: expect.objectContaining({ cleanup_retries: 1 }),
           }),
         }),
       );
       // still-pending payments are not written to payment_history
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('does not overwrite callback metadata when a still-pending retry loses its status CAS', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [],
+        [],
+        [
+          {
+            payment: makePayment({ id: 'pay-raced', invoice_id: null }),
+            metadata: { provider_state: 'processing' },
+            retryCount: 2,
+          },
+        ],
+      );
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'pay-raced',
+          tenant_id: 't1',
+          status: 'pending',
+        },
+        data: {
+          metadata: {
+            provider_state: 'processing',
+            cleanup_retries: 3,
+          },
+        },
+      });
       expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
   });

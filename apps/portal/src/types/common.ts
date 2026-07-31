@@ -472,7 +472,7 @@ export interface StaffMember {
   updated_at: string;
   // Staff designation and type (Senior Master, DOS, Deputy, etc.)
   designation?: string | null;
-  employee_type?: "teaching" | "administrative" | "support" | null;
+  employee_type?: "full_time" | "part_time" | "contract" | "intern" | "consultant" | null;
   department?: "academics" | "administration" | "finance" | "support" | "sports" | "library" | null;
   // Legacy/extended properties for backward compatibility
   employee_number?: string; // Alias for employee_id

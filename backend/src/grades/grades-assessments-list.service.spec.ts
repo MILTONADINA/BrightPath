@@ -66,6 +66,22 @@ describe('GradesAssessmentsListService', () => {
         expect.objectContaining({ where: { tenant_id: 't1' } }),
       );
     });
+
+    it('filters by parent class before applying the 100-row cap', async () => {
+      prisma.assessments.findMany.mockResolvedValue([{ id: 'target' }]);
+
+      await service.listForPortal('t1', undefined, 'class-1');
+
+      expect(prisma.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 't1',
+            class_section_id: 'class-1',
+          },
+          take: 100,
+        }),
+      );
+    });
   });
 
   // ============ workflowList ============

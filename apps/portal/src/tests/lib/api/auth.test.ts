@@ -10,13 +10,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
-const mockDelete = vi.fn();
 
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
-    delete: (...args: unknown[]) => mockDelete(...args),
   },
 }));
 
@@ -35,11 +33,6 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('@/lib/api/tenant', () => ({
-  fetchPlanDefinitions: vi.fn(),
-  upgradePlan: vi.fn(),
-}));
-
 import { supabase } from '@/integrations/supabase/client';
 import {
   getCurrentUser,
@@ -56,12 +49,6 @@ import {
   verifyFinalProfileSetup,
   trySignInSilent,
   trySignInForExistingUser,
-  fetchInvitationByToken,
-  signUpForInvitation,
-  acceptInvitation,
-  fetchEmailWhitelist,
-  addEmailToWhitelist,
-  deleteEmailFromWhitelist,
 } from '@/lib/api/auth';
 
 describe('auth API', () => {
@@ -304,63 +291,4 @@ describe('auth API', () => {
     });
   });
 
-  describe('invitation functions', () => {
-    it('fetchInvitationByToken returns invitation', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'inv1', token: 'abc' } });
-      const result = await fetchInvitationByToken('abc');
-      expect(result!.id).toBe('inv1');
-    });
-
-    it('fetchInvitationByToken returns null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchInvitationByToken('bad');
-      expect(result).toBeNull();
-    });
-
-    it('signUpForInvitation creates user', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: {} },
-        error: null,
-      } as never);
-
-      const result = await signUpForInvitation('a@b.com', 'pass', 'Alice', 'alice');
-      expect(result!.userId).toBe('u1');
-    });
-
-    it('acceptInvitation posts to backend', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      const result = await acceptInvitation('tok1', 'u1');
-      expect(result).toBe(true);
-      // Real route is @Controller('onboarding') + @Post('invitation/accept').
-      expect(mockPost).toHaveBeenCalledWith('/onboarding/invitation/accept', { token: 'tok1', userId: 'u1' });
-    });
-  });
-
-  describe('email whitelist functions', () => {
-    // These legacy auth-module helpers are intentionally gated to no-op/empty/throw.
-    // The live whitelist UI (EmailWhitelistManagement.tsx) uses the separate
-    // useEmailWhitelist hook against /admin/email-whitelist; these helpers were
-    // never wired to a rendered component and must not issue requests against a
-    // non-existent /tenants/:id/email-whitelist route.
-    it('fetchEmailWhitelist returns empty without calling the backend (gated)', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'e1', email: 'a@b.com' }] });
-      const result = await fetchEmailWhitelist('t1');
-      expect(result).toEqual([]);
-      expect(mockGet).not.toHaveBeenCalled();
-    });
-
-    it('addEmailToWhitelist throws (no backing endpoint) and never calls the backend', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'e1', email: 'a@b.com' } });
-      await expect(
-        addEmailToWhitelist({ tenant_id: 't1', email: 'a@b.com', user_type: 'student' }),
-      ).rejects.toThrow('not available');
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-
-    it('deleteEmailFromWhitelist is a no-op and never calls the backend (gated)', async () => {
-      mockDelete.mockResolvedValue({});
-      await expect(deleteEmailFromWhitelist('e1')).resolves.toBeUndefined();
-      expect(mockDelete).not.toHaveBeenCalled();
-    });
-  });
 });

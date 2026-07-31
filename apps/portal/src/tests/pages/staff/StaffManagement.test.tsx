@@ -21,11 +21,11 @@ vi.mock('@/hooks/useVisibility', () => ({
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-vi.mock('@/lib/csvParser', () => ({ bulkImportStaff: vi.fn().mockResolvedValue({ success: 0, failed: 0, errors: [], credentials: [] }) }));
+vi.mock('@/lib/csvParser', () => ({ bulkImportStaff: vi.fn().mockResolvedValue({ success: 0, failed: 0, errors: [] }) }));
 
 vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn().mockResolvedValue(undefined) }));
 
-vi.mock('@/lib/constants/roles', () => ({ USER_ROLES: [{ value: 'teacher', label: 'Teacher' }, { value: 'admin', label: 'Admin' }] }));
+vi.mock('@/lib/constants/roles', () => ({ STAFF_ROLE_OPTIONS: [{ value: 'teacher', label: 'Teacher' }, { value: 'admin', label: 'Admin' }] }));
 
 vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children }: any) => <div data-testid="dashboard-layout">{children}</div>
@@ -47,10 +47,16 @@ vi.mock('@/components/quota/QuotaWarningBanner', () => ({
   QuotaWarningBanner: () => <div data-testid="quota-warning-banner">QuotaWarningBanner</div>
 }));
 
-const capturedProps: { onImport?: (data: unknown[]) => Promise<unknown> } = {};
+const capturedProps: {
+  onImport?: (data: unknown[]) => Promise<unknown>;
+  requiredFields?: string[];
+  optionalFields?: string[];
+  templateData?: Array<Record<string, string>>;
+  description?: string;
+} = {};
 vi.mock('@/components/import/ImportWizard', () => ({
   ImportWizard: (props: any) => {
-    capturedProps.onImport = props.onImport;
+    Object.assign(capturedProps, props);
     return <div data-testid="import-wizard">ImportWizard</div>;
   }
 }));
@@ -129,6 +135,24 @@ describe('StaffManagement', () => {
       userId: 'u1',
       tenantId: 't1',
       schoolId: 's1',
+    });
+  });
+
+  it('advertises the same required fields, roles, and department cardinality the importer enforces', async () => {
+    const { getByText } = wrap(<StaffManagement />);
+    fireEvent.click(getByText('Import Staff'));
+    await waitFor(() => expect(capturedProps.onImport).toBeDefined());
+
+    expect(capturedProps.requiredFields).toEqual([
+      'full_name',
+      'email',
+      'role',
+      'hire_date',
+    ]);
+    expect(capturedProps.optionalFields).toEqual(['phone', 'department_name']);
+    expect(capturedProps.description).toContain('teacher, admin');
+    expect(capturedProps.templateData?.find((row) => row.role === 'hod')).toMatchObject({
+      department_name: 'Science',
     });
   });
 });

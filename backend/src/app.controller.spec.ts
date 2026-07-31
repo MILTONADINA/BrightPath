@@ -1,10 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  InternalServerErrorException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { InternalServerErrorException } from '@nestjs/common';
+import { validate } from 'class-validator';
 import 'reflect-metadata';
-import { AppController } from './app.controller';
+import { AppController, ContactDto } from './app.controller';
 import { AppService } from './app.service';
 import { ContactSubmissionService } from './contact-submission.service';
 import { EmailService } from './communication/email/email.service';
@@ -63,7 +61,26 @@ describe('AppController', () => {
   });
 
   describe('submitContactForm', () => {
-    it('should persist the inquiry and refuse a simulated delivery acknowledgement', async () => {
+    it.each([
+      ['name', 'N'.repeat(201)],
+      ['schoolName', 'S'.repeat(201)],
+      ['country', 'C'.repeat(101)],
+    ] as const)('bounds the public %s field', async (field, value) => {
+      const dto = Object.assign(new ContactDto(), {
+        name: 'Ada',
+        email: 'ada@example.com',
+        message: 'Hello',
+        [field]: value,
+      });
+
+      const errors = await validate(dto);
+
+      expect(
+        errors.find((error) => error.property === field)?.constraints,
+      ).toHaveProperty('maxLength');
+    });
+
+    it('acknowledges a durable inquiry when delivery is simulated', async () => {
       delete process.env.RESEND_API_KEY;
       mockEmailSend.mockResolvedValue({
         success: true,
@@ -74,9 +91,9 @@ describe('AppController', () => {
         email: 'john@test.com',
         message: 'Hi',
       } as any;
-      await expect(appController.submitContactForm(dto)).rejects.toBeInstanceOf(
-        ServiceUnavailableException,
-      );
+      await expect(appController.submitContactForm(dto)).resolves.toEqual({
+        success: true,
+      });
       expect(mockPersist).toHaveBeenCalledTimes(1);
       expect(mockEmailSend).toHaveBeenCalledTimes(1);
     });
@@ -124,7 +141,7 @@ describe('AppController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should reject when the shared email sender throws', async () => {
+    it('acknowledges a durable inquiry when the shared email sender throws', async () => {
       mockEmailSend.mockRejectedValue(new Error('Resend failed'));
       const dto = {
         name: 'Error',
@@ -133,13 +150,13 @@ describe('AppController', () => {
         country: 'KE',
         message: 'trigger error',
       } as any;
-      await expect(appController.submitContactForm(dto)).rejects.toBeInstanceOf(
-        ServiceUnavailableException,
-      );
+      await expect(appController.submitContactForm(dto)).resolves.toEqual({
+        success: true,
+      });
       expect(mockPersist).toHaveBeenCalledTimes(1);
     });
 
-    it('should reject a resolved provider failure envelope', async () => {
+    it('acknowledges a durable inquiry on a resolved provider failure envelope', async () => {
       mockEmailSend.mockResolvedValue({
         success: false,
         error: 'Invalid API key',
@@ -151,16 +168,9 @@ describe('AppController', () => {
         country: 'KE',
         message: 'hello',
       } as any;
-      let thrown: unknown;
-      try {
-        await appController.submitContactForm(dto);
-      } catch (error) {
-        thrown = error;
-      }
-      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-      expect(
-        (thrown as ServiceUnavailableException).getResponse(),
-      ).toMatchObject({ code: 'CONTACT_NOTIFICATION_FAILED' });
+      await expect(appController.submitContactForm(dto)).resolves.toEqual({
+        success: true,
+      });
       expect(mockPersist).toHaveBeenCalledTimes(1);
     });
 
@@ -273,7 +283,7 @@ describe('AppController', () => {
       expect(persistArgs[2]).toContain(hostile);
     });
 
-    it('should preserve the inquiry when provider failure has no detail', async () => {
+    it('acknowledges the durable inquiry when provider failure has no detail', async () => {
       mockEmailSend.mockResolvedValue({ success: false });
       await expect(
         appController.submitContactForm({
@@ -281,11 +291,11 @@ describe('AppController', () => {
           email: 'provider@test.com',
           message: 'Please contact me',
         } as any),
-      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      ).resolves.toEqual({ success: true });
       expect(mockPersist).toHaveBeenCalledTimes(1);
     });
 
-    it('should convert a non-Error sender throw into a delivery failure', async () => {
+    it('acknowledges the durable inquiry when the sender throws a non-Error', async () => {
       mockEmailSend.mockRejectedValue('provider unavailable');
       await expect(
         appController.submitContactForm({
@@ -293,7 +303,7 @@ describe('AppController', () => {
           email: 'throw@test.com',
           message: 'Please contact me',
         } as any),
-      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      ).resolves.toEqual({ success: true });
     });
 
     it.each([
@@ -302,7 +312,7 @@ describe('AppController', () => {
       { success: true, messageId: 'mock-123' },
       { success: true, messageId: '   ' },
     ])(
-      'should reject an unverified provider acknowledgement: %p',
+      'acknowledges persistence despite an unverified provider acknowledgement: %p',
       async (delivery) => {
         mockEmailSend.mockResolvedValue(delivery);
         await expect(
@@ -311,7 +321,7 @@ describe('AppController', () => {
             email: 'unverified@test.com',
             message: 'Please contact me',
           } as any),
-        ).rejects.toBeInstanceOf(ServiceUnavailableException);
+        ).resolves.toEqual({ success: true });
       },
     );
 
@@ -354,14 +364,14 @@ describe('AppController', () => {
     } catch (_) {}
   });
 
-  it('submitContactForm — missing email', async () => {
+  it('submitContactForm — direct unit call still acknowledges persistence when delivery fails', async () => {
     mockEmailSend.mockResolvedValue({
       success: false,
       error: 'EMAIL_NOT_CONFIGURED',
     });
     await expect(
       appController.submitContactForm({ name: 'N', message: 'M' } as any),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    ).resolves.toEqual({ success: true });
   });
 
   // Findings [2]/[3]: the @Throttle override on POST /contact must target a

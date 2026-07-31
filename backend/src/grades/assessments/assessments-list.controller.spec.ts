@@ -46,15 +46,26 @@ describe('AssessmentsListController', () => {
   describe('list', () => {
     it('delegates to listForPortal with tenant + search', async () => {
       listService.listForPortal.mockResolvedValue([{ id: 'a1' }]);
-      const result = await controller.list({ search: 'Final' } as any, req);
-      expect(listService.listForPortal).toHaveBeenCalledWith('t1', 'Final');
+      const result = await controller.list(
+        { search: 'Final', class_id: 'class-1' } as any,
+        req,
+      );
+      expect(listService.listForPortal).toHaveBeenCalledWith(
+        't1',
+        'Final',
+        'class-1',
+      );
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
     it('passes undefined search through and falls back to empty tenant', async () => {
       listService.listForPortal.mockResolvedValue([]);
       await controller.list({} as any, { user: { sub: 'u1' } } as any);
-      expect(listService.listForPortal).toHaveBeenCalledWith('', undefined);
+      expect(listService.listForPortal).toHaveBeenCalledWith(
+        '',
+        undefined,
+        undefined,
+      );
     });
   });
 

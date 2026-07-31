@@ -71,4 +71,64 @@ void main() {
 
     expect(resolved, isEmpty);
   });
+
+  test('uses the assessment term to disambiguate repeated class enrollments',
+      () {
+    const firstTerm = '11111111-aaaa-4111-8111-111111111111';
+    const assessmentTerm = '22222222-bbbb-4222-8222-222222222222';
+    final resolved = resolveGradeSectionsByStudent(
+      [
+        {
+          'id': '33333333-3333-4333-8333-333333333333',
+          'student_enrollments': [
+            {
+              'term_id': firstTerm,
+              'class_sections': {
+                'id': section,
+                'classes': {'id': parent},
+              },
+            },
+            {
+              'term_id': assessmentTerm,
+              'class_sections': {
+                'id': otherSection,
+                'classes': {'id': parent},
+              },
+            },
+          ],
+        },
+      ],
+      parent,
+      assessmentTermId: assessmentTerm,
+    );
+
+    expect(
+      resolved['33333333-3333-4333-8333-333333333333'],
+      otherSection,
+      reason: 'the grade must target the enrollment for the assessment term',
+    );
+  });
+
+  test('falls back to one year-wide enrollment when its term is null', () {
+    final resolved = resolveGradeSectionsByStudent(
+      [
+        {
+          'id': '44444444-4444-4444-8444-444444444444',
+          'student_enrollments': [
+            {
+              'term_id': null,
+              'class_sections': {
+                'id': section,
+                'classes': {'id': parent},
+              },
+            },
+          ],
+        },
+      ],
+      parent,
+      assessmentTermId: '22222222-bbbb-4222-8222-222222222222',
+    );
+
+    expect(resolved['44444444-4444-4444-8444-444444444444'], section);
+  });
 }

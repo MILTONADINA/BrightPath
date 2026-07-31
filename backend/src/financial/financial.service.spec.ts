@@ -1708,9 +1708,15 @@ describe('FinancialService', () => {
         const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
 
         expect(result.status).toBe('completed');
-        // Atomic compare-and-swap transition (only flips while still pending).
+        // Atomic, tenant-scoped compare-and-swap transition (only flips a live
+        // payment in this tenant while it is still pending).
         expect(livePrisma.payments.updateMany).toHaveBeenCalledWith({
-          where: { id: 'pay-1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            status: 'pending',
+            deleted_at: null,
+          },
           data: expect.objectContaining({ status: 'completed' }),
         });
 
@@ -1852,7 +1858,12 @@ describe('FinancialService', () => {
 
         expect(result.status).toBe('failed');
         expect(livePrisma.payments.updateMany).toHaveBeenCalledWith({
-          where: { id: 'pay-1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            status: 'pending',
+            deleted_at: null,
+          },
           data: expect.objectContaining({ status: 'failed' }),
         });
 

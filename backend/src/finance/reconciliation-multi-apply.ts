@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { ConflictException } from '@nestjs/common';
 import { creditInvoice } from './credit-invoice';
 
 type Tx = Prisma.TransactionClient;
@@ -43,26 +44,53 @@ export function invoiceRemainingBalance(invoice: {
  * all-or-nothing.
  *
  * Before each credit the invoice's CURRENT remaining balance is re-read inside
- * the tx and the applied amount is CLAMPED to it (R13-02): the single-invoice
- * path enforces this via validateReconcileAmount, and the multi-invoice path
- * must too, so an already-partially-paid invoice can never be over-credited even
- * if the allocator (or a concurrent credit) supplied a stale, too-large amount.
- * An invoice with no remaining balance is skipped (never reported as matched).
+ * the tx. Every intended application must still fit and land. A missing,
+ * terminal, or concurrently credited invoice throws so the surrounding
+ * transaction rolls back the payment claim and every earlier credit; silently
+ * clamping or skipping would commit only part of the claimed payment.
  */
 export async function applyPaymentAcrossInvoices(
   tx: Tx,
   paymentId: string,
   tenantId: string,
+  paymentAmount: Prisma.Decimal | number,
   applications: InvoiceApplication[],
 ): Promise<string[]> {
   if (applications.length === 0) return [];
+
+  const expectedCents = Math.round(Number(paymentAmount) * 100);
+  const seenInvoices = new Set<string>();
+  const normalized = applications.map(({ invoiceId, amount }) => {
+    const cents = Math.round(Number(amount) * 100);
+    if (
+      !Number.isSafeInteger(cents) ||
+      cents <= 0 ||
+      seenInvoices.has(invoiceId)
+    ) {
+      throw new ConflictException(
+        'Payment split contains an invalid or duplicate invoice application',
+      );
+    }
+    seenInvoices.add(invoiceId);
+    return { invoiceId, amount: cents / 100, cents };
+  });
+  const allocatedCents = normalized.reduce((sum, item) => sum + item.cents, 0);
+  if (
+    !Number.isSafeInteger(expectedCents) ||
+    expectedCents <= 0 ||
+    allocatedCents !== expectedCents
+  ) {
+    throw new ConflictException(
+      'Payment split must allocate the full payment amount exactly once',
+    );
+  }
 
   // Claim the payment once for the entire batch. Mark it with the first
   // invoice id (the scalar column can only hold one) so a concurrent
   // reconciliation of the same payment cannot re-apply it.
   const claimed = await tx.payments.updateMany({
     where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
-    data: { invoice_id: applications[0].invoiceId },
+    data: { invoice_id: normalized[0].invoiceId },
   });
   if (claimed.count === 0) return [];
 
@@ -73,42 +101,54 @@ export async function applyPaymentAcrossInvoices(
   // record a reversal would over-reverse the first invoice (negative) and orphan
   // the credits on invoices 2..N. Stored in the existing payments.metadata jsonb.
   const allocations: Array<{ invoice_id: string; amount: number }> = [];
-  for (const { invoiceId, amount } of applications) {
-    // Re-read the live balance under this tenant and cap the credit to it; a
-    // missing invoice (null) is skipped, mirroring creditInvoice's 0-row guard.
+  for (const { invoiceId, amount: requested } of normalized) {
     const current = await tx.invoices.findFirst({
       where: { id: invoiceId, tenant_id: tenantId },
       select: { total_amount: true, amount_paid: true },
     });
-    if (!current) continue;
-    const capped = Math.min(round2(amount), invoiceRemainingBalance(current));
-    if (capped <= 0) continue;
-
-    const status = await creditInvoice(tx, tenantId, invoiceId, capped);
-    // creditInvoice returns null only when the invoice is missing under this
-    // tenant — never report an uncredited invoice as matched.
-    if (status !== null) {
-      credited.push(invoiceId);
-      allocations.push({ invoice_id: invoiceId, amount: capped });
+    if (
+      !current ||
+      requested <= 0 ||
+      requested > invoiceRemainingBalance(current)
+    ) {
+      throw new ConflictException(
+        `Invoice ${invoiceId} changed while the payment split was being reconciled; no part of the payment was applied`,
+      );
     }
+
+    const status = await creditInvoice(tx, tenantId, invoiceId, requested);
+    if (status === null) {
+      throw new ConflictException(
+        `Invoice ${invoiceId} was cancelled or removed while the payment split was being reconciled; no part of the payment was applied`,
+      );
+    }
+    credited.push(invoiceId);
+    allocations.push({ invoice_id: invoiceId, amount: requested });
   }
 
-  if (allocations.length > 0) {
-    // The payment was already claimed + tenant-verified by the updateMany above,
-    // so a follow-up update({ where: { id } }) is safe. Merge into (not replace)
-    // any existing metadata (e.g. provider receipt info).
-    const existing = await tx.payments.findFirst({
-      where: { id: paymentId, tenant_id: tenantId },
-      select: { metadata: true },
-    });
-    const baseMeta =
-      existing?.metadata && typeof existing.metadata === 'object'
-        ? (existing.metadata as Record<string, unknown>)
-        : {};
-    await tx.payments.update({
-      where: { id: paymentId },
-      data: { metadata: { ...baseMeta, invoice_allocations: allocations } },
-    });
+  // The payment was already claimed + tenant-verified by the updateMany above,
+  // so a follow-up update({ where: { id } }) is safe. Merge into (not replace)
+  // any existing metadata (e.g. provider receipt info).
+  const existing = await tx.payments.findFirst({
+    where: { id: paymentId, tenant_id: tenantId },
+    select: { metadata: true },
+  });
+  const baseMeta =
+    existing?.metadata && typeof existing.metadata === 'object'
+      ? (existing.metadata as Record<string, unknown>)
+      : {};
+  const recorded = await tx.payments.updateMany({
+    where: {
+      id: paymentId,
+      tenant_id: tenantId,
+      invoice_id: normalized[0].invoiceId,
+    },
+    data: { metadata: { ...baseMeta, invoice_allocations: allocations } },
+  });
+  if (recorded.count !== 1) {
+    throw new ConflictException(
+      `Payment ${paymentId} changed while its invoice split was being recorded; no part of the payment was applied`,
+    );
   }
   return credited;
 }

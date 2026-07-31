@@ -2,7 +2,6 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { EmailService } from './communication/email/email.service';
 import { PrismaService } from './prisma/prisma.service';
@@ -31,9 +30,9 @@ export class ContactSubmissionService {
     const subject = this.buildSubject(dto);
     const details = this.buildDetails(dto, type);
 
-    // Historical behavior: "Fire-and-forget email to admin — failure does not
-    // affect response." Persist first so that provider/config failures cannot
-    // silently erase the inquiry, then acknowledge only verified delivery.
+    // Persistence is the durable acceptance boundary. Notification is best
+    // effort: returning a retryable error after this insert would cause the
+    // browser to submit the same inquiry again and create duplicate tickets.
     let rows: Array<{ id: string }>;
     try {
       rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
@@ -73,10 +72,7 @@ export class ContactSubmissionService {
       this.logger.error(
         `Contact inquiry ${inquiryId} delivery threw: ${message}`,
       );
-      throw new ServiceUnavailableException({
-        code: 'CONTACT_NOTIFICATION_FAILED',
-        message: 'Contact inquiry recorded, but delivery failed',
-      });
+      return { success: true };
     }
 
     const messageId = delivery.messageId?.trim();
@@ -89,10 +85,7 @@ export class ContactSubmissionService {
       this.logger.error(
         `Contact inquiry ${inquiryId} delivery failed: ${delivery.error || 'unknown provider error'}`,
       );
-      throw new ServiceUnavailableException({
-        code: 'CONTACT_NOTIFICATION_FAILED',
-        message: 'Contact inquiry recorded, but delivery failed',
-      });
+      return { success: true };
     }
 
     this.logger.log(

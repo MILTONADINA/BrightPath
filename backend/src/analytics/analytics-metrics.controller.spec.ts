@@ -33,7 +33,11 @@ describe('AnalyticsMetricsController', () => {
     getAttendanceSummary: jest.fn(),
   };
 
-  const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
+  const mockUser = {
+    sub: 'user-1',
+    userId: 'user-1',
+    tenant_id: 'tenant-1',
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -218,10 +222,22 @@ describe('AnalyticsMetricsController', () => {
     expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
   });
 
-  it('trackOnboardingEvent should call service', () => {
-    mockStatsService.trackOnboardingEvent.mockReturnValue({ tracked: true });
-    controller.trackOnboardingEvent({ event: 'step_1' } as any);
-    expect(mockStatsService.trackOnboardingEvent).toHaveBeenCalled();
+  it('trackOnboardingEvent binds the JWT caller to the portal contract', () => {
+    mockStatsService.trackOnboardingEvent.mockReturnValue({ success: true });
+    const dto = {
+      eventType: 'step_completed',
+      stepName: 'school_info',
+      startedAt: '2026-07-29T10:00:00.000Z',
+      completedAt: '2026-07-29T10:01:30.000Z',
+      metadata: { source: 'portal' },
+    };
+
+    (controller.trackOnboardingEvent as any)(mockUser, dto);
+
+    expect(mockStatsService.trackOnboardingEvent).toHaveBeenCalledWith(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      dto,
+    );
   });
 
   it('getClassComparisons should call service', async () => {

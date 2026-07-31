@@ -328,10 +328,10 @@ describe('assignments API', () => {
   });
 
   describe('fetchStudentSubmission', () => {
-    it('should GET /assignments/:assignmentId/submissions/student/:studentId', async () => {
+    it('should GET the JWT-bound submission without putting a student id in the URL', async () => {
       mockGet.mockResolvedValue({ data: { id: 'sub1' } });
       const result = await fetchStudentSubmission('a1', 's1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments/a1/submissions/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/a1/submissions/me');
       expect(result?.id).toBe('sub1');
     });
 

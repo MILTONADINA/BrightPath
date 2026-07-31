@@ -1,6 +1,48 @@
 import { backendApi } from '../backendApi';
 
 // ============================================
+// MFA Settings
+// ============================================
+
+// Mirrors GET /security/mfa/:userId/status (SecurityMfaService.getMFAStatus).
+export interface MFASettings {
+  enabled: boolean;
+  method?: 'totp' | 'sms' | 'email';
+  verified: boolean;
+}
+
+export async function fetchMFASettings(userId: string): Promise<MFASettings | null> {
+  try {
+    const { data } = await backendApi.get<MFASettings>(
+      `/security/mfa/${userId}/status`
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function setupMFASettings(
+  userId: string,
+  method: 'totp' | 'sms' | 'email'
+): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
+  const { data } = await backendApi.post<{
+    secret?: string;
+    qrCode?: string;
+    backupCodes?: string[];
+  }>(`/security/mfa/${userId}/enable`, { method });
+  return data;
+}
+
+export async function enableMFASettings(userId: string, code: string): Promise<void> {
+  await backendApi.post(`/security/mfa/${userId}/verify`, { code });
+}
+
+export async function disableMFASettings(userId: string): Promise<void> {
+  await backendApi.post(`/security/mfa/${userId}/disable`);
+}
+
+// ============================================
 // Backup Codes
 // ============================================
 

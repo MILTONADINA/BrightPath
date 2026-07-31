@@ -34,4 +34,10 @@ describe('deriveInvitationUsername', () => {
       'john',
     );
   });
+
+  it('bounds a display-derived username to the database width', () => {
+    expect(
+      deriveInvitationUsername(undefined, 'A'.repeat(150), undefined),
+    ).toHaveLength(100);
+  });
 });

@@ -25,7 +25,7 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
-export class AssessmentsController {
+export class GradesAssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
 
   @Post()

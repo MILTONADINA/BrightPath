@@ -76,13 +76,23 @@ describe('OrganizationOnboardingController', () => {
   });
 
   describe('trackOnboardingEvent', () => {
-    it('should call service', async () => {
+    it('binds the JWT caller and forwards the complete portal contract', async () => {
       mockService.trackOnboardingEvent.mockResolvedValue({});
+      const dto = {
+        eventType: 'step_completed',
+        stepName: 'school_info',
+        startedAt: '2026-07-29T10:00:00.000Z',
+        completedAt: '2026-07-29T10:01:30.000Z',
+        metadata: { source: 'portal' },
+      };
       await controller.trackOnboardingEvent(
-        { sub: 'u1' } as any,
-        { eventType: 'done', stepName: 's1' } as any,
+        { sub: 'u1', tenant_id: 't1' } as any,
+        dto as any,
       );
-      expect(mockService.trackOnboardingEvent).toHaveBeenCalled();
+      expect(mockService.trackOnboardingEvent).toHaveBeenCalledWith(
+        { userId: 'u1', tenantId: 't1' },
+        dto,
+      );
     });
   });
 

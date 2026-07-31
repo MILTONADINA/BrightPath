@@ -8,6 +8,133 @@
 //  - force-push to main/master
 //  - destructive SQL (DROP TABLE/DATABASE, TRUNCATE) aimed at non-local hosts
 //  - git history rewrites (filter-repo/filter-branch) and hook bypasses
+function tokenizeShell(command) {
+  const tokens = [];
+  let current = '';
+  let quote = null;
+  let escaped = false;
+
+  const pushCurrent = () => {
+    if (current) tokens.push(current);
+    current = '';
+  };
+
+  for (const char of command) {
+    if (escaped) {
+      current += char;
+      escaped = false;
+      continue;
+    }
+    if (quote) {
+      if (char === quote) {
+        quote = null;
+      } else if (char === '\\' && quote === '"') {
+        escaped = true;
+      } else {
+        current += char;
+      }
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '\\') {
+      escaped = true;
+    } else if (char === '\n' || char === ';' || char === '|' || char === '&') {
+      pushCurrent();
+      tokens.push(char);
+    } else if (/\s/.test(char)) {
+      pushCurrent();
+    } else {
+      current += char;
+    }
+  }
+  pushCurrent();
+  return tokens;
+}
+
+const COMMAND_SEPARATORS = new Set(['\n', ';', '|', '&']);
+const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+function isLocalHost(value) {
+  return LOCAL_SQL_HOSTS.has(String(value).replace(/^\[|\]$/g, '').toLowerCase());
+}
+
+/**
+ * Return true only when every psql invocation names an unambiguous local
+ * connection target outside its SQL payload.
+ *
+ * A raw substring search is unsafe: `PGHOST=localhost` can appear inside the
+ * quoted SQL itself, and a local environment assignment does not override a
+ * positional production connection URI. Tokenising lets us ignore `-c` SQL and
+ * give any explicit remote/unknown connection string precedence.
+ */
+function hasOnlyExplicitlyLocalPsqlTargets(command) {
+  const withoutHeredocBodies = command.replace(
+    /<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g,
+    ' HEREDOC ',
+  );
+  const tokens = tokenizeShell(withoutHeredocBodies);
+  const invocations = [];
+
+  for (let index = 0; index < tokens.length; index += 1) {
+    if (!/(^|\/)psql$/i.test(tokens[index])) continue;
+    let start = index;
+    while (start > 0 && !COMMAND_SEPARATORS.has(tokens[start - 1])) start -= 1;
+    let end = index + 1;
+    while (end < tokens.length && !COMMAND_SEPARATORS.has(tokens[end])) end += 1;
+    invocations.push({ index, start, end });
+  }
+  if (invocations.length === 0) return false;
+
+  return invocations.every(({ index, start, end }) => {
+    const connectionTokens = [];
+    for (let cursor = start; cursor < end; cursor += 1) {
+      const token = tokens[cursor];
+      if (cursor > index && (token === '-c' || token === '--command')) {
+        cursor += 1; // the next shell word is SQL, never connection syntax
+        continue;
+      }
+      if (cursor > index && token.startsWith('--command=')) continue;
+      connectionTokens.push(token);
+    }
+
+    const uriHosts = [];
+    const optionHosts = [];
+    const envHosts = [];
+    let ambiguousConnectionString = false;
+
+    for (let cursor = 0; cursor < connectionTokens.length; cursor += 1) {
+      const token = connectionTokens[cursor];
+      const uriMatches = token.match(/postgres(?:ql)?:\/\/[^\s]+/gi) ?? [];
+      for (const rawUri of uriMatches) {
+        try {
+          uriHosts.push(new URL(rawUri).hostname);
+        } catch {
+          ambiguousConnectionString = true;
+        }
+      }
+
+      if (token === '-h' || token === '--host') {
+        const host = connectionTokens[cursor + 1];
+        if (host) optionHosts.push(host);
+      } else if (token.startsWith('--host=')) {
+        optionHosts.push(token.slice('--host='.length));
+      } else if (/^PGHOST=/i.test(token)) {
+        envHosts.push(token.slice(token.indexOf('=') + 1));
+      }
+
+      if (/\$(?:\{)?[A-Za-z_][A-Za-z0-9_]*(?:\})?/.test(token)) {
+        ambiguousConnectionString = true;
+      }
+    }
+
+    const allHosts = [...uriHosts, ...optionHosts, ...envHosts];
+    if (allHosts.some((host) => !isLocalHost(host))) return false;
+    if (ambiguousConnectionString && uriHosts.length === 0) return false;
+    return allHosts.length > 0;
+  });
+}
+
 let raw = '';
 try {
   for await (const chunk of process.stdin) raw += chunk;
@@ -36,16 +163,7 @@ try {
     /(^|[;&|]\s*|\$\(\s*)(?:(?:env|command|nohup)\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:STR|[^\s;&|]+)\s+)*(?:[^\s;&|]+\/)?psql\b/m.test(
       code,
     );
-  const explicitlyLocalSqlTarget =
-    /\bpostgres(?:ql)?:\/\/(?:[^@\s/]+@)?(?:localhost|127\.0\.0\.1)(?=[:/?\s"'\\]|$)/i.test(
-      cmd,
-    ) ||
-    /(?:^|\s)(?:-h\s*|--host(?:=|\s+))["']?(?:localhost|127\.0\.0\.1)(?=[:\s"'\\]|$)/im.test(
-      cmd,
-    ) ||
-    /\bPGHOST\s*=\s*["']?(?:localhost|127\.0\.0\.1)(?=[:\s"'\\]|$)/i.test(
-      cmd,
-    );
+  const explicitlyLocalSqlTarget = hasOnlyExplicitlyLocalPsqlTargets(cmd);
 
   // rm -rf at a command position, outside temp/build paths
   if (/(^|[;&|]\s*|\$\(\s*)rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\b/m.test(code) &&

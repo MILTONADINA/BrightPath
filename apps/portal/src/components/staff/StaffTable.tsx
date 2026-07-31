@@ -44,7 +44,6 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     email: member.users?.email || "No Email",
     phone: member.profiles?.phone || "—",
     roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
-    temp_password: null, 
     isPending: member.employment_status === 'on_leave', // Example logic or false
     created_at: member.created_at
   }));
@@ -137,7 +136,6 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                 <TableHead scope="col">Email</TableHead>
                 <TableHead scope="col">Phone</TableHead>
                 <TableHead scope="col">Roles</TableHead>
-                <TableHead scope="col">Password</TableHead>
                 <TableHead scope="col" sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -167,28 +165,6 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                         </Badge>
                       ))}
                     </Box>
-                  </TableCell>
-                  <TableCell>
-                    {member.isPending && member.temp_password ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
-                          {member.temp_password}
-                        </code>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          sx={{ height: 24, width: 24, p: 0 }}
-                          onClick={() => {
-                            navigator.clipboard.writeText(member.temp_password as string);
-                          }}
-                        >
-                          <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Copy password</Box>
-                          📋
-                        </Button>
-                      </Box>
-                    ) : (
-                      <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>—</Box>
-                    )}
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>

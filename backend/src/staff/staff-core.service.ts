@@ -4,7 +4,6 @@ import {
   BadRequestException,
   InternalServerErrorException,
   ConflictException,
-  NotFoundException,
   HttpException,
   forwardRef,
 } from '@nestjs/common';
@@ -16,6 +15,10 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { generateStaffNumber } from './staff-number.util';
+import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
+import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { createStaffDatabaseRows } from './staff-core-create.helper';
+import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
 
 @Injectable()
 export class StaffCoreService {
@@ -31,103 +34,67 @@ export class StaffCoreService {
     creatorId: string,
     tenantId?: string,
   ) {
-    if (!tenantId && creatorId) {
-      const creator = await this.prisma.profiles.findUnique({
-        where: { id: creatorId },
-        select: { tenant_id: true },
-      });
-      tenantId = creator?.tenant_id ?? undefined;
-    }
+    const context = await resolveStaffProvisioningContext(
+      this.prisma,
+      creatorId,
+      tenantId,
+      createStaffDto.organizationId,
+    );
+    tenantId = context.tenantId;
 
-    if (!tenantId) {
-      throw new BadRequestException('Tenant ID is required to create staff');
-    }
+    // Authorization is deterministic and tenant-scoped, so reject an excessive
+    // role before Supabase sends any invitation that would need compensation.
+    await assertInviterCanGrant(
+      this.prisma,
+      tenantId,
+      creatorId,
+      createStaffDto.role,
+    );
 
     const staffNumber = createStaffDto.staffNumber || generateStaffNumber();
 
-    const { data: authData, error: authError } =
-      await this.supabase.auth.admin.inviteUserByEmail(createStaffDto.email, {
+    const authResult = await this.supabase.auth.admin.inviteUserByEmail(
+      createStaffDto.email,
+      {
         data: {
           full_name: createStaffDto.fullName,
           tenant_id: tenantId,
-          role: 'staff',
+          // Invitation metadata is UX context only. The transaction below
+          // creates the tenant-scoped authoritative user_roles row.
+          role: createStaffDto.role,
         },
-      });
+      },
+    );
 
-    if (authError || !authData.user) {
+    if (!authResult || authResult.error !== null || !authResult.data?.user) {
       throw new BadRequestException(
-        `Failed to create auth user: ${authError?.message}`,
+        `Failed to create auth user: ${authResult?.error?.message ?? 'unknown error'}`,
       );
     }
 
-    const userId = authData.user.id;
+    const userId = authResult.data.user.id;
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        await tx.profiles.upsert({
-          where: { id: userId },
-          create: {
-            id: userId,
-            tenant_id: tenantId,
-            full_name: createStaffDto.fullName,
-            email: createStaffDto.email,
-            // profiles.phone is nullable (String?) — store null when omitted.
-            phone: createStaffDto.phone ?? null,
-            status: 'active',
-            created_at: new Date(),
-            updated_at: new Date(),
-          },
-          update: {
-            full_name: createStaffDto.fullName,
-            phone: createStaffDto.phone ?? null,
-            tenant_id: tenantId,
-          },
-        });
-
-        const staff = await tx.staff.create({
-          data: {
-            user_id: userId,
-            // The name/email/phone HR directory renders + searches the staff row
-            // via the profile_id-joined `profiles` relation (a sibling of `users`,
-            // NOT staff.users.profiles). The profiles row above is upserted keyed
-            // by `userId`, so profile_id MUST be stamped with the same id or the
-            // relation resolves null and the staff renders blank/unsearchable.
-            profile_id: userId,
-            tenant_id: tenantId,
-            staff_number: staffNumber,
-            employee_type: createStaffDto.employeeType || 'full_time',
-            designation: createStaffDto.designation || 'Staff',
-            department: createStaffDto.departmentId,
-            // staff.phone is NOT NULL (String @db.VarChar(20)) — write '' (not
-            // null) when the optional phone is omitted, else Prisma rejects it.
-            phone: createStaffDto.phone ?? '',
-            hire_date: new Date(createStaffDto.hireDate),
-            date_of_birth: createStaffDto.dateOfBirth
-              ? new Date(createStaffDto.dateOfBirth)
-              : new Date('1990-01-01'),
-            gender: createStaffDto.gender || 'not_specified',
-            employment_status: 'active',
-            organization_id: await this.getTenantOrganizationId(tx, tenantId),
-          },
-        });
-
-        this.auditService.log({
-          tenantId: tenantId,
-          userId: creatorId,
-          action: 'CREATE',
-          resourceType: 'Staff',
-          resourceId: staff.id,
-          changes: {
-            email: createStaffDto.email,
-            staffNumber,
-            designation: createStaffDto.designation,
-          },
-        });
-
-        return staff;
-      });
+      return await this.prisma.$transaction((tx) =>
+        createStaffDatabaseRows({
+          tx,
+          auditService: this.auditService,
+          createStaffDto,
+          creatorId,
+          tenantId,
+          organizationId: context.organizationId,
+          userId,
+          staffNumber,
+        }),
+      );
     } catch (error) {
-      await this.supabase.auth.admin.deleteUser(userId);
+      try {
+        await rollbackProvisionedAuthUser(this.supabase, userId);
+      } catch {
+        throw new InternalServerErrorException(
+          'Failed to create staff records and auth rollback could not be confirmed',
+        );
+      }
       // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
       // organization defined', or a validation 400) already carries the correct
       // client status — re-throw it as-is. Wrapping it in a 500 would mask the
@@ -152,17 +119,6 @@ export class StaffCoreService {
         `Failed to create staff records: ${errorMessage}`,
       );
     }
-  }
-
-  private async getTenantOrganizationId(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-  ): Promise<string> {
-    const org = await tx.organizations.findFirst({
-      where: { tenant_id: tenantId },
-    });
-    if (org) return org.id;
-    throw new NotFoundException('Tenant has no organization defined.');
   }
 
   // ── Delegated to StaffCoreCrudService ──

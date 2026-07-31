@@ -19,6 +19,7 @@ import {
   releaseIdempotency,
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
+import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
 
 // R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
 // unbounded roster times the edge function out mid-loop and wedges the key.
@@ -145,7 +146,8 @@ serve(async (req: Request) => {
     if (Array.isArray(data) && data.length > MAX_IMPORT_ROWS) {
       return new Response(
         JSON.stringify({
-          error: `Import exceeds the ${MAX_IMPORT_ROWS}-row limit; split it into smaller files.`,
+          error:
+            `Import exceeds the ${MAX_IMPORT_ROWS}-row limit; split it into smaller files.`,
         }),
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
@@ -274,8 +276,10 @@ serve(async (req: Request) => {
       !options.dry_run && (type === "students" || type === "staff")
         ? await resolveOrganizationId(supabase, tenantId)
         : null;
-    if (organizationId === null && !options.dry_run &&
-      (type === "students" || type === "staff")) {
+    if (
+      organizationId === null && !options.dry_run &&
+      (type === "students" || type === "staff")
+    ) {
       // This is a handled failure rather than an exception, so release here as
       // well: retaining the open key would turn a configuration error into 24
       // hours of misleading "Import already in progress" responses.
@@ -573,7 +577,11 @@ async function importStaff(
     status: "active",
   });
   if (profileError) {
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error("Staff profile creation failed:", profileError.message);
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+    });
     throw new Error(profileError.message);
   }
 
@@ -584,8 +592,12 @@ async function importStaff(
     role: targetRole,
   });
   if (roleError) {
-    await supabase.from("profiles").delete().eq("id", authUser.user.id);
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error("Staff role assignment failed:", roleError.message);
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      profile: true,
+    });
     throw new Error(roleError.message);
   }
 
@@ -608,9 +620,13 @@ async function importStaff(
     status: "active",
   });
   if (userError) {
-    await supabase.from("user_roles").delete().eq("user_id", authUser.user.id);
-    await supabase.from("profiles").delete().eq("id", authUser.user.id);
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error("Staff public user creation failed:", userError.message);
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      role: true,
+      profile: true,
+    });
     throw new Error(userError.message);
   }
 
@@ -631,10 +647,14 @@ async function importStaff(
     hire_date: isoDate(row.hire_date) ?? todayDate(),
   });
   if (staffError) {
-    await supabase.from("users").delete().eq("id", authUser.user.id);
-    await supabase.from("user_roles").delete().eq("user_id", authUser.user.id);
-    await supabase.from("profiles").delete().eq("id", authUser.user.id);
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error("Staff record creation failed:", staffError.message);
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      publicUser: true,
+      role: true,
+      profile: true,
+    });
     throw new Error(staffError.message);
   }
 }
@@ -681,7 +701,14 @@ async function importParent(
     status: "active",
   });
   if (parentProfileError) {
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error(
+      "Parent profile creation failed:",
+      parentProfileError.message,
+    );
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+    });
     throw new Error(parentProfileError.message);
   }
 
@@ -692,8 +719,12 @@ async function importParent(
     role: "parent",
   });
   if (roleError) {
-    await supabase.from("profiles").delete().eq("id", authUser.user.id);
-    await supabase.auth.admin.deleteUser(authUser.user.id);
+    console.error("Parent role assignment failed:", roleError.message);
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      profile: true,
+    });
     throw new Error(roleError.message);
   }
 }

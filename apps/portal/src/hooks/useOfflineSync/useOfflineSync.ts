@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
-import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, claimTenantSync, releaseTenantSync } from "./helpers";
+import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, runWithTenantSyncLock } from "./helpers";
 
 export interface QueueOperationOptions {
   description?: string;
@@ -86,85 +86,84 @@ export function useOfflineSync() {
       });
       return;
     }
-    if (!claimTenantSync(profile.tenant_id)) return;
+    await runWithTenantSyncLock(profile.tenant_id, async () => {
+      setIsSyncing(true);
+      const processed: string[] = [];
+      const failed: string[] = [];
+      const conflicted: string[] = [];
 
-    setIsSyncing(true);
-    const processed: string[] = [];
-    const failed: string[] = [];
-    const conflicted: string[] = [];
-
-    try {
-      const ops = await offlineQueue.getPendingOperations(profile.tenant_id);
-      if (ops.length === 0) {
-        setQueuedOperations([]);
-        return;
-      }
-      setSyncProgress({ current: 0, total: ops.length });
-
-      for (let i = 0; i < ops.length; i++) {
-        const operation = ops[i];
-        setSyncProgress({ current: i + 1, total: ops.length });
-
-        try {
-          const result = await processSingleOperation(operation, setConflictDialog);
-          if (result === "processed") {
-            processed.push(operation.id);
-          } else if (result === "conflicted") {
-            conflicted.push(operation.id);
-          }
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : String(error);
-
-          if (operation.retries < 3) {
-            await offlineQueue.updateOperationStatus(operation.id, "pending", errorMessage);
-            failed.push(operation.id);
-          } else {
-            await offlineQueue.updateOperationStatus(operation.id, "failed", errorMessage);
-            failed.push(operation.id);
-          }
-
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error(`Failed to sync operation ${operation.id}:`, error);
+      try {
+        const ops = await offlineQueue.getPendingOperations(profile.tenant_id);
+        if (ops.length === 0) {
+          setQueuedOperations([]);
+          return;
         }
-      }
+        setSyncProgress({ current: 0, total: ops.length });
 
-      await loadQueuedOperations();
+        for (let i = 0; i < ops.length; i++) {
+          const operation = ops[i];
+          setSyncProgress({ current: i + 1, total: ops.length });
 
-      if (processed.length > 0) {
+          try {
+            const result = await processSingleOperation(operation, setConflictDialog);
+            if (result === "processed") {
+              processed.push(operation.id);
+            } else if (result === "conflicted") {
+              conflicted.push(operation.id);
+            }
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error);
+
+            if (operation.retries < 3) {
+              await offlineQueue.updateOperationStatus(operation.id, "pending", errorMessage);
+              failed.push(operation.id);
+            } else {
+              await offlineQueue.updateOperationStatus(operation.id, "failed", errorMessage);
+              failed.push(operation.id);
+            }
+
+            const { prodConsole } = await import("@/lib/production-logger");
+            prodConsole.error(`Failed to sync operation ${operation.id}:`, error);
+          }
+        }
+
+        await loadQueuedOperations();
+
+        if (processed.length > 0) {
+          toast({
+            title: "Sync Complete",
+            description: `Synced ${processed.length} operation${processed.length === 1 ? "" : "s"}. ${
+              failed.length > 0 ? `${failed.length} failed. ` : ""
+            }${conflicted.length > 0 ? `${conflicted.length} require manual resolution.` : ""}`,
+          });
+        }
+
+        if (failed.length > 0 && processed.length === 0) {
+          toast({
+            title: "Sync Failed",
+            description: `${failed.length} operation${failed.length === 1 ? "" : "s"} couldn't be synced. Will retry later.`,
+            variant: "destructive",
+          });
+        }
+
+        if (conflicted.length > 0) {
+          toast({
+            title: "Conflicts Detected",
+            description: `${conflicted.length} operation${conflicted.length === 1 ? "" : "s"} have conflicts and need manual resolution.`,
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
         toast({
-          title: "Sync Complete",
-          description: `Synced ${processed.length} operation${processed.length === 1 ? "" : "s"}. ${
-            failed.length > 0 ? `${failed.length} failed. ` : ""
-          }${conflicted.length > 0 ? `${conflicted.length} require manual resolution.` : ""}`,
-        });
-      }
-
-      if (failed.length > 0 && processed.length === 0) {
-        toast({
-          title: "Sync Failed",
-          description: `${failed.length} operation${failed.length === 1 ? "" : "s"} couldn't be synced. Will retry later.`,
+          title: "Sync Error",
+          description: error instanceof Error ? error.message : "An error occurred during sync",
           variant: "destructive",
         });
+      } finally {
+        setIsSyncing(false);
+        setSyncProgress({ current: 0, total: 0 });
       }
-
-      if (conflicted.length > 0) {
-        toast({
-          title: "Conflicts Detected",
-          description: `${conflicted.length} operation${conflicted.length === 1 ? "" : "s"} have conflicts and need manual resolution.`,
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Sync Error",
-        description: error instanceof Error ? error.message : "An error occurred during sync",
-        variant: "destructive",
-      });
-    } finally {
-      releaseTenantSync(profile.tenant_id);
-      setIsSyncing(false);
-      setSyncProgress({ current: 0, total: 0 });
-    }
+    });
   }, [profile?.tenant_id, toast, loadQueuedOperations]);
 
   useEffect(() => {

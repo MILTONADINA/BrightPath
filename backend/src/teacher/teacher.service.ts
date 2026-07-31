@@ -5,7 +5,6 @@ import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 import { TeacherCaller } from './teacher-caller';
-
 @Injectable()
 export class TeacherService {
   constructor(
@@ -15,8 +14,6 @@ export class TeacherService {
     private students: TeacherStudentsService,
     private parents: TeacherParentsService,
   ) {}
-
-  // Classes & Timetable
   getStaffRecord(userId: string, tenantId: string) {
     return this.classes.getStaffRecord(userId, tenantId);
   }
@@ -45,7 +42,6 @@ export class TeacherService {
   getCurrentTerm(tenantId: string) {
     return this.classes.getCurrentTerm(tenantId);
   }
-
   getTeacherCourses(userId: string, tenantId: string) {
     return this.students.getTeacherCourses(userId, tenantId);
   }
@@ -58,7 +54,6 @@ export class TeacherService {
   getTeacherStudents(userId: string, tenantId: string) {
     return this.students.getTeacherStudents(userId, tenantId);
   }
-
   getLMSStats(userId: string, tenantId: string) {
     return this.lms.getLMSStats(userId, tenantId);
   }
@@ -135,8 +130,14 @@ export class TeacherService {
     assessmentId: string,
     tenantId: string,
     caller?: TeacherCaller,
+    query?: { after?: string; limit?: number },
   ) {
-    return this.assessments.getAssessmentRoster(assessmentId, tenantId, caller);
+    return this.assessments.getAssessmentRoster(
+      assessmentId,
+      tenantId,
+      caller,
+      query,
+    );
   }
   saveGrades(
     assessmentId: string,
@@ -176,7 +177,6 @@ export class TeacherService {
   getAssignmentStats(userId: string, tenantId: string) {
     return this.assessments.getAssignmentStats(userId, tenantId);
   }
-
   getAnalyticsClasses(userId: string, tenantId: string) {
     return this.parents.getAnalyticsClasses(userId, tenantId);
   }

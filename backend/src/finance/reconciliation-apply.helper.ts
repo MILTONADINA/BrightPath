@@ -1,4 +1,8 @@
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
@@ -46,7 +50,7 @@ export async function applyPaymentToInvoiceRun(
   // Same-currency invariant (parity with the auto-match engine's
   // sameCurrencyWhere + exact-match currency check): crediting a KES payment
   // onto a USD invoice mis-values it (a 1000-USD invoice marked paid for ~7 USD
-  // of KES). Treat a null currency as USD on both sides.
+  // of KES). Treat a null currency as the schema default (KES) on both sides.
   if (
     (payment.currency || DEFAULT_CURRENCY) !==
     (invoiceRecord.currency || DEFAULT_CURRENCY)
@@ -80,8 +84,10 @@ export async function applyPaymentToInvoiceRun(
   });
   if (claimed.count === 0) return false;
 
-  // Atomic increment with terminal filter in WHERE (TOCTOU guard, R10-09);
-  // 0 rows → skip recompute so a concurrent write-off isn't resurrected.
+  // Atomic increment with terminal filter in WHERE (TOCTOU guard, R10-09).
+  // A 0-row landing after the payment claim is a hard failure: throwing makes
+  // the surrounding transaction roll the claim back instead of linking a
+  // payment to an invoice that received no money.
   const credited = await tx.invoices.updateMany({
     where: {
       id: invoiceId,
@@ -90,15 +96,44 @@ export async function applyPaymentToInvoiceRun(
     },
     data: { amount_paid: { increment: amt } },
   });
-  if (credited.count > 0) {
-    // R77: validateReconcileAmount ran on a STALE pre-read and the terminal-status
-    // WHERE does not cap the increment against the balance, so two concurrent
-    // reconciles onto one invoice both pass and push amount_paid past total.
-    // Enforce the over-credit backstop on the post-increment read (rolls the tx
-    // back on paid>total), mirroring the credit-note + creditInvoice paths.
-    await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
-      enforceNoOverCredit: true,
-    });
+  if (credited.count === 0) {
+    throw new ConflictException(
+      `Invoice ${invoiceId} was cancelled or removed while the payment was being reconciled; the payment was not applied`,
+    );
   }
+  // R77: validateReconcileAmount ran on a STALE pre-read and the terminal-status
+  // WHERE does not cap the increment against the balance, so two concurrent
+  // reconciles onto one invoice both pass and push amount_paid past total.
+  // Enforce the over-credit backstop on the post-increment read (rolls the tx
+  // back on paid>total), mirroring the credit-note + creditInvoice paths.
+  await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
+    enforceNoOverCredit: true,
+  });
   return true;
+}
+
+/**
+ * Mark a payment terminal only when it is still the tenant-scoped row claimed
+ * for this invoice. A missing row is a transaction-level conflict: the invoice
+ * credit and any overpayment credit note must roll back with it.
+ */
+export async function completeClaimedPayment(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  tenantId: string,
+  invoiceId: string,
+): Promise<void> {
+  const completed = await tx.payments.updateMany({
+    where: {
+      id: paymentId,
+      tenant_id: tenantId,
+      invoice_id: invoiceId,
+    },
+    data: { status: 'completed' },
+  });
+  if (completed.count !== 1) {
+    throw new ConflictException(
+      `Payment ${paymentId} changed while reconciliation was completing; no ledger changes were applied`,
+    );
+  }
 }

@@ -659,8 +659,9 @@ describe('SettingsService', () => {
   describe('findAuditLogs', () => {
     it('should return audit logs', async () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([{ id: 'log1' }]);
-      const result = await service.findAuditLogs('tenant-1', 50);
-      expect(result).toHaveLength(1);
+      const result = await service.findAuditLogs('tenant-1', { limit: 50 });
+      expect(result.data).toHaveLength(1);
+      expect(result.meta).toEqual({ page: 1, limit: 50, hasMore: false });
     });
   });
 
@@ -775,31 +776,61 @@ describe('SettingsService', () => {
     it('should clamp an oversized audit-log limit down to 100', async () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.findAuditLogs('tenant-1', 99999999);
+      await service.findAuditLogs('tenant-1', { limit: 99999999 });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
+        expect.objectContaining({ take: 101 }),
       );
     });
 
     it('should fall back to the default for a non-positive limit', async () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.findAuditLogs('tenant-1', 0);
+      await service.findAuditLogs('tenant-1', { limit: 0 });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
+        expect.objectContaining({ take: 101 }),
       );
     });
 
     it('should honor a valid in-range limit', async () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.findAuditLogs('tenant-1', 25);
+      await service.findAuditLogs('tenant-1', { limit: 25 });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 25 }),
+        expect.objectContaining({ take: 26 }),
       );
+    });
+
+    it('applies tenant and audit filters before pagination', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.findAuditLogs('tenant-1', {
+        action: 'delete',
+        entity_type: 'invoice',
+        user_id: '11111111-1111-4111-8111-111111111111',
+        dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
+        limit: 25,
+        page: 2,
+      });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          action: 'delete',
+          resource_type: 'invoice',
+          user_id: '11111111-1111-4111-8111-111111111111',
+          created_at: {
+            gte: new Date('2026-07-01'),
+            lte: new Date('2026-07-31T23:59:59.999Z'),
+          },
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: 25,
+        take: 26,
+      });
     });
   });
 

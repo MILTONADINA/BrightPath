@@ -54,8 +54,8 @@ export async function getTenantIdForUser(_userId: string): Promise<string | null
 
 // NOTE: The backend implements no /admin/imports/* routes (no imports
 // controller exists). These helpers throw an explicit "not available" error
-// instead of firing guaranteed-404 requests; the calling import wizard and
-// bulk-invitation flows surface the message via their existing error handling.
+// instead of firing guaranteed-404 requests; callers surface the message via
+// their existing error handling.
 // Re-point to real routes once the backend ships an imports controller.
 const IMPORTS_UNAVAILABLE = 'Bulk import is not available yet.';
 
@@ -101,32 +101,6 @@ export async function validateBulkUserImport(_params: {
   existingProfileEmails: string[];
   existingUsernames: string[];
   existingInvitationEmails: string[];
-}> {
-  throw new Error(IMPORTS_UNAVAILABLE);
-}
-
-/**
- * Create bulk invitations via backend
- */
-export async function createBulkInvitations(_params: {
-  users: Array<{
-    email: string;
-    full_name: string;
-    phone?: string;
-    role: string;
-    username: string;
-    temp_password: string;
-  }>;
-  tenantId: string;
-  schoolId: string;
-  invitedBy: string;
-}): Promise<{
-  results: Array<{
-    success: boolean;
-    credentials?: { email: string; name: string; username: string; temporaryPassword: string };
-    error?: string;
-    email?: string;
-  }>;
 }> {
   throw new Error(IMPORTS_UNAVAILABLE);
 }

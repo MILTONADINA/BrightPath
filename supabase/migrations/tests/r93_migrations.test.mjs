@@ -1108,3 +1108,106 @@ test("#R97 accepts the API client-message id contract through 255 chars", async 
     );
   });
 });
+
+test("#R97 reconciles baseline kitchen stock thresholds for catering stats", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE kitchen_inventory (
+        id integer PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        quantity numeric(10, 2) NOT NULL DEFAULT 0,
+        reorder_level numeric(10, 2)
+      );
+      INSERT INTO kitchen_inventory
+        (id, tenant_id, quantity, reorder_level)
+      VALUES
+        (1, '10000000-0000-0000-0000-000000000001', 2.50, 2.75),
+        (2, '10000000-0000-0000-0000-000000000001', 1.00, NULL);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT data_type, numeric_precision, numeric_scale, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'kitchen_inventory'
+        AND column_name = 'min_stock_level'
+    `);
+    assert.deepEqual(contract.rows, [{
+      data_type: "numeric",
+      numeric_precision: 10,
+      numeric_scale: 2,
+      column_default: "0",
+    }]);
+
+    const thresholds = await database.query(`
+      SELECT id, min_stock_level
+      FROM kitchen_inventory
+      ORDER BY id
+    `);
+    assert.deepEqual(thresholds.rows, [
+      { id: 1, min_stock_level: "2.75" },
+      { id: 2, min_stock_level: "0.00" },
+    ]);
+
+    const stats = await database.query(`
+      SELECT count(*) AS low_stock
+      FROM kitchen_inventory
+      WHERE tenant_id = '10000000-0000-0000-0000-000000000001'
+        AND quantity <= COALESCE(min_stock_level, 0)
+    `);
+    assert.equal(Number(stats.rows[0].low_stock), 1);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+  });
+});
+
+test("#R97 normalizes the alternate catering threshold without reorder_level", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE kitchen_inventory (
+        id integer PRIMARY KEY,
+        quantity integer NOT NULL DEFAULT 0,
+        min_stock_level integer DEFAULT 0
+      );
+      INSERT INTO kitchen_inventory (id, quantity, min_stock_level)
+      VALUES (1, 4, 7), (2, 2, NULL);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT data_type, numeric_precision, numeric_scale, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'kitchen_inventory'
+        AND column_name = 'min_stock_level'
+    `);
+    assert.deepEqual(contract.rows, [{
+      data_type: "numeric",
+      numeric_precision: 10,
+      numeric_scale: 2,
+      column_default: "0",
+    }]);
+
+    const thresholds = await database.query(`
+      SELECT id, min_stock_level
+      FROM kitchen_inventory
+      ORDER BY id
+    `);
+    assert.deepEqual(thresholds.rows, [
+      { id: 1, min_stock_level: "7.00" },
+      { id: 2, min_stock_level: "0.00" },
+    ]);
+  });
+});

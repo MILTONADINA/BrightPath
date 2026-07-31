@@ -18,6 +18,8 @@ import type {
 // ============================================================================
 
 export interface AssignmentWithDetails extends Assignment {
+  /** Numeric form alias for the backend's Decimal `max_score` wire field. */
+  total_points?: number;
   course?: { id: string; name: string; code: string } | null;
   class?: { id: string; name: string } | null;
   term?: { id: string; name: string } | null;

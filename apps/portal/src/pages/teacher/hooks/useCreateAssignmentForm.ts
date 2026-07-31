@@ -128,7 +128,7 @@ export function useCreateAssignmentForm() {
         close_date: existingAssignment.close_date
           ? new Date(existingAssignment.close_date)
           : undefined,
-        total_points: existingAssignment.total_points || 100,
+        total_points: existingAssignment.total_points ?? 100,
         passing_points: existingAssignment.passing_points || 40,
         weight: existingAssignment.weight || 1,
         allow_late_submission: existingAssignment.allow_late_submission ?? true,

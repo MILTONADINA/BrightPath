@@ -44,6 +44,7 @@ export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWi
   return {
     ...data,
     files: data.files ?? [],
+    total_points: Number(data.max_score ?? 100),
     course: data.courses
       ? { id: data.courses.id, name: data.courses.course_name, code: data.courses.course_code }
       : (data.course ?? null),

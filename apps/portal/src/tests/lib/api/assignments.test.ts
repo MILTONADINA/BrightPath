@@ -265,6 +265,7 @@ describe('assignments API', () => {
       const result = await fetchAssignmentWithFiles('a1');
       expect(result.course).toEqual({ id: 'c1', name: 'Math', code: 'MTH101' });
       expect(result.class).toEqual({ id: 'cs1', name: 'Grade 5A' });
+      expect(result.total_points).toBe(75);
       expect(result.files).toEqual([]);
     });
 

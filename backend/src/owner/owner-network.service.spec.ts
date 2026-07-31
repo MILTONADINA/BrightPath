@@ -192,7 +192,11 @@ describe('OwnerNetworkService', () => {
 
     it('should provision a subscription when a valid plan_id is supplied', async () => {
       mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
-      mockPrisma.plan_catalog.findUnique.mockResolvedValue({ id: 'plan-1' });
+      mockPrisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        monthly_price_cents: 0,
+        is_active: true,
+      });
 
       await service.createInstitution(
         {
@@ -219,6 +223,33 @@ describe('OwnerNetworkService', () => {
       });
     });
 
+    it('should leave a paid child subscription pending until billing activates it', async () => {
+      mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
+      mockPrisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'paid-plan',
+        monthly_price_cents: 5_000,
+        is_active: true,
+      });
+
+      await service.createInstitution(
+        {
+          name: 'Paid School',
+          admin_email: 'admin@test.com',
+          admin_name: 'Admin',
+          plan_id: 'paid-plan',
+        },
+        mockTenantId,
+      );
+
+      expect(mockPrisma.tenant_subscription.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 'new-tenant',
+          plan_id: 'paid-plan',
+          status: 'pending',
+        },
+      });
+    });
+
     it('should reject an unknown plan_id with NotFoundException', async () => {
       mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
       mockPrisma.plan_catalog.findUnique.mockResolvedValue(null);
@@ -230,6 +261,29 @@ describe('OwnerNetworkService', () => {
             admin_email: 'admin@test.com',
             admin_name: 'Admin',
             plan_id: 'missing-plan',
+          },
+          mockTenantId,
+        ),
+      ).rejects.toThrow('Plan not found');
+
+      expect(mockPrisma.tenant_subscription.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject an inactive plan before provisioning a subscription', async () => {
+      mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
+      mockPrisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'retired-plan',
+        monthly_price_cents: 0,
+        is_active: false,
+      });
+
+      await expect(
+        service.createInstitution(
+          {
+            name: 'Retired Plan School',
+            admin_email: 'admin@test.com',
+            admin_name: 'Admin',
+            plan_id: 'retired-plan',
           },
           mockTenantId,
         ),

@@ -28,6 +28,13 @@ const AI_FUNCTIONS = [
 for (const fn of AI_FUNCTIONS) {
   Deno.test(`R6-AI: ${fn} derives the tenant from the JWT via resolveCallerTenant`, async () => {
     const src = await read(fn);
+    if (src.includes("retiredEdgeResponse")) {
+      assert(
+        !src.includes("createClient"),
+        `${fn} is retired and must perform no tenant-scoped database work`,
+      );
+      return;
+    }
     assert(
       src.includes("resolveCallerTenant"),
       `${fn} must call resolveCallerTenant to validate the JWT + derive the tenant`,
@@ -52,6 +59,13 @@ for (const fn of AI_FUNCTIONS) {
 
   Deno.test(`R6-AI: ${fn} keys its tenant lookups on the verified caller tenant`, async () => {
     const src = await read(fn);
+    if (src.includes("retiredEdgeResponse")) {
+      assert(
+        !src.includes(".from("),
+        `${fn} is retired and must perform no tenant lookup`,
+      );
+      return;
+    }
     // The single source of tenantId must be caller.tenantId.
     assert(
       /const\s+tenantId\s*=\s*caller\.tenantId/.test(src),
@@ -74,6 +88,13 @@ for (const fn of AI_FUNCTIONS) {
 // be keyed on the verified tenant so it cannot be bypassed with a foreign id.
 Deno.test("R6-AI: ai-suggest-message gates templates_enabled on the verified tenant", async () => {
   const src = await read("ai-suggest-message");
+  if (src.includes("retiredEdgeResponse")) {
+    assert(
+      !src.includes("createClient") && !src.includes('.from("ai_settings")'),
+      "the retired suggestion endpoint must perform no generation or settings work",
+    );
+    return;
+  }
 
   const callerIdx = src.indexOf("resolveCallerTenant");
   const settingsIdx = src.indexOf('.from("ai_settings")');

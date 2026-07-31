@@ -66,14 +66,6 @@ try {
 try {
   setupGlobalErrorHandlers();
 
-  // Set up enhanced error reporting and monitoring
-  import("@/lib/monitoring/errorReporting")
-    .then(({ setupGlobalErrorReporting }) => {
-      setupGlobalErrorReporting();
-    })
-    .catch((e) => {
-      void e;
-    });
 } catch (err) {
   // Silently fail if error handler setup fails (shouldn't happen)
   // Only log in dev to avoid console noise
@@ -111,16 +103,19 @@ if (typeof crypto.randomUUID === "undefined") {
   };
 }
 
-// Initialize Sentry in production and in any non-development build (staging, preview, etc.)
-// In development, initSentry() is a no-op unless VITE_SENTRY_FORCE_DEV=true
-import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
-  // Sentry init failure must never crash the app
-});
+// Optional monitoring SDKs are large. Do not download them when the matching
+// deployment key is absent; their own initializers retain the final guard.
+if (import.meta.env.VITE_SENTRY_DSN) {
+  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
+    // Sentry init failure must never crash the app
+  });
+}
 
-// Initialize PostHog analytics (no-op if VITE_POSTHOG_KEY is not set)
-import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
-  // PostHog init failure must never crash the app
-});
+if (import.meta.env.VITE_POSTHOG_KEY) {
+  import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
+    // PostHog init failure must never crash the app
+  });
+}
 
 // Initialize Core Web Vitals monitoring
 if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {

@@ -79,8 +79,12 @@ export class OnboardingController {
   // Defense-in-depth alongside the cross-instance RateLimitService in the
   // service; tightens the per-instance throttle for this abuse-prone route.
   @Throttle({ short: { limit: 3, ttl: 60000 } })
-  async sendOtp(@Body() dto: OnboardingSendOtpDto, @Ip() ip: string) {
-    return this.onboardingService.sendOtp(dto.identifier, ip);
+  async sendOtp(
+    @Body() dto: OnboardingSendOtpDto,
+    @Ip() ip: string,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.onboardingService.sendOtp(dto.identifier, ip, user?.sub);
   }
 
   @Post('otp/verify')

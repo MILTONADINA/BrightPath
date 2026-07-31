@@ -87,17 +87,22 @@ void main() {
             path: '/',
             builder: (ctx, state) => const GradesScreen(),
           ),
-          GoRoute(path: '/grades/entry', builder: (ctx, state) => const Scaffold()),
+          GoRoute(
+            path: '/grades/entry',
+            builder: (ctx, state) => const Scaffold(),
+          ),
         ],
       );
 
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          gradesProvider.overrideWith((_) => completer.future),
-          authProvider.overrideWith(() => FakeAuthNotifier()),
-        ],
-        child: MaterialApp.router(routerConfig: router),
-      ),);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            gradesProvider.overrideWith((_) => completer.future),
+            authProvider.overrideWith(() => FakeAuthNotifier()),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
       await tester.pump(); // one frame — still loading
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -111,9 +116,11 @@ void main() {
     });
 
     testWidgets('shows error state with retry button', (tester) async {
-      await tester.pumpWidget(_buildScreen(
-        gradesValue: AsyncValue.error(Exception('fail'), StackTrace.empty),
-      ),);
+      await tester.pumpWidget(
+        _buildScreen(
+          gradesValue: AsyncValue.error(Exception('fail'), StackTrace.empty),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Failed to load grades'), findsOneWidget);
@@ -122,13 +129,25 @@ void main() {
 
     testWidgets('shows grade cards when data is available', (tester) async {
       final grades = [
-        {'subject_name': 'Mathematics', 'score': 85, 'total_marks': 100, 'teacher_name': 'Mr. Ochieng'},
-        {'subject_name': 'English', 'score': 70, 'total_marks': 100, 'teacher_name': 'Ms. Wanjiru'},
+        {
+          'subject_name': 'Mathematics',
+          'score': 85,
+          'total_marks': 100,
+          'teacher_name': 'Mr. Ochieng',
+        },
+        {
+          'subject_name': 'English',
+          'score': 70,
+          'total_marks': 100,
+          'teacher_name': 'Ms. Wanjiru',
+        },
       ];
 
-      await tester.pumpWidget(_buildScreen(
-        gradesValue: AsyncData(grades),
-      ),);
+      await tester.pumpWidget(
+        _buildScreen(
+          gradesValue: AsyncData(grades),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Mathematics'), findsOneWidget);
@@ -169,6 +188,24 @@ void main() {
 
       // 95% → 'A'
       expect(find.text('A'), findsOneWidget);
+    });
+
+    testWidgets('displays the authoritative letter grade from the feed',
+        (tester) async {
+      final grades = [
+        {
+          'subject_name': 'Maths',
+          'score': 85,
+          'total_marks': 100,
+          'letter_grade': 'B+',
+        },
+      ];
+
+      await tester.pumpWidget(_buildScreen(gradesValue: AsyncData(grades)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('B+'), findsOneWidget);
+      expect(find.text('B'), findsNothing);
     });
   });
 

@@ -138,5 +138,28 @@ describe('useBursar', () => {
       expect(logAuditEventMock).not.toHaveBeenCalled();
       expect(toastSuccess).not.toHaveBeenCalled();
     });
+
+    it('rejects a resolved failed delivery without auditing or claiming success', async () => {
+      backendPost.mockResolvedValueOnce({
+        data: {
+          success: false,
+          status: 'failed',
+          message: 'No recipient email addresses',
+        },
+      });
+      const { result } = renderHook(() => useSendPaymentReminder(), { wrapper });
+
+      await expect(result.current.mutateAsync('inv-no-email')).rejects.toThrow(
+        'No recipient email addresses',
+      );
+
+      expect(logAuditEventMock).not.toHaveBeenCalled();
+      expect(toastSuccess).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(
+          'Failed: No recipient email addresses',
+        ),
+      );
+    });
   });
 });

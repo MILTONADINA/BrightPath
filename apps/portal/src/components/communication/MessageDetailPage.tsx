@@ -81,6 +81,9 @@ export function MessageDetailPage() {
 
   const messageBody = internalMessage ? internalMessage.body : (message as BroadcastMessage).message_preview;
   const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : ((message as BroadcastMessage).recipient_count || 0);
+  const displayStatus = internalMessage
+    ? "Sent"
+    : (broadcastMessage?.status || "Sent");
 
   // Determine channel based on message properties
   let channel: "internal" | "sms" | "whatsapp" | "email" = "sms";
@@ -149,7 +152,7 @@ export function MessageDetailPage() {
             </Box>
             <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
               <Box>
-                <Box component="span" sx={{ fontWeight: 500 }}>Status:</Box> {message.status || 'Sent'}
+                <Box component="span" sx={{ fontWeight: 500 }}>Status:</Box> {displayStatus}
               </Box>
               {message.sent_at && (
                 <Box>

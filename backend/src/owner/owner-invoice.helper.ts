@@ -256,9 +256,58 @@ export async function listPlanInstances(
   status?: string,
   limit = 100,
 ) {
-  return prisma.plan_instances.findMany({
+  if (!tenantId) throw new ForbiddenException('Tenant context required');
+
+  const instances = await prisma.plan_instances.findMany({
     where: { tenant_id: tenantId, ...(status ? { status } : {}) },
     orderBy: { created_at: 'desc' },
     take: Math.min(Math.max(1, limit), 100),
+  });
+  if (instances.length === 0) return [];
+
+  const definitionIds = [
+    ...new Set(
+      instances
+        .map((instance) => instance.plan_definition_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const [tenant, definitions] = await Promise.all([
+    prisma.tenants.findFirst({
+      where: { id: tenantId },
+      select: { id: true, name: true, currency: true },
+    }),
+    definitionIds.length > 0
+      ? prisma.plan_definitions.findMany({
+          where: { id: { in: definitionIds } },
+          take: definitionIds.length,
+          select: {
+            id: true,
+            name: true,
+            monthly_price: true,
+            yearly_price: true,
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+  const definitionsById = new Map(
+    definitions.map((definition) => [definition.id, definition]),
+  );
+
+  return instances.map((instance) => {
+    const definition = instance.plan_definition_id
+      ? definitionsById.get(instance.plan_definition_id)
+      : undefined;
+    return {
+      ...instance,
+      tenant,
+      plan_definition: definition
+        ? {
+            ...definition,
+            monthly_price: definition.monthly_price.toString(),
+            yearly_price: definition.yearly_price.toString(),
+          }
+        : null,
+    };
   });
 }

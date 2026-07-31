@@ -5,7 +5,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
-import { buildRemarks, buildStudentName, selectCallerRole } from "./report-helpers.ts";
+import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
+import {
+  buildRemarks,
+  buildStudentName,
+  selectCallerRole,
+} from "./report-helpers.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -14,7 +19,9 @@ interface ReportRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -28,7 +35,10 @@ serve(async (req: Request) => {
     if ("error" in caller) {
       return new Response(JSON.stringify({ error: caller.error }), {
         status: caller.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const tenantId = caller.tenantId;
@@ -54,13 +64,18 @@ serve(async (req: Request) => {
       .eq("tenant_id", tenantId);
     const callerRole = selectCallerRole(callerRoles);
 
-    const body: ReportRequest = await req.json().catch(() => ({} as ReportRequest));
+    const body: ReportRequest = await req.json().catch(
+      () => ({} as ReportRequest),
+    );
     const { studentId, termId } = body;
 
     if (!studentId) {
       return new Response(JSON.stringify({ error: "Missing studentId" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -75,7 +90,7 @@ serve(async (req: Request) => {
         class_sections:student_enrollments(
           class_section:class_sections(name, grade_levels(name))
         )
-      `
+      `,
       )
       .eq("id", studentId)
       .eq("tenant_id", tenantId)
@@ -85,7 +100,10 @@ serve(async (req: Request) => {
     if (studentError || !student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -96,7 +114,8 @@ serve(async (req: Request) => {
     // parent_student_links. Everyone else (other students, unrelated parents,
     // weak support staff, unknown roles) is denied.
     if (!isReportPrivileged(callerRole)) {
-      let allowed = (student as { profile_id?: string }).profile_id === callerUserId;
+      let allowed =
+        (student as { profile_id?: string }).profile_id === callerUserId;
       if (!allowed) {
         const { data: link } = await supabase
           .from("parent_student_links")
@@ -109,11 +128,16 @@ serve(async (req: Request) => {
       }
       if (!allowed) {
         return new Response(
-          JSON.stringify({ error: "Insufficient privilege to view this report" }),
+          JSON.stringify({
+            error: "Insufficient privilege to view this report",
+          }),
           {
             status: 403,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          }
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
         );
       }
     }
@@ -131,7 +155,7 @@ serve(async (req: Request) => {
         *,
         subject:subjects(name, code),
         assessment:assessments(name, type)
-      `
+      `,
       )
       .eq("student_id", studentId)
       .eq("tenant_id", tenantId)
@@ -144,18 +168,58 @@ serve(async (req: Request) => {
     const { data: grades, error: gradesError } = await gradesQuery;
     if (gradesError) {
       console.error("Generate student report grades query error:", gradesError);
-      return new Response(JSON.stringify({ error: "Failed to generate report" }), {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "Failed to generate report" }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
-    // Get attendance summary (tenant-scoped)
-    const { data: attendance } = await supabase
-      .from("attendance")
-      .select("status, date")
-      .eq("student_id", studentId)
-      .eq("tenant_id", tenantId);
+    // Current attendance marking writes one class/day parent row to
+    // attendance_records and one per-student status to attendance_entries. The
+    // standalone legacy `attendance` table is not written by that workflow.
+    // Read every canonical entry in bounded pages, joining its record both for
+    // the date contract and to tenant-scope BOTH sides of this service-role
+    // query. A resolved PostgREST error is not an empty attendance history.
+    let attendance;
+    try {
+      attendance = await fetchAllAttendanceEntries((from, to) =>
+        supabase
+          .from("attendance_entries")
+          .select(
+            `
+            id,
+            status,
+            attendance_record:attendance_records!inner(date)
+          `,
+          )
+          .eq("student_id", studentId)
+          .eq("tenant_id", tenantId)
+          .eq("attendance_record.tenant_id", tenantId)
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
+    } catch (attendanceError) {
+      console.error(
+        "Generate student report attendance query error:",
+        attendanceError,
+      );
+      return new Response(
+        JSON.stringify({ error: "Failed to generate report" }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     const attendanceSummary = {
       total: attendance?.length || 0,
@@ -191,18 +255,17 @@ serve(async (req: Request) => {
 
     for (const key in subjectAverages) {
       const gradeArr = subjectAverages[key].grades;
-      subjectAverages[key].average =
-        gradeArr.reduce((a, b) => a + b, 0) / gradeArr.length;
+      subjectAverages[key].average = gradeArr.reduce((a, b) => a + b, 0) /
+        gradeArr.length;
     }
 
     // Calculate overall average from the same coerced marks.
     const allGrades = (grades || [])
       .map((g) => Number(g.marks_obtained))
       .filter((n) => Number.isFinite(n));
-    const overallAverage =
-      allGrades.length > 0
-        ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length
-        : 0;
+    const overallAverage = allGrades.length > 0
+      ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length
+      : 0;
 
     // Teacher remarks come from the `grades.remarks` column (already fetched
     // above). There is no separate `student_remarks` table — the old query
@@ -214,9 +277,10 @@ serve(async (req: Request) => {
         id: student.id,
         name: buildStudentName(student),
         admission_number: student.admission_number,
-        current_class:
-          student.class_sections?.[0]?.class_section?.name || "Not Enrolled",
-        grade_level: student.class_sections?.[0]?.class_section?.grade_levels?.name,
+        current_class: student.class_sections?.[0]?.class_section?.name ||
+          "Not Enrolled",
+        grade_level: student.class_sections?.[0]?.class_section?.grade_levels
+          ?.name,
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {
@@ -230,12 +294,11 @@ serve(async (req: Request) => {
       },
       attendance: {
         ...attendanceSummary,
-        rate:
-          attendanceSummary.total > 0
-            ? Math.round(
-                (attendanceSummary.present / attendanceSummary.total) * 100
-              )
-            : 0,
+        rate: attendanceSummary.total > 0
+          ? Math.round(
+            (attendanceSummary.present / attendanceSummary.total) * 100,
+          )
+          : 0,
       },
       remarks,
       generated_at: new Date().toISOString(),
@@ -243,7 +306,10 @@ serve(async (req: Request) => {
 
     return new Response(JSON.stringify({ report }), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("Generate student report error:", error);
@@ -253,8 +319,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

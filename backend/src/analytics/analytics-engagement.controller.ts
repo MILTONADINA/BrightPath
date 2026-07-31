@@ -11,6 +11,7 @@ import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-ev
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 
@@ -93,7 +94,10 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Track onboarding event' })
   @ApiResponse({ status: 201, description: 'Created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN)
+  // Every authenticated persona uses the shared onboarding flow. The write is
+  // caller/tenant-bound in persistOnboardingEvent; no analytics read access is
+  // granted by this role skip.
+  @SkipRoles()
   trackOnboardingEvent(
     @CurrentUser() user: AuthUser,
     @Body() data: TrackOnboardingEventDto,

@@ -15,6 +15,7 @@ SOURCE_SPEC="${OPENAPI_SPEC:-backend/openapi.json}"
 TARGET_DIR="${MOBILE_DART_SDK_DIR:-packages/dart-sdk/mobile}"
 GENERATOR_WRAPPER_VERSION="2.30.2"
 GENERATOR_VERSION="7.20.0"
+LOCK_FILE="$TARGET_DIR/pubspec.lock"
 
 if [[ "$MODE" != "--check" && "$MODE" != "--write" ]]; then
   echo "usage: bash scripts/mobile-dart-sdk.sh [--check|--write]" >&2
@@ -40,12 +41,20 @@ command -v dart >/dev/null || {
   echo "FAIL: dart is required to run build_runner" >&2
   exit 1
 }
+if [[ ! -s "$LOCK_FILE" ]]; then
+  echo "FAIL: committed mobile SDK dependency lock is missing: $LOCK_FILE" >&2
+  exit 1
+fi
+if [[ "$TARGET_DIR" == "packages/dart-sdk/mobile" ]] \
+  && ! git ls-files --error-unmatch "$LOCK_FILE" >/dev/null 2>&1; then
+  echo "FAIL: mobile SDK dependency lock is not tracked: $LOCK_FILE" >&2
+  exit 1
+fi
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-mobile-sdk.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 FILTERED_SPEC="$WORK_DIR/mobile-openapi.json"
 GENERATED_DIR="$WORK_DIR/generated"
-LOCK_FILE="$TARGET_DIR/pubspec.lock"
 
 node scripts/mobile-dart-sdk/extract-mobile-openapi.mjs \
   "$SOURCE_SPEC" "$FILTERED_SPEC"
@@ -67,10 +76,6 @@ npx --yes "@openapitools/openapi-generator-cli@${GENERATOR_WRAPPER_VERSION}" \
   -c scripts/mobile-dart-sdk/generator-config.json \
   >/dev/null
 
-if [[ ! -s "$LOCK_FILE" ]]; then
-  echo "FAIL: committed mobile SDK dependency lock is missing: $LOCK_FILE" >&2
-  exit 1
-fi
 cp "$LOCK_FILE" "$GENERATED_DIR/pubspec.lock"
 
 if [[ "$(<"$GENERATED_DIR/.openapi-generator/VERSION")" != "$GENERATOR_VERSION" ]]; then

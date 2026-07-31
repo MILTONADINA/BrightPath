@@ -13,6 +13,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/api/enrollments', () => ({
   fetchStudentEnrollmentsWithDetails: vi.fn().mockResolvedValue([]),
   fetchClassEnrollmentsWithDetails: vi.fn().mockResolvedValue([]),
+  fetchEnrollmentPage: vi.fn().mockResolvedValue({
+    data: [],
+    meta: { total: 0, page: 1, limit: 25, hasMore: false },
+  }),
   fetchClassEnrollmentStats: vi.fn().mockResolvedValue({
     enrolled: 10,
     capacity: 30,
@@ -71,6 +75,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 import {
   useStudentEnrollments,
   useClassEnrollments,
+  useClassEnrollmentPage,
   useClassEnrollmentStats,
   useCreateEnrollment,
   useUpdateEnrollment,
@@ -136,6 +141,26 @@ describe('useEnrollments Hooks', () => {
     it('should not fetch when classId is empty', () => {
       const { result } = renderHook(() => useClassEnrollments(''), { wrapper });
       expect(result.current.fetchStatus).toBe('idle');
+    });
+  });
+
+  describe('useClassEnrollmentPage', () => {
+    it('fetches a server page without an active-only status filter', async () => {
+      const mockPage = {
+        data: [{ id: 'enr1', status: 'withdrawn' }],
+        meta: { total: 26, page: 2, limit: 25, hasMore: false },
+      };
+      vi.mocked(enrollmentsApi.fetchEnrollmentPage).mockResolvedValue(mockPage as any);
+
+      const { result } = renderHook(() => useClassEnrollmentPage('cs1', 2, 25), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.data).toEqual(mockPage);
+      expect(enrollmentsApi.fetchEnrollmentPage).toHaveBeenCalledWith({
+        classSectionId: 'cs1',
+        page: 2,
+        limit: 25,
+      });
     });
   });
 

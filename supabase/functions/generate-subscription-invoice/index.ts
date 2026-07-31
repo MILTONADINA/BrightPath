@@ -31,6 +31,13 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  buildInvoiceReservationKey,
+  buildInvoiceReservationRow,
+  completeInvoiceGeneration,
+  releaseInvoiceGeneration,
+  reserveInvoiceGeneration,
+} from "./invoice-reservation.ts";
 
 interface SubscriptionInvoiceRequest {
   planInstanceId?: string;
@@ -163,6 +170,7 @@ export async function findExistingOpenInvoice(
 export const handleGenerateSubscriptionInvoice = async (
   req: Request,
 ): Promise<Response> => {
+  let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
@@ -283,11 +291,76 @@ export const handleGenerateSubscriptionInvoice = async (
       planInstance.billing_cycle,
     );
 
-    const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
     // subscription_invoices billing-period columns are @db.Date — normalize the
     // ISO timestamps the caller sends down to a YYYY-MM-DD date string.
     const periodStart = billingPeriodStart.slice(0, 10);
     const periodEnd = billingPeriodEnd.slice(0, 10);
+
+    // Atomically claim this tenant/plan-instance/period before the existing-row
+    // read. The idempotency_keys primary key closes the read-then-insert race;
+    // concurrent callers receive the first cached response or a 409 while it
+    // is still in flight, never a second invoice.
+    const reservationKey = buildInvoiceReservationKey({
+      tenantId: planInstance.tenant_id,
+      planInstanceId,
+      periodStart,
+      periodEnd,
+    });
+    const reservationDeps = {
+      insert: async (key: string) => {
+        const { error } = await supabase.from("idempotency_keys").insert(
+          buildInvoiceReservationRow(key, planInstance.tenant_id),
+        );
+        return { error };
+      },
+      select: async (key: string) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .select("response, status_code")
+          .eq("key", key)
+          .maybeSingle();
+        return { data, error };
+      },
+      complete: async (key: string, response: unknown, statusCode: number) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .update({ response, status_code: statusCode })
+          .eq("key", key)
+          .is("response", null)
+          .select("key");
+        return { data, error };
+      },
+      release: async (key: string) => {
+        const { data, error } = await supabase
+          .from("idempotency_keys")
+          .delete()
+          .eq("key", key)
+          .is("response", null)
+          .select("key");
+        return { data, error };
+      },
+    };
+    const reservation = await reserveInvoiceGeneration(
+      reservationDeps,
+      reservationKey,
+    );
+    if (reservation.status === "cached") {
+      return new Response(JSON.stringify(reservation.response), {
+        status: reservation.statusCode,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    if (reservation.status === "in_flight") {
+      return new Response(
+        JSON.stringify({ error: "Invoice generation already in progress" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
+    releaseReservation = () =>
+      releaseInvoiceGeneration(reservationDeps, reservationKey);
 
     // Idempotency pre-check, discriminated by PLAN INSTANCE (see
     // findExistingOpenInvoice): a retry returns THIS instance's open invoice,
@@ -302,12 +375,21 @@ export const handleGenerateSubscriptionInvoice = async (
     );
 
     if (existing) {
-      return new Response(JSON.stringify({ success: true, invoice: existing }), {
+      const payload = { success: true, invoice: existing };
+      await completeInvoiceGeneration(
+        reservationDeps,
+        reservationKey,
+        200,
+        payload,
+      );
+      releaseReservation = null;
+      return new Response(JSON.stringify(payload), {
         status: 200,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
 
+    const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
     const { data: invoice, error } = await supabase
       .from("subscription_invoices")
       .insert({
@@ -332,11 +414,26 @@ export const handleGenerateSubscriptionInvoice = async (
 
     if (error) throw error;
 
-    return new Response(JSON.stringify({ success: true, invoice }), {
+    const payload = { success: true, invoice };
+    await completeInvoiceGeneration(
+      reservationDeps,
+      reservationKey,
+      200,
+      payload,
+    );
+    releaseReservation = null;
+    return new Response(JSON.stringify(payload), {
       status: 200,
       headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
     });
   } catch (error) {
+    if (releaseReservation) {
+      try {
+        await releaseReservation();
+      } catch (releaseError) {
+        console.error("Invoice reservation release error:", releaseError);
+      }
+    }
     console.error("Invoice generation error:", error);
     return new Response(
       JSON.stringify({

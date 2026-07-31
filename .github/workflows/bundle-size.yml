@@ -7,14 +7,20 @@ on:
       - 'apps/portal/**'
       - 'apps/marketing/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/bundle-size.yml'
   push:
     branches: [main]
     paths:
       - 'apps/portal/**'
       - 'apps/marketing/**'
       - 'packages/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/bundle-size.yml'
 
 jobs:
   bundle-size:
@@ -41,37 +47,52 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build application
+      - name: Build portal application
         run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
           VITE_SUPABASE_PROJECT_ID: test-project
 
+      - name: Build marketing application
+        run: pnpm --filter marketing build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'
+
       - name: Check bundle size limits
         run: |
-          # Get total dist size in KB
-          TOTAL_SIZE=$(du -sk apps/portal/dist | cut -f1)
-          MAX_SIZE=20000  # 20MB limit
+          set -eu
+          MAX_SIZE=20000  # Existing 20MB per-surface limit
 
-          echo "Bundle Size Report"
-          echo "===================="
-          echo "Total size: ${TOTAL_SIZE}KB"
-          echo "Limit: ${MAX_SIZE}KB"
-          echo ""
+          check_bundle() {
+            label=$1
+            shift
+            total_size=0
+            for bundle_path in "$@"; do
+              if [ ! -d "$bundle_path" ]; then
+                echo "::error::$label bundle output is missing: $bundle_path"
+                return 1
+              fi
+              path_size=$(du -sk "$bundle_path" | cut -f1)
+              total_size=$((total_size + path_size))
+            done
 
-          # List largest files
-          echo "Largest files:"
-          find apps/portal/dist -type f -name "*.js" -exec du -k {} \; | sort -rn | head -10
+            echo "$label Bundle Size Report"
+            echo "Total size: ${total_size}KB"
+            echo "Limit: ${MAX_SIZE}KB"
+            echo "Largest JavaScript/CSS files:"
+            find "$@" -type f \( -name '*.js' -o -name '*.css' \) -exec du -k {} \; | sort -rn | sed -n '1,10p'
 
-          if [ "$TOTAL_SIZE" -gt "$MAX_SIZE" ]; then
-            echo ""
-            echo "Bundle size exceeds limit!"
-            exit 1
-          else
-            echo ""
-            echo "Bundle size within limit"
-          fi
+            if [ "$total_size" -gt "$MAX_SIZE" ]; then
+              echo "::error::$label bundle size exceeds ${MAX_SIZE}KB"
+              return 1
+            fi
+            echo "$label bundle size is within limit"
+          }
+
+          check_bundle "Portal" apps/portal/dist
+          check_bundle "Marketing" apps/marketing/.next/server apps/marketing/.next/static
 
       - name: Comment PR with bundle size
         # Skip the comment on dependabot PRs — GITHUB_TOKEN is read-only
@@ -84,14 +105,15 @@ jobs:
           script: |
             // Use dynamic import for forward-compat with github-script v9 (ESM-only).
             const { execSync } = await import('node:child_process');
-            const size = execSync('du -sk apps/portal/dist | cut -f1').toString().trim();
+            const portalSize = execSync('du -sk apps/portal/dist | cut -f1').toString().trim();
+            const marketingSize = execSync("du -sk apps/marketing/.next/server apps/marketing/.next/static | awk '{ total += $1 } END { print total }'").toString().trim();
 
             try {
               await github.rest.issues.createComment({
                 issue_number: context.issue.number,
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                body: `## Bundle Size Report\n\n**Total Size:** ${size} KB\n**Limit:** 20,000 KB\n\n${parseInt(size) < 20000 ? 'Within limit' : 'Exceeds limit'}`
+                body: `## Bundle Size Report\n\n**Portal:** ${portalSize} KB\n**Marketing:** ${marketingSize} KB\n**Per-surface limit:** 20,000 KB`,
               });
             } catch (err) {
               // Forks and some automation contexts lack pull-request write

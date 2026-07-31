@@ -4,17 +4,17 @@ import { backendApi } from '../backendApi';
 // MFA Settings
 // ============================================
 
-// Mirrors GET /security/mfa/:userId/status (SecurityMfaService.getMFAStatus).
+// Uses the current-user status endpoint, which is reachable during mandatory MFA setup.
 export interface MFASettings {
   enabled: boolean;
   method?: 'totp' | 'sms' | 'email';
   verified: boolean;
 }
 
-export async function fetchMFASettings(userId: string): Promise<MFASettings | null> {
+export async function fetchMFASettings(_userId: string): Promise<MFASettings | null> {
   try {
     const { data } = await backendApi.get<MFASettings>(
-      `/security/mfa/${userId}/status`
+      '/security/2fa/status'
     );
     return data;
   } catch {

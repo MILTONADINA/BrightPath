@@ -29,7 +29,7 @@ export function useTranslations(localeCode?: string) {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "translations");
       const result = await tenantApi.createTranslation(translationData, profile.tenant_id);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.created", entityType: "translation", entityId: result?.id, details: { key: translationData.translation_key, locale: translationData.locale_code } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.created", entityType: "translation", entityId: result?.id, details: { key: translationData.key, locale: translationData.language } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["translations"] }); toast({ title: "Translation added", description: "The translation has been successfully added." }); },
@@ -48,7 +48,7 @@ export function useTranslations(localeCode?: string) {
     onError: (error: unknown) => { const message = error instanceof Error ? error.message : 'Failed to update translation'; toast({ title: "Failed to update translation", description: message, variant: "destructive" }); },
   });
 
-  const t = (key: string, fallback?: string): string => { const translation = translations?.find(t => t.translation_key === key); return translation?.translation_value || fallback || key; };
+  const t = (key: string, fallback?: string): string => { const translation = translations?.find(t => t.key === key); return translation?.value || fallback || key; };
 
   return { translations: translations || [], isLoading, error, createTranslation: createMutation.mutate, updateTranslation: updateMutation.mutate, isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, t };
 }

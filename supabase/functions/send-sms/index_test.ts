@@ -12,7 +12,15 @@
 // header-presence-only source).
 //
 // Run: deno test --allow-read supabase/functions/send-sms/index_test.ts
-import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  assert,
+  assertEquals,
+  assertStrictEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  callingCodeFor,
+  formatPhoneNumber,
+} from "../send-whatsapp/phone-format.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
@@ -47,4 +55,21 @@ Deno.test("R9-23: send-sms rate-limits user callers", () => {
     "user-initiated sends must be rate-limited",
   );
   assert(src.includes("status: 429"), "rate-limited callers get a 429");
+});
+
+Deno.test("national SMS numbers use the caller tenant's country instead of Kenya", () => {
+  assertEquals(
+    formatPhoneNumber("08031234567", callingCodeFor("NG")),
+    "2348031234567",
+  );
+  assertStrictEquals(formatPhoneNumber("0772123456", null), null);
+  assert(
+    src.includes('from "../send-whatsapp/phone-format.ts"') &&
+      src.includes("callingCodeFor(tenant.country_code)"),
+    "send-sms must wire the tenant country into E.164 formatting",
+  );
+  assert(
+    !src.includes('cleaned = "+254"'),
+    "send-sms must not rewrite every national number into Kenya",
+  );
 });

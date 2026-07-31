@@ -11,7 +11,12 @@ import {
   assertCallerLinkedToInvoiceStudent,
   toStripeMinorUnit,
 } from './finance-gateway-invoice.helper';
-import { stripeDuplicatePendingPaymentRef } from './pending-payment-idempotency.helper';
+import {
+  releaseInvoicePaymentAttempt,
+  reserveInvoicePaymentAttempt,
+  stripeDuplicatePendingPaymentRef,
+} from './pending-payment-idempotency.helper';
+import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
 
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
@@ -39,7 +44,7 @@ export class FinanceGatewayStripeService {
 
   async createStripeIntent(
     userId: string,
-    dto: { invoiceId: string; amount: number },
+    dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
   ): Promise<{ clientSecret: string; paymentIntentId: string }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
@@ -63,9 +68,20 @@ export class FinanceGatewayStripeService {
       nowMs: Date.now(),
     });
     if (dupRef) {
-      const existing = await this.fetchIntent(cfg.secret_key as string, dupRef);
+      const existing = await fetchStripePendingIntent(
+        cfg.secret_key as string,
+        dupRef,
+        this.logger,
+      );
       if (existing) return existing;
     }
+    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      paymentMethod: 'stripe',
+      nowMs: Date.now(),
+    });
+    if (!reservation) return empty;
 
     // Phase 1: create the PaymentIntent at Stripe. A network/auth/timeout
     // failure here means NO money was moved and NO intent exists, so returning
@@ -91,6 +107,7 @@ export class FinanceGatewayStripeService {
           headers: {
             Authorization: `Bearer ${cfg.secret_key as string}`,
             'Content-Type': 'application/x-www-form-urlencoded',
+            'Idempotency-Key': reservation.token,
           },
           timeout: 15000,
         },
@@ -102,10 +119,14 @@ export class FinanceGatewayStripeService {
       this.logger.error(
         `Stripe PaymentIntent creation failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
       );
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'stripe');
       return empty;
     }
 
-    if (!paymentIntentId) return empty;
+    if (!paymentIntentId) {
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'stripe');
+      return empty;
+    }
 
     // Phase 2: persist the pending payments row keyed by payment_reference =
     // the Stripe PaymentIntent id (the key the webhook's reconcileFeePayment
@@ -141,38 +162,12 @@ export class FinanceGatewayStripeService {
     return { clientSecret, paymentIntentId };
   }
 
-  /**
-   * R77-02: re-fetch an existing PaymentIntent so an idempotent re-initiate
-   * returns the SAME client_secret (no 2nd intent created). A retrieval failure
-   * (e.g. the intent expired/was cancelled) returns null so the caller falls
-   * through to creating a fresh intent rather than 502-ing on a stale row.
-   */
-  private async fetchIntent(
-    secretKey: string,
-    paymentIntentId: string,
-  ): Promise<{ clientSecret: string; paymentIntentId: string } | null> {
-    try {
-      const res = await axios.get(
-        `https://api.stripe.com/v1/payment_intents/${paymentIntentId}`,
-        { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },
-      );
-      const data = res.data as { client_secret?: string; id?: string };
-      if (!data.id || !data.client_secret) return null;
-      return { clientSecret: data.client_secret, paymentIntentId: data.id };
-    } catch (err) {
-      this.logger.warn(
-        `Stripe PaymentIntent ${paymentIntentId} re-fetch failed on idempotent re-initiate; creating a fresh intent: ${(err as Error)?.message ?? err}`,
-      );
-      return null;
-    }
-  }
-
   /** Create a pending payment row for an in-flight Stripe PaymentIntent. */
   private async pendingPayment(
     tenantId: string,
     invoiceId: string,
     studentId: string,
-    amount: number,
+    amount: number, // justified: validated charge value is persisted to an @db.Decimal column.
     reference: string,
   ): Promise<void> {
     await this.prisma.payments.create({

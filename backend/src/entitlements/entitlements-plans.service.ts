@@ -118,7 +118,7 @@ export class EntitlementsPlansService {
       where: { id: planId },
     });
 
-    if (!plan) {
+    if (!plan || plan.is_active !== true) {
       throw new NotFoundException(`Plan ${planId} not found`);
     }
     if (!startTrial) {

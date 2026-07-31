@@ -2,6 +2,8 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SupabaseGuard } from './supabase.guard';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('SupabaseGuard', () => {
   let reflector: { getAllAndOverride: jest.Mock };
@@ -10,12 +12,13 @@ describe('SupabaseGuard', () => {
 
   const ctx = (
     headers: Record<string, string | string[] | undefined> = {},
+    user?: { sub?: string; userId?: string; tenant_id?: string },
   ): ExecutionContext =>
     ({
       getHandler: jest.fn().mockReturnValue(() => undefined),
       getClass: jest.fn().mockReturnValue(class {}),
       switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ headers }),
+        getRequest: jest.fn().mockReturnValue({ headers, user }),
         getResponse: jest.fn(),
         getNext: jest.fn(),
       }),
@@ -77,6 +80,129 @@ describe('SupabaseGuard', () => {
         c.getHandler(),
         c.getClass(),
       ]);
+    });
+  });
+
+  describe('sync replay identity binding', () => {
+    beforeEach(() => {
+      reflector.getAllAndOverride.mockReturnValue(false);
+      baseCanActivate.mockResolvedValue(true);
+    });
+
+    it('returns 403 when the durable queue owner differs from JWT.sub', async () => {
+      const result = guard.canActivate(
+        ctx({ 'x-sync-user-id': 'user-a' }, { sub: 'user-b' }),
+      );
+
+      await expect(result).rejects.toBeInstanceOf(DomainException);
+      await expect(result).rejects.toMatchObject({
+        status: 403,
+        code: ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+      });
+    });
+
+    it('accepts the queue owner when it matches JWT.sub', async () => {
+      await expect(
+        guard.canActivate(
+          ctx({ 'x-sync-user-id': 'user-a' }, { sub: 'user-a' }),
+        ),
+      ).resolves.toBe(true);
+    });
+
+    it('returns a distinct 403 when the queued tenant differs from the JWT tenant', async () => {
+      const result = guard.canActivate(
+        ctx(
+          { 'x-tenant-id': 'tenant-a' },
+          { sub: 'user-a', tenant_id: 'tenant-b' },
+        ),
+      );
+
+      await expect(result).rejects.toBeInstanceOf(DomainException);
+      await expect(result).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
+    });
+
+    it('accepts the queued tenant when it matches the JWT tenant', async () => {
+      await expect(
+        guard.canActivate(
+          ctx(
+            { 'x-tenant-id': 'tenant-a' },
+            { sub: 'user-a', tenant_id: 'tenant-a' },
+          ),
+        ),
+      ).resolves.toBe(true);
+    });
+
+    it('rejects a queued tenant when the authenticated user has no tenant', async () => {
+      await expect(
+        guard.canActivate(
+          ctx({ 'x-tenant-id': 'tenant-a' }, { sub: 'user-a' }),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
+    });
+
+    it('fails closed on duplicate queued-tenant headers', async () => {
+      await expect(
+        guard.canActivate(
+          ctx(
+            { 'x-tenant-id': ['tenant-a', 'tenant-b'] },
+            { sub: 'user-a', tenant_id: 'tenant-a' },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'SYNC.TENANT_CONTEXT.MISMATCH',
+      });
+    });
+
+    it('keeps older clients compatible when they omit the optional header', async () => {
+      await expect(guard.canActivate(ctx({}, { sub: 'user-a' }))).resolves.toBe(
+        true,
+      );
+    });
+
+    it('fails closed on duplicate queue-owner headers', async () => {
+      await expect(
+        guard.canActivate(
+          ctx({ 'x-sync-user-id': ['user-a', 'user-b'] }, { sub: 'user-a' }),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+      });
+    });
+
+    it('fails closed on an empty queue-owner header', async () => {
+      await expect(
+        guard.canActivate(ctx({ 'x-sync-user-id': '' }, { sub: 'user-a' })),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+      });
+    });
+
+    it('also binds authenticated @Public requests that supply a token', async () => {
+      reflector.getAllAndOverride.mockReturnValue(true);
+
+      await expect(
+        guard.canActivate(
+          ctx(
+            {
+              authorization: 'Bearer valid.jwt.token',
+              'x-sync-user-id': 'user-a',
+            },
+            { sub: 'user-b' },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+      });
     });
   });
 

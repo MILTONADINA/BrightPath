@@ -24,6 +24,7 @@
     "audit": "pnpm audit"
   },
   "devDependencies": {
+    "@lhci/cli": "0.15.1",
     "husky": "^9.1.7",
     "knip": "^5.88.1",
     "supabase": "^2.110.0",

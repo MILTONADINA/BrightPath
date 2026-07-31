@@ -47,24 +47,56 @@ describe('api/messages', () => {
   // (paginated { data, meta }); the old /messages handler required conversationId
   // and 400'd, leaving the parent inbox permanently empty.
 
-  it('fetchMessages lists from /communication/messages (inbox, no status filter)', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 'm1' }], meta: {} } });
-    const result = await fetchMessages('user1');
-    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: {} });
-    expect(result).toHaveLength(1);
+  it('fetchMessages preserves the inbox page and pagination metadata', async () => {
+    const meta = { total: 30, page: 2, limit: 10, hasMore: true };
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'm1' }], meta } });
+    const result = await fetchMessages('user1', 'inbox', 2, 10);
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: { folder: 'inbox', page: 2, limit: 10 },
+    });
+    expect(result).toEqual({ data: [{ id: 'm1' }], meta });
   });
 
-  it('fetchMessages sent folder also lists from /communication/messages', async () => {
-    mockGet.mockResolvedValue({ data: { data: [], meta: {} } });
+  it('fetchMessages sends an explicit sent folder', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    });
     await fetchMessages('user1', 'sent');
-    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: { folder: 'sent', page: 1, limit: 25 },
+    });
   });
 
-  it('fetchMessages archived folder maps to status=read', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 'm2' }, { id: 'm3' }], meta: {} } });
+  it('fetchMessages sends an explicit archived folder', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'm2' }, { id: 'm3' }],
+        meta: { total: 2, page: 1, limit: 25, hasMore: false },
+      },
+    });
     const result = await fetchMessages('user1', 'archived');
-    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: { status: 'read' } });
-    expect(result).toHaveLength(2);
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: { folder: 'archived', page: 1, limit: 25 },
+    });
+    expect(result.data).toHaveLength(2);
+    expect(result.meta.hasMore).toBe(false);
+  });
+
+  it('fetchMessages sends a trimmed mailbox search with the page request', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 3, limit: 20, hasMore: false } },
+    });
+
+    await fetchMessages('user1', 'inbox', 3, 20, '  attendance  ');
+
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: {
+        folder: 'inbox',
+        page: 3,
+        limit: 20,
+        search: 'attendance',
+      },
+    });
   });
 
   // ---- fetchMessageById ----
@@ -105,7 +137,7 @@ describe('api/messages', () => {
   // ---- sendMessage ----
 
   // R36-04: sendMessage posts to the real POST /communication/messages
-  // (CommCreateMessageDto: recipient_id/subject/body/priority), mapping the
+  // (CommCreateMessageDto: recipient_id/subject/body), mapping the
   // composer's recipients[]+body payload. The old /messages handler required
   // conversationId/content/clientMessageId and 400'd on every parent send.
 
@@ -115,40 +147,33 @@ describe('api/messages', () => {
       subject: 'Test',
       body: 'Hello there',
       recipients: ['r1'],
-      recipient_type: 'individual',
-      priority: 'normal',
-      status: 'sent',
     });
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
       recipient_id: 'r1',
       subject: 'Test',
       body: 'Hello there',
-      priority: 'normal',
     });
     expect(result.id).toBe('new-msg');
   });
 
-  it('sendMessage sends one message per recipient and maps urgent->high + content->body', async () => {
+  it('sendMessage sends one message per recipient and maps content to body', async () => {
     mockPost.mockResolvedValue({ data: { id: 'x' } });
     await sendMessage({
       subject: 'Multi',
       content: 'Body via content',
-      recipients: ['a', 'b'],
-      priority: 'urgent',
+      recipient_ids: ['a', 'b'],
     });
     expect(mockPost).toHaveBeenCalledTimes(2);
     expect(mockPost).toHaveBeenNthCalledWith(1, '/communication/messages', {
       recipient_id: 'a',
       subject: 'Multi',
       body: 'Body via content',
-      priority: 'high',
     });
     expect(mockPost).toHaveBeenNthCalledWith(2, '/communication/messages', {
       recipient_id: 'b',
       subject: 'Multi',
       body: 'Body via content',
-      priority: 'high',
     });
   });
 

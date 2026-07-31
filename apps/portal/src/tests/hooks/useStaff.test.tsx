@@ -5,7 +5,11 @@ import React from 'react';
 
 // Mock all dependencies
 vi.mock('@/lib/api/staff', () => ({
-  fetchStaff: vi.fn().mockResolvedValue({ data: [{ id: 'staff1' }] }),
+  fetchStaff: vi.fn().mockResolvedValue([{ id: 'staff1' }]),
+  fetchStaffPage: vi.fn().mockResolvedValue({
+    data: [{ id: 'staff1' }],
+    meta: { total: 51, page: 1, limit: 25 },
+  }),
   fetchStaffById: vi.fn().mockResolvedValue({ id: 'staff1', first_name: 'John' }),
   createStaff: vi.fn().mockResolvedValue({ id: 'staff-new' }),
   updateStaff: vi.fn().mockResolvedValue({ id: 'staff1' }),
@@ -55,6 +59,7 @@ vi.mock('@/lib/backend-api', () => ({
 
 import {
   useStaff,
+  useStaffPage,
   useStaffMember,
   useStaffStats,
   useCreateStaff,
@@ -76,6 +81,7 @@ import {
 
 import {
   fetchStaff,
+  fetchStaffPage,
   fetchStaffById,
   createStaff,
   updateStaff,
@@ -150,11 +156,20 @@ describe('useStaff Hooks', () => {
       expect(fetchStaff).toHaveBeenCalledWith(params);
     });
 
-    it('should unwrap data property from response', async () => {
+    it('returns the array normalized by the API boundary', async () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useStaff(), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual([{ id: 'staff1' }]);
+    });
+
+    it('preserves pagination metadata for directory consumers', async () => {
+      const wrapper = createWrapper();
+      const params = { page: 1, limit: 25, search: 'EMP026' };
+      const { result } = renderHook(() => useStaffPage(params), { wrapper });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(fetchStaffPage).toHaveBeenCalledWith(params);
+      expect(result.current.data?.meta.total).toBe(51);
     });
   });
 

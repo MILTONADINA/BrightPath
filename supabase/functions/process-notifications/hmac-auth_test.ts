@@ -109,3 +109,20 @@ Deno.test("R4-12: valid signature + fresh timestamp is accepted", async () => {
   const res = await verifyHmacAuth(SECRET, sig, ts, BODY, now);
   assertEquals(res.ok, true);
 });
+
+Deno.test("R97-32: handler reserves the signed payload before notification side effects", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  const reserveIndex = source.indexOf("reserveNotificationReplay(");
+  const insertIndex = source.indexOf('.from("notifications")');
+  assert(reserveIndex >= 0, "a fresh HMAC alone is not replay protection");
+  assert(
+    reserveIndex < insertIndex,
+    "the atomic replay claim must happen before the first notification insert",
+  );
+  assert(
+    source.includes("completeNotificationReplay("),
+    "the first response must be cached for safe retries",
+  );
+});

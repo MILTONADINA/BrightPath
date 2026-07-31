@@ -60,7 +60,11 @@ describe('marketing content security policy contract', () => {
     );
     assert.match(
       policy,
-      /form-action 'self' https:\/\/portal\.example\.test(?:;|$)/,
+      /form-action[^;]*https:\/\/portal\.example\.test(?:\s|;|$)/,
+    );
+    assert.match(
+      policy,
+      /form-action[^;]*https:\/\/api\.example\.test(?:;|$)/,
     );
     assert.doesNotMatch(policy, /nonce-|strict-dynamic|unsafe-eval/);
   });

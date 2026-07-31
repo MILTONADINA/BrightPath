@@ -252,6 +252,26 @@ describe('usePaymentGatewaySettings', () => {
         'M-Pesa connection failed: Invalid credentials'
       );
     });
+
+    it('renders the backend connection-test message on failure', async () => {
+      mockFetchMpesaSettings.mockResolvedValue(null);
+      mockFetchStripeSettings.mockResolvedValue(null);
+      mockTestMpesaConnection.mockResolvedValue({
+        success: false,
+        message: 'Stored credentials were rejected',
+      });
+
+      const { result } = renderHook(() => usePaymentGatewaySettings());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.testMpesaConnection();
+      });
+
+      expect(toast.error).toHaveBeenCalledWith(
+        'M-Pesa connection failed: Stored credentials were rejected',
+      );
+    });
   });
 
   describe('mpesaConfigured / stripeConfigured', () => {
@@ -282,6 +302,26 @@ describe('usePaymentGatewaySettings', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.mpesaConfigured).toBeFalsy();
+    });
+
+    it('uses the safe is_configured signals when stored secrets are redacted', async () => {
+      mockFetchMpesaSettings.mockResolvedValue({
+        business_shortcode: '174379',
+        is_sandbox: false,
+        is_enabled: true,
+        is_configured: true,
+      });
+      mockFetchStripeSettings.mockResolvedValue({
+        publishable_key: 'pk_live_public',
+        is_enabled: true,
+        is_configured: true,
+      });
+
+      const { result } = renderHook(() => usePaymentGatewaySettings());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(result.current.mpesaConfigured).toBe(true);
+      expect(result.current.stripeConfigured).toBe(true);
     });
   });
 });

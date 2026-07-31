@@ -11,7 +11,9 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant-resolver';
+import { resolveAuthenticatedPrincipal } from '../common/guards/subscription-tenant-resolver';
+import { mfaSessionProofAt } from './mfa-session-proof.helper';
+import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
 
 /**
  * MfaPolicyGuard — enforces `tenant_security_settings.require_mfa` SERVER-SIDE.
@@ -24,9 +26,9 @@ import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant
  * alone — on the portal, the Flutter app and any direct Bearer-token caller.
  *
  * A caller in a require_mfa tenant must hold an ENABLED and VERIFIED second
- * factor (`user_mfa.is_enabled = true AND verified_at IS NOT NULL`) — enabling
- * without completing the verification challenge is not compliance, because the
- * secret has never been proven to reach the user's device.
+ * factor and must have completed a challenge in the CURRENT Supabase session.
+ * Historical enrollment is not proof that a new password-authenticated session
+ * completed MFA.
  *
  * Registered as a GLOBAL APP_GUARD (like MustChangePasswordGuard), so it runs
  * BEFORE the controller-scoped SupabaseGuard/RolesGuard and `request.user` is
@@ -48,11 +50,17 @@ export class MfaPolicyGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const proofMode = this.reflector.getAllAndOverride<MfaProofMode>(
+      MFA_PROOF_MODE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
     const exempt = this.reflector.getAllAndOverride<boolean>(
       ALLOW_WITHOUT_MFA_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (exempt) return true;
+    // A conditional proof marker wins over a broad exemption if both are ever
+    // applied accidentally. Sensitive factor mutations must not become exempt.
+    if (exempt && !proofMode) return true;
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
@@ -60,17 +68,24 @@ export class MfaPolicyGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: { sub?: string; tenant_id?: string } }>();
+    const request = context.switchToHttp().getRequest<
+      Request & {
+        user?: {
+          sub?: string;
+          tenant_id?: string;
+          sessionId?: string | null;
+        };
+        params?: { userId?: string };
+      }
+    >();
 
-    const userId =
-      request.user?.sub ??
-      resolveAuthenticatedUserId(
-        typeof request.headers?.authorization === 'string'
-          ? request.headers.authorization
-          : undefined,
-      );
+    const authorization =
+      typeof request.headers?.authorization === 'string'
+        ? request.headers.authorization
+        : undefined;
+    const bearerPrincipal = resolveAuthenticatedPrincipal(authorization);
+    const userId = request.user?.sub ?? bearerPrincipal?.userId;
+    const sessionId = request.user?.sessionId ?? bearerPrincipal?.sessionId;
     // No / invalid token → fall through to SupabaseGuard, which fails closed on
     // unauthenticated access. Answering 403 MFA_REQUIRED here would leak that
     // the tenant enforces MFA to an unauthenticated caller.
@@ -78,23 +93,62 @@ export class MfaPolicyGuard implements CanActivate {
 
     try {
       const tenantId = await this.resolveTenantId(request, userId);
-      if (!tenantId) return true;
 
-      const settings = await this.prisma.tenant_security_settings.findUnique({
-        where: { tenant_id: tenantId },
-        select: { require_mfa: true },
-      });
-      if (settings?.require_mfa !== true) return true;
+      if (proofMode) {
+        const targetUserId = request.params?.userId ?? userId;
+        const targetFactor =
+          proofMode === 'first-enrollment'
+            ? await this.verifiedFactor(targetUserId)
+            : undefined;
+        // Bootstrap stays reachable. Only replacing a factor that was already
+        // proven requires the current authenticated session's MFA proof.
+        if (
+          proofMode === 'first-enrollment' &&
+          targetUserId === userId &&
+          !targetFactor
+        ) {
+          return true;
+        }
 
-      const factor = await this.prisma.user_mfa.findFirst({
-        where: {
-          user_id: userId,
-          is_enabled: true,
-          verified_at: { not: null },
-        },
-        select: { id: true },
-      });
-      if (factor) return true;
+        const actorFactor =
+          targetUserId === userId && targetFactor
+            ? targetFactor
+            : await this.verifiedFactor(userId);
+        if (
+          actorFactor?.verified_at &&
+          sessionId &&
+          (await this.hasSessionProof(
+            userId,
+            tenantId,
+            sessionId,
+            actorFactor.verified_at,
+          ))
+        ) {
+          return true;
+        }
+      } else {
+        if (!tenantId) return true;
+
+        const settings = await this.prisma.tenant_security_settings.findUnique({
+          where: { tenant_id: tenantId },
+          select: { require_mfa: true },
+        });
+        if (settings?.require_mfa !== true) return true;
+
+        const factor = await this.verifiedFactor(userId);
+        if (
+          factor?.verified_at &&
+          sessionId &&
+          (await this.hasSessionProof(
+            userId,
+            tenantId,
+            sessionId,
+            factor.verified_at,
+          ))
+        ) {
+          return true;
+        }
+      }
     } catch (error) {
       // Fail CLOSED. A settings/factor lookup can fail while an unrelated API
       // dependency still works; allowing the request turns that partial outage
@@ -112,17 +166,49 @@ export class MfaPolicyGuard implements CanActivate {
     }
 
     this.logger.warn(
-      `Blocked API access for user ${userId}: tenant requires MFA and no ` +
-        `verified second factor is enrolled`,
+      `Blocked API access for user ${userId}: this session has no current ` +
+        `second-factor proof${proofMode ? ' for an MFA mutation' : ''}`,
     );
     throw new ForbiddenException({
       statusCode: 403,
       error: 'Forbidden',
       code: 'MFA_REQUIRED',
-      message:
-        'Your school requires two-factor authentication. Set it up in ' +
-        'Security settings to continue.',
+      message: proofMode
+        ? 'Complete two-factor verification before changing MFA settings.'
+        : 'Your school requires two-factor authentication. Complete ' +
+          'verification in Security settings to continue.',
     });
+  }
+
+  private verifiedFactor(userId: string) {
+    return this.prisma.user_mfa.findFirst({
+      where: {
+        user_id: userId,
+        is_enabled: true,
+        verified_at: { not: null },
+      },
+      select: { id: true, verified_at: true },
+    });
+  }
+
+  private async hasSessionProof(
+    userId: string,
+    tenantId: string | null,
+    sessionId: string,
+    factorVerifiedAt: Date,
+  ): Promise<boolean> {
+    const session = await this.prisma.user_sessions.findFirst({
+      where: {
+        user_id: userId,
+        tenant_id: tenantId,
+        session_token: sessionId,
+        is_active: true,
+        ended_at: null,
+      },
+      select: { device_info: true },
+    });
+    const proofAt = mfaSessionProofAt(session?.device_info);
+    return !!proofAt && proofAt >= factorVerifiedAt;
   }
 
   /**

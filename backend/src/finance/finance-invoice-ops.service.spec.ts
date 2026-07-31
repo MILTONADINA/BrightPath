@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { InvoicesService } from './invoices.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -146,6 +147,52 @@ describe('FinanceInvoiceOpsService', () => {
     const n1 = invoices.create.mock.calls[0][1].invoice_number;
     const n2 = invoices.create.mock.calls[1][1].invoice_number;
     expect(n1).not.toBe(n2);
+  });
+
+  it('persists each logical student obligation once across concurrent bulk replays', async () => {
+    prisma.fee_structures.findMany.mockResolvedValue([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    const persisted = new Map<string, Record<string, unknown>>();
+    invoices.create.mockImplementation(
+      async (_userId: string, input: Record<string, unknown>) => {
+        const key = String(input.client_request_id ?? input.invoice_number);
+        if (persisted.has(key)) {
+          throw new Prisma.PrismaClientKnownRequestError('duplicate invoice', {
+            code: 'P2002',
+            clientVersion: 'test',
+            meta: { target: ['id'] },
+          });
+        }
+        const row = { ...input, id: key, tenant_id: T };
+        persisted.set(key, row);
+        return row;
+      },
+    );
+    prisma.invoices.findFirst.mockImplementation(
+      async ({ where }: { where: { id?: string; tenant_id?: string } }) => {
+        const row = where.id ? persisted.get(where.id) : undefined;
+        return row?.tenant_id === where.tenant_id ? row : null;
+      },
+    );
+    const dto = {
+      studentIds: ['s1'],
+      academicYearId: 'ay1',
+      termId: 'term1',
+      feeStructureIds: ['f1'],
+      dueDate: '2026-07-31',
+    };
+
+    const results = await Promise.all([
+      service.bulkGenerate(U, dto, 1_700_000_000_000),
+      service.bulkGenerate(U, dto, 1_700_000_000_000),
+    ]);
+
+    expect(persisted.size).toBe(1);
+    expect(results).toEqual([
+      { created: 1, failed: 0, errors: [] },
+      { created: 1, failed: 0, errors: [] },
+    ]);
   });
 
   it('bulkGenerate only bills from LIVE fee structures (R8-19: skips soft-deleted/inactive)', async () => {

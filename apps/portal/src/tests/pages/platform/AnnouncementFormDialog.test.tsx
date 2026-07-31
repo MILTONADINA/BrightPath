@@ -56,10 +56,7 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultFormData = {
   title: 'Test Announcement',
   message: 'This is a test message',
-  type: 'info' as const,
   priority: 'medium' as const,
-  start_date: '',
-  end_date: '',
   is_published: false
 };
 
@@ -123,7 +120,6 @@ describe('AnnouncementFormDialog', () => {
     );
     expect(getByText('Title *')).toBeTruthy();
     expect(getByText('Message *')).toBeTruthy();
-    expect(getByText('Type')).toBeTruthy();
     expect(getByText('Priority')).toBeTruthy();
   });
 

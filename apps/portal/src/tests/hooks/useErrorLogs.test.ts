@@ -50,6 +50,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 import { useErrorLogs } from '@/hooks/useErrorLogs';
+import * as sessionsApi from '@/lib/api/sessions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -71,6 +72,17 @@ describe('useErrorLogs', () => {
     const { result } = renderHook(() => useErrorLogs('t1'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(Array.isArray(result.current.errors)).toBe(true);
+  });
+
+  it('surfaces query failures and exposes retry', async () => {
+    vi.mocked(sessionsApi.fetchErrorLogs).mockRejectedValueOnce(new Error('monitor unavailable'));
+
+    const { result } = renderHook(() => useErrorLogs('t1'), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.error).toEqual(new Error('monitor unavailable'));
+    expect(result.current.isError).toBe(true);
+    expect(typeof result.current.refetch).toBe('function');
   });
 
   it('exposes logError mutate function', () => {

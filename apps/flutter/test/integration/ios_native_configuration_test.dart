@@ -90,7 +90,55 @@ void main() {
         ),
       );
     });
+
+    test('repairs the firebase_messaging privacy resource bundle', () {
+      final podfile = File('ios/Podfile').readAsStringSync();
+      final manifest = _readPrivacyManifest('firebase_messaging');
+
+      expect(
+        manifest,
+        contains('NSPrivacyAccessedAPICategoryUserDefaults'),
+      );
+      expect(manifest, contains('<string>CA92.1</string>'));
+      expect(
+        podfile,
+        contains('firebase_messaging-firebase_messaging_Privacy'),
+      );
+      expect(
+        podfile,
+        contains('PrivacyManifests/firebase_messaging/PrivacyInfo.xcprivacy'),
+      );
+    });
+
+    test('declares package_info_plus FileTimestamp access', () {
+      final podfile = File('ios/Podfile').readAsStringSync();
+      final manifest = _readPrivacyManifest('package_info_plus');
+
+      expect(
+        manifest,
+        contains('NSPrivacyAccessedAPICategoryFileTimestamp'),
+      );
+      expect(manifest, contains('<string>C617.1</string>'));
+      expect(
+        podfile,
+        contains('package_info_plus-package_info_plus_privacy'),
+      );
+      expect(
+        podfile,
+        contains('PrivacyManifests/package_info_plus/PrivacyInfo.xcprivacy'),
+      );
+    });
   });
+}
+
+String _readPrivacyManifest(String packageName) {
+  final file = File(
+    'ios/PrivacyManifests/$packageName/PrivacyInfo.xcprivacy',
+  );
+  if (!file.existsSync()) {
+    fail('${file.path} must exist');
+  }
+  return file.readAsStringSync();
 }
 
 List<String> _plistArray(String plist, String key) {

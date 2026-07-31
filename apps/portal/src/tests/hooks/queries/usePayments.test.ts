@@ -182,6 +182,13 @@ describe('usePayments hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual([{ id: 'ref1' }]);
     });
+
+    it('forwards paging params to the refund API', async () => {
+      const params = { page: 2, limit: 25 };
+      const { result } = renderHook(() => useRefunds(params), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(financialApi.fetchRefunds).toHaveBeenCalledWith(params);
+    });
   });
 
   describe('useApproveRefund', () => {

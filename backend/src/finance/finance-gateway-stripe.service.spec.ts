@@ -34,6 +34,11 @@ describe('FinanceGatewayStripeService', () => {
         // R77-02 idempotency dup-check; null => no in-flight pending row.
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -90,6 +95,24 @@ describe('FinanceGatewayStripeService', () => {
     // update silently no-ops.
     expect(decodeURIComponent(body)).toContain('metadata[invoice_id]=inv-1');
     expect(body).not.toContain('invoiceId');
+    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('does not create a Stripe intent when another gateway holds the invoice reservation', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.idempotency_keys.create.mockRejectedValueOnce({ code: 'P2002' });
+
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('R7-02: reads the DECRYPTED secret via getForCharge() and sends it as the Bearer token (not Bearer undefined)', async () => {
@@ -169,6 +192,7 @@ describe('FinanceGatewayStripeService', () => {
     expect(
       await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
     ).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
   });
 
   it('blanks missing client_secret/id fields', async () => {

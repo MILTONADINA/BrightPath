@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:brightpath/features/dashboard/screens/parent_home_screen.dart';
 import 'package:brightpath/features/dashboard/providers/dashboard_profile_provider.dart';
 import 'package:brightpath/features/dashboard/providers/parent_dashboard_provider.dart';
+import 'package:brightpath/features/grades/screens/grades_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -55,6 +56,29 @@ const _grades = [
 // ---------------------------------------------------------------------------
 
 void main() {
+  test('parent grade summary preserves the authoritative letter grade',
+      () async {
+    final container = ProviderContainer(
+      overrides: [
+        gradesProvider.overrideWith(
+          (ref) async => [
+            {
+              'subject_name': 'Mathematics',
+              'score': 85,
+              'total_marks': 100,
+              'letter_grade': 'B+',
+            },
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final grades = await container.read(parentRecentGradesProvider.future);
+
+    expect(grades.single.letter, 'B+');
+  });
+
   group('ParentHomeScreen — layout', () {
     testWidgets('renders without error', (tester) async {
       await tester.pumpWidget(_buildScreen());

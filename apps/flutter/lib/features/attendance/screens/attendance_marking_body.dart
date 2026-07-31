@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../data/attendance_roster_loader.dart';
+import 'attendance_filter.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
@@ -38,7 +39,7 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
 }
 
 class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
-  Map<String, bool> _attendance = {};
+  Map<String, String> _attendance = {};
   bool _isSaving = false;
   bool _isLoadingStudents = true;
   String? _loadError;
@@ -56,33 +57,29 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
     _loadStudents();
   }
 
-  int get _presentCount => _attendance.values.where((v) => v).length;
-  int get _absentCount => _attendance.values.where((v) => !v).length;
+  int get _presentCount =>
+      _attendance.values.where((v) => v == 'present').length;
+  int get _absentCount => _attendance.values.where((v) => v == 'absent').length;
 
-  List<AttendanceStudent> get _filteredStudents {
-    if (_searchQuery.isEmpty) return _students;
-    final q = _searchQuery.toLowerCase();
-    return _students
-        .where(
-          (s) =>
-              s.name.toLowerCase().contains(q) ||
-              s.admissionNumber.toLowerCase().contains(q),
-        )
-        .toList();
-  }
+  List<AttendanceStudent> get _filteredStudents =>
+      filterAttendanceStudents(_students, _searchQuery);
 
   Future<void> _loadStudents() async {
     try {
       final result = await loadAttendanceRoster(
         api: ref.read(apiClientProvider),
         dao: ref.read(studentsDaoProvider),
+        attendanceDao: ref.read(attendanceDaoProvider),
         tenantId: ref.read(authProvider).tenantId,
         classId: widget.classId,
       );
       if (!mounted) return;
       setState(() {
         _students = result.students;
-        _attendance = {for (final student in _students) student.id: true};
+        _attendance = {
+          for (final student in _students)
+            student.id: result.studentStatuses[student.id] ?? 'present',
+        };
         _baseUpdatedAt = result.baseUpdatedAt;
         _isLoadingStudents = false;
       });
@@ -147,11 +144,15 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
             itemCount: filtered.length,
             itemBuilder: (_, i) {
               final s = filtered[i];
-              final present = _attendance[s.id] ?? true;
+              final status = _attendance[s.id] ?? 'present';
               return AttendanceStudentRow(
                 student: s,
-                isPresent: present,
-                onToggle: () => setState(() => _attendance[s.id] = !present),
+                isPresent: status == 'present',
+                status: status,
+                onToggle: () => setState(
+                  () => _attendance[s.id] =
+                      status == 'present' ? 'absent' : 'present',
+                ),
               );
             },
           ),

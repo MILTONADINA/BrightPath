@@ -55,18 +55,53 @@ empirically verified — never assumed. One invocation = one round.
       backend handler's `return`/`.map()` projection — NOT against
       `openapi.json`, which regenerates from the same wrong DTO.
 
-3. Add 2-4 FRESH angles disjoint from prior rounds. Read round history from the
-   masterpiece-loop handoff memory, then reconcile against ground truth because
-   the memory goes stale silently: `git log --oneline --grep='^fix(audit)'`.
-   **A tree that has never been an angle outranks a lens that is merely "not
-   last round's."** Maintain a SURFACE LEDGER in the handoff — for each of
-   backend, edge, portal, marketing, flutter/lib, flutter/android, flutter/ios,
-   migrations, workflows, packages: the round it was last examined. Any surface
-   more than 5 rounds cold is a mandatory angle next round.
-   When flutter/android or flutter/ios is the angle, dispatch the
-   `flutter-native-auditor` agent — it already owns "release config
-   (versionCode, signing refs, R8, ABI splits)" and no skill has ever invoked
-   it.
+3. **SATURATE THE WHOLE PLATFORM EVERY ROUND. This replaces the old "2-4 fresh
+   angles" rule, which was the reason this loop never converged.**
+
+   For ~97 rounds across two months this skill sampled a handful of angles per
+   round and rotated a surface ledger. That CANNOT converge: sampling a slice
+   means every round discovers territory the previous rounds never looked at, so
+   findings never run out and the clean-round counter stayed at 0 forever. The
+   ledger made the sampling orderly; it did not make it finite.
+
+   Every round now dispatches ONE DETECTOR PER ANGLE BELOW, ALL AT ONCE, in
+   parallel. Not a subset. Not a rotation. The full set, every round:
+
+   | # | Angle | Scope |
+   |---|-------|-------|
+   | 1 | Self-review of the previous round's own diff | `git show HEAD` |
+   | 2 | Verification wired to nothing | workflows, scripts, hooks, package scripts |
+   | 3 | Contract fiction | client types vs literal server projections |
+   | 4 | Money correctness end to end | invoices, payments, refunds, plans, gateways |
+   | 5 | Multi-tenant isolation | every prisma query reachable from a handler |
+   | 6 | Auth, roles, entitlements | guards, tokens, quotas |
+   | 7 | Edge functions | unchecked `{ error }`, idempotency, rollback |
+   | 8 | Flutter offline correctness | queue, replay, fences, cache |
+   | 9 | Portal user-visible correctness | pages, forms, state, pagination |
+   | 10 | Migrations | safety, replay, drift vs schema.prisma |
+   | 11 | Marketing + public attack surface | anon reach, rate limits, leaks |
+   | 12 | Native build / release / store readiness | R8, manifest, plist, signing |
+   | 13 | packages/** contract bridge | dart-sdk, shared types |
+   | 14 | Concurrency, transactions, races | interleavings that corrupt state |
+
+   Add angles when a new class of defect is discovered; never remove one. Each
+   detector goes DEEP in its slice — depth within scope, breadth across the
+   fleet. Empirically this yields ~285 raw candidates in one round versus the
+   10-15 the old rule produced, which is the whole point: you cannot drain a
+   well you only dip into.
+
+   Convergence is then measurable rather than hoped for: if a saturating round
+   finds materially LESS than the previous saturating round, the space is
+   draining. If it finds the same volume, it is not — and the loop is nowhere
+   near done, whatever the surface ledger says.
+
+   When angle 12 runs, dispatch the `flutter-native-auditor` agent — it already
+   owns "release config (versionCode, signing refs, R8, ABI splits)".
+
+   Volume forces discipline downstream: at ~285 candidates a saturating round
+   only works if Phase 2 refutes hard (expect 50-75% noise) and Phase 3 fixes in
+   disjoint parallel scopes. A saturating round with a lazy verify stage is
+   worse than sampling, because it floods the fix stage with fiction.
 
 4. Dispatch SHORT agents (sonnet, ≤30 tool calls each, batch ≤5 concurrent)
    whose prompts CONTAIN the pre-computed candidates to adjudicate — never

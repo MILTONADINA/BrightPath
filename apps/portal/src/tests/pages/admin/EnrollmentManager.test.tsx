@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,8 +14,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useClassEnrollmentStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClassEnrollments: () => ({
+    data: [{
+      id: 'enrollment-1',
+      status: 'enrolled',
+      enrollment_date: '2026-01-15T00:00:00.000Z',
+      students: { admission_number: 'ADM-1', profiles: { full_name: 'Amina Ali' } },
+      class_sections: { name: 'Form 1A' },
+    }],
+    isLoading: false,
+    error: null,
+  }),
+  useClassEnrollmentStats: () => ({ data: { total: 1, active: 1, pending: 0, withdrawn: 0 }, isLoading: false, error: null })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -44,7 +54,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -62,5 +72,13 @@ describe('EnrollmentManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<EnrollmentManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the enrollment_date returned by the class enrollment endpoint', () => {
+    wrap(<EnrollmentManager />);
+
+    fireEvent.change(screen.getByTestId('input'), { target: { value: 'class-1' } });
+
+    expect(screen.getByText('Jan 15, 2026')).toBeTruthy();
   });
 });

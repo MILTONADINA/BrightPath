@@ -21,6 +21,8 @@ library;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/auth_interceptor.dart';
+import 'package:brightpath/core/offline/sync_operation.dart';
+import 'package:brightpath/core/offline/sync_replay_scope.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -57,13 +59,19 @@ class _SpyRequestHandler extends RequestInterceptorHandler {
   }
 
   @override
-  void resolve(Response<dynamic> response, [bool callFollowingResponseInterceptor = false]) {
+  void resolve(
+    Response<dynamic> response, [
+    bool callFollowingResponseInterceptor = false,
+  ]) {
     resolvedResponse = response;
     super.resolve(response, callFollowingResponseInterceptor);
   }
 
   @override
-  void reject(DioException error, [bool callFollowingErrorInterceptor = false]) {
+  void reject(
+    DioException error, [
+    bool callFollowingErrorInterceptor = false,
+  ]) {
     rejectedError = error;
     super.reject(error, callFollowingErrorInterceptor);
   }
@@ -90,7 +98,10 @@ class _SpyErrorHandler extends ErrorInterceptorHandler {
   @override
   // dio 5.10 added the optional positional callFollowingErrorInterceptor —
   // an override must accept at least the parent's positionals or it won't compile.
-  void reject(DioException error, [bool callFollowingErrorInterceptor = false]) {
+  void reject(
+    DioException error, [
+    bool callFollowingErrorInterceptor = false,
+  ]) {
     rejectedError = error;
     super.reject(error, callFollowingErrorInterceptor);
   }
@@ -170,6 +181,32 @@ void main() {
       expect(handler.nextOptions?.path, '/items');
       expect(handler.nextOptions?.method, 'POST');
     });
+
+    test('binds every composite replay request to its queued owner', () async {
+      final storage = FakeSecureStorage();
+      storage.seed('access_token', 'token-xyz');
+      final interceptor = AuthInterceptor(storage, Dio());
+      final options = RequestOptions(path: '/files/upload-url', method: 'POST');
+      final handler = _SpyRequestHandler();
+      final operation = SyncOperation(
+        id: 'op-1',
+        type: SyncOperationType.create,
+        table: 'file_uploads',
+        entityId: 'upload-1',
+        data: const {},
+        tenantId: 'tenant-a',
+        userId: 'user-a',
+      );
+
+      await runInSyncReplayScope(operation, () async {
+        interceptor.onRequest(options, handler);
+        await handler.future.then<void>((_) {}, onError: (_) {});
+      });
+
+      expect(options.headers['X-Tenant-ID'], 'tenant-a');
+      expect(options.headers['X-Sync-User-ID'], 'user-a');
+      expect(options.headers['Authorization'], 'Bearer token-xyz');
+    });
   });
 
   group('AuthInterceptor.onError — non-refresh branches', () {
@@ -215,7 +252,8 @@ void main() {
       expect(handler.resolvedResponse, isNull);
     });
 
-    test('already-retried 401 skips refresh and is forwarded via next', () async {
+    test('already-retried 401 skips refresh and is forwarded via next',
+        () async {
       final storage = FakeSecureStorage();
       final interceptor = AuthInterceptor(storage, Dio());
 
@@ -252,7 +290,8 @@ void main() {
       expect(handler.resolvedResponse, isNull);
     });
 
-    test('bare 401 with no refresh token clears local auth and forwards (MED-8)',
+    test(
+        'bare 401 with no refresh token clears local auth and forwards (MED-8)',
         () async {
       // Background-isolate safe path: the SDK refresh throws (Supabase not
       // initialized), then the raw-HTTP refresh returns null early because no

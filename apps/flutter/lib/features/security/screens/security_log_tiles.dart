@@ -13,6 +13,12 @@ class RoundTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isIssue = round.status == 'issue';
+    final subtitleParts = <String>[
+      if (round.status != null && round.status!.isNotEmpty)
+        securityRoundStatusLabel(round.status),
+      if (round.localSyncStatus != null)
+        securityRoundLocalSyncLabel(round.localSyncStatus),
+    ];
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isIssue
@@ -29,14 +35,14 @@ class RoundTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: round.status != null && round.status!.isNotEmpty
-          ? Text(securityRoundStatusLabel(round.status))
-          : null,
+      subtitle: subtitleParts.isEmpty ? null : Text(subtitleParts.join(' • ')),
       trailing: round.roundTime != null
           // round_time is a full ISO timestamptz string — show local HH:mm,
           // not the raw "2026-07-10T15:30:00.000Z".
-          ? Text(formatRoundTime(round.roundTime),
-              style: theme.textTheme.bodySmall,)
+          ? Text(
+              formatRoundTime(round.roundTime),
+              style: theme.textTheme.bodySmall,
+            )
           : null,
     );
   }

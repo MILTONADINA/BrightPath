@@ -58,4 +58,22 @@ describe('ChurnAnalyticsCard', () => {
     const { container } = wrap(<ChurnAnalyticsCard planInstances={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('does not present fabricated monthly trends or cancellation reasons', () => {
+    const plans = [
+      { id: 'p1', status: 'active' },
+      { id: 'p2', status: 'active' },
+      { id: 'p3', status: 'cancelled' },
+      { id: 'p4', status: 'past_due' },
+    ];
+    const { queryByText, getByText } = wrap(
+      <ChurnAnalyticsCard planInstances={plans} />
+    );
+
+    expect(getByText('25.0%')).toBeTruthy();
+    expect(getByText('Cancelled share')).toBeTruthy();
+    expect(queryByText('Monthly Churn Trend')).toBeNull();
+    expect(queryByText('Cancellation Reasons')).toBeNull();
+    expect(queryByText('Price')).toBeNull();
+  });
 });

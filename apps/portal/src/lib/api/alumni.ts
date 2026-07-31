@@ -252,11 +252,18 @@ export async function createAlumniEvent(
 }
 
 export async function fetchAlumniEvents(params: {
+  upcoming?: boolean;
   isPublished?: boolean;
   fromDate?: string;
   limit?: number;
 } = {}): Promise<AlumniEvent[]> {
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/events', { params });
+  // The controller accepts only `upcoming`; legacy publication/date/limit
+  // options were silently ignored and could leave historical rows ahead of
+  // future events under the service's cap.
+  const requestParams = params.upcoming === undefined
+    ? {}
+    : { upcoming: params.upcoming };
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/events', { params: requestParams });
   // R54-02: the alumni_events column is event_name (there is NO title or
   // event_type column), so the raw rows rendered blank titles + an empty badge.
   // Map event_name -> title; event_type is not stored, default to 'other'.

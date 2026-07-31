@@ -24,6 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
@@ -36,7 +37,7 @@ const Approvals = () => {
   const [activeTab, setActiveTab] = useState("assessments");
 
   // Fetch assessments pending principal action
-  const { data: pendingAssessments, isLoading: assessmentsLoading } = useQuery({
+  const { data: pendingAssessments, isLoading: assessmentsLoading, error: assessmentsError, refetch: refetchAssessments } = useQuery({
     queryKey: ["pending-assessments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -46,7 +47,7 @@ const Approvals = () => {
   });
 
   // Fetch pending leave requests
-  const { data: pendingLeaveRequests, isLoading: leaveLoading } = useQuery({
+  const { data: pendingLeaveRequests, isLoading: leaveLoading, error: leaveError, refetch: refetchLeaveRequests } = useQuery({
     queryKey: ["pending-leave-requests", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -55,7 +56,7 @@ const Approvals = () => {
     enabled: !!profile?.tenant_id,
   });
 
-  // Approve assessment (publish)
+  // Verify a submitted assessment; release is a separate workflow step.
   const approveAssessmentMutation = useMutation({
     mutationFn: async (assessmentId: string) => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
@@ -63,10 +64,10 @@ const Approvals = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
-      toast.success("Assessment published successfully");
+      toast.success("Assessment verified successfully");
     },
     onError: (err: Error) => {
-      toast.error(`Failed to publish: ${err.message}`);
+      toast.error(`Failed to verify: ${err.message}`);
     },
   });
 
@@ -108,6 +109,11 @@ const Approvals = () => {
         <LoadingSpinner />
       </Box>
     );
+  }
+
+  const loadError = assessmentsError || leaveError;
+  if (loadError) {
+    return <ErrorState error={loadError} title="Failed to load approvals" message="Unable to load the pending approval queues." retry={() => { void refetchAssessments(); void refetchLeaveRequests(); }} />;
   }
 
   const totalPending = (pendingAssessments?.length || 0) + (pendingLeaveRequests?.length || 0);
@@ -164,10 +170,10 @@ const Approvals = () => {
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <SchoolIcon sx={{ height: 20, width: 20 }} />
-                Pending Assessment Releases
+                Pending Assessment Verifications
               </CardTitle>
               <CardDescription>
-                Review and publish assessments to make grades visible to students/parents
+                Review submitted assessments before the separate grade-release step
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -175,7 +181,7 @@ const Approvals = () => {
                 <Alert>
                   <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
-                    No assessments pending release. All assessments have been published.
+                    No assessments pending verification.
                   </AlertDescription>
                 </Alert>
               ) : (
@@ -202,7 +208,7 @@ const Approvals = () => {
                           disabled={approveAssessmentMutation.isPending}
                         >
                           <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                          Publish
+                          Verify
                         </Button>
                       </Box>
                     </Box>

@@ -10,6 +10,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
 
+function withPaymentLock<T extends object>(
+  tx: T,
+): T & { $executeRaw: jest.Mock } {
+  if (!('$executeRaw' in tx)) {
+    Object.assign(tx, { $executeRaw: jest.fn().mockResolvedValue(1) });
+  }
+  return tx as T & { $executeRaw: jest.Mock };
+}
+
 describe('FinancialPaymentsService', () => {
   let service: FinancialPaymentsService;
 
@@ -89,7 +98,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
@@ -131,7 +140,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -183,7 +192,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -210,7 +219,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -240,7 +249,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -286,7 +295,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -319,7 +328,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -355,7 +364,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -379,7 +388,7 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
-    it('should fall back to 0 when invoice amounts are null', async () => {
+    it('rejects a positive payment when the invoice total is null/non-positive', async () => {
       const tx = {
         payments: {
           create: jest
@@ -388,51 +397,37 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValueOnce({
-              id: 'inv1',
-              amount_paid: null,
-              total_amount: null,
-            })
-            // Fresh re-read: increment applied to a null base -> 50, null total.
-            .mockResolvedValueOnce({ amount_paid: 50, total_amount: null }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'inv1',
+            amount_paid: null,
+            total_amount: null,
+            student_id: 's1',
+            status: 'pending',
+          }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(tx),
+        cb(withPaymentLock(tx)),
       );
 
-      const result = await service.recordPayment('t1', 'user-1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('positive total');
 
-      // null total -> overpayment check skipped; fresh 50 >= total(0) -> paid.
-      expect(result).toBeDefined();
-      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: {
-          id: 'inv1',
-          tenant_id: 't1',
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: 50 } },
-      });
-      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
-        where: { id: 'inv1', tenant_id: 't1' },
-        data: expect.objectContaining({ status: 'paid' }),
-      });
+      expect(tx.payments.create).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
-    it('R14: a total<=0 invoice race-cancelled mid-tx is NOT resurrected (0-row increment skips the status recompute)', async () => {
-      // Pre-read is non-terminal; total is 0/null so the overpayment throw is
-      // skipped. A concurrent cancel commits, so the terminal-filtered increment
-      // matches 0 rows — the status recompute MUST be skipped (recomputing
-      // invoiceStatusForPaid(0,0)='paid' would resurrect the written-off invoice).
+    it('R14: rejects when the atomic invoice increment matches zero rows', async () => {
+      // The pre-read is payable, but a concurrent cancel wins before the guarded
+      // increment. The completed payment insert must roll back with the conflict.
       const tx = {
         payments: {
           create: jest.fn().mockResolvedValue({ id: 'p1', amount: 50 }),
@@ -442,7 +437,7 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest.fn().mockResolvedValue({
             id: 'inv1',
             amount_paid: 0,
-            total_amount: 0,
+            total_amount: 100,
             student_id: 's1',
             status: 'pending',
           }),
@@ -450,18 +445,20 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(tx),
+        cb(withPaymentLock(tx)),
       );
 
-      await service.recordPayment('t1', 'user-1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('exceeds outstanding balance');
 
-      // Only the (0-row) increment ran; no status-recompute write fired.
+      // Only the zero-row increment ran; no status recompute may follow it.
       const statusWrite = tx.invoices.updateMany.mock.calls.find(
         (c: [{ data?: { status?: unknown } }]) =>
           c[0].data?.status !== undefined,
@@ -540,7 +537,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', validated);
@@ -563,7 +560,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -595,7 +592,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -635,7 +632,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -677,7 +674,7 @@ describe('FinancialPaymentsService', () => {
           },
         };
         (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-          cb(mockTx),
+          cb(withPaymentLock(mockTx)),
         );
         await expect(
           service.recordPayment('t1', 'user-1', {
@@ -698,7 +695,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -716,7 +713,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
       // assertStudentInTenant -> students.findFirst returns null = not in tenant.
       mockPrismaService.students.findFirst.mockResolvedValue(null);
@@ -761,7 +758,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
@@ -788,6 +785,114 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
+    it('serializes concurrent keyless cash submissions on their natural key', async () => {
+      const shared = {
+        amountPaid: 0,
+        payments: [] as Array<Record<string, unknown>>,
+      };
+      let lockHeld = false;
+      const waiters: Array<() => void> = [];
+
+      function makeTx() {
+        let release: (() => void) | undefined;
+        return {
+          $executeRaw: jest.fn(
+            () =>
+              new Promise<number>((resolve) => {
+                const acquire = () => {
+                  lockHeld = true;
+                  release = () => {
+                    lockHeld = false;
+                    waiters.shift()?.();
+                  };
+                  resolve(1);
+                };
+                if (lockHeld) waiters.push(acquire);
+                else acquire();
+              }),
+          ),
+          payments: {
+            findFirst: jest.fn(
+              async ({ where }: { where: Record<string, unknown> }) => {
+                if (where.id) {
+                  return shared.payments.find((row) => row.id === where.id);
+                }
+                const row = shared.payments[0];
+                return row ? { id: row.id } : null;
+              },
+            ),
+            create: jest.fn(
+              async ({ data }: { data: Record<string, unknown> }) => {
+                const row = {
+                  ...data,
+                  id: `pay-${shared.payments.length + 1}`,
+                };
+                shared.payments.push(row);
+                return row;
+              },
+            ),
+          },
+          invoices: {
+            findFirst: jest.fn(async () => ({
+              id: 'inv-1',
+              amount_paid: shared.amountPaid,
+              total_amount: 100,
+              student_id: 'stu-1',
+              status: 'pending',
+              currency: 'KES',
+            })),
+            updateMany: jest.fn(
+              async ({
+                where,
+                data,
+              }: {
+                where: { amount_paid?: { lte: number } };
+                data: { amount_paid?: { increment: number } };
+              }) => {
+                if (
+                  where.amount_paid?.lte !== undefined &&
+                  shared.amountPaid > where.amount_paid.lte
+                ) {
+                  return { count: 0 };
+                }
+                if (data.amount_paid?.increment !== undefined) {
+                  shared.amountPaid += data.amount_paid.increment;
+                }
+                return { count: 1 };
+              },
+            ),
+          },
+          release: () => release?.(),
+        };
+      }
+
+      (mockPrismaService as any).$transaction = jest.fn(
+        async (callback: Function) => {
+          const tx = makeTx();
+          try {
+            return await callback(tx);
+          } finally {
+            tx.release();
+          }
+        },
+      );
+      const request = {
+        amount: 40,
+        payment_method: 'cash',
+        invoice_id: 'inv-1',
+        payment_date: '2026-04-01',
+      };
+
+      const [first, second] = await Promise.all([
+        service.recordPayment('t1', 'user-1', request),
+        service.recordPayment('t1', 'user-1', request),
+      ]);
+
+      expect(shared.payments).toHaveLength(1);
+      expect(shared.amountPaid).toBe(40);
+      expect(second.id).toBe(first.id);
+    });
+
     // R72-14: a genuinely NEW cash payment (no natural-key match) still creates
     // and credits — the guard must not block legitimate distinct payments.
     it('creates and credits a cash payment when no natural-key duplicate exists', async () => {
@@ -812,7 +917,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -858,7 +963,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(

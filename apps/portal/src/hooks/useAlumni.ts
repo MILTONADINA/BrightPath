@@ -110,14 +110,13 @@ export function useAlumniDirectory(searchTerm?: string, limit = 50) {
   });
 }
 
-export function useAlumniEvents(limit = 10) {
+export function useAlumniEvents(_limit = 10) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["alumni-events", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant");
-      const now = new Date().toISOString();
-      return alumniApi.fetchAlumniEvents({ isPublished: true, fromDate: now, limit });
+      return alumniApi.fetchAlumniEvents({ upcoming: true });
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000, // 5 minutes

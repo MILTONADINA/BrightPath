@@ -91,8 +91,32 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
           # tsc -b exits non-zero on ANY error. We tolerate the existing
-          # non-TS2304 backlog for now, so capture output and grep.
-          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log || true
+          # non-TS2304 backlog for now, so capture output and grep. Preserve the
+          # compiler's real status: an OOM, missing executable, or invalid
+          # invocation must never be reported as "No TS2304 regressions".
+          set +e
+          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log
+          PIPE_STATUSES=("${PIPESTATUS[@]}")
+          TSC_STATUS=${PIPE_STATUSES[0]}
+          TEE_STATUS=${PIPE_STATUSES[1]}
+          set -e
+          if [ "$TEE_STATUS" -ne 0 ]; then
+            echo "::error::tee exited $TEE_STATUS; TypeScript diagnostics were not captured"
+            exit 1
+          fi
+          case "$TSC_STATUS" in
+            0) ;;
+            1|2)
+              if ! grep -qE 'error TS[0-9]{4}:' tsc-build.log; then
+                echo "::error::TypeScript exited $TSC_STATUS without diagnostics; the TS2304 scan did not complete"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::TypeScript exited $TSC_STATUS; the TS2304 scan did not complete"
+              exit 1
+              ;;
+          esac
           if grep -q 'error TS2304: Cannot find name' tsc-build.log; then
             echo "::error::TS2304 regression detected. Portal had its 292-error backlog cleared in 2026-04-18; a new undefined-identifier error was introduced. Details:"
             grep 'error TS2304' tsc-build.log

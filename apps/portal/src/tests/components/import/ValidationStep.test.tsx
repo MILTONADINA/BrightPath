@@ -193,3 +193,24 @@ describe('ValidationStep', () => {
     expect(screen.getByText(/and 5 more errors/i)).toBeDefined();
   });
 });
+
+describe('CompleteStep', () => {
+  it('renders backend row errors for a partial import', async () => {
+    const { CompleteStep } = await import('@/components/import/ValidationStep');
+    render(
+      <Wrapper>
+        <CompleteStep
+          importResult={{
+            success: 1,
+            failed: 1,
+            errors: [{ row: 3, error: 'Email already exists' }],
+          }}
+          onReset={vi.fn()}
+        />
+      </Wrapper>
+    );
+
+    expect(screen.getByText(/row 3/i)).toBeDefined();
+    expect(screen.getByText(/email already exists/i)).toBeDefined();
+  });
+});

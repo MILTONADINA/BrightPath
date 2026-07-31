@@ -10,6 +10,10 @@ interface ApiError { response?: { data?: { message?: string } }; }
 
 export interface GenerateReportCardInput { studentId: string; termId: string; }
 export interface GenerateBulkReportCardsInput { classId: string; termId: string; }
+export interface BulkReportCardJob {
+    message: string;
+    jobId: string;
+}
 
 export function useGenerateReportCard() {
     const { profile } = useAuth();
@@ -61,21 +65,25 @@ export function useGenerateBulkReportCards() {
 
             await requirePermission(profile.id, "create", "report_cards");
 
-            const { data } = await backendApi.get<{ generated: number }>(`/report-cards/class/${classId}/bulk?termId=${termId}`);
+            const { data } = await backendApi.get<BulkReportCardJob>(`/report-cards/class/${classId}/bulk?termId=${termId}`);
+            const result = (((data as unknown) as { data?: BulkReportCardJob })?.data ?? data) as BulkReportCardJob;
 
             await logAuditEvent({
                 userId: profile.id, tenantId: profile.tenant_id,
-                action: "report_cards.bulk_generated", entityType: "report_card",
-                details: { classId, termId },
+                action: "report_cards.bulk_queued", entityType: "report_card",
+                entityId: result.jobId,
+                details: { classId, termId, jobId: result.jobId },
             });
 
-            const result = (((data as unknown) as { data?: { generated: number } })?.data ?? data) as { generated: number };
             return result;
         },
         onSuccess: (data) => {
-            toast.success(`Generated ${data.generated} report cards`);
-            // SG-8 product funnel: report cards were generated in bulk.
-            trackEvent('report_generated', { report_type: 'report_card_bulk', format: 'pdf' });
+            toast.success(`Bulk report generation queued (job ${data.jobId})`);
+            trackEvent('report_generation_queued', {
+                report_type: 'report_card_bulk',
+                format: 'pdf',
+                job_id: data.jobId,
+            });
         },
         onError: (error: unknown) => {
             const err = error as ApiError;

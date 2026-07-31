@@ -52,11 +52,19 @@ export function useSendPaymentReminder() {
       // Dispatch the reminder through the backend FIRST. The endpoint re-scopes
       // the invoice to the caller's JWT tenant (404 on miss) and records the
       // send in fee_reminder_logs. We only claim success / write the audit row
-      // AFTER a real backend send — never on a no-op (R8-17). If the POST
-      // rejects, the mutation errors and no "sent" audit log is fabricated.
-      await backendApi.post(`/finance/invoices/${invoiceId}/send-reminder`, {
+      // AFTER a real backend send — never on a no-op (R8-17). The endpoint uses
+      // HTTP 200 for provider/recipient failures, so validate the body as well
+      // as handling rejected requests before writing a "sent" audit event.
+      const { data } = await backendApi.post<{
+        success: boolean;
+        status: "sent" | "queued" | "failed";
+        message?: string;
+      }>(`/finance/invoices/${invoiceId}/send-reminder`, {
         channel: "email",
       });
+      if (data.success === false || data.status === "failed") {
+        throw new Error(data.message?.trim() || "Reminder delivery failed");
+      }
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment_reminder.sent", entityType: "invoice", entityId: invoiceId });
       return invoiceId;

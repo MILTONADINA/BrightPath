@@ -23,13 +23,15 @@ class _StubApiClient extends ApiClient {
 /// Records whether [processQueue] was invoked by the "Sync Now" button.
 class _RecordingSyncService extends SyncService {
   bool processQueueCalled = false;
+  bool? forceRequested;
 
   _RecordingSyncService(SyncQueueManager queue)
       : super(api: _StubApiClient(), queue: queue);
 
   @override
-  Future<int> processQueue() async {
+  Future<int> processQueue({bool force = false}) async {
     processQueueCalled = true;
+    forceRequested = force;
     return 0;
   }
 }
@@ -106,7 +108,8 @@ Future<void> _sizeSurface(WidgetTester tester) async {
 
 void main() {
   group('SyncDebugOverlay — uncovered callbacks', () {
-    testWidgets('Sync Now button invokes syncService.processQueue', (tester) async {
+    testWidgets('Sync Now button invokes syncService.processQueue',
+        (tester) async {
       await _sizeSurface(tester);
       final queue = _RecordingQueueManager(pendingCount: 4);
       final svc = _RecordingSyncService(queue);
@@ -122,9 +125,11 @@ void main() {
       await tester.pump();
 
       expect(svc.processQueueCalled, isTrue);
+      expect(svc.forceRequested, isTrue);
     });
 
-    testWidgets('Clear -> confirm dialog -> Clear calls clearAll', (tester) async {
+    testWidgets('Clear -> confirm dialog -> Clear calls clearAll',
+        (tester) async {
       await _sizeSurface(tester);
       final queue = _RecordingQueueManager(pendingCount: 2);
       final svc = _RecordingSyncService(queue);

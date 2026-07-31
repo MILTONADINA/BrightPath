@@ -10,6 +10,7 @@ import { EntitlementsPlansService } from './entitlements-plans.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { FeatureEntitlementGuard } from './feature-entitlement.guard';
 
 @Module({
   imports: [SupabaseModule, PrismaModule],
@@ -25,7 +26,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     EntitlementsPlansService,
     PlanTemplatesService,
     SubscriptionCacheService,
+    FeatureEntitlementGuard,
   ],
-  exports: [EntitlementsService],
+  exports: [EntitlementsService, FeatureEntitlementGuard],
 })
 export class EntitlementsModule {}

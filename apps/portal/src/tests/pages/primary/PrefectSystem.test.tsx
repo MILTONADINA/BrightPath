@@ -106,9 +106,10 @@ describe('PrefectSystem', () => {
     expect(getByText('Prefect System')).toBeTruthy();
   });
 
-  it('renders the Appoint Prefect button', () => {
-    const { getByText } = wrap(<PrefectSystem />);
-    expect(getByText('Appoint Prefect')).toBeTruthy();
+  it('labels the unavailable workflow and disables prefect appointments', () => {
+    const { getByRole, getByText } = wrap(<PrefectSystem />);
+    expect(getByText(/Prefect appointments are not yet available/i)).toBeTruthy();
+    expect(getByRole('button', { name: /Appoint Prefect/i })).toBeDisabled();
   });
 
   it('renders stat cards', () => {

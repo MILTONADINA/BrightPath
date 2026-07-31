@@ -88,4 +88,17 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
     addItem({ label: "Billing", href: "/owner/billing", icon: AttachMoneyIcon });
     addItem({ label: "Settings", href: "/owner/settings", icon: SettingsIcon });
   }
+
+  if (canAccessRoute("/org/dashboard")) {
+    addItem({
+      label: "Organization",
+      href: "/org/dashboard",
+      icon: BusinessIcon,
+    });
+    addItem({
+      label: "Network Analytics",
+      href: "/org/network-analytics",
+      icon: TimelineIcon,
+    });
+  }
 }

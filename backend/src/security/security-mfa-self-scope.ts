@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 
 // Roles allowed to verify ANOTHER user's MFA. Every other authenticated role
 // (teacher/parent/student) may only verify their OWN (req.user.sub === :userId).
@@ -34,10 +35,21 @@ export async function assertMfaSelfOrAdmin(
   if (!req || !prisma) return;
   const callerId = (req.user as { sub?: string })?.sub;
   if (callerId && callerId === userId) return;
+  if (!callerId) {
+    throw new ForbiddenException('Cannot verify MFA for another user');
+  }
   const tenantId = (req.user as { tenant_id?: string })?.tenant_id ?? null;
-  const rows = await prisma.$queryRaw<Array<{ role: string }>>`
-    SELECT role FROM user_roles WHERE user_id = ${callerId}::uuid
+  const rows = await prisma.$queryRaw<Array<{ user_id: string; role: string }>>`
+    SELECT user_id, role FROM user_roles
+    WHERE user_id IN (${callerId}::uuid, ${userId}::uuid)
       AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)`;
-  if (rows.some((r) => MFA_VERIFY_ADMIN_ROLES.includes(r.role))) return;
-  throw new ForbiddenException('Cannot verify MFA for another user');
+  const actorRoles = rows
+    .filter((row) => row.user_id === callerId)
+    .map((row) => row.role);
+  if (!actorRoles.some((role) => MFA_VERIFY_ADMIN_ROLES.includes(role))) {
+    throw new ForbiddenException('Cannot verify MFA for another user');
+  }
+  for (const { role } of rows.filter((row) => row.user_id === userId)) {
+    assertActorCanMutateRole(actorRoles, role);
+  }
 }

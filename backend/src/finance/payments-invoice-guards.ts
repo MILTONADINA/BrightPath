@@ -1,6 +1,7 @@
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 
 const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -31,6 +32,11 @@ export async function assertInvoicePayable(
   if (studentId !== invoice.student_id) {
     throw new BadRequestException(
       'Payment student_id does not match the invoice student',
+    );
+  }
+  if (TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())) {
+    throw new BadRequestException(
+      'Cannot record a payment against a terminal invoice',
     );
   }
   const outstanding = round2(

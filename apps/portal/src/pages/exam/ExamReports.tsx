@@ -19,6 +19,7 @@ import {
   fetchExamReportStats,
   generatePdfReport,
 } from "@/lib/api/exams";
+import { downloadBlob } from "@/lib/utils/download";
 
 const ExamReports = () => {
   const { profile } = useAuth();
@@ -82,12 +83,8 @@ const ExamReports = () => {
         selectedSubject || undefined
       );
 
-      if (result?.url) {
-        window.open(result.url, "_blank");
-        toast.success("Report generated successfully");
-      } else {
-        toast.success("Report generation initiated");
-      }
+      downloadBlob(result.blob, result.filename);
+      toast.success("Report generated successfully");
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       toast.error(`Report generation failed: ${message}`);

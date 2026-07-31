@@ -7,6 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
+import { AppController } from '../../app.controller';
 
 jest.mock('jsonwebtoken');
 
@@ -90,6 +91,26 @@ describe('SubscriptionGuard', () => {
 
       const context = mockExecutionContext();
       await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('allows a suspended tenant user to submit the advertised public contact form', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'suspended',
+        current_period_end: new Date(Date.now() - 15 * 86_400_000),
+      });
+      const context = {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            tenantId: 'suspended-tenant',
+            user: { sub: 'suspended-user' },
+          }),
+        }),
+        getHandler: () => AppController.prototype.submitContactForm,
+        getClass: () => AppController,
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
     });
   });
 

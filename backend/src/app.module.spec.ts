@@ -1,4 +1,16 @@
-import { AppModule } from './app.module';
+import { ConfigModule } from '@nestjs/config';
+
+// AppModule validates production configuration as soon as it is imported.
+// This suite inspects Nest decorator metadata only, so replace the ConfigModule
+// factory before loading AppModule rather than supplying invented credentials.
+const configModuleImport = Promise.resolve({ module: ConfigModule });
+const configForRoot = jest
+  .spyOn(ConfigModule, 'forRoot')
+  .mockReturnValue(configModuleImport);
+const { AppModule } =
+  jest.requireActual<typeof import('./app.module')>('./app.module');
+
+afterAll(() => configForRoot.mockRestore());
 
 describe('AppModule', () => {
   it('should be defined', () => {
@@ -68,11 +80,26 @@ describe('AppModule', () => {
     expect(interceptors.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('should include ConfigModule in imports (forRoot returns global provider)', () => {
+  it('should include validated ConfigModule metadata without evaluating environment values', async () => {
     const imports = Reflect.getMetadata('imports', AppModule);
-    // ConfigModule.forRoot() may return a DynamicModule or be registered as a global module
-    // with an internal structure. Just verify we have many imports (50+) and the module compiles.
-    expect(imports.length).toBeGreaterThan(40);
+    const resolvedImports = await Promise.all(imports);
+    expect(
+      resolvedImports.some((entry: unknown) => {
+        if (typeof entry === 'function') return entry === ConfigModule;
+        return (
+          typeof entry === 'object' &&
+          entry !== null &&
+          'module' in entry &&
+          entry.module === ConfigModule
+        );
+      }),
+    ).toBe(true);
+    expect(configForRoot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isGlobal: true,
+        validationSchema: expect.any(Object),
+      }),
+    );
   });
 
   it('should include PrismaModule in imports', () => {

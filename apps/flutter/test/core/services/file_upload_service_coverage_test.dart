@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -54,6 +56,16 @@ class _FakeAuthNotifier extends AuthNotifier {
   AuthState build() => const AuthState(status: AuthStatus.authenticated);
 }
 
+class _SupportPathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _SupportPathProvider(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
+
 /// Builds a [FileUploadService] with a real, in-memory-backed sync queue.
 /// [reconcile] (R74) is injected so we can observe whether a replay's URL
 /// write-back fires WITHOUT touching the real reconcile network calls.
@@ -95,6 +107,23 @@ File _makeTempFile(String name, {String contents = 'hello world'}) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  late PathProviderPlatform originalPathProvider;
+  late Directory outboxSupport;
+
+  setUp(() async {
+    originalPathProvider = PathProviderPlatform.instance;
+    outboxSupport =
+        await Directory.systemTemp.createTemp('brightpath_upload_coverage_');
+    PathProviderPlatform.instance = _SupportPathProvider(outboxSupport.path);
+  });
+
+  tearDown(() async {
+    PathProviderPlatform.instance = originalPathProvider;
+    if (outboxSupport.existsSync()) {
+      await outboxSupport.delete(recursive: true);
+    }
+  });
 
   group('FileUploadService.upload — offline branch', () {
     test('throws FileUploadOfflineException when offline', () async {
@@ -159,7 +188,9 @@ void main() {
       expect(op.entityId, op.id);
       expect(op.tenantId, ''); // this helper has no active-tenant resolver
       expect(op.status, SyncStatus.pending);
-      expect(op.data['filePath'], file.path);
+      final staged = File(op.data['filePath'] as String);
+      expect(staged.path, isNot(file.path));
+      expect(staged.readAsStringSync(), 'hello world');
     });
 
     // F-008: a queued offline upload must carry its creator's user id so the
@@ -211,7 +242,8 @@ void main() {
 
       final op = ctx.queue.pending.single;
       expect(op.data['context'], 'message');
-      expect(op.data['filePath'], file.path);
+      expect(op.data['filePath'], isNot(file.path));
+      expect(File(op.data['filePath'] as String).existsSync(), isTrue);
     });
 
     test('queues even when an onProgress callback is supplied', () async {
@@ -252,8 +284,16 @@ void main() {
         isTrue,
       );
       expect(
-        ctx.queue.pending.map((op) => op.data['filePath']),
-        everyElement(file.path),
+        ctx.queue.pending.map((op) => op.data['filePath']).toSet(),
+        hasLength(2),
+      );
+      expect(
+        ctx.queue.pending.every(
+          (op) =>
+              op.data['filePath'] != file.path &&
+              File(op.data['filePath'] as String).existsSync(),
+        ),
+        isTrue,
       );
     });
   });
@@ -348,7 +388,8 @@ void main() {
       // The queued op now carries enough context to reconcile on replay —
       // the server URL can be written back into THIS conversation's message.
       final op = ctx.queue.pending.single;
-      expect(op.data['filePath'], file.path);
+      expect(op.data['filePath'], isNot(file.path));
+      expect(File(op.data['filePath'] as String).existsSync(), isTrue);
       expect(op.data['context'], 'message');
       expect(op.data['conversationId'], 'conv-77');
       expect(op.data['clientMessageId'], 'user-1_900');

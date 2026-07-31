@@ -18,6 +18,7 @@ describe('CommunicationService', () => {
   const mockMessagesService = {
     findAll: jest.fn(),
     create: jest.fn(),
+    delete: jest.fn(),
     markAsRead: jest.fn(),
   };
 
@@ -98,13 +99,20 @@ describe('CommunicationService', () => {
     it('should pass pagination parameters', async () => {
       mockMessagesService.findAll.mockResolvedValue([]);
 
-      await service.getMessages('tenant-1', 'user-1', undefined, 2, 10);
+      await service.getMessages('tenant-1', 'user-1', {
+        folder: 'sent',
+        page: 2,
+        limit: 10,
+        search: 'attendance',
+      });
 
       expect(mockMessagesService.findAll).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
         2,
         10,
+        'sent',
+        'attendance',
       );
     });
   });
@@ -124,7 +132,6 @@ describe('CommunicationService', () => {
         body: 'World',
         recipients: ['user-2'],
         recipient_type: 'individual',
-        priority: 'high',
       });
 
       expect(result).toEqual(created);
@@ -134,7 +141,6 @@ describe('CommunicationService', () => {
           body: 'World',
           recipients: ['user-2'],
           recipient_type: 'individual',
-          priority: 'high',
         }),
         'user-1',
       );
@@ -212,27 +218,20 @@ describe('CommunicationService', () => {
   // deleteMessage
   // =========================================================================
   describe('deleteMessage', () => {
-    it('should delete message when caller is sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'msg-1', sender_id: 'user-1' });
-      (mockPrismaService.messages as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+    it('delegates participant-aware sender/recipient deletion', async () => {
+      mockMessagesService.delete.mockResolvedValue({
+        success: true,
+        deletedFor: 'self',
+      });
 
       const result = await service.deleteMessage('msg-1', 'tenant-1', 'user-1');
 
-      expect(result.count).toBe(1);
-    });
-
-    it('should throw ForbiddenException when message not found or not sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
-
-      await expect(
-        service.deleteMessage('msg-1', 'tenant-1', 'user-1'),
-      ).rejects.toThrow('Message not found or access denied');
+      expect(result).toEqual({ success: true, deletedFor: 'self' });
+      expect(mockMessagesService.delete).toHaveBeenCalledWith(
+        'msg-1',
+        'user-1',
+        'tenant-1',
+      );
     });
   });
 

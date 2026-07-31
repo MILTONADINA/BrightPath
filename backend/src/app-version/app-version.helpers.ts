@@ -35,7 +35,7 @@ export function getVersionConfig(
 export function defaultStoreUrl(platform: AppPlatform): string {
   switch (platform) {
     case 'android':
-      return 'https://play.google.com/store/apps/details?id=school.brightpath';
+      return 'https://play.google.com/store/apps/details?id=school.brightpath.brightpath';
     case 'ios':
       return 'https://apps.apple.com/app/brightpath/id0000000000';
     case 'windows':

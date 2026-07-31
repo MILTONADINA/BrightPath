@@ -49,14 +49,18 @@ export const OUTSTANDING_INVOICE_STATUSES: InvoiceStatus[] = [
 ];
 
 /**
- * Statuses the generic PATCH /finance/invoices/:id may set directly. The
- * terminal/voided states (cancelled, refunded) are EXCLUDED: they must go
- * through the dedicated cancel/void endpoints, which fail-close on
- * amount_paid=0, so the unguarded generic update can't void a paid/part-paid
- * invoice into a negative balance / >100% collection.
+ * Statuses an operator may set directly. Payment-derived states (partial,
+ * paid) and terminal states (cancelled, refunded) are excluded: those must go
+ * through the payment/refund/cancel flows that update the monetary ledger too.
  */
+export const CLIENT_AUTHORED_INVOICE_STATUSES: InvoiceStatus[] = [
+  'draft',
+  'pending',
+  'overdue',
+];
+
 export const PATCHABLE_INVOICE_STATUSES: InvoiceStatus[] =
-  INVOICE_STATUSES.filter((s) => s !== 'cancelled' && s !== 'refunded');
+  CLIENT_AUTHORED_INVOICE_STATUSES;
 
 /**
  * Terminal (written-off) statuses that a POSITIVE credit must NEVER resurrect.
@@ -86,6 +90,19 @@ export function normalizeInvoiceStatus(raw: string | null | undefined): string {
   return SYNONYMS[key] ?? key;
 }
 
+/** Payment-derived and terminal states may never be authored by a client. */
+export function assertClientInvoiceStatus(
+  raw: string | null | undefined,
+): void {
+  if (raw === undefined || raw === null) return;
+  const status = normalizeInvoiceStatus(raw);
+  if (!CLIENT_AUTHORED_INVOICE_STATUSES.includes(status as InvoiceStatus)) {
+    throw new BadRequestException(
+      `Invoice status ${status} must be derived from payments or a dedicated lifecycle action`,
+    );
+  }
+}
+
 /**
  * The single transition function for a payment or refund applied to an invoice.
  *   nothing paid (or fully reversed) → pending
@@ -95,8 +112,8 @@ export function normalizeInvoiceStatus(raw: string | null | undefined): string {
  * and on the partial/partially_paid spelling.
  */
 export function invoiceStatusForPaid(
-  amountPaid: number,
-  totalAmount: number,
+  amountPaid: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
+  totalAmount: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
 ): InvoiceStatus {
   const paid = Math.round((Number(amountPaid) || 0) * 100);
   const total = Math.round((Number(totalAmount) || 0) * 100);
@@ -120,19 +137,20 @@ export function invoiceStatusForPaid(
  * and re-duns a payer who already paid. Those transitions must go through the
  * dedicated refund/void/write-off flow, never a generic PATCH.
  *
- * Throws BadRequestException on an illegal transition; a no-op or forward move
- * (e.g. partial→paid, pending→overdue) passes. `amountPaid` is the invoice's
- * CURRENT collected total (before this PATCH).
+ * Throws BadRequestException on an illegal transition; a no-op or an
+ * operator-managed transition such as pending→overdue passes. `amountPaid` is
+ * the invoice's CURRENT collected total (before this PATCH).
  */
 export function assertGenericInvoiceTransition(
   fromStatus: string | null | undefined,
   toStatus: string | null | undefined,
-  amountPaid: number,
+  amountPaid: number, // justified: current @db.Decimal value is rounded before transition checks.
 ): void {
   if (toStatus === undefined || toStatus === null) return; // status not changing
   const from = normalizeInvoiceStatus(fromStatus ?? '');
   const to = normalizeInvoiceStatus(String(toStatus));
   if (from === to) return; // no transition
+  assertClientInvoiceStatus(to);
   const paid = Math.round((Number(amountPaid) || 0) * 100) / 100;
   // A fully-paid invoice is settled: its only exits are refund/void (dedicated
   // endpoints). The generic PATCH must never downgrade it to an earlier/owing

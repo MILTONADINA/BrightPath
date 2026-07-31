@@ -1,7 +1,7 @@
 /**
  * Parent Send Message Flow
  * Matches specification: Recipient selector (Principal/Class Teacher/Subject Teachers),
- * subject line, message body, priority, send and view thread
+ * subject line, message body, send and view thread
  */
 
 import { useState, useEffect } from "react";
@@ -26,19 +26,6 @@ import { ComposeMessageForm } from "./ComposeMessageForm";
 import { MessageThreadsList, ViewThreadDialog, type MessageThread } from "./MessageThreadsList";
 
 type RecipientType = "principal" | "class_teacher" | "subject_teacher";
-type Priority = "low" | "normal" | "high" | "urgent";
-
-interface MessageRecord {
-  id: string;
-  subject?: string;
-  body?: string;
-  priority?: string;
-  created_at?: string;
-  sender_id?: string;
-  status?: string;
-  users?: { first_name?: string; last_name?: string };
-  message_recipients?: Array<{ recipient_id?: string; users?: { first_name?: string; last_name?: string } }>;
-}
 
 export default function ParentMessages() {
   const { profile } = useAuth();
@@ -49,8 +36,16 @@ export default function ParentMessages() {
   const [selectedSubjectTeacherId, setSelectedSubjectTeacherId] = useState<string>("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [priority, setPriority] = useState<Priority>("normal");
-  const { messages: messageThreads, isLoading: threadsLoading, sendMessage, isSending } = useMessages();
+  const {
+    messages: inboxMessages = [],
+    isLoading: inboxLoading,
+    sendMessage,
+    isSending,
+  } = useMessages({ type: 'inbox', limit: 100 });
+  const { messages: sentMessages = [], isLoading: sentLoading } = useMessages({
+    type: 'sent',
+    limit: 100,
+  });
   const [selectedThread, setSelectedThread] = useState<MessageThread | null>(null);
   const [viewThreadDialogOpen, setViewThreadDialogOpen] = useState(false);
 
@@ -82,21 +77,29 @@ export default function ParentMessages() {
   });
 
   // Map messages to threads format
-  const mappedThreads: MessageThread[] = (messageThreads as MessageRecord[] | undefined)?.map(msg => ({
+  const messageThreads = Array.from(
+    new Map(
+      [...inboxMessages, ...sentMessages].map((message) => [message.id, message]),
+    ).values(),
+  ).sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+  const mappedThreads: MessageThread[] = messageThreads.map(msg => ({
     id: msg.id,
-    subject: msg.subject || "",
-    body: msg.body || "",
-    priority: msg.priority || "normal",
-    created_at: msg.created_at || "",
-    sender_id: msg.sender_id || "",
-    recipient_id: msg.message_recipients?.[0]?.recipient_id || "",
-    sender_name: msg.users?.first_name ? `${msg.users.first_name} ${msg.users.last_name}` : "Unknown",
-    recipient_name: msg.message_recipients?.[0]?.users?.first_name
-      ? `${msg.message_recipients[0].users.first_name} ${msg.message_recipients[0].users.last_name}`
-      : "Unknown",
-    status: msg.status || 'sent',
+    subject: msg.subject,
+    body: msg.content,
+    created_at: msg.created_at,
+    sender_id: msg.sender_id,
+    recipient_id: msg.recipient_id ?? '',
+    sender_name: msg.sender
+      ? `${msg.sender.first_name} ${msg.sender.last_name}`.trim()
+      : 'Unknown',
+    recipient_name: msg.recipient
+      ? `${msg.recipient.first_name} ${msg.recipient.last_name}`.trim()
+      : 'Unknown',
+    status: msg.status,
     thread_id: undefined,
-  })) || [];
+  }));
 
   const handleSend = () => {
     if (!subject.trim() || !body.trim()) {
@@ -126,14 +129,10 @@ export default function ParentMessages() {
       subject,
       body,
       recipients: [recipientId],
-      recipient_type: 'individual',
-      priority,
-      status: 'sent'
     }, {
       onSuccess: () => {
         setSubject("");
         setBody("");
-        setPriority("normal");
         setSelectedSubjectTeacherId("");
       }
     });
@@ -151,7 +150,7 @@ export default function ParentMessages() {
     return "Recipient";
   };
 
-  const isLoading = childrenLoading || classInfoLoading || principalLoading || threadsLoading;
+  const isLoading = childrenLoading || classInfoLoading || principalLoading || inboxLoading || sentLoading;
 
   if (isLoading) {
     return (
@@ -202,8 +201,6 @@ export default function ParentMessages() {
           onSubjectChange={setSubject}
           body={body}
           onBodyChange={setBody}
-          priority={priority}
-          onPriorityChange={setPriority}
           recipientName={getRecipientName()}
           className={studentClassInfo?.className}
           subjectTeachers={studentClassInfo?.subjectTeachers || []}

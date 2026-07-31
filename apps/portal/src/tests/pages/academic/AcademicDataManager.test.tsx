@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,7 +16,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useAcademicData', () => ({
   useAcademicYears: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useTerms: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  usePrograms: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  usePrograms: () => ({
+    data: [{ id: 'program-1', name: 'Bachelor of Education', code: 'BED', duration_years: '4.0' }],
+    isLoading: false,
+    error: null,
+  }),
   useCourses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -67,5 +71,11 @@ describe('AcademicDataManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AcademicDataManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the Decimal duration_years value returned for programs', () => {
+    wrap(<AcademicDataManager />);
+
+    expect(screen.getByText('4 years')).toBeTruthy();
   });
 });

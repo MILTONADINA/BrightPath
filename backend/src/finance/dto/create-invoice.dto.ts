@@ -15,7 +15,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { INVOICE_STATUSES } from '../invoice-status';
+import { CLIENT_AUTHORED_INVOICE_STATUSES } from '../invoice-status';
 
 // F-018: every monetary field is bounded to (0.01 .. 10,000,000) with at most
 // two decimal places, mirroring finance/dto/create-payment.dto.ts:41-42. Without
@@ -126,12 +126,12 @@ export class CreateInvoiceWithItemsDto {
   total_amount?: number;
 
   @ApiPropertyOptional({
-    description: 'Invoice status',
+    description: 'Operator-managed invoice status',
     example: 'pending',
-    enum: INVOICE_STATUSES,
+    enum: CLIENT_AUTHORED_INVOICE_STATUSES,
   })
   @IsOptional()
-  @IsIn(INVOICE_STATUSES)
+  @IsIn(CLIENT_AUTHORED_INVOICE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

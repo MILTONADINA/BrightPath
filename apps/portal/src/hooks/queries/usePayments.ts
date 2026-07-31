@@ -77,10 +77,12 @@ export function useRefundPayment() {
 // REFUNDS
 // ============================================================================
 
-export function useRefunds() {
+export function useRefunds(
+    params?: Parameters<typeof financialApi.fetchRefunds>[0],
+) {
     return useQuery({
-        queryKey: ['refunds'],
-        queryFn: financialApi.fetchRefunds,
+        queryKey: ['refunds', params],
+        queryFn: () => financialApi.fetchRefunds(params),
         staleTime: 5 * 60 * 1000,
     });
 }

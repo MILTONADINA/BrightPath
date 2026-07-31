@@ -1,6 +1,7 @@
 import { Reflector } from '@nestjs/core';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
+import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
 import { UsersController } from '../users/users.controller';
 import { SecurityController } from '../security/security.controller';
 import { SecurityMfaController } from '../security/security-mfa.controller';
@@ -58,23 +59,24 @@ describe('global guard allowlist precedence', () => {
     expect(has(ALLOW_WITHOUT_MFA_KEY, p, method as string)).toBe(true);
   });
 
-  // Step 2: MFA enrolment is MFA-exempt (so a blocked user can enrol) but
-  // deliberately NOT password-exempt — rotating the temp credential comes
-  // first, and after that the flag is clear so these become reachable.
-  it('MFA enrolment is MFA-exempt but still behind the password guard', () => {
+  // Step 2: first MFA enrolment is conditionally reachable and verification is
+  // MFA-exempt, but both remain behind the password guard. Rotating the temp
+  // credential comes first; after that, the flag is clear.
+  it('MFA bootstrap stays reachable but still behind the password guard', () => {
     const p = proto(SecurityMfaController);
     // enable/verify ONLY. The admin `mfa/:userId/status` route takes an
     // arbitrary userId and is ADMIN/PRINCIPAL/OWNER-only — inspecting another
     // user's status is not part of becoming compliant, and every exemption
     // widens the surface that bypasses the MFA gate. Self-service status lives
     // on /security/2fa/status.
-    const enrolment = Object.getOwnPropertyNames(p).filter((m) =>
-      /^(enableMfa|verifyMfa)$/i.test(m),
-    );
-    expect(enrolment.length).toBeGreaterThan(0);
-    for (const m of enrolment) {
-      expect(has(ALLOW_WITHOUT_MFA_KEY, p, m)).toBe(true);
-      expect(has(ALLOW_PASSWORD_CHANGE_KEY, p, m)).toBe(false);
-    }
+    expect(
+      reflector.getAllAndOverride<MfaProofMode>(MFA_PROOF_MODE_KEY, [
+        p.enableMfa,
+        p as never,
+      ]),
+    ).toBe('first-enrollment');
+    expect(has(ALLOW_WITHOUT_MFA_KEY, p, 'verifyMfa')).toBe(true);
+    expect(has(ALLOW_PASSWORD_CHANGE_KEY, p, 'enableMfa')).toBe(false);
+    expect(has(ALLOW_PASSWORD_CHANGE_KEY, p, 'verifyMfa')).toBe(false);
   });
 });

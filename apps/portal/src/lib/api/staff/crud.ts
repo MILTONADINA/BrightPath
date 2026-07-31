@@ -16,7 +16,7 @@ export interface Staff {
   staff_number: string;
   employee_type: 'full_time' | 'part_time' | 'contract' | 'intern' | 'consultant';
   designation: string;
-  department: string;
+  department?: string | null;
   date_of_birth: string;
   gender: 'male' | 'female' | 'other';
   national_id?: string;
@@ -43,8 +43,8 @@ export interface Staff {
   salary?: number;
   created_at: string;
   updated_at: string;
-  users?: { first_name?: string; last_name?: string; avatar_url?: string; email?: string };
-  profiles?: { full_name?: string; avatar_url?: string; email?: string };
+  users?: { first_name?: string; last_name?: string; avatar_url?: string; email?: string; phone?: string } | null;
+  profiles?: { full_name?: string | null; avatar_url?: string | null; email?: string | null } | null;
   subject_assignments?: StaffAssignment[];
 }
 
@@ -103,21 +103,36 @@ export interface StaffListParams {
   organizationId?: string;
 }
 
+export interface StaffPage {
+  data: Staff[];
+  meta: { total: number; page: number; limit: number };
+}
+
 // PATCH /staff/:id whitelists the REAL snake_case `staff` columns (see
 // UpdateStaffDto). updateStaff() PATCHes a Partial<Staff>, so the edit-staff
 // dialog must send that same snake_case column shape — not a {staff,profile}
 // wrapper.
 export type UpdateStaffInput = Partial<Staff>;
 
-export async function fetchStaff(params: StaffListParams): Promise<Staff[]> {
+export async function fetchStaffPage(params: StaffListParams): Promise<StaffPage> {
+  const page = params.page ?? 1;
+  const limit = params.limit ?? 25;
+  const isTeachingStaff = params.isTeachingStaff ?? params.isTeaching;
   const { data } = await backendApi.get('/staff', {
-    params: { page: params.page, limit: params.limit, search: params.search, employmentStatus: params.status, department: params.department, employmentType: params.employmentType, organizationId: params.organizationId },
+    params: { page, limit, search: params.search, isTeachingStaff },
   });
-  // GET /staff paginates: staff-core-crud.service returns { data, meta }. The
-  // backendApi interceptor unwraps only the OUTER {success,data} envelope, so
-  // the inner paginated object reaches us. Unwrap at the source so every
-  // caller receives an array (callers do .map/.filter on the result).
-  return Array.isArray(data) ? data : ((data as { data?: Staff[] })?.data ?? []);
+  if (Array.isArray(data)) {
+    return { data, meta: { total: data.length, page, limit } };
+  }
+  const response = data as Partial<StaffPage>;
+  return {
+    data: response.data ?? [],
+    meta: response.meta ?? { total: response.data?.length ?? 0, page, limit },
+  };
+}
+
+export async function fetchStaff(params: StaffListParams): Promise<Staff[]> {
+  return (await fetchStaffPage(params)).data;
 }
 
 export async function fetchStaffById(id: string): Promise<Staff> {

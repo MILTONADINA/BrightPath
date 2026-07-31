@@ -6,10 +6,12 @@ final Object _syncReplayScopeKey = Object();
 
 /// Identity captured on the durable operation being replayed.
 class SyncReplayScope {
+  final String operationId;
   final String userId;
   final String tenantId;
 
   const SyncReplayScope({
+    required this.operationId,
     required this.userId,
     required this.tenantId,
   });
@@ -29,6 +31,7 @@ Future<T> runInSyncReplayScope<T>(
     action,
     zoneValues: {
       _syncReplayScopeKey: SyncReplayScope(
+        operationId: operation.id,
         userId: operation.userId,
         tenantId: operation.tenantId,
       ),

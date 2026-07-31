@@ -32,9 +32,10 @@ import {
   RegenerateBackupCodesResponseDto,
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import * as Mfa from '../auth/mfa-proof.decorator';
 import { generateTotpEnrolment } from './security-mfa-enroll.helper';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-
+import { verifyMfaSession as prove } from './security-mfa-verify.helper';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
@@ -47,7 +48,6 @@ export class SecurityMfaController {
     private readonly backupCodes: SecurityMfaBackupCodesService,
     @Optional() private readonly prisma?: PrismaService,
   ) {}
-
   // MFA
   // NOT @AllowWithoutMfa: this route takes an arbitrary :userId and is
   // ADMIN/PRINCIPAL/OWNER-only, so it is for inspecting OTHER users' status —
@@ -60,8 +60,7 @@ export class SecurityMfaController {
   async getMfaStatus(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.securityService.getMFAStatus(userId);
   }
-
-  @AllowWithoutMfa()
+  @Mfa.FirstMfaEnrollment()
   @Post('mfa/:userId/enable')
   @ApiOperation({ summary: 'Enable MFA — returns QR code and backup codes' })
   @ApiOkResponse({ type: EnableMfaResponseDto })
@@ -115,10 +114,9 @@ export class SecurityMfaController {
     @Req() req?: Request,
   ): Promise<VerifyMfaResponseDto> {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    return this.backupCodes.verifyMfa(userId, dto.code);
+    return prove(this.backupCodes, this.prisma, userId, dto.code, req?.user);
   }
-
-  @AllowWithoutMfa()
+  @Mfa.RequireMfaProof()
   @Post('mfa/:userId/backup-codes/regenerate')
   @ApiOperation({ summary: 'Regenerate MFA backup codes (single-use)' })
   @ApiOkResponse({ type: RegenerateBackupCodesResponseDto })
@@ -127,6 +125,7 @@ export class SecurityMfaController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Req() req: Request,
   ): Promise<RegenerateBackupCodesResponseDto> {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     const tenantId = (req.user as { tenant_id?: string })?.tenant_id;
     const backupCodes = await this.backupCodes.regenerate(userId, tenantId);
     return {
@@ -137,10 +136,15 @@ export class SecurityMfaController {
     };
   }
 
+  @Mfa.RequireMfaProof()
   @Post('mfa/:userId/disable')
   @ApiOperation({ summary: 'Disable MFA for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async disableMfa(@Param('userId', ParseUUIDPipe) userId: string) {
+  async disableMfa(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Req() req: Request,
+  ) {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     return this.securityService.disableMFA(userId);
   }
 }

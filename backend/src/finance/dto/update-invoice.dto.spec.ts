@@ -4,10 +4,12 @@ import { plainToInstance } from 'class-transformer';
 import { FinanceUpdateInvoiceDto } from './update-invoice.dto';
 
 describe('FinanceUpdateInvoiceDto', () => {
-  it('accepts a canonical status', async () => {
-    const dto = plainToInstance(FinanceUpdateInvoiceDto, { status: 'paid' });
+  it('accepts a canonical operator-managed status', async () => {
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      status: 'overdue',
+    });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto.status).toBe('paid');
+    expect(dto.status).toBe('overdue');
   });
 
   // Regression: the portal cancelInvoice() sends the American 'canceled'
@@ -33,12 +35,14 @@ describe('FinanceUpdateInvoiceDto', () => {
     ).toBeDefined();
   });
 
-  it('still accepts a mutable status like paid', async () => {
+  it('normalizes completed to paid but rejects the payment-derived status', async () => {
     const dto = plainToInstance(FinanceUpdateInvoiceDto, {
       status: 'completed',
     });
     expect(dto.status).toBe('paid');
-    expect(await validate(dto)).toHaveLength(0);
+    expect(
+      (await validate(dto)).find((error) => error.property === 'status'),
+    ).toBeDefined();
   });
 
   it('still rejects a genuinely unknown status', async () => {

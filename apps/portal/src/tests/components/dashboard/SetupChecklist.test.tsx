@@ -49,4 +49,13 @@ describe('SetupChecklist', () => {
     const { queryByText } = wrap(<SetupChecklist />);
     expect(queryByText('Customize school branding')).toBeNull();
   });
+
+  it('marks Guided Setup as an explicit wizard request', () => {
+    navigateMock.mockClear();
+    const { getByText } = wrap(<SetupChecklist />);
+
+    fireEvent.click(getByText('Guided Setup'));
+
+    expect(navigateMock).toHaveBeenCalledWith('/onboarding/school-admin?guided=true');
+  });
 });

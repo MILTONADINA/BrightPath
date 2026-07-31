@@ -169,6 +169,17 @@ describe('useCapabilities Hook', () => {
   });
 
   describe('getHomeRoute', () => {
+    it('should return the organization dashboard for org_admin', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        roles: [{ role: 'org_admin' }],
+        hasRole: vi.fn((role) => role === 'org_admin'),
+      } as never);
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.getHomeRoute()).toBe('/org/dashboard');
+    });
+
     it('should return platform-admin dashboard for platform_admin', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         user: { id: 'user1' },
@@ -377,4 +388,3 @@ describe('useCapabilities Hook', () => {
     });
   });
 });
-

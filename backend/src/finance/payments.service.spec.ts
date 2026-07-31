@@ -32,6 +32,7 @@ describe('PaymentsService', () => {
       groupBy: jest.fn(),
       aggregate: jest.fn(),
     },
+    refunds: { findFirst: jest.fn() },
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -75,6 +76,7 @@ describe('PaymentsService', () => {
     // R9-08: re-default the reconcile compare-and-set to a winning claim after
     // clearAllMocks (so the happy-path reconcile specs reach creditInvoice).
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.refunds.findFirst.mockResolvedValue(null);
     // creditInvoice's atomic {increment} updateMany — default to a claimed row.
     mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
     // R9-13 guard: createPaymentPlan now validates the student is in-tenant

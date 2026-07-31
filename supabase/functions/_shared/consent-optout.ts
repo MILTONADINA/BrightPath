@@ -6,9 +6,10 @@
 // a consent row does not block a send (a fail-closed default would silence
 // every school whose consent table is unpopulated — an overnight outage).
 // What the server DOES enforce, regardless of any client UI, is an explicit
-// refusal: a data_processing_consents row with revoked_at set and no later
-// re-grant blocks the channel for that person. The portal's consent UX
-// (MessageComposer) remains the first line; this is the authoritative second.
+// refusal in either consent store: a data_processing_consents row with
+// revoked_at set and no later re-grant, or a message_opt_ins row whose channel
+// is disabled. The portal's consent UX remains the first line; this is the
+// authoritative second.
 //
 // data_processing_consents columns (raw table, not in Prisma):
 //   user_id, tenant_id, consent_type, granted, granted_at, revoked_at, created_at
@@ -18,6 +19,11 @@
 export interface ConsentRow {
   user_id: string;
   revoked_at: string | null;
+}
+
+interface MessageOptInRow {
+  user_id: string;
+  is_opted_in: boolean | null;
 }
 
 /** Pure decision: which user_ids are explicitly opted out. */
@@ -34,8 +40,9 @@ export function computeOptedOutUserIds(rows: ConsentRow[]): Set<string> {
 /**
  * Partition candidate phone numbers into allowed/blocked for a channel.
  * Phones that match no profile stay ALLOWED (cannot attribute an opt-out).
- * Any lookup failure fails OPEN with a console.error — consent filtering must
- * never turn a fee-reminder outage into a silent total block.
+ * Routine delivery fails closed when tenant context or a consent lookup is
+ * unavailable; otherwise a transient database failure would override an
+ * explicit refusal.
  */
 export async function filterOptedOutPhones(
   // deno-lint-ignore no-explicit-any
@@ -44,8 +51,11 @@ export async function filterOptedOutPhones(
   phones: string[],
   consentType: "sms" | "whatsapp",
 ): Promise<{ allowed: string[]; blocked: string[] }> {
-  if (!tenantId || phones.length === 0) {
-    return { allowed: phones, blocked: [] };
+  if (phones.length === 0) {
+    return { allowed: [], blocked: [] };
+  }
+  if (!tenantId) {
+    return { allowed: [], blocked: phones };
   }
   try {
     const { data: profiles, error: pErr } = await supabase
@@ -53,26 +63,44 @@ export async function filterOptedOutPhones(
       .select("id, phone")
       .eq("tenant_id", tenantId)
       .in("phone", phones);
-    if (pErr || !profiles?.length) {
-      if (pErr) console.error("[consent-optout] profile lookup failed:", pErr);
+    if (pErr) {
+      console.error("[consent-optout] profile lookup failed:", pErr);
+      return { allowed: [], blocked: phones };
+    }
+    if (!profiles?.length) {
       return { allowed: phones, blocked: [] };
     }
 
     const userIds = [...new Set(profiles.map((p: { id: string }) => p.id))];
-    const { data: consents, error: cErr } = await supabase
-      .from("data_processing_consents")
-      .select("user_id, revoked_at")
-      .eq("tenant_id", tenantId)
-      .eq("consent_type", consentType)
-      .in("user_id", userIds);
-    if (cErr) {
-      console.error("[consent-optout] consent lookup failed:", cErr);
-      return { allowed: phones, blocked: [] };
+    const [consentResult, preferenceResult] = await Promise.all([
+      supabase
+        .from("data_processing_consents")
+        .select("user_id, revoked_at")
+        .eq("tenant_id", tenantId)
+        .eq("consent_type", consentType)
+        .in("user_id", userIds),
+      supabase
+        .from("message_opt_ins")
+        .select("user_id, is_opted_in")
+        .eq("tenant_id", tenantId)
+        .eq("channel", consentType)
+        .eq("is_opted_in", false)
+        .in("user_id", userIds),
+    ]);
+    if (consentResult.error || preferenceResult.error) {
+      console.error(
+        "[consent-optout] consent lookup failed:",
+        consentResult.error ?? preferenceResult.error,
+      );
+      return { allowed: [], blocked: phones };
     }
 
     const optedOut = computeOptedOutUserIds(
-      (consents ?? []) as ConsentRow[],
+      (consentResult.data ?? []) as ConsentRow[],
     );
+    for (const row of (preferenceResult.data ?? []) as MessageOptInRow[]) {
+      if (row.is_opted_in === false) optedOut.add(row.user_id);
+    }
     const blockedPhones = new Set(
       (profiles as Array<{ id: string; phone: string | null }>)
         .filter((p) => p.phone && optedOut.has(p.id))
@@ -85,7 +113,7 @@ export async function filterOptedOutPhones(
     }
     return { allowed, blocked };
   } catch (e) {
-    console.error("[consent-optout] unexpected failure (failing open):", e);
-    return { allowed: phones, blocked: [] };
+    console.error("[consent-optout] unexpected failure (failing closed):", e);
+    return { allowed: [], blocked: phones };
   }
 }

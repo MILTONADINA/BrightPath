@@ -49,6 +49,11 @@ interface CreateCourseDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+interface ProgramOption {
+  id: string;
+  program_name: string;
+}
+
 export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogProps) {
   const queryClient = useQueryClient();
 
@@ -66,9 +71,9 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
   const { data: programs } = useQuery({
     queryKey: ["programs"],
     queryFn: async () => {
-      const response = await backendApi.get('/academic/programs');
+      const response = await backendApi.get<ProgramOption[] | { data?: ProgramOption[] }>('/academic/programs');
       const b = response.data;
-      return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
+      return Array.isArray(b) ? b : (b.data ?? []);
     },
   });
 
@@ -198,7 +203,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                     <SelectContent>
                       {programs?.map((program) => (
                         <SelectItem key={program.id} value={program.id}>
-                          {program.name}
+                          {program.program_name}
                         </SelectItem>
                       ))}
                     </SelectContent>

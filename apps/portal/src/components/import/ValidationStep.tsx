@@ -145,12 +145,14 @@ export function CompleteStep({ importResult, onReset }: CompleteStepProps) {
         gap: 2,
       }}
     >
-      <CheckCircleIcon
-        sx={{ mx: "auto", height: 64, width: 64, color: "success.main" }}
-      />
+      {importResult.failed > 0 ? (
+        <ErrorIcon sx={{ mx: "auto", height: 64, width: 64, color: "error.main" }} />
+      ) : (
+        <CheckCircleIcon sx={{ mx: "auto", height: 64, width: 64, color: "success.main" }} />
+      )}
       <Box>
         <Box component="p" sx={{ fontWeight: 600, fontSize: "1.125rem" }}>
-          Import complete
+          {importResult.failed > 0 ? "Import completed with errors" : "Import complete"}
         </Box>
         <Box
           component="p"
@@ -160,6 +162,15 @@ export function CompleteStep({ importResult, onReset }: CompleteStepProps) {
           {importResult.failed > 0 && `, ${importResult.failed} failed`}
         </Box>
       </Box>
+      {importResult.errors && importResult.errors.length > 0 && (
+        <Box sx={{ textAlign: "left", border: 1, borderColor: "error.light", borderRadius: 2, p: 2 }}>
+          {importResult.errors.map((error, index) => (
+            <Box key={`${error.row ?? index}-${error.error ?? index}`} sx={{ fontSize: "0.875rem", py: 0.5 }}>
+              Row {error.row ?? index + 1}: {error.error || error.errors?.join(", ") || "Import failed"}
+            </Box>
+          ))}
+        </Box>
+      )}
       <Button onClick={onReset}>Import another file</Button>
     </Box>
   );

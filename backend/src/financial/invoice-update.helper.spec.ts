@@ -40,13 +40,14 @@ describe('buildInvoiceUpdateData', () => {
     expect(data.status).toBe('paid');
   });
 
-  it('honours a caller-supplied non-terminal status over the recompute', async () => {
+  it('rejects a caller-authored payment-derived status even when it matches the recompute', async () => {
     findFirst.mockResolvedValue({ total_amount: 1000, status: 'pending' });
-    const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 500,
-      status: 'partial',
-    });
-    expect(data.status).toBe('partial');
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, {
+        amount_paid: 500,
+        status: 'partial',
+      }),
+    ).rejects.toThrow('must be derived from payments');
   });
 
   it('passes a scalar-only patch through with updated_at (no amount_paid)', async () => {
@@ -120,12 +121,19 @@ describe('buildInvoiceUpdateData', () => {
     expect(data.status).toBe('paid');
   });
 
-  it('R62: leaves amount_paid uncapped when the invoice total is 0 (uninitialized draft)', async () => {
+  it('rejects a positive amount_paid when the invoice total is 0', async () => {
+    findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 250 }),
+    ).rejects.toThrow('positive total');
+  });
+
+  it('preserves a legitimate zero-total, zero-paid invoice', async () => {
     findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
     const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 250,
+      amount_paid: 0,
     });
-    expect(String(data.amount_paid)).toBe('250');
-    expect(String(data.balance)).toBe('-250');
+    expect(String(data.amount_paid)).toBe('0');
+    expect(String(data.balance)).toBe('0');
   });
 });

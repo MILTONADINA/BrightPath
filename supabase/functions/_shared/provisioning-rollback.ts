@@ -23,6 +23,8 @@ export interface ProvisioningCleanupClient {
 export interface ProvisionedUserResources {
   userId: string;
   tenantId: string;
+  student?: boolean;
+  staff?: boolean;
   publicUser?: boolean;
   role?: boolean;
   profile?: boolean;
@@ -57,7 +59,7 @@ export async function rollbackProvisionedUser(
   const { userId, tenantId } = resources;
   const scopedDelete = (
     table: string,
-    idColumn: "id" | "user_id",
+    idColumn: "id" | "user_id" | "profile_id",
   ): PromiseLike<CleanupResult> =>
     client
       .from(table)
@@ -66,6 +68,18 @@ export async function rollbackProvisionedUser(
       .eq("tenant_id", tenantId);
 
   const steps: CleanupStep[] = [];
+  if (resources.student) {
+    steps.push({
+      name: "students",
+      run: () => scopedDelete("students", "profile_id"),
+    });
+  }
+  if (resources.staff) {
+    steps.push({
+      name: "staff",
+      run: () => scopedDelete("staff", "user_id"),
+    });
+  }
   if (resources.publicUser) {
     steps.push({
       name: "users",

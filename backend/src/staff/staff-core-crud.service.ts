@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
-import { offboardStaff } from './staff-offboarding.helper';
+import { offboardStaffWithRoleCeiling } from './staff-offboarding-authorization.helper';
 
 /**
  * Secret-stripped projection of the related `users` (public_users) row. GET
@@ -184,11 +184,17 @@ export class StaffCoreCrudService {
    * revocation cascade — roles, profile status, sessions, homeroom, teaching
    * assignments, Supabase ban — lives in staff-offboarding.helper.ts.
    */
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, tenantId: string, actorUserId: string) {
     const existing = await this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) throw new BadRequestException('Staff member not found');
-    return offboardStaff(this.prisma, this.supabase, existing, tenantId);
+    return offboardStaffWithRoleCeiling(
+      this.prisma,
+      this.supabase,
+      existing,
+      tenantId,
+      actorUserId,
+    );
   }
 }

@@ -9,15 +9,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/clinic/data/clinic_api.dart';
 import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
+import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_api_clients.dart';
+import '../../helpers/fake_secure_storage.dart';
+
+class _NurseAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        user: User(
+          id: 'nurse-1',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-07-31T00:00:00Z',
+        ),
+        roles: ['nurse'],
+        tenantId: 'tenant-1',
+      );
+}
 
 ProviderContainer _container(CannedGetApiClient client) {
   final container = ProviderContainer(
-    overrides: [apiClientProvider.overrideWithValue(client)],
+    overrides: [
+      apiClientProvider.overrideWithValue(client),
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        ),
+      ),
+      authProvider.overrideWith(_NurseAuth.new),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -95,6 +126,45 @@ void main() {
       final visits = await container.read(clinicVisitsProvider.future);
 
       expect(visits, isEmpty);
+    });
+
+    test('retains this nurse\'s queued visit when the API is offline',
+        () async {
+      final client = CannedGetApiClient()..throwOnGet = StateError('offline');
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      await queue.enqueue(
+        SyncOperation(
+          id: 'op-1',
+          type: SyncOperationType.create,
+          table: 'clinic_visits',
+          entityId: 'visit-1',
+          tenantId: 'tenant-1',
+          userId: 'nurse-1',
+          data: const {
+            'id': 'visit-1',
+            'student_id': 'student-1',
+            'complaint': 'Headache',
+            'visit_date': '2026-07-31',
+          },
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(client),
+          syncQueueProvider.overrideWithValue(queue),
+          authProvider.overrideWith(_NurseAuth.new),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final visits = await container.read(clinicVisitsProvider.future);
+
+      expect(visits.map((visit) => visit.id), ['visit-1']);
+      expect(visits.single.localSyncStatus, 'pending');
     });
   });
 }

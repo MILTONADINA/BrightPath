@@ -5,6 +5,7 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { ConvertedRevenue } from './platform-revenue-currency.helper';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import { loadPreviousSubscriptionMrr } from './platform-mrr.helper';
 
 /**
  * Read-only platform analytics surface backing the portal platform-admin pages:
@@ -133,11 +134,8 @@ export class PlatformInsightsService {
       (sum, s) => sum + (s.plan_catalog?.monthly_price_cents ?? 0) / 100,
       0,
     );
-    // previous_mrr comes from last month's COLLECTED payments, which are
-    // per-tenant currencies — converted to one reporting currency here so the
-    // growth-rate denominator is a real amount and not a cross-currency sum.
-    const previous = await this.getPreviousMonthRevenue();
-    const previousMrr = previous.revenue;
+    const previous = await loadPreviousSubscriptionMrr(this.prisma);
+    const previousMrr = previous.mrr;
     const growthRate =
       previousMrr > 0 ? ((currentMrr - previousMrr) / previousMrr) * 100 : 0;
     return {
@@ -148,17 +146,6 @@ export class PlatformInsightsService {
       growth_rate: Math.round(growthRate * 100) / 100,
       projected_arr: Math.round(currentMrr * 12 * 100) / 100,
     };
-  }
-
-  private getPreviousMonthRevenue(): Promise<ConvertedRevenue> {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 0);
-    return this.fx.paymentRevenue({
-      status: 'completed',
-      deleted_at: null,
-      payment_date: { gte: start, lte: end },
-    });
   }
 
   /**

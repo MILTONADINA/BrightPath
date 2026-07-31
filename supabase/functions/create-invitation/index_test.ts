@@ -25,6 +25,7 @@ import {
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
+const retired = src.includes("retiredEdgeResponse");
 
 Deno.test("create-invitation: never selects the non-existent profiles.role column", () => {
   // The pre-fix `.select("tenant_id, role")` is the 42703-error source that made
@@ -40,6 +41,10 @@ Deno.test("create-invitation: never selects the non-existent profiles.role colum
 });
 
 Deno.test("create-invitation: selects ONLY tenant_id from profiles and inspects the error", () => {
+  if (retired) {
+    assertFalse(src.includes("createClient"));
+    return;
+  }
   assert(
     src.includes('.from("profiles")') && src.includes('.select("tenant_id")'),
     "profiles must be read for tenant_id only",
@@ -52,6 +57,10 @@ Deno.test("create-invitation: selects ONLY tenant_id from profiles and inspects 
 });
 
 Deno.test("create-invitation: resolves caller roles from user_roles scoped to (user, tenant)", () => {
+  if (retired) {
+    assertFalse(src.includes("createClient"));
+    return;
+  }
   assert(
     src.includes('.from("user_roles")') &&
       src.includes('.eq("user_id", user.id)') &&
@@ -61,6 +70,10 @@ Deno.test("create-invitation: resolves caller roles from user_roles scoped to (u
 });
 
 Deno.test("create-invitation: gates via canAnyRoleInvite, fails closed on a roles-query error", () => {
+  if (retired) {
+    assertFalse(src.includes("createClient"));
+    return;
+  }
   assert(
     src.includes('from "../_shared/invitation-authz.ts"') &&
       src.includes("canAnyRoleInvite(callerRoles, role, !!rolesError)"),

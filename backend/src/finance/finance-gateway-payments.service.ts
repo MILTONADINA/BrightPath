@@ -10,7 +10,11 @@ import {
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
-import { mpesaDuplicatePendingResponse } from './pending-payment-idempotency.helper';
+import {
+  mpesaDuplicatePendingResponse,
+  releaseInvoicePaymentAttempt,
+  reserveInvoicePaymentAttempt,
+} from './pending-payment-idempotency.helper';
 import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
@@ -87,7 +91,7 @@ export class FinanceGatewayPaymentsService {
     tenantId: string,
     invoiceId: string,
     studentId: string,
-    amount: number,
+    amount: number, // justified: provider amount is validated before this @db.Decimal write.
     method: string,
     reference: string,
   ): Promise<string> {
@@ -114,7 +118,7 @@ export class FinanceGatewayPaymentsService {
 
   async initiateMpesa(
     userId: string,
-    dto: { invoiceId: string; phoneNumber: string; amount: number },
+    dto: { invoiceId: string; phoneNumber: string; amount: number }, // justified: M-Pesa guard requires a validated whole-shilling value.
     nowMs: number,
   ): Promise<MpesaResult> {
     const failed: MpesaResult = {
@@ -125,13 +129,16 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
+    // M-Pesa settles KES in whole shillings. Reject, rather than round, so an
+    // exact fractional invoice balance cannot be charged and credited higher.
+    if (!Number.isSafeInteger(dto.amount)) return failed;
     // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
     await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
     // R77-02 idempotency: short-circuit a double-click/offline-replay to any
-    // recent still-pending mpesa row (rounded amount, what the row stores below).
+    // recent still-pending M-Pesa row using the validated whole-shilling amount.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -139,6 +146,13 @@ export class FinanceGatewayPaymentsService {
       nowMs,
     });
     if (dupResp) return dupResp;
+    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      paymentMethod: 'mpesa',
+      nowMs,
+    });
+    if (!reservation) return failed;
     // Phase 1: raise the STK prompt. A provider failure moved no money, so `failed` is safe — but log it (the old `catch {}` hid gateway outages).
     let checkoutRequestId: string;
     try {
@@ -147,6 +161,7 @@ export class FinanceGatewayPaymentsService {
       this.logger.error(
         `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
       );
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
       return failed;
     }
     // Phase 2: persist the pending row. CRITICAL — prompt is live; a persist failure must surface (502) + log, not swallow into a silent `failed` orphan.
@@ -156,7 +171,7 @@ export class FinanceGatewayPaymentsService {
         t,
         dto.invoiceId,
         ctx.studentId,
-        Math.round(dto.amount), // R48-02: store what is actually charged (the STK push above also rounds) so the mpesa-webhook stored-vs-callback amount check (±0.01) matches on a fractional-balance pay
+        Math.round(dto.amount), // DTO + service guards prove this is already a whole-shilling amount.
         'mpesa',
         reference,
       );

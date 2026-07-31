@@ -214,12 +214,16 @@ export function useImportWizard(
       setImportResult(result);
       setStep("complete");
 
+      const hasFailures = result.failed > 0;
       toast({
-        title: "Import complete",
-        description: `${result.success} records imported successfully.`,
+        title: hasFailures ? "Import completed with errors" : "Import complete",
+        description: hasFailures
+          ? `${result.success} imported, ${result.failed} failed. Review the row errors before closing.`
+          : `${result.success} records imported successfully.`,
+        ...(hasFailures && { variant: "destructive" as const }),
       });
 
-      onComplete?.();
+      if (!hasFailures) onComplete?.();
     } catch (error) {
       toast({
         title: "Import failed",

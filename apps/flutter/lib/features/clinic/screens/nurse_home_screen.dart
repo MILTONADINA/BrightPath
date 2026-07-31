@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dashboard/screens/dashboard_scaffold.dart';
+import '../data/student_directory_sync.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
 
@@ -15,6 +16,7 @@ class NurseHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(clinicStudentDirectoryPrimeProvider);
     final theme = Theme.of(context);
     final greeting = greetingFor(DateTime.now());
 
@@ -95,9 +97,9 @@ class NurseHomeScreen extends ConsumerWidget {
   }
 }
 
-/// Today's clinic-visit summary. Reads [todayClinicVisitsProvider] (which
-/// resolves errors to an empty list), rendering a calm empty state until the
-/// day's first visit is logged — never fabricated data.
+/// Today's clinic-visit summary. Reads [todayClinicVisitsProvider], including
+/// durable queued visits while offline, and renders a calm genuinely-empty
+/// state until the day's first visit is logged.
 class _ClinicTodayContent extends ConsumerWidget {
   const _ClinicTodayContent();
 

@@ -30,6 +30,14 @@ const AI_FUNCTIONS: Array<{ fn: string; counterKey: string }> = [
 for (const { fn, counterKey } of AI_FUNCTIONS) {
   Deno.test(`metering: ${fn} increments via the atomic RPC, not a clobbering upsert`, async () => {
     const src = await read(fn);
+    if (src.includes("retiredEdgeResponse")) {
+      assert(
+        !src.includes("increment_usage_counter") &&
+          !src.includes('from("usage_counters")'),
+        `${fn} is retired and must perform no generation or metering write`,
+      );
+      return;
+    }
 
     // Must use the atomic increment RPC keyed by counter_key.
     assert(

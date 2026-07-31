@@ -13,50 +13,80 @@ const mockDeleteMutateAsync = vi.fn().mockResolvedValue(undefined);
 const mockStaffData = [
   {
     id: 'staff1',
-    employee_number: 'EMP001',
+    staff_number: 'EMP001',
     designation: 'senior_teacher',
     employee_type: 'full_time',
-    departments: [{ department_name: 'Teaching' }],
-    profiles: { full_name: 'John Doe', email: 'john@school.com', phone: '+254700000001' },
-    _count: { timetable_entries: 5 },
+    department: 'Teaching',
+    phone: '+254700000001',
+    profiles: { full_name: 'John Doe', email: 'john@school.com' },
   },
   {
     id: 'staff2',
-    employee_number: 'EMP002',
+    staff_number: 'EMP002',
     designation: 'admin_officer',
     employee_type: 'contract',
-    departments: [{ department_name: 'Admin' }],
-    profiles: { full_name: 'Jane Smith', email: 'jane@school.com', phone: null },
-    _count: { timetable_entries: 0 },
+    department: 'Admin',
+    phone: '',
+    profiles: { full_name: 'Jane Smith', email: 'jane@school.com' },
   },
   {
     id: 'staff3',
-    employee_number: 'EMP003',
+    staff_number: 'EMP003',
     designation: null,
     employee_type: null,
-    departments: [{ department_name: 'Security' }],
-    profiles: { full_name: 'Bob Guard', email: 'bob@school.com', phone: null },
-    _count: { timetable_entries: 0 },
+    department: 'Security',
+    phone: '',
+    profiles: { full_name: 'Bob Guard', email: 'bob@school.com' },
   },
   {
-    // Edge case: backend returned a row with a null full_name and no
-    // employee_number (column is staff_number, never renamed client-side).
-    // Searching used to call .toLowerCase() on these and white-screen the tab.
+    // Edge case: backend returned a row with no display-name relation.
     id: 'staff4',
-    employee_number: undefined,
+    staff_number: '',
     designation: null,
     employee_type: null,
-    departments: [],
-    profiles: { full_name: null, email: null, phone: null },
-    _count: { timetable_entries: 0 },
+    department: null,
+    phone: '',
+    profiles: null,
   },
 ];
+const mockUseStaffPage = vi.fn((params: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  isTeachingStaff?: boolean;
+} = {}) => {
+  let data = [...mockStaffData];
+  if (params.search) {
+    const search = params.search.toLowerCase();
+    data = data.filter((member) =>
+      member.staff_number?.toLowerCase().includes(search)
+      || member.designation?.toLowerCase().includes(search)
+      || member.profiles?.full_name?.toLowerCase().includes(search));
+  }
+  if (params.isTeachingStaff === true) {
+    data = data.filter((member) => member.id === 'staff1');
+  } else if (params.isTeachingStaff === false) {
+    data = data.filter((member) => member.id !== 'staff1');
+  }
+  return {
+    data: {
+      data,
+      meta: {
+        total: params.search || params.isTeachingStaff !== undefined ? data.length : 51,
+        page: params.page ?? 1,
+        limit: params.limit ?? 25,
+      },
+    },
+    isLoading: false,
+  };
+});
 
 vi.mock('@/hooks/queries/useStaff', () => ({
   useStaff: () => ({
     data: mockStaffData,
     isLoading: false,
   }),
+  useStaffPage: (...args: unknown[]) => mockUseStaffPage(...args),
   useDeleteStaff: () => ({
     mutateAsync: mockDeleteMutateAsync,
   }),
@@ -184,6 +214,31 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('Jane Smith')).toBeNull();
   });
 
+  it('uses server search instead of filtering only the first staff page', async () => {
+    renderTab();
+    const searchInput = screen.getByPlaceholderText(/search by name/i);
+
+    fireEvent.change(searchInput, { target: { value: 'EMP026' } });
+
+    await waitFor(() => {
+      expect(mockUseStaffPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, limit: 25, search: 'EMP026' }),
+      );
+    });
+  });
+
+  it('uses server pagination to request staff beyond the first 25', async () => {
+    renderTab();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+
+    await waitFor(() => {
+      expect(mockUseStaffPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, limit: 25 }),
+      );
+    });
+  });
+
   it('filters staff by employee number', () => {
     renderTab();
     const searchInput = screen.getByPlaceholderText(/search by name/i);
@@ -192,10 +247,7 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('John Doe')).toBeNull();
   });
 
-  it('does not crash when searching while a staff member has null full_name / undefined employee_number', () => {
-    // Regression: the search filter optional-chained `profiles` but then called
-    // .toLowerCase() on full_name (null) and employee_number (undefined),
-    // throwing during re-render and white-screening the whole tab.
+  it('does not crash when server results include a missing profile name', () => {
     renderTab();
     const searchInput = screen.getByPlaceholderText(/search by name/i);
     expect(() => fireEvent.change(searchInput, { target: { value: 'john' } })).not.toThrow();
@@ -311,10 +363,9 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('John Doe')).toBeNull();
   });
 
-  it('shows timetable entry count', () => {
+  it('does not fabricate timetable counts absent from GET /staff', () => {
     renderTab();
-    // staff1 has 5 timetable entries
-    const classBadges = screen.getAllByText('5 classes');
-    expect(classBadges.length).toBeGreaterThan(0);
+    expect(screen.queryByText(/classes$/)).toBeNull();
+    expect(screen.queryByText(/periods$/)).toBeNull();
   });
 });

@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchCountryPresets: vi.fn().mockResolvedValue([
-    { id: 'KE', name: 'Kenya', currency: 'KES', phone_prefix: '+254' },
-    { id: 'NG', name: 'Nigeria', currency: 'NGN', phone_prefix: '+234' },
+    { id: 'ke', country_code: 'KE', country_name: 'Kenya', currency: 'KES', language: 'en', timezone: 'Africa/Nairobi', date_format: 'DD/MM/YYYY' },
+    { id: 'ng', country_code: 'NG', country_name: 'Nigeria', currency: 'NGN', language: 'en', timezone: 'Africa/Lagos', date_format: 'DD/MM/YYYY' },
   ]),
 }));
 

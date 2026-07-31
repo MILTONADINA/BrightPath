@@ -9,12 +9,12 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Eagerly loaded public pages
-import Index from "@/pages/Index";
-import Auth from "@/pages/Auth";
+import SessionAwareIndex from "@/pages/SessionAwareIndex";
 import NotFound from "@/pages/NotFound";
 import Forbidden from "@/pages/Forbidden";
 
 // Lazy-loaded public pages
+const Auth = lazyWithRetry(() => import("@/pages/Auth"), "Auth");
 const Privacy = lazyWithRetry(() => import("@/pages/Privacy"), "Privacy");
 const Terms = lazyWithRetry(() => import("@/pages/Terms"), "Terms");
 const SecurityPage = lazyWithRetry(() => import("@/pages/Security"), "SecurityPage");
@@ -53,7 +53,7 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
       path: "/",
       element: (
         <PublicPageLayout>
-          <Index />
+          <SessionAwareIndex />
         </PublicPageLayout>
       ),
     },

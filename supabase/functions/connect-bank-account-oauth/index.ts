@@ -1,6 +1,7 @@
 // Edge Function: Connect Bank Account OAuth
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { bankIntegrationUnavailable } from "../_shared/bank-integration.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasBankConnectPrivilege } from "./authz.ts";
 
@@ -62,57 +63,14 @@ serve(async (req: Request) => {
       );
     }
 
-    // Check for bank OAuth credentials
-    const plaidClientId = Deno.env.get("PLAID_CLIENT_ID");
-    const plaidSecret = Deno.env.get("PLAID_SECRET");
-
-    if (!plaidClientId) {
-      // Simulation mode (reuse the service client created for the role gate)
-      // Create simulated bank account. Map to the REAL bank_accounts columns:
-      // `account_name` (NOT NULL) — there is no `name`/`connection_status` column.
-      const { data: account, error } = await supabase
-        .from("bank_accounts")
-        .insert({
-          tenant_id: tenantId,
-          account_name: `${provider} Account (Simulated)`,
-          bank_name: provider,
-          account_number: `****${Math.floor(1000 + Math.random() * 9000)}`,
-          is_active: true,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // No real OAuth URL in simulation mode: omit `redirectUrl` so the portal
-      // falls through to its "connection initiated" toast and invalidates the
-      // bank-accounts query.
-      return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          account,
-          message: "Bank connection simulated (no OAuth credentials)",
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Production: a real Plaid Link flow would return a `redirectUrl` here for
-    // the portal to open in the OAuth popup. Until that is wired, omit
-    // `redirectUrl` (the portal never consumed `link_token`) so the caller
-    // falls through to its "connection initiated" toast rather than silently
-    // doing nothing.
+    // No provider contract is implemented yet. Credentials in the runtime do
+    // not make the placeholder branch real provider work, so both configured
+    // and unconfigured environments must fail closed without persisting data.
+    const unavailable = bankIntegrationUnavailable("connection");
     return new Response(
-      JSON.stringify({
-        success: true,
-        provider,
-      }),
+      JSON.stringify(unavailable.payload),
       {
-        status: 200,
+        status: unavailable.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );

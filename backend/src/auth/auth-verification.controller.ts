@@ -27,8 +27,8 @@ import {
  * Pre-tenant EMAIL verification-code endpoints (portal EmailVerificationStep).
  * All routes are @Public() — this runs during signup before any tenant/auth
  * context exists — and throttled to prevent code-generation / email-bomb abuse.
- * The challenge is keyed by the email alone (see AuthVerificationService); the
- * client-supplied userId is never trusted.
+ * Each challenge receives an opaque server-generated UUID; the client-supplied
+ * userId is never trusted as challenge ownership.
  */
 @ApiTags('Auth')
 @Controller('auth/verification')
@@ -51,7 +51,7 @@ export class AuthVerificationController {
   @Throttle({ short: { limit: 3, ttl: 60000 } })
   @ApiOperation({ summary: 'Resend an email verification code (60s cooldown)' })
   resend(@Body() dto: ResendVerificationDto): Promise<ResendCodeResult> {
-    return this.service.resend(dto.email);
+    return this.service.resend(dto.email, dto.challengeId);
   }
 
   @Post('verify')
@@ -60,6 +60,6 @@ export class AuthVerificationController {
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Verify a submitted email verification code' })
   verify(@Body() dto: VerifyVerificationDto): Promise<VerifyCodeResult> {
-    return this.service.verify(dto.email, dto.code);
+    return this.service.verify(dto.email, dto.code, dto.challengeId);
   }
 }

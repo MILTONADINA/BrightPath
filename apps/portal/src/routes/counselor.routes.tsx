@@ -1,8 +1,19 @@
 import { RouteObject } from "react-router-dom";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import CounselorDashboard from "@/pages/counselor/CounselorDashboard";
-import CounselingSessions from "@/pages/counselor/CounselingSessions";
-import StudentWelfare from "@/pages/counselor/StudentWelfare";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+const CounselorDashboard = lazyWithRetry(
+  () => import("@/pages/counselor/CounselorDashboard"),
+  "CounselorDashboard"
+);
+const CounselingSessions = lazyWithRetry(
+  () => import("@/pages/counselor/CounselingSessions"),
+  "CounselingSessions"
+);
+const StudentWelfare = lazyWithRetry(
+  () => import("@/pages/counselor/StudentWelfare"),
+  "StudentWelfare"
+);
 
 export const counselorRoutes: RouteObject[] = [
     {

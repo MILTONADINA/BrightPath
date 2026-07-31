@@ -52,6 +52,33 @@ export async function createStaffDatabaseRows({
     },
   });
 
+  const [firstName, ...lastNameParts] = createStaffDto.fullName
+    .trim()
+    .split(/\s+/);
+  const lastName = lastNameParts.join(' ');
+  await tx.public_users.upsert({
+    where: { id: userId },
+    create: {
+      id: userId,
+      tenant_id: tenantId,
+      email: createStaffDto.email,
+      phone: createStaffDto.phone ?? null,
+      first_name: firstName,
+      last_name: lastName,
+      status: 'active',
+    },
+    update: {
+      tenant_id: tenantId,
+      email: createStaffDto.email,
+      phone: createStaffDto.phone ?? null,
+      first_name: firstName,
+      last_name: lastName,
+      status: 'active',
+      deleted_at: null,
+      updated_at: new Date(),
+    },
+  });
+
   const staff = await tx.staff.create({
     data: {
       user_id: userId,

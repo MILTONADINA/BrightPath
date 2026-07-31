@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
 
 /**
  * Caller-tenant principal-transfer-request decisions, backed by the existing
@@ -115,6 +116,12 @@ export class OrganizationTransferWriteService {
         }
 
         if (approved) {
+          await assertActivePrincipalMember(
+            tx,
+            tenantId,
+            request.to_principal_id,
+            'Target',
+          );
           await tx.user_roles.deleteMany({
             where: {
               user_id: request.from_principal_id,

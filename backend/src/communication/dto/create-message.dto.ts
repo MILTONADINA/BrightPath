@@ -1,12 +1,11 @@
 import {
   IsString,
   IsArray,
-  IsOptional,
   IsUUID,
   ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 
 // The qualified name prevents Swagger from replacing this broadcast-style body
 // with the conversations module's conversationId/content message contract.
@@ -47,12 +46,13 @@ export class CommunicationCreateMessageDto {
   })
   @IsString()
   recipient_type!: 'individual' | 'role' | 'class' | 'all';
+}
 
-  @ApiPropertyOptional({
-    description: 'Message priority level',
-    enum: ['low', 'normal', 'high', 'urgent'],
-  })
-  @IsOptional()
-  @IsString()
-  priority?: 'low' | 'normal' | 'high' | 'urgent';
+export interface CommunicationServiceMessageInput {
+  tenant_id: string;
+  sender_id: string;
+  subject: string;
+  body: string;
+  recipients?: string[];
+  recipient_type?: CommunicationCreateMessageDto['recipient_type'];
 }

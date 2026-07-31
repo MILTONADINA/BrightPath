@@ -129,9 +129,14 @@ describe('OnboardingController', () => {
         await controller.sendOtp(
           { identifier: 'test@test.com' } as any,
           '1.2.3.4',
+          user,
         ),
       ).toEqual({ verificationId: 'v1' });
-      expect(service.sendOtp).toHaveBeenCalledWith('test@test.com', '1.2.3.4');
+      expect(service.sendOtp).toHaveBeenCalledWith(
+        'test@test.com',
+        '1.2.3.4',
+        'u1',
+      );
     });
 
     it('should accept invitation', async () => {

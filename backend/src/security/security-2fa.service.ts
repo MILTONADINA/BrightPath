@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityMfaService } from './security-mfa.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
+import { verifyMfaSession } from './security-mfa-verify.helper';
 
 export interface TwoFactorStatusResult {
   id: string;
@@ -101,8 +102,18 @@ export class Security2faService {
   }
 
   /** Verify a TOTP or backup code for the caller. */
-  async verify(userId: string, code: string): Promise<{ valid: boolean }> {
-    const result = await this.backupCodes.verifyMfa(userId, code);
+  async verify(
+    userId: string,
+    code: string,
+    identity?: unknown,
+  ): Promise<{ valid: boolean }> {
+    const result = await verifyMfaSession(
+      this.backupCodes,
+      this.prisma,
+      userId,
+      code,
+      identity,
+    );
     return { valid: result.valid };
   }
 

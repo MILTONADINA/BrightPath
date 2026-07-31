@@ -52,12 +52,16 @@ Deno.test("rollbackProvisionedUser deletes dependent rows in order and tenant sc
   await rollbackProvisionedUser(client, {
     userId: "new-user",
     tenantId: "tenant-a",
+    student: true,
+    staff: true,
     publicUser: true,
     role: true,
     profile: true,
   });
 
   assertEquals(calls, [
+    "students:profile_id=new-user,tenant_id=tenant-a",
+    "staff:user_id=new-user,tenant_id=tenant-a",
     "users:id=new-user,tenant_id=tenant-a",
     "user_roles:user_id=new-user,tenant_id=tenant-a",
     "profiles:id=new-user,tenant_id=tenant-a",

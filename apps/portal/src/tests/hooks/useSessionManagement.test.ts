@@ -9,22 +9,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
+  fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
+    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
+  ]),
   signOutGlobally: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock('@/lib/api/sessions', () => ({
   getAuthSession: mocks.getAuthSession,
-  fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
-    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
-  ]),
+  fetchUserSessionsWithDetails: mocks.fetchUserSessionsWithDetails,
   fetchTenantSessionSettings: vi.fn().mockResolvedValue({
     idle_timeout_minutes: 30,
     absolute_timeout_hours: 24,
     remember_me_days: 30,
     max_concurrent_sessions: 5,
     require_2fa_after_days: 7,
+  }),
+  fetchSecuritySettings: vi.fn().mockResolvedValue({
+    enforcement: { session_policy: false },
   }),
   terminateSession: vi.fn().mockResolvedValue(undefined),
   deleteUserSessions: vi.fn().mockResolvedValue(undefined),
@@ -45,6 +50,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
     profile: { id: 'u1', tenant_id: 'ten1' },
+    signOut: mocks.signOut,
   }),
 }));
 
@@ -89,6 +95,22 @@ describe('useActiveSessions', () => {
     expect(result.current.data?.[0]).toHaveProperty('browser');
     expect(result.current.data?.[0]).toHaveProperty('os');
   });
+
+  it('marks the exact JWT-resolved row current instead of the newest row', async () => {
+    mocks.getAuthSession.mockResolvedValueOnce({ id: 'sess-current' });
+    mocks.fetchUserSessionsWithDetails.mockResolvedValueOnce([
+      { id: 'sess-newest-other', user_id: 'u1', is_current: true, created_at: '2026-01-02T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', last_active_at: '2026-01-02T00:00:00Z' },
+      { id: 'sess-current', user_id: 'u1', is_current: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
+    ]);
+
+    const { result } = renderHook(() => useActiveSessions(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.data?.map(({ id, is_current }) => ({ id, is_current }))).toEqual([
+      { id: 'sess-newest-other', is_current: false },
+      { id: 'sess-current', is_current: true },
+    ]);
+  });
 });
 
 describe('useSessionSettings', () => {
@@ -97,6 +119,7 @@ describe('useSessionSettings', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toHaveProperty('idle_timeout_minutes', 30);
     expect(result.current.data).toHaveProperty('max_concurrent_sessions', 5);
+    expect(result.current.data?.enforcement?.session_policy).toBe(false);
   });
 });
 
@@ -146,6 +169,7 @@ describe('useLogoutAllDevices', () => {
   beforeEach(() => {
     mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess-current' });
     mocks.signOutGlobally.mockReset().mockResolvedValue(undefined);
+    mocks.signOut.mockReset().mockResolvedValue(undefined);
     mocks.post.mockReset().mockResolvedValue({ data: {} });
   });
 
@@ -166,6 +190,7 @@ describe('useLogoutAllDevices', () => {
     );
     // It must NOT hit the admin-only sign-out-all route (R15-13).
     expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   // R15-13: keepCurrent:false must use the self-service me/terminate-all route,
@@ -179,6 +204,7 @@ describe('useLogoutAllDevices', () => {
       expect.anything(),
     );
     expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
 
   // No false success: if the current session can't be resolved, fail honestly

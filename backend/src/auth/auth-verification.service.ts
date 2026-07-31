@@ -1,11 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
+import {
+  emailVerificationIdentifier,
+  mintVerificationChallenge,
+  sendVerificationCode,
+} from './auth-verification-challenge.helper';
 
 export interface GenerateCodeResult {
   success: boolean;
+  challengeId: string;
   code?: string;
   error?: string;
   message?: string;
@@ -13,6 +18,7 @@ export interface GenerateCodeResult {
 
 export interface ResendCodeResult {
   success: boolean;
+  challengeId?: string;
   code?: string;
   error?: string;
   message?: string;
@@ -30,11 +36,10 @@ export interface VerifyCodeResult {
  * AuthVerificationService — issues + verifies 6-digit EMAIL verification codes
  * for the pre-tenant signup flow (portal EmailVerificationStep). There is NO
  * tenant here: this runs before a profile/tenant exists, and the backing
- * `verification_codes` table has no tenant_id/user_id column — the challenge is
- * keyed by the email `identifier` alone (same store the onboarding/phone OTP
- * flows use). The signup client emails the returned `code` via its own edge
- * function, matching the existing portal contract (GenerateCodeResult.code is
- * consumed). Abuse defenses use the Postgres-native RateLimitService so limits
+ * `verification_codes` table has no tenant_id/user_id column — each challenge
+ * is addressed by its server-generated UUID plus the email identifier. The
+ * server sends the code out-of-band and returns only the opaque handle in
+ * production. Abuse defenses use the Postgres-native RateLimitService so limits
  * hold across serverless instances: a 60s resend cooldown and a 5-try verify
  * lockout.
  */
@@ -42,7 +47,7 @@ export interface VerifyCodeResult {
 export class AuthVerificationService {
   private static readonly EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
-  private static readonly VERIFY_MAX_ATTEMPTS = 5; // per email window
+  private static readonly VERIFY_MAX_ATTEMPTS = 5; // per challenge window
   private static readonly VERIFY_WINDOW_SEC = 10 * 60; // 10 minutes
 
   // SECURITY: the code is a shared secret that gates email ownership — it must
@@ -58,39 +63,17 @@ export class AuthVerificationService {
     private readonly email: EmailService,
   ) {}
 
-  private identifier(email: string): string {
-    return `email-verify:${email.toLowerCase()}`;
-  }
-
-  private async sendCode(email: string, code: string): Promise<void> {
-    await this.email.sendEmail({
-      to: email,
-      subject: 'Your BrightPath verification code',
-      html: `<p>Your BrightPath email verification code is:</p>
-        <p style="font-size:24px;font-weight:700;letter-spacing:3px">${code}</p>
-        <p>It expires in 10 minutes. If you didn't request it, ignore this email.</p>`,
-    });
-  }
-
-  private async mint(identifier: string): Promise<string> {
-    const code = randomInt(100000, 1000000).toString();
-    const expiresAt = new Date(Date.now() + AuthVerificationService.EXPIRY_MS);
-    // Replace any prior unconsumed challenge so only the latest code is valid.
-    await this.prisma.verification_codes.deleteMany({
-      where: { identifier, verified: false },
-    });
-    await this.prisma.verification_codes.create({
-      data: { identifier, code, expires_at: expiresAt },
-    });
-    return code;
-  }
-
   /** Issue the initial code (throttled at the controller). */
   async generate(email: string): Promise<GenerateCodeResult> {
-    const code = await this.mint(this.identifier(email));
-    await this.sendCode(email, code);
+    const { code, challengeId } = await mintVerificationChallenge(
+      this.prisma,
+      emailVerificationIdentifier(email),
+      AuthVerificationService.EXPIRY_MS,
+    );
+    await sendVerificationCode(this.email, email, code);
     return {
       success: true,
+      challengeId,
       message: 'Verification code sent',
       ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
     };
@@ -100,12 +83,23 @@ export class AuthVerificationService {
    * Re-issue a code, enforcing a 60s cooldown from the last unexpired code so
    * the endpoint cannot be used to email-bomb the address.
    */
-  async resend(email: string): Promise<ResendCodeResult> {
-    const identifier = this.identifier(email);
+  async resend(email: string, challengeId: string): Promise<ResendCodeResult> {
+    const identifier = emailVerificationIdentifier(email);
     const recent = await this.prisma.verification_codes.findFirst({
-      where: { identifier, verified: false, expires_at: { gt: new Date() } },
-      orderBy: { created_at: 'desc' },
+      where: {
+        id: challengeId,
+        identifier,
+        verified: false,
+        expires_at: { gt: new Date() },
+      },
     });
+    if (!recent) {
+      return {
+        success: false,
+        error: 'invalid_challenge',
+        message: 'Invalid or expired verification challenge',
+      };
+    }
     if (recent?.created_at) {
       const elapsed = Date.now() - recent.created_at.getTime();
       if (elapsed < AuthVerificationService.RESEND_COOLDOWN_MS) {
@@ -119,23 +113,31 @@ export class AuthVerificationService {
         };
       }
     }
-    const code = await this.mint(identifier);
-    await this.sendCode(email, code);
+    const minted = await mintVerificationChallenge(
+      this.prisma,
+      identifier,
+      AuthVerificationService.EXPIRY_MS,
+    );
+    const { code } = minted;
+    await sendVerificationCode(this.email, email, code);
     return {
       success: true,
+      challengeId: minted.challengeId,
       message: 'Verification code resent',
       ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
     };
   }
 
-  /** Validate a submitted code against the latest challenge for the email. */
-  async verify(email: string, code: string): Promise<VerifyCodeResult> {
-    const identifier = this.identifier(email);
+  /** Validate a submitted code against one exact opaque email challenge. */
+  async verify(
+    email: string,
+    code: string,
+    challengeId: string,
+  ): Promise<VerifyCodeResult> {
+    const identifier = emailVerificationIdentifier(email);
     const record = await this.prisma.verification_codes.findFirst({
-      where: { identifier },
-      orderBy: { created_at: 'desc' },
+      where: { id: challengeId, identifier },
     });
-
     if (!record) {
       return {
         success: false,
@@ -161,10 +163,10 @@ export class AuthVerificationService {
         message: 'This code has expired. Please request a new one.',
       };
     }
-
-    // Brute-force lockout: cap verify tries per email window (Postgres-backed).
+    // Brute-force lockout is per opaque challenge. An unauthenticated caller
+    // cannot spend the attempt budget of another signup flow sharing the email.
     const attempt = await this.rateLimit.check(
-      `email-verify-attempt:${identifier}`,
+      `email-verify-attempt:${record.id}`,
       AuthVerificationService.VERIFY_MAX_ATTEMPTS,
       AuthVerificationService.VERIFY_WINDOW_SEC,
     );
@@ -176,7 +178,6 @@ export class AuthVerificationService {
         attempts_remaining: 0,
       };
     }
-
     if (record.code !== code) {
       return {
         success: false,

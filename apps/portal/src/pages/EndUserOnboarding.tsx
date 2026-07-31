@@ -10,7 +10,7 @@ import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
 import { supabase } from "@/integrations/supabase/client";
-import { backendApi } from "@/lib/api/backendApi";
+import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
 // Configure steps with actual components
@@ -50,9 +50,7 @@ export default function EndUserOnboarding() {
 
                 // Check if user has already completed end user onboarding
                 try {
-                    const { data: existingState } = await backendApi.get("/onboarding/status", {
-                        params: { user_id: user.id, persona: "end_user" },
-                    });
+                    const existingState = await fetchOnboardingState(user.id, "end_user");
 
                     if (existingState?.completed_at) {
                         // Already completed, redirect to dashboard

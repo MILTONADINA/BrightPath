@@ -5,6 +5,7 @@ import { PaymentCleanupResolverService } from './payment-cleanup-resolver.servic
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 
 describe('PaymentCleanupService', () => {
   let service: PaymentCleanupService;
@@ -16,6 +17,7 @@ describe('PaymentCleanupService', () => {
       // needs_review now uses a CAS updateMany (status:'pending' guard).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    subscription_payments: { findMany: jest.fn().mockResolvedValue([]) },
     // logResolution audits the needs_review transition (parity w/ completed/failed).
     payment_history: { create: jest.fn() },
     fee_balances: {
@@ -25,6 +27,44 @@ describe('PaymentCleanupService', () => {
 
   const mockConfigService = {
     get: jest.fn().mockReturnValue(null),
+  };
+  const mockGatewaySettings = {
+    getForTenant: jest.fn(async (_tenantId: string, gateway: string) => {
+      if (gateway === 'mpesa') {
+        return {
+          is_enabled: true,
+          consumer_key: mockConfigService.get('MPESA_CONSUMER_KEY'),
+          consumer_secret: mockConfigService.get('MPESA_CONSUMER_SECRET'),
+          environment: mockConfigService.get('MPESA_ENVIRONMENT', 'sandbox'),
+          business_shortcode: mockConfigService.get(
+            'MPESA_SHORTCODE',
+            '174379',
+          ),
+          passkey: mockConfigService.get('MPESA_PASSKEY', ''),
+        };
+      }
+      if (gateway === 'mtn') {
+        return {
+          is_enabled: true,
+          subscription_key: mockConfigService.get(
+            'MTN_COLLECTION_SUBSCRIPTION_KEY',
+          ),
+          environment: mockConfigService.get(
+            'MTN_TARGET_ENVIRONMENT',
+            'sandbox',
+          ),
+        };
+      }
+      if (gateway === 'airtel') {
+        return {
+          is_enabled: true,
+          client_id: mockConfigService.get('AIRTEL_CLIENT_ID'),
+          client_secret: mockConfigService.get('AIRTEL_CLIENT_SECRET'),
+          environment: mockConfigService.get('AIRTEL_ENVIRONMENT', 'sandbox'),
+        };
+      }
+      return null;
+    }),
   };
 
   beforeEach(async () => {
@@ -36,6 +76,10 @@ describe('PaymentCleanupService', () => {
         PaymentProviderQueryService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
+        {
+          provide: FinanceGatewaySettingsService,
+          useValue: mockGatewaySettings,
+        },
       ],
     }).compile();
 
@@ -95,7 +139,7 @@ describe('PaymentCleanupService', () => {
       // not objectContaining) locks that no `status` key is written at all.
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', status: 'pending' },
+          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
           data: {
             metadata: expect.objectContaining({
               needs_review: true,
@@ -759,7 +803,7 @@ describe('PaymentCleanupService', () => {
       await service.handleStalePendingPayments();
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', status: 'pending' },
+          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
           data: {
             metadata: expect.objectContaining({ needs_review: true }),
           },

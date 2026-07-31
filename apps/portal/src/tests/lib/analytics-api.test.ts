@@ -4,6 +4,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
     put: vi.fn(),
   },
 }));
@@ -70,6 +71,7 @@ import {
 
 const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
 const mockPut = vi.mocked(backendApi.put);
 
 describe('Analytics API', () => {
@@ -332,9 +334,19 @@ describe('Analytics API', () => {
   // =========================================================================
 
   describe('fetchOnboardingState', () => {
-    it('should return null (stub)', async () => {
-      const result = await fetchOnboardingState('u1', 'admin');
-      expect(result).toBeNull();
+    it('loads the persisted state for the requested persona', async () => {
+      const ownerState = { id: 'owner-state', persona: 'school_admin', current_step: 3 };
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'end-user-state', persona: 'end_user', current_step: 1 },
+          ownerState,
+        ],
+      } as never);
+
+      const result = await fetchOnboardingState('u1', 'school_admin');
+
+      expect(mockGet).toHaveBeenCalledWith('/onboarding/state');
+      expect(result).toEqual(ownerState);
     });
   });
 
@@ -378,11 +390,37 @@ describe('Analytics API', () => {
   });
 
   describe('updateOnboardingState', () => {
-    it('should be a no-op stub', async () => {
-      await updateOnboardingState('id1', { current_step: 2 });
-      // No API call expected (stub)
-      expect(mockPost).not.toHaveBeenCalled();
-      expect(mockGet).not.toHaveBeenCalled();
+    it('persists progress using the organization DTO contract', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'id1' } } as never);
+
+      await updateOnboardingState('id1', {
+        persona: 'school_admin',
+        current_step: 2,
+        completed_steps: [0, 1],
+        skipped_steps: [1],
+        metadata: { locale: 'en' },
+        completed_at: null,
+      });
+
+      expect(mockPatch).toHaveBeenCalledWith('/organization/onboarding-state', {
+        persona: 'school_admin',
+        current_step: 2,
+        completed_steps: ['0', '1'],
+        skipped_steps: ['1'],
+        metadata: { locale: 'en' },
+      });
+    });
+
+    it('uses the dedicated completion endpoint at the final step', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'id1' } } as never);
+      mockPost.mockResolvedValue({ data: { success: true } } as never);
+
+      await updateOnboardingState('id1', {
+        current_step: 5,
+        completed_at: '2026-07-31T00:00:00.000Z',
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/organization/onboarding-complete');
     });
   });
 

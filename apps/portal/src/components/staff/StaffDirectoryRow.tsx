@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import type { StaffMember } from "@/types/common";
+import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
 
 interface StaffDirectoryRowProps {
-  member: StaffMember;
-  onEdit: (staff: StaffMember) => void;
+  member: Staff;
+  onEdit: (staff: Staff) => void;
   onDelete: (id: string) => void;
 }
 
@@ -25,19 +25,25 @@ function getInitials(name: string) {
 }
 
 export function StaffDirectoryRow({ member, onEdit, onDelete }: StaffDirectoryRowProps) {
+  const fullName = member.profiles?.full_name?.trim()
+    || [member.users?.first_name, member.users?.last_name].filter(Boolean).join(" ")
+    || member.staff_number;
+  const email = member.profiles?.email || member.users?.email;
+  const phone = member.phone || member.users?.phone;
+
   return (
     <TableRow>
       <TableCell>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <Avatar sx={{ height: 40, width: 40 }}>
             <AvatarFallback>
-              {getInitials(member.profiles?.full_name || "N/A")}
+              {getInitials(fullName || "N/A")}
             </AvatarFallback>
           </Avatar>
           <div>
-            <Box component="p" sx={{ fontWeight: 500 }}>{member.profiles?.full_name || "N/A"}</Box>
+            <Box component="p" sx={{ fontWeight: 500 }}>{fullName || "N/A"}</Box>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              ID: {member.employee_number}
+              ID: {member.staff_number || "N/A"}
             </Box>
           </div>
         </Box>
@@ -61,33 +67,21 @@ export function StaffDirectoryRow({ member, onEdit, onDelete }: StaffDirectoryRo
         )}
       </TableCell>
       <TableCell>
-        {member.departments && member.departments.length > 0
-          ? member.departments.map(d => d.department_name).join(", ")
-          : "N/A"}
+        {member.department || "N/A"}
       </TableCell>
       <TableCell>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
             <MailIcon sx={{ height: 12, width: 12 }} />
-            {member.profiles?.email || "N/A"}
+            {email || "N/A"}
           </Box>
-          {member.profiles?.phone && (
+          {phone && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
               <PhoneIcon sx={{ height: 12, width: 12 }} />
-              {member.profiles.phone}
+              {phone}
             </Box>
           )}
         </Box>
-      </TableCell>
-      <TableCell>
-        <Badge variant="outline">
-          {member._count?.timetable_entries || 0} classes
-        </Badge>
-      </TableCell>
-      <TableCell>
-        <Badge variant="outline">
-          {member._count?.timetable_entries || 0} periods
-        </Badge>
       </TableCell>
       <TableCell sx={{ textAlign: 'right' }}>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>

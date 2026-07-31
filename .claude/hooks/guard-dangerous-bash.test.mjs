@@ -7,9 +7,16 @@ const hookPath = fileURLToPath(
   new URL('./guard-dangerous-bash.mjs', import.meta.url),
 );
 
-function runGuard(command) {
+function runGuard(command, inheritedEnvironment = {}) {
+  const env = { ...process.env };
+  for (const name of ['PGHOST', 'PGHOSTADDR', 'PGDATABASE', 'PGSERVICE']) {
+    delete env[name];
+  }
+  Object.assign(env, inheritedEnvironment);
+
   return spawnSync(process.execPath, [hookPath], {
     encoding: 'utf8',
+    env,
     input: JSON.stringify({ tool_input: { command } }),
   });
 }
@@ -92,6 +99,77 @@ test('does not let env PGHOST override a remote connection URI', () => {
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
 
+test('does not let PGHOST override a remote libpq keyword conninfo', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote conninfo attached to the long dbname option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote conninfo attached to the short dbname option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql -d"host=prod.example.com dbname=brightpath" -c "TRUNCATE grades"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an unresolved libpq service passed as dbname', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --dbname="service=production" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not let local PGHOST override a remote PGHOSTADDR', () => {
+  const result = runGuard(
+    'PGHOST=localhost PGHOSTADDR=203.0.113.10 psql brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an unresolved PGSERVICE despite a local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost PGSERVICE=production psql brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies a dynamically substituted dbname despite a local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "$(load_prod_conninfo)" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not treat a psql variable assignment as connection conninfo', () => {
+  const result = runGuard(
+    'psql postgresql://localhost/brightpath -v "host=prod.example.com" -c "DROP TABLE scratch"',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('allows a simple database name with an explicitly local PGHOST', () => {
   const result = runGuard(
     'env PGHOST=localhost psql brightpath -c "DROP TABLE scratch"',
@@ -99,3 +177,277 @@ test('allows a simple database name with an explicitly local PGHOST', () => {
 
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('denies remote destructive SQL after leading whitespace', () => {
+  const result = runGuard(
+    '  psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL inside a shell group', () => {
+  const result = runGuard(
+    '( psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students" )',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL after env options', () => {
+  const result = runGuard(
+    'env -i PGHOST=localhost psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL after a path-qualified env wrapper', () => {
+  const result = runGuard(
+    '/usr/bin/env -- PGHOST=localhost psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL after command and its option separator', () => {
+  const result = runGuard(
+    'command -- psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL invoked through exec', () => {
+  const result = runGuard(
+    'exec psql --dbname="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote dbname in a clustered short option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql -Xd"host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote host in a clustered short option', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql -Xhprod.example.com brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote dbname in an unambiguous long option abbreviation', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --db="host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote host in an unambiguous long option abbreviation', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql --ho=prod.example.com brightpath -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies a positional-parameter dbname despite a local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql "$1" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an inherited remote PGHOSTADDR despite an inline local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql brightpath -c "DROP TABLE students"',
+    { PGHOSTADDR: '203.0.113.10' },
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies an inherited unresolved PGSERVICE despite an inline local PGHOST', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql brightpath -c "DROP TABLE students"',
+    { PGSERVICE: 'production' },
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not treat a lowercase pghost assignment as overriding inherited PGHOST', () => {
+  const result = runGuard(
+    'pghost=localhost psql brightpath -c "DROP TABLE students"',
+    { PGHOST: 'prod.example.com' },
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+for (const [wrapper, command] of [
+  ['sudo', 'sudo -E psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['time', 'time psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['nice', 'nice -n 5 psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['timeout', 'timeout 5 psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['stdbuf', 'stdbuf -oL psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['xargs', 'printf x | xargs psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+]) {
+  test(`denies remote destructive SQL invoked through ${wrapper}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+for (const [parameter, value] of [
+  ['host', 'prod.example.com'],
+  ['hostaddr', '203.0.113.10'],
+  ['service', 'production'],
+]) {
+  test(`denies a remote ${parameter} overriding a local URI authority`, () => {
+    const result = runGuard(
+      `psql "postgresql://localhost/brightpath?${parameter}=${value}" -c "DROP TABLE students"`,
+    );
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+test('allows non-connection URI query parameters on a local target', () => {
+  const result = runGuard(
+    'psql "postgresql://localhost/brightpath?application_name=audit" -c "DROP TABLE scratch"',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('denies destructive psql when xargs can supply an unseen connection target', () => {
+  const result = runGuard(
+    'printf \'%s\\n\' \'host=prod.example.com dbname=brightpath\' | PGHOST=localhost xargs psql -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+for (const [label, command] of [
+  ['input', '< /dev/null psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['output', '> /tmp/guard-probe.log psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['attached file-descriptor', '2>/tmp/guard-probe.err psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['assignment then input', 'PGHOST=localhost < /dev/null psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+]) {
+  test(`denies remote destructive SQL after a leading ${label} redirection`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+test('denies remote destructive SQL after a shell line continuation', () => {
+  const result = runGuard(
+    'PGHOST=localhost \\\npsql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('does not mistake a psql redirection for the positional database', () => {
+  const result = runGuard(
+    'PGHOST=localhost psql < /dev/null "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('allows a psql-named shell function definition containing documentation', () => {
+  const result = runGuard(
+    'psql() { printf \'%s\\n\' \'DROP TABLE is only documentation\'; }',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('does not parse host text inside a conninfo application name as a target', () => {
+  const result = runGuard(
+    'psql "host=localhost dbname=brightpath application_name=\'audit host=prod.example.com\'" -c "DROP TABLE scratch"',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('denies remote destructive SQL in a double-quoted command substitution', () => {
+  const result = runGuard(
+    'result="$(psql \'host=prod.example.com dbname=brightpath\' -c \'DROP TABLE students\')"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+test('denies remote destructive SQL in double-quoted backticks', () => {
+  const result = runGuard(
+    'printf \'%s\' "`psql \'host=prod.example.com dbname=brightpath\' -c \'DROP TABLE students\'`"',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+for (const [label, command] of [
+  ['combined short options', 'env -iuPGHOST psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['the legacy clear-environment option', 'env - psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['an attached chdir option', 'env -C/tmp psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['a short split-string option', 'env -S \'psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"\''],
+  ['a long split-string option', 'env --split-string=\'psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"\''],
+]) {
+  test(`denies remote destructive SQL after env ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+for (const [wrapper, command] of [
+  ['clustered sudo options', 'sudo -Eu root psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['BSD time options', '/usr/bin/time -l psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['attached nice adjustment', 'nice -n5 psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['clustered timeout options', 'timeout -vk 1 5 psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['abbreviated stdbuf option', 'stdbuf --out=L psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+  ['clustered xargs options', 'printf x | xargs -tn 1 psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
+]) {
+  test(`denies remote destructive SQL after ${wrapper}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}

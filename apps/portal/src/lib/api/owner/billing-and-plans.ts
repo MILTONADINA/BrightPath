@@ -10,21 +10,22 @@ import { backendApi } from '../backendApi';
 
 export interface OwnerPlanInstance {
   id: string;
-  tenant_id?: string;
-  organization_id?: string;
-  template_id?: string;
-  template_snapshot?: Record<string, unknown>;
-  status: string;
-  effective_date?: string;
-  end_date?: string;
-  cadence: string;
-  monthly_price?: number;
-  annual_price?: number;
-  created_at?: string;
-  updated_at?: string;
-  template?: { name?: string };
-  organizations?: { name: string } | null;
-  tenants?: { name: string } | null;
+  tenant_id: string;
+  plan_definition_id: string | null;
+  status: string | null;
+  started_at: string | null;
+  expires_at: string | null;
+  billing_cycle: string | null;
+  next_billing_date: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  tenant: { id: string; name: string; currency: string } | null;
+  plan_definition: {
+    id: string;
+    name: string;
+    monthly_price: string;
+    yearly_price: string;
+  } | null;
 }
 
 export async function fetchActivePlanInstances(): Promise<OwnerPlanInstance[]> {
@@ -49,12 +50,12 @@ export async function generateOverageInvoice(params: {
   return data;
 }
 
-export async function generateBulkInvoice(params: {
+export async function generatePlanInvoice(params: {
   planInstanceId: string;
   billingPeriodStart: string;
   billingPeriodEnd: string;
-}): Promise<{ invoiceId?: string }> {
-  const { data } = await backendApi.post<{ invoiceId?: string }>(
+}): Promise<{ id: string }> {
+  const { data } = await backendApi.post<{ id: string }>(
     '/owner/billing/generate-invoice',
     params
   );

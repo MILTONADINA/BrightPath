@@ -59,11 +59,13 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
 
   it('preflights the tenant organization and stamps it on profile and staff', async () => {
     const profileUpsert = jest.fn().mockResolvedValue({});
+    const publicUserUpsert = jest.fn().mockResolvedValue({});
     const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
     const roleCreate = jest.fn().mockResolvedValue({ id: 'role-1' });
     $transaction.mockImplementation(async (operation) =>
       operation({
         profiles: { upsert: profileUpsert },
+        public_users: { upsert: publicUserUpsert },
         staff: { create: staffCreate },
         user_roles: { create: roleCreate },
       }),
@@ -110,6 +112,28 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         }),
       }),
     );
+    expect(publicUserUpsert).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      create: expect.objectContaining({
+        id: 'u1',
+        tenant_id: 'tenant-1',
+        email: 'a@b.c',
+        first_name: 'A',
+        last_name: 'B',
+        status: 'active',
+      }),
+      update: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        email: 'a@b.c',
+        first_name: 'A',
+        last_name: 'B',
+        status: 'active',
+        deleted_at: null,
+      }),
+    });
+    expect(publicUserUpsert.mock.invocationCallOrder[0]).toBeLessThan(
+      staffCreate.mock.invocationCallOrder[0],
+    );
     expect(staffCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -137,6 +161,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
+        public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-2' }) },
         user_roles: { create: roleCreate },
       }),
@@ -224,6 +249,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
+        public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: {
           create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
         },

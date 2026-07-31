@@ -1,7 +1,7 @@
 import { lazy, useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
 import {
@@ -106,6 +106,8 @@ function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
 
 export default function OwnerOnboarding() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resumeCompleted = searchParams.get("guided") === "true";
   const [isChecking, setIsChecking] = useState(true);
 
   // Configure steps with actual components INSIDE the component
@@ -185,15 +187,18 @@ export default function OwnerOnboarding() {
           return;
         }
 
-        // Check if user has already completed school admin onboarding via backend API
-        // Backend has fallback logic for users with tenant_id
+        // Read the actual persisted rows. The organization-state read may
+        // synthesize completion from tenant presence and hide resumable work.
         const startApi = performance.now();
         try {
           const { backendApi } = await import("@/lib/api/backendApi");
-          const { data: existingState } = await backendApi.get<{ completed_at?: string }>('/organization/onboarding-state');
+          const { data: states } = await backendApi.get<Array<{ persona: string; completed_at?: string | null }>>('/onboarding/state');
+          const existingState = Array.isArray(states)
+            ? states.find((state) => state.persona === 'school_admin')
+            : undefined;
           prodConsole.log(`[OwnerOnboarding] API query took ${performance.now() - startApi}ms. CompletedAt: ${existingState?.completed_at}`);
 
-          if (existingState?.completed_at) {
+          if (existingState?.completed_at && !resumeCompleted) {
             // Already completed, redirect to dashboard
             prodConsole.log('[OwnerOnboarding] Already complete, redirecting to dashboard');
             navigate("/dashboard", { replace: true });
@@ -213,7 +218,7 @@ export default function OwnerOnboarding() {
     };
 
     checkOnboardingCompletion();
-  }, [navigate]);
+  }, [navigate, resumeCompleted]);
 
   if (isChecking) {
     prodConsole.log('[OwnerOnboarding] Rendering loading spinner');
@@ -231,6 +236,7 @@ export default function OwnerOnboarding() {
       persona="school_admin"
       steps={allSteps}
       completionRoute="/dashboard"
+      resumeCompleted={resumeCompleted}
     />
   );
 }

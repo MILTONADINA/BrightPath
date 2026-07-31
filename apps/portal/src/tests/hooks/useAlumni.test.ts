@@ -4,12 +4,13 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const createAlumniMock = vi.fn().mockResolvedValue({ id: 'alum1' });
+const fetchAlumniEventsMock = vi.fn().mockResolvedValue([]);
 
 vi.mock('@/lib/api/alumni', () => ({
   getAlumniStatistics: vi.fn().mockResolvedValue({ total: 0 }),
   fetchAlumni: vi.fn().mockResolvedValue([]),
   createAlumni: (...args: unknown[]) => createAlumniMock(...args),
-  fetchAlumniEvents: vi.fn().mockResolvedValue([]),
+  fetchAlumniEvents: (...args: unknown[]) => fetchAlumniEventsMock(...args),
   createAlumniEvent: vi.fn().mockResolvedValue({ id: 'evt1' }),
   fetchAlumniDonations: vi.fn().mockResolvedValue([]),
 }));
@@ -128,6 +129,14 @@ describe('useAlumniEvents', () => {
     const { result } = renderHook(() => useAlumniEvents(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
+  });
+
+  it('requests the backend-supported upcoming event filter', async () => {
+    fetchAlumniEventsMock.mockClear();
+    const { result } = renderHook(() => useAlumniEvents(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchAlumniEventsMock).toHaveBeenCalledWith({ upcoming: true });
   });
 });
 

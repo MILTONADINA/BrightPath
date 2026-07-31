@@ -41,6 +41,13 @@ typedef TenantIdProvider = String? Function();
 /// Enqueues a single sync operation for later replay.
 typedef EnqueueSync = Future<void> Function(SyncOperation operation);
 
+const _validAttendanceStatuses = {'present', 'absent', 'late', 'excused'};
+
+String _normalizeAttendanceStatus(Object? value) {
+  if (value is String && _validAttendanceStatuses.contains(value)) return value;
+  return value == true ? 'present' : 'absent';
+}
+
 /// Handles saving attendance records to the API or offline sync queue.
 ///
 /// All collaborators are injected as plain functions so the service can
@@ -85,39 +92,28 @@ class AttendanceSaveService {
   Future<AttendanceSaveResult> save({
     required String classId,
     required List<AttendanceStudent> students,
-    required Map<String, bool> attendance,
+    required Map<String, Object> attendance,
     String? baseUpdatedAt,
   }) async {
     final dateStr = DateTime.now().toIso8601String().split('T')[0];
-    final presentIds = students
-        .where((s) => attendance[s.id] == true)
-        .map((s) => s.id)
-        .toList();
-    final absentIds = students
-        .where((s) => attendance[s.id] != true)
-        .map((s) => s.id)
-        .toList();
-
-    final presentPayload = {
-      'classId': classId,
-      'date': dateStr,
-      'studentIds': presentIds,
-      'status': 'present',
+    final studentStatuses = {
+      for (final student in students)
+        student.id: _normalizeAttendanceStatus(attendance[student.id]),
     };
-    final absentPayload = {
-      'classId': classId,
-      'date': dateStr,
-      'studentIds': absentIds,
-      'status': 'absent',
-    };
+    final idsByStatus = <String, List<String>>{};
+    for (final entry in studentStatuses.entries) {
+      idsByStatus.putIfAbsent(entry.value, () => []).add(entry.key);
+    }
 
     if (_isOnline()) {
       try {
-        if (presentIds.isNotEmpty) {
-          await _apiPost('/attendance/records/bulk', presentPayload);
-        }
-        if (absentIds.isNotEmpty) {
-          await _apiPost('/attendance/records/bulk', absentPayload);
+        for (final group in idsByStatus.entries) {
+          await _apiPost('/attendance/records/bulk', {
+            'classId': classId,
+            'date': dateStr,
+            'studentIds': group.value,
+            'status': group.key,
+          });
         }
         return const AttendanceSaveResult(success: true);
       } catch (e) {
@@ -130,7 +126,7 @@ class AttendanceSaveService {
       }
     }
     try {
-      await _queueOffline(classId, dateStr, presentIds, absentIds, baseUpdatedAt);
+      await _queueOffline(classId, dateStr, studentStatuses, baseUpdatedAt);
       return const AttendanceSaveResult(success: true, savedOffline: true);
     } catch (qe) {
       // Queue-full StateError carries the actionable guidance — surface it.
@@ -144,21 +140,18 @@ class AttendanceSaveService {
   Future<void> _queueOffline(
     String classId,
     String date,
-    List<String> presentIds,
-    List<String> absentIds,
+    Map<String, String> statuses,
     String? baseUpdatedAt,
   ) async {
     final tenantId = _tenantIdProvider() ?? '';
-    // One op per (class, date) carrying every student's present/absent mark in
+    // One op per (class, date) carrying every student's attendance status in
     // `entries`. The server upserts the parent record AND attendance_entries.
     // Only UUID student ids are queued: SyncAttendanceEntryDto is @IsUUID()
     // on entries[].student_id, so a malformed roster id would 400 on every
     // replay (poison op) and silently lose the whole class's marks.
-    final studentStatuses = <String, String>{
-      for (final id in presentIds)
-        if (isUuid(id)) id: 'present',
-      for (final id in absentIds)
-        if (isUuid(id)) id: 'absent',
+    final studentStatuses = {
+      for (final entry in statuses.entries)
+        if (isUuid(entry.key)) entry.key: entry.value,
     };
     if (studentStatuses.isEmpty) {
       throw StateError(
@@ -178,4 +171,3 @@ class AttendanceSaveService {
     await _enqueueSync(op);
   }
 }
-

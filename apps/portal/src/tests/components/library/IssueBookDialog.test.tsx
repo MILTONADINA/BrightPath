@@ -23,8 +23,11 @@ vi.mock('date-fns', () => ({
 }));
 
 const borrowMutate = vi.fn();
+const { useLibraryBooksMock } = vi.hoisted(() => ({
+  useLibraryBooksMock: vi.fn(),
+}));
 vi.mock('@/hooks/useLibrary', () => ({
-  useLibraryBooks: () => ({ data: [{ id: 'book-1', title: 'Things Fall Apart' }], isLoading: false }),
+  useLibraryBooks: (filters?: unknown) => useLibraryBooksMock(filters),
   useBorrowBook: () => ({ mutate: borrowMutate, isPending: false }),
 }));
 
@@ -53,6 +56,10 @@ vi.mock('@/components/ui/button', () => ({
 
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: (props: any) => <input {...props} />,
 }));
 
 vi.mock('@/components/ui/select', () => ({
@@ -92,6 +99,10 @@ const wrap = (ui: React.ReactElement) => render(
 describe('IssueBookDialog', () => {
   beforeEach(() => {
     borrowMutate.mockClear();
+    useLibraryBooksMock.mockReset().mockReturnValue({
+      data: [{ id: 'book-1', title: 'Things Fall Apart' }],
+      isLoading: false,
+    });
     (toast.error as ReturnType<typeof vi.fn>).mockClear();
   });
 
@@ -174,6 +185,19 @@ describe('IssueBookDialog', () => {
     wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText(/John Kamau - 2024\/001/)).toBeDefined();
     expect(screen.getByText('Things Fall Apart')).toBeDefined();
+  });
+
+  it('queries the server when staff search the issue-book catalogue', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Search by title or ISBN...'), {
+      target: { value: '978-later-isbn' },
+    });
+
+    expect(useLibraryBooksMock).toHaveBeenLastCalledWith({
+      available: true,
+      search: '978-later-isbn',
+    });
   });
 
   it('blocks issuing when no student/book selected and does not call the mutation', () => {

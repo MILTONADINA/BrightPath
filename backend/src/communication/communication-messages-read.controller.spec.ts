@@ -57,30 +57,26 @@ describe('CommunicationMessagesReadController', () => {
         data: [],
         total: 0,
       });
-      const query = { type: 'direct' } as any;
+      const query = { folder: 'inbox' } as any;
       const result = await controller.getMessages(mockReq(), query);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
         query,
-        1,
-        25,
       );
       expect(result).toEqual({ data: [], total: 0 });
     });
 
     it('should read page/limit off the single merged query DTO', async () => {
       await controller.getMessages(mockReq(), {
-        status: 'unread',
+        folder: 'archived',
         page: 3,
         limit: 50,
       } as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        expect.objectContaining({ status: 'unread' }),
-        3,
-        50,
+        expect.objectContaining({ folder: 'archived', page: 3, limit: 50 }),
       );
     });
 
@@ -93,8 +89,6 @@ describe('CommunicationMessagesReadController', () => {
         'tenant-1',
         'uid-1',
         expect.anything(),
-        1,
-        25,
       );
     });
 
@@ -105,8 +99,6 @@ describe('CommunicationMessagesReadController', () => {
         '',
         '',
         expect.anything(),
-        1,
-        25,
       );
     });
   });

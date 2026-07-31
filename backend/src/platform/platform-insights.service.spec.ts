@@ -262,25 +262,37 @@ describe('PlatformInsightsService', () => {
   });
 
   describe('getMrr', () => {
-    it('computes MRR from active subscriptions and growth vs previous month', async () => {
+    it('compares USD subscription MRR with subscription billing history, never school-fee collections', async () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { plan_catalog: { monthly_price_cents: 10000 } },
         { plan_catalog: { monthly_price_cents: 5000 } },
         { plan_catalog: null },
       ]);
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 100 }]);
+      prisma.$queryRaw.mockImplementation((query: { strings: string[] }) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('FROM subscription_invoices'))
+          return Promise.resolve([
+            { currency: 'USD', mrr: '150.00' },
+            { currency: 'KES', mrr: '999.00' },
+          ]);
+        if (sql.includes('FROM payments p'))
+          return Promise.resolve([{ currency: 'KES', revenue: 100 }]);
+        return Promise.reject(new Error(`Unexpected query: ${sql}`));
+      });
 
       const result = await service.getMrr();
 
       expect(result.current_mrr).toBe(150);
-      expect(result.previous_mrr).toBe(100);
-      expect(result.growth_rate).toBe(50);
+      expect(result.previous_mrr).toBe(150);
+      expect(result.growth_rate).toBe(0);
       expect(result.projected_arr).toBe(1800);
-      expect(result.previous_mrr_currency).toBe('KES');
+      expect(result.previous_mrr_currency).toBe('USD');
+      expect(result.previous_mrr_unconverted_currencies).toEqual(['KES']);
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
-      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
-      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
+      expect(sql.strings.join(' ')).toContain('FROM subscription_invoices');
+      expect(sql.strings.join(' ')).not.toContain('FROM payments p');
+      expect(sql.strings.join(' ')).toContain('billing_period_start');
+      expect(sql.strings.join(' ')).toContain("NOT LIKE 'OVG-%'");
     });
 
     it('returns 0 growth when previous month revenue is 0', async () => {

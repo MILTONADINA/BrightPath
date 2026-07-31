@@ -267,7 +267,7 @@ export function SetupChecklist() {
           variant="outlined"
           size="small"
           startIcon={<AutoFixHighIcon />}
-          onClick={() => navigate("/onboarding/school-admin")}
+          onClick={() => navigate("/onboarding/school-admin?guided=true")}
           sx={{ textTransform: "none", fontWeight: 500, flex: 1 }}
         >
           Guided Setup

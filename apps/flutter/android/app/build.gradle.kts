@@ -33,6 +33,27 @@ val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+val requiredSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val releaseStoreFile = keystoreProperties["storeFile"]
+    ?.toString()
+    ?.takeIf { it.isNotBlank() }
+    ?.let { project.file(it) }
+val releaseSigningConfigured = requiredSigningKeys.all {
+    !keystoreProperties[it]?.toString().isNullOrBlank()
+} && releaseStoreFile?.isFile == true
+val allowNonPublishableRelease =
+    System.getenv("BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE")
+        ?.equals("true", ignoreCase = true) == true
+val requestedReleaseTask = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+
+if (requestedReleaseTask && !releaseSigningConfigured && !allowNonPublishableRelease) {
+    throw GradleException(
+        "Release signing is not configured. Provide android/key.properties and its keystore, " +
+            "or set BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE=true only for a compile check.",
+    )
+}
 
 android {
     namespace = "school.brightpath.brightpath"
@@ -72,8 +93,8 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                storeFile = file(keystoreProperties["storeFile"]?.toString() ?: "")
+            if (releaseSigningConfigured) {
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"]?.toString() ?: ""
                 keyAlias = keystoreProperties["keyAlias"]?.toString() ?: ""
                 keyPassword = keystoreProperties["keyPassword"]?.toString() ?: ""
@@ -102,13 +123,12 @@ android {
                 "proguard-rules.pro",
             )
 
-            // Uses release keystore from android/key.properties when present
-            // (required for Play Store submission). Falls back to debug signing
-            // so that `flutter run --release` still works in CI without a keystore.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // A normal release build must be publishable. Local/CI compile checks
+            // may explicitly opt into a debug-signed, non-publishable artifact.
+            signingConfig = when {
+                releaseSigningConfigured -> signingConfigs.getByName("release")
+                allowNonPublishableRelease -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
     }

@@ -55,9 +55,8 @@ export class CreateInvoiceDto {
 }
 
 export class UpdateInvoiceDto {
-  // PATCHABLE_INVOICE_STATUSES excludes the terminal cancelled/void/refunded
-  // states: this PATCH can neither set one nor (per invoice-update.helper) update
-  // FROM one — voiding goes through the dedicated cancel/void endpoints (R6-33).
+  // Client PATCH may set only operator-managed states. Payment-derived
+  // paid/partial and terminal cancelled/refunded states use dedicated flows.
   @IsOptional() @IsIn(PATCHABLE_INVOICE_STATUSES) status?: string;
   // R18-03: the invoices model column is `amount_paid` (Decimal) — NOT
   // `paid_amount` (which lives only on the unrelated payment_installments

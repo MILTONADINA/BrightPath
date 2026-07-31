@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -10,8 +11,10 @@ import { PrismaService } from '../prisma/prisma.service';
  * collides on a double-click / offline-replay: a warden/parent who taps "Pay"
  * twice raises a 2nd STK / Stripe / request-to-pay prompt AND writes a 2nd
  * pending row against one invoice (duplicate ledger / possible over-collection).
- * The global IdempotencyInterceptor is inert on these routes (clients send
- * `idempotency-key`, the interceptor keys on `x-idempotency-key`).
+ * The global IdempotencyInterceptor protects clients that send a stable
+ * idempotency key, but the header is optional and two different gateway routes
+ * necessarily have different endpoint keys. These finance-specific guards are
+ * therefore still required.
  *
  * Mirrors findExistingFinanceInvoice (R72-13) / financial invoice-create.helper
  * (R71-03): a tenant-scoped natural-key read short-circuits to an existing
@@ -24,22 +27,111 @@ import { PrismaService } from '../prisma/prisma.service';
  * Tenant-scoped because the Prisma `postgres` role bypasses RLS — an unscoped
  * read could match another tenant's row.
  *
- * RESIDUAL RACE: two truly-concurrent initiates can both pass this read before
- * either insert commits. The proposed partial @@unique([tenant_id, invoice_id,
- * amount, payment_method]) WHERE status='pending' AND deleted_at IS NULL index
- * (docs/audit/proposed-migrations/r77_idempotency_unique_indexes.sql) makes the
- * guard durable; we do NOT add it here (read-only on schema — owner-gated).
+ * The natural-key read handles ordinary replays. A separate invoice-level,
+ * atomic reservation below closes the read-before-provider-call race and also
+ * serializes attempts made through different gateways.
  */
 
 /** Default recency window (ms): a double-click / offline-replay lands well inside this. */
 export const PENDING_PAYMENT_DEDUPE_WINDOW_MS = 5 * 60 * 1000;
+
+type PaymentAttemptReservation = {
+  key: string;
+  token: string;
+  tenantId: string;
+};
+
+function reservationMarker(token: string, paymentMethod: string) {
+  return {
+    __feePaymentAttempt: true,
+    token,
+    paymentMethod,
+  };
+}
+
+/**
+ * Atomically reserve the right to contact a payment provider for an invoice.
+ *
+ * The key deliberately excludes gateway and amount: while one attempt is live,
+ * a concurrent M-Pesa/Stripe/MoMo request for the same invoice must not create a
+ * second external charge. `idempotency_keys.key` is a global PK, so create is
+ * the cross-instance compare-and-set. An expired reservation is taken over with
+ * one conditional update; only its winner may proceed.
+ *
+ * Successful initiations retain the reservation for the same five-minute
+ * window as the pending-row replay guard. Provider failures release it so a
+ * legitimate retry is not delayed. A caller that receives null must not contact
+ * its provider.
+ */
+export async function reserveInvoicePaymentAttempt(
+  prisma: PrismaService,
+  args: {
+    tenantId: string;
+    invoiceId: string;
+    paymentMethod: string;
+    nowMs: number;
+    windowMs?: number;
+  },
+): Promise<PaymentAttemptReservation | null> {
+  const key = `finance:fee-payment-attempt:${args.tenantId}:${args.invoiceId}`;
+  const token = randomUUID();
+  const expiresAt = new Date(
+    args.nowMs + (args.windowMs ?? PENDING_PAYMENT_DEDUPE_WINDOW_MS),
+  );
+  const data = {
+    key,
+    tenant_id: args.tenantId,
+    method: 'POST',
+    path: `/finance/fee-payment-attempt/${args.invoiceId}`,
+    response: reservationMarker(token, args.paymentMethod),
+    expires_at: expiresAt,
+  };
+
+  try {
+    await prisma.idempotency_keys.create({ data });
+    return { key, token, tenantId: args.tenantId };
+  } catch (error) {
+    if ((error as { code?: string })?.code !== 'P2002') throw error;
+  }
+
+  const takeover = await prisma.idempotency_keys.updateMany({
+    where: {
+      key,
+      tenant_id: args.tenantId,
+      expires_at: { lte: new Date(args.nowMs) },
+    },
+    data: {
+      tenant_id: args.tenantId,
+      method: data.method,
+      path: data.path,
+      response: data.response,
+      expires_at: expiresAt,
+    },
+  });
+  return takeover.count === 1 ? { key, token, tenantId: args.tenantId } : null;
+}
+
+/** Release only the caller's still-owned reservation after provider failure. */
+export async function releaseInvoicePaymentAttempt(
+  prisma: PrismaService,
+  reservation: PaymentAttemptReservation,
+  paymentMethod: string,
+): Promise<void> {
+  await prisma.idempotency_keys.deleteMany({
+    where: {
+      key: reservation.key,
+      tenant_id: reservation.tenantId,
+      response: { equals: reservationMarker(reservation.token, paymentMethod) },
+    },
+  });
+}
 
 export async function findRecentPendingPayment(
   prisma: PrismaService,
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated amount is used only as an exact pending-row key.
     paymentMethod: string;
     nowMs: number;
     windowMs?: number;
@@ -76,7 +168,7 @@ export async function mpesaDuplicatePendingResponse(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated whole-shilling amount is used only for replay lookup.
     nowMs: number;
   },
 ): Promise<{
@@ -109,7 +201,7 @@ export async function stripeDuplicatePendingPaymentRef(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number;
+    amount: number; // justified: validated Stripe amount is used only for replay lookup.
     nowMs: number;
   },
 ): Promise<string | null> {

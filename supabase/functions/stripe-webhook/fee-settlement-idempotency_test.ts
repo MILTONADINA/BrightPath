@@ -3,6 +3,8 @@ import {
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  reconcileFeePayment,
+  reconcileStripeSubscriptionPayment,
   settleStripeSucceededPayment,
   StripeFeeInvoiceCreditError,
   type StripeFeeSettlementDb,
@@ -22,7 +24,7 @@ type SubscriptionPayment = {
   id: string;
   tenant_id: string;
   amount: string;
-  invoice_id: null;
+  invoice_id: string;
   payment_reference: string;
   status: string;
   processed_at: string | null;
@@ -52,13 +54,23 @@ function fakeSettlementDb(options: {
   const state = {
     fee: options.fee ?? null,
     subscription: options.subscription ?? null,
+    subscriptionInvoice: options.subscription
+      ? {
+        id: options.subscription.invoice_id,
+        tenant_id: options.subscription.tenant_id,
+        status: "open",
+        paid_at: null as string | null,
+      }
+      : null,
     invoiceCredits: 0,
     subscriptionClaims: 0,
+    subscriptionInvoiceWrites: 0,
   };
 
   function rowFor(table: string): Record<string, unknown> | null {
     if (table === "payments") return state.fee;
     if (table === "subscription_payments") return state.subscription;
+    if (table === "subscription_invoices") return state.subscriptionInvoice;
     return null;
   }
 
@@ -76,10 +88,18 @@ function fakeSettlementDb(options: {
               const row = rowFor(table);
               const matched = !!row && matches(row, filters);
               if (
+                matched &&
                 table === "subscription_payments" &&
                 values.status === "completed"
               ) {
                 state.subscriptionClaims += 1;
+              }
+              if (
+                matched &&
+                table === "subscription_invoices" &&
+                values.status === "paid"
+              ) {
+                state.subscriptionInvoiceWrites += 1;
               }
               if (matched) Object.assign(row, values);
               return Promise.resolve({
@@ -149,7 +169,7 @@ const subscriptionPayment = (): SubscriptionPayment => ({
   id: "sub-1",
   tenant_id: "11111111-1111-1111-1111-111111111111",
   amount: "500.00",
-  invoice_id: null,
+  invoice_id: "33333333-3333-3333-3333-333333333333",
   payment_reference: "pi_subscription",
   status: "pending",
   processed_at: null,
@@ -170,6 +190,30 @@ Deno.test("concurrent duplicate succeeded webhooks credit a fee invoice exactly 
   assertEquals(fake.state.subscriptionClaims, 0);
 });
 
+Deno.test("a failed fee PaymentIntent can later succeed and credit exactly once", async () => {
+  const fake = fakeSettlementDb({ fee: feePayment() });
+
+  const failedRows = await reconcileFeePayment(fake.db, "pi_fee", "pending", {
+    status: "failed",
+    metadata: { stripe_event_id: "evt_failed" },
+  });
+  assertEquals(failedRows.length, 1);
+  assertEquals(fake.state.fee?.status, "failed");
+
+  assertEquals(
+    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_succeeded"),
+    "fee-settled",
+  );
+  assertEquals(fake.state.fee?.status, "completed");
+  assertEquals(fake.state.invoiceCredits, 1);
+
+  assertEquals(
+    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_succeeded"),
+    "fee-already-settled",
+  );
+  assertEquals(fake.state.invoiceCredits, 1);
+});
+
 Deno.test("a genuinely absent fee row falls back to subscription settlement", async () => {
   const fake = fakeSettlementDb({
     fee: null,
@@ -185,8 +229,49 @@ Deno.test("a genuinely absent fee row falls back to subscription settlement", as
     "subscription-settled",
   );
   assertEquals(fake.state.subscription?.status, "completed");
+  assertEquals(fake.state.subscriptionInvoice?.status, "paid");
   assertEquals(fake.state.subscriptionClaims, 1);
+  assertEquals(fake.state.subscriptionInvoiceWrites, 1);
   assertEquals(fake.state.invoiceCredits, 0);
+});
+
+Deno.test("a failed subscription PaymentIntent can later succeed and settle exactly once", async () => {
+  const fake = fakeSettlementDb({
+    fee: null,
+    subscription: subscriptionPayment(),
+  });
+
+  assertEquals(
+    await reconcileStripeSubscriptionPayment(
+      fake.db,
+      "pi_subscription",
+      "pending",
+      "failed",
+    ),
+    true,
+  );
+  assertEquals(fake.state.subscription?.status, "failed");
+  assertEquals(fake.state.subscriptionInvoice?.status, "open");
+
+  assertEquals(
+    await settleStripeSucceededPayment(
+      fake.db,
+      "pi_subscription",
+      "evt_subscription_succeeded",
+    ),
+    "subscription-settled",
+  );
+  assertEquals(fake.state.subscription?.status, "completed");
+  assertEquals(fake.state.subscriptionInvoice?.status, "paid");
+  assertEquals(fake.state.subscriptionClaims, 1);
+  assertEquals(fake.state.subscriptionInvoiceWrites, 1);
+
+  await settleStripeSucceededPayment(
+    fake.db,
+    "pi_subscription",
+    "evt_subscription_succeeded",
+  );
+  assertEquals(fake.state.subscriptionInvoiceWrites, 1);
 });
 
 Deno.test("an invoice-credit failure re-arms the fee payment for provider retry", async () => {

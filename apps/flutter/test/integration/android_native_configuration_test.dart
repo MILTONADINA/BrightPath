@@ -27,10 +27,42 @@ void main() {
       );
     });
 
+    test('release signing never silently falls back to the debug key', () {
+      final appBuild = File('android/app/build.gradle.kts').readAsStringSync();
+
+      expect(
+        appBuild,
+        contains('BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE'),
+        reason: 'Non-publishable release artifacts require an explicit opt-in.',
+      );
+      expect(
+        appBuild,
+        contains('throw GradleException('),
+        reason: 'A normal release build must fail without upload credentials.',
+      );
+      expect(
+        appBuild,
+        isNot(
+          matches(
+            RegExp(
+              r'else\s*\{\s*signingConfigs\.getByName\("debug"\)\s*\}',
+              multiLine: true,
+            ),
+          ),
+        ),
+        reason: 'An unconditional debug-key fallback produces a rejected AAB.',
+      );
+    });
+
     test('one-shot gallery picking does not request broad media access', () {
       final manifest =
           File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
 
+      expect(
+        manifest,
+        contains('xmlns:tools="http://schemas.android.com/tools"'),
+        reason: 'Manifest-merger removals require the Android tools namespace.',
+      );
       expect(
         manifest,
         contains('android.permission.CAMERA'),
@@ -39,12 +71,20 @@ void main() {
       for (final permission in const [
         'android.permission.READ_MEDIA_IMAGES',
         'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_AUDIO',
         'android.permission.READ_EXTERNAL_STORAGE',
       ]) {
         expect(
           manifest,
-          isNot(contains(permission)),
-          reason: '$permission grants access broader than the system picker.',
+          matches(
+            RegExp(
+              '<uses-permission\\s+'
+              'android:name="${RegExp.escape(permission)}"\\s+'
+              'tools:node="remove"\\s*/>',
+              multiLine: true,
+            ),
+          ),
+          reason: '$permission must be removed from dependency manifests.',
         );
       }
     });

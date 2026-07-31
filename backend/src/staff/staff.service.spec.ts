@@ -44,6 +44,7 @@ describe('StaffService', () => {
     },
     user_roles: {
       findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
     // Batch-transaction stub: resolve the array of already-built operation
     // promises, rejecting the whole batch when any op rejects (rollback shape).
@@ -153,6 +154,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
@@ -216,6 +218,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: profilesUpsertMock },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
@@ -297,6 +300,7 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
+            public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
@@ -570,7 +574,7 @@ describe('StaffService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('staff-1', 'tenant-1');
+      const result = await service.remove('staff-1', 'tenant-1', 'admin-user');
 
       expect(result.count).toBe(1);
 
@@ -590,9 +594,9 @@ describe('StaffService', () => {
     it('should throw BadRequestException when staff not found for deletion', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
-        'Staff member not found',
-      );
+      await expect(
+        service.remove('bad-id', 'tenant-1', 'admin-user'),
+      ).rejects.toThrow('Staff member not found');
     });
   });
 

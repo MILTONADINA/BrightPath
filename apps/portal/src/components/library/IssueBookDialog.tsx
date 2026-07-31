@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -35,9 +36,14 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const [dueDate, setDueDate] = useState<Date>();
   const [studentId, setStudentId] = useState("");
   const [bookId, setBookId] = useState("");
+  const [bookSearch, setBookSearch] = useState("");
 
   const { data: students } = useStudents();
-  const { data: books } = useLibraryBooks({ available: true });
+  const normalizedBookSearch = bookSearch.trim();
+  const { data: books } = useLibraryBooks({
+    available: true,
+    ...(normalizedBookSearch ? { search: normalizedBookSearch } : {}),
+  });
   const borrowBook = useBorrowBook();
 
   const handleIssue = () => {
@@ -61,6 +67,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           onOpenChange(false);
           setStudentId("");
           setBookId("");
+          setBookSearch("");
           setIssueDate(undefined);
           setDueDate(undefined);
         },
@@ -98,6 +105,13 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="book">Book</Label>
+            <Input
+              id="book-search"
+              aria-label="Search books by title or ISBN"
+              placeholder="Search by title or ISBN..."
+              value={bookSearch}
+              onChange={(event) => setBookSearch(event.target.value)}
+            />
             <Select value={bookId} onValueChange={setBookId}>
               <SelectTrigger id="book">
                 <SelectValue placeholder="Select book" />

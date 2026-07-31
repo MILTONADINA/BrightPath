@@ -46,7 +46,7 @@ describe('app-version.helpers', () => {
   describe('defaultStoreUrl', () => {
     it('returns Google Play URL for android', () => {
       expect(defaultStoreUrl('android')).toBe(
-        'https://play.google.com/store/apps/details?id=school.brightpath',
+        'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
       );
     });
     it('returns App Store URL for ios', () => {

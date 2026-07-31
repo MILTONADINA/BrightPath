@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
@@ -14,6 +13,7 @@ import {
   listPlanInstances,
 } from './owner-invoice.helper';
 import { listOwnerTransferRequests } from './owner-principal-transfer.helper';
+import { createOwnerPrincipalTransferRequest } from './owner-principal-transfer-write.helper';
 
 /**
  * Owner-level billing / principal-transfer / live-usage reads and writes.
@@ -65,62 +65,7 @@ export class OwnerBillingService {
     dto: PrincipalTransferRequestDto,
     tenantId: string,
   ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-
-    const school = await this.prisma.schools.findFirst({
-      where: { id: dto.schoolId, tenant_id: tenantId },
-      select: { id: true, principal_id: true },
-    });
-    if (!school) throw new NotFoundException('School not found');
-
-    // Resolve the FROM principal: explicit body value, else the school's
-    // current principal_id (a profiles id) mapped back to its user_id.
-    let fromPrincipalId = dto.currentPrincipalId ?? null;
-    if (!fromPrincipalId && school.principal_id) {
-      const current = await this.prisma.staff.findFirst({
-        where: {
-          profile_id: school.principal_id,
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        select: { user_id: true },
-      });
-      fromPrincipalId = current?.user_id ?? null;
-    }
-    if (!fromPrincipalId) {
-      throw new BadRequestException(
-        'No current principal to transfer from; assign one first.',
-      );
-    }
-
-    // Idempotency: a double-submit must not open competing pending approvals
-    // for the same source principal. There is no school column on the request,
-    // so the SOURCE is keyed by (tenant_id, from_principal_id, status:'pending').
-    // If one already awaits approval, return it instead of creating a second.
-    const existingPending =
-      await this.prisma.principal_transfer_requests.findFirst({
-        where: {
-          tenant_id: tenantId,
-          from_principal_id: fromPrincipalId,
-          status: 'pending',
-        },
-      });
-    if (existingPending) {
-      return existingPending;
-    }
-
-    return this.prisma.principal_transfer_requests.create({
-      data: {
-        tenant_id: tenantId,
-        from_principal_id: fromPrincipalId,
-        to_principal_id: dto.requestedPrincipalId,
-        reason: dto.reason ?? 'Owner-initiated transfer',
-        effective_date: dto.effectiveDate
-          ? new Date(dto.effectiveDate)
-          : new Date(),
-        status: 'pending',
-      },
-    });
+    return createOwnerPrincipalTransferRequest(this.prisma, dto, tenantId);
   }
 
   /**

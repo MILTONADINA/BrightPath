@@ -16,6 +16,7 @@
 // `tenantId` is therefore a non-null string, never null.
 
 export interface IncomingLogRow {
+  id: string;
   tenant_id: string;
   type: string;
   recipient_type: string;
@@ -28,20 +29,50 @@ export interface IncomingLogRow {
   metadata: Record<string, unknown>;
 }
 
+const INBOUND_LOG_ID_DOMAIN = "brightpath:whatsapp-inbound:v1";
+
+/**
+ * Derive a collision-resistant UUIDv8 from the tenant and Meta message id.
+ * Explicitly inserting this as the communication_logs primary key turns the
+ * existing PK constraint into the atomic deduplication claim: concurrent
+ * deliveries race on one id, and the loser receives PostgreSQL 23505.
+ */
+async function deterministicIncomingLogId(
+  tenantId: string,
+  messageId: string,
+): Promise<string> {
+  const input = new TextEncoder().encode(
+    `${INBOUND_LOG_ID_DOMAIN}\0${tenantId}\0${messageId}`,
+  );
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+  const bytes = digest.slice(0, 16);
+
+  // RFC 9562 UUIDv8 (application-defined payload) + RFC variant bits.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${
+    hex.slice(16, 20)
+  }-${hex.slice(20)}`;
+}
+
 /**
  * Builds the canonical `communication_logs` row for an inbound WhatsApp
  * message. `tenantId` is the resolved (non-null) owning tenant, `fromPhone` the
  * sender's number, `body` the message text (or a type marker), `messageId` the
  * WhatsApp message id, `messageType` the WhatsApp payload type (text/image/…).
  */
-export function buildIncomingLogRow(
+export async function buildIncomingLogRow(
   tenantId: string,
   fromPhone: string,
   body: string,
   messageId: string,
   messageType: string,
-): IncomingLogRow {
+): Promise<IncomingLogRow> {
   return {
+    id: await deterministicIncomingLogId(tenantId, messageId),
     tenant_id: tenantId,
     type: "whatsapp_incoming",
     recipient_type: "inbound",

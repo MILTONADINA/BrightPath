@@ -26,8 +26,8 @@ export '../responsive/desktop_shell.dart' show AppShell;
 /// they are redirected to /home. Routes not listed here are accessible to any
 /// authenticated user.
 const _roleGuards = <String, List<String>>{
-  '/attendance': ['teacher', 'admin', 'principal'],
-  '/attendance/mark': ['teacher', 'admin', 'principal'],
+  '/attendance': ['teacher', 'admin'],
+  '/attendance/mark': ['teacher', 'admin'],
   '/grades/entry': ['teacher', 'admin'],
   '/payments': ['parent', 'student'],
   '/clinic': ['nurse', 'admin', 'principal'],

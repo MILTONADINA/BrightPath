@@ -76,6 +76,7 @@ export function useCapabilities() {
     if (hasRole("platform_admin")) return "/platform-admin";
     if (hasRole("vendor")) return "/platform-admin/subscriptions";
     if (hasRole("school_owner") || hasRole("owner")) return "/owner/dashboard";
+    if (hasRole("org_admin")) return "/org/dashboard";
 
     if (hasRole("admin") && hasRole("principal")) return "/admin/dashboard";
     if (hasRole("admin") || hasRole("school_admin")) return "/admin/dashboard";

@@ -8,6 +8,10 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+import {
+  bulkInvoiceRequestId,
+  isBulkInvoiceReplay,
+} from './bulk-invoice-idempotency.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -147,6 +151,14 @@ export class FinanceInvoiceOpsService {
     const errors: { studentId: string; error: string }[] = [];
     for (let i = 0; i < dto.studentIds.length; i += 1) {
       const studentId = dto.studentIds[i];
+      const clientRequestId = bulkInvoiceRequestId({
+        tenantId: t,
+        studentId,
+        academicYearId: dto.academicYearId,
+        termId: dto.termId,
+        dueDate: dto.dueDate,
+        feeStructureIds: structures.map((structure) => structure.id),
+      });
       try {
         await this.invoices.create(userId, {
           invoice_number: `BULK-${stamp}-${run}-${i}`,
@@ -159,10 +171,15 @@ export class FinanceInvoiceOpsService {
           // Bulk generation issues charges immediately; the DB's draft default
           // would hide every generated bill from balances and reconciliation.
           status: 'pending',
+          client_request_id: clientRequestId,
           items,
         });
         created += 1;
       } catch (e) {
+        if (await isBulkInvoiceReplay(this.prisma, t, clientRequestId, e)) {
+          created += 1;
+          continue;
+        }
         const message = e instanceof Error ? e.message : String(e);
         this.logger.warn(
           `Bulk invoice generation failed for student ${studentId}: ${message}`,

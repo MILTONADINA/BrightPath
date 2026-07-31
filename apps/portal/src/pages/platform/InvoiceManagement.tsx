@@ -21,8 +21,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { InvoiceEditDialog } from "./InvoiceEditDialog";
-import type { Invoice } from "./InvoiceEditDialog";
+import { InvoiceEditDialog, type Invoice } from "./InvoiceEditDialog";
+import { formatInvoiceTotalsByCurrency } from "./invoice-currency-totals";
 
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -59,16 +59,16 @@ export default function InvoiceManagement() {
       tenant_name: inv.tenant_name || "Unknown",
       invoice_number: inv.invoice_number || `INV-${String(1000 + i).padStart(5, "0")}`,
       amount: Number(inv.amount ?? 0),
-      currency: inv.currency || "KES",
+      currency: inv.currency || "USD",
       status: getInvoiceStatus(inv),
       due_date: inv.due_date || new Date().toISOString(),
       paid_at: inv.paid_date || undefined,
       items: [{ description: "Subscription", amount: Number(inv.amount ?? 0) }],
     }));
 
-    const totalRevenue = formattedInvoices.filter(i => i.status === "paid").reduce((sum, i) => sum + i.amount, 0);
-    const pendingAmount = formattedInvoices.filter(i => i.status === "pending").reduce((sum, i) => sum + i.amount, 0);
-    const overdueAmount = formattedInvoices.filter(i => i.status === "overdue").reduce((sum, i) => sum + i.amount, 0);
+    const totalRevenue = formatInvoiceTotalsByCurrency(formattedInvoices, "paid");
+    const pendingAmount = formatInvoiceTotalsByCurrency(formattedInvoices, "pending");
+    const overdueAmount = formatInvoiceTotalsByCurrency(formattedInvoices, "overdue");
 
     return { invoices: formattedInvoices, totalRevenue, pendingAmount, overdueAmount };
      
@@ -177,7 +177,7 @@ export default function InvoiceManagement() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-                KES {((data?.totalRevenue || 0) / 1000).toFixed(0)}K
+                {data?.totalRevenue}
               </Box>
             </CardContent>
           </Card>
@@ -188,7 +188,7 @@ export default function InvoiceManagement() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
-                KES {((data?.pendingAmount || 0) / 1000).toFixed(0)}K
+                {data?.pendingAmount}
               </Box>
             </CardContent>
           </Card>
@@ -199,7 +199,7 @@ export default function InvoiceManagement() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
-                KES {((data?.overdueAmount || 0) / 1000).toFixed(0)}K
+                {data?.overdueAmount}
               </Box>
             </CardContent>
           </Card>

@@ -1,23 +1,18 @@
 import { useState, useEffect } from "react";
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
-import MailIcon from "@mui/icons-material/Mail";
 import PersonIcon from "@mui/icons-material/Person";
-import PhoneIcon from "@mui/icons-material/Phone";
 import SearchIcon from "@mui/icons-material/Search";
+import Pagination from "@mui/material/Pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -25,14 +20,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStaff, useDeleteStaff, useDepartments } from "@/hooks/queries/useStaff";
+import { useStaffPage, useDeleteStaff } from "@/hooks/queries/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import type { StaffMember } from "@/types/common";
+import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
-import { getInitials } from "./staffUtils";
-import { filterStaffDirectory } from "./staffDirectoryFilter";
+import { StaffDirectoryRow } from "./StaffDirectoryRow";
+
+const PAGE_SIZE = 25;
+
+function supportedRoleFilter(value: string): "all" | "teacher" | "non_teaching" {
+  if (value === "teacher") return "teacher";
+  if (value === "non_teaching" || value === "admin" || value === "support") {
+    return "non_teaching";
+  }
+  return "all";
+}
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
@@ -44,23 +47,40 @@ export function StaffDirectoryTab({
   createDialogRequest = 0,
 }: StaffDirectoryTabProps = {}) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>(initialRoleFilter);
-  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [roleFilter, setRoleFilter] = useState(supportedRoleFilter(initialRoleFilter));
+  const [page, setPage] = useState(1);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
-  const { data: allStaffResult, isLoading } = useStaff();
+  const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
+  const normalizedSearch = searchQuery.trim();
+  const { data: staffPage, isLoading } = useStaffPage({
+    page,
+    limit: PAGE_SIZE,
+    search: normalizedSearch || undefined,
+    isTeachingStaff:
+      roleFilter === "teacher"
+        ? true
+        : roleFilter === "non_teaching"
+          ? false
+          : undefined,
+  });
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id?: string }>({
     open: false,
   });
-  const allStaff = (allStaffResult?.data || allStaffResult || []) as StaffMember[];
-
-  const { data: departments } = useDepartments();
+  const staff = staffPage?.data ?? [];
+  const totalPages = Math.max(
+    1,
+    Math.ceil((staffPage?.meta.total ?? 0) / (staffPage?.meta.limit || PAGE_SIZE)),
+  );
   const deleteMutation = useDeleteStaff();
 
   // Update local filter when prop changes
   useEffect(() => {
-    setRoleFilter(initialRoleFilter);
+    setRoleFilter(supportedRoleFilter(initialRoleFilter));
   }, [initialRoleFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [normalizedSearch, roleFilter]);
 
   useEffect(() => {
     if (createDialogRequest > 0) {
@@ -69,14 +89,7 @@ export function StaffDirectoryTab({
     }
   }, [createDialogRequest]);
 
-  const staff = filterStaffDirectory(
-    allStaff,
-    searchQuery,
-    roleFilter,
-    departmentFilter,
-  );
-
-  const handleEdit = (staff: StaffMember) => {
+  const handleEdit = (staff: Staff) => {
     setEditingStaff(staff);
     setIsCreateDialogOpen(true);
   };
@@ -113,7 +126,7 @@ export function StaffDirectoryTab({
               <Box sx={{ position: 'relative' }}>
                 <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'text.secondary', height: 16, width: 16 }} />
                 <Input
-                  placeholder="Search by name, email, or employee ID..."
+                  placeholder="Search by name, designation, or staff number..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   sx={{ pl: 5 }}
@@ -126,23 +139,8 @@ export function StaffDirectoryTab({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="teacher">Teachers</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="principal">Principal</SelectItem>
-                <SelectItem value="support">Support</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger sx={{ width: '150px' }} aria-label="Filter by department">
-                <SelectValue placeholder="All Departments" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Departments</SelectItem>
-                {departments?.map((dept: unknown) => (
-                  <SelectItem key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
+                <SelectItem value="teacher">Teaching Staff</SelectItem>
+                <SelectItem value="non_teaching">Non-teaching Staff</SelectItem>
               </SelectContent>
             </Select>
           </Box>
@@ -170,99 +168,30 @@ export function StaffDirectoryTab({
                   <TableHead>Type</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Contact</TableHead>
-                  <TableHead>Schedule</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {staff.map((member) => (
-                  <TableRow key={member.id}>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ height: 40, width: 40 }}>
-                          <AvatarFallback>
-                            {getInitials(member.profiles?.full_name || "N/A")}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <Box component="p" sx={{ fontWeight: 500 }}>{member.profiles?.full_name || "N/A"}</Box>
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            ID: {member.employee_number}
-                          </Box>
-                        </div>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      {member.designation ? (
-                        <Badge variant="default" sx={{ textTransform: 'capitalize' }}>
-                          {member.designation.replace(/_/g, " ")}
-                        </Badge>
-                      ) : (
-                        <Box component="span" sx={{ color: 'text.secondary' }}>—</Box>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {member.employee_type ? (
-                        <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
-                          {member.employee_type}
-                        </Badge>
-                      ) : (
-                        <Box component="span" sx={{ color: 'text.secondary' }}>—</Box>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {member.departments && member.departments.length > 0
-                        ? member.departments.map(d => d.department_name).join(", ")
-                        : "N/A"}
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
-                          <MailIcon sx={{ height: 12, width: 12 }} />
-                          {member.profiles?.email || "N/A"}
-                        </Box>
-                        {member.profiles?.phone && (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                            <PhoneIcon sx={{ height: 12, width: 12 }} />
-                            {member.profiles.phone}
-                          </Box>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {member._count?.timetable_entries || 0} classes
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {member._count?.timetable_entries || 0} periods
-                      </Badge>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(member)}
-                          aria-label="Edit staff member"
-                        >
-                          <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(member.id)}
-                          aria-label="Delete staff member"
-                        >
-                          <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                        </Button>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
+                  <StaffDirectoryRow
+                    key={member.id}
+                    member={member}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                  />
                 ))}
               </TableBody>
             </Table>
+          )}
+          {!isLoading && totalPages > 1 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 2 }}>
+              <Pagination
+                page={page}
+                count={totalPages}
+                onChange={(_event, nextPage) => setPage(nextPage)}
+                color="primary"
+              />
+            </Box>
           )}
         </CardContent>
       </Card>

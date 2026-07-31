@@ -75,3 +75,18 @@ export function safeGatewayView(
   }
   return safe;
 }
+
+export function gatewayErrorMessage(error: unknown): string {
+  const value = error as {
+    response?: {
+      data?: { error?: { message?: string }; errorMessage?: string };
+    };
+    message?: string;
+  };
+  return (
+    value?.response?.data?.error?.message ||
+    value?.response?.data?.errorMessage ||
+    value?.message ||
+    'Connection failed'
+  );
+}

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,6 +46,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useClasses', () => {
+  beforeEach(() => {
+    mockGet.mockReset().mockResolvedValue({ data: [] });
+  });
+
   it('returns all expected properties', () => {
     const { result } = renderHook(() => useClasses(), { wrapper });
     expect(result.current).toBeDefined();
@@ -80,6 +84,34 @@ describe('useClasses', () => {
     await waitFor(() => expect(result.current.classes).toHaveLength(2));
     expect(result.current.classes[0].name).toBe('Grade 1A');
     expect(result.current.classes[1].id).toBe('cls-2');
+  });
+
+  it('exhausts every page for shared class selectors', async () => {
+    mockGet.mockImplementation(
+      async (_url: string, config?: { params?: { page?: number } }) => {
+        const page = config?.params?.page ?? 1;
+        return page === 1
+          ? {
+              data: [{ id: 'cls-1', name: 'Grade 1A', created_at: '', updated_at: '' }],
+              meta: { total: 2, page: 1, limit: 1, hasMore: true },
+            }
+          : {
+              data: [{ id: 'cls-2', name: 'Grade 1B', created_at: '', updated_at: '' }],
+              meta: { total: 2, page: 2, limit: 1, hasMore: false },
+            };
+      }
+    );
+
+    const { result } = renderHook(() => useClasses(), { wrapper });
+
+    await waitFor(() => expect(result.current.classes).toHaveLength(2));
+    expect(result.current.classes.map((item) => item.id)).toEqual(['cls-1', 'cls-2']);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/classes', {
+      params: { page: 1, limit: 100 },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/classes', {
+      params: { page: 2, limit: 100 },
+    });
   });
 
   it('createClass is a function', () => {

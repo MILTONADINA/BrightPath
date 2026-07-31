@@ -90,13 +90,13 @@ export async function logSecurityEvent(
 // ============================================
 
 export async function getMFAStatus(
-  userId: string
+  _userId: string
 ): Promise<{ enabled: boolean; method?: string; verified?: boolean }> {
   const { data } = await backendApi.get<{
     enabled: boolean;
     method?: string;
     verified?: boolean;
-  }>(`/security/mfa/${userId}/status`);
+  }>('/security/2fa/status');
   return data;
 }
 

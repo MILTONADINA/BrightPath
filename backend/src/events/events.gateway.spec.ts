@@ -66,6 +66,9 @@ describe('EventsGateway', () => {
     user_mfa: {
       findFirst: jest.fn(),
     },
+    user_sessions: {
+      findFirst: jest.fn(),
+    },
   };
 
   const mockCache = {
@@ -75,7 +78,10 @@ describe('EventsGateway', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    // Reset implementations and queued one-shot values as well as call history.
+    // `clearAllMocks` leaves mockResolvedValueOnce/mockRejectedValueOnce queues
+    // behind, which lets one stream case determine the next case's outcome.
+    jest.resetAllMocks();
     mockCache.isAvailable.mockReturnValue(false);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -109,6 +115,7 @@ describe('EventsGateway', () => {
       require_mfa: false,
     });
     mockPrisma.user_mfa.findFirst.mockResolvedValue(null);
+    mockPrisma.user_sessions.findFirst.mockResolvedValue(null);
   };
 
   const createMockRequest = (): Request => {
@@ -127,6 +134,20 @@ describe('EventsGateway', () => {
   });
 
   describe('stream', () => {
+    beforeEach(() => {
+      // These cases exercise the stream's own authentication, tenant lookup,
+      // subscription, and cleanup behavior. The real policy guards have their
+      // own dedicated block below; bypass them here so profile mocks describe
+      // only the lookup named by each test, independent of guard internals or
+      // process environment.
+      const streamGateway = gateway as unknown as {
+        enforceGlobalAccessPolicies: (token: string) => Promise<void>;
+      };
+      jest
+        .spyOn(streamGateway, 'enforceGlobalAccessPolicies')
+        .mockResolvedValue(undefined);
+    });
+
     it('should throw UnauthorizedException when token is missing', async () => {
       const req = createMockRequest();
 
@@ -253,14 +274,7 @@ describe('EventsGateway', () => {
     it('should throw UnauthorizedException when profile lookup fails', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      // The stream deliberately evaluates the three global guards first. Let
-      // those policy lookups pass, then fail the gateway's own tenant lookup so
-      // this test reaches the branch named in its description.
-      mockPrisma.profiles.findUnique
-        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
-        .mockResolvedValueOnce({ must_change_password: false })
-        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
-        .mockRejectedValueOnce(new Error('DB error'));
+      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
       const req = createMockRequest();
 
@@ -448,10 +462,20 @@ describe('EventsGateway', () => {
     });
 
     it('allows a fully compliant principal AND proves the guards actually evaluated (no silent skip)', async () => {
+      const factorVerifiedAt = new Date('2026-01-01T00:00:00.000Z');
+      (jwt.verify as jest.Mock).mockReturnValue(
+        authedPayload({ session_id: 'session-1' }),
+      );
       mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
         require_mfa: true,
       });
-      mockPrisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
+      mockPrisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-1',
+        verified_at: factorVerifiedAt,
+      });
+      mockPrisma.user_sessions.findFirst.mockResolvedValue({
+        device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+      });
 
       const result = await gateway.stream('valid-token', createMockRequest());
 
@@ -477,6 +501,16 @@ describe('EventsGateway', () => {
           }),
         }),
       );
+      expect(mockPrisma.user_sessions.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          session_token: 'session-1',
+          is_active: true,
+          ended_at: null,
+        },
+        select: { device_info: true },
+      });
     });
 
     it('keeps a tenant with no security-settings row working exactly as before (MFA control unset)', async () => {

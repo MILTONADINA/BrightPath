@@ -63,19 +63,15 @@ export async function resolveAuthenticatedTenantId(
   }
 }
 
-/**
- * Resolve the authenticated user id (JWT `sub`) STRICTLY from a verified bearer
- * token, mirroring `resolveAuthenticatedTenantId`'s HS256 + audience + issuer
- * verification. Used by the throttle tracker so many devices behind one
- * shared-NAT school router are metered per-user, not per-IP (which would let
- * them starve each other's rate-limit budget). Returns `undefined` when there
- * is no bearer token, the token is invalid, or verification config is missing —
- * callers fall back to `req.ip` for anonymous traffic. Unlike the tenant
- * resolver this needs no DB lookup, so it is synchronous.
- */
-export function resolveAuthenticatedUserId(
+export interface AuthenticatedBearerPrincipal {
+  userId: string;
+  sessionId: string | null;
+}
+
+/** Verify a bearer and return the identity claims used by global guards. */
+export function resolveAuthenticatedPrincipal(
   authorizationHeader: string | undefined,
-): string | undefined {
+): AuthenticatedBearerPrincipal | undefined {
   if (typeof authorizationHeader !== 'string') return undefined;
   const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader.trim());
   const token = match?.[1];
@@ -100,5 +96,22 @@ export function resolveAuthenticatedUserId(
   if (payload.role !== 'authenticated') return undefined;
   const userId = payload.sub;
   if (typeof userId !== 'string' || !userId) return undefined;
-  return userId;
+  const rawSessionId = payload.session_id;
+  return {
+    userId,
+    sessionId:
+      typeof rawSessionId === 'string' && rawSessionId.length > 0
+        ? rawSessionId
+        : null,
+  };
+}
+
+/**
+ * Resolve the authenticated user id (JWT `sub`) STRICTLY from a verified bearer
+ * token. Used by the throttle tracker so shared-NAT users are metered per-user.
+ */
+export function resolveAuthenticatedUserId(
+  authorizationHeader: string | undefined,
+): string | undefined {
+  return resolveAuthenticatedPrincipal(authorizationHeader)?.userId;
 }

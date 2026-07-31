@@ -4,10 +4,20 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
-import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { useQuery } from "@tanstack/react-query";
-import { fetchActivePlanInstances } from "@/lib/api/owner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchActivePlanInstances, generatePlanInvoice } from "@/lib/api/owner";
 import { Box } from "@mui/material";
+import { toast } from "sonner";
+
+function currentBillingPeriod() {
+  const now = new Date();
+  const localDate = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return {
+    start: localDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: localDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  };
+}
 
 export function GenerateInvoiceDialog({
   open,
@@ -16,43 +26,46 @@ export function GenerateInvoiceDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { generateInvoice } = useSubscriptionBilling();
+  const queryClient = useQueryClient();
+  const initialPeriod = currentBillingPeriod();
   const [selectedPlanInstance, setSelectedPlanInstance] = useState("");
-  const [billingPeriodEnd, setBillingPeriodEnd] = useState("");
-  const [amount, setAmount] = useState("");
-  const [description, setDescription] = useState("");
+  const [billingPeriodStart, setBillingPeriodStart] = useState(initialPeriod.start);
+  const [billingPeriodEnd, setBillingPeriodEnd] = useState(initialPeriod.end);
 
-  interface PlanInstance {
-    id: string;
-    tenant_id?: string | null;
-    monthly_price?: number | null;
-    tenants?: { name: string } | null;
-    organizations?: { name: string } | null;
-    template_snapshot?: { name?: string } | null;
-  }
   // Fetch active plan instances
   const { data: planInstances } = useQuery({
     queryKey: ["active-plan-instances"],
-    queryFn: async () => {
-      const data = await fetchActivePlanInstances();
-      return data as unknown as PlanInstance[];
+    queryFn: fetchActivePlanInstances,
+    enabled: open,
+  });
+
+  const generateInvoice = useMutation({
+    mutationFn: generatePlanInvoice,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      toast.success("Invoice generated");
+      onOpenChange(false);
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to generate invoice: ${error.message}`);
     },
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Resolve the tenant from the selected plan instance — the backend invoice
-    // endpoint is keyed by tenantId, not by the plan-instance id.
-    const plan = planInstances?.find((p) => p.id === selectedPlanInstance);
-    const tenantId = plan?.tenant_id ?? "";
-    if (!tenantId || !amount || !billingPeriodEnd) return;
-    await generateInvoice.mutateAsync({
-      tenantId,
-      amount: parseFloat(amount),
-      description: description || "Subscription invoice",
-      due_date: billingPeriodEnd,
+    if (
+      !selectedPlanInstance ||
+      !billingPeriodStart ||
+      !billingPeriodEnd ||
+      billingPeriodStart > billingPeriodEnd
+    ) {
+      return;
+    }
+    generateInvoice.mutate({
+      planInstanceId: selectedPlanInstance,
+      billingPeriodStart,
+      billingPeriodEnd,
     });
-    onOpenChange(false);
   };
 
   return (
@@ -67,13 +80,7 @@ export function GenerateInvoiceDialog({
             <Label>Plan Instance</Label>
             <Select
               value={selectedPlanInstance}
-              onValueChange={(value) => {
-                setSelectedPlanInstance(value);
-                const plan = planInstances?.find((p) => p.id === value);
-                if (plan?.monthly_price != null && !amount) {
-                  setAmount(String(plan.monthly_price));
-                }
-              }}
+              onValueChange={setSelectedPlanInstance}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select plan instance" />
@@ -81,7 +88,7 @@ export function GenerateInvoiceDialog({
               <SelectContent>
                 {planInstances?.map((plan) => (
                   <SelectItem key={plan.id} value={plan.id}>
-                    {plan.tenants?.name || plan.organizations?.name} - {plan.template_snapshot?.name || 'Custom Plan'}
+                    {plan.tenant?.name || plan.tenant_id} - {plan.plan_definition?.name || 'Unassigned plan'}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -89,31 +96,20 @@ export function GenerateInvoiceDialog({
           </div>
 
           <div>
-            <Label>Amount</Label>
+            <Label>Billing Period Start</Label>
             <Input
-              type="number"
-              step="0.01"
-              min="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              type="date"
+              value={billingPeriodStart}
+              onChange={(e) => setBillingPeriodStart(e.target.value)}
               required
             />
           </div>
 
           <div>
-            <Label>Description</Label>
-            <Input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Subscription invoice"
-            />
-          </div>
-
-          <div>
-            <Label>Due Date</Label>
+            <Label>Billing Period End</Label>
             <Input
               type="date"
+              min={billingPeriodStart}
               value={billingPeriodEnd}
               onChange={(e) => setBillingPeriodEnd(e.target.value)}
               required
@@ -121,7 +117,14 @@ export function GenerateInvoiceDialog({
           </div>
 
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button type="submit" disabled={generateInvoice.isPending}>
+            <Button
+              type="submit"
+              disabled={
+                generateInvoice.isPending ||
+                !selectedPlanInstance ||
+                billingPeriodStart > billingPeriodEnd
+              }
+            >
               {generateInvoice.isPending ? "Generating..." : "Generate Invoice"}
             </Button>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

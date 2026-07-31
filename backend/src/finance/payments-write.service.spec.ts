@@ -155,6 +155,36 @@ describe('PaymentsWriteService', () => {
       });
     });
 
+    it('rejects when the invoice becomes terminal before a completed payment can credit it', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        student_id: 'student-1',
+        amount_paid: 0,
+        total_amount: 1000,
+        status: 'pending',
+      });
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        amount: 500,
+        status: 'completed',
+      });
+      // A concurrent cancellation wins after the payable pre-check. The
+      // terminal-status CAS in creditInvoice therefore claims zero rows.
+      mockPrisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        service.create(userId, {
+          student_id: 'student-1',
+          invoice_id: 'inv-1',
+          amount: 500,
+          payment_method: 'cash',
+          status: 'completed',
+        } as any),
+      ).rejects.toThrow(/terminal|credit/i);
+      expect(auditLog).not.toHaveBeenCalled();
+    });
+
     it('inherits an NGN invoice currency instead of the payments KES default', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
@@ -501,6 +531,27 @@ describe('PaymentsWriteService', () => {
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
       );
+    });
+
+    it('rejects when a pending payment targets an invoice that became terminal', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 500,
+        invoices: {
+          id: 'inv-1',
+          status: 'cancelled',
+          amount_paid: 0,
+          total_amount: 1000,
+        },
+      });
+      mockPrisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'REC-terminal'),
+      ).rejects.toThrow(/terminal|credit/i);
+      expect(auditLog).not.toHaveBeenCalled();
     });
 
     it('R62: rejects a reconcile that would over-collect the invoice (symmetric with create)', async () => {

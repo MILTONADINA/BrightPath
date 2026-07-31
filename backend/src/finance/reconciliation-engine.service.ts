@@ -7,7 +7,7 @@ import {
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { DEFAULT_CURRENCY } from './currency-default';
-import { completeClaimedPayment } from './reconciliation-apply.helper';
+import { completeOverpaymentReconciliation } from './reconciliation-overpayment-record.helper';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -33,7 +33,13 @@ export class ReconciliationEngineService {
   ): Promise<ReconciliationResult> {
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
-        where: { id: paymentId, tenant_id: tenantId },
+        where: {
+          id: paymentId,
+          tenant_id: tenantId,
+          status: 'completed',
+          invoice_id: null,
+          deleted_at: null,
+        },
       });
 
       if (!payment) {
@@ -112,10 +118,6 @@ export class ReconciliationEngineService {
       );
       if (partialMatch) return partialMatch;
 
-      // Step 4: Overpayment — settle the candidate with the smallest REMAINING
-      // BALANCE and issue a credit note for the surplus. Using the raw total
-      // over-applies an already-partially-paid invoice (validateReconcileAmount
-      // throws) and would over-state the credit-note remainder (R13-02).
       const smallestInvoice = candidates.reduce((min, inv) =>
         invoiceRemainingBalance(inv) < invoiceRemainingBalance(min) ? inv : min,
       );
@@ -130,11 +132,6 @@ export class ReconciliationEngineService {
           tenantId,
           tx,
         );
-        // Idempotency: if the payment was ALREADY reconciled (invoice_id set, so
-        // the claim applied nothing), do NOT mint a fresh credit note. Without
-        // this, a payment left non-completed by a prior overpayment run was
-        // re-processed every auto-match and fabricated a new spendable credit
-        // note each time (unbounded phantom credit). Report already-handled.
         if (!applied) {
           return {
             payment_id: payment.id,
@@ -167,12 +164,13 @@ export class ReconciliationEngineService {
         }
 
         // Make the overpayment terminal so auto-match cannot repeat it.
-        await completeClaimedPayment(
-          tx,
-          payment.id,
+        await completeOverpaymentReconciliation(tx, {
+          payment,
           tenantId,
-          smallestInvoice.id,
-        );
+          invoiceId: smallestInvoice.id,
+          invoiceAmount: appliedAmount,
+          creditNote: { id: creditNoteId, amount: remainingAmount },
+        });
 
         return {
           payment_id: payment.id,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,10 +10,6 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('date-fns', () => ({
-  format: vi.fn((_date: any, _fmt: any) => 'Jan 01, 2024'),
-}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -85,11 +81,21 @@ const baseProps = {
 const mockExeat = {
   id: 'ex1',
   student_id: 's1',
-  start_date: '2024-01-10',
-  end_date: '2024-01-15',
+  departure_date: '2024-01-10T12:00:00.000Z',
+  expected_return_date: '2024-01-15T12:00:00.000Z',
   reason: 'Family event',
   status: 'pending',
-  student: { first_name: 'John', last_name: 'Doe', admission_number: 'ADM001' },
+  students: { first_name: 'John', last_name: 'Doe', admission_number: 'ADM001' },
+};
+
+const canonicalMappedExeat = {
+  id: 'ex-canonical',
+  student_id: 'student-2',
+  departure_date: '2024-02-10T12:00:00.000Z',
+  expected_return_date: '2024-02-15T12:00:00.000Z',
+  reason: 'Medical appointment',
+  status: 'pending',
+  students: { first_name: 'Amina', last_name: 'Njoroge' },
 };
 
 describe('ExeatRequestsSection', () => {
@@ -110,11 +116,63 @@ describe('ExeatRequestsSection', () => {
     expect(getByTestId('table')).toBeTruthy();
   });
 
+  it('renders the canonical mapped student, dates, and actions without crashing', () => {
+    expect(() =>
+      wrap(
+        <ExeatRequestsSection
+          {...baseProps}
+          exeatRequests={[canonicalMappedExeat]}
+        />,
+      ),
+    ).not.toThrow();
+
+    expect(screen.getByText('Amina Njoroge')).toBeTruthy();
+    expect(screen.getByText('Feb 10, 2024')).toBeTruthy();
+    expect(screen.getByText('Feb 15, 2024')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeTruthy();
+  });
+
+  it('renders a safe fallback for malformed mapped dates', () => {
+    wrap(
+      <ExeatRequestsSection
+        {...baseProps}
+        exeatRequests={[
+          {
+            ...canonicalMappedExeat,
+            departure_date: 'not-a-date',
+            expected_return_date: '',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('Date unavailable')).toHaveLength(2);
+  });
+
   it('renders student name in table row', () => {
     const { getByText } = wrap(
       <ExeatRequestsSection {...baseProps} exeatRequests={[mockExeat]} />
     );
     expect(getByText('John Doe')).toBeTruthy();
+  });
+
+  it('renders every pending request returned by the bounded backend roster', () => {
+    const requests = Array.from({ length: 11 }, (_, index) => ({
+      ...mockExeat,
+      id: `ex-${index + 1}`,
+      reason: `Reason ${index + 1}`,
+      students: {
+        ...mockExeat.students,
+        first_name: `Student ${index + 1}`,
+        admission_number: `ADM${index + 1}`,
+      },
+    }));
+
+    wrap(<ExeatRequestsSection {...baseProps} exeatRequests={requests} />);
+
+    expect(screen.getByText('Student 11 Doe')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(11);
   });
 
   it('calls onApprove when Approve button clicked', () => {

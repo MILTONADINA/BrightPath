@@ -1,0 +1,58 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Provider as ReduxProvider } from 'react-redux';
+import CssBaseline from '@mui/material/CssBaseline';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { DirectionProvider } from '@/components/DirectionProvider';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { ThemeProvider } from '@/components/theme-provider';
+import { AppRoutes } from '@/routes';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/toaster';
+import { SkipToContent } from '@/components/accessibility/SkipToContent';
+import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
+import { UpdateNotification } from '@/components/pwa/UpdateNotification';
+import { SplashScreen } from '@/components/pwa/SplashScreen';
+import { OfflineIndicator } from '@/components/offline/OfflineIndicator';
+import { RealtimeToast } from '@/components/common/RealtimeToast';
+import { AppWrapper } from '@/components/AppWrapper';
+import { TourProvider } from '@/components/onboarding/TourProvider';
+import { queryClient } from '@/lib/queryClient';
+import { store } from '@/store';
+
+/**
+ * Full authenticated/public-route shell. Kept behind a route-level dynamic
+ * import so the portal launcher at `/` does not download auth, analytics,
+ * Redux, offline-sync, and the complete protected route catalog before it is
+ * interactive.
+ */
+export default function AuthenticatedApplication() {
+  return (
+    <DirectionProvider>
+      <CssBaseline />
+      <ThemeProvider defaultTheme="light" storageKey="school-hub-theme">
+        <ErrorBoundary>
+          <ReduxProvider store={store}>
+            <QueryClientProvider client={queryClient}>
+              <TooltipProvider>
+                <AuthProvider>
+                  <TourProvider>
+                    <AppWrapper>
+                      <SplashScreen />
+                      <SkipToContent />
+                      <AppRoutes />
+                      <PWAInstallPrompt />
+                      <UpdateNotification />
+                      <OfflineIndicator />
+                      <RealtimeToast />
+                      <Toaster />
+                    </AppWrapper>
+                  </TourProvider>
+                </AuthProvider>
+              </TooltipProvider>
+            </QueryClientProvider>
+          </ReduxProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </DirectionProvider>
+  );
+}

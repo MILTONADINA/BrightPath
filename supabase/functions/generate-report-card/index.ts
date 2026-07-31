@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
+import { requireGrades, summarizeGrades } from "./report-data.ts";
 
 /** Escape a value for safe interpolation into the returned HTML document. */
 function escapeHtml(value: unknown): string {
@@ -214,6 +215,7 @@ serve(async (req: Request) => {
       .select(
         `
         marks_obtained,
+        max_marks,
         percentage,
         letter_grade,
         remarks,
@@ -226,14 +228,8 @@ serve(async (req: Request) => {
       .is("deleted_at", null)
       .eq("assessments.term_id", termId);
 
-    if (gradesError) {
-      console.error("Grades error:", gradesError);
-    }
-
-    // Calculate summary
-    const gradesList = grades || [];
-    const totalScore = gradesList.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0);
-    const average = gradesList.length > 0 ? totalScore / gradesList.length : 0;
+    const gradesList = requireGrades(grades, gradesError);
+    const { totalScore, averagePercentage } = summarizeGrades(gradesList);
 
     // Type definitions for query results
     interface ClassSectionData {
@@ -270,7 +266,7 @@ serve(async (req: Request) => {
       })),
       summary: {
         total_score: totalScore,
-        average: Math.round(average * 10) / 10,
+        average: Math.round(averagePercentage * 10) / 10,
       },
       comments: {},
       term_info: {

@@ -90,6 +90,11 @@ export function useAuthRedirect() {
         return;
       }
 
+      if (hasRole && hasRole("org_admin")) {
+        navigate("/org/dashboard", { replace: true });
+        return;
+      }
+
       // Check if user requires onboarding
       const requiresOnboarding =
         hasRole &&

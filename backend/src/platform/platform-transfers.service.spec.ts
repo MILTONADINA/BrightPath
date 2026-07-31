@@ -57,6 +57,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -88,6 +89,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -96,6 +98,33 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
       service.reviewTransferRequest('r1', 'approve', 'rev'),
     ).rejects.toBeInstanceOf(ConflictException);
     // The role swap must never run after a lost claim.
+    expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(tx.user_roles.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an approval when the target is not active staff in the request tenant', async () => {
+    prisma.principal_transfer_requests.findUnique.mockResolvedValue({
+      id: 'r1',
+      status: 'pending',
+      tenant_id: 't1',
+      from_principal_id: 'from',
+      to_principal_id: 'foreign-target',
+      reason: 'promotion',
+    });
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    await expect(
+      service.reviewTransferRequest('r1', 'approve', 'rev'),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
     expect(tx.user_roles.create).not.toHaveBeenCalled();
   });

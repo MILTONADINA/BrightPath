@@ -11,7 +11,12 @@ import {
   HttpStatus,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerBillingService } from './owner-billing.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,6 +25,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
 import { OverageInvoiceDto } from './dto/overage-invoice.dto';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+import { OwnerPlanInstanceDto } from './dto/owner-plan-instance.dto';
 
 /**
  * Owner-only eligible-principals / principal-transfer / live-usage endpoints.
@@ -35,6 +41,7 @@ export class OwnerBillingController {
 
   @Get('plan-instances')
   @ApiOperation({ summary: 'List the tenant plan instances (optional status)' })
+  @ApiOkResponse({ type: OwnerPlanInstanceDto, isArray: true })
   @Roles(UserRole.OWNER)
   listPlanInstances(
     @Req() req: Request,

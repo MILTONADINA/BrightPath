@@ -24,7 +24,11 @@ export class MessagesConversationsService {
     // tuple comparison so rows sharing the boundary created_at (same-tick bulk/
     // system inserts) are never dropped between pages.
     const cursorTimestamp = query.after
-      ? await this.getMessageTimestamp(query.after)
+      ? await this.getMessageTimestamp(
+          query.after,
+          query.conversationId,
+          tenantId,
+        )
       : null;
     const cursorCondition = cursorTimestamp
       ? {
@@ -103,9 +107,17 @@ export class MessagesConversationsService {
     }
   }
 
-  async getMessageTimestamp(messageId: string): Promise<Date> {
-    const msg = await this.prisma.conversation_messages.findUnique({
-      where: { id: messageId },
+  async getMessageTimestamp(
+    messageId: string,
+    conversationId: string,
+    tenantId: string,
+  ): Promise<Date> {
+    const msg = await this.prisma.conversation_messages.findFirst({
+      where: {
+        id: messageId,
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+      },
       select: { created_at: true },
     });
 

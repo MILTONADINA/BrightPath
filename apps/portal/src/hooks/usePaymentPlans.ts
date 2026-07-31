@@ -22,9 +22,12 @@ export function usePaymentPlans(studentId?: string) {
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      // fetchPaymentPlans(studentId?) derives tenant from the JWT — passing
-      // tenant_id as the leading arg pushed studentId out of its slot.
-      return financialApi.fetchPaymentPlans(studentId);
+      // The manager needs persisted installment rows to calculate progress.
+      // The summary endpoint deliberately omits that schedule, so use the
+      // detailed tenant-wide endpoint unless this query is student-scoped.
+      return studentId
+        ? financialApi.fetchPaymentPlans(studentId)
+        : financialApi.fetchPaymentPlansWithDetails();
     },
     enabled: !!profile?.tenant_id,
   });

@@ -22,6 +22,7 @@ import { UpdateSessionSettingsDto } from './dto/auth.dto';
 import { upsertSessionSettings } from './auth-session-settings.util';
 import type { Request as ExpressRequest } from 'express';
 import { recordSuccessfulLogin } from './session-tracking.helper';
+import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -76,8 +77,11 @@ export class AuthSessionController {
    *
    * @SkipRoles: every role records its OWN login, so it must bypass the now
    * fail-closed controller-level RolesGuard.
+   * @AllowWithoutMfa: this hook runs immediately after password sign-in, before
+   * a mandatory-MFA user can complete the session-bound challenge.
    */
   @Post('session/login')
+  @AllowWithoutMfa()
   @SkipRoles()
   @HttpCode(204)
   @ApiOperation({ summary: 'Record a successful login for the current user' })

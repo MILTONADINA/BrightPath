@@ -64,6 +64,10 @@ export class InvitationsController {
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.cancelInvitation(id, req.user?.tenant_id);
+    return this.service.cancelInvitation(
+      id,
+      req.user?.tenant_id,
+      req.user?.sub ?? req.user?.userId,
+    );
   }
 }

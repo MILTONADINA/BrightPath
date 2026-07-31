@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   decryptGatewaySettings,
+  gatewayErrorMessage,
   mergeGatewaySecrets,
   safeGatewayView,
 } from './finance-gateway-settings.util';
@@ -75,8 +76,16 @@ export class FinanceGatewaySettingsService {
   ): Promise<Record<string, unknown> | null> {
     const t = await this.tenant(userId);
     if (!t) return null;
+    return this.getForTenant(t, gateway);
+  }
+
+  /** Server-only decrypted config for a cleanup job's persisted tenant id. */
+  async getForTenant(
+    tenantId: string,
+    gateway: string,
+  ): Promise<Record<string, unknown> | null> {
     const row = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
+      where: { tenant_id: tenantId, gateway },
     });
     if (!row) return null;
     return {
@@ -157,7 +166,7 @@ export class FinanceGatewaySettingsService {
     } catch (e) {
       // envelope: intentional 200 — a failed credential test is the expected
       // negative outcome of this endpoint, reported as data.
-      return { success: false, message: this.errMessage(e) };
+      return { success: false, message: gatewayErrorMessage(e) };
     }
   }
 
@@ -178,20 +187,5 @@ export class FinanceGatewaySettingsService {
     });
     if (count === 0) throw new NotFoundException('Gateway not found');
     return { success: true };
-  }
-
-  private errMessage(e: unknown): string {
-    const err = e as {
-      response?: {
-        data?: { error?: { message?: string }; errorMessage?: string };
-      };
-      message?: string;
-    };
-    return (
-      err?.response?.data?.error?.message ||
-      err?.response?.data?.errorMessage ||
-      err?.message ||
-      'Connection failed'
-    );
   }
 }

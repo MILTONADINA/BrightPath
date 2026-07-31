@@ -12,43 +12,18 @@ import {
   type BackendConversationResponse,
   type BackendMessageResponse,
 } from './conversationMappers';
+import type {
+  ParentTeacherConversation,
+  PTConversationMessage,
+} from './conversationTypes';
 
-// ============================================
-// Types
-// ============================================
-
-export interface Conversation {
-  id: string;
-  tenant_id: string;
-  type: 'direct' | 'group';
-  name?: string;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  last_message_at?: string;
-}
-
-export interface ConversationParticipant {
-  id: string;
-  conversation_id: string;
-  user_id: string;
-  joined_at: string;
-  is_admin: boolean;
-  muted_until?: string;
-  last_read_at?: string;
-}
-
-export interface ConversationMessage {
-  id: string;
-  conversation_id: string;
-  sender_id: string;
-  content: string;
-  message_type: 'text' | 'file' | 'image';
-  attachment_url?: string;
-  is_edited: boolean;
-  created_at: string;
-  updated_at: string;
-}
+export type {
+  Conversation,
+  ConversationParticipant,
+  ConversationMessage,
+  ParentTeacherConversation,
+  PTConversationMessage,
+} from './conversationTypes';
 
 // ============================================
 // Fetch Functions
@@ -143,56 +118,25 @@ export async function getUnreadCount(_userId?: string): Promise<number> {
 // Parent-Teacher Conversations
 // ============================================
 
-export interface ParentTeacherConversation {
-  id: string;
-  tenant_id: string;
-  parent_id: string;
-  teacher_id: string;
-  student_id?: string;
-  subject_id?: string;
-  subject_line?: string;
-  status: 'open' | 'closed' | 'archived';
-  last_message_at: string;
-  created_at: string;
-  parent?: { id: string; first_name: string; last_name: string };
-  teacher?: { id: string; first_name: string; last_name: string };
-  student?: { id: string; first_name: string; last_name: string };
-  subject?: { id: string; name: string };
-  unread_count?: number;
-  last_message?: PTConversationMessage;
-}
-
-export interface PTConversationMessage {
-  id: string;
-  tenant_id: string;
-  conversation_id: string;
-  sender_id: string;
-  message: string;
-  attachments: { name: string; url: string; type: string }[];
-  is_read: boolean;
-  read_at?: string;
-  created_at: string;
-  sender?: { id: string; first_name: string; last_name: string; role: string };
-}
-
 export async function fetchParentTeacherConversations(
   _tenantId: string,
   _userId: string,
-  isParent: boolean,
+  _isParent: boolean,
   status?: 'open' | 'closed' | 'archived'
 ): Promise<ParentTeacherConversation[]> {
-  // NOTE: GET /conversations/parent-teacher does not exist on the backend yet.
-  // Degrade gracefully to an empty list so the page renders its empty state.
-  try {
-    const { data } = await backendApi.get<
-      ParentTeacherConversation[] | { data?: ParentTeacherConversation[] }
-    >('/conversations/parent-teacher', { params: { isParent, status } });
-    if (Array.isArray(data)) return data;
-    const inner = (data as { data?: ParentTeacherConversation[] } | null)?.data;
-    return Array.isArray(inner) ? inner : [];
-  } catch {
-    return [];
-  }
+  // Creation persists generic conversations, so reload from the matching
+  // tenant- and participant-scoped list instead of the legacy PT endpoint,
+  // whose service intentionally returns an empty array.
+  const { data } = await backendApi.get<
+    BackendConversationResponse[] | { data?: BackendConversationResponse[] }
+  >('/messages/conversations');
+  const rows = Array.isArray(data)
+    ? data
+    : ((data as { data?: BackendConversationResponse[] } | null)?.data ?? []);
+  const conversations = rows.map(mapConversationResponse);
+  return status
+    ? conversations.filter((conversation) => conversation.status === status)
+    : conversations;
 }
 
 export async function fetchPTConversation(

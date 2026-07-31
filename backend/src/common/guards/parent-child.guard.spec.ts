@@ -5,6 +5,11 @@ import {
   validateParentChildAccess,
 } from './parent-child.guard';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Reflector } from '@nestjs/core';
+import { RolesGuard } from '../../auth/roles.guard';
+import { APP_ROLES } from '../../auth/app-roles';
+import { ROLES_KEY } from '../../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../../auth/skip-roles.decorator';
 
 describe('ParentChildGuard', () => {
   let guard: ParentChildGuard;
@@ -109,6 +114,51 @@ describe('ParentChildGuard', () => {
     const result = await guard.canActivate(context);
     expect(result).toBe(true);
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('does not let an irrelevant LIBRARIAN role bypass a PARENT route check', async () => {
+    const request = {
+      user: { sub: 'parent-user-1', tenant_id: 'tenant-1' },
+      headers: {},
+      userRoles: [] as string[],
+      params: { studentId: 'victim-student' },
+      query: {},
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as ExecutionContext;
+    const reflector = {
+      getAllAndOverride: jest.fn((key: string) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        if (key === ROLES_KEY) {
+          return [
+            APP_ROLES.ADMIN,
+            APP_ROLES.FINANCE,
+            APP_ROLES.STUDENT,
+            APP_ROLES.PARENT,
+          ];
+        }
+        return undefined;
+      }),
+    } as unknown as Reflector;
+    const rolesGuard = new RolesGuard(reflector, {
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'parent', tenant_id: 'tenant-1' },
+          { role: 'librarian', tenant_id: 'tenant-1' },
+        ]),
+        findFirst: jest.fn(),
+      },
+    } as unknown as PrismaService);
+    prisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(rolesGuard.canActivate(context)).resolves.toBe(true);
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   // ============ PARENT ACCESS (LINKED) ============

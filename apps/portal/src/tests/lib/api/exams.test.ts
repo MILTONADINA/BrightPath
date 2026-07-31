@@ -317,10 +317,19 @@ describe('exams API', () => {
       expect(result!.passRate).toBe(80);
     });
 
-    it('generatePdfReport returns report data', async () => {
-      mockPost.mockResolvedValue({ data: { url: 'https://cdn.test/report.pdf' } });
+    it('generatePdfReport converts the server PDF payload into a named Blob', async () => {
+      mockPost.mockResolvedValue({
+        data: {
+          pdf: 'JVBERi0xLjQK',
+          contentType: 'application/pdf',
+          filename: 'exam-report-Term-1.pdf',
+        },
+      });
       const result = await generatePdfReport('term1', 'cs1', 's1');
-      expect(result.url).toContain('report.pdf');
+      expect(result.filename).toBe('exam-report-Term-1.pdf');
+      expect(result.blob).toBeInstanceOf(Blob);
+      expect(result.blob.type).toBe('application/pdf');
+      expect(result.blob.size).toBe(9);
     });
   });
 

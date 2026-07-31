@@ -1,86 +1,124 @@
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeGroupOnboarding } from "./authz.ts";
+import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
 
 interface GroupOrgRequest {
-  action: 'create-org' | 'add-schools'
-  name?: string
-  billing_email?: string
-  billing_phone?: string
-  currency?: string
-  region?: string
-  organization_id?: string
+  action: "create-org" | "add-schools";
+  name?: string;
+  billing_email?: string;
+  billing_phone?: string;
+  currency?: string;
+  region?: string;
+  organization_id?: string;
   schools?: Array<{
-    name: string
-    country_code: string
-    region: string
-    institution_level: string
-    principal_email: string
-  }>
+    name: string;
+    country_code: string;
+    region: string;
+    institution_level: string;
+    principal_email: string;
+  }>;
 }
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders(req.headers.get('origin')) })
+  if (req.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!supabaseUrl || !anonKey || !serviceKey) {
+      throw new Error("Onboarding service is not configured");
+    }
+
+    // Keep caller authentication and privileged writes on separate clients.
+    // The organizations RLS policy invokes helpers whose EXECUTE privilege is
+    // revoked from authenticated, so caller-bound PostgREST writes fail 42501.
+    // Service role is safe here only after the explicit identity, tenant and
+    // durable role checks below.
+    const authClient = createClient(
+      supabaseUrl,
+      anonKey,
       {
         global: {
-          headers: { Authorization: req.headers.get('Authorization')! },
+          headers: { Authorization: req.headers.get("Authorization")! },
         },
-      }
-    )
+      },
+    );
+    const serviceClient = createClient(supabaseUrl, serviceKey);
 
     const {
       data: { user },
-    } = await supabaseClient.auth.getUser()
+      error: authError,
+    } = await authClient.auth.getUser();
 
-    if (!user) {
-      throw new Error('Not authenticated')
+    if (authError || !user) {
+      throw new Error("Not authenticated");
     }
 
-    const body: GroupOrgRequest = await req.json()
+    const { data: profile, error: profileError } = await serviceClient
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError || !profile?.tenant_id) {
+      throw new Error("Profile not found");
+    }
 
-    if (body.action === 'create-org') {
-      // Get user's tenant (created during signup)
-      const { data: profile } = await supabaseClient
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single()
+    const { data: roleRows, error: roleError } = await serviceClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", profile.tenant_id);
+    if (roleError) {
+      throw new Error("Unable to authorize group onboarding");
+    }
+    if (!authorizeGroupOnboarding(roleRows)) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        {
+          status: 403,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const context = { userId: user.id, tenantId: profile.tenant_id };
 
-      if (!profile?.tenant_id) {
-        throw new Error('Profile not found')
-      }
+    const body: GroupOrgRequest = await req.json();
 
+    if (body.action === "create-org") {
       // Create organization
       // NOTE: `organizations` has no currency/region/billing_*/country_code
       // columns — those live in the `settings` JSONB. Sending them as top-level
       // columns returned PGRST204 (400) on every call.
-      const { data: org, error: orgError } = await supabaseClient
-        .from('organizations')
+      const { data: org, error: orgError } = await serviceClient
+        .from("organizations")
         .insert({
-          tenant_id: profile.tenant_id,
-          name: body.name || 'My Organization',
-          type: 'group',
+          tenant_id: context.tenantId,
+          name: body.name || "My Organization",
+          type: "group",
           settings: {
-            country_code: 'KE',
-            currency: body.currency || 'KES',
+            country_code: "KE",
+            currency: body.currency || "KES",
             region: body.region,
             billing_email: body.billing_email,
             billing_phone: body.billing_phone,
           },
         })
         .select()
-        .single()
+        .single();
 
       if (orgError) {
-        throw new Error(`Failed to create organization: ${orgError.message}`)
+        throw new Error(`Failed to create organization: ${orgError.message}`);
       }
 
       return new Response(
@@ -88,22 +126,16 @@ serve(async (req) => {
           success: true,
           organization_id: org.id,
         }),
-        { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' } }
-      )
-    } else if (body.action === 'add-schools') {
+        {
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    } else if (body.action === "add-schools") {
       if (!body.organization_id || !body.schools) {
-        throw new Error('Missing organization_id or schools')
-      }
-
-      // Get user's tenant
-      const { data: profile } = await supabaseClient
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single()
-
-      if (!profile?.tenant_id) {
-        throw new Error('Profile not found')
+        throw new Error("Missing organization_id or schools");
       }
 
       // Validate the supplied parent organization belongs to the caller's
@@ -112,34 +144,35 @@ serve(async (req) => {
       // FK). The SELECT is itself RLS-scoped, so a foreign id returns no row
       // and fails closed — the explicit tenant_id/type check makes intent
       // unambiguous and robust if the SELECT policy ever changes.
-      const { data: parentOrg, error: parentErr } = await supabaseClient
-        .from('organizations')
-        .select('id, tenant_id, type')
-        .eq('id', body.organization_id)
-        .single()
+      const { data: parentOrg, error: parentErr } = await serviceClient
+        .from("organizations")
+        .select("id, tenant_id, type")
+        .eq("id", body.organization_id)
+        .eq("tenant_id", context.tenantId)
+        .maybeSingle();
 
       if (
         parentErr ||
         !parentOrg ||
-        parentOrg.tenant_id !== profile.tenant_id ||
-        parentOrg.type !== 'group'
+        parentOrg.tenant_id !== context.tenantId ||
+        parentOrg.type !== "group"
       ) {
-        throw new Error('Invalid organization_id')
+        throw new Error("Invalid organization_id");
       }
 
       // Create schools and invitations
-      const results = []
+      const results = [];
       for (const school of body.schools) {
         // Create school (organization record with type='school')
         // Same as above: country_code/region/institution_level are not real
         // columns on `organizations` — persist them under `settings` JSONB.
-        const { data: newSchool, error: schoolError } = await supabaseClient
-          .from('organizations')
+        const { data: newSchool, error: schoolError } = await serviceClient
+          .from("organizations")
           .insert({
-            tenant_id: profile.tenant_id,
+            tenant_id: context.tenantId,
             parent_organization_id: parentOrg.id,
             name: school.name,
-            type: 'school',
+            type: "school",
             settings: {
               country_code: school.country_code,
               region: school.region,
@@ -147,60 +180,106 @@ serve(async (req) => {
             },
           })
           .select()
-          .single()
+          .single();
 
         if (schoolError) {
-          console.error(`Failed to create school ${school.name}:`, schoolError)
-          continue
+          console.error(`Failed to create school ${school.name}:`, schoolError);
+          continue;
         }
 
         // Create the principal invitation via a DIRECT insert into `invitations`
         // (the canonical path used by create-invitation). The old
         // create_user_invitation RPC does not exist anywhere → every call errored
         // and no principal was ever invited while the portal reported success.
-        const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
-        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
-        const { error: inviteError } = await supabaseClient
-          .from('user_invitations')
+        const token = crypto.randomUUID() +
+          crypto.randomUUID().replace(/-/g, "");
+        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        const { error: inviteError } = await serviceClient
+          .from("user_invitations")
           .insert({
             email: school.principal_email.toLowerCase(),
-            role: 'principal',
-            tenant_id: profile.tenant_id,
-            invited_by: user.id,
+            role: "principal",
+            tenant_id: context.tenantId,
+            invited_by: context.userId,
             token,
             expires_at: expiresAt.toISOString(),
-            status: 'pending',
-            metadata: { school_id: newSchool.id, display_name: 'Principal' },
-          })
+            status: "pending",
+            metadata: { school_id: newSchool.id, display_name: "Principal" },
+          });
 
+        const invitationCreated = !inviteError;
         if (inviteError) {
-          console.error(`Failed to create invitation for ${school.principal_email}:`, inviteError)
+          console.error(
+            `Failed to create invitation for ${school.principal_email}:`,
+            inviteError,
+          );
         }
 
-        results.push({ school_id: newSchool.id, principal_invited: !inviteError })
+        const delivery = invitationCreated
+          ? await dispatchPrincipalInvitation(serviceClient, serviceKey, {
+            email: school.principal_email,
+            token,
+            schoolName: school.name,
+            frontendUrl: Deno.env.get("FRONTEND_URL") ||
+              "https://app.brightpath.edu",
+          })
+          : { delivered: false, error: "Invitation was not persisted" };
+        if (!delivery.delivered) {
+          console.error(
+            `Failed to deliver principal invitation for school ${newSchool.id}`,
+          );
+        }
+
+        results.push({
+          school_id: newSchool.id,
+          invitation_created: invitationCreated,
+          principal_invited: invitationCreated && delivery.delivered,
+        });
       }
 
       // Mark onboarding complete
-      await supabaseClient
-        .from('profiles')
+      const { error: completionError } = await serviceClient
+        .from("profiles")
         .update({ onboarding_complete: true })
-        .eq('id', user.id)
+        .eq("id", context.userId)
+        .eq("tenant_id", context.tenantId);
+      if (completionError) {
+        throw new Error("Failed to complete group onboarding");
+      }
 
+      const allInvitationsDelivered = results.every((result) =>
+        result.principal_invited
+      );
       return new Response(
         JSON.stringify({
-          success: true,
+          success: allInvitationsDelivered,
+          ...(allInvitationsDelivered ? {} : {
+            error: "One or more principal invitations were not delivered",
+          }),
           schools_created: results,
         }),
-        { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' } }
-      )
+        {
+          status: allInvitationsDelivered ? 200 : 502,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     } else {
-      throw new Error('Invalid action')
+      throw new Error("Invalid action");
     }
   } catch (error) {
-    console.error('Error in onboarding-group:', error)
+    console.error("Error in onboarding-group:", error);
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' }, status: 400 }
-    )
+      JSON.stringify({ error: "Internal server error" }),
+      {
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+        status: 400,
+      },
+    );
   }
-})
+});

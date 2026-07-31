@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const useCompetencyUnitsMock = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+
 vi.mock('@/hooks/useTvet', () => ({
-  useCompetencyUnits: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCompetencyUnits: (...args: unknown[]) => useCompetencyUnitsMock(...args),
   useCreateCompetencyUnit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useUpdateCompetencyUnit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteCompetencyUnit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -22,6 +24,10 @@ vi.mock('@/hooks/useTvet', () => ({
 
 vi.mock('@/hooks/useAcademicData', () => ({
   usePrograms: () => ({ data: [{ id: 'p1', name: 'Electrical Engineering' }], isLoading: false, error: null }),
+}));
+
+vi.mock('@/hooks/useDebounce', () => ({
+  useDebounce: <T,>(value: T) => value,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -41,7 +47,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -70,5 +76,13 @@ describe('CompetencyUnits', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<CompetencyUnits />);
     expect(container).toBeTruthy();
+  });
+
+  it('sends the search term to the server-side competency query', () => {
+    const { getByTestId } = wrap(<CompetencyUnits />);
+
+    fireEvent.change(getByTestId('input'), { target: { value: 'CNC' } });
+
+    expect(useCompetencyUnitsMock).toHaveBeenLastCalledWith({ search: 'CNC' });
   });
 });

@@ -99,10 +99,10 @@ vi.mock("@/components/ui/alert", () => ({
 import AcceptInvitation from "@/pages/AcceptInvitation";
 
 const invitation = {
-  username: "test_teacher",
-  display_name: "Test Teacher",
-  email: "teacher@example.com" as string | null,
-  role: "teacher",
+  username: "test_org_admin",
+  display_name: "Test Organization Admin",
+  email: "org-admin@example.com" as string | null,
+  role: "org_admin",
   status: "pending",
   expires_at: "2099-01-01T00:00:00.000Z",
 };
@@ -154,6 +154,31 @@ describe("AcceptInvitation", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Create Password/)).not.toBeInTheDocument();
     expect(screen.queryByText("Go to sign in")).not.toBeInTheDocument();
+    expect(setupMocks.acceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("blocks a legacy teacher invitation before account setup can create an identity", () => {
+    setupMocks.useInvitation.mockReturnValue({
+      data: { ...invitation, role: "teacher" },
+      isLoading: false,
+      error: null,
+    });
+
+    renderPage();
+
+    expect(screen.getByText("Account Setup Unavailable")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This role must be provisioned through its domain onboarding endpoint",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Create Password/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Accept Invitation & Create Account",
+      }),
+    ).not.toBeInTheDocument();
+    expect(invitationAuthMocks.signUpInvitedUser).not.toHaveBeenCalled();
     expect(setupMocks.acceptInvitation).not.toHaveBeenCalled();
   });
 
@@ -219,7 +244,7 @@ describe("AcceptInvitation", () => {
         "invitation-token",
       );
       expect(invitationAuthMocks.signInInvitedUser).toHaveBeenCalledWith(
-        "teacher@example.com",
+        "org-admin@example.com",
         "StrongPassword123!",
       );
     });

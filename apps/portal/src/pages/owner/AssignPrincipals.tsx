@@ -153,24 +153,24 @@ const AssignPrincipals = () => {
   // Define table columns
   const schoolColumns = [
     {
-      accessorKey: "name",
+      key: "name",
       header: "School Name",
-      cell: ({ row }: { row: { original: SchoolWithPrincipal } }) => (
+      render: (school: SchoolWithPrincipal) => (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <SchoolIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          <Box component="span" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
+          <Box component="span" sx={{ fontWeight: 500 }}>{school.name}</Box>
         </Box>
       ),
     },
     {
-      accessorKey: "principal_name",
+      key: "principal_name",
       header: "Principal",
-      cell: ({ row }: { row: { original: SchoolWithPrincipal } }) =>
-        row.original.principal_name ? (
+      render: (school: SchoolWithPrincipal) =>
+        school.principal_name ? (
           <Box>
-            <Box component="p" sx={{ fontWeight: 500 }}>{row.original.principal_name}</Box>
-            {row.original.principal_email && (
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{row.original.principal_email}</Box>
+            <Box component="p" sx={{ fontWeight: 500 }}>{school.principal_name}</Box>
+            {school.principal_email && (
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{school.principal_email}</Box>
             )}
           </Box>
         ) : (
@@ -178,15 +178,15 @@ const AssignPrincipals = () => {
         ),
     },
     {
-      id: "actions",
+      key: "actions",
       header: "Actions",
-      cell: ({ row }: { row: { original: SchoolWithPrincipal } }) => (
+      render: (school: SchoolWithPrincipal) => (
         <Button
           variant="outline"
           size="sm"
-          onClick={() => openAssignDialog(row.original)}
+          onClick={() => openAssignDialog(school)}
         >
-          {row.original.principal_id ? (
+          {school.principal_id ? (
             <>
               <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Change Principal
@@ -235,7 +235,8 @@ const AssignPrincipals = () => {
             <DataTable
               columns={schoolColumns}
               data={schoolsList}
-              searchKey="name"
+              searchable
+              searchFields={["name", "principal_name", "principal_email"]}
             />
           </CardContent>
         </Card>

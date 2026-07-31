@@ -1,6 +1,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { assertCanonicalBackendReceiptCurrent } from '../canonical-backend-verification.mjs';
 import { DEFAULT_TIMEOUT_MS } from './graph.mjs';
 
 export const DEFAULT_SCOPES = Object.freeze([
@@ -13,8 +14,7 @@ export const DEFAULT_SCOPES = Object.freeze([
 ]);
 
 export const GATE_COMMANDS = Object.freeze({
-  backend:
-    'docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"',
+  backend: 'node scripts/canonical-backend-verification.mjs run',
   local: 'bash scripts/ci-local-gates.sh',
   deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
   flutter: 'cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
@@ -433,35 +433,82 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
     },
   }));
 
-  const gates = Object.entries(GATE_COMMANDS).map(([name, command]) => ({
-    id: `gate:${name}`,
+  const backendReceiptPath = path.join(roundDir, 'gate-backend.receipt.json');
+  const gates = Object.entries(GATE_COMMANDS).map(([name, command]) => {
+    const backend = name === 'backend';
+    return {
+      id: `gate:${name}`,
+      kind: 'gate',
+      phase: 'gate',
+      deps: [...fixIds],
+      retries: 0,
+      timeoutMs: backend ? 90 * 60 * 1000 : DEFAULT_TIMEOUT_MS,
+      logPath: logPath(`gate:${name}`),
+      displayCommand: command,
+      ...(backend
+        ? { receiptPath: backendReceiptPath, verificationRepoRoot: repoRoot }
+        : {}),
+      async invocation() {
+        if (backend) {
+          return {
+            command: process.execPath,
+            args: [
+              path.join(repoRoot, 'scripts', 'canonical-backend-verification.mjs'),
+              'run',
+              '--receipt',
+              backendReceiptPath,
+            ],
+            cwd: repoRoot,
+          };
+        }
+        return {
+          command: '/bin/bash',
+          args: ['-c', command],
+          cwd: repoRoot,
+        };
+      },
+    };
+  });
+
+  // Re-check the backend receipt only after every parallel gate has finished.
+  // A gate that edits a tracked file, or an external commit during the run,
+  // therefore makes the report dependency fail instead of certifying stale
+  // backend evidence.
+  const receiptCheck = {
+    id: 'gate:backend-receipt-current',
     kind: 'gate',
     phase: 'gate',
-    deps: [...fixIds],
+    deps: gates.map((gate) => gate.id),
     retries: 0,
-    timeoutMs: name === 'backend' ? 90 * 60 * 1000 : DEFAULT_TIMEOUT_MS,
-    logPath: logPath(`gate:${name}`),
-    displayCommand: command,
+    timeoutMs: 60_000,
+    logPath: logPath('gate:backend-receipt-current'),
+    displayCommand:
+      'node scripts/canonical-backend-verification.mjs check --receipt <round-receipt>',
     async invocation() {
       return {
-        command: '/bin/bash',
-        args: ['-c', command],
+        command: process.execPath,
+        args: [
+          path.join(repoRoot, 'scripts', 'canonical-backend-verification.mjs'),
+          'check',
+          '--receipt',
+          backendReceiptPath,
+        ],
         cwd: repoRoot,
       };
     },
-  }));
+  };
 
   const report = {
     id: 'report',
     kind: 'report',
     phase: 'report',
-    deps: gates.map((gate) => gate.id),
+    deps: [receiptCheck.id],
     retries: 0,
     timeoutMs: 60_000,
     logPath: logPath('report'),
   };
 
-  return [...detectors, ...verifiers, ...fixers, ...gates, report];
+  return [...detectors, ...verifiers, ...fixers, ...gates, receiptCheck, report];
 }
 
 export async function validatePersistedArtifacts(nodes, nodeStates) {
@@ -485,6 +532,12 @@ export async function validatePersistedArtifacts(nodes, nodeStates) {
           node.scope,
           detected.findings,
         );
+      }
+      if (node.id === 'gate:backend' && node.receiptPath) {
+        await assertCanonicalBackendReceiptCurrent({
+          repoRoot: node.verificationRepoRoot,
+          receiptPath: node.receiptPath,
+        });
       }
     } catch (error) {
       invalid.push({ nodeId: node.id, error: error.message });

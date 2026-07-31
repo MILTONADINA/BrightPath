@@ -12,20 +12,16 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
-import {
-  cooldownCutoffIso,
-  evaluatePendingCooldown,
-  PENDING_COOLDOWN_MS,
-} from "./pending-cooldown.ts";
+import { evaluatePendingCooldown } from "./pending-cooldown.ts";
 
-Deno.test("an in-flight pending payment blocks the card charge with 429 PAYMENT_COOLDOWN", () => {
+Deno.test("an in-flight pending payment blocks the card charge until resolved", () => {
   const decision = evaluatePendingCooldown({
     data: [{ id: "pending-row-a" }],
     error: null,
   });
   assert(decision.blocked, "a pending row must block a second charge");
-  assertEquals(decision.status, 429);
-  assertEquals(decision.body?.code, "PAYMENT_COOLDOWN");
+  assertEquals(decision.status, 409);
+  assertEquals(decision.body?.code, "PAYMENT_IN_PROGRESS");
 });
 
 Deno.test("no pending row lets the charge proceed", () => {
@@ -47,17 +43,14 @@ Deno.test("the lookup FAILS CLOSED — a read error must not be read as 'no pend
   assertEquals(decision.body?.code, "PAYMENT_PRECHECK_FAILED");
 });
 
-Deno.test("the cooldown window matches the M-Pesa sibling's 2 minutes", () => {
-  assertEquals(PENDING_COOLDOWN_MS, 2 * 60 * 1000);
-  const now = Date.parse("2026-07-24T12:00:00.000Z");
-  assertEquals(cooldownCutoffIso(now), "2026-07-24T11:58:00.000Z");
-});
-
 Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIntent", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const guardIdx = src.indexOf("evaluatePendingCooldown(pendingLookup)");
   const intentIdx = src.indexOf("paymentIntents.create");
-  assert(guardIdx > -1, "the pending-payment guard must be wired into index.ts");
+  assert(
+    guardIdx > -1,
+    "the pending-payment guard must be wired into index.ts",
+  );
   assert(intentIdx > -1, "the PaymentIntent create call must exist");
   assert(
     guardIdx < intentIdx,
@@ -65,7 +58,11 @@ Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIn
   );
   assert(
     src.includes('.eq("status", "pending")') &&
-      src.includes('.gte("created_at", cooldownCutoffIso())'),
-    "the guard must query in-window pending subscription_payments rows",
+      !src.includes('.gte("created_at", cooldownCutoffIso())'),
+    "every pending payment must block; an older PaymentIntent can still be confirmed",
+  );
+  assert(
+    !src.includes("Please wait 2 minutes before retrying"),
+    "the response must not tell users an unsafe still-live intent has expired",
   );
 });

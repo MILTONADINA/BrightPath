@@ -23,6 +23,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
+import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
 
 interface SendWhatsAppRequest {
@@ -223,7 +224,6 @@ serve(async (req) => {
           .toString(36)
           .substring(7)
       }`;
-      messageIds.push(externalMessageId);
 
       // Create delivery-tracking record in `communication_logs` (the table
       // built for provider/recipient_contact/provider_message_id/status), NOT
@@ -247,6 +247,11 @@ serve(async (req) => {
       if (logError) {
         console.error("Failed to create delivery-tracking record:", logError);
       }
+      if (!deliveryLogWriteConfirmed({ data: deliveryLog, error: logError })) {
+        errors.push(`Failed to create delivery tracking for ${recipient}`);
+        continue;
+      }
+      messageIds.push(externalMessageId);
 
       // Send via WhatsApp Business API
       if (apiKey && phoneNumberId) {
@@ -275,23 +280,42 @@ serve(async (req) => {
 
           if (response.ok && result.messages?.[0]?.id) {
             // Update with actual WhatsApp message ID
-            await supabase
+            const mappingWrite = await supabase
               .from("communication_logs")
               .update({
                 provider_message_id: result.messages[0].id,
                 status: "sent",
                 sent_at: new Date().toISOString(),
               })
-              .eq("id", deliveryLog?.id);
+              .eq("id", deliveryLog?.id)
+              .select("id")
+              .maybeSingle();
+            if (!deliveryLogWriteConfirmed(mappingWrite)) {
+              console.error(
+                `Failed to map WhatsApp message ${result.messages[0].id}:`,
+                mappingWrite.error,
+              );
+              errors.push(
+                `WhatsApp accepted message for ${recipient}, but delivery tracking failed`,
+              );
+            }
           } else {
             // Mark as failed
-            await supabase
+            const failedWrite = await supabase
               .from("communication_logs")
               .update({
                 status: "failed",
                 error_message: result.error?.message || "Unknown error",
               })
-              .eq("id", deliveryLog?.id);
+              .eq("id", deliveryLog?.id)
+              .select("id")
+              .maybeSingle();
+            if (!deliveryLogWriteConfirmed(failedWrite)) {
+              console.error(
+                "Failed to persist WhatsApp rejection:",
+                failedWrite.error,
+              );
+            }
 
             errors.push(
               `Failed to send to ${recipient}: ${
@@ -306,22 +330,39 @@ serve(async (req) => {
           console.error("WhatsApp API error:", apiError);
           errors.push(`Failed to send to ${recipient}: ${apiErrorMessage}`);
 
-          await supabase
+          const failedWrite = await supabase
             .from("communication_logs")
             .update({
               status: "failed",
               error_message: apiErrorMessage,
             })
-            .eq("id", deliveryLog?.id);
+            .eq("id", deliveryLog?.id)
+            .select("id")
+            .maybeSingle();
+          if (!deliveryLogWriteConfirmed(failedWrite)) {
+            console.error(
+              "Failed to persist WhatsApp API error:",
+              failedWrite.error,
+            );
+          }
         }
       } else {
         // Simulation mode - mark as sent
         console.warn(`[SIMULATION] WhatsApp to ${formattedPhone}: ${message}`);
 
-        await supabase
+        const simulationWrite = await supabase
           .from("communication_logs")
           .update({ status: "sent", sent_at: new Date().toISOString() })
-          .eq("id", deliveryLog?.id);
+          .eq("id", deliveryLog?.id)
+          .select("id")
+          .maybeSingle();
+        if (!deliveryLogWriteConfirmed(simulationWrite)) {
+          console.error(
+            "Failed to persist WhatsApp simulation:",
+            simulationWrite.error,
+          );
+          errors.push(`Failed to update delivery tracking for ${recipient}`);
+        }
       }
     }
 

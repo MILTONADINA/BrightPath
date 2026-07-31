@@ -20,9 +20,9 @@ Last calibrated: 2026-06-11 (measured on `audit/launch-final` @ c0de1682; supers
 |---|-------|---------|----------|
 | B1 | Typecheck | `cd backend && npx tsc --noEmit -p tsconfig.build.json` | exit 0, no `error TS` |
 | B2 | Lint (zero-warning) | `cd backend && npm run lint:ci` | exit 0 |
-| B3 | Full test suite ⏱ | `cd backend && npx jest --silent` | all suites pass (baseline **660 suites / 11,595 tests** — measured on `audit/launch-final` @ c0de1682, 2026-06-11; `find backend/src -name '*.spec.ts' \| wc -l` = 660) |
-| B4 | Coverage gate ⏱ | `cd backend && npx jest --coverage --silent` | no "does not meet threshold"; gate ≥ 99/99/99/80 (baseline 99.56/81.35/99.54/99.66) |
-| B5 | Local CI gates (6) | `bash scripts/ci-local-gates.sh` | `GATES: ALL PASS` |
+| B3 | Full unit suite + coverage ⏱ | `node scripts/canonical-backend-verification.mjs run` | owned clean Docker environment; 0 failed/skipped suites/tests; ≥99/99/99/80; writes a receipt bound to HEAD, tracked state, and non-ignored untracked backend inputs |
+| B4 | Receipt still current | `node scripts/canonical-backend-verification.mjs check` immediately before reporting, after all tracked edits/commits | `CANONICAL_BACKEND_RECEIPT CURRENT`; otherwise rerun B3 |
+| B5 | Local CI gates (28) | `bash scripts/ci-local-gates.sh` | `GATES: ALL PASS` |
 | B6 | Build | `cd backend && npm run build` | exit 0, `dist/main.js` exists |
 | B7 | Prisma schema valid | `cd backend && npx prisma validate` | "schema … is valid" |
 | B8 | OpenAPI freshness | `cd backend && npm run swagger:export && git diff --stat backend/openapi.json` | no unexpected drift after regen |

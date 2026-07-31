@@ -214,13 +214,15 @@ pnpm --filter backend swagger        # Generate OpenAPI spec
 ### Verification battery (run before claiming anything is fixed)
 
 - Backend (authoritative): check `docker info` FIRST — a dead daemon makes the run
-  "exit 0" with an empty log (false green); start with `open -a Docker`. Then:
-  `docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"`
-  Mount `backend/`, NOT the repo root (`test:cov` lives in backend/package.json).
-  Named volumes bp_nm/bp_npmcache are required (npm registry flaky from macOS VM).
+  "exit 0" with an empty log (false green); start with `open -a Docker`. Then run
+  `node scripts/canonical-backend-verification.mjs run`, followed immediately before
+  reporting by `node scripts/canonical-backend-verification.mjs check`. The runner
+  masks `backend/.env`, admits no application environment, owns the backend-only mount
+  and named volumes, and binds PASS to exact HEAD, staged/unstaged tracked state,
+  and non-ignored untracked backend inputs.
   Coverage gate: 99/99/99/80 (lines/stmts/funcs/branches).
-- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 6 gates (god-files ×4,
-  unbounded findMany, tsc build). tsc gate matters: ts-jest is transpile-only, so
+- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 28 gates. The tsc gate
+  matters: ts-jest is transpile-only, so
   unit tests DON'T catch type errors that break the deploy build.
 - Edge functions: `deno test --no-lock --no-check --allow-all supabase/functions/<fn>/<test>.ts`
   (`--no-check` required: `deno check` fails on a pre-existing npm:@types/node

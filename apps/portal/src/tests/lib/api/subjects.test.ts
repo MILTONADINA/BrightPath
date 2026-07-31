@@ -68,10 +68,10 @@ describe('api/subjects', () => {
 
   // ---- createSubject ----
 
-  it('createSubject maps is_core toggle to category=core', async () => {
+  it('createSubject forwards category=core', async () => {
     const subject = { id: 's1', code: 'ENG', name: 'English', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' };
     mockPost.mockResolvedValue({ data: subject });
-    const result = await createSubject({ subject_code: 'ENG', name: 'English', is_core: true });
+    const result = await createSubject({ subject_code: 'ENG', name: 'English', category: 'core' });
     expect(mockPost).toHaveBeenCalledWith('/academic/subjects', expect.objectContaining({
       code: 'ENG',
       name: 'English',
@@ -81,11 +81,23 @@ describe('api/subjects', () => {
     expect(result.code).toBe('ENG');
   });
 
-  it('createSubject maps is_core=false toggle to category=elective', async () => {
+  it('createSubject forwards category=elective', async () => {
     mockPost.mockResolvedValue({ data: { id: 's2' } });
-    await createSubject({ subject_code: 'ART', name: 'Art', is_core: false });
+    await createSubject({ subject_code: 'ART', name: 'Art', category: 'elective' });
     expect(mockPost).toHaveBeenCalledWith('/academic/subjects', expect.objectContaining({
       category: 'elective',
+    }));
+  });
+
+  it('createSubject preserves the selected co-curricular category', async () => {
+    mockPost.mockResolvedValue({ data: { id: 's3' } });
+    await createSubject({
+      subject_code: 'DRAMA',
+      name: 'Drama',
+      category: 'co-curricular',
+    } as Parameters<typeof createSubject>[0]);
+    expect(mockPost).toHaveBeenCalledWith('/academic/subjects', expect.objectContaining({
+      category: 'co-curricular',
     }));
   });
 
@@ -105,10 +117,18 @@ describe('api/subjects', () => {
     expect(mockPatch).toHaveBeenCalledWith('/academic/subjects/s1', expect.objectContaining({ description: 'Updated description' }));
   });
 
-  it('updateSubject maps is_core toggle to category', async () => {
+  it('updateSubject forwards category', async () => {
     mockPatch.mockResolvedValue({ data: { id: 's1' } });
-    await updateSubject('s1', { is_core: false });
+    await updateSubject('s1', { category: 'elective' });
     expect(mockPatch).toHaveBeenCalledWith('/academic/subjects/s1', expect.objectContaining({ category: 'elective' }));
+  });
+
+  it('updateSubject forwards the selected category', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 's1' } });
+    await updateSubject('s1', { category: 'co-curricular' } as Parameters<typeof updateSubject>[1]);
+    expect(mockPatch).toHaveBeenCalledWith('/academic/subjects/s1', expect.objectContaining({
+      category: 'co-curricular',
+    }));
   });
 
   // ---- deleteSubject ----

@@ -59,7 +59,6 @@ describe('mapCreateAnnouncementToDto', () => {
     const dto = mapCreateAnnouncementToDto({
       title: 'Closed Monday',
       message: 'School is closed.',
-      type: 'info',
       priority: 'medium',
       is_published: true,
     });
@@ -87,7 +86,7 @@ describe('mapCreateAnnouncementToDto', () => {
   });
 
   it('produces a body whose keys are all DTO-whitelisted', () => {
-    const dto = mapCreateAnnouncementToDto({ title: 't', message: 'm', type: 'info', is_published: true });
+    const dto = mapCreateAnnouncementToDto({ title: 't', message: 'm', is_published: true });
     const allowed = new Set(['title', 'content', 'target_audience', 'class_id', 'priority', 'expires_at']);
     for (const key of Object.keys(dto)) expect(allowed.has(key)).toBe(true);
   });
@@ -98,18 +97,14 @@ describe('mapUpdateAnnouncementToDto', () => {
     const dto = mapUpdateAnnouncementToDto({
       title: 'Updated title',
       message: 'Updated body.',
-      type: 'warning',
       priority: 'medium',
-      start_date: '2026-01-01',
-      end_date: '2026-02-01',
+      expires_at: '2026-02-01',
     });
     expect(dto.title).toBe('Updated title');
     expect(dto.content).toBe('Updated body.');
     expect(dto).not.toHaveProperty('message');
-    expect(dto).not.toHaveProperty('type');
     expect(dto).not.toHaveProperty('priority');
-    expect(dto).not.toHaveProperty('start_date');
-    expect(dto).not.toHaveProperty('end_date');
+    expect(dto).not.toHaveProperty('expires_at');
   });
 
   it('omits keys that are not present so a partial edit stays partial', () => {
@@ -128,7 +123,6 @@ describe('mapUpdateAnnouncementToDto', () => {
     const dto = mapUpdateAnnouncementToDto({
       title: 't',
       message: 'm',
-      type: 'info',
       priority: 'high',
       target_audience: 'staff',
       is_published: true,
@@ -154,9 +148,8 @@ describe('useAnnouncements', () => {
         data: {
           title: 'Edited',
           message: 'Edited body.',
-          type: 'warning',
           priority: 'medium',
-          start_date: '2026-01-01',
+          expires_at: '2026-01-01',
         },
       });
     });
@@ -166,9 +159,8 @@ describe('useAnnouncements', () => {
     expect(body.content).toBe('Edited body.');
     expect(body.title).toBe('Edited');
     expect(body).not.toHaveProperty('message');
-    expect(body).not.toHaveProperty('type');
     expect(body).not.toHaveProperty('priority');
-    expect(body).not.toHaveProperty('start_date');
+    expect(body).not.toHaveProperty('expires_at');
   });
 
   it('createAnnouncement POSTs a DTO-shaped body (content not message, valid enum, no dead fields)', async () => {
@@ -177,7 +169,6 @@ describe('useAnnouncements', () => {
       result.current.createAnnouncement({
         title: 'Closed Monday',
         message: 'School is closed.',
-        type: 'info',
         priority: 'medium',
         is_published: true,
       });
@@ -218,6 +209,22 @@ describe('useAnnouncements', () => {
     const { result } = renderHook(() => useAnnouncements(), { wrapper });
     await waitFor(() => expect(result.current.announcements).toHaveLength(1));
     expect(result.current.announcements[0].id).toBe('a1');
+  });
+
+  it('preserves pagination metadata and requests the selected server page', async () => {
+    const meta = { total: 26, page: 2, limit: 25, hasMore: false };
+    getMock.mockResolvedValue({ data: { data: [], meta } });
+
+    const { result } = renderHook(
+      () => useAnnouncements(undefined, { page: 2, limit: 25 }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/communication/announcements?page=2&limit=25',
+    );
+    expect(result.current.pagination).toEqual(meta);
   });
 
   it('exposes pending flags', () => {

@@ -102,14 +102,14 @@ export class ReconciliationService {
 
     const where: Prisma.paymentsWhereInput = {
       tenant_id: tenantId,
-      status: { not: 'completed' },
+      status: 'completed',
+      invoice_id: null,
       deleted_at: null,
     };
 
-    // True denominator over the FULL not-completed set — never a capped page.
-    // reconcilePayment claims the invoice but leaves payment.status unchanged,
-    // so the row still matches `where` after processing; the count is a stable
-    // snapshot of the population regardless of match outcome (R33).
+    // True denominator over the FULL completed, unlinked set — never a capped
+    // page. reconcilePayment claims the invoice, so the count is the stable
+    // pre-run population denominator (R33).
     const trueTotal = await this.prisma.payments.count({ where });
 
     let matchedCount = 0;

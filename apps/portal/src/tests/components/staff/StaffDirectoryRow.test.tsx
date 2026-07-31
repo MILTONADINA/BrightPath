@@ -45,32 +45,30 @@ vi.mock('@mui/icons-material/Mail', () => ({ default: () => <span>MailIcon</span
 vi.mock('@mui/icons-material/Phone', () => ({ default: () => <span>PhoneIcon</span> }));
 
 import { StaffDirectoryRow } from '@/components/staff/StaffDirectoryRow';
-import type { StaffMember } from '@/types/common';
+import type { Staff } from '@/lib/api/staff';
 
-const baseMember: StaffMember = {
+const baseMember = {
   id: 'staff-1',
+  tenant_id: 'tenant-1',
+  organization_id: 'org-1',
+  user_id: 'user-1',
   profile_id: 'p1',
-  employee_id: 'emp-001',
-  school_id: 'sch-1',
-  first_name: 'Alice',
-  last_name: 'Johnson',
-  email: null,
-  phone: null,
+  staff_number: 'EMP-001',
+  date_of_birth: '1990-01-01',
+  gender: 'female',
+  phone: '+254711222333',
   hire_date: '2022-01-15',
-  status: 'active',
+  employment_status: 'active',
   created_at: '2022-01-15T00:00:00Z',
   updated_at: '2022-01-15T00:00:00Z',
   designation: 'teacher',
-  employee_type: 'teaching',
-  employee_number: 'EMP-001',
+  employee_type: 'full_time',
+  department: 'Science',
   profiles: {
     full_name: 'Alice Johnson',
     email: 'alice@school.com',
-    phone: '+254711222333',
   },
-  departments: [{ department_id: 'd1', department_name: 'Science', staff_id: 'staff-1' }],
-  _count: { timetable_entries: 5 },
-};
+} as Staff;
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -119,7 +117,7 @@ describe('StaffDirectoryRow', () => {
 
   it('renders employee type badge', () => {
     wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('teaching')).toBeTruthy();
+    expect(screen.getByText('full_time')).toBeTruthy();
   });
 
   it('renders department name', () => {
@@ -132,15 +130,15 @@ describe('StaffDirectoryRow', () => {
     expect(screen.getByText('alice@school.com')).toBeTruthy();
   });
 
-  it('renders phone from profiles', () => {
+  it('renders the canonical staff phone', () => {
     wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('+254711222333')).toBeTruthy();
   });
 
-  it('renders timetable entries count badges', () => {
+  it('does not fabricate timetable counts absent from the wire response', () => {
     wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('5 classes')).toBeTruthy();
-    expect(screen.getByText('5 periods')).toBeTruthy();
+    expect(screen.queryByText(/classes$/)).toBeNull();
+    expect(screen.queryByText(/periods$/)).toBeNull();
   });
 
   it('calls onEdit with member when Edit button clicked', () => {
@@ -163,8 +161,8 @@ describe('StaffDirectoryRow', () => {
     expect(naElements.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows N/A for department when departments array is empty', () => {
-    wrap(<StaffDirectoryRow member={{ ...baseMember, departments: [] }} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  it('shows N/A for department when the canonical scalar is empty', () => {
+    wrap(<StaffDirectoryRow member={{ ...baseMember, department: null } as Staff} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('N/A')).toBeTruthy();
   });
 
@@ -173,8 +171,4 @@ describe('StaffDirectoryRow', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows 0 classes when _count is undefined', () => {
-    wrap(<StaffDirectoryRow member={{ ...baseMember, _count: undefined }} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('0 classes')).toBeTruthy();
-  });
 });

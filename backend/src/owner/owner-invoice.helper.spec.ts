@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import {
   existingOverageInvoiceWhere,
+  listPlanInstances,
   runGenerateOverageInvoice,
 } from './owner-invoice.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -81,5 +82,88 @@ describe('owner-invoice.helper — overage idempotency key', () => {
     ]);
     expect(res).toBe(existing);
     expect(tx.subscription_invoices.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('owner-invoice.helper — plan-instance response contract', () => {
+  it('maps tenant and plan-definition data without fabricated legacy fields', async () => {
+    const instance = {
+      id: 'pi-1',
+      tenant_id: 'tenant-1',
+      plan_definition_id: 'plan-1',
+      status: 'active',
+      started_at: new Date('2026-07-01T00:00:00Z'),
+      expires_at: null,
+      billing_cycle: 'monthly',
+      next_billing_date: new Date('2026-08-01T00:00:00Z'),
+      created_at: new Date('2026-07-01T00:00:00Z'),
+      updated_at: new Date('2026-07-02T00:00:00Z'),
+    };
+    const prisma = {
+      plan_instances: { findMany: jest.fn().mockResolvedValue([instance]) },
+      tenants: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'tenant-1',
+          name: 'Accra Learning Network',
+          currency: 'GHS',
+        }),
+      },
+      plan_definitions: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'plan-1',
+            name: 'Growth',
+            monthly_price: '125.50',
+            yearly_price: '1250.00',
+          },
+        ]),
+      },
+    } as unknown as PrismaService;
+
+    await expect(
+      listPlanInstances(prisma, 'tenant-1', 'active', 20),
+    ).resolves.toEqual([
+      {
+        ...instance,
+        tenant: {
+          id: 'tenant-1',
+          name: 'Accra Learning Network',
+          currency: 'GHS',
+        },
+        plan_definition: {
+          id: 'plan-1',
+          name: 'Growth',
+          monthly_price: '125.50',
+          yearly_price: '1250.00',
+        },
+      },
+    ]);
+    expect(prisma.plan_instances.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', status: 'active' },
+      orderBy: { created_at: 'desc' },
+      take: 20,
+    });
+    expect(prisma.plan_definitions.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['plan-1'] } },
+      select: {
+        id: true,
+        name: true,
+        monthly_price: true,
+        yearly_price: true,
+      },
+      take: 1,
+    });
+  });
+
+  it('does not query enrichment tables for an empty list', async () => {
+    const prisma = {
+      plan_instances: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: { findFirst: jest.fn() },
+      plan_definitions: { findMany: jest.fn() },
+    } as unknown as PrismaService;
+
+    await expect(listPlanInstances(prisma, 'tenant-1')).resolves.toEqual([]);
+    expect(prisma.tenants.findFirst).not.toHaveBeenCalled();
+    expect(prisma.plan_definitions.findMany).not.toHaveBeenCalled();
   });
 });

@@ -135,6 +135,10 @@ export class StaffController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.staffService.remove(id, req.user?.tenant_id ?? '');
+    return this.staffService.remove(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 }

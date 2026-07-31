@@ -18,6 +18,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import Box from "@mui/material/Box";
 
 const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#06b6d4", "#f97316", "#84cc16"];
+const UNKNOWN_COUNTRY_CODE = "__unknown__";
 
 // Country coordinates for visual representation
 const COUNTRY_DATA: Record<string, { name: string; flag: string; region: string }> = {
@@ -46,22 +47,24 @@ export default function GeographicMapView() {
     const activeTenants = tenants.filter((t: { status?: string }) => t.status === "active");
 
     // Count by country
-    const countryDistribution = activeTenants.reduce((acc: Record<string, number>, t: { country_code?: string }) => {
-      const code = t.country_code || "KE";
+    const countryDistribution = activeTenants.reduce((acc: Record<string, number>, t) => {
+      const code = t.country_code?.trim().toUpperCase() || UNKNOWN_COUNTRY_CODE;
       acc[code] = (acc[code] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     // Count by region
     const regionDistribution = Object.entries(countryDistribution).reduce((acc: Record<string, number>, [code, count]) => {
-      const region = COUNTRY_DATA[code]?.region || "Other";
+      const region = code === UNKNOWN_COUNTRY_CODE
+        ? "Unknown"
+        : (COUNTRY_DATA[code]?.region || "Other");
       acc[region] = (acc[region] || 0) + count;
       return acc;
     }, {} as Record<string, number>);
 
     // Count by level
-    const levelDistribution = activeTenants.reduce((acc: Record<string, number>, t: { institution_level?: string }) => {
-      const level = t.institution_level || "primary";
+    const levelDistribution = activeTenants.reduce((acc: Record<string, number>, t) => {
+      const level = t.type?.trim() || t.institution_level?.trim() || "unknown";
       acc[level] = (acc[level] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -70,10 +73,10 @@ export default function GeographicMapView() {
     const countryData = Object.entries(countryDistribution)
       .map(([code, count]) => ({
         code,
-        name: COUNTRY_DATA[code]?.name || code,
+        name: code === UNKNOWN_COUNTRY_CODE ? "Unknown" : (COUNTRY_DATA[code]?.name || code),
         flag: COUNTRY_DATA[code]?.flag || "🌍",
         count,
-        region: COUNTRY_DATA[code]?.region || "Other",
+        region: code === UNKNOWN_COUNTRY_CODE ? "Unknown" : (COUNTRY_DATA[code]?.region || "Other"),
       }))
       .sort((a, b) => b.count - a.count);
 

@@ -1,5 +1,6 @@
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SecurityIcon from "@mui/icons-material/Security";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ interface SecuritySettingsTabProps {
   setLocalSettings: React.Dispatch<React.SetStateAction<Partial<SessionSettings>>>;
   handleSaveSettings: () => void;
   isSaving: boolean;
+  sessionPolicyEnforced: boolean;
 }
 
 export function SecuritySettingsTab({
@@ -22,9 +24,16 @@ export function SecuritySettingsTab({
   setLocalSettings,
   handleSaveSettings,
   isSaving,
+  sessionPolicyEnforced,
 }: SecuritySettingsTabProps) {
   return (
     <>
+      {!sessionPolicyEnforced && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Session timeout and concurrency limits are stored but not enforced in this deployment.
+          These controls are read-only until server enforcement is available.
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -46,6 +55,7 @@ export function SecuritySettingsTab({
               </Box>
               <Slider
                 value={[mergedSettings.idle_timeout_minutes || 30]}
+                disabled={!sessionPolicyEnforced}
                 onValueChange={([v]) =>
                   setLocalSettings((s) => ({
                     ...s,
@@ -70,6 +80,7 @@ export function SecuritySettingsTab({
               </Box>
               <Slider
                 value={[mergedSettings.absolute_timeout_hours || 24]}
+                disabled={!sessionPolicyEnforced}
                 onValueChange={([v]) =>
                   setLocalSettings((s) => ({
                     ...s,
@@ -94,6 +105,7 @@ export function SecuritySettingsTab({
               </Box>
               <Slider
                 value={[mergedSettings.remember_me_days || 30]}
+                disabled={!sessionPolicyEnforced}
                 onValueChange={([v]) =>
                   setLocalSettings((s) => ({ ...s, remember_me_days: v }))
                 }
@@ -123,6 +135,7 @@ export function SecuritySettingsTab({
             </div>
             <Input
               type="number"
+              disabled={!sessionPolicyEnforced}
               sx={{ width: 80 }}
               value={mergedSettings.max_concurrent_sessions || 5}
               onChange={(e) =>
@@ -145,7 +158,7 @@ export function SecuritySettingsTab({
           </Button>
           <Button
             onClick={handleSaveSettings}
-            disabled={isSaving}
+            disabled={isSaving || !sessionPolicyEnforced}
           >
             Save Changes
           </Button>

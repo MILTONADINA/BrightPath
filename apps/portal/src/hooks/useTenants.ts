@@ -10,17 +10,28 @@ import { prodConsole } from "@/lib/production-logger";
 export type Tenant = {
   id: string;
   name: string;
-  organization_id: string;
-  country_code: string;
-  currency: string;
-  tier: "free" | "gold" | "silver" | "platinum" | "diamond" | "custom";
+  organization_id?: string;
+  country_code?: string;
+  currency?: string;
+  tier: string;
   active: boolean;
   subdomain: string | null;
-  institution_level: "primary" | "secondary" | "tvet" | "university";
-  region: string;
+  institution_level?: "primary" | "secondary" | "tvet" | "university";
+  region?: string;
   custom_domain: string | null;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
+};
+
+type PlatformTenantProjection = {
+  id: string;
+  name: string;
+  domain: string | null;
+  status: string;
+  subscription_tier: string | null;
+  created_at: string;
+  features?: unknown;
+  settings?: unknown;
 };
 
 export function useTenants() {
@@ -38,8 +49,14 @@ export function useTenants() {
         // backendApi unwraps {success,data}; paginated endpoints nest {data,meta}
         const list = Array.isArray(body)
           ? body
-          : ((body as { data?: Tenant[] })?.data ?? []);
-        return list as Tenant[];
+          : ((body as { data?: PlatformTenantProjection[] })?.data ?? []);
+        return (list as PlatformTenantProjection[]).map((tenant) => ({
+          ...tenant,
+          subdomain: tenant.domain,
+          custom_domain: tenant.domain,
+          active: tenant.status === "active",
+          tier: tenant.subscription_tier ?? "unknown",
+        }));
       } catch (error) {
         prodConsole.error('Failed to fetch tenants:', error);
         throw error;

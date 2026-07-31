@@ -33,6 +33,7 @@ import {
   type FeeClaimRevertClient,
   type FeeSettlementClient,
   type PendingFeePayment,
+  RetryableMpesaSettlementError,
   revertClaimedFeePayment,
   settleFeePayment,
 } from "./index.ts";
@@ -57,6 +58,7 @@ type UpdateCall = {
  */
 function fakeClient(
   claimRowExists: boolean,
+  claimError: unknown = null,
 ): { client: FeeSettlementClient; rpcCalls: RpcCall[]; updates: UpdateCall[] } {
   const rpcCalls: RpcCall[] = [];
   const updates: UpdateCall[] = [];
@@ -74,7 +76,7 @@ function fakeClient(
             // deno-lint-ignore require-await
             maybeSingle: async () => ({
               data: claimRowExists ? { id: String(call.filters[0]?.[1]) } : null,
-              error: null,
+              error: claimError,
             }),
           });
           const secondEq = (column: string, value: unknown) => {
@@ -158,6 +160,19 @@ Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT doubl
 
   assertEquals(result, "already-processed");
   // The core invariant: NO credit RPC on the replay — amount_paid stays correct.
+  assertEquals(rpcCalls.length, 0);
+});
+
+Deno.test("resolved fee claim errors request a provider retry instead of posing as a replay", async () => {
+  const { client, rpcCalls } = fakeClient(false, {
+    message: "database unavailable",
+  });
+
+  await assertRejects(
+    () => settleFeePayment(client, pending(), "completed", "R1", true),
+    RetryableMpesaSettlementError,
+    "payments completed-flip failed",
+  );
   assertEquals(rpcCalls.length, 0);
 });
 

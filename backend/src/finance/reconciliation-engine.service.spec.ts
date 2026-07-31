@@ -13,6 +13,7 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     student_id: 's1',
     amount: 150,
     currency: 'USD',
+    metadata: { provider_reference: 'provider-1' },
   };
   const candidates = [
     { id: 'inv2', total_amount: 20, amount_paid: 0, currency: 'USD' },
@@ -40,6 +41,38 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     return { service, matching, credit, txPayments };
   }
 
+  it('rejects a pending row even when reconciliation is called directly', async () => {
+    const pendingPayment = { ...payment, status: 'pending', invoice_id: null };
+    const txPayments = {
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(
+          where.status === 'completed' &&
+            where.invoice_id === null &&
+            where.deleted_at === null
+            ? null
+            : pendingPayment,
+        ),
+      ),
+      updateMany: jest.fn(),
+    };
+    const matching: any = {
+      findCandidateInvoicesTx: jest.fn().mockResolvedValue([]),
+      applyPaymentToInvoice: jest.fn(),
+      tryMultipleInvoiceMatch: jest.fn(),
+      tryPartialMatch: jest.fn(),
+    };
+    const service = new ReconciliationEngineService(
+      { $transaction: (fn: any) => fn({ payments: txPayments }) } as any,
+      matching,
+      { createCreditNote: jest.fn() } as any,
+    );
+
+    await expect(service.reconcilePayment('p1', 't1')).rejects.toThrow(
+      'Payment p1 not found',
+    );
+    expect(matching.findCandidateInvoicesTx).not.toHaveBeenCalled();
+  });
+
   it('mints a credit note + marks the payment completed when the apply lands', async () => {
     const { service, credit, txPayments } = build(true);
 
@@ -57,8 +90,21 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
         id: 'p1',
         tenant_id: 't1',
         invoice_id: 'inv2',
+        deleted_at: null,
       },
-      data: { status: 'completed' },
+      data: {
+        status: 'completed',
+        metadata: {
+          provider_reference: 'provider-1',
+          invoice_allocations: [{ invoice_id: 'inv2', amount: 20 }],
+          overpayment_allocation: {
+            invoice_id: 'inv2',
+            invoice_amount: 20,
+            credit_note_id: 'cn1',
+            credit_note_amount: 130,
+          },
+        },
+      },
     });
   });
 

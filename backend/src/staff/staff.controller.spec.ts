@@ -157,12 +157,13 @@ describe('StaffController', () => {
   });
 
   describe('remove', () => {
-    it('should call staffService.remove with id and tenant_id', () => {
+    it('should call staffService.remove with id, tenant_id, and actor id', () => {
       mockStaffService.remove.mockResolvedValue({ deleted: true });
       const result = controller.remove('staff-1', mockReq);
       expect(mockStaffService.remove).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });

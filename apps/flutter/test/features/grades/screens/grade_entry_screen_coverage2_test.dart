@@ -60,6 +60,7 @@ class _RecordingNotifier extends GradeEntryNotifier {
 
   final List<(String, double?)> marksUpdates = [];
   final List<(String, String?)> remarksUpdates = [];
+  final List<String> calls = [];
   int loadAssessmentsCalls = 0;
   String? lastLoadedClassId;
   bool saveReturn = true;
@@ -79,6 +80,7 @@ class _RecordingNotifier extends GradeEntryNotifier {
   @override
   void updateMarks(String studentId, double? marks) {
     marksUpdates.add((studentId, marks));
+    calls.add('update:$studentId:$marks');
   }
 
   @override
@@ -87,7 +89,10 @@ class _RecordingNotifier extends GradeEntryNotifier {
   }
 
   @override
-  Future<bool> saveGrades() async => saveReturn;
+  Future<bool> saveGrades() async {
+    calls.add('save');
+    return saveReturn;
+  }
 }
 
 /// Failure notifier whose state leaves `error == null` so _saveGrades must use
@@ -250,7 +255,7 @@ void main() {
       expect(notifier.marksUpdates.single.$2, isNull);
     });
 
-    testWidgets('rapid successive edits cancel the prior debounce timer',
+    testWidgets('rapid successive edits in one row cancel its prior timer',
         (tester) async {
       await bigSurface(tester);
 
@@ -275,6 +280,36 @@ void main() {
 
       expect(notifier.marksUpdates, hasLength(1));
       expect(notifier.marksUpdates.single.$2, 12);
+    });
+
+    testWidgets('edits to different students debounce independently',
+        (tester) async {
+      await bigSurface(tester);
+
+      final notifier = _RecordingNotifier(
+        GradeEntryState(
+          assessments: const [_assessment],
+          selectedClassId: 'cls-1',
+          selectedAssessmentId: 'as-1',
+          entries: [
+            _entry(studentId: 'st-1'),
+            _entry(studentId: 'st-2'),
+          ],
+        ),
+      );
+      await tester.pumpWidget(_buildScreen(notifier));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(MarksInputField);
+      await tester.enterText(fields.at(0), '21');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(fields.at(1), '34');
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(
+        notifier.marksUpdates,
+        containsAll(<(String, double?)>[('st-1', 21), ('st-2', 34)]),
+      );
     });
   });
 
@@ -397,6 +432,29 @@ void main() {
   });
 
   group('GradeEntryScreen._saveGrades fallback copy', () {
+    testWidgets('flushes a pending marks edit before saving', (tester) async {
+      await bigSurface(tester);
+
+      final notifier = _RecordingNotifier(
+        GradeEntryState(
+          assessments: const [_assessment],
+          selectedClassId: 'cls-1',
+          selectedAssessmentId: 'as-1',
+          entries: [_entry(marks: 20)],
+        ),
+      );
+      await tester.pumpWidget(_buildScreen(notifier));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(MarksInputField), '40');
+      await tester.tap(find.text('Save Grades'));
+      await tester.pump();
+
+      expect(notifier.calls, hasLength(2));
+      expect(notifier.calls.first, startsWith('update:st-1:40'));
+      expect(notifier.calls.last, 'save');
+    });
+
     testWidgets('failure with null error shows the generic fallback message',
         (tester) async {
       await bigSurface(tester);

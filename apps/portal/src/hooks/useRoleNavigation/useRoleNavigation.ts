@@ -25,6 +25,7 @@ export function useRoleNavigation() {
       platform_admin: 100,
       vendor: 100,
       owner: 90,
+      org_admin: 85,
       admin: 80,
       principal: 70,
       // University hierarchy

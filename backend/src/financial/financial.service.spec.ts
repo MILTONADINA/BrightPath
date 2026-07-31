@@ -640,11 +640,16 @@ describe('FinancialService', () => {
 
   describe('updateInvoice', () => {
     it('should update invoice scoped by tenant', async () => {
+      mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue({
+        total_amount: 5000,
+        amount_paid: 0,
+        status: 'pending',
+      });
       mockPrismaService.invoices.updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      await service.updateInvoice('t1', 'inv-1', { status: 'paid' });
+      await service.updateInvoice('t1', 'inv-1', { status: 'overdue' });
 
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -653,7 +658,7 @@ describe('FinancialService', () => {
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
         data: expect.objectContaining({
-          status: 'paid',
+          status: 'overdue',
           updated_at: expect.any(Date),
         }),
       });
@@ -710,22 +715,24 @@ describe('FinancialService', () => {
       expect(data.status).toBe('paid');
     });
 
-    // A caller-supplied status wins over the derived one.
-    it('honors an explicit status over the derived one', async () => {
-      mockPrismaService.invoices.findFirst = jest
-        .fn()
-        .mockResolvedValue({ total_amount: 5000 });
+    // An allowed caller-supplied status wins over the derived one.
+    it('honors an allowed explicit status over the derived one', async () => {
+      mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue({
+        total_amount: 5000,
+        amount_paid: 0,
+        status: 'pending',
+      });
       mockPrismaService.invoices.updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
       await service.updateInvoice('t1', 'inv-1', {
         amount_paid: 1000,
-        status: 'cancelled',
+        status: 'overdue',
       });
 
       const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(data.status).toBe('cancelled');
+      expect(data.status).toBe('overdue');
     });
 
     // Tenant isolation: an invoice in another tenant is not visible → 404.
@@ -748,6 +755,7 @@ describe('FinancialService', () => {
     it('should create a payment without invoice linkage', async () => {
       const paymentResult = { id: 'pay-1', amount: 10000 };
       const mockTx = {
+        $executeRaw: jest.fn().mockResolvedValue(0),
         payments: {
           create: jest.fn().mockResolvedValue(paymentResult),
           findFirst: jest.fn().mockResolvedValue(null),
@@ -785,6 +793,7 @@ describe('FinancialService', () => {
       const paymentResult = { id: 'pay-2', amount: 50000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
+        $executeRaw: jest.fn().mockResolvedValue(0),
         payments: {
           create: jest.fn().mockResolvedValue(paymentResult),
           findFirst: jest.fn().mockResolvedValue(null),
@@ -835,6 +844,7 @@ describe('FinancialService', () => {
       const paymentResult = { id: 'pay-3', amount: 10000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
+        $executeRaw: jest.fn().mockResolvedValue(0),
         payments: {
           create: jest.fn().mockResolvedValue(paymentResult),
           findFirst: jest.fn().mockResolvedValue(null),
@@ -937,6 +947,7 @@ describe('FinancialService', () => {
 
     it('rejects an overpayment beyond the outstanding balance', async () => {
       const mockTx = {
+        $executeRaw: jest.fn().mockResolvedValue(0),
         payments: {
           create: jest.fn(),
           findFirst: jest.fn().mockResolvedValue(null),
@@ -2417,9 +2428,9 @@ describe('FinancialService', () => {
     });
   });
 
-  // Branch coverage: L263 arm=1 — invoice.total_amount is null/NaN, falls back to 0
+  // A null total is an uninitialized/non-payable invoice, never an uncapped one.
   describe('recordPayment branch: total_amount is null', () => {
-    it('should handle null total_amount on invoice', async () => {
+    it('rejects a positive payment against a null total_amount', async () => {
       const tx = {
         payments: {
           create: jest
@@ -2439,14 +2450,17 @@ describe('FinancialService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(tx),
       );
-      const result = await service.recordPayment('t1', 'user1', {
-        amount: 50,
-        invoice_id: 'inv1',
-        payment_method: 'cash',
-        student_id: 's1',
-        payment_date: '2024-01-01',
-      });
-      expect(result).toBeDefined();
+      await expect(
+        service.recordPayment('t1', 'user1', {
+          amount: 50,
+          invoice_id: 'inv1',
+          payment_method: 'cash',
+          student_id: 's1',
+          payment_date: '2024-01-01',
+        }),
+      ).rejects.toThrow('positive total');
+      expect(tx.payments.create).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

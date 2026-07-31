@@ -86,6 +86,44 @@ def executable(path: Path, body: str) -> None:
     path.chmod(0o755)
 
 
+def require_failing_flutter_step(
+    workflow_name: str,
+    workflow: str,
+    step_name: str,
+    required_command: str,
+) -> None:
+    step = indented_block(workflow, f"      - name: {step_name}", 6)
+    script = run_script(step)
+    if required_command not in script:
+        failures.append(
+            f"{workflow_name}: {step_name} must run {required_command}"
+        )
+        return
+    if "continue-on-error:" in step or masks_failure(script):
+        failures.append(
+            f"{workflow_name}: {step_name} must not mask Flutter's exit status"
+        )
+        return
+
+    with tempfile.TemporaryDirectory(
+        prefix=f"brightpath-{workflow_name}-{step_name}-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "flutter", "#!/bin/sh\nexit 53\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                f"{workflow_name}: failing {step_name} command returns success"
+            )
+
+
 release = read(".github/workflows/flutter-release.yml")
 if not re.search(
     r">\s*android/app/brightpath-release\.jks(?:\s|$)",
@@ -116,6 +154,13 @@ for event in ("push", "pull_request"):
             failures.append(
                 f"ios-build.yml: {event} trigger does not cover {required_path}"
             )
+
+require_failing_flutter_step(
+    "ios-build.yml",
+    ios,
+    "Analyze",
+    "flutter analyze --no-fatal-infos",
+)
 
 ios_build = indented_block(
     ios, "      - name: Build iOS release (unsigned)", 6
@@ -248,6 +293,29 @@ else:
             )
 
 flutter_ci = read(".github/workflows/flutter-ci.yml")
+android = read(".github/workflows/android-build.yml")
+for event in ("push", "pull_request"):
+    trigger = indented_block(android, f"  {event}:", 2)
+    if not trigger:
+        failures.append(f"android-build.yml: {event} trigger is missing")
+        continue
+    for required_path in (
+        "apps/flutter/**",
+        "packages/dart-sdk/**",
+        ".github/workflows/android-build.yml",
+    ):
+        if required_path not in trigger:
+            failures.append(
+                f"android-build.yml: {event} trigger does not cover {required_path}"
+            )
+
+require_failing_flutter_step(
+    "android-build.yml",
+    android,
+    "Analyze",
+    "flutter analyze --no-fatal-infos",
+)
+
 flutter_version_file = read("apps/flutter/.fvmrc")
 try:
     pinned_flutter_version = json.loads(flutter_version_file).get("flutter", "")
@@ -259,7 +327,7 @@ if not re.fullmatch(r"\d+\.\d+\.\d+", pinned_flutter_version):
 for workflow_name, workflow_text in (
     ("flutter-ci.yml", flutter_ci),
     ("ios-build.yml", ios),
-    ("android-build.yml", read(".github/workflows/android-build.yml")),
+    ("android-build.yml", android),
     ("flutter-release.yml", release),
 ):
     if "channel: master" in workflow_text or "channel: 'master'" in workflow_text:
@@ -272,6 +340,15 @@ for workflow_name, workflow_text in (
         )
 
 sdk_generator = read("scripts/mobile-dart-sdk.sh")
+mobile_sdk_lock = root / "packages/dart-sdk/mobile/pubspec.lock"
+if not mobile_sdk_lock.is_file() or mobile_sdk_lock.stat().st_size == 0:
+    failures.append("mobile Dart SDK: committed pubspec.lock is missing")
+elif subprocess.run(
+    ["git", "ls-files", "--error-unmatch", "packages/dart-sdk/mobile/pubspec.lock"],
+    cwd=root,
+    capture_output=True,
+).returncode != 0:
+    failures.append("mobile Dart SDK: pubspec.lock is not tracked")
 if "dart pub get --enforce-lockfile" not in sdk_generator:
     failures.append(
         "mobile-dart-sdk.sh: generated dependencies are not enforced by pubspec.lock"
@@ -359,6 +436,80 @@ else:
             failures.append(
                 "flutter-ci.yml: failing Flutter coverage tests return success"
             )
+
+release_bundle_name = "Build App Bundle (the format Play actually requires)"
+require_failing_flutter_step(
+    "flutter-ci.yml",
+    flutter_ci,
+    release_bundle_name,
+    "flutter build appbundle --release",
+)
+release_bundle = indented_block(
+    flutter_ci, f"      - name: {release_bundle_name}", 6
+)
+release_bundle_script = run_script(release_bundle)
+compile_signing_opt_ins = re.findall(
+    r"^\s+BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE:\s*['\"]?true['\"]?\s*$",
+    flutter_ci,
+    flags=re.MULTILINE,
+)
+if len(compile_signing_opt_ins) != 1:
+    failures.append(
+        "flutter-ci.yml: non-publishable release opt-in must appear exactly once"
+    )
+if not re.search(
+    r"^\s+BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE:\s*['\"]?true['\"]?\s*$",
+    release_bundle,
+    flags=re.MULTILINE,
+):
+    failures.append(
+        "flutter-ci.yml: release AAB compile check must explicitly opt into "
+        "non-publishable signing"
+    )
+if "--no-pub" in release_bundle_script:
+    failures.append(
+        "flutter-ci.yml: release AAB must regenerate production plugin wiring; "
+        "--no-pub can reuse the dev-only integration_test registrant"
+    )
+elif release_bundle_script:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-release-plugin-refresh-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        marker = Path(temp) / "production-plugin-wiring-refreshed"
+        executable(
+            fake_bin / "flutter",
+            "#!/bin/sh\n"
+            "if [ \"$*\" != 'build appbundle --release' ]; then exit 67; fi\n"
+            ': > "$PLUGIN_REFRESH_MARKER"\n',
+        )
+        result = subprocess.run(
+            ["/bin/bash", "-c", release_bundle_script],
+            cwd=root / "apps/flutter",
+            env=os.environ
+            | {
+                "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                "PLUGIN_REFRESH_MARKER": str(marker),
+                "BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE": "true",
+            },
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0 or not marker.is_file():
+            failures.append(
+                "flutter-ci.yml: release AAB step does not refresh production plugin wiring"
+            )
+
+flutter_app_lock = root / "apps/flutter/pubspec.lock"
+if not flutter_app_lock.is_file() or flutter_app_lock.stat().st_size == 0:
+    failures.append("Flutter app: committed pubspec.lock is missing")
+elif subprocess.run(
+    ["git", "ls-files", "--error-unmatch", "apps/flutter/pubspec.lock"],
+    cwd=root,
+    capture_output=True,
+).returncode != 0:
+    failures.append("Flutter app: pubspec.lock is not tracked")
 
 if failures:
     for failure in failures:

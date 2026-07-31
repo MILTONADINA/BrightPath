@@ -90,7 +90,7 @@ export default function CalendarEventsManager() {
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>All Day</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedEvents.slice(0, 20).map((e) => (
+                {typedEvents.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell>{format(new Date(e.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.title}</TableCell>

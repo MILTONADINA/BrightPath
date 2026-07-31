@@ -10,12 +10,9 @@
 // tenant is charged twice for one subscription invoice, with the second
 // webhook flipping an already-'paid' invoice.
 //
-// Mirrors initiate-mpesa-payment's 2-minute window, but FAILS CLOSED on a read
-// error: a null/errored lookup must never be read as "no pending payment"
-// (same reasoning as the prior-payments precheck in index.ts).
-
-/** Double-tap window, in ms — kept in lockstep with initiate-mpesa-payment. */
-export const PENDING_COOLDOWN_MS = 2 * 60 * 1000;
+// A Stripe PaymentIntent remains confirmable after two minutes, so every
+// pending row blocks until reconciliation changes its state. The lookup also
+// FAILS CLOSED: a null/errored result must never be read as "no pending payment".
 
 export interface PendingLookupResult {
   // supabase-js resolves with { data, error } — it does NOT throw.
@@ -34,13 +31,8 @@ export interface CooldownDecision {
 
 const PROCEED: CooldownDecision = { blocked: false, status: 0, body: null };
 
-/** ISO timestamp marking the start of the double-tap window. */
-export function cooldownCutoffIso(now: number = Date.now()): string {
-  return new Date(now - PENDING_COOLDOWN_MS).toISOString();
-}
-
 /**
- * Decide whether a new card charge may proceed given the in-window pending
+ * Decide whether a new card charge may proceed given the active pending
  * subscription_payments lookup. A read error blocks (503) rather than
  * proceeding, because proceeding would double-charge.
  */
@@ -60,11 +52,11 @@ export function evaluatePendingCooldown(
   if ((result.data ?? []).length > 0) {
     return {
       blocked: true,
-      status: 429,
+      status: 409,
       body: {
         error:
-          "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
-        code: "PAYMENT_COOLDOWN",
+          "A payment for this invoice is already being processed. Resolve or cancel it before retrying.",
+        code: "PAYMENT_IN_PROGRESS",
       },
     };
   }

@@ -49,6 +49,55 @@ test.describe('Marketing Site — E2E', () => {
     await expect(form.first()).toBeVisible({ timeout: 10000 });
   });
 
+  test('contact form keeps PII out of the URL when JavaScript is unavailable', async ({ browser }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    let forwardedRequest: { method: string; body: string | null } | undefined;
+
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      forwardedRequest = {
+        method: route.request().method(),
+        body: route.request().postData(),
+      };
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
+    });
+
+    await page.goto('/contact');
+    await page.locator('input[name="name"]').fill('Native Fallback');
+    await page.locator('input[name="email"]').fill('fallback@example.test');
+    await page.locator('input[name="schoolName"]').fill('Fallback School');
+    await page
+      .locator('textarea[name="message"]')
+      .fill('Please preserve this private message.');
+
+    const nativeNavigation = page.waitForRequest(
+      (request) =>
+        request.isNavigationRequest() && request.url() !== page.url(),
+    );
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    const firstRequest = await nativeNavigation;
+
+    expect(firstRequest.method()).toBe('POST');
+    expect(new URL(firstRequest.url()).search).toBe('');
+    await expect.poll(() => forwardedRequest).toBeDefined();
+    expect(forwardedRequest?.method).toBe('POST');
+    expect(new URLSearchParams(forwardedRequest?.body ?? '')).toEqual(
+      new URLSearchParams({
+        name: 'Native Fallback',
+        email: 'fallback@example.test',
+        schoolName: 'Fallback School',
+        message: 'Please preserve this private message.',
+      }),
+    );
+
+    await context.close();
+  });
+
   test('does not link visitors to unreleased mobile-store listings', async ({ page }) => {
     await page.goto('/');
 
@@ -144,6 +193,60 @@ test.describe('Marketing Site — E2E', () => {
     expect(idempotencyKey).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
+  });
+
+  test('contact form rejects values beyond the canonical API limits', async ({ page }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+    let requestCount = 0;
+
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      requestCount += 1;
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Validation failed' }),
+      });
+    });
+
+    await page.goto('/contact');
+    const name = page.locator('input[name="name"]');
+    const schoolName = page.locator('input[name="schoolName"]');
+    const message = page.locator('textarea[name="message"]');
+
+    await expect(name).toHaveAttribute('maxlength', '200');
+    await expect(schoolName).toHaveAttribute('maxlength', '200');
+    await expect(message).toHaveAttribute('maxlength', '1000');
+
+    await name.evaluate((element) => {
+      (element as HTMLInputElement).value = 'N'.repeat(201);
+    });
+    await page.locator('input[name="email"]').fill('limits@example.test');
+    await schoolName.evaluate((element) => {
+      (element as HTMLInputElement).value = 'S'.repeat(201);
+    });
+    await message.evaluate((element) => {
+      (element as HTMLTextAreaElement).value = 'M'.repeat(1001);
+    });
+    await page.locator('form').evaluate((form) => {
+      form.dispatchEvent(
+        new SubmitEvent('submit', { bubbles: true, cancelable: true }),
+      );
+    });
+
+    await expect(
+      page.getByText('Name must be 200 characters or fewer.', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('School name must be 200 characters or fewer.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Message must be 1000 characters or fewer.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(requestCount).toBe(0);
   });
 
   test('reuses one idempotency key when a transport failure is retried', async ({ page }) => {

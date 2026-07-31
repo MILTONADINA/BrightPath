@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
@@ -6,6 +6,7 @@ import {
   MaxLength,
   IsIn,
   IsNumber,
+  IsUUID,
   Min,
   Max,
 } from 'class-validator';
@@ -48,23 +49,21 @@ export class UpsertSubscriptionPlanDto {
     description: 'Existing plan ID (uuid) — omit to create new',
   })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   id?: string;
 
-  @ApiPropertyOptional({ description: 'Plan name', maxLength: 255 })
-  @IsOptional()
+  @ApiProperty({ description: 'Plan name', maxLength: 255 })
   @IsString()
   @MaxLength(255)
-  name?: string;
+  name!: string;
 
-  @ApiPropertyOptional({ description: 'Plan tier', maxLength: 50 })
-  @IsOptional()
+  @ApiProperty({ description: 'Unique plan tier', maxLength: 50 })
   @IsString()
   @MaxLength(50)
-  tier?: string;
+  tier!: string;
 
   @ApiPropertyOptional({
-    description: 'Monthly price in cents',
+    description: 'Monthly price in USD',
     maximum: 10_000_000,
   })
   @IsOptional()
@@ -74,7 +73,7 @@ export class UpsertSubscriptionPlanDto {
   monthly_price?: number;
 
   @ApiPropertyOptional({
-    description: 'Yearly price in cents',
+    description: 'Yearly price in USD',
     maximum: 10_000_000,
   })
   @IsOptional()

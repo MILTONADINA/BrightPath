@@ -152,74 +152,39 @@ Deno.test("bulk-create-users: no longer references a non-existent teachers table
   );
 });
 
-// ---- Invitation-email contract regression: bulk-create-users ----------------
-// The send_invitation_email path created an UNCONFIRMED account (email_confirm:
-// false) and then invoked send-invitation-email with the WRONG body shape
-// { full_name, temporary_password } — send-invitation-email requires
-// invitation_url and rejects its absence with 400, ignoring full_name/
-// temporary_password. So the invoke always failed, the failure was swallowed,
-// and the invitee got NO email while the temp password was lost: a silently
-// stranded, login-impossible account counted as success. These tests lock the
-// corrected contract (token persisted + invitation_url sent + failure surfaced)
-// into the real source.
+// ---- Account-setup delivery regression: bulk-create-users ------------------
+// A random initial password is deliberately never exposed. Account creation
+// must therefore be gated on the shared recovery-link delivery + compensation
+// helper, not an optional legacy invitation token whose accept edge is retired.
 
-Deno.test("bulk-create-users: invitation email sends the contract-required invitation_url", async () => {
+Deno.test("bulk-create-users: requires secure account-setup delivery", async () => {
   const src = await read("bulk-create-users");
-  const inviteCall = src.slice(src.indexOf('"send-invitation-email"'));
   assert(
-    /invitation_url\s*:/.test(inviteCall),
-    "send-invitation-email invoke must supply invitation_url (the contract-required field)",
+    src.includes('from "../_shared/account-setup-delivery.ts"') &&
+      src.includes("await deliverAccountSetupOrRollback"),
+    "bulk-create must generate/deliver a recovery setup link before success",
   );
-  // The dead pre-fix fields must be gone — send-invitation-email ignores them
-  // and their presence signalled the broken contract.
   assert(
-    !/temporary_password\s*:/.test(inviteCall) &&
-      !/full_name\s*:/.test(inviteCall),
-    "send-invitation-email invoke must NOT pass full_name/temporary_password (ignored by the contract)",
+    !/if\s*\(\s*send_invitation_email\s*\)/.test(src),
+    "secure credential delivery must never be optional",
   );
 });
 
-Deno.test("bulk-create-users: persists a pending invitation token before sending", async () => {
+Deno.test("bulk-create-users: no longer creates dead legacy invitation tokens", async () => {
   const src = await read("bulk-create-users");
-  // The table is `user_invitations` — schema.prisma has no `invitations` model,
-  // and accept-invitation / create-invitation / create-bulk-invitations all
-  // read and write `user_invitations`. This assertion anchored on the literal
-  // "invitations" quote-to-quote, so it could never match the real table name
-  // and was red from the day it was written; nothing in CI ran the Deno suite,
-  // so it never surfaced.
   assert(
-    /\.from\(\s*["']user_invitations["']\s*\)/.test(src),
-    "must persist a user_invitations row (token) like the canonical callers",
-  );
-  // The invitation_url must embed a freshly minted token via accept-invitation,
-  // not the lost temp password.
-  assert(
-    /accept-invitation\?token=\$\{token\}/.test(src),
-    "invitation_url must point at /accept-invitation?token=<token>",
-  );
-  assert(
-    /crypto\.randomUUID\(\)/.test(src),
-    "must mint the invitation token with crypto.randomUUID()",
+    !/\.from\(\s*["']user_invitations["']\s*\)/.test(src) &&
+      !/accept-invitation\?token=/.test(src),
+    "account setup must use Supabase recovery links, not the retired edge invitation flow",
   );
 });
 
-Deno.test("bulk-create-users: surfaces invitation-email delivery failures (not swallowed)", async () => {
+Deno.test("bulk-create-users: setup failure is a rolled-back row failure, not a warning", async () => {
   const src = await read("bulk-create-users");
-  // The failure must be recorded for the admin, not just console.error'd.
   assert(
-    /email_warnings/.test(src),
-    "delivery failures must be surfaced in results.email_warnings",
-  );
-  assert(
-    /User created but invitation email failed to send/.test(src),
-    "a failed invite must push an explicit per-email warning",
-  );
-  // The invoke result must be inspected (error / data.success), not fire-and-
-  // forget inside a bare try/catch that ignores the outcome.
-  const inviteSlice = src.slice(src.indexOf('"send-invitation-email"'));
-  assert(
-    /\.success\b/.test(inviteSlice) || /if\s*\(\s*error\s*\)/.test(inviteSlice),
-    "the send-invitation-email invoke result (error/data.success) must be inspected",
+    src.includes("Failed to deliver account setup email") &&
+      !src.includes("email_warnings.push"),
+    "delivery failure must prevent created success and enter results.errors after rollback",
   );
 });
 

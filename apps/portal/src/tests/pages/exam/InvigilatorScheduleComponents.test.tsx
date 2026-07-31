@@ -138,6 +138,17 @@ describe('AllInvigilationAssignments', () => {
     expect(getByText('John Doe')).toBeTruthy();
   });
 
+  it('renders the canonical staff.profiles.full_name projection', () => {
+    vi.mocked(useInvigilatorAssignments).mockReturnValue({
+      data: [{ ...mockAssignment, staff: { profiles: { full_name: 'Amina Otieno' } } }],
+      isLoading: false,
+    } as never);
+
+    const { getByText } = wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
+
+    expect(getByText('Amina Otieno')).toBeTruthy();
+  });
+
   // Regression: @db.Time start/end serialize as ISO strings; the UI must render
   // HH:mm, not the raw `1970-01-01T09:00:00.000Z`. formatDbTime slices the time
   // out without a `new Date` reparse (which would timezone-shift a time-of-day).

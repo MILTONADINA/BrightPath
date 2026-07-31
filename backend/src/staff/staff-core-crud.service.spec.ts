@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -35,6 +35,8 @@ describe('StaffCoreCrudService', () => {
             },
             classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
             user_roles: {
+              findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+              groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
               deleteMany: jest.fn().mockResolvedValue({ count: 3 }),
             },
             profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -62,6 +64,25 @@ describe('StaffCoreCrudService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('remove (soft-delete)', () => {
+    it('blocks an admin from offboarding a higher-authority principal', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-principal',
+        user_id: 'principal-user',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      prisma.user_roles.groupBy.mockResolvedValue([{ role: 'principal' }]);
+
+      await expect(
+        service.remove('staff-principal', 't-1', 'admin-user'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.user_roles.groupBy).toHaveBeenCalledWith({
+        by: ['role'],
+        where: { user_id: 'principal-user', tenant_id: 't-1' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+
     it('tombstones the row by setting deleted_at and never hard-deletes', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
@@ -69,7 +90,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       // Regression: a HARD delete would cascade-wipe dependent HR/payroll rows.
       expect(prisma.staff.deleteMany).not.toHaveBeenCalled();
@@ -92,7 +113,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
         where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
@@ -106,7 +127,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('staff-1', 't-1');
+      const result = await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(result).toEqual({ count: 1 });
     });
@@ -118,7 +139,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       // Regression (HIGH): remove() used to stamp deleted_at ONLY. user_roles
       // FKs auth_users (not staff), so a fired teacher kept their TEACHER grant
@@ -166,7 +187,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(prisma.classes.updateMany).toHaveBeenCalledWith({
         where: { class_teacher_id: 'staff-1', tenant_id: 't-1' },
@@ -188,7 +209,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(updateUserById).toHaveBeenCalledWith('user-1', {
         ban_duration: '876000h',
@@ -210,7 +231,7 @@ describe('StaffCoreCrudService', () => {
         error: { message: 'supabase down' },
       });
 
-      const result = await service.remove('staff-1', 't-1');
+      const result = await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(result).toEqual({ count: 1 });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
@@ -224,9 +245,9 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
       updateUserById.mockRejectedValue(new Error('network'));
 
-      await expect(service.remove('staff-1', 't-1')).resolves.toEqual({
-        count: 1,
-      });
+      await expect(
+        service.remove('staff-1', 't-1', 'admin-user'),
+      ).resolves.toEqual({ count: 1 });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
     });
 
@@ -237,7 +258,7 @@ describe('StaffCoreCrudService', () => {
       });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1');
+      await service.remove('staff-1', 't-1', 'admin-user');
 
       expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
@@ -250,9 +271,9 @@ describe('StaffCoreCrudService', () => {
     it('throws (no existence leak) when the staff row is missing or already deleted', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('staff-x', 't-1')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.remove('staff-x', 't-1', 'admin-user'),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.staff.updateMany).not.toHaveBeenCalled();
       expect(prisma.staff.deleteMany).not.toHaveBeenCalled();
     });

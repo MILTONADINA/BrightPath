@@ -6,6 +6,7 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
 import {
   normalizeImportEnvelope,
@@ -55,14 +56,13 @@ serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const {
       data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+      error: userError,
+    } = await supabase.auth.getUser(authHeader.replace(/^Bearer\s+/i, ""));
+    if (userError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: {
@@ -268,6 +268,10 @@ serve(async (req: Request) => {
       failed: 0,
       errors: [] as { row: number; error: string }[],
     };
+    const accountSetup = {
+      frontendUrl: Deno.env.get("FRONTEND_URL") ?? "",
+      serviceKey: supabaseServiceKey,
+    };
 
     // students/staff rows carry NOT-NULL organization_id (baseline). Resolve the
     // caller's tenant organization ONCE up front (not per row). Skipped on
@@ -321,11 +325,18 @@ serve(async (req: Request) => {
               tenantId,
               organizationId!,
               callerRole,
+              accountSetup,
             );
             results.created++;
             break;
           case "parents":
-            await importParent(supabase, row, tenantId, callerRole);
+            await importParent(
+              supabase,
+              row,
+              tenantId,
+              callerRole,
+              accountSetup,
+            );
             results.created++;
             break;
         }
@@ -526,6 +537,7 @@ async function importStaff(
   tenantId: string,
   organizationId: string,
   callerRole: string | null | undefined,
+  accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): the caller may only mint a staff role whose
   // authority is <= their own. Fails closed (canInviteRole) on an unknown or
@@ -657,6 +669,25 @@ async function importStaff(
     });
     throw new Error(staffError.message);
   }
+
+  await deliverAccountSetupOrRollback(
+    supabase,
+    {
+      email,
+      role: targetRole,
+      frontendUrl: accountSetup.frontendUrl,
+      serviceKey: accountSetup.serviceKey,
+    },
+    () =>
+      rollbackProvisionedUser(supabase, {
+        userId: authUser.user.id,
+        tenantId,
+        staff: true,
+        publicUser: true,
+        role: true,
+        profile: true,
+      }),
+  );
 }
 
 async function importParent(
@@ -664,6 +695,7 @@ async function importParent(
   row: Record<string, unknown>,
   tenantId: string,
   callerRole: string | null | undefined,
+  accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): parents sit at the lowest creatable tier, but we
   // still verify the caller has the authority to provision accounts at all
@@ -727,6 +759,23 @@ async function importParent(
     });
     throw new Error(roleError.message);
   }
+
+  await deliverAccountSetupOrRollback(
+    supabase,
+    {
+      email,
+      role: "parent",
+      frontendUrl: accountSetup.frontendUrl,
+      serviceKey: accountSetup.serviceKey,
+    },
+    () =>
+      rollbackProvisionedUser(supabase, {
+        userId: authUser.user.id,
+        tenantId,
+        role: true,
+        profile: true,
+      }),
+  );
 }
 
 function generateAdmissionNumber(): string {
@@ -745,9 +794,9 @@ function todayDate(): string {
 // Generate an initial account password with a CSPRNG (R7-13). The old
 // Math.random-based generator was V8's non-cryptographic xorshift128+ PRNG:
 // its state is recoverable from a
-// handful of outputs, so an attacker who saw one generated password (e.g. their
-// own imported account) could predict others in the same batch and take them
-// over (email_confirm:false makes the account immediately loginable). This
+// handful of outputs, so an attacker who learned one generated password could
+// predict others in the same batch. The password remains undisclosed; the
+// supported recovery link above is the mandatory account-setup path. This
 // mirrors generateSecurePassword in bulk-create-users/index.ts.
 function generateTempPassword(): string {
   const length = 16;

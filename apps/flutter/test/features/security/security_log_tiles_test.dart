@@ -73,6 +73,19 @@ void main() {
       final tile = tester.widget<ListTile>(find.byType(ListTile));
       expect(tile.subtitle, isNull);
     });
+
+    testWidgets('labels an optimistic queued round as pending sync',
+        (tester) async {
+      const round = SecurityRound(
+        id: 'round-pending',
+        checkpoint: 'Main Gate',
+        status: 'clear',
+        localSyncStatus: 'pending',
+      );
+      await tester.pumpWidget(_wrap(const RoundTile(round: round)));
+
+      expect(find.text('All clear • Pending sync'), findsOneWidget);
+    });
   });
 
   group('IncidentTile', () {

@@ -587,7 +587,7 @@ describe('EntitlementsService', () => {
 
   describe('subscribeToPlan', () => {
     it('should create a trial subscription for a tenant with no existing one', async () => {
-      const plan = { id: 'plan-1', name: 'Pro' };
+      const plan = { id: 'plan-1', name: 'Pro', is_active: true };
       mockPrismaService.plan_catalog = {
         findUnique: jest.fn().mockResolvedValue(plan),
       };
@@ -612,12 +612,43 @@ describe('EntitlementsService', () => {
       expect(arg.data.status).toBe('trial');
     });
 
+    it('refuses a retired plan before reading or writing the subscription ledger', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'retired-plan',
+          name: 'Retired',
+          is_active: false,
+        }),
+      };
+      mockPrismaService.tenant_subscription = {
+        ...mockPrismaService.tenant_subscription,
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          plan_id: 'retired-plan',
+          status: 'trial',
+        }),
+      };
+
+      await expect(
+        service.subscribeToPlan('tenant-1', 'retired-plan', true),
+      ).rejects.toThrow('Plan retired-plan not found');
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
+    });
+
     // R78 (HIGH — paywall bypass). These lock the self-service contract: a tenant
     // admin may START A TRIAL and nothing more. Paid activation belongs to the
     // billing/platform path.
     it('R78: REFUSES startTrial:false (no self-granted paid plan)', async () => {
       mockPrismaService.plan_catalog = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Pro' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'plan-1', name: 'Pro', is_active: true }),
       };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
@@ -635,7 +666,9 @@ describe('EntitlementsService', () => {
 
     it('R78: REFUSES a second trial when one already exists (no trial farming)', async () => {
       mockPrismaService.plan_catalog = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'plan-2', name: 'Max' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'plan-2', name: 'Max', is_active: true }),
       };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
@@ -656,7 +689,9 @@ describe('EntitlementsService', () => {
 
     it('R78: REFUSES to self-clear a past_due subscription into a fresh trial', async () => {
       mockPrismaService.plan_catalog = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Pro' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'plan-1', name: 'Pro', is_active: true }),
       };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,

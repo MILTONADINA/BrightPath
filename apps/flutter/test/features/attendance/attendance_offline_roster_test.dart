@@ -7,6 +7,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_loader.dart';
+import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
@@ -46,6 +47,7 @@ class _SwitchableRosterApi extends ApiClient {
   _SwitchableRosterApi() : super(storage: FakeSecureStorage());
 
   bool offline = false;
+  Map<String, dynamic>? attendanceRecord;
 
   @override
   Future<Response<T>> get<T>(
@@ -67,7 +69,9 @@ class _SwitchableRosterApi extends ApiClient {
               'admission_number': 'ADM-001',
             },
           ]
-        : <Map<String, dynamic>>[];
+        : attendanceRecord == null
+            ? <Map<String, dynamic>>[]
+            : [attendanceRecord!];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -83,11 +87,21 @@ void main() {
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    final api = _SwitchableRosterApi();
+    final api = _SwitchableRosterApi()
+      ..attendanceRecord = {
+        'updated_at': '2026-07-31T07:00:00.000Z',
+        'attendance_entries': [
+          {
+            'student_id': 'aaaaaaaa-1111-4111-8111-111111111111',
+            'status': 'present',
+          },
+        ],
+      };
 
     final live = await loadAttendanceRoster(
       api: api,
       dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
     );
@@ -97,10 +111,81 @@ void main() {
     final cached = await loadAttendanceRoster(
       api: api,
       dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
     );
     expect(cached.students.single.admissionNumber, 'ADM-001');
+  });
+
+  test('cold-offline load retains the authoritative daily base version',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _SwitchableRosterApi()
+      ..attendanceRecord = {
+        'id': 'cccccccc-3333-4333-8333-333333333333',
+        'class_id': 'class-1',
+        'updated_at': '2026-07-31T08:00:00.000Z',
+        'attendance_entries': [
+          {
+            'student_id': 'aaaaaaaa-1111-4111-8111-111111111111',
+            'status': 'absent',
+          },
+        ],
+      };
+
+    final live = await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+    );
+    expect(live.baseUpdatedAt, '2026-07-31T08:00:00.000Z');
+
+    api.offline = true;
+    final cached = await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+    );
+    expect(cached.baseUpdatedAt, '2026-07-31T08:00:00.000Z');
+    expect(
+      cached.studentStatuses['aaaaaaaa-1111-4111-8111-111111111111'],
+      'absent',
+    );
+  });
+
+  test('roster-only cache refuses an unsafe cold-offline attendance save',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await cacheAttendanceRoster(
+      db.studentsDao,
+      'tenant-1',
+      'class-1',
+      const [
+        {
+          'id': 'aaaaaaaa-1111-4111-8111-111111111111',
+          'first_name': 'Amara',
+          'last_name': 'Okafor',
+        },
+      ],
+    );
+
+    expect(
+      () => loadAttendanceRoster(
+        api: _OfflineApi(),
+        dao: db.studentsDao,
+        attendanceDao: db.attendanceDao,
+        tenantId: 'tenant-1',
+        classId: 'class-1',
+      ),
+      throwsA(isA<StateError>()),
+    );
   });
 
   test('clinic refresh cannot erase roster membership or shared student',
@@ -120,7 +205,6 @@ void main() {
         },
       ],
     );
-
     // Clinic writes the same primary-key row but deliberately leaves classId
     // absent; the typed discriminator must survive that shared-cache upsert.
     await db.studentsDao.upsertFromApi([
@@ -180,6 +264,19 @@ void main() {
         },
       ],
     );
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    await cacheAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      today,
+      const AttendanceDailySnapshot(
+        baseUpdatedAt: '2026-07-31T08:00:00.000Z',
+        studentStatuses: {
+          'aaaaaaaa-1111-4111-8111-111111111111': 'present',
+        },
+      ),
+    );
     await cacheAttendanceRoster(
       db.studentsDao,
       'tenant-1',
@@ -204,6 +301,7 @@ void main() {
         overrides: [
           apiClientProvider.overrideWithValue(_OfflineApi()),
           studentsDaoProvider.overrideWithValue(db.studentsDao),
+          attendanceDaoProvider.overrideWithValue(db.attendanceDao),
           authProvider.overrideWith(_TeacherAuth.new),
           isOnlineProvider.overrideWithValue(false),
           syncQueueProvider.overrideWithValue(queue),

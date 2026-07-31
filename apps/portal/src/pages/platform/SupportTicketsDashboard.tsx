@@ -9,84 +9,27 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import {
-  usePlatformSettingsValue,
-  useSavePlatformSettingsArrayItem,
-} from "@/hooks/usePlatformSettings";
+import { useSupportTickets, useUpdateSupportTicket } from "@/hooks/usePlatform";
+import type { SupportTicket } from "@/lib/api/platform";
 import Box from "@mui/material/Box";
 
 import { SupportTicketStatsCards } from "./SupportTicketStatsCards";
 import { SupportTicketTable } from "./SupportTicketTable";
-import { SupportTicketReplyDialog } from "./SupportTicketReplyDialog";
-
-interface SupportTicket {
-  id: string;
-  subject: string;
-  message: string;
-  status: "open" | "in_progress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high" | "urgent";
-  tenant_id: string;
-  tenant_name: string;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  responses: Array<{
-    message: string;
-    created_at: string;
-    is_admin: boolean;
-  }>;
-}
 
 export default function SupportTicketsDashboard() {
   const { toast } = useToast();
 
-  const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
-  const [replyDialogOpen, setReplyDialogOpen] = useState(false);
-  const [replyMessage, setReplyMessage] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const { data: tickets, isLoading, error } = usePlatformSettingsValue<SupportTicket[]>("support_tickets");
-  const saveMutation = useSavePlatformSettingsArrayItem<SupportTicket>();
+  const { data: tickets, isLoading, error } = useSupportTickets();
+  const updateMutation = useUpdateSupportTicket();
 
   const ticketsList = tickets || [];
 
-  const handleReply = (ticketId: string, message: string) => {
-    const ticket = ticketsList.find(t => t.id === ticketId);
-    if (ticket) {
-      const updatedTicket: SupportTicket = {
-        ...ticket,
-        status: "in_progress",
-        updated_at: new Date().toISOString(),
-        responses: [...ticket.responses, { message, created_at: new Date().toISOString(), is_admin: true }],
-      };
-      saveMutation.mutate({
-        key: "support_tickets",
-        existingItems: ticketsList,
-        item: updatedTicket,
-      }, {
-        onSuccess: () => {
-          toast({ title: "Reply sent" });
-          setReplyDialogOpen(false);
-          setReplyMessage("");
-          setSelectedTicket(null);
-        },
-      });
-    }
-  };
-
   const handleStatusUpdate = (ticketId: string, status: SupportTicket["status"]) => {
-    const ticket = ticketsList.find(t => t.id === ticketId);
-    if (ticket) {
-      saveMutation.mutate({
-        key: "support_tickets",
-        existingItems: ticketsList,
-        item: { ...ticket, status, updated_at: new Date().toISOString() },
-      }, {
-        onSuccess: () => {
-          toast({ title: "Status updated" });
-        },
-      });
-    }
+    updateMutation.mutate({ id: ticketId, ticket: { status } }, {
+      onSuccess: () => toast({ title: "Status updated" }),
+    });
   };
 
   const filteredTickets = statusFilter === "all"
@@ -145,21 +88,7 @@ export default function SupportTicketsDashboard() {
 
         <SupportTicketTable
           tickets={filteredTickets}
-          onReply={(ticket) => {
-            setSelectedTicket(ticket as SupportTicket);
-            setReplyDialogOpen(true);
-          }}
           onStatusUpdate={handleStatusUpdate}
-        />
-
-        <SupportTicketReplyDialog
-          open={replyDialogOpen}
-          onOpenChange={setReplyDialogOpen}
-          ticket={selectedTicket}
-          replyMessage={replyMessage}
-          onReplyMessageChange={setReplyMessage}
-          onSendReply={() => selectedTicket && handleReply(selectedTicket.id, replyMessage)}
-          isSending={saveMutation.isPending}
         />
       </Box>
     </DashboardLayout>

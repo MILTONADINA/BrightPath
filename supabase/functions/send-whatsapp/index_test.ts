@@ -88,7 +88,9 @@ Deno.test("surfaces a `simulation` flag in the response so consumers can report 
     "WhatsAppResponse must declare an optional simulation flag",
   );
   assert(
-    /const response: WhatsAppResponse = \{[\s\S]*\bsimulation,[\s\S]*\};/.test(src),
+    /const response: WhatsAppResponse = \{[\s\S]*\bsimulation,[\s\S]*\};/.test(
+      src,
+    ),
     "the response object must include the simulation flag",
   );
 });
@@ -143,5 +145,28 @@ Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexis
     src.includes("const { error: usageError }") &&
       src.includes("if (usageError)"),
     "the usage RPC error must be handled, not discarded",
+  );
+});
+
+Deno.test("R97-34: confirmed tracking writes gate provider dispatch and success", () => {
+  assert(
+    src.includes('from "./delivery-write-result.ts"'),
+    "send-whatsapp must use the checked tracking-write seam",
+  );
+
+  const insertGate = src.indexOf(
+    "if (!deliveryLogWriteConfirmed({ data: deliveryLog, error: logError }))",
+  );
+  const providerFetch = src.indexOf("const response = await fetch");
+  assert(
+    insertGate >= 0 && providerFetch > insertGate &&
+      src.slice(insertGate, providerFetch).includes("continue;"),
+    "a failed initial log write must stop before the provider fetch",
+  );
+
+  assert(
+    src.includes("if (!deliveryLogWriteConfirmed(mappingWrite))") &&
+      src.includes("delivery tracking failed"),
+    "a missing or failed real-WAMID mapping must make the response unsuccessful",
   );
 });

@@ -17,6 +17,7 @@ class ClinicVisit {
   final String? notes;
   final bool? returnToClass;
   final String? createdAt;
+  final String? localSyncStatus;
 
   const ClinicVisit({
     required this.id,
@@ -32,6 +33,7 @@ class ClinicVisit {
     this.notes,
     this.returnToClass,
     this.createdAt,
+    this.localSyncStatus,
   });
 
   factory ClinicVisit.fromJson(Map<String, dynamic> json) {
@@ -51,6 +53,23 @@ class ClinicVisit {
       createdAt: json['created_at']?.toString(),
     );
   }
+
+  ClinicVisit copyWithLocalSyncStatus(String value) => ClinicVisit(
+        id: id,
+        studentId: studentId,
+        complaint: complaint,
+        visitDate: visitDate,
+        visitTime: visitTime,
+        diagnosis: diagnosis,
+        treatment: treatment,
+        temperature: temperature,
+        status: status,
+        attendedBy: attendedBy,
+        notes: notes,
+        returnToClass: returnToClass,
+        createdAt: createdAt,
+        localSyncStatus: value,
+      );
 }
 
 /// Allowed clinic-visit statuses. MUST match the database check constraint
@@ -79,3 +98,10 @@ String clinicVisitStatusLabel(String? status) {
       return status ?? '';
   }
 }
+
+String clinicVisitLocalSyncLabel(String? status) => switch (status) {
+      'failed' => 'Sync failed',
+      'conflicted' => 'Needs review',
+      String() => 'Pending sync',
+      null => '',
+    };

@@ -584,15 +584,21 @@ describe('OnboardingService', () => {
     });
   });
 
-  describe('sendOtp with phone number (L200 arm=1)', () => {
-    it('should not send email when identifier is a phone number', async () => {
+  describe('sendOtp with phone number', () => {
+    it('fails closed without creating an undeliverable challenge', async () => {
       mockPrismaService.verification_codes.create.mockResolvedValue({
         id: 'code-2',
       });
 
       const result = await service.sendOtp('+254700000000');
 
-      expect(result.success).toBe(true);
+      expect(result).toEqual({
+        success: false,
+        error: 'Phone OTP delivery is not supported. Please use email.',
+      });
+      expect(
+        mockPrismaService.verification_codes.create,
+      ).not.toHaveBeenCalled();
       expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
     });
   });

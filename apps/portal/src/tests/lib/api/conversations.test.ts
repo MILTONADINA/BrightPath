@@ -146,15 +146,31 @@ describe('api/conversations', () => {
 
   // ---- Parent-Teacher Conversations ----
 
-  it('fetchParentTeacherConversations calls GET /conversations/parent-teacher', async () => {
+  it('fetchParentTeacherConversations lists and maps persisted generic conversations', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'pt1', parent_id: 'p1', teacher_id: 'teacher1', status: 'open' }],
+      data: [{
+        id: 'pt1',
+        type: 'direct',
+        title: 'Question about grades',
+        participants: [
+          { userId: 'p1', displayName: 'Parent One', role: 'member', joinedAt: '2026-04-11T09:00:00Z' },
+          { userId: 'teacher1', displayName: 'Teacher One', role: 'member', joinedAt: '2026-04-11T09:00:00Z' },
+        ],
+        lastMessage: null,
+        lastMessageAt: '2026-04-11T09:05:00Z',
+        unreadCount: 1,
+        createdAt: '2026-04-11T09:00:00Z',
+      }],
     });
     const result = await fetchParentTeacherConversations('t1', 'p1', true, 'open');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher', {
-      params: { isParent: true, status: 'open' },
-    });
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations');
     expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      id: 'pt1',
+      subject_line: 'Question about grades',
+      status: 'open',
+      unread_count: 1,
+    });
   });
 
   // R-drift: fetchPTConversation must hit the REAL canonical single-conversation

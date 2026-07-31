@@ -46,6 +46,18 @@ describe('useRoleNavigation', () => {
   // =========================================================================
 
   describe('primaryRole', () => {
+    it('recognizes org_admin as the organization role', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'org_admin' }],
+        profile: { id: 'u1', email: 'org@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+
+      expect(result.current.primaryRole).toBe('org_admin');
+    });
+
     it('should determine primary role from hierarchy', () => {
       vi.mocked(useAuth).mockReturnValue({
         roles: [{ role: 'teacher' }, { role: 'admin' }],
@@ -161,6 +173,23 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Assign Principals');
       expect(labels).toContain('Billing');
       expect(labels).toContain('Settings');
+    });
+  });
+
+  describe('organization admin navigation', () => {
+    it('includes the organization dashboard', () => {
+      accessibleRoutes = ['/org'];
+
+      const { result } = renderHook(() => useRoleNavigation());
+
+      expect(result.current.navigationItems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            label: 'Organization',
+            href: '/org/dashboard',
+          }),
+        ])
+      );
     });
   });
 

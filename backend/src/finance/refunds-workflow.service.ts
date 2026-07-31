@@ -160,6 +160,8 @@ export class RefundsWorkflowService {
         payment,
         refundAmount,
       );
+      // On success the helper also advances payment.metadata's exact per-invoice
+      // reversal state; recordManualRefundOnPayment persists it in this same tx.
       // R79: a refund whose credit could not be reversed must NOT commit as
       // processed — that is exactly how cash left the school while the invoice
       // still read "paid". Roll the whole transaction back instead.

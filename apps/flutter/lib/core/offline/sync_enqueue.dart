@@ -8,6 +8,9 @@ import 'sync_service.dart';
 /// services use this instead of calling `syncQueueProvider.enqueue` directly,
 /// so every offline write carries its creator's identity.
 typedef StampedEnqueue = Future<void> Function(SyncOperation operation);
+typedef StampedEnqueueBatch = Future<void> Function(
+  List<SyncOperation> operations,
+);
 
 final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
   // Resolve the queue + user LAZILY inside the closure (not at provider build),
@@ -19,5 +22,19 @@ final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
         ? op.copyWith(userId: userId)
         : op;
     await ref.read(syncQueueProvider).enqueue(stamped);
+  };
+});
+
+final enqueueSyncBatchProvider = Provider<StampedEnqueueBatch>((ref) {
+  return (operations) async {
+    final userId = ref.read(authProvider).user?.id ?? '';
+    final stamped = [
+      for (final op in operations)
+        if (op.userId.isEmpty && userId.isNotEmpty)
+          op.copyWith(userId: userId)
+        else
+          op,
+    ];
+    await ref.read(syncQueueProvider).enqueueBatch(stamped);
   };
 });

@@ -21,6 +21,7 @@ import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { AppRole } from '../auth/app-roles';
 import { FileResponseDto } from './dto';
 
@@ -36,6 +37,7 @@ export class FilesManagementController {
   // ──────────────────────────────────────────────
 
   @Get(':id')
+  @ApiSyncReplayIdentity()
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,

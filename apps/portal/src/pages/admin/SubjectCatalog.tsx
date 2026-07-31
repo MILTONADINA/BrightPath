@@ -38,7 +38,7 @@ export default function SubjectCatalog() {
     const [editingSubject, setEditingSubject] = useState<SubjectWithUI | null>(null);
     const [deleteSubjectId, setDeleteSubjectId] = useState<string | null>(null);
     const [subjectForm, setSubjectForm] = useState<CreateSubjectUIInput>({
-        subject_code: "", name: "", is_core: true, description: "",
+        subject_code: "", name: "", category: "core", description: "",
     });
 
     const { data: subjects, isLoading: subjectsLoading } = useSubjects();
@@ -53,10 +53,10 @@ export default function SubjectCatalog() {
     const handleOpenSubjectDialog = (subject?: SubjectWithUI) => {
         if (subject) {
             setEditingSubject(subject);
-            setSubjectForm({ subject_code: subject.subject_code || subject.code, name: subject.name, is_core: subject.is_core, description: subject.description || "" });
+            setSubjectForm({ subject_code: subject.subject_code || subject.code, name: subject.name, category: subject.category, description: subject.description || "" });
         } else {
             setEditingSubject(null);
-            setSubjectForm({ subject_code: "", name: "", is_core: true, description: "" });
+            setSubjectForm({ subject_code: "", name: "", category: "core", description: "" });
         }
         setSubjectDialogOpen(true);
     };

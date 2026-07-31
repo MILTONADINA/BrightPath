@@ -30,7 +30,14 @@ export function LibraryManagementTab() {
   const [issueBookOpen, setIssueBookOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   
+  const normalizedSearchQuery = searchQuery.trim();
+  // Keep the unfiltered query for the summary cards, while inventory lookup is
+  // performed by the server so matches beyond its first 100 sorted rows remain
+  // discoverable by title/author/ISBN.
   const { data: books, isLoading: booksLoading } = useLibraryBooks();
+  const { data: searchedBooks, isLoading: searchLoading } = useLibraryBooks(
+    normalizedSearchQuery ? { search: normalizedSearchQuery } : undefined,
+  );
   const { data: transactions, isLoading: transactionsLoading } = useLibraryTransactions();
   const returnBook = useReturnBook();
 
@@ -54,18 +61,9 @@ export function LibraryManagementTab() {
     return { totalBooks, availableBooks, issuedBooks, overdueBooks };
   }, [books, transactions]);
 
-  // Filter books based on search
-  const filteredBooks = useMemo(() => {
-    if (!books) return [];
-    if (!searchQuery) return books;
-    
-    const query = searchQuery.toLowerCase();
-    return books.filter(book => 
-      book.title.toLowerCase().includes(query) ||
-      book.author.toLowerCase().includes(query) ||
-      book.isbn?.toLowerCase().includes(query)
-    );
-  }, [books, searchQuery]);
+  const filteredBooks = normalizedSearchQuery
+    ? (searchedBooks ?? [])
+    : (books ?? []);
 
   // Get recent transactions
   const recentTransactions = useMemo(() => {
@@ -73,7 +71,7 @@ export function LibraryManagementTab() {
     return transactions.slice(0, 10);
   }, [transactions]);
 
-  if (booksLoading || transactionsLoading) {
+  if (booksLoading || transactionsLoading || (normalizedSearchQuery && searchLoading)) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: { md: 4 } }}>
         <CircularProgress sx={{ height: { sm: 24 }, width: { sm: 24 }, animation: 'spin 1s linear infinite', color: 'primary.main' }} />

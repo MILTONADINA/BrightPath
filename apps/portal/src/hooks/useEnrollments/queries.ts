@@ -82,6 +82,25 @@ export function useClassEnrollments(classId: string) {
 }
 
 /**
+ * All-status enrollment history for the academic manager, one server page at a time.
+ * Active roster consumers must continue using useClassEnrollments.
+ */
+export function useClassEnrollmentPage(classId: string, page: number, limit = 25) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["enrollments", "class-history", classId, profile?.tenant_id, page, limit],
+    queryFn: async () => {
+      if (!profile?.tenant_id) {
+        return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+      }
+      return enrollmentsApi.fetchEnrollmentPage({ classSectionId: classId, page, limit });
+    },
+    enabled: !!classId && !!profile?.tenant_id,
+  });
+}
+
+/**
  * Get enrollment statistics for a class section
  */
 export function useClassEnrollmentStats(classId: string) {

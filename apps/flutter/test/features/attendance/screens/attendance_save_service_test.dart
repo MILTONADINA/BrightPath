@@ -248,7 +248,35 @@ void main() {
       );
     });
 
-    test('drops non-UUID student ids from the offline op (poison-op guard) '
+    test('preserves cached late and excused statuses in the queued snapshot',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      await service.save(
+        classId: 'class-1',
+        students: _students,
+        attendance: const {kS1: 'present', kS2: 'late', kS3: 'excused'},
+        baseUpdatedAt: '2026-07-31T08:00:00.000Z',
+      );
+
+      final entries = (queue.calls.single.data['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(
+          entries.firstWhere((e) => e['student_id'] == kS2)['status'], 'late');
+      expect(
+        entries.firstWhere((e) => e['student_id'] == kS3)['status'],
+        'excused',
+      );
+      expect(
+        queue.calls.single.data['_base_updated_at'],
+        '2026-07-31T08:00:00.000Z',
+      );
+    });
+
+    test(
+        'drops non-UUID student ids from the offline op (poison-op guard) '
         'and fails when none remain', () async {
       // SyncAttendanceEntryDto is @IsUUID() on entries[].student_id: a
       // malformed roster id would 400 on EVERY replay until eviction — losing
@@ -269,15 +297,14 @@ void main() {
       );
 
       expect(result.success, isTrue);
-      final entries =
-          (queue.calls.single.data['entries'] as List).cast<Map<String, dynamic>>();
+      final entries = (queue.calls.single.data['entries'] as List)
+          .cast<Map<String, dynamic>>();
       expect(entries, hasLength(1));
       expect(entries.single['student_id'], kS1);
 
       // All-invalid roster → surfaced failure, nothing queued.
       final queue2 = _RecordingQueue();
-      final service2 =
-          _buildService(api: api, queue: queue2, isOnline: false);
+      final service2 = _buildService(api: api, queue: queue2, isOnline: false);
       final result2 = await service2.save(
         classId: 'class-1',
         students: const [
@@ -328,7 +355,8 @@ void main() {
   // ---------------------------------------------------------------------------
   // save() — connectivity drop → offline fallback (ONLY a true network error)
   // ---------------------------------------------------------------------------
-  group('AttendanceSaveService.save — connectivity drop → offline fallback', () {
+  group('AttendanceSaveService.save — connectivity drop → offline fallback',
+      () {
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();

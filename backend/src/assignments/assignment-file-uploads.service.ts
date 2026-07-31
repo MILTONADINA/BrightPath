@@ -13,6 +13,7 @@ import {
   insertOrCompensate,
   type StorageBucket,
 } from '../common/storage-object';
+import { assertSubmissionUploadAllowed } from './assignment-submission-access.helper';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -146,28 +147,23 @@ export class AssignmentFileUploadsService {
    * POST /assignments/submissions/:submissionId/files — attach a file to a
    * submission. IDOR guard: a STUDENT caller may only attach to their OWN
    * submission (the Prisma role bypasses RLS). A mismatch throws 404 to avoid
-   * enumeration disclosure; staff callers have no `students` row so the @Roles
-   * gate plus tenant-scope governs them.
+   * enumeration disclosure. Staff use the shared grading authorization, which
+   * binds plain teachers to assignments they own or teach.
    */
   async uploadSubmissionFile(
     userId: string,
     submissionId: string,
     file?: UploadedFileLike,
+    roles: string[] = [],
   ): Promise<UploadedFileDto> {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
-    const submission = await this.prisma.assignment_submissions.findFirst({
-      where: { id: submissionId, tenant_id: tenantId },
-      select: { student_id: true },
+    await assertSubmissionUploadAllowed(this.prisma, {
+      tenantId,
+      userId,
+      roles,
+      submissionId,
     });
-    if (!submission) throw new NotFoundException('Submission not found');
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (student && submission.student_id !== student.id) {
-      throw new NotFoundException('Submission not found');
-    }
     // Persist the SANITISED type so the DB record + read path match the stored
     // object's (downgraded) Content-Type — never the raw client mimetype.
     const type = safeContentType(file.mimetype);

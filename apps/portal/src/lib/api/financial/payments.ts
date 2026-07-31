@@ -65,13 +65,16 @@ export async function recordPaymentFromHook(input: RecordPaymentInput) {
   return data;
 }
 
-export async function fetchPaymentsForExport(_params?: { fromDate?: string; toDate?: string }) {
+export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
   // There is no dedicated /finance/payments/export route on the backend
   // (that path collides with payments/:id → 400). The payments sheet is a
   // supplementary part of the report, so source it from the payments list
   // endpoint and degrade to an empty list rather than failing the export.
   try {
-    const { data } = await backendApi.get('/finance/payments');
+    const query: Record<string, string> = {};
+    if (params?.fromDate) query.start_date = params.fromDate;
+    if (params?.toDate) query.end_date = params.toDate;
+    const { data } = await backendApi.get('/finance/payments', { params: query });
     return Array.isArray(data) ? data : ((data as { data?: unknown[] })?.data ?? []);
   } catch {
     return [];
@@ -118,8 +121,20 @@ export async function generateReceiptPDF(paymentId: string): Promise<string> {
   return data.url;
 }
 
-export async function sendReceiptEmail(paymentId: string, recipientEmail: string): Promise<void> {
-  await backendApi.post('/finance/receipts/email', { paymentId, recipientEmail });
+export interface ReceiptEmailDeliveryResult {
+  sent: boolean;
+  message?: string;
+}
+
+export async function sendReceiptEmail(
+  paymentId: string,
+  recipientEmail: string,
+): Promise<ReceiptEmailDeliveryResult> {
+  const { data } = await backendApi.post<ReceiptEmailDeliveryResult>(
+    '/finance/receipts/email',
+    { paymentId, recipientEmail },
+  );
+  return data;
 }
 
 // Receipt Verification
@@ -278,17 +293,4 @@ export async function updatePaymentPlanProgress(
   return data;
 }
 
-// Payment Analytics
-export interface PaymentAnalytics {
-  total_collected: number;
-  total_pending: number;
-  total_overdue: number;
-  collection_rate: number;
-  avg_payment_time_days: number;
-  payment_method_breakdown: Array<{ method: string; amount: number; count: number }>;
-}
-
-export async function fetchPaymentAnalytics(): Promise<PaymentAnalytics> {
-  const { data } = await backendApi.get<PaymentAnalytics>('/finance/analytics/payments');
-  return data;
-}
+export * from './payment-analytics';

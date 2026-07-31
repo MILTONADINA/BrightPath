@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mockUseAssessments = vi.hoisted(() => vi.fn());
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -20,7 +22,7 @@ vi.mock('@/hooks/useGradeVerification', () => ({
 }));
 
 vi.mock('@/hooks/queries/useGrades', () => ({
-  useAssessments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAssessments: mockUseAssessments,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -65,7 +67,32 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('GradeVerificationPage', () => {
   it('renders without crashing', () => {
+    mockUseAssessments.mockReturnValue({ data: [], isLoading: false, error: null });
     const { container } = wrap(<GradeVerificationPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('keeps an actionable assessment visible after fifteen released rows', () => {
+    mockUseAssessments.mockReturnValue({
+      data: [
+        ...Array.from({ length: 15 }, (_, index) => ({
+          id: `released-${index}`,
+          name: `Released assessment ${index}`,
+          status: 'released',
+        })),
+        {
+          id: 'submitted-actionable',
+          name: 'Actionable submitted assessment',
+          status: 'submitted',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+
+    const { getByText } = wrap(<GradeVerificationPage />);
+
+    expect(getByText('Actionable submitted assessment')).toBeInTheDocument();
+    expect(getByText('HOD')).toBeInTheDocument();
   });
 });

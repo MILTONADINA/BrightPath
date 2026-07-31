@@ -22,8 +22,8 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at: string; due_date?: string; }
-interface Payment { id: string; amount: number; status: string; payment_method?: string; created_at: string; }
+interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
+interface Payment { id: string; amount: number; status: string; method?: string; created_at: string; }
 
 export default function SubscriptionBillingPage() {
   const { invoices, payments, isLoading } = useSubscriptionBilling();
@@ -112,7 +112,7 @@ export default function SubscriptionBillingPage() {
                   <TableBody>
                     {typedInvoices.slice(0, 20).map((inv) => (
                       <TableRow key={inv.id}>
-                        <TableCell>{format(new Date(inv.created_at), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{inv.created_at ? format(new Date(inv.created_at), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${format(new Date(inv.billing_period_start), "MMM d")} - ${format(new Date(inv.billing_period_end), "MMM d")}` : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${inv.amount.toLocaleString()}</TableCell>
                         <TableCell>{inv.due_date ? format(new Date(inv.due_date), "MMM d, yyyy") : "-"}</TableCell>
@@ -137,7 +137,7 @@ export default function SubscriptionBillingPage() {
                     {typedPayments.slice(0, 20).map((pay) => (
                       <TableRow key={pay.id}>
                         <TableCell>{format(new Date(pay.created_at), "MMM d, yyyy HH:mm")}</TableCell>
-                        <TableCell><Badge variant="outline">{pay.payment_method || "Unknown"}</Badge></TableCell>
+                        <TableCell><Badge variant="outline">{pay.method || "Unknown"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${pay.amount.toLocaleString()}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[pay.status] || "outline"}>{pay.status}</Badge></TableCell>
                       </TableRow>

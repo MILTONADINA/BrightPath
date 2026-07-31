@@ -29,7 +29,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-
+    // EventSource cannot set an Authorization header, so the SSE endpoint
+    // accepts its bearer token in the query string. Never copy any query
+    // parameters into logs, monitoring, or the client-facing error envelope.
+    const requestPath = request.path || request.url.split('?')[0];
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'An unexpected error occurred';
     let code: string = 'INTERNAL_SERVER_ERROR';
@@ -90,7 +93,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = 'Invalid file upload';
       }
       this.logger.warn(
-        `Multer rejected an upload (${mErr.code ?? 'unknown'}) on ${request.method} ${request.url}`,
+        `Multer rejected an upload (${mErr.code ?? 'unknown'}) on ${request.method} ${requestPath}`,
       );
     } else if (prismaMapped) {
       // Systemic safety net: an UNHANDLED Prisma input/constraint error (P2002
@@ -104,7 +107,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       code = prismaMapped.code;
       message = prismaMapped.message;
       this.logger.warn(
-        `Prisma error mapped to ${status} on ${request.method} ${request.url}: ${
+        `Prisma error mapped to ${status} on ${request.method} ${requestPath}: ${
           (exception as { code?: string }).code ?? 'validation'
         }`,
       );
@@ -117,7 +120,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error(
         `Unexpected error: ${exception.message}`,
         exception.stack,
-        `${request.method} ${request.url}`,
+        `${request.method} ${requestPath}`,
       );
       message = 'An unexpected error occurred. Please try again later.';
       details = null;
@@ -136,7 +139,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         (request as Request & { requestId?: string }).requestId ??
         (request.headers?.['x-request-id'] as string | undefined);
       this.sentryService.captureException(exception, {
-        url: request.url,
+        url: requestPath,
         method: request.method,
         statusCode: status,
         ...(requestId && { requestId }),
@@ -165,7 +168,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       },
       meta: {
         timestamp: new Date().toISOString(),
-        path: request.url,
+        path: requestPath,
         method: request.method,
       },
     };

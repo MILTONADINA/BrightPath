@@ -8,7 +8,10 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/messages', () => ({
-  fetchMessages: vi.fn().mockResolvedValue([{ id: 'm1', subject: 'Hello' }]),
+  fetchMessages: vi.fn().mockResolvedValue({
+    data: [{ id: 'm1', subject: 'Hello' }],
+    meta: { total: 1, page: 1, limit: 25, hasMore: false },
+  }),
   fetchMessageById: vi.fn().mockResolvedValue({ id: 'm1', subject: 'Hello' }),
   fetchMessageThread: vi.fn().mockResolvedValue([{ id: 'm1' }, { id: 'm2' }]),
   getUnreadCount: vi.fn().mockResolvedValue(3),
@@ -83,7 +86,10 @@ describe('useMessages hooks', () => {
     it('fetches inbox messages by default', async () => {
       const { result } = renderHook(() => useMessages(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'm1', subject: 'Hello' }]);
+      expect(result.current.data).toEqual({
+        data: [{ id: 'm1', subject: 'Hello' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      });
       expect(messagesApi.fetchMessages).toHaveBeenCalledWith('u1', 'inbox');
     });
 

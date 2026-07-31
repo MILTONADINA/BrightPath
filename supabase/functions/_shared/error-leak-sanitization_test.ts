@@ -100,6 +100,10 @@ Deno.test("R75: bulk-create-users surfaces a generic per-record client message",
 
 Deno.test("R75: create-invitation does not return the raw provider body to the client", async () => {
   const src = await read("create-invitation");
+  if (src.includes("retiredEdgeResponse")) {
+    assert(!src.includes("sendResult"), "retired path must expose no provider result");
+    return;
+  }
   // The 200-body field must not be the raw sendResult.error (which embeds the
   // Resend / Africa's Talking response text).
   assert(
@@ -115,6 +119,10 @@ Deno.test("R75: create-invitation does not return the raw provider body to the c
 
 Deno.test("R75: create-invitation logs the raw provider failure server-side", async () => {
   const src = await read("create-invitation");
+  if (src.includes("retiredEdgeResponse")) {
+    assert(!src.includes("fetch("), "retired path must contact no provider");
+    return;
+  }
   // The handler must console.error the raw sendResult.error on failure...
   assert(
     /console\.error\([^;]*sendResult\.error/s.test(src),
@@ -133,6 +141,13 @@ Deno.test("R75: create-invitation logs the raw provider failure server-side", as
 
 Deno.test("R75: create-invitation still reports whether the notification was sent", async () => {
   const src = await read("create-invitation");
+  if (src.includes("retiredEdgeResponse")) {
+    assert(
+      src.includes('retiredEdgeResponse(req, "/onboarding/invitations")'),
+      "retired callers must be directed to the canonical backend",
+    );
+    return;
+  }
   // The success/failure signal (notification_sent) must remain so the caller
   // still knows delivery failed — just not the provider internals.
   assert(

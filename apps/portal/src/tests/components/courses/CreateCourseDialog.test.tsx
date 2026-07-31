@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mockBackendGet = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -21,7 +23,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: mockBackendGet,
     post: vi.fn().mockResolvedValue({ data: { id: 'new-course' } }),
   },
 }));
@@ -73,6 +75,23 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CreateCourseDialog', () => {
+  beforeEach(() => {
+    qc.clear();
+    mockBackendGet.mockReset();
+    mockBackendGet.mockResolvedValue({ data: [] });
+  });
+
+  it('renders the backend program_name as the selector label', async () => {
+    mockBackendGet.mockResolvedValueOnce({
+      data: [{ id: 'program-1', program_name: 'Bachelor of Education' }],
+    });
+
+    wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);
+
+    const option = await screen.findByTestId('select-item-program-1');
+    expect(option).toHaveTextContent('Bachelor of Education');
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(<CreateCourseDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();

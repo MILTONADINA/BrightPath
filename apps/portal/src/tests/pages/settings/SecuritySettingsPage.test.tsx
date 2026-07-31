@@ -4,6 +4,22 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mocks = vi.hoisted(() => ({
+  settings: {
+    two_factor_enabled: false,
+    two_factor_method: 'sms' as const,
+    session_timeout_minutes: 30,
+    auto_logout_enabled: true,
+    remember_device_enabled: true,
+    profile_visibility: 'school' as const,
+    data_sharing_enabled: false,
+    analytics_tracking_enabled: true,
+    login_alerts_enabled: true,
+    password_change_alerts_enabled: true,
+    security_alerts_enabled: true,
+  },
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -14,7 +30,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useSecuritySettings', () => ({
-  useSecuritySettings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSecuritySettings: () => ({
+    settings: mocks.settings,
+    isLoading: false,
+    updateSettings: { mutate: vi.fn(), isPending: false },
+  })
+}));
+
+vi.mock('@/hooks/useMFASettings', () => ({
+  useMFASettings: () => ({
+    settings: { enabled: true, verified: true, method: 'totp' },
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -60,5 +87,11 @@ describe('SecuritySettingsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<SecuritySettingsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows verified MFA state instead of a preference switch', () => {
+    const { container } = wrap(<SecuritySettingsPage />);
+    expect(container.textContent).toContain('MFA is active and verified');
+    expect(container.textContent).not.toContain('Enable 2FA');
   });
 });

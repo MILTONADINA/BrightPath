@@ -4,7 +4,7 @@
  * React Query hooks for platform (super admin) pages
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchPlatformStats,
   fetchTenants,
@@ -12,6 +12,7 @@ import {
   fetchTenantAnalytics,
   fetchSubscriptionPlans,
   fetchSupportTickets,
+  updateSupportTicket,
   fetchPlatformAuditLogs,
   fetchSecurityAuditLogs,
   fetchScheduledJobs,
@@ -80,6 +81,15 @@ export function useSupportTickets(status?: string) {
   return useQuery({
     queryKey: ['support-tickets', status],
     queryFn: () => fetchSupportTickets(status),
+  });
+}
+
+export function useUpdateSupportTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ticket }: { id: string; ticket: Partial<Pick<SupportTicket, 'status' | 'priority'>> }) =>
+      updateSupportTicket(id, ticket),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['support-tickets'] }),
   });
 }
 
@@ -238,4 +248,3 @@ export function useCustomReportMutations() {
 
   return { saveReport, deleteReport };
 }
-

@@ -22,16 +22,36 @@ export interface EnrollmentFormData {
   academic_year_id: string; term_id?: string; enrollment_date?: string;
 }
 
+export interface EnrollmentFilters {
+  classSectionId?: string;
+  academicYearId?: string;
+  status?: Enrollment['status'];
+  page?: number;
+  limit?: number;
+}
+
+export interface EnrollmentPage {
+  data: Enrollment[];
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
+}
+
 // ============================================
 // Fetch Functions
 // ============================================
 
-export async function fetchEnrollments(filters?: { classSectionId?: string; academicYearId?: string; status?: Enrollment['status'] }): Promise<Enrollment[]> {
+export async function fetchEnrollmentPage(filters?: EnrollmentFilters): Promise<EnrollmentPage> {
   // GET /enrollments paginates: enrollments-lists.service returns { data, meta }.
-  // The interceptor unwraps only the outer envelope, so unwrap the inner array
-  // here — consumers iterate the result as Enrollment[].
-  const { data } = await backendApi.get('/enrollments', { params: filters });
-  return Array.isArray(data) ? data : ((data as { data?: Enrollment[] })?.data ?? []);
+  // Preserve its metadata for manager screens that need server-side paging.
+  const { data } = await backendApi.get<EnrollmentPage | Enrollment[]>('/enrollments', { params: filters });
+  if (!Array.isArray(data)) return data;
+
+  const page = filters?.page ?? 1;
+  const limit = filters?.limit ?? 25;
+  return { data, meta: { total: data.length, page, limit, hasMore: false } };
+}
+
+export async function fetchEnrollments(filters?: EnrollmentFilters): Promise<Enrollment[]> {
+  return (await fetchEnrollmentPage(filters)).data;
 }
 
 export async function fetchEnrollmentsByStudent(studentId: string): Promise<Enrollment[]> {

@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { uploadFile } from '@/lib/storage/storageService';
 
 import type {
   Assignment,
@@ -12,7 +11,7 @@ import type {
   AssignmentStatus,
 } from '@/types/database';
 import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData, SubmissionPayload } from './core';
-import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, gradeSubmission, returnSubmission, submitAssignment, deleteAssignmentFile, deleteSubmissionFile } from './core';
+import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, fetchStudentSubmissions, gradeSubmission, returnSubmission, submitAssignment, uploadAssignmentFile, uploadSubmissionFile, deleteAssignmentFile, deleteSubmissionFile, normalizeAssignment } from './core';
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK
@@ -39,15 +38,10 @@ interface RawAssignmentDetail extends AssignmentWithDetails {
 
 export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
   const { data } = await backendApi.get<RawAssignmentDetail>(`/assignments/${id}?include=files`);
-  // Boundary mapper: normalize the backend's Prisma relation shape onto the
-  // declared AssignmentWithDetails contract so consumers read `course`/`class`.
+  const normalized = normalizeAssignment(data);
   return {
-    ...data,
+    ...normalized,
     files: data.files ?? [],
-    course: data.courses
-      ? { id: data.courses.id, name: data.courses.course_name, code: data.courses.course_code }
-      : (data.course ?? null),
-    class: data.classes ? { id: data.classes.id, name: data.classes.name } : (data.class ?? null),
   };
 }
 
@@ -75,10 +69,21 @@ export async function returnSubmissionWithFeedback(_tenantId: string, submission
 export async function fetchStudentAssignmentsWithSubmissions(_studentId: string): Promise<AssignmentWithDetails[]> {
   // GET /assignments/student/:id does not exist (404). GET /assignments is
   // authorized for STUDENT, tenant-scoped, and hides drafts from non-staff
-  // (AssignmentsService.findAll forwards req.userRoles) — per-student submission
-  // state is fetched separately via fetchStudentSubmission.
-  const { data } = await backendApi.get<AssignmentWithDetails[]>('/assignments');
-  return data;
+  // (AssignmentsService.findAll forwards req.userRoles). The bulk submissions
+  // endpoint also enforces student self-access from the JWT, so one extra read
+  // hydrates every card without an N+1 request per assignment.
+  const [{ data }, submissions] = await Promise.all([
+    backendApi.get<AssignmentWithDetails[]>('/assignments'),
+    fetchStudentSubmissions(_studentId),
+  ]);
+  const byAssignment = new Map(
+    submissions.map((submission) => [submission.assignment_id, submission]),
+  );
+
+  return data.map((row) => ({
+    ...normalizeAssignment(row),
+    my_submission: byAssignment.get(row.id) ?? null,
+  }));
 }
 
 export async function fetchStudentSubmission(assignmentId: string, _studentId: string): Promise<SubmissionWithDetails | null> {
@@ -107,12 +112,9 @@ export interface FileUploadResult {
 }
 
 /**
- * Upload an assignment/submission attachment via the REAL backend presigned-URL
- * flow (POST /files/upload-url → PUT presigned → POST /files/confirm). There is
- * NO /storage/upload proxy and NO /assignments/.../files/record route on the
- * backend — the prior implementation called dead routes and silently dropped
- * the File. The file is tenant-scoped and associated to the parent via the
- * confirm step's entityType/entityId.
+ * Upload an attachment through the domain multipart route. These endpoints
+ * persist the metadata in assignment_files/submission_files, which are the
+ * tables used by assignment reads and delete operations.
  *
  * @param file        the binary to upload
  * @param entityType  'assignment' | 'submission' — what the file belongs to
@@ -123,12 +125,14 @@ export async function uploadFileToStorage(
   entityType: 'assignment' | 'submission',
   entityId: string,
 ): Promise<FileUploadResult> {
-  const record = await uploadFile(file, 'assignment', entityType, entityId);
+  const record = entityType === 'assignment'
+    ? await uploadAssignmentFile(entityId, file)
+    : await uploadSubmissionFile(entityId, file);
   return {
     id: record.id,
-    url: record.signedUrl ?? '',
-    fileName: record.fileName,
-    fileSize: record.fileSize,
+    url: record.url,
+    fileName: record.name,
+    fileSize: record.size,
   };
 }
 

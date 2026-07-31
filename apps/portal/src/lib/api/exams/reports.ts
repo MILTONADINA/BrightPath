@@ -35,6 +35,18 @@ export interface ExamReportStats {
     failed: number;
 }
 
+export interface GeneratedPdfReport {
+    blob: Blob;
+    filename: string;
+}
+
+interface PdfReportApiResponse {
+    pdf?: unknown;
+    contentType?: unknown;
+    filename?: unknown;
+    message?: unknown;
+}
+
 /**
  * Fetch terms for exam reports
  */
@@ -85,14 +97,32 @@ export async function generatePdfReport(
     termId: string,
     classId?: string,
     courseId?: string
-): Promise<{ url?: string; reportData?: unknown }> {
+): Promise<GeneratedPdfReport> {
     const response = await backendApi.post('/exams/reports/pdf', {
         term_id: termId,
         class_id: classId || null,
         course_id: courseId || null,
     });
 
-    return response.data || {};
+    const report = (response.data ?? {}) as PdfReportApiResponse;
+    if (
+        typeof report.pdf !== 'string'
+        || typeof report.contentType !== 'string'
+        || typeof report.filename !== 'string'
+    ) {
+        throw new Error(
+            typeof report.message === 'string'
+                ? report.message
+                : 'The server returned an invalid PDF report',
+        );
+    }
+
+    const binary = atob(report.pdf);
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    return {
+        blob: new Blob([bytes], { type: report.contentType }),
+        filename: report.filename,
+    };
 }
 
 // ============================================================================

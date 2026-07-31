@@ -10,8 +10,10 @@ import { lightTheme } from '@/theme/muiTheme';
 
 // Mock react-router-dom
 const mockNavigate = vi.fn();
+let mockSearch = '';
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
+  useSearchParams: () => [new URLSearchParams(mockSearch)],
 }));
 
 // Mock supabase
@@ -28,7 +30,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 // Mock backendApi
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: { completed_at: null } }),
+    get: vi.fn().mockResolvedValue({ data: [] }),
   },
 }));
 
@@ -43,11 +45,12 @@ vi.mock('@/lib/production-logger', () => ({
 
 // Mock OnboardingFlow component
 vi.mock('@/components/onboarding/OnboardingFlow', () => ({
-  OnboardingFlow: ({ persona, steps, completionRoute }: any) =>
+  OnboardingFlow: ({ persona, steps, completionRoute, resumeCompleted }: any) =>
     React.createElement('div', { 'data-testid': 'onboarding-flow' },
       React.createElement('span', { 'data-testid': 'persona' }, persona),
       React.createElement('span', { 'data-testid': 'step-count' }, String(steps.length)),
       React.createElement('span', { 'data-testid': 'completion-route' }, completionRoute),
+      React.createElement('span', { 'data-testid': 'resume-completed' }, String(resumeCompleted)),
     ),
 }));
 
@@ -107,6 +110,7 @@ describe('OwnerOnboarding', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearch = '';
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -176,13 +180,28 @@ describe('OwnerOnboarding', () => {
 
   it('should redirect to /dashboard if onboarding already completed', async () => {
     vi.mocked(backendApi.get).mockResolvedValueOnce({
-      data: { completed_at: '2026-01-01T00:00:00Z' },
+      data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }],
     } as any);
 
     renderPage();
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true });
     });
+  });
+
+  it('renders explicitly requested guided setup even when onboarding is complete', async () => {
+    mockSearch = 'guided=true';
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [{ persona: 'school_admin', completed_at: '2026-01-01T00:00:00Z' }],
+    } as any);
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('onboarding-flow')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('resume-completed')).toHaveTextContent('true');
+    expect(mockNavigate).not.toHaveBeenCalledWith('/dashboard', { replace: true });
   });
 
   it('should continue with onboarding if API check fails', async () => {

@@ -117,10 +117,15 @@ export function RecordPaymentDialog({
             invoiceData?.students?.profiles?.email ?? undefined;
 
           if (parentEmail) {
-            await sendReceiptEmailMutation.mutateAsync({
+            const delivery = await sendReceiptEmailMutation.mutateAsync({
               paymentId: payment.id,
               email: parentEmail,
             });
+            if (delivery.sent) {
+              toast.success("Email receipt sent");
+            } else {
+              toast.warning(delivery.message || "Email receipt was not sent");
+            }
           } else {
             toast.warning("Parent email not found. Email receipt not sent.");
           }

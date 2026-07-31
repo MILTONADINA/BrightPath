@@ -22,18 +22,19 @@ the log actually contains `Test Suites:` before trusting any result.
 ## Step 1 — Backend test:cov in clean Docker (authoritative)
 
 ```bash
-docker run --rm \
-  -v "/Users/milto/Projects/BrightPath/backend":/app \
-  -v bp_nm:/app/node_modules \
-  -v bp_npmcache:/root/.npm \
-  -w /app node:24 \
-  bash -c "npm run test:cov -- --maxWorkers=2"
+cd /Users/milto/Projects/BrightPath
+node scripts/canonical-backend-verification.mjs run
+# Run after every tracked edit/commit and immediately before claiming green:
+node scripts/canonical-backend-verification.mjs check
 ```
 
-- Mount `backend/`, NOT the repo root (`test:cov` lives in backend/package.json;
-  a root mount fails "Missing script test:cov").
-- Named volumes `bp_nm` + `bp_npmcache` are required — npm registry is flaky
-  from the macOS VM; the volumes hold the working node_modules + cache.
+- The runner owns the backend-only mount and named dependency/cache volumes.
+- It masks the checkout's ignored `backend/.env` with an empty read-only file
+  and admits no application environment. Never substitute `--env-file`: that
+  was the R96 false-green mechanism.
+- The receipt binds HEAD, staged/unstaged tracked state, and non-ignored
+  untracked backend inputs. A later change invalidates it even when a stale log
+  still says PASS. Untracked files outside `backend/` do not affect this proof.
 - PASS = real exit 0 AND 0 `FAIL` suites AND coverage ≥ **99/99/99/80**
   (lines/statements/functions/branches). All four, not three.
 - Takes ~2-4 min. Run in background and check the log for `Test Suites:`.
@@ -51,7 +52,7 @@ docker run --rm \
 cd /Users/milto/Projects/BrightPath && bash scripts/ci-local-gates.sh
 ```
 
-15 gates, not 6: god-files ×4 (services ≤200 / controllers ≤150 / portal ≤300 /
+28 gates: god-files ×4 (services ≤200 / controllers ≤150 / portal ≤300 /
 flutter ≤200), unbounded-findMany, backend tsc, security-overrides parity,
 semgrep ratchet, portal typecheck ratchet, mutation-stub scan, assertion-free
 spec ratchet, the Deno edge suite, git-hook executability, .gitignore source

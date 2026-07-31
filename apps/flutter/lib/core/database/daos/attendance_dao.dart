@@ -33,6 +33,16 @@ class AttendanceDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
 
+  /// Reads one cache entry without crossing tenant boundaries on a shared
+  /// device. Daily attendance snapshots use a deterministic local cache key.
+  Future<CachedAttendanceRecord?> getByIdForTenant(
+    String id,
+    String tenantId,
+  ) =>
+      (select(cachedAttendanceRecords)
+            ..where((t) => t.id.equals(id) & t.tenantId.equals(tenantId)))
+          .getSingleOrNull();
+
   /// Watches cached attendance records for [tenantId] as a reactive stream.
   /// Use this in Riverpod StreamProviders so the UI updates automatically
   /// when records are inserted or updated during a background sync.
@@ -94,4 +104,9 @@ class AttendanceDao extends DatabaseAccessor<AppDatabase>
   /// delete operation was applied.
   Future<int> deleteById(String id) =>
       (delete(cachedAttendanceRecords)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteByIdForTenant(String id, String tenantId) =>
+      (delete(cachedAttendanceRecords)
+            ..where((t) => t.id.equals(id) & t.tenantId.equals(tenantId)))
+          .go();
 }

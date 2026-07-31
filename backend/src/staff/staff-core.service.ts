@@ -139,7 +139,7 @@ export class StaffCoreService {
     return this.crudService.update(id, tenantId, dto);
   }
 
-  remove(id: string, tenantId: string) {
-    return this.crudService.remove(id, tenantId);
+  remove(id: string, tenantId: string, actorUserId: string) {
+    return this.crudService.remove(id, tenantId, actorUserId);
   }
 }

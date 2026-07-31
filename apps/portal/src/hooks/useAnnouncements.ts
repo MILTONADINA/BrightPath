@@ -13,14 +13,12 @@ interface ApiError {
 export interface Announcement {
     id: string;
     title: string;
-    message: string;
-    type?: 'info' | 'warning' | 'error' | 'success';
-    priority?: 'low' | 'medium' | 'high';
+    content: string;
+    priority?: 'low' | 'normal' | 'high';
     target_audience?: string;
-    start_date?: string;
-    end_date?: string;
+    publish_at: string;
+    expires_at?: string | null;
     is_published?: boolean;
-    is_active?: boolean;
     created_at: string;
     updated_at: string;
     author_id?: string;
@@ -33,11 +31,9 @@ export interface Announcement {
 export interface CreateAnnouncementInput {
     title: string;
     message: string;
-    type?: string;
     priority?: string;
     target_audience?: string;
-    start_date?: string;
-    end_date?: string;
+    expires_at?: string;
     is_published?: boolean;
 }
 
@@ -49,9 +45,8 @@ const DTO_PRIORITIES = ['low', 'normal', 'high'] as const;
 // Map the portal's UI-shaped input to the backend CommCreateAnnouncementDto.
 // The DTO (whitelist + forbidNonWhitelisted) accepts ONLY
 // { title, content, target_audience, class_id, priority, expires_at }.
-// The portal page carries {message, type, is_published, priority:'medium'} which
-// 400s otherwise: content is required, priority must be low|normal|high, and
-// message/type/is_published have no backing column.
+// The portal form calls the body `message` and its middle priority `medium`;
+// normalize both at this boundary and emit only DTO-backed fields.
 export function mapCreateAnnouncementToDto(input: CreateAnnouncementInput) {
     const priority = input.priority === 'medium'
         ? 'normal'
@@ -66,16 +61,15 @@ export function mapCreateAnnouncementToDto(input: CreateAnnouncementInput) {
         content: input.message,
         target_audience,
         priority,
+        ...(input.expires_at ? { expires_at: input.expires_at } : {}),
     };
 }
 
 // Map the portal's UI-shaped update input to the backend CommUpdateAnnouncementDto.
 // The update DTO (whitelist + forbidNonWhitelisted) accepts ONLY
-// { title, content, target_audience, is_published }. The portal page carries
-// {message, type, priority, start_date, end_date} which 400s otherwise — and the
-// body text lives in `message` while the column is `content`, so without this map
-// the edited body silently never saves. Only emit keys that are actually present
-// so a partial edit stays partial.
+// { title, content, target_audience, is_published }. Priority and expiry cannot
+// currently be edited by that endpoint. Only emit keys that are actually
+// present so a partial edit stays partial.
 export function mapUpdateAnnouncementToDto(input: UpdateAnnouncementInput) {
     const dto: {
         title?: string;
@@ -94,20 +88,46 @@ export function mapUpdateAnnouncementToDto(input: UpdateAnnouncementInput) {
     return dto;
 }
 
-export function useAnnouncements(targetAudience?: string) {
+export interface AnnouncementsPagination {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+}
+
+export function useAnnouncements(
+    targetAudience?: string,
+    paginationOptions?: { page?: number; limit?: number },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
     const query = useQuery({
-        queryKey: ['announcements', targetAudience],
+        queryKey: ['announcements', targetAudience, paginationOptions],
         queryFn: async () => {
-            const params = targetAudience ? `?target_audience=${targetAudience}` : '';
-            const response = await backendApi.get<Announcement[]>(`/communication/announcements${params}`);
+            const params = new URLSearchParams();
+            if (targetAudience) params.set('target_audience', targetAudience);
+            if (paginationOptions?.page) params.set('page', String(paginationOptions.page));
+            if (paginationOptions?.limit) params.set('limit', String(paginationOptions.limit));
+            const queryString = params.toString();
+            const response = await backendApi.get<Announcement[]>(`/communication/announcements${queryString ? `?${queryString}` : ''}`);
             // GET /communication/announcements paginates → backendApi unwraps only
             // the outer {success,data}, leaving response.data as the inner
             // { data: Announcement[], meta }. Return the array, not the envelope.
             const body = response.data as unknown;
-            return Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
+            const announcements = Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
+            const meta = Array.isArray(body)
+                ? undefined
+                : (body as { meta?: AnnouncementsPagination })?.meta;
+            return {
+                announcements,
+                pagination: meta ?? {
+                    total: announcements.length,
+                    page: paginationOptions?.page ?? 1,
+                    limit: paginationOptions?.limit ?? 25,
+                    hasMore: false,
+                },
+            };
         },
     });
 
@@ -203,7 +223,13 @@ export function useAnnouncements(targetAudience?: string) {
     });
 
     return {
-        announcements: Array.isArray(query.data) ? query.data : [],
+        announcements: query.data?.announcements ?? [],
+        pagination: query.data?.pagination ?? {
+            total: 0,
+            page: paginationOptions?.page ?? 1,
+            limit: paginationOptions?.limit ?? 25,
+            hasMore: false,
+        },
         isLoading: query.isLoading,
         error: query.error,
         createAnnouncement: createMutation.mutate,
@@ -226,4 +252,3 @@ export function useBroadcastRecipientCounts(tenantId: string | undefined) {
         staleTime: 5 * 60 * 1000,
     });
 }
-

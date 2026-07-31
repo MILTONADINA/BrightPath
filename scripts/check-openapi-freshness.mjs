@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+
+import { spawnSync } from 'node:child_process';
+import { constants } from 'node:fs';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+function run(command, args, options) {
+  const result = spawnSync(command, args, {
+    ...options,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+  });
+
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const detail = [result.stdout, result.stderr]
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+    throw new Error(
+      `${command} ${args.join(' ')} failed with exit ${result.status}` +
+        (detail ? `:\n${detail}` : ''),
+    );
+  }
+}
+
+function firstDifference(tracked, generated) {
+  const trackedLines = tracked.split('\n');
+  const generatedLines = generated.split('\n');
+  const limit = Math.max(trackedLines.length, generatedLines.length);
+
+  for (let index = 0; index < limit; index += 1) {
+    if (trackedLines[index] !== generatedLines[index]) {
+      return [
+        `First difference at line ${index + 1}:`,
+        `  tracked:   ${trackedLines[index] ?? '<end of file>'}`,
+        `  generated: ${generatedLines[index] ?? '<end of file>'}`,
+      ].join('\n');
+    }
+  }
+
+  return 'Generated and tracked byte lengths differ.';
+}
+
+export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
+  const backendRoot = resolve(repoRoot, 'backend');
+  const trackedSpec = resolve(backendRoot, 'openapi.json');
+  const nestExecutable = resolve(backendRoot, 'node_modules/.bin/nest');
+
+  await access(trackedSpec, constants.R_OK);
+  await access(nestExecutable, constants.X_OK);
+
+  // Build below backend/ so Node resolves backend/node_modules naturally, but
+  // never touch backend/dist. Local verification is intentionally concurrent;
+  // sharing Nest's deleteOutDir target lets another build remove modules
+  // between this check's build and execution, producing false failures.
+  const exportRoot = await mkdtemp(
+    resolve(backendRoot, '.openapi-freshness-'),
+  );
+  try {
+    const compiledRoot = resolve(exportRoot, 'dist');
+    const compiledEntry = resolve(compiledRoot, 'main.js');
+    const temporaryTsconfig = resolve(exportRoot, 'tsconfig.build.json');
+    await writeFile(
+      temporaryTsconfig,
+      `${JSON.stringify(
+        {
+          extends: resolve(backendRoot, 'tsconfig.build.json'),
+          compilerOptions: {
+            outDir: compiledRoot,
+            rootDir: resolve(backendRoot, 'src'),
+            incremental: false,
+          },
+          include: [resolve(backendRoot, 'src/**/*.ts')],
+          exclude: [resolve(backendRoot, 'src/**/*.spec.ts')],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    run(
+      nestExecutable,
+      ['build', '--path', relative(backendRoot, temporaryTsconfig)],
+      {
+        cwd: backendRoot,
+      },
+    );
+    await access(compiledEntry, constants.R_OK);
+
+    run(process.execPath, [compiledEntry], {
+      cwd: exportRoot,
+      env: {
+        ...process.env,
+        SWAGGER_EXPORT: 'true',
+        NODE_ENV: 'test',
+        DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
+        SUPABASE_URL: 'https://test.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY: 'openapi-export-placeholder',
+        SUPABASE_JWT_SECRET: 'openapi-export-placeholder-secret-32-characters',
+        ENCRYPTION_KEY: 'openapi-export-placeholder-key-32-characters',
+        FRONTEND_URL: 'http://localhost:8080',
+        API_PUBLIC_URL: 'https://brightpath-backend-delta.vercel.app',
+      },
+    });
+
+    const generatedSpec = resolve(exportRoot, 'openapi.json');
+    await access(generatedSpec, constants.R_OK);
+    const [tracked, generated] = await Promise.all([
+      readFile(trackedSpec, 'utf8'),
+      readFile(generatedSpec, 'utf8'),
+    ]);
+
+    if (tracked !== generated) {
+      throw new Error(
+        'backend/openapi.json is stale. Run: cd backend && npm run swagger:export\n' +
+          firstDifference(tracked, generated),
+      );
+    }
+
+    console.log(
+      'PASS: backend/openapi.json exactly matches a fresh deterministic export',
+    );
+  } finally {
+    await rm(exportRoot, { recursive: true, force: true });
+  }
+}
+
+function parseRepoRoot(args) {
+  if (args.length === 0) return scriptRoot;
+  if (args.length === 2 && args[0] === '--repo-root') return resolve(args[1]);
+  throw new Error(
+    'usage: node scripts/check-openapi-freshness.mjs [--repo-root PATH]',
+  );
+}
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  checkOpenapiFreshness(parseRepoRoot(process.argv.slice(2))).catch((error) => {
+    console.error(`FAIL: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}

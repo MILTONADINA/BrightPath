@@ -268,12 +268,22 @@ describe('FinancialInvoicesController', () => {
   // canonical INVOICE_STATUSES — a free-text status would silently drop the
   // invoice out of every outstanding/reconciliation query.
   describe('UpdateInvoiceDto status validation', () => {
-    it('accepts a canonical status', async () => {
+    it('accepts an operator-managed canonical status', async () => {
       const errors = await validate(
-        plainToInstance(UpdateInvoiceDto, { status: 'paid' }),
+        plainToInstance(UpdateInvoiceDto, { status: 'overdue' }),
       );
       expect(errors).toHaveLength(0);
     });
+
+    it.each(['paid', 'partial', 'refunded'])(
+      'rejects client-authored payment-derived/terminal status %s',
+      async (status) => {
+        const errors = await validate(
+          plainToInstance(UpdateInvoiceDto, { status }),
+        );
+        expect(errors[0]?.constraints).toHaveProperty('isIn');
+      },
+    );
 
     it('rejects a non-canonical free-text status', async () => {
       const errors = await validate(

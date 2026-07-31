@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { classifyInvoiceEmailDelivery } from "./email-delivery-result.ts";
 
 /**
  * Escape HTML metacharacters before interpolating stored, admin-settable values
@@ -128,7 +129,7 @@ serve(async (req: Request) => {
 
     if (email) {
       // Send email with invoice
-      await supabase.functions.invoke("send-email", {
+      const invocation = await supabase.functions.invoke("send-email", {
         body: {
           to: email,
           subject: `Invoice #${
@@ -137,11 +138,12 @@ serve(async (req: Request) => {
           html: invoiceHtml,
         },
       });
+      const delivery = classifyInvoiceEmailDelivery(invocation);
 
       return new Response(
-        JSON.stringify({ success: true, message: "Invoice sent to email" }),
+        JSON.stringify(delivery.body),
         {
-          status: 200,
+          status: delivery.status,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );

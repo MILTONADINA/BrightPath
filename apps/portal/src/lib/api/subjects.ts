@@ -47,7 +47,7 @@ export interface CreateSubjectUIInput {
   subject_code: string;
   name: string;
   description?: string;
-  is_core: boolean;
+  category: Subject['category'];
 }
 
 // ============================================================================
@@ -78,7 +78,7 @@ export async function createSubject(
     code: input.subject_code,
     name: input.name,
     description: input.description,
-    category: input.is_core ? 'core' : 'elective',
+    category: input.category,
     is_active: true,
   });
   return data;
@@ -95,7 +95,7 @@ export async function updateSubject(
   if (updates.subject_code) updateData.code = updates.subject_code;
   if (updates.name) updateData.name = updates.name;
   if (updates.description !== undefined) updateData.description = updates.description;
-  if (updates.is_core !== undefined) updateData.category = updates.is_core ? 'core' : 'elective';
+  if (updates.category !== undefined) updateData.category = updates.category;
 
   const { data } = await backendApi.patch<Subject>(`/academic/subjects/${id}`, updateData);
   return data;

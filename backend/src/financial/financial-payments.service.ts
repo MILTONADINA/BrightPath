@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
-import { findDuplicatePayment } from './financial-payment-dedup.helper';
+import {
+  findDuplicatePayment,
+  lockKeylessPayment,
+} from './financial-payment-dedup.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -61,6 +64,18 @@ export class FinancialPaymentsService {
           `Invoice is ${invoice.status} and cannot accept a payment`,
         );
       }
+      const total = invoice
+        ? Math.round((Number(invoice.total_amount) || 0) * 100) / 100
+        : 0;
+      // A positive payment cannot be posted against an uninitialized/zero-value
+      // invoice. Treating total<=0 as "uncapped" creates paid>total, a negative
+      // balance and inflated collected revenue. Keep zero-total/zero-paid drafts
+      // valid; this guard applies only when actual money is being recorded.
+      if (invoiceId && invoice && amount > 0 && total <= 0) {
+        throw new BadRequestException(
+          'Invoice must have a positive total before accepting a payment',
+        );
+      }
       const studentId = await resolvePaymentStudentId(
         this.prisma,
         tenantId,
@@ -69,14 +84,18 @@ export class FinancialPaymentsService {
       );
 
       // R72-14: UNCONDITIONAL idempotency — ref rejects a replay; else a short-window natural-key match is a double-submit → return existing.
-      const dup = await findDuplicatePayment(tx.payments, tenantId, {
+      const dedupArgs = {
         transactionReference: ref,
         invoiceId,
         studentId,
         amount,
         paymentMethod: data.payment_method as string,
         paymentDate,
-      });
+      };
+      // No DB uniqueness backs a keyless cash payment. Serialize this natural
+      // key so the waiter performs its duplicate read after the winner commits.
+      await lockKeylessPayment(tx, tenantId, dedupArgs);
+      const dup = await findDuplicatePayment(tx.payments, tenantId, dedupArgs);
       if (dup) {
         const existing = await tx.payments.findFirst({
           where: { id: dup.id, tenant_id: tenantId },
@@ -105,8 +124,6 @@ export class FinancialPaymentsService {
 
       if (invoiceId && invoice) {
         // Overpayment enforced on the WRITE via `amount_paid: { lte: total-amount }` (positive total) so a stale pre-check can't race the cap; 0 rows => overpay. Terminal filter in WHERE = race-safe vs concurrent cancel.
-        const total =
-          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
         const where =
           total > 0
             ? {
@@ -124,14 +141,16 @@ export class FinancialPaymentsService {
           where,
           data: { amount_paid: { increment: amount } },
         });
-        if (total > 0 && incremented.count === 0) {
+        // Exactly one linked invoice must receive the credit. A zero-row result
+        // means a concurrent cancel/delete or balance change won; throwing rolls
+        // the completed payment insert back with it instead of committing an
+        // orphaned money row. `id` is unique, so any non-one count is invalid.
+        if (incremented.count !== 1) {
           throw new BadRequestException(
             `Payment amount (${amount}) exceeds outstanding balance`,
           );
         }
-        // Recompute status only when credited (a 0-row race-cancel must not resurrect).
-        if (incremented.count > 0)
-          await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
       }
       return payment;
     });

@@ -20,7 +20,8 @@ export function useGenerateReceiptPDF() {
       return result;
     },
     onSuccess: (data) => {
-      if (data?.download_url) { window.open(data.download_url, "_blank"); toast.success("Receipt PDF generated successfully"); }
+      if (typeof data === "string" && data) { window.open(data, "_blank"); toast.success("Receipt PDF generated successfully"); }
+      else if (data?.download_url) { window.open(data.download_url, "_blank"); toast.success("Receipt PDF generated successfully"); }
       else if (data?.success) toast.success("Receipt generated successfully");
     },
     onError: (error: Error) => { toast.error(`Failed to generate receipt: ${error.message}`); },

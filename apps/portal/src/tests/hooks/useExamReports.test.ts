@@ -3,6 +3,8 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mockDownloadBlob = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/api/exams', () => ({
   fetchTermsForExamReports: vi.fn().mockResolvedValue([
     { id: 'term1', name: 'Term 1 2026', start_date: '2026-01-10', end_date: '2026-04-10' },
@@ -20,13 +22,20 @@ vi.mock('@/lib/api/exams', () => ({
     passRate: 85,
     totalStudents: 30,
   }),
-  generatePdfReport: vi.fn().mockResolvedValue({ url: 'https://storage.example.com/report.pdf' }),
+  generatePdfReport: vi.fn().mockResolvedValue({
+    blob: new Blob(['pdf'], { type: 'application/pdf' }),
+    filename: 'exam-report-Term-1.pdf',
+  }),
   // exam timetable exports (same module)
   fetchCurrentTermForExams: vi.fn().mockResolvedValue({ id: 'term1', name: 'Term 1 2026' }),
   fetchCoursesForExams: vi.fn().mockResolvedValue([{ id: 'crs1', name: 'Mathematics' }]),
   fetchExamTimetableSlots: vi.fn().mockResolvedValue([{ id: 'slot1', date: '2026-04-15' }]),
   saveExamSlot: vi.fn().mockResolvedValue({ id: 'slot2', date: '2026-04-20' }),
   deleteExamSlot: vi.fn().mockResolvedValue({ success: true }),
+}));
+
+vi.mock('@/lib/utils/download', () => ({
+  downloadBlob: mockDownloadBlob,
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -100,11 +109,14 @@ describe('useExamReports', () => {
     expect(typeof result.current.mutate).toBe('function');
   });
 
-  it('useGeneratePdfReport executes mutation', async () => {
+  it('useGeneratePdfReport downloads the generated PDF using the server filename', async () => {
     const { result } = renderHook(() => useGeneratePdfReport(), { wrapper });
     await act(async () => {
-      result.current.mutate({ termId: 'term1', classId: 'cls1' });
+      await result.current.mutateAsync({ termId: 'term1', classId: 'cls1' });
     });
-    await waitFor(() => expect(result.current.isIdle).toBe(false));
+    expect(mockDownloadBlob).toHaveBeenCalledWith(
+      expect.any(Blob),
+      'exam-report-Term-1.pdf',
+    );
   });
 });

@@ -12,65 +12,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import {
+  DEFAULT_SESSION_SETTINGS,
+  parseUserAgent,
+  type Session,
+  type SessionSettings,
+} from "./session-management-helpers";
 
-// ============================================
-// Types
-// ============================================
-
-export interface Session {
-  id: string;
-  user_id: string;
-  created_at: string;
-  updated_at: string;
-  // R57: the backend (GET /security/sessions/:id/details) emits last_active_at;
-  // the prior last_activity_at was never populated for real sessions, so the
-  // session pages read undefined -> format(new Date(undefined)) crashed.
-  last_active_at: string;
-  ip_address?: string;
-  user_agent?: string;
-  device_type?: "desktop" | "mobile" | "tablet" | "unknown";
-  browser?: string;
-  os?: string;
-  location?: string;
-  is_current: boolean;
-}
-
-export interface SessionSettings {
-  idle_timeout_minutes: number;
-  absolute_timeout_hours: number;
-  remember_me_days: number;
-  max_concurrent_sessions: number;
-  require_2fa_after_days: number;
-}
-
-const DEFAULT_SETTINGS: SessionSettings = {
-  idle_timeout_minutes: 30,
-  absolute_timeout_hours: 24,
-  remember_me_days: 30,
-  max_concurrent_sessions: 5,
-  require_2fa_after_days: 7,
-};
-
-// ============================================
-// Device Detection Utilities
-// ============================================
-
-function parseUserAgent(ua?: string): { device: string; browser: string; os: string } {
-  if (!ua) return { device: "unknown", browser: "Unknown", os: "Unknown" };
-  const match = (pairs: [RegExp, string][], fallback: string) =>
-    pairs.find(([re]) => re.test(ua))?.[1] ?? fallback;
-  const device = match([[/mobile/i, "mobile"], [/tablet|ipad/i, "tablet"]], "desktop");
-  // Edge/iOS UAs also contain "Chrome"/"Safari"; check the more specific token first.
-  const browser = match(
-    [[/edge/i, "Edge"], [/chrome/i, "Chrome"], [/firefox/i, "Firefox"], [/safari/i, "Safari"]],
-    "Unknown",
-  );
-  const os = match(
-    [[/windows/i, "Windows"], [/macintosh|mac os/i, "macOS"], [/android/i, "Android"], [/iphone|ipad/i, "iOS"], [/linux/i, "Linux"]],
-    "Unknown",
-  );
-  return { device, browser, os };
-}
+export type { Session, SessionSettings } from "./session-management-helpers";
 
 // ============================================
 // Session Hooks
@@ -108,6 +57,11 @@ export function useActiveSessions() {
             device_type: parsed.device,
             browser: parsed.browser,
             os: parsed.os,
+            // The details endpoint is sorted by activity and historically
+            // labelled index 0 as current. The caller-scoped endpoint resolves
+            // the exact row from the JWT session_id claim; only that ID is safe
+            // to protect from revocation.
+            is_current: Boolean(currentSession?.id && s.id === currentSession.id),
           } as Session;
         });
       }
@@ -144,15 +98,21 @@ export function useSessionSettings() {
   return useQuery({
     queryKey: ["session-settings", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return DEFAULT_SETTINGS;
+      if (!profile?.tenant_id) return DEFAULT_SESSION_SETTINGS;
 
       // Best-effort: fall back to defaults when the tenant has no stored
       // session settings (or the endpoint is unavailable) instead of erroring.
       try {
-        const sessionSettings = await sessionsApi.fetchTenantSessionSettings();
-        return (sessionSettings as unknown as SessionSettings) || DEFAULT_SETTINGS;
+        const [sessionSettings, securitySettings] = await Promise.all([
+          sessionsApi.fetchTenantSessionSettings(),
+          sessionsApi.fetchSecuritySettings(),
+        ]);
+        return {
+          ...(sessionSettings as unknown as SessionSettings),
+          enforcement: securitySettings.enforcement,
+        };
       } catch {
-        return DEFAULT_SETTINGS;
+        return DEFAULT_SESSION_SETTINGS;
       }
     },
     enabled: !!profile?.tenant_id,
@@ -231,7 +191,7 @@ export interface LogoutAllDevicesPayload {
 }
 
 export function useLogoutAllDevices() {
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -249,13 +209,19 @@ export function useLogoutAllDevices() {
       } else {
         await backendApi.post("/security/sessions/me/terminate-all");
       }
-      await logAuditEvent({
-        userId: user.id,
-        tenantId: profile.tenant_id,
-        action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
-        entityType: "session",
-        details: { keepCurrent },
-      });
+      try {
+        await logAuditEvent({
+          userId: user.id,
+          tenantId: profile.tenant_id,
+          action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
+          entityType: "session",
+          details: { keepCurrent },
+        });
+      } finally {
+        // Once the server revokes the current session, the portal must clear
+        // its Supabase session, query cache, and offline state immediately.
+        if (!keepCurrent) await signOut();
+      }
     },
     onSuccess: (_, { keepCurrent }) => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });

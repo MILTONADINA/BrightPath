@@ -21,13 +21,12 @@ export function useSMS() {
       const data = await smsApi.sendEdgeFunctionSMS(params);
 
       // Audit log
-      const recipients = Array.isArray(params.to) ? params.to.length : 1;
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: "sms.sent",
         entityType: "sms_message",
-        details: { recipients },
+        details: { recipients: data.sent, failed: data.failed },
       });
 
       // Usage metering is now server-authoritative: POST /sms/send increments
@@ -36,8 +35,12 @@ export function useSMS() {
 
       return data;
     },
-    onSuccess: () => {
-      toast.success('SMS sent successfully');
+    onSuccess: (result) => {
+      if (result.failed > 0) {
+        toast.success(`SMS sent (${result.sent} delivered, ${result.failed} failed)`);
+      } else {
+        toast.success('SMS sent successfully');
+      }
     },
     onError: (error: Error) => {
       toast.error(`Failed to send SMS: ${error.message}`);
@@ -102,5 +105,4 @@ export const useSendBulkSms = useSMS;
 
 // Alias for single SMS functionality (uses same underlying SMS hook)
 export const useSendSms = useSMS;
-
 

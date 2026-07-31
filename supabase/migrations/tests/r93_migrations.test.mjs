@@ -505,6 +505,10 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       database,
       "20260731090000_atomic_mobile_money_settlement.sql",
     );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
 
     const tenant = "10000000-0000-0000-0000-000000000001";
     const feeInvoice = "20000000-0000-0000-0000-000000000001";
@@ -630,28 +634,29 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       { amount_paid: "40.00", allocation_count: 1 },
     );
 
-    await assert.rejects(
-      database.query(`
-        SELECT public.settle_mobile_money_fee_payment(
-          '${terminalPayment}',
-          '${tenant}',
-          '{}',
-          '2026-07-31T09:02:00Z'
-        )
-      `),
-      /linked fee invoice was missing or not creditable/,
-    );
-    const terminalRollback = await database.query(`
+    const terminalOutcome = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${terminalPayment}',
+        '${tenant}',
+        '{}',
+        '2026-07-31T09:02:00Z'
+      ) AS outcome
+    `);
+    assert.equal(terminalOutcome.rows[0].outcome, "settled");
+    const terminalReceipt = await database.query(`
       SELECT
         payment.status AS payment_status,
-        invoice.amount_paid,
-        invoice.status AS invoice_status
+        payment.invoice_id::text AS payment_invoice_id,
+        (SELECT amount_paid FROM invoices WHERE id = '${terminalInvoice}')
+          AS amount_paid,
+        (SELECT status FROM invoices WHERE id = '${terminalInvoice}')
+          AS invoice_status
       FROM payments AS payment
-      JOIN invoices AS invoice ON invoice.id = payment.invoice_id
       WHERE payment.id = '${terminalPayment}'
     `);
-    assert.deepEqual(terminalRollback.rows[0], {
-      payment_status: "pending",
+    assert.deepEqual(terminalReceipt.rows[0], {
+      payment_status: "completed",
+      payment_invoice_id: null,
       amount_paid: "0.00",
       invoice_status: "cancelled",
     });
@@ -758,5 +763,600 @@ test("#R96 settles mobile-money payments and invoices in one transaction", async
       fee_anon: false,
       subscription_authenticated: false,
     });
+  });
+});
+
+test("#R97 preserves a late fee receipt when its invoice is terminal", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+
+      CREATE TABLE invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        amount_paid numeric(15, 2) DEFAULT 0,
+        total_amount numeric(15, 2) NOT NULL,
+        balance numeric(15, 2),
+        status varchar(50) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        amount numeric(15, 2) NOT NULL,
+        status varchar(50) NOT NULL,
+        metadata jsonb,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payment_allocations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        payment_id uuid NOT NULL,
+        invoice_id uuid NOT NULL,
+        amount numeric(15, 2) NOT NULL
+      );
+      CREATE TABLE subscription_invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        status text,
+        paid_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+      CREATE TABLE subscription_payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        status text,
+        processed_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260714130000_credit_invoice_terminal_status_guard.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731090000_atomic_mobile_money_settlement.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
+
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const invoice = "20000000-0000-0000-0000-000000000001";
+    const payment = "30000000-0000-0000-0000-000000000001";
+    await database.exec(`
+      INSERT INTO invoices
+        (id, tenant_id, amount_paid, total_amount, balance, status)
+      VALUES ('${invoice}', '${tenant}', 0, 100, 100, 'cancelled');
+      INSERT INTO payments
+        (id, tenant_id, invoice_id, amount, status, metadata)
+      VALUES (
+        '${payment}',
+        '${tenant}',
+        '${invoice}',
+        40,
+        'pending',
+        '{"provider":"mtn"}'
+      );
+    `);
+
+    const result = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${payment}',
+        '${tenant}',
+        '{"provider":"mtn","provider_receipt":"receipt-1"}',
+        '2026-07-31T20:30:00Z'
+      ) AS outcome
+    `);
+    assert.equal(result.rows[0].outcome, "settled");
+
+    const state = await database.query(`
+      SELECT
+        payment.status AS payment_status,
+        payment.invoice_id::text AS payment_invoice_id,
+        payment.metadata->>'provider_receipt' AS provider_receipt,
+        payment.metadata->>'needs_review' AS needs_review,
+        payment.metadata->>'review_reason' AS review_reason,
+        payment.metadata->>'original_invoice_id' AS original_invoice_id,
+        payment.metadata->>'linked_invoice_status' AS linked_invoice_status,
+        (SELECT status FROM invoices WHERE id = '${invoice}') AS invoice_status,
+        (SELECT amount_paid FROM invoices WHERE id = '${invoice}') AS amount_paid,
+        (SELECT balance FROM invoices WHERE id = '${invoice}') AS balance,
+        (SELECT count(*) FROM payment_allocations
+          WHERE payment_id = '${payment}') AS allocation_count
+      FROM payments AS payment
+      WHERE payment.id = '${payment}'
+    `);
+    assert.deepEqual(
+      {
+        ...state.rows[0],
+        allocation_count: Number(state.rows[0].allocation_count),
+      },
+      {
+        payment_status: "completed",
+        payment_invoice_id: null,
+        provider_receipt: "receipt-1",
+        needs_review: "true",
+        review_reason: "late_payment_for_terminal_invoice",
+        original_invoice_id: invoice,
+        linked_invoice_status: "cancelled",
+        invoice_status: "cancelled",
+        amount_paid: "0.00",
+        balance: "100.00",
+        allocation_count: 0,
+      },
+    );
+
+    const replay = await database.query(`
+      SELECT public.settle_mobile_money_fee_payment(
+        '${payment}',
+        '${tenant}',
+        '{}',
+        '2026-07-31T20:31:00Z'
+      ) AS outcome
+    `);
+    assert.equal(replay.rows[0].outcome, "unchanged");
+  });
+});
+
+test("#R97 never resurrects a terminal subscription invoice", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role;
+
+      CREATE TABLE invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        amount_paid numeric(15, 2) DEFAULT 0,
+        total_amount numeric(15, 2) NOT NULL,
+        balance numeric(15, 2),
+        status varchar(50) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        amount numeric(15, 2) NOT NULL,
+        status varchar(50) NOT NULL,
+        metadata jsonb,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE payment_allocations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        payment_id uuid NOT NULL,
+        invoice_id uuid NOT NULL,
+        amount numeric(15, 2) NOT NULL
+      );
+      CREATE TABLE subscription_invoices (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        status text,
+        paid_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+      CREATE TABLE subscription_payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        invoice_id uuid,
+        status text,
+        processed_at timestamptz,
+        updated_at timestamptz DEFAULT now()
+      );
+    `);
+
+    await database.exec(`
+      CREATE FUNCTION public.credit_invoice_amount_paid(
+        p_invoice_id uuid,
+        p_tenant_id uuid,
+        p_amount numeric
+      )
+      RETURNS TABLE (
+        id uuid,
+        amount_paid numeric,
+        total_amount numeric,
+        status character varying
+      )
+      LANGUAGE sql
+      AS $$ SELECT NULL::uuid, NULL::numeric, NULL::numeric, NULL::varchar
+            WHERE false $$;
+    `);
+    await applyMigrationIfPresent(
+      database,
+      "20260731090000_atomic_mobile_money_settlement.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203000_preserve_late_mobile_money_receipts.sql",
+    );
+
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const refundedInvoice = "40000000-0000-0000-0000-000000000001";
+    const refundedPayment = "50000000-0000-0000-0000-000000000001";
+    const paidInvoice = "40000000-0000-0000-0000-000000000002";
+    const paidPayment = "50000000-0000-0000-0000-000000000002";
+    const replacementPayment = "50000000-0000-0000-0000-000000000003";
+    await database.exec(`
+      INSERT INTO subscription_invoices (id, tenant_id, status, paid_at)
+      VALUES
+        ('${refundedInvoice}', '${tenant}', 'refunded', NULL),
+        (
+          '${paidInvoice}',
+          '${tenant}',
+          'paid',
+          '2026-07-30T12:00:00Z'
+        );
+      INSERT INTO subscription_payments (id, tenant_id, invoice_id, status)
+      VALUES
+        ('${refundedPayment}', '${tenant}', '${refundedInvoice}', 'pending'),
+        ('${paidPayment}', '${tenant}', '${paidInvoice}', 'pending'),
+        ('${replacementPayment}', '${tenant}', '${paidInvoice}', 'completed');
+    `);
+
+    for (const [payment, processedAt] of [
+      [refundedPayment, "2026-07-31T20:32:00Z"],
+      [paidPayment, "2026-07-31T20:33:00Z"],
+    ]) {
+      const result = await database.query(`
+        SELECT public.settle_mobile_money_subscription_payment(
+          '${payment}',
+          '${tenant}',
+          '${processedAt}'
+        ) AS outcome
+      `);
+      assert.equal(result.rows[0].outcome, "settled");
+    }
+
+    const states = await database.query(`
+      SELECT
+        payment.id::text AS payment_id,
+        payment.status AS payment_status,
+        invoice.status AS invoice_status,
+        CASE
+          WHEN payment.id = '${refundedPayment}' THEN invoice.paid_at IS NULL
+          ELSE invoice.paid_at = '2026-07-30T12:00:00Z'::timestamptz
+        END AS paid_at_preserved
+      FROM subscription_payments AS payment
+      JOIN subscription_invoices AS invoice ON invoice.id = payment.invoice_id
+      ORDER BY payment.id
+    `);
+    assert.deepEqual(states.rows, [
+      {
+        payment_id: refundedPayment,
+        payment_status: "refund_required",
+        invoice_status: "refunded",
+        paid_at_preserved: true,
+      },
+      {
+        payment_id: paidPayment,
+        payment_status: "refund_required",
+        invoice_status: "paid",
+        paid_at_preserved: true,
+      },
+      {
+        payment_id: replacementPayment,
+        payment_status: "completed",
+        invoice_status: "paid",
+        paid_at_preserved: true,
+      },
+    ]);
+
+    const completedForPaidInvoice = await database.query(`
+      SELECT count(*) AS completed_count
+      FROM subscription_payments
+      WHERE invoice_id = '${paidInvoice}'
+        AND status = 'completed'
+    `);
+    assert.equal(Number(completedForPaidInvoice.rows[0].completed_count), 1);
+
+    const replay = await database.query(`
+      SELECT public.settle_mobile_money_subscription_payment(
+        '${paidPayment}',
+        '${tenant}',
+        '2026-07-31T20:34:00Z'
+      ) AS outcome
+    `);
+    assert.equal(replay.rows[0].outcome, "unchanged");
+  });
+});
+
+test("#R97 accepts the API client-message id contract through 255 chars", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE conversation_messages (
+        id integer PRIMARY KEY,
+        client_message_id varchar(64)
+      );
+      INSERT INTO conversation_messages (id, client_message_id)
+      VALUES (1, repeat('a', 64));
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202700_widen_client_message_id_to_api_contract.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT character_maximum_length
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'conversation_messages'
+        AND column_name = 'client_message_id'
+    `);
+    assert.equal(Number(contract.rows[0].character_maximum_length), 255);
+
+    await database.exec(`
+      INSERT INTO conversation_messages (id, client_message_id)
+      VALUES (2, repeat('b', 255))
+    `);
+    await assert.rejects(
+      database.exec(`
+        INSERT INTO conversation_messages (id, client_message_id)
+        VALUES (3, repeat('c', 256))
+      `),
+      (error) => error?.code === "22001",
+    );
+  });
+});
+
+test("#R97 reconciles baseline kitchen stock thresholds for catering stats", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE kitchen_inventory (
+        id integer PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        quantity numeric(10, 2) NOT NULL DEFAULT 0,
+        reorder_level numeric(10, 2)
+      );
+      INSERT INTO kitchen_inventory
+        (id, tenant_id, quantity, reorder_level)
+      VALUES
+        (1, '10000000-0000-0000-0000-000000000001', 2.50, 2.75),
+        (2, '10000000-0000-0000-0000-000000000001', 1.00, NULL);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT data_type, numeric_precision, numeric_scale, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'kitchen_inventory'
+        AND column_name = 'min_stock_level'
+    `);
+    assert.deepEqual(contract.rows, [{
+      data_type: "numeric",
+      numeric_precision: 10,
+      numeric_scale: 2,
+      column_default: "0",
+    }]);
+
+    const thresholds = await database.query(`
+      SELECT id, min_stock_level
+      FROM kitchen_inventory
+      ORDER BY id
+    `);
+    assert.deepEqual(thresholds.rows, [
+      { id: 1, min_stock_level: "2.75" },
+      { id: 2, min_stock_level: "0.00" },
+    ]);
+
+    const stats = await database.query(`
+      SELECT count(*) AS low_stock
+      FROM kitchen_inventory
+      WHERE tenant_id = '10000000-0000-0000-0000-000000000001'
+        AND quantity <= COALESCE(min_stock_level, 0)
+    `);
+    assert.equal(Number(stats.rows[0].low_stock), 1);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+  });
+});
+
+test("#R97 normalizes the alternate catering threshold without reorder_level", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE kitchen_inventory (
+        id integer PRIMARY KEY,
+        quantity integer NOT NULL DEFAULT 0,
+        min_stock_level integer DEFAULT 0
+      );
+      INSERT INTO kitchen_inventory (id, quantity, min_stock_level)
+      VALUES (1, 4, 7), (2, 2, NULL);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731202800_reconcile_kitchen_inventory_stock_threshold.sql",
+    );
+
+    const contract = await database.query(`
+      SELECT data_type, numeric_precision, numeric_scale, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'kitchen_inventory'
+        AND column_name = 'min_stock_level'
+    `);
+    assert.deepEqual(contract.rows, [{
+      data_type: "numeric",
+      numeric_precision: 10,
+      numeric_scale: 2,
+      column_default: "0",
+    }]);
+
+    const thresholds = await database.query(`
+      SELECT id, min_stock_level
+      FROM kitchen_inventory
+      ORDER BY id
+    `);
+    assert.deepEqual(thresholds.rows, [
+      { id: 1, min_stock_level: "7.00" },
+      { id: 2, min_stock_level: "0.00" },
+    ]);
+  });
+});
+
+test("#R97 forward-only bridge makes divergent history replayable", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE SCHEMA auth;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE TABLE user_roles (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES auth.users(id),
+        role text NOT NULL
+      );
+      CREATE TABLE notification_preferences (id integer PRIMARY KEY);
+      CREATE TABLE login_attempts (id integer PRIMARY KEY);
+      CREATE TABLE payments (id integer PRIMARY KEY);
+      CREATE TABLE invoices (id integer PRIMARY KEY);
+      CREATE TABLE credit_notes (id integer PRIMARY KEY);
+      CREATE TABLE fee_structures (id integer PRIMARY KEY);
+      CREATE TABLE student_enrollments (id integer PRIMARY KEY);
+      CREATE TABLE grades (id integer PRIMARY KEY);
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260117000001_bridge_clean_replay_history_divergence.sql",
+    );
+
+    const reconciledColumns = await database.query(`
+      SELECT count(*) AS column_count
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND (table_name, column_name) IN (
+          ('notification_preferences', 'tenant_id'),
+          ('login_attempts', 'tenant_id'),
+          ('payments', 'deleted_at'),
+          ('invoices', 'deleted_at'),
+          ('credit_notes', 'deleted_at'),
+          ('fee_structures', 'deleted_at'),
+          ('student_enrollments', 'deleted_at'),
+          ('grades', 'deleted_at')
+        )
+    `);
+    assert.equal(Number(reconciledColumns.rows[0].column_count), 8);
+
+    // This is the exact insert shape that aborts historical migration 00007
+    // after 00003 was neutralised. The bridge must suppress only this retired
+    // orphan role; it must not create an auth identity to satisfy the FK.
+    await database.exec(`
+      INSERT INTO public.user_roles (user_id, role)
+      SELECT '498f71d5-4b67-4791-84f3-8b353eb882ac', 'platform_admin'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM public.user_roles
+        WHERE user_id = '498f71d5-4b67-4791-84f3-8b353eb882ac'
+          AND role = 'platform_admin'
+      );
+    `);
+    const retiredRole = await database.query(`
+      SELECT count(*) AS role_count FROM public.user_roles
+    `);
+    assert.equal(Number(retiredRole.rows[0].role_count), 0);
+
+    const placeholder = await database.query(`
+      SELECT
+        obj_description(
+          'public._prisma_migrations'::regclass,
+          'pg_class'
+        ) AS marker,
+        relrowsecurity
+      FROM pg_class
+      WHERE oid = 'public._prisma_migrations'::regclass
+    `);
+    assert.deepEqual(placeholder.rows, [{
+      marker: "brightpath-clean-replay-placeholder-v1",
+      relrowsecurity: true,
+    }]);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260731203100_finalize_clean_replay_history_bridge.sql",
+    );
+
+    const cleanup = await database.query(`
+      SELECT
+        to_regclass('public._prisma_migrations') IS NULL AS ledger_removed,
+        to_regprocedure(
+          'public.bp_skip_retired_test_platform_role()'
+        ) IS NULL AS function_removed,
+        NOT EXISTS (
+          SELECT 1 FROM pg_trigger
+          WHERE tgname = 'bp_skip_retired_test_platform_role'
+            AND NOT tgisinternal
+        ) AS trigger_removed
+    `);
+    assert.deepEqual(cleanup.rows, [{
+      ledger_removed: true,
+      function_removed: true,
+      trigger_removed: true,
+    }]);
+  });
+});
+
+test("#R97 replay bridge never replaces a genuine Prisma ledger", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE SCHEMA auth;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE TABLE feature_flags (id integer PRIMARY KEY);
+      CREATE TABLE user_roles (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES auth.users(id),
+        role text NOT NULL
+      );
+      CREATE TABLE notification_preferences (id integer PRIMARY KEY);
+      CREATE TABLE login_attempts (id integer PRIMARY KEY);
+      CREATE TABLE payments (id integer PRIMARY KEY);
+      CREATE TABLE invoices (id integer PRIMARY KEY);
+      CREATE TABLE credit_notes (id integer PRIMARY KEY);
+      CREATE TABLE fee_structures (id integer PRIMARY KEY);
+      CREATE TABLE student_enrollments (id integer PRIMARY KEY);
+      CREATE TABLE grades (id integer PRIMARY KEY);
+      CREATE TABLE _prisma_migrations (
+        id text PRIMARY KEY,
+        migration_name text NOT NULL
+      );
+      INSERT INTO _prisma_migrations (id, migration_name)
+      VALUES ('real-ledger-row', '0_baseline');
+    `);
+
+    await applyMigrationIfPresent(
+      database,
+      "20260117000001_bridge_clean_replay_history_divergence.sql",
+    );
+    await applyMigrationIfPresent(
+      database,
+      "20260731203100_finalize_clean_replay_history_bridge.sql",
+    );
+
+    const productionState = await database.query(`
+      SELECT
+        (SELECT count(*) FROM public._prisma_migrations) AS ledger_rows,
+        to_regprocedure(
+          'public.bp_skip_retired_test_platform_role()'
+        ) IS NULL AS no_replay_function
+    `);
+    assert.deepEqual(productionState.rows, [{
+      ledger_rows: 1,
+      no_replay_function: true,
+    }]);
   });
 });

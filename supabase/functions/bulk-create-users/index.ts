@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
 import {
   batchTooLargeMessage,
@@ -25,6 +26,8 @@ interface UserRecord {
 
 interface BulkCreateRequest {
   users: UserRecord[];
+  // Retained for wire compatibility only. Account-setup delivery is mandatory;
+  // false can no longer create an account with no usable credential path.
   send_invitation_email?: boolean;
 }
 
@@ -153,10 +156,10 @@ serve(async (req: Request) => {
 
     // Parse request body
     const body: BulkCreateRequest = await req.json();
-    const { users, send_invitation_email = false } = body;
+    const { users } = body;
 
     // The loop below is SEQUENTIAL and each iteration is an Auth Admin
-    // createUser round-trip plus (optionally) an invitation email. With no
+    // createUser round-trip plus mandatory account-setup delivery. With no
     // upper bound a large array does not fail cleanly: it exceeds the edge
     // function's wall clock PART WAY THROUGH, leaving some accounts created,
     // some not, and no report of where it stopped. The sibling
@@ -193,14 +196,12 @@ serve(async (req: Request) => {
     const results = {
       success: [] as string[],
       errors: [] as { email: string; error: string }[],
-      // Account WAS created but its invitation email could not be delivered —
-      // surfaced separately so the `created` count stays accurate while admins
-      // still learn the invite never sent (and can re-invite). See the
-      // send-invitation block below for why these are not silently swallowed.
+      // Kept for response compatibility. Secure setup failures are now rolled
+      // back and counted in `errors`, so this collection remains empty.
       email_warnings: [] as { email: string; error: string }[],
     };
 
-    const frontendUrl = Deno.env.get("FRONTEND_URL") || "http://localhost:5173";
+    const frontendUrl = Deno.env.get("FRONTEND_URL") ?? "";
 
     // Process each user
     for (const userRecord of users) {
@@ -238,7 +239,7 @@ serve(async (req: Request) => {
           .createUser({
             email: userRecord.email,
             password: tempPassword,
-            email_confirm: !send_invitation_email, // Auto-confirm if not sending email
+            email_confirm: false,
             user_metadata: {
               full_name: userRecord.full_name,
               username: userRecord.username,
@@ -336,6 +337,7 @@ serve(async (req: Request) => {
         // columns (staff_number, employee_type, designation, hire_date, phone,
         // …) this endpoint does not collect, so we do NOT insert a staff row
         // here. (There is no `teachers` table in the schema at all.)
+        let studentCreated = false;
         if (userRecord.role === "student" && userRecord.admission_number) {
           // `students` carries NOT NULL organization_id/first_name/last_name/
           // date_of_birth/gender/enrollment_date (and NO school_id column).
@@ -406,79 +408,42 @@ serve(async (req: Request) => {
             });
             continue;
           }
+          studentCreated = true;
         }
 
-        // Send invitation email if requested. The account is created
-        // UNCONFIRMED (email_confirm:false above), so the invitation LINK — not
-        // the temp password — is the credential-delivery path. We mirror the
-        // canonical callers (create-bulk-invitations / handle-principal-transfer):
-        // mint + persist a pending invitation token, then call
-        // send-invitation-email with its REQUIRED contract shape
-        // { email, invitation_url, role }.
-        //
-        // The pre-fix body { full_name, temporary_password } violated that
-        // contract — send-invitation-email rejects a missing invitation_url with
-        // 400 ("Missing required fields") and ignores full_name/temporary_password
-        // entirely — so the invoke ALWAYS failed, the failure was swallowed, and
-        // the invitee got NO email while the temp password was lost: a silently
-        // stranded, login-impossible account counted as success.
-        if (send_invitation_email) {
-          const token = crypto.randomUUID() +
-            crypto.randomUUID().replace(/-/g, "");
-
-          const { error: inviteInsertError } = await supabase
-            .from("user_invitations")
-            .insert({
-              tenant_id: profile.tenant_id,
-              email: userRecord.email.toLowerCase(),
-              role: userRecord.role,
-              token,
-              invited_by: userData.user.id,
-              status: "pending",
-              expires_at: new Date(
-                Date.now() + 7 * 24 * 60 * 60 * 1000,
-              ).toISOString(),
-            });
-
-          let inviteError: string | undefined = inviteInsertError?.message;
-
-          if (!inviteError) {
-            // supabase-js `invoke` RESOLVES (does not throw) with a non-null
-            // `error` on a non-2xx response, and send-invitation-email returns
-            // { success: true } on a real send — so a delivered email is
-            // `error == null && data?.success === true`. Anything else is a
-            // genuine delivery failure.
-            const { data, error } = await supabase.functions.invoke(
-              "send-invitation-email",
-              {
-                body: {
-                  email: userRecord.email,
-                  invitation_url:
-                    `${frontendUrl}/accept-invitation?token=${token}`,
-                  role: userRecord.role,
-                },
-              },
-            );
-            if (error) {
-              inviteError = error.message ?? "send failed";
-            } else if (!(data as { success?: boolean } | null)?.success) {
-              inviteError = (data as { error?: string } | null)?.error ??
-                "send failed";
-            }
-          }
-
-          if (inviteError) {
-            // Do NOT swallow: the account exists but is unconfirmed with no
-            // delivered credential link. Surface it so an admin can re-invite.
-            console.error(
-              `Invitation email failed for ${userRecord.email}:`,
-              inviteError,
-            );
-            results.email_warnings.push({
+        // A generated random password is never exposed. Provisioning therefore
+        // succeeds only after Supabase generates a supported recovery action
+        // link and the service-only mailer acknowledges real delivery. Any link
+        // or send failure compensates every row created for this account before
+        // it can enter results.success.
+        try {
+          await deliverAccountSetupOrRollback(
+            supabase,
+            {
               email: userRecord.email,
-              error: "User created but invitation email failed to send",
-            });
-          }
+              role: userRecord.role,
+              frontendUrl,
+              serviceKey: supabaseServiceKey,
+            },
+            () =>
+              rollbackProvisionedUser(supabase, {
+                userId: authData.user.id,
+                tenantId: profile.tenant_id,
+                student: studentCreated,
+                role: true,
+                profile: true,
+              }),
+          );
+        } catch (setupError) {
+          console.error(
+            `Account setup delivery failed for ${userRecord.email}:`,
+            setupError,
+          );
+          results.errors.push({
+            email: userRecord.email,
+            error: "Failed to deliver account setup email",
+          });
+          continue;
         }
 
         results.success.push(userRecord.email);

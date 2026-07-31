@@ -7,10 +7,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 const mockFetchPaymentPlans = vi.fn();
+const mockFetchPaymentPlansWithDetails = vi.fn();
 const mockCreatePaymentPlan = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
   fetchPaymentPlans: (...args: unknown[]) => mockFetchPaymentPlans(...args),
+  fetchPaymentPlansWithDetails: (...args: unknown[]) => mockFetchPaymentPlansWithDetails(...args),
   createPaymentPlan: (...args: unknown[]) => mockCreatePaymentPlan(...args),
 }));
 
@@ -44,6 +46,7 @@ describe('usePaymentPlans', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFetchPaymentPlansWithDetails.mockResolvedValue([]);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -81,21 +84,19 @@ describe('usePaymentPlans', () => {
       expect(mockFetchPaymentPlans).not.toHaveBeenCalledWith('tenant-1', 'student-1');
     });
 
-    it('fetches all plans when no studentId provided', async () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
+    it('fetches detailed plans when no studentId is provided', async () => {
+      mockFetchPaymentPlansWithDetails.mockResolvedValue([]);
 
       const { result } = renderHook(() => usePaymentPlans(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      // R25-SWEEP regression: no studentId → fetchPaymentPlans(undefined), never a
-      // leading tenant id.
-      expect(mockFetchPaymentPlans).toHaveBeenCalledWith(undefined);
-      expect(mockFetchPaymentPlans).not.toHaveBeenCalledWith('tenant-1', undefined);
+      expect(mockFetchPaymentPlansWithDetails).toHaveBeenCalledWith();
+      expect(mockFetchPaymentPlans).not.toHaveBeenCalled();
     });
 
     it('returns empty array while loading', () => {
-      mockFetchPaymentPlans.mockReturnValue(new Promise(() => {}));
+      mockFetchPaymentPlansWithDetails.mockReturnValue(new Promise(() => {}));
 
       const { result } = renderHook(() => usePaymentPlans(), { wrapper });
 

@@ -81,14 +81,14 @@ export function MessageDeliveryStatus({
   // Combine or select data
   const recipients = channel === "internal"
     ? (internalMessage?.message_recipients || []).map(r => ({
-      id: r.users?.email || r.status,
-      recipient_id: "unknown",
-      recipient_name: r.users ? `${r.users.first_name || ''} ${r.users.last_name || ''}`.trim() : "Unknown",
-      recipient_phone: r.users?.phone || undefined,
-      status: (r.status as RecipientStatus['status']) || 'sent',
-      sent_at: r.sent_at || null,
+      id: r.recipient_id,
+      recipient_id: r.recipient_id,
+      recipient_name: `${r.users.first_name} ${r.users.last_name}`.trim() || "Unknown",
+      recipient_phone: undefined,
+      status: (r.read_at ? 'read' : 'sent') as RecipientStatus['status'],
+      sent_at: internalMessage?.sent_at || null,
       delivered_at: null,
-      read_at: r.read_at || null,
+      read_at: r.read_at,
       error_message: null,
       metadata: {}
     }))

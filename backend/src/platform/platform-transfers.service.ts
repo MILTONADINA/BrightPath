@@ -6,6 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
 
 @Injectable()
 export class PlatformTransfersService {
@@ -131,6 +132,12 @@ export class PlatformTransfersService {
       }
 
       if (action === 'approve') {
+        await assertActivePrincipalMember(
+          tx,
+          request.tenant_id,
+          request.to_principal_id,
+          'Target',
+        );
         await tx.user_roles.deleteMany({
           where: {
             user_id: request.from_principal_id,

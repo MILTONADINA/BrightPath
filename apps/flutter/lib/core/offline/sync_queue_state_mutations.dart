@@ -34,9 +34,12 @@ class SyncQueueStateMutations {
   static bool claim(List<SyncOperation> q, String id, int now) {
     final i = q.indexWhere((o) => o.id == id);
     if (i == -1 || q[i].status != SyncStatus.pending) return false;
+    final retryAt = q[i].retryNotBeforeAt;
+    if (retryAt != null && now < retryAt) return false;
     q[i]
       ..status = SyncStatus.syncing
-      ..leaseAcquiredAt = now;
+      ..leaseAcquiredAt = now
+      ..retryNotBeforeAt = null;
     return true;
   }
 
@@ -73,6 +76,7 @@ class SyncQueueStateMutations {
       ..retries = permanent ? maxRetries : op.retries + 1
       ..lastError = error
       ..lastAttemptAt = now
+      ..retryNotBeforeAt = null
       ..leaseAcquiredAt = null
       ..status =
           op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
@@ -99,6 +103,7 @@ class SyncQueueStateMutations {
     }
     op
       ..status = SyncStatus.conflicted
+      ..retryNotBeforeAt = null
       ..leaseAcquiredAt = null
       ..lastError = reason;
   }
@@ -116,7 +121,36 @@ class SyncQueueStateMutations {
     op
       ..leaseAcquiredAt = null
       ..lastAttemptAt = now
+      ..retryNotBeforeAt = null
       ..lastError = note ?? op.lastError;
+  }
+
+  /// Pause this owner scope after a server 429 without charging any operation's
+  /// permanent retry budget. Pending siblings share the same authenticated
+  /// quota, so carrying the server deadline across them prevents a reconnect
+  /// drain from hammering the endpoint one operation at a time.
+  static void deferRateLimit(
+    List<SyncOperation> q,
+    String id,
+    int? retryNotBeforeAt,
+  ) {
+    final i = q.indexWhere((o) => o.id == id);
+    if (i == -1) return;
+    final owner = q[i];
+    for (final op in q) {
+      final sameOwner = op.userId == owner.userId &&
+          op.tenantId == owner.tenantId &&
+          (op.id == id || op.status == SyncStatus.pending);
+      if (!sameOwner || retryNotBeforeAt == null) continue;
+      final current = op.retryNotBeforeAt;
+      if (current == null || retryNotBeforeAt > current) {
+        op.retryNotBeforeAt = retryNotBeforeAt;
+      }
+    }
+    if (owner.status == SyncStatus.syncing) owner.status = SyncStatus.pending;
+    owner
+      ..leaseAcquiredAt = null
+      ..lastError = 'rate limited by server';
   }
 
   static int requeueFailed(
@@ -139,6 +173,7 @@ class SyncQueueStateMutations {
         ..status = SyncStatus.pending
         ..retries = 0
         ..lastAttemptAt = null
+        ..retryNotBeforeAt = null
         ..leaseAcquiredAt = null
         ..lastError = null;
       count++;

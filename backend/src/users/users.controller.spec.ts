@@ -26,6 +26,7 @@ describe('UsersController', () => {
     getProfile: jest.fn(),
     updateProfile: jest.fn(),
     getMustChangePassword: jest.fn(),
+    updateForcedPassword: jest.fn(),
     clearMustChangePassword: jest.fn(),
   };
 
@@ -227,6 +228,18 @@ describe('UsersController', () => {
   });
 
   describe('markPasswordChanged', () => {
+    it('rejects an empty acknowledgement without clearing the flag', async () => {
+      const mockSecurity = (controller as any).securityService;
+
+      await expect(
+        controller.markPasswordChanged(mockUser, {} as any),
+      ).rejects.toThrow('Password does not meet policy requirements');
+
+      expect(mockUsersService.updateForcedPassword).not.toHaveBeenCalled();
+      expect(mockUsersService.clearMustChangePassword).not.toHaveBeenCalled();
+      expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
+    });
+
     it('should validate password and terminate other sessions', async () => {
       const mockSecurity = (controller as any).securityService;
       const result = await controller.markPasswordChanged(mockUser, {
@@ -236,8 +249,18 @@ describe('UsersController', () => {
       expect(
         mockSecurity.executeTerminateAllOtherSessions,
       ).toHaveBeenCalledWith('user-1', 'sess-1');
+      expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
+        'user-1',
+        'StrongP@ss1!',
+      );
       expect(mockUsersService.clearMustChangePassword).toHaveBeenCalledWith(
         'user-1',
+      );
+      expect(
+        mockUsersService.updateForcedPassword.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        mockSecurity.executeTerminateAllOtherSessions.mock
+          .invocationCallOrder[0],
       );
       expect(result).toEqual({ success: true });
     });
@@ -246,6 +269,23 @@ describe('UsersController', () => {
       await expect(
         controller.markPasswordChanged(mockUser, { newPassword: 'short' }),
       ).rejects.toThrow('Password does not meet policy requirements');
+      expect(mockUsersService.updateForcedPassword).not.toHaveBeenCalled();
+      expect(mockUsersService.clearMustChangePassword).not.toHaveBeenCalled();
+    });
+
+    it('keeps the forced-change flag when the Auth password update fails', async () => {
+      const mockSecurity = (controller as any).securityService;
+      mockUsersService.updateForcedPassword.mockRejectedValueOnce(
+        new Error('auth unavailable'),
+      );
+
+      await expect(
+        controller.markPasswordChanged(mockUser, {
+          newPassword: 'StrongP@ss1!',
+        }),
+      ).rejects.toThrow('auth unavailable');
+
+      expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
       expect(mockUsersService.clearMustChangePassword).not.toHaveBeenCalled();
     });
 
@@ -265,7 +305,7 @@ describe('UsersController', () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
-        {},
+        { newPassword: 'StrongP@ss1!' },
       );
       expect(
         mockSecurity.executeTerminateAllOtherSessionsByToken,
@@ -280,7 +320,10 @@ describe('UsersController', () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
-        { currentSessionId: 'row-uuid-1' },
+        {
+          newPassword: 'StrongP@ss1!',
+          currentSessionId: 'row-uuid-1',
+        },
       );
       expect(
         mockSecurity.executeTerminateAllOtherSessions,
@@ -294,7 +337,7 @@ describe('UsersController', () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: null },
-        {},
+        { newPassword: 'StrongP@ss1!' },
       );
       expect(mockSecurity.terminateAllSessions).toHaveBeenCalledWith('user-1');
     });
@@ -465,12 +508,13 @@ describe('UsersController', () => {
   });
 
   describe('remove', () => {
-    it('should call usersService.remove with tenant_id and id', () => {
+    it('should call usersService.remove with tenant, target, and actor ids', () => {
       mockUsersService.remove.mockResolvedValue({ deleted: true });
       controller.remove(mockUser, 'user-2');
       expect(mockUsersService.remove).toHaveBeenCalledWith(
         'tenant-1',
         'user-2',
+        'user-1',
       );
     });
   });

@@ -55,7 +55,7 @@ import {
   fetchActivePlanInstances,
   fetchAllPlanInstances,
   generateOverageInvoice,
-  generateBulkInvoice,
+  generatePlanInvoice,
   fetchPlanTemplates,
   updatePlanTemplate,
   duplicatePlanTemplate,
@@ -567,13 +567,13 @@ describe('Owner API', () => {
     });
   });
 
-  describe('generateBulkInvoice', () => {
-    it('should generate bulk invoice', async () => {
-      mockPost.mockResolvedValue({ data: { invoiceId: 'inv1' } });
+  describe('generatePlanInvoice', () => {
+    it('should generate an owner-scoped plan invoice', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'inv1' } });
       const params = { planInstanceId: 'pi1', billingPeriodStart: '2026-04-01', billingPeriodEnd: '2026-04-30' };
-      const res = await generateBulkInvoice(params);
+      const res = await generatePlanInvoice(params);
       expect(mockPost).toHaveBeenCalledWith('/owner/billing/generate-invoice', params);
-      expect(res.invoiceId).toBe('inv1');
+      expect(res.id).toBe('inv1');
     });
   });
 

@@ -60,6 +60,9 @@ export interface AuthenticatedRequest {
   /** User's normalized roles (attached by RolesGuard) */
   userRoles?: AppRole[];
 
+  /** Roles that matched the current route's @Roles policy. */
+  authorizedRoles?: AppRole[];
+
   /** Request headers */
   headers?: Record<string, string | string[] | undefined>;
 

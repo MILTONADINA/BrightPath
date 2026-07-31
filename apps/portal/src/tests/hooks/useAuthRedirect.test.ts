@@ -80,6 +80,22 @@ describe('useAuthRedirect', () => {
     });
   });
 
+  it('redirects org_admin to its registered organization dashboard', async () => {
+    mockAuthValue = {
+      user: { id: 'u1' },
+      hasRole: (role: string) => role === 'org_admin',
+      isLoading: false,
+      roles: ['org_admin'],
+      profile: { id: 'u1', tenant_id: 't1', onboarding_complete: true },
+    };
+
+    renderHook(() => useAuthRedirect());
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/org/dashboard', { replace: true });
+    });
+  });
+
   it('redirects school_owner to /admin/dashboard', async () => {
     mockAuthValue = {
       user: { id: 'u1' },

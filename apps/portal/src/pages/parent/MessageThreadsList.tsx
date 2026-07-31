@@ -24,7 +24,6 @@ export interface MessageThread {
   id: string;
   subject: string;
   body: string;
-  priority: string;
   created_at: string;
   sender_id: string;
   recipient_id: string;
@@ -32,21 +31,6 @@ export interface MessageThread {
   recipient_name: string;
   status: string;
   thread_id?: string;
-}
-
-function getPriorityColor(priority: string) {
-  switch (priority) {
-    case "urgent":
-      return "destructive";
-    case "high":
-      return "default";
-    case "normal":
-      return "secondary";
-    case "low":
-      return "outline";
-    default:
-      return "outline";
-  }
 }
 
 interface MessageThreadsListProps {
@@ -81,9 +65,6 @@ export function MessageThreadsList({ threads, profileId, onSelectThread }: Messa
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <Box component="p" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{thread.subject}</Box>
-                        <Badge variant={getPriorityColor(thread.priority)} sx={{ flexShrink: 0 }}>
-                          {thread.priority}
-                        </Badge>
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {thread.body}
@@ -147,9 +128,6 @@ export function ViewThreadDialog({ open, onOpenChange, thread, profileId }: View
         {thread && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Badge variant={getPriorityColor(thread.priority)}>
-                {thread.priority}
-              </Badge>
               <Badge variant="outline">{thread.status}</Badge>
             </Box>
             <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>

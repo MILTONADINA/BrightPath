@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { EntitlementsController } from './entitlements.controller';
 import { EntitlementsQuotaController } from './entitlements-quota.controller';
 import { EntitlementsSubscriptionController } from './entitlements-subscription.controller';
@@ -162,6 +163,30 @@ describe('EntitlementsController', () => {
   // incrementUsage
   // =========================================================================
   describe('incrementUsage', () => {
+    it('rejects a teacher before they can mutate a tenant-wide counter', async () => {
+      const request = {
+        user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+      };
+      const prisma = {
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'teacher', tenant_id: 'tenant-1' }]),
+          findFirst: jest.fn(),
+        },
+      };
+      const context = {
+        getHandler: () => EntitlementsQuotaController.prototype.incrementUsage,
+        getClass: () => EntitlementsQuotaController,
+        switchToHttp: () => ({ getRequest: () => request }),
+      } as unknown as ExecutionContext;
+      const guard = new RolesGuard(new Reflector(), prisma as any);
+
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
+
     it('should throw ForbiddenException when no tenant', async () => {
       await expect(
         controller.incrementUsage(mockReq({ tenant_id: undefined as any }), {

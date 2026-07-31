@@ -6,6 +6,7 @@ export { staffKeys } from './keys';
 
 export {
     useStaff,
+    useStaffPage,
     useStaffMember,
     useStaffStats,
     useCreateStaff,

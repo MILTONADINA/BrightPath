@@ -19,6 +19,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { MessagesService } from './messages.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
@@ -43,6 +44,7 @@ export class RealTimeMessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
   @Post()
+  @ApiSyncReplayIdentity()
   @Throttle({ long: { limit: 100, ttl: 86400000 } }) // 100 messages/day/user
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({

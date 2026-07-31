@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../providers/grade_entry_provider.dart';
 import '../widgets/grade_save_bar.dart';
 import '../widgets/grade_selectors.dart';
 import 'grade_entry_body.dart';
+import 'grade_marks_edit_buffer.dart';
 
 /// Teacher grade entry screen.
 ///
@@ -26,11 +26,11 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   String? _selectedClassName;
   final Map<String, TextEditingController> _markControllers = {};
   final Map<String, TextEditingController> _remarksControllers = {};
-  Timer? _debounceTimer;
+  final GradeMarksEditBuffer _marksEditBuffer = GradeMarksEditBuffer();
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
+    _marksEditBuffer.clear();
     for (final c in _markControllers.values) {
       c.dispose();
     }
@@ -69,6 +69,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   }
 
   void _disposeControllers() {
+    _marksEditBuffer.clear();
     for (final c in _markControllers.values) {
       c.dispose();
     }
@@ -80,25 +81,16 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   }
 
   void _onMarksChanged(String studentId, String value, double maxMarks) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted) return;
-      final marks = double.tryParse(value);
-      // Clamp BOTH bounds: @Min(0)/@Max DTOs — a negative poisons the replay.
-      if (marks != null && (marks > maxMarks || marks < 0)) {
-        final clampedValue = marks < 0 ? 0.0 : maxMarks;
-        final clamped = clampedValue.toInt().toString();
-        _markControllers[studentId]?.text = clamped;
-        _markControllers[studentId]?.selection = TextSelection.fromPosition(
-          TextPosition(offset: clamped.length),
-        );
-        ref
-            .read(gradeEntryProvider.notifier)
-            .updateMarks(studentId, clampedValue);
-      } else {
+    _marksEditBuffer.schedule(
+      studentId: studentId,
+      value: value,
+      maxMarks: maxMarks,
+      controller: _markControllers[studentId],
+      onUpdate: (marks) {
+        if (!mounted) return;
         ref.read(gradeEntryProvider.notifier).updateMarks(studentId, marks);
-      }
-    });
+      },
+    );
   }
 
   void _onRemarksChanged(String studentId, String value) {
@@ -108,6 +100,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   }
 
   Future<void> _saveGrades() async {
+    _marksEditBuffer.flushAll();
     final success = await ref.read(gradeEntryProvider.notifier).saveGrades();
     if (!mounted) return;
 
@@ -118,7 +111,8 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-                'Grades saved offline — will sync when connected',),
+              'Grades saved offline — will sync when connected',
+            ),
             backgroundColor: Colors.orange.shade700,
             duration: const Duration(seconds: 4),
           ),
@@ -157,11 +151,13 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/grades'),
         ),
-        title: Text(assessment != null
-            ? assessment.name
-            : _selectedClassName != null
-                ? 'Enter Grades — $_selectedClassName'
-                : 'Enter Grades',),
+        title: Text(
+          assessment != null
+              ? assessment.name
+              : _selectedClassName != null
+                  ? 'Enter Grades — $_selectedClassName'
+                  : 'Enter Grades',
+        ),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       body: Column(

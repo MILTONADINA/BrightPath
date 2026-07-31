@@ -29,8 +29,9 @@ vi.mock('@/lib/api/auth', () => ({
   fetchUserProfile: vi.fn().mockResolvedValue({ id: 'u1', tenant_id: 't1' }),
 }));
 
+const toastMock = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
+  useToast: () => ({ toast: toastMock }),
 }));
 
 vi.mock('@/lib/analytics', () => ({
@@ -136,6 +137,36 @@ describe('useOnboardingState', () => {
       expect(Analytics.trackOnboardingResumed).toHaveBeenCalled();
 
       // Reset for other tests
+      vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(null);
+    });
+
+    it('reopens an explicitly requested guided setup after Organization Basics', async () => {
+      const completed = {
+        id: 'obs-complete',
+        user_id: 'u1',
+        tenant_id: 't1',
+        persona: 'admin',
+        current_step: 5,
+        total_steps: 5,
+        completed_steps: [0, 1, 2, 3, 4],
+        skipped_steps: [],
+        correlation_id: 'corr-complete',
+        metadata: {},
+        started_at: '2024-01-01T00:00:00Z',
+        completed_at: '2024-01-02T00:00:00Z',
+        last_updated_at: '2024-01-02T00:00:00Z',
+        created_at: '2024-01-01T00:00:00Z',
+      };
+      vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(completed);
+
+      const { result } = renderHook(() =>
+        useOnboardingState({ persona: 'admin', totalSteps: 5, resumeCompleted: true })
+      );
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.state?.current_step).toBe(1);
+      expect(result.current.state?.completed_at).toBeNull();
+
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(null);
     });
   });
@@ -246,6 +277,44 @@ describe('useOnboardingState', () => {
       // Reset
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(null);
     });
+
+    it('keeps later local progress when the previously stubbed server update only reached step one', async () => {
+      const localDraft = {
+        id: 'obs-server',
+        user_id: 'u1',
+        tenant_id: 't1',
+        persona: 'admin',
+        current_step: 3,
+        total_steps: 5,
+        completed_steps: [0, 1, 2],
+        skipped_steps: [],
+        correlation_id: 'corr-resume',
+        metadata: {},
+        started_at: '2024-01-01T00:00:00Z',
+        completed_at: null,
+      };
+      localStorageMock['onboarding_draft_u1_admin'] = JSON.stringify(localDraft);
+      vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue({
+        ...localDraft,
+        current_step: 1,
+        completed_steps: [0],
+        last_updated_at: '2024-01-01T00:00:00Z',
+        created_at: '2024-01-01T00:00:00Z',
+      } as never);
+
+      const { result } = renderHook(() =>
+        useOnboardingState({ persona: 'admin', totalSteps: 5 })
+      );
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.state?.current_step).toBe(3);
+      expect(analyticsApi.updateOnboardingState).toHaveBeenCalledWith(
+        'obs-server',
+        expect.objectContaining({ current_step: 3, completed_steps: [0, 1, 2] }),
+      );
+
+      vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(null);
+    });
   });
 
   describe('initial load - network error with local draft', () => {
@@ -290,6 +359,15 @@ describe('useOnboardingState', () => {
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.isLoading).toBe(false);
+
+      vi.mocked(analyticsApi.updateOnboardingState).mockClear();
+      await act(async () => {
+        await result.current.goToNextStep();
+      });
+      expect(analyticsApi.updateOnboardingState).toHaveBeenCalledWith(
+        'temp-local-id',
+        expect.objectContaining({ current_step: 1 }),
+      );
 
       // Reset
       vi.mocked(analyticsApi.createOnboardingState).mockResolvedValue({

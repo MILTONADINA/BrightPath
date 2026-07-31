@@ -24,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { BillingHistoryItem, Payment, PlanInstance } from "@/types/common";
+import { BillingHistoryItem, Payment } from "@/types/common";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
@@ -35,10 +35,7 @@ export function BillingTab() {
 
   const { data: planInstances } = useQuery({
     queryKey: ["plan-instances-for-churn"],
-    queryFn: async () => {
-      const data = await fetchAllPlanInstances();
-      return data as unknown as PlanInstance[];
-    },
+    queryFn: () => fetchAllPlanInstances(),
   });
 
   if (isLoading) {

@@ -16,13 +16,13 @@ import { ROLE_HIERARCHY, type AppRole } from '../../auth/app-roles';
  * How it works:
  * 1. Extracts studentId from route params (`:studentId` or `:id`)
  * 2. Extracts the userId from the JWT (req.user.sub)
- * 3. Checks userRoles (attached by RolesGuard)
+ * 3. Checks roles that matched this route (attached by RolesGuard)
  * 4. If the user is a STUDENT accessing their OWN record (the students row
  *    whose id == studentId has profile_id == req.user.sub), allow access
- * 5. Else if the user has 'parent' role (and no staff role), verifies the parent
+ * 5. Else if the user has 'parent' role (and no authorized staff role), verifies the parent
  *    is linked to the student via guardians + student_guardians tables
  * 6. If neither self nor linked, throws ForbiddenException
- * 7. Staff roles (admin, teacher, principal, etc.) are allowed through
+ * 7. Staff roles explicitly authorized for this route are allowed through
  *
  * Usage:
  * ```ts
@@ -46,6 +46,7 @@ export class ParentChildGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{
       user?: { sub: string; tenant_id?: string };
       userRoles?: AppRole[];
+      authorizedRoles?: AppRole[];
       params?: Record<string, string>;
       query?: Record<string, string>;
       body?: Record<string, unknown>;
@@ -58,7 +59,13 @@ export class ParentChildGuard implements CanActivate {
       return true;
     }
 
-    const userRoles = (request.userRoles ?? []) as string[];
+    // RolesGuard keeps the complete set for controllers, but a secondary staff
+    // role that this route does not accept cannot authorize an ownership
+    // bypass. Fall back for direct/service-level uses where RolesGuard is not
+    // in the execution chain.
+    const userRoles = (request.authorizedRoles ??
+      request.userRoles ??
+      []) as string[];
 
     // If user has any staff role (hierarchy level < 80), allow access.
     // Only restrict parent and student roles.

@@ -13,11 +13,12 @@ import { renderHook, act } from '@testing-library/react';
 
 const updateCommSettings = vi.fn().mockResolvedValue(undefined);
 const updateTenantConfig = vi.fn().mockResolvedValue(undefined);
+const tenantConfigData: { current: unknown } = { current: undefined };
 
 vi.mock('@/hooks/useAdmin', () => ({
   useCommunicationSettings: () => ({ data: undefined }),
   useUpdateCommunicationSettings: () => ({ mutateAsync: updateCommSettings }),
-  useTenantConfig: () => ({ data: undefined }),
+  useTenantConfig: () => ({ data: tenantConfigData.current }),
   useUpdateTenantConfig: () => ({ mutateAsync: updateTenantConfig }),
 }));
 
@@ -37,6 +38,37 @@ describe('useSchoolSettingsConfig', () => {
   beforeEach(() => {
     updateCommSettings.mockClear();
     updateTenantConfig.mockClear();
+    tenantConfigData.current = undefined;
+  });
+
+  it('hydrates privacy and localization from the canonical config envelope', async () => {
+    tenantConfigData.current = {
+      config: {
+        currency: 'NGN',
+        timezone: 'Africa/Lagos',
+        settings: {
+          require_consent: false,
+          allow_data_export: false,
+          audit_logging: false,
+          language: 'fr',
+          date_format: 'YYYY-MM-DD',
+        },
+      },
+    };
+
+    const { result } = renderHook(() => useSchoolSettingsConfig());
+
+    expect(result.current.privacySettings).toEqual({
+      requireConsentForCommunications: false,
+      allowDataExport: false,
+      auditLogging: false,
+    });
+    expect(result.current.localizationSettings).toEqual({
+      language: 'fr',
+      currency: 'NGN',
+      timezone: 'Africa/Lagos',
+      dateFormat: 'YYYY-MM-DD',
+    });
   });
 
   it('handleSaveCommunication calls updateCommSettings with a `settings` key (not `data`)', async () => {

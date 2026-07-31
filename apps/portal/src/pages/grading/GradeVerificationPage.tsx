@@ -46,6 +46,9 @@ export default function GradeVerificationPage() {
   const submitted = typedAssessments.filter(a => a.status === "submitted");
   const verified = typedAssessments.filter(a => a.status === "verified");
   const released = typedAssessments.filter(a => a.status === "released");
+  const actionableAssessments = typedAssessments
+    .filter(a => a.status === "submitted" || a.status === "verified")
+    .slice(0, 15);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "outline", submitted: "warning", verified: "secondary", released: "success" };
 
@@ -87,11 +90,11 @@ export default function GradeVerificationPage() {
       <Card>
         <CardHeader><CardTitle>Assessments</CardTitle><CardDescription>Pending verification</CardDescription></CardHeader>
         <CardContent>
-          {typedAssessments.length > 0 ? (
+          {actionableAssessments.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedAssessments.filter(a => a.status !== "draft").slice(0, 15).map((a) => (
+                {actionableAssessments.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.name || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""] || "outline"}>{a.status || "-"}</Badge></TableCell>

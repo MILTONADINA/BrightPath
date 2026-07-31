@@ -17,6 +17,14 @@
 
 export type ImportType = "students" | "staff" | "parents" | "grades" | "fees";
 
+const IMPORT_TYPES = new Set<ImportType>([
+  "students",
+  "staff",
+  "parents",
+  "grades",
+  "fees",
+]);
+
 export interface ImportOptions {
   skip_duplicates?: boolean;
   update_existing?: boolean;
@@ -41,11 +49,14 @@ export interface NormalizedImport {
 export function normalizeImportEnvelope(
   body: Record<string, unknown>,
 ): NormalizedImport {
-  const type = (typeof body.entityType === "string"
+  const candidateType = typeof body.entityType === "string"
     ? body.entityType
     : typeof body.type === "string"
     ? body.type
-    : undefined) as ImportType | undefined;
+    : undefined;
+  const type = candidateType && IMPORT_TYPES.has(candidateType as ImportType)
+    ? candidateType as ImportType
+    : undefined;
 
   const rawData = Array.isArray(body.rows)
     ? body.rows

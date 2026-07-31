@@ -66,4 +66,73 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
     };
     await expect(getTracker(req)).resolves.toBe('10.0.0.7');
   });
+
+  it('isolates authenticated SSE query-token users behind one NAT', async () => {
+    const first = signToken({ sub: 'staff-1', role: 'authenticated' });
+    const second = signToken({ sub: 'staff-2', role: 'authenticated' });
+    const requestFor = (token: string) => ({
+      ip: '203.0.113.10',
+      path: '/api/v1/events/stream',
+      headers: {},
+      query: { token },
+    });
+
+    await expect(
+      Promise.all([
+        getTracker(requestFor(first)),
+        getTracker(requestFor(second)),
+      ]),
+    ).resolves.toEqual(['staff-1', 'staff-2']);
+  });
+
+  it('does not trust a forged SSE query token sub claim', async () => {
+    const forged = jwt.sign(
+      { sub: 'forged-user', role: 'authenticated' },
+      'wrong-secret',
+      { algorithm: 'HS256', audience: 'authenticated', issuer: ISSUER },
+    );
+    await expect(
+      getTracker({
+        ip: '203.0.113.10',
+        path: '/api/v1/events/stream',
+        headers: {},
+        query: { token: forged },
+      }),
+    ).resolves.toBe('203.0.113.10');
+  });
+
+  it('keeps a valid query token in the IP bucket outside the SSE route', async () => {
+    const token = signToken({ sub: SUB, role: 'authenticated' });
+    await expect(
+      getTracker({
+        ip: '203.0.113.10',
+        path: '/contact',
+        headers: {},
+        query: { token },
+      }),
+    ).resolves.toBe('203.0.113.10');
+  });
+
+  it('keeps malformed query values in the anonymous IP bucket', async () => {
+    await expect(
+      getTracker({
+        ip: '203.0.113.10',
+        path: '/api/v1/events/stream',
+        headers: {},
+        query: { token: ['one', 'two'] },
+      }),
+    ).resolves.toBe('203.0.113.10');
+  });
+
+  it('recognizes the SSE route from originalUrl when path is unavailable', async () => {
+    const token = signToken({ sub: SUB, role: 'authenticated' });
+    await expect(
+      getTracker({
+        ip: '203.0.113.10',
+        originalUrl: '/api/v1/events/stream?token=redacted',
+        headers: {},
+        query: { token },
+      }),
+    ).resolves.toBe(SUB);
+  });
 });

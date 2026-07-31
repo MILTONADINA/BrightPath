@@ -332,8 +332,8 @@ describe('api/alumni', () => {
   it('fetchAlumniEvents GETs /alumni/events and maps event_name -> title', async () => {
     // R54-02: backend column is event_name (no title/event_type column).
     mockGet.mockResolvedValue({ data: [{ id: 'ev1', event_name: 'Networking' }] });
-    const result = await fetchAlumniEvents({ isPublished: true, limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/events', { params: { isPublished: true, limit: 5 } });
+    const result = await fetchAlumniEvents({ upcoming: true, isPublished: true, limit: 5 });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/events', { params: { upcoming: true } });
     expect(result[0].title).toBe('Networking');
     expect(result[0].event_type).toBe('other');
   });

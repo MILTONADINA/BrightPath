@@ -109,6 +109,74 @@ describe('ReconciliationService', () => {
   });
 
   describe('autoMatchAll (autoMatchPayments)', () => {
+    it('only auto-matches completed, unlinked cash and never non-received rows', async () => {
+      const population = [
+        {
+          id: 'pay-completed-unlinked',
+          status: 'completed',
+          invoice_id: null,
+          deleted_at: null,
+        },
+        {
+          id: 'pay-failed-unlinked',
+          status: 'failed',
+          invoice_id: null,
+          deleted_at: null,
+        },
+        {
+          id: 'pay-completed-linked',
+          status: 'completed',
+          invoice_id: 'inv-1',
+          deleted_at: null,
+        },
+        {
+          id: 'pay-completed-deleted',
+          status: 'completed',
+          invoice_id: null,
+          deleted_at: new Date(),
+        },
+      ];
+      const selectedBy = (where: any) =>
+        population.filter((row) => {
+          const statusMatches =
+            typeof where.status === 'string'
+              ? row.status === where.status
+              : where.status?.not
+                ? row.status !== where.status.not
+                : true;
+          const invoiceMatches =
+            where.invoice_id === null ? row.invoice_id === null : true;
+          const deletedMatches =
+            where.deleted_at === null ? row.deleted_at === null : true;
+          return statusMatches && invoiceMatches && deletedMatches;
+        });
+      mockPrismaService.payments.count.mockImplementation(({ where }) =>
+        Promise.resolve(selectedBy(where).length),
+      );
+      mockPrismaService.payments.findMany.mockImplementation(({ where }) =>
+        Promise.resolve(selectedBy(where).map(({ id }) => ({ id }))),
+      );
+      const reconcile = jest
+        .spyOn(engine, 'reconcilePayment')
+        .mockResolvedValue({
+          payment_id: 'selected',
+          matched_invoices: ['inv-1'],
+          status: 'matched',
+          confidence: 100,
+          notes: 'matched',
+        });
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result).toEqual({ matched: 1, unmatched: 0, errors: [] });
+      expect(reconcile).toHaveBeenCalledTimes(1);
+      expect(reconcile).toHaveBeenCalledWith(
+        'pay-completed-unlinked',
+        'tenant-1',
+      );
+      reconcile.mockRestore();
+    });
+
     it('should return zeros when no unmatched payments', async () => {
       mockPrismaService.payments.count.mockResolvedValue(0);
       mockPrismaService.payments.findMany.mockResolvedValue([]);
@@ -121,7 +189,8 @@ describe('ReconciliationService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
-            status: { not: 'completed' },
+            status: 'completed',
+            invoice_id: null,
             deleted_at: null,
           },
         }),
@@ -225,8 +294,8 @@ describe('ReconciliationService', () => {
       expect(result.errors[0]).toContain('pay-1');
     });
 
-    it('R33: reconciles the ENTIRE not-completed set across pages and reports the DB-side total, never the 500 take cap', async () => {
-      // 650 not-completed payments — MORE than the 500 page cap. The old code
+    it('R33: reconciles the ENTIRE completed-unlinked set across pages and reports the DB-side total, never the 500 take cap', async () => {
+      // 650 completed, unlinked payments — MORE than the 500 page cap. The old code
       // fetched only the first 500 and reported unmatched = 500 - matched,
       // biasing the figure down (and silently skipping the 150 tail). The fix
       // cursor-pages the whole population and takes the denominator from a
@@ -258,7 +327,8 @@ describe('ReconciliationService', () => {
       expect(mockPrismaService.payments.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          status: { not: 'completed' },
+          status: 'completed',
+          invoice_id: null,
           deleted_at: null,
         },
       });

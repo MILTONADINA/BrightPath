@@ -232,6 +232,81 @@ describe('main.ts bootstrap', () => {
     exitSpy.mockRestore();
   });
 
+  it('should export OpenAPI spec under NODE_ENV=production', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.SWAGGER_EXPORT = 'true';
+    const fs = require('fs');
+    const { SwaggerModule } = require('@nestjs/swagger');
+    const exitSpy = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => undefined) as never);
+    mockApp.listen.mockClear();
+    mockApp.close.mockClear();
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(SwaggerModule.createDocument).toHaveBeenCalled();
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      './openapi.json',
+      expect.any(String),
+    );
+    expect(mockApp.listen).not.toHaveBeenCalled();
+    expect(mockApp.close).toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    exitSpy.mockRestore();
+  });
+
+  it('should exit nonzero when the production OpenAPI write fails', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.SWAGGER_EXPORT = 'true';
+    const fs = require('fs');
+    fs.writeFileSync.mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+    const exitSpy = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => undefined) as never);
+
+    try {
+      jest.isolateModules(() => {
+        require('./main');
+      });
+      await new Promise((r) => setTimeout(r, 100));
+
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(exitSpy).not.toHaveBeenCalledWith(0);
+    } finally {
+      exitSpy.mockRestore();
+    }
+  });
+
+  it('should exit nonzero when production Swagger setup fails', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.SWAGGER_EXPORT = 'true';
+    const { SwaggerModule } = require('@nestjs/swagger');
+    SwaggerModule.setup.mockImplementationOnce(() => {
+      throw new Error('Swagger setup failed');
+    });
+    const exitSpy = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => undefined) as never);
+
+    try {
+      jest.isolateModules(() => {
+        require('./main');
+      });
+      await new Promise((r) => setTimeout(r, 100));
+
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(exitSpy).not.toHaveBeenCalledWith(0);
+    } finally {
+      exitSpy.mockRestore();
+    }
+  });
+
   it('should restrict CORS origins in production (F-073 function-origin callback)', async () => {
     process.env.NODE_ENV = 'production';
     process.env.FRONTEND_URL = 'https://portal.example.com/';

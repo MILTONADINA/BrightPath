@@ -221,6 +221,10 @@ export interface SecuritySettings {
   max_login_attempts: number;
   lockout_duration_minutes: number;
   ip_whitelist_enabled: boolean;
+  enforcement?: {
+    session_policy: boolean;
+    notes?: string[];
+  };
 }
 
 export async function fetchSecuritySettings(): Promise<SecuritySettings> {

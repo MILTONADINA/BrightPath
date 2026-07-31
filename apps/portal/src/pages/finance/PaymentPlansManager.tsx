@@ -19,11 +19,15 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-// Matches the real API shape (PaymentsPlansService.findPlans → PaymentPlan):
-// `installments` is the count; there is no installment_amount/installments_paid/
-// num_installments/start_date. Derive the per-installment amount and progress
-// from installments + payment_schedule, and guard the date.
-interface PaymentPlan { id: string; student_id: string; total_amount: number; installments: number; frequency: string; status: string; payment_schedule?: Array<{ due_date: string; amount: number; status?: string }>; created_at?: string }
+// Matches GET /finance/payment-plans/detailed. The summary endpoint omits its
+// installment rows, which cannot support truthful paid-progress reporting.
+interface PaymentPlan {
+  id: string;
+  total_amount: number;
+  status: string;
+  student?: { first_name: string; last_name: string; admission_number: string };
+  installments: Array<{ due_date: string; amount: number; status: string }>;
+}
 
 export default function PaymentPlansManager() {
 
@@ -49,8 +53,6 @@ export default function PaymentPlansManager() {
   const defaulted = typedPlans.filter(p => p.status === "defaulted");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "secondary", completed: "success", defaulted: "destructive", cancelled: "outline" };
-  const freqLabels: Record<string, string> = { weekly: "Weekly", biweekly: "Bi-weekly", monthly: "Monthly" };
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Payment Plans" description="View and manage installment payment plans" />
@@ -91,21 +93,21 @@ export default function PaymentPlansManager() {
         <CardContent>
           {typedPlans.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Total</TableHead><TableHead>Installment</TableHead><TableHead>Frequency</TableHead><TableHead sx={{ textAlign: 'center' }}>Progress</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Student</TableHead><TableHead>Total</TableHead><TableHead>Installment</TableHead><TableHead sx={{ textAlign: 'center' }}>Progress</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedPlans.slice(0, 20).map((p) => {
-                  const schedule = p.payment_schedule ?? [];
-                  const total = p.installments || schedule.length;
+                  const schedule = p.installments ?? [];
+                  const total = schedule.length;
                   const paid = schedule.filter((s) => s.status === "paid").length;
                   const progress = total > 0 ? (paid / total) * 100 : 0;
-                  const installmentAmount = total > 0 ? p.total_amount / total : 0;
-                  const startDate = schedule[0]?.due_date ?? p.created_at;
+                  const installmentAmount = schedule[0]?.amount ?? 0;
+                  const startDate = schedule[0]?.due_date;
                   return (
                     <TableRow key={p.id}>
                       <TableCell>{startDate ? format(new Date(startDate), "MMM d, yyyy") : "-"}</TableCell>
+                      <TableCell>{p.student ? `${p.student.first_name} ${p.student.last_name}` : "-"}</TableCell>
                       <TableCell sx={{ fontWeight: 500 }}>{p.total_amount.toLocaleString()}</TableCell>
                       <TableCell>{installmentAmount.toLocaleString()}</TableCell>
-                      <TableCell>{freqLabels[p.frequency] || p.frequency}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Progress value={progress} sx={{ height: 8, width: 80 }} />

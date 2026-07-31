@@ -21,6 +21,11 @@ describe('FinanceMomoService', () => {
     tenants: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
     payments: { create: jest.Mock; findFirst: jest.Mock };
+    idempotency_keys: {
+      create: jest.Mock;
+      updateMany: jest.Mock;
+      deleteMany: jest.Mock;
+    };
     user_roles: { findMany: jest.Mock };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     guardians: { findFirst: jest.Mock; findMany: jest.Mock };
@@ -51,6 +56,11 @@ describe('FinanceMomoService', () => {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
         // R77-02 idempotency dup-check; null => no in-flight pending row.
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       // R16-02: the cross-family guard derives roles from the DB and asserts the
       // caller is linked to the invoice's student. Default = a STAFF role (admin)
@@ -123,6 +133,22 @@ describe('FinanceMomoService', () => {
         'Ocp-Apim-Subscription-Key'
       ],
     ).toBe('sub');
+    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('does not request-to-pay when another gateway holds the invoice reservation', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.idempotency_keys.create.mockRejectedValueOnce({ code: 'P2002' });
+
+    const res = await service.initiate(U, 'mtn', dto);
+
+    expect(res).toEqual({
+      success: false,
+      status: 'failed',
+      error_message: 'Payment already pending for invoice',
+    });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('R77-02: short-circuits a double-click to the in-flight pending row and echoes its id as paymentId (no 2nd request-to-pay / row)', async () => {
@@ -262,6 +288,7 @@ describe('FinanceMomoService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(errSpy.mock.calls[0][0]).toContain('request-to-pay failed');
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
     errSpy.mockRestore();
   });
 

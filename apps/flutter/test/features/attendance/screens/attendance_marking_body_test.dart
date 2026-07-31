@@ -39,6 +39,7 @@ Widget _buildBody({
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
       studentsDaoProvider.overrideWithValue(db.studentsDao),
+      attendanceDaoProvider.overrideWithValue(db.attendanceDao),
       authProvider.overrideWith(_FakeAuth.new),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(

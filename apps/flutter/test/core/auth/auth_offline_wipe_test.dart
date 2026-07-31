@@ -138,7 +138,10 @@ void main() {
     await container.read(_wipeProvider)();
 
     final rows = await db.select(db.syncOperations).get();
-    expect(rows, hasLength(1),
-        reason: 'unsynced Drift ops must NOT be destroyed on logout');
+    expect(
+      rows,
+      hasLength(1),
+      reason: 'unsynced Drift ops must NOT be destroyed on logout',
+    );
   });
 }

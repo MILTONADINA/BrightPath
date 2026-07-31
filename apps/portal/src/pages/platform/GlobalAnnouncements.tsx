@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { useAnnouncements, type Announcement } from "@/hooks/useAnnouncements";
 import { AnnouncementFormDialog } from "./AnnouncementFormDialog";
+import { isAnnouncementActive } from "@/lib/announcement-status";
 import Box from "@mui/material/Box";
 
 export default function GlobalAnnouncements() {
@@ -27,10 +28,7 @@ export default function GlobalAnnouncements() {
   const [formData, setFormData] = useState({
     title: "",
     message: "",
-    type: "info" as "info" | "warning" | "error" | "success",
     priority: "medium" as "low" | "medium" | "high",
-    start_date: "",
-    end_date: "",
     is_published: true,
   });
 
@@ -49,10 +47,7 @@ export default function GlobalAnnouncements() {
     setFormData({
       title: "",
       message: "",
-      type: "info",
       priority: "medium",
-      start_date: "",
-      end_date: "",
       is_published: true,
     });
   };
@@ -61,11 +56,10 @@ export default function GlobalAnnouncements() {
     setEditingAnnouncement(announcement);
     setFormData({
       title: announcement.title,
-      message: announcement.message,
-      type: (announcement.type || "info") as "info" | "warning" | "error" | "success",
-      priority: (announcement.priority || "medium") as "low" | "medium" | "high",
-      start_date: announcement.start_date || "",
-      end_date: announcement.end_date || "",
+      message: announcement.content,
+      priority: announcement.priority === "normal"
+        ? "medium"
+        : (announcement.priority || "medium") as "low" | "medium" | "high",
       is_published: announcement.is_published !== false,
     });
     setIsDialogOpen(true);
@@ -102,31 +96,6 @@ export default function GlobalAnnouncements() {
     if (confirm("Are you sure you want to delete this announcement?")) {
       deleteAnnouncement(id);
     }
-  };
-
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case "error":
-        return "destructive";
-      case "warning":
-        return "default";
-      case "success":
-        return "default";
-      default:
-        return "secondary";
-    }
-  };
-
-  const isActive = (announcement: Announcement) => {
-    // Check if published (is_published defaults to true if undefined)
-    if (announcement.is_published === false) return false;
-    // For backward compatibility, also check is_active
-    if (announcement.is_active === false) return false;
-
-    const now = new Date();
-    if (announcement.start_date && new Date(announcement.start_date) > now) return false;
-    if (announcement.end_date && new Date(announcement.end_date) < now) return false;
-    return true;
   };
 
   return (
@@ -168,7 +137,6 @@ export default function GlobalAnnouncements() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Title</TableHead>
-                  <TableHead>Type</TableHead>
                   <TableHead>Priority</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date Range</TableHead>
@@ -178,7 +146,7 @@ export default function GlobalAnnouncements() {
               <TableBody>
                 {announcements?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                       No announcements found. Create one to get started.
                     </TableCell>
                   </TableRow>
@@ -187,26 +155,23 @@ export default function GlobalAnnouncements() {
                     <TableRow key={announcement.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{announcement.title}</TableCell>
                       <TableCell>
-                        <Badge variant={getTypeColor(announcement.type || 'info')}>{announcement.type || 'info'}</Badge>
+                        <Badge variant="outline">{announcement.priority || 'normal'}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{announcement.priority || 'medium'}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {isActive(announcement) ? (
+                        {isAnnouncementActive(announcement) ? (
                           <Badge variant="default">Active</Badge>
                         ) : (
                           <Badge variant="secondary">Inactive</Badge>
                         )}
                       </TableCell>
                       <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {announcement.start_date && (
-                          <div>From: {format(new Date(announcement.start_date), "PP")}</div>
+                        {announcement.publish_at && (
+                          <div>From: {format(new Date(announcement.publish_at), "PP")}</div>
                         )}
-                        {announcement.end_date && (
-                          <div>To: {format(new Date(announcement.end_date), "PP")}</div>
+                        {announcement.expires_at && (
+                          <div>To: {format(new Date(announcement.expires_at), "PP")}</div>
                         )}
-                        {!announcement.start_date && !announcement.end_date && "No date range"}
+                        {!announcement.publish_at && !announcement.expires_at && "No date range"}
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -250,4 +215,3 @@ export default function GlobalAnnouncements() {
     </Box>
   );
 }
-

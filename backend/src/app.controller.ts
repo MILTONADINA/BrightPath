@@ -16,6 +16,7 @@ import {
 } from 'class-validator';
 import { AppService } from './app.service';
 import { ContactSubmissionService } from './contact-submission.service';
+import { Public } from './auth/public.decorator';
 
 export class ContactDto {
   @ApiProperty({ maxLength: 200 })
@@ -81,6 +82,7 @@ export class AppController {
   }
 
   @Post('contact')
+  @Public()
   @Throttle({ long: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
   @ApiOperation({ summary: 'Submit contact form (public, no auth)' })
   @ApiResponse({ status: 201, description: 'Contact form submitted' })

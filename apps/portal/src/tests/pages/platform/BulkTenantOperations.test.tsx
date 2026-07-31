@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,7 +16,18 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/hooks/usePlatform', () => ({
-  useBulkTenants: () => ({ data: [{ id: 't1', name: 'Tenant One', level: 'primary', plan: 'starter' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBulkTenants: () => ({
+    data: [
+      { id: 't1', name: 'Tenant One', level: 'primary', subscription_tier: 'starter' },
+      { id: 't2', name: 'Tenant Two', level: 'secondary', subscription_tier: 'professional' },
+    ],
+    isLoading: false,
+    error: null,
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    isPending: false,
+    refetch: vi.fn(),
+  })
 }));
 
 const bulkEmailTenants = vi.fn().mockResolvedValue({ tenantsTargeted: 1, recipients: 2, queued: 1 });
@@ -53,7 +64,15 @@ vi.mock('@/components/ui/checkbox', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  Select: ({ onValueChange, value }: any) => (
+    <select data-testid="select" value={value} onChange={(event) => onValueChange(event.target.value)}>
+      <option value="all">All</option>
+      <option value="primary">Primary</option>
+      <option value="secondary">Secondary</option>
+      <option value="starter">Starter</option>
+      <option value="professional">Professional</option>
+    </select>
+  ),
   SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
   SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
@@ -126,5 +145,45 @@ describe('BulkTenantOperations', () => {
       lastTabsProps.onRolloutFeature();
     });
     await waitFor(() => expect(bulkRolloutFeature).toHaveBeenCalledWith([], 'newDashboard', true));
+  });
+
+  it('clears hidden selections when the tenant filters change', async () => {
+    bulkEmailTenants.mockClear();
+    const { getAllByTestId, getByText, queryByText } = wrap(<BulkTenantOperations />);
+    const planFilter = getAllByTestId('select')[0];
+
+    fireEvent.change(planFilter, { target: { value: 'starter' } });
+    fireEvent.click(getByText('Tenant One').closest('[role="button"]')!);
+    expect(lastTabsProps.selectedCount).toBe(1);
+
+    fireEvent.change(planFilter, { target: { value: 'professional' } });
+    expect(queryByText('Tenant One')).not.toBeInTheDocument();
+    expect(lastTabsProps.selectedCount).toBe(0);
+
+    await act(async () => {
+      lastTabsProps.onEmailSubjectChange('Filtered update');
+      lastTabsProps.onEmailBodyChange('Visible tenants only');
+    });
+    await act(async () => {
+      lastTabsProps.onSendEmail();
+    });
+
+    await waitFor(() => {
+      expect(bulkEmailTenants).toHaveBeenCalledWith(
+        [],
+        'Filtered update',
+        'Visible tenants only',
+      );
+    });
+  });
+
+  it('filters canonical tenant rows by subscription_tier', () => {
+    const { getAllByTestId, getByText, queryByText } = wrap(<BulkTenantOperations />);
+    const planFilter = getAllByTestId('select')[0];
+
+    fireEvent.change(planFilter, { target: { value: 'professional' } });
+
+    expect(getByText('Tenant Two')).toBeTruthy();
+    expect(queryByText('Tenant One')).not.toBeInTheDocument();
   });
 });

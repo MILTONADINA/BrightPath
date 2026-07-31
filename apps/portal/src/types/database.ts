@@ -396,9 +396,17 @@ export interface InvoiceExportRow {
 export interface PaymentWithInvoiceRelations {
   id: string;
   amount: number;
-  method: string | null;
-  status: string;
+  payment_method?: string | null;
   payment_date?: string | null;
+  students?: {
+    first_name?: string | null;
+    last_name?: string | null;
+    admission_number?: string | null;
+  } | null;
+  // Legacy statement rows may still expose these aliases.
+  method?: string | null;
+  paid_at?: string | null;
+  status: string;
   created_at?: string | null;
   payment_reference?: string | null;
   transaction_ref?: string | null;

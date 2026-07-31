@@ -1,67 +1,133 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const state = vi.hoisted(() => ({
+  auth: {
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' } as {
+      id: string;
+      tenant_id: string | null;
+      full_name: string;
+    },
+    roles: [{ role: 'admin' }],
+    hasRole: vi.fn((role: string) => role === 'admin'),
+    hasAnyRole: vi.fn(() => true),
+    canAccessRoute: vi.fn(() => true),
+    isLoading: false,
+    user: { id: 'u1' },
+  },
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => state.auth }));
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ getHomeRoute: () => '/dashboard', canAccessRoute: () => true, canUseFeature: async () => true, canPerformAction: () => true, capabilities: { routes: [], features: [], actions: [] } }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useCapabilities', () => ({
+  useCapabilities: () => ({
+    getHomeRoute: () => '/dashboard',
+    canAccessRoute: state.auth.canAccessRoute,
+  }),
+}));
 
 vi.mock('@/hooks/useOnboardingStatus', () => ({
-  useOnboardingStatus: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOnboardingStatus: () => ({
+    isLoading: false,
+    shouldRedirect: false,
+    redirectPath: null,
+  }),
 }));
 
 vi.mock('@/lib/api/profile', () => ({
-  fetchPasswordChangeStatus: vi.fn()
+  fetchPasswordChangeStatus: vi.fn().mockResolvedValue({
+    must_change_password: false,
+  }),
 }));
 
 vi.mock('@/lib/auth/securityAuditLogger', () => ({
-  logUnauthorizedAccess: vi.fn()
+  logUnauthorizedAccess: vi.fn(),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
 }));
 
 vi.mock('@/components/auth/EmailVerificationGate', () => ({
-  EmailVerificationGate: ({ children, ...props }: any) => <div data-testid="emailverificationgate" {...props}>{children}</div>
+  EmailVerificationGate: () => <div data-testid="email-verification" />,
 }));
 
 vi.mock('@/components/auth/SetupWizard', () => ({
-  SetupWizard: ({ children, ...props }: any) => <div data-testid="setupwizard" {...props}>{children}</div>
+  SetupWizard: () => <div data-testid="setup-wizard" />,
 }));
 
 vi.mock('@/components/auth/ChangePasswordPrompt', () => ({
-  ChangePasswordPrompt: ({ children, ...props }: any) => <div data-testid="changepasswordprompt" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  ChangePasswordPrompt: () => <div data-testid="change-password" />,
 }));
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function renderRoute(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<ProtectedRoute />}>
+          <Route path="*" element={<div data-testid="protected-content" />} />
+        </Route>
+        <Route path="/setup-required" element={<div data-testid="setup-required" />} />
+        <Route path="/" element={<div data-testid="access-denied" />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
 
 describe('ProtectedRoute', () => {
-  it('renders ProtectedRoute without crashing', () => {
-    const { container } = wrap(<ProtectedRoute requiredRole={undefined as any} allowedRoles={undefined as any} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.auth.profile = {
+      id: 'u1',
+      tenant_id: 't1',
+      full_name: 'Test User',
+    };
+    state.auth.roles = [{ role: 'admin' }];
+    state.auth.hasRole.mockImplementation((role: string) => role === 'admin');
+    state.auth.hasAnyRole.mockReturnValue(true);
+    state.auth.canAccessRoute.mockReturnValue(true);
+  });
+
+  it('renders an authorized tenant route', async () => {
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+  });
+
+  it('allows a global platform administrator without a tenant', async () => {
+    state.auth.profile = {
+      id: 'u1',
+      tenant_id: null,
+      full_name: 'Platform Admin',
+    };
+    state.auth.roles = [{ role: 'platform_admin' }];
+    state.auth.hasRole.mockImplementation(
+      (role: string) => role === 'platform_admin'
+    );
+
+    renderRoute('/platform-admin/dashboard');
+
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+    expect(screen.queryByTestId('setup-required')).not.toBeInTheDocument();
+  });
+
+  it('allows any authenticated user to reach mandatory MFA enrollment', async () => {
+    state.auth.roles = [{ role: 'teacher' }];
+    state.auth.hasRole.mockImplementation((role: string) => role === 'teacher');
+    state.auth.canAccessRoute.mockReturnValue(false);
+
+    renderRoute('/security/mfa');
+
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+    expect(screen.queryByTestId('access-denied')).not.toBeInTheDocument();
   });
 });

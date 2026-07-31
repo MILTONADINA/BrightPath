@@ -1,6 +1,7 @@
 // Edge Function: Sync Bank Account
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { bankIntegrationUnavailable } from "../_shared/bank-integration.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
@@ -76,57 +77,14 @@ serve(async (req: Request) => {
       });
     }
 
-    // In production, this would call actual bank APIs
-    // For now, we'll simulate a sync
-    const hasApiCredentials = Deno.env.get("BANK_API_KEY");
-
-    if (!hasApiCredentials) {
-      // Simulation mode - record sync state. Surface any write error (e.g. a
-      // schema mismatch) as a real failure instead of a silent 200 success.
-      const { error: simUpdateError } = await supabase
-        .from("bank_accounts")
-        .update({
-          last_synced_at: new Date().toISOString(),
-          sync_status: "simulated",
-        })
-        .eq("id", accountId)
-        .eq("tenant_id", tenantId);
-      if (simUpdateError) throw simUpdateError;
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message: "Bank sync simulated (no API credentials)",
-          transactions_synced: 0,
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Production: Call bank API (example placeholder)
-    // const bankApiResponse = await fetch(...)
-
-    const { error: syncUpdateError } = await supabase
-      .from("bank_accounts")
-      .update({
-        last_synced_at: new Date().toISOString(),
-        sync_status: "success",
-      })
-      .eq("id", accountId)
-      .eq("tenant_id", tenantId);
-    if (syncUpdateError) throw syncUpdateError;
-
+    // Ownership is established above, but no provider sync contract is
+    // implemented. Do not stamp a fake `success`/`simulated` state that later
+    // reconciliation and reporting could mistake for provider-confirmed data.
+    const unavailable = bankIntegrationUnavailable("sync");
     return new Response(
-      JSON.stringify({
-        success: true,
-        message: "Bank account synced successfully",
-      }),
+      JSON.stringify(unavailable.payload),
       {
-        status: 200,
+        status: unavailable.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );

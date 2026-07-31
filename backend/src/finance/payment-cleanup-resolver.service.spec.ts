@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -151,18 +150,167 @@ describe('PaymentCleanupResolverService', () => {
       });
     });
 
-    it('rolls back a completed transition when its linked invoice cannot be credited', async () => {
+    it('rolls back and quarantines a completion whose invoice cannot be credited', async () => {
       mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
       mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+        [],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({ needs_review: true }),
+          }),
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'needs_review' }),
+        }),
+      );
+    });
+
+    it('quarantines one uncreditable completion without blocking another tenant', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.updateMany.mockImplementation(
+        async ({ where, data }: Record<string, any>) => {
+          if (where.id === 'inv-poison' && data.amount_paid?.increment) {
+            return { count: 0 };
+          }
+          return { count: 1 };
+        },
+      );
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 500,
+        total_amount: 500,
+      });
+
+      await expect(
+        service.applyResolutions(
+          [
+            {
+              payment: makePayment({
+                id: 'pay-poison',
+                tenant_id: 'tenant-poison',
+                invoice_id: 'inv-poison',
+              }),
+              metadata: {},
+              retryCount: 1,
+            },
+            {
+              payment: makePayment({
+                id: 'pay-good',
+                tenant_id: 'tenant-good',
+                invoice_id: 'inv-good',
+              }),
+              metadata: {},
+              retryCount: 0,
+            },
+          ],
+          [],
+          [],
+        ),
+      ).resolves.toBeUndefined();
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'pay-good',
+            tenant_id: 'tenant-good',
+            status: 'pending',
+          },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'pay-poison',
+            tenant_id: 'tenant-poison',
+            status: 'pending',
+          },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({ needs_review: true }),
+          }),
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            payment_id: 'pay-good',
+            new_status: 'completed',
+          }),
+        }),
+      );
+    });
+
+    it('continues when independent completed, failed, and retry writes error', async () => {
+      mockPrismaService.$transaction
+        .mockRejectedValueOnce(new Error('completed write failed'))
+        .mockRejectedValueOnce(new Error('failed write failed'))
+        .mockRejectedValueOnce(new Error('retry write failed'));
 
       await expect(
         service.applyResolutions(
           [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+          [
+            {
+              payment: makePayment({ id: 'pay-failed' }),
+              metadata: {},
+              retryCount: 0,
+            },
+          ],
+          [
+            {
+              payment: makePayment({ id: 'pay-retry' }),
+              metadata: {},
+              retryCount: 0,
+            },
+          ],
+        ),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('does not audit a quarantine when a callback wins its pending CAS', async () => {
+      mockTx.payments.updateMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+        [],
+        [],
+      );
+
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps processing after a committed resolution audit fails', async () => {
+      mockPrismaService.payment_history.create.mockRejectedValueOnce(
+        new Error('audit table unavailable'),
+      );
+
+      await expect(
+        service.applyResolutions(
+          [
+            {
+              payment: makePayment({ invoice_id: null }),
+              metadata: {},
+              retryCount: 0,
+            },
+          ],
           [],
           [],
         ),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledTimes(1);
     });
 
     it('skips invoice increment when payment was already processed (count=0)', async () => {

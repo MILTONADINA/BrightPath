@@ -406,10 +406,23 @@ export function createNodeExecutor({ round, nodes, reportPath }) {
         confirmedFindings: null,
         counterAfterRound: null,
       };
-      const completion = writeTextAtomic(
-        reportPath,
-        renderRoundReport({ round: provisionalRound, nodes }),
-      ).then(
+      const completion = (async () => {
+        // The dependency receipt check can become stale before this node is
+        // scheduled. Revalidate inside the report operation so a tracked edit
+        // in that gap cannot produce a SUCCEEDED report.
+        const invalid = await validatePersistedArtifacts(nodes, states);
+        if (invalid.length > 0) {
+          throw new Error(
+            `Evidence became stale before report: ${invalid
+              .map(({ nodeId, error }) => `${nodeId}: ${error}`)
+              .join('; ')}`,
+          );
+        }
+        await writeTextAtomic(
+          reportPath,
+          renderRoundReport({ round: provisionalRound, nodes }),
+        );
+      })().then(
         () => ({ exitCode: 0, signal: null, error: null }),
         (error) => ({ exitCode: null, signal: null, error: error.message }),
       );

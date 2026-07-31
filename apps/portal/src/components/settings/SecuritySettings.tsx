@@ -1,19 +1,18 @@
 import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SaveIcon from "@mui/icons-material/Save";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSecuritySettings } from "@/hooks/useSecuritySettings";
 import { Box } from "@mui/material";
 import { PasswordSettings } from "./PasswordSettings";
+import { MFAStatusCard } from "./MFAStatusCard";
 import { PrivacySettings, SecurityAlertSettings } from "./PrivacyAndAlertSettings";
 
 export function SecuritySettings() {
@@ -21,8 +20,6 @@ export function SecuritySettings() {
   const { settings: dbSettings, isLoading, updateSettings } = useSecuritySettings();
 
   const [settings, setSettings] = useState({
-    twoFactorEnabled: false,
-    twoFactorMethod: "sms" as 'sms' | 'email' | 'authenticator',
     sessionTimeout: 30,
     autoLogout: true,
     rememberDevice: true,
@@ -37,8 +34,6 @@ export function SecuritySettings() {
   useEffect(() => {
     if (dbSettings) {
       setSettings({
-        twoFactorEnabled: dbSettings.two_factor_enabled,
-        twoFactorMethod: (dbSettings.two_factor_method || 'sms') as 'sms' | 'email' | 'authenticator',
         sessionTimeout: dbSettings.session_timeout_minutes,
         autoLogout: dbSettings.auto_logout_enabled,
         rememberDevice: dbSettings.remember_device_enabled,
@@ -55,8 +50,6 @@ export function SecuritySettings() {
   const handleSave = async () => {
     if (!user || !profile) { toast.error("User not authenticated"); return; }
     updateSettings.mutate({
-      two_factor_enabled: settings.twoFactorEnabled,
-      two_factor_method: settings.twoFactorMethod,
       session_timeout_minutes: settings.sessionTimeout,
       auto_logout_enabled: settings.autoLogout,
       remember_device_enabled: settings.rememberDevice,
@@ -81,40 +74,7 @@ export function SecuritySettings() {
     <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       <PasswordSettings />
 
-      {/* Two-Factor Authentication */}
-      <Card>
-        <CardHeader sx={{ p: { md: 3 } }}>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { md: '1.25rem' } }}>
-            <SmartphoneIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
-            Two-Factor Authentication
-          </CardTitle>
-        </CardHeader>
-        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
-          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
-            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
-                <Label sx={{ fontSize: { md: '1rem' } }}>Enable 2FA</Label>
-                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
-                  Add an extra layer of security to your account
-                </Box>
-              </Box>
-              <Switch checked={settings.twoFactorEnabled} onCheckedChange={(checked) => setSettings({ ...settings, twoFactorEnabled: checked })} sx={{ touchAction: 'manipulation' }} />
-            </Box>
-            {settings.twoFactorEnabled && (
-              <>
-                <Separator />
-                <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
-                  <Label htmlFor="twoFactorMethod" sx={{ fontSize: { md: '1rem' } }}>2FA Method</Label>
-                  <Select value={settings.twoFactorMethod} onValueChange={(value) => setSettings({ ...settings, twoFactorMethod: value as 'sms' | 'email' | 'authenticator' })}>
-                    <SelectTrigger id="twoFactorMethod" sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}><SelectValue placeholder="Select 2FA method" /></SelectTrigger>
-                    <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}><SelectItem value="sms">SMS</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="authenticator">Authenticator App</SelectItem></SelectContent>
-                  </Select>
-                </Box>
-              </>
-            )}
-          </Box>
-        </CardContent>
-      </Card>
+      <MFAStatusCard />
 
       {/* Session Settings */}
       <Card>

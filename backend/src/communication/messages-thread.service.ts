@@ -18,10 +18,7 @@ export class MessagesThreadService {
     return {
       OR: [
         { sender_id: userId },
-        // R71-01: message_recipients is soft-deleted (delete-for-me / delete-for-
-        // all set deleted_at). Mirror messages.service.ts findAll so a message the
-        // user deleted no longer resolves them as a participant of the thread /
-        // mark-read endpoints.
+        // A deleted delivery no longer makes the caller a participant.
         {
           message_recipients: {
             some: { recipient_id: userId, deleted_at: null },
@@ -138,9 +135,7 @@ export class MessagesThreadService {
         message_recipients: {
           where: { deleted_at: null },
           include: {
-            // R-PII: a To-list only needs names. Exposing every co-recipient's
-            // email to a peer recipient (PARENT/STUDENT) of a broadcast is a
-            // BCC-style PII leak — email stays on the top-level sender select.
+            // Recipient contact details are never part of a message response.
             users: {
               select: { first_name: true, last_name: true },
             },
@@ -158,6 +153,7 @@ export class MessagesThreadService {
     const replyWhere = {
       parent_message_id: parentMessageId,
       tenant_id: tenantId,
+      ...this.participantWhere(userId),
     };
 
     const replies = await this.prisma.messages.findMany({
@@ -167,8 +163,7 @@ export class MessagesThreadService {
         message_recipients: {
           where: { deleted_at: null },
           include: {
-            // R-PII: co-recipient email is a BCC-style leak to a peer recipient;
-            // email stays on the sender select above. Mirrors findAll/findOne.
+            // Recipient contact details are never part of a message response.
             users: {
               select: { first_name: true, last_name: true },
             },
@@ -179,14 +174,24 @@ export class MessagesThreadService {
       take: 100,
     });
 
-    // R33: totalReplies must reflect the WHOLE thread, not the capped display
-    // page. `replies` is take:100 for rendering; counting replies.length
-    // undercounts an active thread that exceeds 100. Count DB-side over the
-    // exact same filter as the findMany (no row cap).
+    // Count the complete caller-visible thread, not the capped display page.
     const totalReplies = await this.prisma.messages.count({
       where: replyWhere,
     });
 
-    return { root: rootMessage, replies, totalReplies };
+    const forCaller = (message: (typeof replies)[number]) => ({
+      ...message,
+      message_recipients:
+        message.sender_id === userId
+          ? message.message_recipients
+          : message.message_recipients.filter(
+              (recipient) => recipient.recipient_id === userId,
+            ),
+    });
+    return {
+      root: forCaller(rootMessage),
+      replies: replies.map(forCaller),
+      totalReplies,
+    };
   }
 }

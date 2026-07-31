@@ -36,7 +36,6 @@ export default function BulkTenantOperations() {
   const [emailBody, setEmailBody] = useState("");
   const [targetPlan, setTargetPlan] = useState("");
   const [selectedFeature, setSelectedFeature] = useState("");
-  const [filterLevel, setFilterLevel] = useState<string>("all");
   const [filterPlan, setFilterPlan] = useState<string>("all");
 
   // Use existing hook instead of inline queries
@@ -86,8 +85,7 @@ export default function BulkTenantOperations() {
 
   // Filter tenants
   const filteredTenants = tenants?.filter(t => {
-    if (filterLevel !== "all" && t.level !== filterLevel) return false;
-    if (filterPlan !== "all" && t.plan !== filterPlan) return false;
+    if (filterPlan !== "all" && (t.plan ?? t.subscription_tier) !== filterPlan) return false;
     return true;
   }) || [];
 
@@ -105,6 +103,11 @@ export default function BulkTenantOperations() {
     } else {
       setSelectedTenants([...selectedTenants, id]);
     }
+  };
+
+  const handlePlanFilterChange = (value: string) => {
+    setFilterPlan(value);
+    setSelectedTenants([]);
   };
 
   if (isLoading) {
@@ -183,23 +186,8 @@ export default function BulkTenantOperations() {
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Filters */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Filter by Level</Label>
-                <Select value={filterLevel} onValueChange={setFilterLevel}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Levels</SelectItem>
-                    <SelectItem value="primary">Primary</SelectItem>
-                    <SelectItem value="secondary">Secondary</SelectItem>
-                    <SelectItem value="tertiary">Tertiary</SelectItem>
-                    <SelectItem value="tvet">TVET</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Filter by Plan</Label>
-                <Select value={filterPlan} onValueChange={setFilterPlan}>
+                <Select value={filterPlan} onValueChange={handlePlanFilterChange}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -226,8 +214,7 @@ export default function BulkTenantOperations() {
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Box sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tenant.name}</Box>
                       <Box sx={{ display: 'flex', gap: 0.5 }}>
-                        <Badge variant="outline" sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>{tenant.level}</Badge>
-                        <Badge variant="secondary" sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>{tenant.plan}</Badge>
+                        <Badge variant="secondary" sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>{tenant.plan ?? tenant.subscription_tier ?? "Unassigned"}</Badge>
                       </Box>
                     </Box>
                   </div>

@@ -15,35 +15,10 @@ import { StaffSelector } from '@/components/shared/Selectors';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import { formatDbTime } from './invigilator-schedule-helper';
+import type { ExamTimetableEntry, InvigilatorAssignment, InvigilatorRole } from './invigilator-schedule-helper';
 
-export interface ExamTimetableEntry {
-    id: string;
-    exam_date: string;
-    start_time: string;
-    end_time: string;
-    venue: string;
-    duration_minutes?: number;
-    subjects?: { name: string };
-    grade_levels?: { name: string };
-    invigilator_assignments?: { count: number };
-}
-
-export interface InvigilatorAssignment {
-    id: string;
-    exam_timetable_entries?: ExamTimetableEntry; // backend Prisma relation key is plural
-    // Real shape: staff.users.first_name/last_name (no flat name, no `profiles`).
-    staff?: { users?: { first_name?: string | null; last_name?: string | null } | null } | null;
-    role: InvigilatorRole;
-    room: string;
-    notes?: string;
-}
-
-export type InvigilatorRole = 'invigilator' | 'chief_invigilator' | 'relief';
-// @db.Time serializes to an ISO string (`...T09:00:00Z`) or bare `HH:mm[:ss]`; slice out HH:mm — never `new Date`, which TZ-shifts a bare time-of-day.
-function formatDbTime(t?: string | null): string {
-    const s = String(t ?? ''), i = s.indexOf('T');
-    return i === -1 ? s.slice(0, 5) : s.slice(i + 1, i + 6);
-}
+export type { ExamTimetableEntry, InvigilatorAssignment, InvigilatorRole } from './invigilator-schedule-helper';
 
 export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[] }) {
     if (schedule.length === 0) {
@@ -142,7 +117,9 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
             {invigilators.map((inv) => (
                 <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
                     <HowToRegIcon sx={{ height: 16, width: 16 }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{`${inv.staff?.users?.first_name ?? ''} ${inv.staff?.users?.last_name ?? ''}`.trim() || 'Unknown'}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>
+                        {inv.staff?.profiles?.full_name?.trim() || `${inv.staff?.users?.first_name ?? ''} ${inv.staff?.users?.last_name ?? ''}`.trim() || 'Unknown'}
+                    </Box>
                     <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} sx={{ fontSize: '0.75rem' }}>
                         {inv.role}
                     </Badge>

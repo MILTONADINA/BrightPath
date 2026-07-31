@@ -11,6 +11,11 @@ import {
   type RawAnnouncementRow,
   type StudentAnnouncement,
 } from './announcement-mapper';
+import {
+  mapStudentMessageRow,
+  type RawStudentMessage,
+  type StudentMessage,
+} from './student-message-mapper';
 
 // Raw `invoices` row from the backend: money columns are `total_amount`,
 // `amount_paid`, DB-derived `balance` (Decimal -> JSON strings). NO `paid_amount`.
@@ -54,31 +59,18 @@ Object.assign(core, {
   /**
    * Get messages for a student
    */
-  async getStudentMessages(_profileId: string, _tenantId: string): Promise<{
-    id: string;
-    subject: string;
-    body: string;
-    created_at: string;
-    read_at?: string;
-    sender?: { full_name: string } | null;
-  }[]> {
+  async getStudentMessages(_profileId: string, _tenantId: string): Promise<StudentMessage[]> {
     // The backend derives the recipient from the JWT; GET /communication/messages
     // is the inbox route (the /inbox suffix never existed). Tolerate both a bare
     // array and a { data, meta } envelope.
     const { data } = await backendApi.get<
-      | {
-          id: string;
-          subject: string;
-          body: string;
-          created_at: string;
-          read_at?: string;
-          sender?: { full_name: string } | null;
-        }[]
-      | { data: { id: string; subject: string; body: string; created_at: string; read_at?: string; sender?: { full_name: string } | null }[] }
+      | RawStudentMessage[]
+      | { data: RawStudentMessage[] }
     >('/communication/messages', {
       params: { limit: 50 }
     });
-    return Array.isArray(data) ? data : (data?.data ?? []);
+    const rows = Array.isArray(data) ? data : (data?.data ?? []);
+    return rows.map(mapStudentMessageRow);
   },
 
   /**

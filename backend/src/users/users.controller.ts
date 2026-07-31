@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
 import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
@@ -56,6 +57,7 @@ export class UsersController {
   }
 
   @Patch('me/profile')
+  @ApiSyncReplayIdentity()
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Update current user profile' })
   @ApiResponse({ status: 200, description: 'Profile updated' })
@@ -122,15 +124,15 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: MarkPasswordChangedDto,
   ) {
-    if (body?.newPassword) {
-      const result = PasswordPolicy.validate(body.newPassword);
-      if (!result.valid) {
-        throw new BadRequestException({
-          message: 'Password does not meet policy requirements',
-          errors: result.errors,
-        });
-      }
+    const result = PasswordPolicy.validate(body?.newPassword ?? '');
+    if (!result.valid) {
+      throw new BadRequestException({
+        message: 'Password does not meet policy requirements',
+        errors: result.errors,
+      });
     }
+
+    await this.usersService.updateForcedPassword(user.sub, body.newPassword);
 
     // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
     // device. Blanket-terminating was a no-op while user_sessions was unwritten;

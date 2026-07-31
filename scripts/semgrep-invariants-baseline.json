@@ -83,24 +83,6 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 7,
-      "count": 1,
-      "fingerprint": "1cb9a1cfedb790e6246a36e9229d60b619e99e425aa3389fdef96242c9c607ab",
-      "line": 53,
-      "path": "backend/src/finance/finance-momo.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "1ef6c4c4bbd25591c6b42df1b40c23efa6d635e134169ab903d3974d02a9b72b",
-      "line": 42,
-      "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "2247f005a6eb2057cc185b6baf4d600fcddc00ee30ebea182b4f6a23e9a87285",
@@ -166,56 +148,11 @@
     {
       "col": 3,
       "count": 1,
-      "fingerprint": "43da5e672761138dca84f4a1d5d155062d56a2d6939b930f5eef235d80505eb6",
-      "line": 98,
-      "path": "backend/src/finance/invoice-status.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "a43c7a0601974a49a53da83c8cde311c890b6dc5b310ced94f87b47caaea2d58"
-    },
-    {
-      "col": 3,
-      "count": 1,
       "fingerprint": "5013ed336bac9d4d6f5da5141eb5af90c245160caa68dc02e84e6873d63f9692",
       "line": 12,
       "path": "backend/src/finance/payment-history.util.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
-      "col": 32,
-      "count": 1,
-      "fingerprint": "50e42e7f5972404438da6381416c88427afcf8f86f408b75379627d3e9cab712",
-      "line": 25,
-      "path": "backend/src/finance/payment-recredit.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "6ffaaa6cdd83e57f4bc5a022f39dfb0d3202c0e087e31e7326bb02bf8476a87a"
-    },
-    {
-      "col": 3,
-      "count": 1,
-      "fingerprint": "572347a9a8d3ebf0f4ba6e417ad8890cd7f241394dce1632c1e5ad9fa801dbec",
-      "line": 130,
-      "path": "backend/src/finance/invoice-status.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "a43c7a0601974a49a53da83c8cde311c890b6dc5b310ced94f87b47caaea2d58"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "5b3827498eaa866907f79b8cb094eb6b50be87d92436ee27dfaa2e8a8abf314b",
-      "line": 175,
-      "path": "backend/src/finance/finance-gateway-stripe.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "5d67dd9293e2dcb9f125374a8dfaa10418e0cd74e06814cd16ebd37f05fa093f",
-      "line": 90,
-      "path": "backend/src/finance/finance-gateway-payments.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
     },
     {
       "col": 3,
@@ -225,15 +162,6 @@
       "path": "backend/src/finance/stripe-refund.util.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "f079863ffb4ed3d111517a00cf4a8058e92f5cf979732c9b0c37cd4f686541db"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "6a744465a69c0e232b16546e13c775c0536e3fc124ad96338232557c0b7890f8",
-      "line": 79,
-      "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
       "col": 22,
@@ -308,15 +236,6 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 45,
-      "count": 1,
-      "fingerprint": "a098b32a9050aadd609334c775b294839c567373890f020c7e6ea8ae84c0976f",
-      "line": 66,
-      "path": "backend/src/finance/refund-allocation-reversal.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "7bd98040dec1e60c0fac3fdec9c411511f03002918219f4018c973e386d83258"
-    },
-    {
       "col": 35,
       "count": 1,
       "fingerprint": "a65c89f49497fd3626775f884f0c22afa8ce645ddb757d2da1e382db299ad8eb",
@@ -371,15 +290,6 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "bcc25c85067e575e1fe365dae3c0c393e41555605b6ec2d0adf179c08235521b",
-      "line": 47,
-      "path": "backend/src/financial/financial-payment-dedup.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "c0454b5d8989c255d7467231c527dbce0157851511d87432820bf06901487ad8",
@@ -405,24 +315,6 @@
       "path": "backend/src/finance/receipt-status-write.spec.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "6fc5165862b81fa08a646d1748bd3003618e148073813538ca3019bd59e89334"
-    },
-    {
-      "col": 52,
-      "count": 1,
-      "fingerprint": "c95b3131cf34aeac94f7496856c9e4850f2a9a9dd19f178d5d53bcd2d30f84a0",
-      "line": 117,
-      "path": "backend/src/finance/finance-gateway-payments.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "3fe0f7d3c568a885992c0d1364f2d7caa166bc6b913d0bc38bf53411ed17a1f1"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "ca2624b98c97e3d351e4bdba767d2421504c961871358c0fc2d76bdc82acc3f8",
-      "line": 112,
-      "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
       "col": 5,
@@ -452,15 +344,6 @@
       "source_sha256": "d21e20d3b139a003088cd9230c68f9b81f2e0bc60be9cd1fae506e52c07aef70"
     },
     {
-      "col": 42,
-      "count": 1,
-      "fingerprint": "f4779a50e32e0b25b38267b8f9534d99f356b965f8cb2febcb60a9f202d9964d",
-      "line": 29,
-      "path": "backend/src/finance/payment-recredit.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "7bd98040dec1e60c0fac3fdec9c411511f03002918219f4018c973e386d83258"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "fa97efa04b05f648559990caaed9b5a0d7139231ebde9a5bc3b98143363e3936",
@@ -477,17 +360,8 @@
       "path": "backend/src/finance/payment-recredit.spec.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "cc9a455c6a8672ca03077bbfedd02c1b5a23728048c0a5046e8c55badd5848da"
-    },
-    {
-      "col": 31,
-      "count": 1,
-      "fingerprint": "ff108f3b9f9fd68db5881ddfa4649fa30674c81bda7cc631ceaeccc7576f4365",
-      "line": 42,
-      "path": "backend/src/finance/finance-gateway-stripe.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "3fe0f7d3c568a885992c0d1364f2d7caa166bc6b913d0bc38bf53411ed17a1f1"
     }
   ],
-  "total": 54,
+  "total": 40,
   "version": 1
 }

@@ -12,7 +12,7 @@ export const useErrorLogs = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: errors, isLoading } = useQuery({
+  const { data: errors, isLoading, error, isError, refetch } = useQuery({
     queryKey: ["error-logs", tenantId],
     queryFn: async () => sessionsApi.fetchErrorLogs(tenantId),
   });
@@ -40,5 +40,13 @@ export const useErrorLogs = (tenantId?: string) => {
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to resolve error: ${error.message}`, variant: "destructive" }); },
   });
 
-  return { errors, isLoading, logError: logError.mutate, resolveError: resolveError.mutate };
+  return {
+    errors,
+    isLoading,
+    error,
+    isError,
+    refetch,
+    logError: logError.mutate,
+    resolveError: resolveError.mutate,
+  };
 };

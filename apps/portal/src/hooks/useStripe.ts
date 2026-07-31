@@ -26,22 +26,9 @@ export function useInitiateStripePayment() {
 
       // Create payment intent via edge function
       const data = await financialApi.createStripePaymentIntent(invoiceId, amount);
-
-      // Confirm the invoice exists (getInvoiceTenantId returns the tenant id
-      // string, or null when the invoice is missing/out of tenant). The backend
-      // derives tenant from the JWT/invoice for the pending-payment call, so we
-      // only need the not-found guard here.
-      const tenantId = await financialApi.getInvoiceTenantId(invoiceId);
-      if (!tenantId) {
-        throw new Error("Invoice not found");
+      if (!data?.clientSecret || !data?.paymentIntentId) {
+        throw new Error("Stripe did not return a usable payment intent");
       }
-
-      // Create pending payment record (returns the new payment id string)
-      const paymentId = await financialApi.createPendingPayment({
-        invoiceId,
-        amount,
-        paymentIntentId: data?.payment_intent_id || `STRIPE-${Date.now()}`,
-      });
 
       // Audit log
       await logAuditEvent({
@@ -49,16 +36,18 @@ export function useInitiateStripePayment() {
         tenantId: profile.tenant_id,
         action: "stripe_payment.initiated",
         entityType: "payment",
-        entityId: paymentId,
-        details: { invoiceId, amount, paymentIntentId: data?.payment_intent_id },
+        entityId: data.paymentIntentId,
+        details: { invoiceId, amount, paymentIntentId: data.paymentIntentId },
       });
 
       return {
         success: true,
-        paymentId,
-        clientSecret: data?.client_secret,
-        checkoutUrl: data?.checkout_url,
-        paymentIntentId: data?.payment_intent_id,
+        // The backend has already persisted the canonical pending row. It does
+        // not return that database row id, so never fabricate one for polling.
+        paymentId: undefined,
+        clientSecret: data.clientSecret,
+        checkoutUrl: undefined,
+        paymentIntentId: data.paymentIntentId,
       };
     },
     onSuccess: (data) => {

@@ -17,8 +17,8 @@ import {
 export class FinanceUpdateInvoiceDto {
   @ApiPropertyOptional({
     description:
-      'Invoice status. Terminal states (cancelled, refunded) must go through the dedicated cancel/void endpoints, not this generic PATCH.',
-    example: 'paid',
+      'Operator-managed invoice status. Payment-derived and terminal states use dedicated payment/refund/cancel flows.',
+    example: 'overdue',
     enum: PATCHABLE_INVOICE_STATUSES,
   })
   @IsOptional()

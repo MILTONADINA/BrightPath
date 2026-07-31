@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { useAttendance } from "@/hooks/useAttendance";
 import { format } from "date-fns";
 
@@ -26,8 +27,10 @@ interface AttendanceRecord { id: string; date: string; classes?: { name: string 
 export default function AttendanceTracker() {
   const [classId, setClassId] = useState("");
   const [date, setDate] = useState("");
+  const [page, setPage] = useState(1);
+  const limit = 25;
 
-  const { attendanceRecords, isLoading, error } = useAttendance({ classId: classId || undefined, date: date || undefined });
+  const { attendanceRecords, pagination, isLoading, error } = useAttendance({ classId: classId || undefined, date: date || undefined, page, limit });
 
   const typedRecords = (attendanceRecords || []) as AttendanceRecord[];
 
@@ -49,11 +52,11 @@ export default function AttendanceTracker() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2, maxWidth: '42rem' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Class ID (optional)</Label>
-          <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
+          <Input value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }} placeholder="Enter class ID..." />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Date (optional)</Label>
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1); }} />
         </Box>
       </Box>
 
@@ -72,28 +75,28 @@ export default function AttendanceTracker() {
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Entries</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Entries on this page</CardTitle>
                 <EventAvailableIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
               <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{total}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present on this page</CardTitle>
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
               <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{present}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent on this page</CardTitle>
                 <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
               <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{absent}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late on this page</CardTitle>
                 <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
               <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{late}</Box></CardContent>
@@ -101,13 +104,13 @@ export default function AttendanceTracker() {
           </Box>
 
           <Card>
-            <CardHeader><CardTitle>Attendance Records</CardTitle><CardDescription>{typedRecords.length} sessions</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Attendance Records</CardTitle><CardDescription>Showing {typedRecords.length} of {pagination.total} sessions (page {pagination.page})</CardDescription></CardHeader>
             <CardContent>
               {typedRecords.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Present</TableHead><TableHead sx={{ textAlign: 'center' }}>Absent</TableHead><TableHead sx={{ textAlign: 'center' }}>Late</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedRecords.slice(0, 30).map((rec) => {
+                    {typedRecords.map((rec) => {
                       const entries = rec.attendance_entries || [];
                       return (
                         <TableRow key={rec.id}>
@@ -122,6 +125,13 @@ export default function AttendanceTracker() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EventAvailableIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No attendance records</p></Box>)}
+              {pagination.total > pagination.limit && (
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mt: 2 }}>
+                  <Button variant="outline" size="sm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
+                  <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Page {pagination.page}</Box>
+                  <Button variant="outline" size="sm" aria-label="Next page" disabled={!pagination.hasMore} onClick={() => setPage((value) => value + 1)}>Next</Button>
+                </Box>
+              )}
             </CardContent>
           </Card>
         </>

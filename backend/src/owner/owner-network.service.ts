@@ -125,10 +125,16 @@ export class OwnerNetworkService {
         const plan = await tx.plan_catalog.findUnique({
           where: { id: data.plan_id },
         });
-        if (!plan) throw new NotFoundException('Plan not found');
-        // Set the billing period, or the lifecycle cron (active→past_due needs
-        // current_period_end < now) can never transition this subscription —
-        // a permanently-active, never-billed wedge (cf. the trial-ends_at fix).
+        // Retired/null-state catalog entries are excluded from the canonical
+        // active-plan picker and must not be provisioned through a stale UUID.
+        if (!plan || plan.is_active !== true)
+          throw new NotFoundException('Plan not found');
+        const isPaidPlan = plan.monthly_price_cents > 0;
+        // Choosing a paid plan is not proof of payment or a parent group-plan
+        // allocation. Keep it non-access-granting until the verified billing
+        // or platform-admin path activates it and starts its billing period.
+        // Zero-cost plans can start immediately without creating free paid
+        // access; they still need a period for the active→past_due lifecycle.
         const periodStart = new Date();
         const periodEnd = new Date(periodStart);
         periodEnd.setMonth(periodEnd.getMonth() + 1);
@@ -136,9 +142,11 @@ export class OwnerNetworkService {
           data: {
             tenant_id: tenant.id,
             plan_id: data.plan_id,
-            status: 'active',
-            current_period_start: periodStart,
-            current_period_end: periodEnd,
+            status: isPaidPlan ? 'pending' : 'active',
+            ...(!isPaidPlan && {
+              current_period_start: periodStart,
+              current_period_end: periodEnd,
+            }),
           },
         });
       }

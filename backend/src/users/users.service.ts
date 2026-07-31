@@ -1,14 +1,20 @@
 import {
   Injectable,
+  Inject,
   NotFoundException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
-import { deprovisionProfile } from './users-deprovision.helper';
+import {
+  assertActorCanDeprovision,
+  deprovisionProfile,
+} from './users-deprovision.helper';
+import { updateForcedPassword } from './users-password-change.helper';
 
 /**
  * PII clamp for admin/directory reads of profiles. Drops `phone` and
@@ -39,6 +45,7 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private profileService: UsersProfileService,
+    @Inject('SUPABASE_CLIENT') private readonly supabase: SupabaseClient,
   ) {}
 
   // ============================================
@@ -115,8 +122,9 @@ export class UsersService {
     return this.prisma.profiles.update({ where: { id }, data });
   }
 
-  async remove(tenantId: string, id: string) {
+  async remove(tenantId: string, id: string, actorUserId: string) {
     await this.verifyProfileOwnership(id, tenantId);
+    await assertActorCanDeprovision(this.prisma, tenantId, actorUserId, id);
     // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
     // a hard profile delete left the auth user, their user_roles and their live
     // sessions intact, so a "deleted" user kept authenticating with their roles.
@@ -147,6 +155,10 @@ export class UsersService {
       select: { must_change_password: true },
     });
     return profile?.must_change_password ?? false;
+  }
+
+  updateForcedPassword(userId: string, newPassword: string) {
+    return updateForcedPassword(this.supabase, userId, newPassword);
   }
 
   async clearMustChangePassword(userId: string) {

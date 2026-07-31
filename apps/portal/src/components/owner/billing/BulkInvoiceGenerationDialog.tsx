@@ -7,7 +7,11 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { fetchActivePlanInstances, generateBulkInvoice } from "@/lib/api/owner";
+import {
+  fetchActivePlanInstances,
+  generatePlanInvoice,
+  type OwnerPlanInstance,
+} from "@/lib/api/owner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
@@ -26,23 +30,29 @@ export function BulkInvoiceGenerationDialog({
     end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
   });
 
-  interface PlanInstance {
-    id: string;
-    organizations?: { name: string } | null;
-    tenants?: { name: string } | null;
-    template_snapshot?: { name?: string } | null;
-    cadence: string;
-    monthly_price?: number;
-  }
   // Fetch active plan instances
   const { data: planInstances, isLoading } = useQuery({
     queryKey: ["plan-instances-bulk"],
-    queryFn: async () => {
-      const data = await fetchActivePlanInstances();
-      return data as unknown as PlanInstance[];
-    },
+    queryFn: fetchActivePlanInstances,
     enabled: open,
   });
+
+  const displayPrice = (instance: OwnerPlanInstance) => {
+    const annual = ["annual", "yearly", "year"].includes(
+      (instance.billing_cycle ?? "").toLowerCase(),
+    );
+    const price = annual
+      ? instance.plan_definition?.yearly_price
+      : instance.plan_definition?.monthly_price;
+    const currency = instance.tenant?.currency;
+    if (!price || !currency) return "Price unavailable";
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice)) return "Price unavailable";
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+    }).format(numericPrice);
+  };
 
   const generateBulkInvoices = useMutation({
     mutationFn: async () => {
@@ -50,13 +60,13 @@ export function BulkInvoiceGenerationDialog({
       
       for (const instanceId of selectedInstances) {
         try {
-          const data = await generateBulkInvoice({
+          const data = await generatePlanInvoice({
             planInstanceId: instanceId,
             billingPeriodStart: _billingPeriod.start,
             billingPeriodEnd: _billingPeriod.end,
           });
 
-          results.push({ instanceId, success: true, invoiceId: data.invoiceId });
+          results.push({ instanceId, success: true, invoiceId: data.id });
         } catch (err) {
           const errorMessage = err instanceof Error ? err.message : 'Unknown error';
           results.push({ instanceId, success: false, error: errorMessage });
@@ -149,14 +159,14 @@ export function BulkInvoiceGenerationDialog({
                       />
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ fontWeight: 500 }}>
-                          {instance.organizations?.name || instance.tenants?.name || 'Unknown'}
+                          {instance.tenant?.name || instance.tenant_id}
                         </Box>
                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {instance.template_snapshot?.name || 'Custom Plan'} - {instance.cadence}
+                          {instance.plan_definition?.name || 'Unassigned plan'} - {instance.billing_cycle || 'Unspecified cadence'}
                         </Box>
                       </Box>
                       <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                        KES {(instance.monthly_price || 0).toLocaleString()}
+                        {displayPrice(instance)}
                       </Box>
                     </Box>
                   ))}

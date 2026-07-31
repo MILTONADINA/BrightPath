@@ -33,7 +33,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/slider', () => ({
-  Slider: ({ ...props }: any) => <div data-testid="slider" {...props} />,
+  Slider: ({ disabled, ...props }: any) => (
+    <div data-testid="slider" aria-disabled={disabled ? 'true' : 'false'} {...props} />
+  ),
 }));
 
 import { SecuritySettingsTab } from '@/pages/settings/SecuritySettingsTab';
@@ -54,6 +56,7 @@ const defaultProps = {
   setLocalSettings: vi.fn(),
   handleSaveSettings: vi.fn(),
   isSaving: false,
+  sessionPolicyEnforced: true,
 };
 
 describe('SecuritySettingsTab', () => {
@@ -65,6 +68,18 @@ describe('SecuritySettingsTab', () => {
   it('renders session timeout sliders', () => {
     const { container } = wrap(<SecuritySettingsTab {...defaultProps} />);
     expect(container.querySelectorAll('[data-testid="slider"]').length).toBeGreaterThan(0);
+  });
+
+  it('locks controls when the backend reports that session policy is not enforced', () => {
+    const { container } = wrap(
+      <SecuritySettingsTab {...defaultProps} sessionPolicyEnforced={false} />
+    );
+
+    expect(container.textContent).toContain('not enforced');
+    expect(container.querySelector('[data-testid="input"]')).toBeDisabled();
+    for (const slider of container.querySelectorAll('[data-testid="slider"]')) {
+      expect(slider).toHaveAttribute('aria-disabled', 'true');
+    }
   });
 
   it('does not show save/cancel buttons when localSettings is empty', () => {

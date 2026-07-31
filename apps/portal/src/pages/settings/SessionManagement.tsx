@@ -212,6 +212,7 @@ export default function SessionManagementPage() {
             setLocalSettings={setLocalSettings}
             handleSaveSettings={handleSaveSettings}
             isSaving={updateSettings.isPending}
+            sessionPolicyEnforced={settings?.enforcement?.session_policy === true}
           />
         </TabsContent>
       </Tabs>

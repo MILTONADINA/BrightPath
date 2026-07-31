@@ -27,6 +27,9 @@ vi.mock('@/lib/api/sessions', () => ({
     max_concurrent_sessions: 5,
     require_2fa_after_days: 7,
   }),
+  fetchSecuritySettings: vi.fn().mockResolvedValue({
+    enforcement: { session_policy: false },
+  }),
   terminateSession: vi.fn().mockResolvedValue(undefined),
   deleteUserSessions: vi.fn().mockResolvedValue(undefined),
   signOutGlobally: mocks.signOutGlobally,
@@ -99,6 +102,7 @@ describe('useSessionSettings', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toHaveProperty('idle_timeout_minutes', 30);
     expect(result.current.data).toHaveProperty('max_concurrent_sessions', 5);
+    expect(result.current.data?.enforcement?.session_policy).toBe(false);
   });
 });
 

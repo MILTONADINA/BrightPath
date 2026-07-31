@@ -41,6 +41,10 @@ export interface SessionSettings {
   remember_me_days: number;
   max_concurrent_sessions: number;
   require_2fa_after_days: number;
+  enforcement?: {
+    session_policy: boolean;
+    notes?: string[];
+  };
 }
 
 const DEFAULT_SETTINGS: SessionSettings = {
@@ -49,6 +53,7 @@ const DEFAULT_SETTINGS: SessionSettings = {
   remember_me_days: 30,
   max_concurrent_sessions: 5,
   require_2fa_after_days: 7,
+  enforcement: { session_policy: false },
 };
 
 // ============================================
@@ -149,8 +154,14 @@ export function useSessionSettings() {
       // Best-effort: fall back to defaults when the tenant has no stored
       // session settings (or the endpoint is unavailable) instead of erroring.
       try {
-        const sessionSettings = await sessionsApi.fetchTenantSessionSettings();
-        return (sessionSettings as unknown as SessionSettings) || DEFAULT_SETTINGS;
+        const [sessionSettings, securitySettings] = await Promise.all([
+          sessionsApi.fetchTenantSessionSettings(),
+          sessionsApi.fetchSecuritySettings(),
+        ]);
+        return {
+          ...(sessionSettings as unknown as SessionSettings),
+          enforcement: securitySettings.enforcement,
+        };
       } catch {
         return DEFAULT_SETTINGS;
       }

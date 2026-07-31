@@ -75,7 +75,10 @@ describe('EventsGateway', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    // Reset implementations and queued one-shot values as well as call history.
+    // `clearAllMocks` leaves mockResolvedValueOnce/mockRejectedValueOnce queues
+    // behind, which lets one stream case determine the next case's outcome.
+    jest.resetAllMocks();
     mockCache.isAvailable.mockReturnValue(false);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -127,6 +130,20 @@ describe('EventsGateway', () => {
   });
 
   describe('stream', () => {
+    beforeEach(() => {
+      // These cases exercise the stream's own authentication, tenant lookup,
+      // subscription, and cleanup behavior. The real policy guards have their
+      // own dedicated block below; bypass them here so profile mocks describe
+      // only the lookup named by each test, independent of guard internals or
+      // process environment.
+      const streamGateway = gateway as unknown as {
+        enforceGlobalAccessPolicies: (token: string) => Promise<void>;
+      };
+      jest
+        .spyOn(streamGateway, 'enforceGlobalAccessPolicies')
+        .mockResolvedValue(undefined);
+    });
+
     it('should throw UnauthorizedException when token is missing', async () => {
       const req = createMockRequest();
 
@@ -253,14 +270,7 @@ describe('EventsGateway', () => {
     it('should throw UnauthorizedException when profile lookup fails', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      // The stream deliberately evaluates the three global guards first. Let
-      // those policy lookups pass, then fail the gateway's own tenant lookup so
-      // this test reaches the branch named in its description.
-      mockPrisma.profiles.findUnique
-        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
-        .mockResolvedValueOnce({ must_change_password: false })
-        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
-        .mockRejectedValueOnce(new Error('DB error'));
+      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
       const req = createMockRequest();
 

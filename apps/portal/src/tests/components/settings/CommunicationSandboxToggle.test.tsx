@@ -21,7 +21,9 @@ vi.mock('@/lib/api/communication', () => ({
 }));
 
 vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  Switch: ({ children, disabled, ...props }: any) => (
+    <div data-testid="switch" aria-disabled={disabled ? 'true' : 'false'} {...props}>{children}</div>
+  )
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -43,5 +45,15 @@ describe('CommunicationSandboxToggle', () => {
   it('renders CommunicationSandboxToggle without crashing', () => {
     const { container } = wrap(<CommunicationSandboxToggle />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not offer a sandbox control when delivery enforcement is unavailable', () => {
+    const { container } = wrap(<CommunicationSandboxToggle />);
+
+    expect(container.textContent).toContain('Sandbox mode is unavailable');
+    expect(container.querySelector('[data-testid="switch"]')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 });

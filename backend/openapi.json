@@ -2503,6 +2503,16 @@
             "name": "username",
             "required": true,
             "in": "query",
+            "description": "Username to validate",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Legacy client field; availability is scoped by the signed tenant context",
             "schema": {
               "type": "string"
             }
@@ -3327,7 +3337,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a user's roles (self / same-tenant)",
+        "summary": "Get the caller's own roles",
         "tags": [
           "Users"
         ]
@@ -17813,7 +17823,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnalyticsTrackOnboardingEventDto"
+                "$ref": "#/components/schemas/TrackOnboardingEventDto"
               }
             }
           }
@@ -42130,11 +42140,70 @@
         "operationId": "SettingsAdminController_findAuditLogs",
         "parameters": [
           {
-            "name": "limit",
-            "required": true,
+            "name": "action",
+            "required": false,
             "in": "query",
+            "description": "Exact audit action to match",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "entity_type",
+            "required": false,
+            "in": "query",
+            "description": "Exact entity/resource type to match",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "Acting user UUID to match",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFrom",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive ISO-8601 lower date bound",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive ISO-8601 upper date bound",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
             }
           }
         ],
@@ -44262,7 +44331,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateInvitationResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -44291,45 +44367,24 @@
         ],
         "responses": {
           "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Look up an invitation by token",
-        "tags": [
-          "Onboarding"
-        ]
-      }
-    },
-    "/api/v1/onboarding/invitation-profile": {
-      "post": {
-        "operationId": "OnboardingInvitationsController_createInvitationProfile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateInvitationProfileDto"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvitationLookupErrorResponseDto"
+                    }
+                  ]
+                }
               }
             }
           }
         },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create profile during invitation acceptance",
+        "summary": "Look up an invitation by token",
         "tags": [
           "Onboarding"
         ]
@@ -44350,8 +44405,15 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInvitationResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -44417,7 +44479,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Resend an invitation (rotate token + re-email)",
+        "summary": "Resend an invitation (extend expiry + re-email)",
         "tags": [
           "Onboarding"
         ]
@@ -53359,7 +53421,41 @@
     "schemas": {
       "ContactDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "schoolName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "message"
+        ]
       },
       "SmsRecipientDto": {
         "type": "object",
@@ -53424,6 +53520,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "intent": {
+            "type": "string",
+            "description": "Broadcast intent; routine sends fail closed if consent cannot be verified",
+            "enum": [
+              "routine",
+              "emergency"
+            ],
+            "default": "routine"
           }
         },
         "required": [
@@ -54191,7 +54296,7 @@
           },
           "tenantId": {
             "type": "string",
-            "description": "Tenant context (ignored; username uniqueness is global)"
+            "description": "Legacy client field; availability is scoped by the signed tenant context"
           }
         },
         "required": [
@@ -54207,7 +54312,7 @@
           },
           "tenantId": {
             "type": "string",
-            "description": "Tenant context (ignored; username uniqueness is global)"
+            "description": "Legacy client field; public lookup resolves only globally unambiguous usernames"
           }
         },
         "required": [
@@ -58443,7 +58548,7 @@
           "admission_number": {
             "type": "string",
             "description": "Admission number",
-            "maxLength": 50
+            "maxLength": 100
           }
         }
       },
@@ -59026,11 +59131,6 @@
             "type": "string",
             "description": "Canonical application role granted to the staff member",
             "enum": [
-              "vendor",
-              "platform_admin",
-              "owner",
-              "school_owner",
-              "org_admin",
               "principal",
               "deputy_principal",
               "deputy_academics",
@@ -59085,9 +59185,7 @@
               "transport_officer",
               "maintenance_officer",
               "cook",
-              "cleaner",
-              "parent",
-              "student"
+              "cleaner"
             ],
             "example": "teacher"
           },
@@ -59737,20 +59835,45 @@
           }
         }
       },
-      "AnalyticsTrackOnboardingEventDto": {
+      "TrackOnboardingEventDto": {
         "type": "object",
         "properties": {
-          "event": {
+          "eventType": {
             "type": "string",
-            "description": "Event name"
+            "description": "Type of onboarding event",
+            "maxLength": 100,
+            "example": "step_completed",
+            "enum": [
+              "step_started",
+              "step_completed",
+              "step_abandoned",
+              "onboarding_completed"
+            ]
+          },
+          "stepName": {
+            "type": "string",
+            "description": "Name of the onboarding step",
+            "maxLength": 100,
+            "example": "school_info"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When the step started (ISO)"
+          },
+          "completedAt": {
+            "type": "string",
+            "description": "When the step completed (ISO)"
           },
           "metadata": {
             "type": "object",
-            "description": "Event metadata"
+            "description": "Additional metadata for the event",
+            "example": {
+              "duration_ms": 3200
+            }
           }
         },
         "required": [
-          "event"
+          "eventType"
         ]
       },
       "ReportTemplateBodyDto": {
@@ -66306,41 +66429,6 @@
           }
         }
       },
-      "TrackOnboardingEventDto": {
-        "type": "object",
-        "properties": {
-          "eventType": {
-            "type": "string",
-            "description": "Type of onboarding event",
-            "maxLength": 100,
-            "example": "step_completed"
-          },
-          "stepName": {
-            "type": "string",
-            "description": "Name of the onboarding step",
-            "maxLength": 100,
-            "example": "school_info"
-          },
-          "startedAt": {
-            "type": "string",
-            "description": "When the step started (ISO)"
-          },
-          "completedAt": {
-            "type": "string",
-            "description": "When the step completed (ISO)"
-          },
-          "metadata": {
-            "type": "object",
-            "description": "Additional metadata for the event",
-            "example": {
-              "duration_ms": 3200
-            }
-          }
-        },
-        "required": [
-          "eventType"
-        ]
-      },
       "SaveTenantConfigDto": {
         "type": "object",
         "properties": {
@@ -69905,96 +69993,134 @@
           "identifier"
         ]
       },
+      "InvitationPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "example": "pending"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "email",
+          "role",
+          "status",
+          "expires_at"
+        ]
+      },
+      "InvitationLookupErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "CreateInvitationDto": {
         "type": "object",
         "properties": {
           "email": {
             "type": "string",
-            "description": "Email address for the invitation. Optional — when omitted the invited user logs in with their username only."
+            "description": "Email address that receives the secure account-setup invitation link.",
+            "format": "email",
+            "maxLength": 255
           },
           "role": {
             "type": "string",
-            "description": "Role to assign to the invited user"
+            "description": "Governance identity role to assign to the invited user",
+            "enum": [
+              "owner",
+              "school_owner",
+              "org_admin"
+            ],
+            "maxLength": 50
           },
           "username": {
             "type": "string",
-            "description": "Username to pre-assign"
+            "description": "Username to pre-assign",
+            "maxLength": 100
           },
           "display_name": {
             "type": "string",
-            "description": "Display name for the user"
-          },
-          "temp_password": {
-            "type": "string",
-            "description": "Temporary password"
+            "description": "Display name for the user",
+            "maxLength": 255
           },
           "phone": {
             "type": "string",
-            "description": "Phone number"
-          },
-          "channel": {
-            "type": "string",
-            "description": "Delivery channel (e.g. email, sms, whatsapp)"
-          },
-          "metadata": {
-            "type": "object",
-            "description": "Additional metadata"
+            "description": "Phone number",
+            "maxLength": 20
           },
           "expires_in_hours": {
             "type": "number",
             "description": "Hours until invitation expires",
-            "default": 72
+            "default": 168,
+            "minimum": 1,
+            "maximum": 720
           }
         },
         "required": [
+          "email",
           "role"
         ]
       },
-      "CreateInvitationProfileDto": {
+      "CreateInvitationResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "invitation_id": {
             "type": "string",
-            "description": "New user (auth) id",
-            "format": "uuid"
+            "description": "Identifier of the pending invitation"
           },
-          "tenant_id": {
+          "invitation_url": {
             "type": "string",
-            "description": "Ignored — tenant enforced from JWT"
+            "description": "Secure link where the invited user creates their account password"
           },
-          "school_id": {
+          "expires_at": {
             "type": "string",
-            "description": "Organization / school id",
-            "format": "uuid"
+            "format": "date-time"
           },
-          "full_name": {
+          "notification_sent": {
+            "type": "boolean",
+            "description": "Whether the invitation email was delivered"
+          },
+          "notification_error": {
             "type": "string",
-            "description": "Full name",
-            "maxLength": 255
-          },
-          "email": {
-            "type": "string",
-            "description": "Email address"
-          },
-          "phone": {
-            "type": "object",
-            "description": "Phone number",
-            "maxLength": 20
-          },
-          "date_of_birth": {
-            "type": "object",
-            "description": "Date of birth (ISO date)"
-          },
-          "gender": {
-            "type": "object",
-            "description": "Gender",
-            "maxLength": 20
+            "nullable": true,
+            "description": "Email delivery error, when delivery was unsuccessful"
           }
         },
         "required": [
-          "id",
-          "full_name",
-          "email"
+          "success",
+          "invitation_id",
+          "invitation_url",
+          "expires_at",
+          "notification_sent",
+          "notification_error"
         ]
       },
       "AcceptInvitationDto": {
@@ -70002,11 +70128,27 @@
         "properties": {
           "invitationToken": {
             "type": "string",
-            "description": "Invitation token from the invitation link"
+            "description": "Invitation token from the invitation link",
+            "maxLength": 255
           }
         },
         "required": [
           "invitationToken"
+        ]
+      },
+      "AcceptInvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "description": "Reason the invitation could not be accepted"
+          }
+        },
+        "required": [
+          "success"
         ]
       },
       "SaveCredentialsDto": {
@@ -70326,8 +70468,7 @@
             "enum": [
               "enrolled",
               "withdrawn",
-              "completed",
-              "transferred"
+              "completed"
             ]
           },
           "withdrawal_date": {

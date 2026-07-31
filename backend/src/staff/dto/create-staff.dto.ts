@@ -9,7 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { type AppRole, getAllRoles } from '../../auth/app-roles';
+import { type AppRole, getStaffRoles } from '../../auth/app-roles';
 
 export class CreateStaffDto {
   @ApiProperty({
@@ -29,12 +29,12 @@ export class CreateStaffDto {
 
   @ApiProperty({
     description: 'Canonical application role granted to the staff member',
-    enum: getAllRoles(),
+    enum: getStaffRoles(),
     example: 'teacher',
   })
   @IsNotEmpty()
   @IsString()
-  @IsIn(getAllRoles())
+  @IsIn(getStaffRoles())
   role!: AppRole;
 
   @ApiPropertyOptional({

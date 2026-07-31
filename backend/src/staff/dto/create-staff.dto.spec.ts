@@ -100,6 +100,25 @@ describe('CreateStaffDto', () => {
     expect(roleError?.constraints).toHaveProperty('isIn');
   });
 
+  it.each(['student', 'parent', 'owner', 'platform_admin'])(
+    'rejects the non-staff role %s',
+    async (role) => {
+      const dto = plainToInstance(CreateStaffDto, base({ role }));
+      const errors = await validate(dto);
+      expect(
+        errors.find((error) => error.property === 'role')?.constraints,
+      ).toHaveProperty('isIn');
+    },
+  );
+
+  it.each(['principal', 'admin', 'school_admin', 'teacher', 'nurse'])(
+    'accepts the staff role %s',
+    async (role) => {
+      const dto = plainToInstance(CreateStaffDto, base({ role }));
+      expect(await validate(dto)).toHaveLength(0);
+    },
+  );
+
   it('accepts an explicit organization UUID', async () => {
     const dto = plainToInstance(
       CreateStaffDto,

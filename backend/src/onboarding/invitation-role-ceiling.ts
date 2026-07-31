@@ -27,9 +27,9 @@ import {
  *
  * Rules (fail CLOSED):
  *  1. `invitedRole` must be a recognised application role, else BadRequest.
- *  2. The platform/governance tier — VENDOR, PLATFORM_ADMIN, OWNER,
- *     SCHOOL_OWNER, ORG_ADMIN — may be granted ONLY by an inviter who themselves
- *     holds PLATFORM_ADMIN or OWNER/SCHOOL_OWNER, else Forbidden.
+ *  2. VENDOR and PLATFORM_ADMIN may be granted only by PLATFORM_ADMIN.
+ *     OWNER/SCHOOL_OWNER and ORG_ADMIN may be granted by PLATFORM_ADMIN or
+ *     OWNER/SCHOOL_OWNER.
  *  3. Otherwise the inviter may not grant a role MORE privileged than their own
  *     most-privileged role: require ROLE_HIERARCHY[invitedRole] >= the minimum
  *     (= most privileged) level across the inviter's roles, else Forbidden.
@@ -38,9 +38,8 @@ import {
  */
 
 /**
- * The platform/governance tier. Granting any of these requires the inviter to
- * hold PLATFORM_ADMIN or OWNER/SCHOOL_OWNER. Compared on the NORMALISED role so
- * aliases (e.g. school_admin→admin, school_owner→owner) resolve correctly.
+ * The platform/governance tier. Compared on the NORMALISED role so aliases
+ * (e.g. school_admin→admin, school_owner→owner) resolve correctly.
  */
 const GOVERNANCE_TIER: ReadonlySet<string> = new Set<string>([
   APP_ROLES.VENDOR,
@@ -48,6 +47,11 @@ const GOVERNANCE_TIER: ReadonlySet<string> = new Set<string>([
   APP_ROLES.OWNER,
   APP_ROLES.SCHOOL_OWNER,
   APP_ROLES.ORG_ADMIN,
+]);
+
+const PLATFORM_ONLY_TIER: ReadonlySet<string> = new Set<string>([
+  APP_ROLES.VENDOR,
+  APP_ROLES.PLATFORM_ADMIN,
 ]);
 
 /**
@@ -95,8 +99,20 @@ export function assertCanGrantRole(
     );
   }
 
-  // (2) platform/governance tier may only be granted by PLATFORM_ADMIN / OWNER.
+  // (2) platform roles require PLATFORM_ADMIN. Tenant-governance roles permit
+  // PLATFORM_ADMIN or OWNER.
   if (normalizedInvited && GOVERNANCE_TIER.has(normalizedInvited)) {
+    if (PLATFORM_ONLY_TIER.has(normalizedInvited)) {
+      const hasPlatformAuthority = inviterRoles.some(
+        (role) => normalizeRole(role) === APP_ROLES.PLATFORM_ADMIN,
+      );
+      if (!hasPlatformAuthority) {
+        throw new ForbiddenException(
+          'Only a platform admin may grant a platform role',
+        );
+      }
+      return;
+    }
     const inviterCanGrantGovernance = inviterRoles.some((role) => {
       const normalized = normalizeRole(role);
       return normalized !== null && GOVERNANCE_GRANTERS.has(normalized);

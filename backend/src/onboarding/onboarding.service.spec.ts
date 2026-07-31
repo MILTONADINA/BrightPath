@@ -23,10 +23,18 @@ describe('OnboardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     user_roles: {
-      // Default inviter: an admin (level 35) — may grant teacher/parent etc.
-      findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      // Custom identity invitations are governance-only. The default inviter
+      // is an owner who may grant an organization administrator role.
+      findMany: jest.fn().mockResolvedValue([{ role: 'owner' }]),
+    },
+    profiles: {
+      findFirst: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
     },
     verification_codes: {
       create: jest.fn(),
@@ -80,6 +88,13 @@ describe('OnboardingService', () => {
     }).compile();
 
     service = module.get<OnboardingService>(OnboardingService);
+    mockPrismaService.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-1',
+      school_id: null,
+    });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
   });
 
   afterEach(() => {
@@ -105,33 +120,117 @@ describe('OnboardingService', () => {
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
         email: 'teacher@school.edu',
-        role: 'teacher',
+        role: 'org_admin',
       });
 
       expect(result.success).toBe(true);
       expect(result.invitation_id).toBe('inv-1');
       expect(result.notification_sent).toBe(true);
-      expect(result.invitation).toBe(invitation);
-      expect(result.tempPassword).toHaveLength(18);
-      expect(result.tempPassword).toMatch(/[a-z]/);
-      expect(result.tempPassword).toMatch(/[A-Z]/);
-      expect(result.tempPassword).toMatch(/[0-9]/);
-      expect(result.tempPassword).toMatch(/[!@#$%^&*]/);
+      expect(result).not.toHaveProperty('invitation');
+      expect(result).not.toHaveProperty('tempPassword');
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining(result.tempPassword),
+          html: expect.stringContaining(
+            'https://app.brightpath.edu/accept-invitation?token=',
+          ),
         }),
       );
+      const emailHtml = mockEmailService.sendEmail.mock.calls[0][0].html;
+      expect(emailHtml).toContain('create your password');
+      expect(emailHtml).not.toContain('Temporary Password');
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             email: 'teacher@school.edu',
-            role: 'teacher',
+            role: 'org_admin',
             tenant_id: 'tenant-1',
+            school_id: 'org-1',
+            organization_id: 'org-1',
             status: 'pending',
           }),
         }),
       );
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'admin-1', tenant_id: 'tenant-1' },
+        select: { organization_id: true, school_id: true },
+      });
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('uses the inviter profile legacy school binding when canonical organization is absent', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValueOnce({
+        organization_id: null,
+        school_id: 'legacy-org',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValueOnce({
+        id: 'legacy-org',
+      });
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-legacy',
+      });
+      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+
+      await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'legacy@school.edu',
+        role: 'org_admin',
+      });
+
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            school_id: 'legacy-org',
+            organization_id: 'legacy-org',
+          }),
+        }),
+      );
+    });
+
+    it('fails closed when an organization-bound inviter has no organization assignment', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValueOnce({
+        organization_id: null,
+        school_id: null,
+      });
+
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          email: 'unbound@school.edu',
+          role: 'org_admin',
+        }),
+      ).rejects.toThrow(
+        'Cannot create this invitation without an organization assignment',
+      );
+      expect(
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the inviter organization is outside the JWT tenant', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValueOnce({
+        organization_id: 'foreign-org',
+        school_id: null,
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          email: 'foreign@school.edu',
+          role: 'org_admin',
+        }),
+      ).rejects.toThrow(
+        'Cannot create this invitation without an organization assignment',
+      );
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-org', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when role is missing', async () => {
@@ -143,44 +242,22 @@ describe('OnboardingService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('creates a username-only invitation when email is omitted', async () => {
-      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      const invitation = {
-        id: 'inv-uo',
-        invitation_token: 'username-only-token',
-        username: 'john.doe',
-      };
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue(
-        invitation,
-      );
+    it('rejects a username-only invitation before persistence', async () => {
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          role: 'org_admin',
+          username: 'john.doe',
+          display_name: 'John Doe',
+        } as any),
+      ).rejects.toThrow('Missing required field: email');
 
-      const result = await service.createInvitation('tenant-1', 'admin-1', {
-        role: 'teacher',
-        username: 'john.doe',
-        display_name: 'John Doe',
-      });
-
-      expect(result.success).toBe(true);
-      // No email => no notification dispatched, and email persisted as null.
-      expect(result.notification_sent).toBe(false);
-      expect(result.notification_error).toBe('No email provided');
-      expect(result.invitation).toBe(invitation);
-      expect(result.invitation.invitation_token).toBe('username-only-token');
-      expect(result.tempPassword).toEqual(expect.any(String));
-      expect(result.tempPassword).not.toHaveLength(0);
       expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
-      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            email: null,
-            username: 'john.doe',
-            role: 'teacher',
-          }),
-        }),
-      );
+      expect(
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
     });
 
-    it('returns the same caller-supplied password that it emails', async () => {
+    it('never returns or emails an untyped caller-supplied password', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-supplied',
@@ -190,37 +267,38 @@ describe('OnboardingService', () => {
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
         email: 'teacher@school.edu',
-        role: 'teacher',
+        role: 'org_admin',
         temp_password: 'SuppliedTemp1!',
-      });
+      } as any);
 
-      expect(result.tempPassword).toBe('SuppliedTemp1!');
+      expect(result).not.toHaveProperty('tempPassword');
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining('SuppliedTemp1!'),
+          html: expect.not.stringContaining('SuppliedTemp1!'),
         }),
       );
     });
 
-    it('throws BadRequest when neither email, username, nor display_name given', async () => {
+    it('throws BadRequest when email is missing', async () => {
       await expect(
         service.createInvitation('tenant-1', 'admin-1', {
-          role: 'teacher',
-        }),
+          role: 'org_admin',
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('dedupes a username-only invitation by username', async () => {
+    it('dedupes pending invitations by normalized email', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue({
         id: 'existing',
-        username: 'john.doe',
+        email: 'john@example.com',
         status: 'pending',
       });
 
       await expect(
         service.createInvitation('tenant-1', 'admin-1', {
-          role: 'teacher',
+          role: 'org_admin',
           username: 'john.doe',
+          email: 'JOHN@EXAMPLE.COM',
         }),
       ).rejects.toThrow(ConflictException);
 
@@ -228,7 +306,10 @@ describe('OnboardingService', () => {
         mockPrismaService.user_invitations_v2.findFirst,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ username: 'john.doe' }),
+          where: {
+            tenant_id: 'tenant-1',
+            OR: [{ email: 'john@example.com' }, { username: 'john.doe' }],
+          },
         }),
       );
     });
@@ -243,7 +324,7 @@ describe('OnboardingService', () => {
       await expect(
         service.createInvitation('tenant-1', 'admin-1', {
           email: 'teacher@school.edu',
-          role: 'teacher',
+          role: 'org_admin',
         }),
       ).rejects.toThrow(ConflictException);
     });
@@ -257,7 +338,7 @@ describe('OnboardingService', () => {
 
       await service.createInvitation('tenant-1', 'admin-1', {
         email: 'TEACHER@SCHOOL.EDU',
-        role: 'teacher',
+        role: 'org_admin',
       });
 
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
@@ -422,9 +503,8 @@ describe('OnboardingService', () => {
     });
   });
 
-  describe('createInvitation SMS channel (line 112)', () => {
-    it('should set notificationError when channel is sms', async () => {
-      // Line 112: notificationError = 'Channel not supported yet'
+  describe('createInvitation email delivery', () => {
+    it('uses email even when an untyped legacy caller includes channel', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null); // no existing invitation
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-1',
@@ -433,15 +513,18 @@ describe('OnboardingService', () => {
         status: 'pending',
         expires_at: new Date(Date.now() + 86400000),
       });
+      mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       const result = await service.createInvitation('t1', 'user-1', {
         email: 'test@school.com',
-        role: 'teacher',
+        role: 'org_admin',
         channel: 'sms',
       } as any);
 
       expect(result).toBeDefined();
       expect(result.success).toBe(true);
+      expect(result.notification_sent).toBe(true);
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -458,7 +541,7 @@ describe('OnboardingService', () => {
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
           email: 'teacher2@school.edu',
-          role: 'teacher',
+          role: 'org_admin',
           display_name: 'John Doe',
         });
       } catch (_) {}
@@ -477,7 +560,7 @@ describe('OnboardingService', () => {
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
           email: 'teacher3@school.edu',
-          role: 'teacher',
+          role: 'org_admin',
         });
       } catch (_) {}
     });
@@ -495,7 +578,7 @@ describe('OnboardingService', () => {
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
           email: 'teacher4@school.edu',
-          role: 'teacher',
+          role: 'org_admin',
         });
       } catch (_) {}
     });
@@ -566,22 +649,43 @@ describe('OnboardingService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('allows an ADMIN inviter minting a teacher invitation', async () => {
+    it.each(['platform_admin', 'vendor'])(
+      'rejects a %s invitation even when the actor is a platform admin',
+      async (role) => {
+        mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+          { role: 'platform_admin' },
+        ]);
+
+        await expect(
+          service.createInvitation('tenant-1', 'pa-1', {
+            email: `${role}@example.com`,
+            role,
+          }),
+        ).rejects.toThrow(
+          'This role must be provisioned through its domain onboarding endpoint',
+        );
+        expect(
+          mockPrismaService.user_invitations_v2.create,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects a staff role that this profile-only flow cannot provision', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
-        { role: 'admin' },
+        { role: 'owner' },
       ]);
 
-      const result = await service.createInvitation('tenant-1', 'admin-1', {
-        email: 'teacher@school.edu',
-        role: 'teacher',
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ role: 'teacher' }),
+      await expect(
+        service.createInvitation('tenant-1', 'owner-1', {
+          email: 'teacher@school.edu',
+          role: 'teacher',
         }),
+      ).rejects.toThrow(
+        'This role must be provisioned through its domain onboarding endpoint',
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('allows a PLATFORM_ADMIN inviter minting an owner invitation', async () => {
@@ -595,6 +699,15 @@ describe('OnboardingService', () => {
       });
 
       expect(result.success).toBe(true);
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            school_id: null,
+            organization_id: null,
+          }),
+        }),
+      );
     });
 
     it('allows an OWNER inviter minting an org_admin (governance) invitation', async () => {
@@ -608,6 +721,24 @@ describe('OnboardingService', () => {
       });
 
       expect(result.success).toBe(true);
+    });
+
+    it('persists the school_owner alias as the canonical owner role', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'owner' },
+      ]);
+
+      await service.createInvitation('tenant-1', 'owner-1', {
+        email: 'peer-owner@school.edu',
+        role: 'school_owner',
+      });
+
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'owner' }),
+        }),
+      );
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
     });
 
     it('rejects an unknown role with BadRequest', async () => {
@@ -629,24 +760,24 @@ describe('OnboardingService', () => {
       await expect(
         service.createInvitation('tenant-1', 'ghost-1', {
           email: 'x@school.edu',
-          role: 'teacher',
+          role: 'org_admin',
         }),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('resolves inviter roles scoped to the caller and tenant', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
-        { role: 'admin' },
+        { role: 'owner' },
       ]);
 
-      await service.createInvitation('tenant-1', 'admin-1', {
+      await service.createInvitation('tenant-1', 'owner-1', {
         email: 'teacher@school.edu',
-        role: 'teacher',
+        role: 'org_admin',
       });
 
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+          where: { user_id: 'owner-1', tenant_id: 'tenant-1' },
         }),
       );
     });

@@ -34,4 +34,13 @@ describe('buildInvitationEmailHtml', () => {
     expect(html).not.toContain('<script>evil()</script>');
     expect(html).toContain('&lt;script&gt;evil()&lt;/script&gt;');
   });
+
+  it('uses the secure invitation link to create a password without emailing credentials', () => {
+    const html = buildInvitationEmailHtml(baseParams);
+
+    expect(html).toContain('create your password');
+    expect(html).toContain(baseParams.invitationUrl);
+    expect(html).not.toContain('Temporary Password');
+    expect(html).not.toContain(baseParams.tempPassword);
+  });
 });

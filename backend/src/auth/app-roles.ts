@@ -330,6 +330,26 @@ export function getAllRoles(): AppRole[] {
   return Object.values(APP_ROLES);
 }
 
+const NON_STAFF_ROLES: ReadonlySet<AppRole> = new Set([
+  APP_ROLES.VENDOR,
+  APP_ROLES.PLATFORM_ADMIN,
+  APP_ROLES.OWNER,
+  APP_ROLES.SCHOOL_OWNER,
+  APP_ROLES.ORG_ADMIN,
+  APP_ROLES.PARENT,
+  APP_ROLES.STUDENT,
+]);
+
+/** Roles whose canonical domain record is `staff`. */
+export function getStaffRoles(): AppRole[] {
+  return getAllRoles().filter((role) => !NON_STAFF_ROLES.has(role));
+}
+
+export function isStaffRole(role: string): boolean {
+  const normalized = normalizeRole(role);
+  return normalized !== null && !NON_STAFF_ROLES.has(normalized);
+}
+
 /**
  * Get role hierarchy level (lower = more authority)
  * Returns Infinity for invalid roles

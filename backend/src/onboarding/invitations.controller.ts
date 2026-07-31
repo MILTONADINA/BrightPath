@@ -21,7 +21,7 @@ import { InvitationsManagementService } from './invitations-management.service';
 /**
  * Top-level invitation management surface consumed by the portal:
  *   GET  /invitations            (staff/departments — list pending invitations)
- *   POST /invitations/:id/resend (ResendInvitationDialog — rotate + re-email)
+ *   POST /invitations/:id/resend (ResendInvitationDialog — extend + re-email)
  *   POST /invitations/:id/cancel (PendingInvitationsTab — soft-cancel)
  *
  * Both are tenant-scoped to the caller's JWT tenant and restricted to admins.
@@ -44,12 +44,16 @@ export class InvitationsController {
   @Post(':id/resend')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  @ApiOperation({ summary: 'Resend an invitation (rotate token + re-email)' })
+  @ApiOperation({ summary: 'Resend an invitation (extend expiry + re-email)' })
   resend(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.service.resend(id, req.user?.tenant_id);
+    return this.service.resend(
+      id,
+      req.user?.tenant_id,
+      req.user?.sub ?? req.user?.userId,
+    );
   }
 
   @Post(':id/cancel')

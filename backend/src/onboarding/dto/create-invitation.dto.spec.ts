@@ -3,74 +3,54 @@ import { plainToInstance } from 'class-transformer';
 import { CreateInvitationDto } from './create-invitation.dto';
 
 describe('CreateInvitationDto', () => {
-  it('validates with metadata provided (L57 arm=0)', async () => {
+  it('rejects metadata instead of accepting and silently dropping it', async () => {
     const dto = plainToInstance(CreateInvitationDto, {
+      email: 'teacher@school.edu',
+      role: 'org_admin',
       metadata: { key: 'value' },
-      name: 'test',
-      tenant_id: 't1',
     });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'metadata');
-    expect(propErrors).toHaveLength(0);
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.some((e) => e.property === 'metadata')).toBe(true);
   });
 
-  it('validates without metadata (L57 arm=1)', async () => {
+  it('accepts the documented minimal invitation shape', async () => {
     const dto = plainToInstance(CreateInvitationDto, {
-      name: 'test',
-      tenant_id: 't1',
-    });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'metadata');
-    expect(propErrors).toHaveLength(0);
-  });
-
-  // Branch coverage: L57 arm=0/1 — metadata present/absent
-  it('should accept invitation dto with metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./create-invitation.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
-      email: 'test@test.com',
-      role: 'teacher',
-      metadata: { source: 'bulk' },
+      email: 'teacher@school.edu',
+      role: 'org_admin',
     });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+    expect(errors).toHaveLength(0);
   });
 
-  it('should accept invitation dto without metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./create-invitation.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
-      email: 'test@test.com',
-      role: 'teacher',
-    });
-    const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
-  });
-
-  it('accepts a username-only invitation with no email (email optional)', async () => {
+  it('rejects a username-only invitation with no email', async () => {
     const dto = plainToInstance(CreateInvitationDto, {
-      role: 'teacher',
+      role: 'org_admin',
       username: 'john.doe',
       display_name: 'John Doe',
     });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'email')).toHaveLength(0);
+    expect(errors.some((e) => e.property === 'email')).toBe(true);
+  });
+
+  it('rejects the removed fictional temporary-password field', async () => {
+    const dto = plainToInstance(CreateInvitationDto, {
+      email: 'teacher@school.edu',
+      role: 'org_admin',
+      temp_password: 'NotARealCredential1!',
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.some((e) => e.property === 'temp_password')).toBe(true);
   });
 
   it('still rejects a malformed email when one is provided', async () => {
     const dto = plainToInstance(CreateInvitationDto, {
-      role: 'teacher',
+      role: 'org_admin',
       email: 'not-an-email',
     });
     const errors = await validate(dto);
@@ -78,4 +58,26 @@ describe('CreateInvitationDto', () => {
       0,
     );
   });
+
+  it('rejects a username wider than the database column', async () => {
+    const dto = plainToInstance(CreateInvitationDto, {
+      email: 'owner@school.edu',
+      role: 'owner',
+      username: 'a'.repeat(101),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'username')).toBe(true);
+  });
+
+  it.each(['teacher', 'student', 'parent', 'platform_admin', 'vendor'])(
+    'rejects %s because the custom lifecycle cannot provision its domain records',
+    async (role) => {
+      const dto = plainToInstance(CreateInvitationDto, {
+        email: 'invitee@school.edu',
+        role,
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'role')).toBe(true);
+    },
+  );
 });

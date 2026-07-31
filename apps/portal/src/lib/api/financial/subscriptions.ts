@@ -38,6 +38,7 @@ export interface SubscriptionInvoice {
   tenant_id: string;
   tenant_name?: string;
   amount: number;
+  currency: string;
   status: 'pending' | 'paid' | 'overdue' | 'cancelled';
   due_date: string;
   paid_date?: string;

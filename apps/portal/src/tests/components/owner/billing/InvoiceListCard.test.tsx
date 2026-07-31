@@ -149,6 +149,33 @@ describe('InvoiceListCard', () => {
     expect(buttons.length).toBeGreaterThan(0);
   });
 
+  it('formats a USD invoice as USD and does not offer an unusable M-Pesa action', () => {
+    const usdInvoice: BillingInvoice & { currency: string } = {
+      ...mockInvoices[0],
+      total_amount: 50,
+      currency: 'USD',
+    };
+
+    const { getAllByText, getByTitle, queryByTitle } = wrap(
+      <InvoiceListCard invoices={[usdInvoice]} />,
+    );
+
+    expect(getAllByText(/USD/)).toHaveLength(2);
+    expect(getByTitle('Record Payment')).toBeTruthy();
+    expect(queryByTitle('Pay with M-Pesa')).toBeNull();
+  });
+
+  it('continues to offer M-Pesa for a pending KES invoice', () => {
+    const kesInvoice: BillingInvoice & { currency: string } = {
+      ...mockInvoices[0],
+      currency: 'KES',
+    };
+
+    const { getByTitle } = wrap(<InvoiceListCard invoices={[kesInvoice]} />);
+
+    expect(getByTitle('Pay with M-Pesa')).toBeTruthy();
+  });
+
   it('renders table structure', () => {
     const { getByTestId } = wrap(<InvoiceListCard invoices={[]} />);
     expect(getByTestId('table')).toBeTruthy();

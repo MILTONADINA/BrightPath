@@ -22,10 +22,22 @@ import {
 } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 
-export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
-  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
-  const [paymentDialogInvoice, setPaymentDialogInvoice] = useState<BillingInvoice | null>(null);
-  const [mpesaDialogInvoice, setMpesaDialogInvoice] = useState<BillingInvoice | null>(null);
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+
+const invoiceCurrency = (invoice: CurrencyBillingInvoice): string =>
+  invoice.currency?.trim().toUpperCase() || "USD";
+
+const formatInvoiceAmount = (invoice: CurrencyBillingInvoice, amount: number): string =>
+  new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: invoiceCurrency(invoice),
+    currencyDisplay: "code",
+  }).format(amount);
+
+export function InvoiceListCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
+  const [selectedInvoice, setSelectedInvoice] = useState<CurrencyBillingInvoice | null>(null);
+  const [paymentDialogInvoice, setPaymentDialogInvoice] = useState<CurrencyBillingInvoice | null>(null);
+  const [mpesaDialogInvoice, setMpesaDialogInvoice] = useState<CurrencyBillingInvoice | null>(null);
   const { generatePDF } = usePDFInvoiceGeneration();
 
   const getStatusBadge = (status: string) => {
@@ -86,8 +98,8 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                             : safeDate(invoice.due_date, (d) => format(d, "MMM yyyy"))}
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {invoiceAmount(invoice).toLocaleString()}</TableCell>
-                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {invoicePaid(invoice).toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>{formatInvoiceAmount(invoice, invoiceAmount(invoice))}</TableCell>
+                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>{formatInvoiceAmount(invoice, invoicePaid(invoice))}</TableCell>
                       <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                       <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>
                         {invoice.due_date ? format(new Date(invoice.due_date), "MMM dd, yyyy") : "-"}
@@ -114,15 +126,17 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                               >
                                 <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 } }} />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setMpesaDialogInvoice(invoice)}
-                                title="Pay with M-Pesa"
-                                sx={{ minWidth: { sm: '40px' }, minHeight: { sm: '40px' } }}
-                              >
-                                <SmartphoneIcon sx={{ height: { md: 16 }, width: { md: 16 } }} />
-                              </Button>
+                              {invoiceCurrency(invoice) === "KES" && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setMpesaDialogInvoice(invoice)}
+                                  title="Pay with M-Pesa"
+                                  sx={{ minWidth: { sm: '40px' }, minHeight: { sm: '40px' } }}
+                                >
+                                  <SmartphoneIcon sx={{ height: { md: 16 }, width: { md: 16 } }} />
+                                </Button>
+                              )}
                             </>
                           )}
                           <Button 

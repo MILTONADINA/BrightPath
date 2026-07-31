@@ -12,12 +12,16 @@ import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/u
 import { useToast } from '@/hooks/useToast';
 import { Box } from "@mui/material";
 
+const REFUNDS_PAGE_SIZE = 25;
 
 export function RefundsManager() {
-    useState(false);
+    const [page, setPage] = useState(1);
     useToast();
 
-    const { data: refunds, isLoading } = useRefunds();
+    const { data: refunds, isLoading } = useRefunds({
+        page,
+        limit: REFUNDS_PAGE_SIZE,
+    });
     const approveMutation = useApproveRefund();
     const rejectMutation = useRejectRefund();
 
@@ -122,6 +126,27 @@ export function RefundsManager() {
                         <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                             <AttachMoneyIcon sx={{ height: 48, width: 48, mx: 'auto', opacity: 0.5, mb: 2 }} />
                             <p>No refund requests</p>
+                        </Box>
+                    )}
+                    {!isLoading && (page > 1 || (refunds?.length ?? 0) === REFUNDS_PAGE_SIZE) && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
+                            <Button
+                                variant="outline"
+                                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                                disabled={page === 1}
+                            >
+                                Previous
+                            </Button>
+                            <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+                                Page {page}
+                            </Box>
+                            <Button
+                                variant="outline"
+                                onClick={() => setPage((current) => current + 1)}
+                                disabled={(refunds?.length ?? 0) < REFUNDS_PAGE_SIZE}
+                            >
+                                Next
+                            </Button>
                         </Box>
                     )}
                 </CardContent>

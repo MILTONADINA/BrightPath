@@ -29,6 +29,11 @@ export interface RefundListItem {
   payment: { reference: string };
 }
 
+export interface RefundsPageParams {
+  page: number;
+  limit: number;
+}
+
 // UI-facing payment-history row consumed by PaymentHistoryView.
 export interface PaymentHistoryRow {
   id: string;
@@ -95,9 +100,13 @@ function asArray<T>(data: unknown): T[] {
 // Refunds
 // ---------------------------------------------------------------------------
 
-/** List refunds for the current tenant (GET /finance/refunds). */
-export async function fetchRefunds(): Promise<RefundListItem[]> {
-  const { data } = await backendApi.get('/finance/refunds');
+/** List one backend page of refunds for the current tenant. */
+export async function fetchRefunds(
+  params?: RefundsPageParams,
+): Promise<RefundListItem[]> {
+  const { data } = params
+    ? await backendApi.get('/finance/refunds', { params })
+    : await backendApi.get('/finance/refunds');
   return asArray<RawRefund>(data).map((r) => ({
     id: r.id,
     amount: Number(r.amount),

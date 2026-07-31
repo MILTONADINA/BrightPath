@@ -75,6 +75,13 @@ describe('api/financial/refunds', () => {
     expect(row.currency).toBe('KES');
   });
 
+  it('fetchRefunds forwards the backend page and limit contract', async () => {
+    await fetchRefunds({ page: 2, limit: 25 });
+    expect(mockGet).toHaveBeenCalledWith('/finance/refunds', {
+      params: { page: 2, limit: 25 },
+    });
+  });
+
   it('refundPayment resolves the payment amount then posts a full refund', async () => {
     mockGet.mockResolvedValue({ data: { id: 'pay1', amount: 200 } });
     await refundPayment('pay1', 'Cancelled enrolment');

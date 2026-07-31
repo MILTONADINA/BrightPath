@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -188,5 +188,33 @@ describe('RefundsManager', () => {
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
     wrap(<RefundsManager />);
     expect(screen.getByText('Duplicate payment')).toBeTruthy();
+  });
+
+  it('loads the next server page so refunds beyond the first 25 remain actionable', () => {
+    const firstPage = Array.from({ length: 25 }, (_, index) => ({
+      ...mockRefunds[0],
+      id: `recent-${index}`,
+      student: { full_name: `Recent Student ${index}` },
+    }));
+    const olderPendingRefund = {
+      ...mockRefunds[0],
+      id: 'older-pending',
+      student: { full_name: 'Older Pending Student' },
+    };
+
+    (useRefunds as any).mockImplementation(
+      (params?: { page: number; limit: number }) => ({
+        data: params?.page === 2 ? [olderPendingRefund] : firstPage,
+        isLoading: false,
+      }),
+    );
+
+    wrap(<RefundsManager />);
+
+    expect(useRefunds).toHaveBeenLastCalledWith({ page: 1, limit: 25 });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(useRefunds).toHaveBeenLastCalledWith({ page: 2, limit: 25 });
+    expect(screen.getByText('Older Pending Student')).toBeTruthy();
+    expect(screen.getByText('Approve')).toBeTruthy();
   });
 });

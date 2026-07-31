@@ -45,7 +45,13 @@ export function usePaymentGatewaySettings() {
       // Load M-Pesa settings (tenant is derived from the JWT — no tenant arg).
       const mpesa = await financialApi.fetchMpesaSettings();
       if (mpesa) {
-        setMpesaSettings(mpesa);
+        // Secrets are write-only. Preserve the UI's legacy `shortcode` field
+        // while consuming the safe GET shape's canonical business_shortcode.
+        const legacyShortcode = (mpesa as financialApi.MPesaSettings).shortcode;
+        setMpesaSettings({
+          ...mpesa,
+          shortcode: legacyShortcode ?? mpesa.business_shortcode ?? "",
+        });
       }
 
       // Load Stripe settings (tenant is derived from the JWT — no tenant arg).
@@ -120,11 +126,12 @@ export function usePaymentGatewaySettings() {
     try {
       const result = await financialApi.testMpesaConnection(settingsToTest);
       if (result.success) {
-        toast.success("M-Pesa connection successful!");
+        toast.success(result.message || "M-Pesa connection successful!");
         return { success: true };
       } else {
-        toast.error("M-Pesa connection failed: " + result.error);
-        return { success: false, error: result.error };
+        const message = result.message || (result as { error?: string }).error || "Unknown error";
+        toast.error("M-Pesa connection failed: " + message);
+        return { success: false, error: message };
       }
     } catch (error: unknown) {
       const errorMessage = (error instanceof Error ? error.message : String(error)) || "Unknown error";
@@ -141,11 +148,12 @@ export function usePaymentGatewaySettings() {
     try {
       const result = await financialApi.testStripeConnection(settingsToTest);
       if (result.success) {
-        toast.success("Stripe connection successful!");
+        toast.success(result.message || "Stripe connection successful!");
         return { success: true };
       } else {
-        toast.error("Stripe connection failed: " + result.error);
-        return { success: false, error: result.error };
+        const message = result.message || (result as { error?: string }).error || "Unknown error";
+        toast.error("Stripe connection failed: " + message);
+        return { success: false, error: message };
       }
     } catch (error: unknown) {
       const errorMessage = (error instanceof Error ? error.message : String(error)) || "Unknown error";
@@ -156,8 +164,12 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const mpesaConfigured = mpesaSettings.shortcode && mpesaSettings.consumer_key && mpesaSettings.consumer_secret && mpesaSettings.passkey;
-  const stripeConfigured = stripeSettings.secret_key && stripeSettings.publishable_key;
+  const mpesaConfigured = mpesaSettings.is_configured === true || Boolean(
+    mpesaSettings.shortcode && mpesaSettings.consumer_key && mpesaSettings.consumer_secret && mpesaSettings.passkey,
+  );
+  const stripeConfigured = stripeSettings.is_configured === true || Boolean(
+    stripeSettings.secret_key && stripeSettings.publishable_key,
+  );
 
   return {
     // State

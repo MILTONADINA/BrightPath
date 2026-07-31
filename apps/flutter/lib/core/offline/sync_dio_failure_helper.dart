@@ -17,6 +17,13 @@ Future<bool> handleSyncDioFailure(
     await queue.touchAttempt(op.id, 'authentication required');
     return true;
   }
+  if (status == 403 && _errorCode(error) == 'SYNC.USER_CONTEXT.MISMATCH') {
+    // The JWT belongs to a different account than the durable operation.
+    // Preserve this edit and every sibling's retry budget; a later session for
+    // the queued owner can replay it safely.
+    await queue.touchAttempt(op.id, 'queued operation belongs to another user');
+    return true;
+  }
   if (status == 429) {
     final retryAt = SyncRetryPolicy.retryAfterAt(error.response!.headers);
     await queue.deferRateLimit(op.id, retryAt);
@@ -37,4 +44,14 @@ Future<bool> handleSyncDioFailure(
   }
   await queue.markFailed(op.id, error.toString());
   return false;
+}
+
+String? _errorCode(DioException error) {
+  final data = error.response?.data;
+  if (data is! Map) return null;
+  final nested = data['error'];
+  if (nested is Map && nested['code'] is String) {
+    return nested['code'] as String;
+  }
+  return data['code'] is String ? data['code'] as String : null;
 }

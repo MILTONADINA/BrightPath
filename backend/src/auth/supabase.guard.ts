@@ -1,11 +1,20 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { AuthenticatedRequest } from './authenticated-request.interface';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
+  private readonly logger = new Logger(SupabaseGuard.name);
+
   constructor(private reflector: Reflector) {
     super();
   }
@@ -29,11 +38,35 @@ export class SupabaseGuard extends AuthGuard('jwt') {
         return true;
       }
       // Credentials supplied — validate them; let failures propagate.
-      return super.canActivate(context) as Promise<boolean>;
     }
 
-    // For non-public routes, authentication is required
-    return super.canActivate(context) as Promise<boolean>;
+    // For non-public routes authentication is required. Public routes that
+    // supplied a token also arrive here so the token is validated instead of
+    // silently being treated as anonymous.
+    const authenticated = (await super.canActivate(context)) as boolean;
+    if (authenticated) this.assertSyncReplayIdentity(context);
+    return authenticated;
+  }
+
+  private assertSyncReplayIdentity(context: ExecutionContext): void {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const queuedUserId = request.headers?.['x-sync-user-id'];
+    if (queuedUserId === undefined) return; // legacy/PWA request
+
+    const authenticatedUserId = request.user?.sub ?? request.user?.userId;
+    if (
+      typeof queuedUserId !== 'string' ||
+      queuedUserId.length === 0 ||
+      queuedUserId !== authenticatedUserId
+    ) {
+      this.logger.warn(
+        `Sync user context mismatch: JWT=${authenticatedUserId ?? 'null'}, queued=${String(queuedUserId)}`,
+      );
+      throw new DomainException(
+        ErrorCode.SYNC_USER_CONTEXT_MISMATCH,
+        'Sync user context mismatch',
+      );
+    }
   }
 
   private hasAuthorizationHeader(req: Request | undefined): boolean {

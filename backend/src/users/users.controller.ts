@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
 import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
@@ -56,6 +57,7 @@ export class UsersController {
   }
 
   @Patch('me/profile')
+  @ApiSyncReplayIdentity()
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Update current user profile' })
   @ApiResponse({ status: 200, description: 'Profile updated' })

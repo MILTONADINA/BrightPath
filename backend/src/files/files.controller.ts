@@ -18,6 +18,7 @@ import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import {
   RequestUploadUrlDto,
   UploadUrlResponseDto,
@@ -37,6 +38,7 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('upload-url')
+  @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
   @Roles(
     UserRole.ADMIN,
@@ -78,6 +80,7 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('confirm')
+  @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
   @Roles(
     UserRole.ADMIN,

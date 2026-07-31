@@ -20,6 +20,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import {
   SyncHelperService,
   ALLOWED_SYNC_TABLES,
@@ -27,13 +29,6 @@ import {
 } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-  // Normalized roles attached by RolesGuard — used to mirror the per-table
-  // online DELETE authorization in the sync delete path.
-  userRoles?: string[];
-}
 
 /**
  * Sync Record Controller
@@ -44,6 +39,7 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
+@ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 // Offline writes (attendance/grades/students/classes) are staff-only. Was

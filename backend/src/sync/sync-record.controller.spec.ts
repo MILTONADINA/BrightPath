@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { SyncRecordController } from './sync-record.controller';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
@@ -55,6 +56,14 @@ describe('SyncRecordController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('keeps authentication and role guards wired on every sync-record route', () => {
+    const guards = Reflect.getMetadata(GUARDS_METADATA, SyncRecordController);
+
+    expect(guards).toEqual(
+      expect.arrayContaining([SupabaseGuard, RolesGuard]),
+    );
   });
 
   // ── rate limiting (@Throttle on sync write endpoints) ───────────────

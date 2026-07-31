@@ -1,8 +1,12 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { INestApplication } from '@nestjs/common';
+import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
+import request = require('supertest');
 import { MessagesController } from './messages.controller';
 import { MessagesService } from './messages.service';
+import { CommunicationService } from './communication.service';
+import { CommunicationMessagesReadController } from './communication-messages-read.controller';
+import { CommunicationModule } from './communication.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -55,25 +59,54 @@ describe('MessagesController (communication)', () => {
       expect(service.getStats).toHaveBeenCalledWith('u1', 't1');
     });
 
-    it('declares stats BEFORE every :id route so the literal segment wins', () => {
-      // Nest/Express match in declaration order. If `stats` slips below the
-      // `:id` handlers, CommunicationMessagesReadController's
-      // @Get('messages/:id') ParseUUIDPipe rejects "stats" with a 400 and the
-      // portal's four KPI cards silently fall back to 0 again.
-      const src = readFileSync(
-        join(__dirname, 'messages.controller.ts'),
-        'utf8',
+    it('serves the literal stats route before the competing messages/:id route', async () => {
+      // Drive Nest's real router using the controller order declared by the
+      // production module. A source-order regex stayed green even when another
+      // controller captured "stats" and ParseUUIDPipe returned 400.
+      const declaredControllers =
+        (Reflect.getMetadata(
+          MODULE_METADATA.CONTROLLERS,
+          CommunicationModule,
+        ) as unknown[]) ?? [];
+      const competingControllers = declaredControllers.filter(
+        (candidate) =>
+          candidate === MessagesController ||
+          candidate === CommunicationMessagesReadController,
       );
-      const statsAt = src.indexOf("@Get('stats')");
-      expect(statsAt).toBeGreaterThan(-1);
-      for (const idRoute of [
-        "@Patch(':id/read')",
-        "@Post(':id/read')",
-        "@Post(':id/unread')",
-        "@Get(':id/thread')",
-      ]) {
-        expect(src.indexOf(idRoute)).toBeGreaterThan(statsAt);
-      }
+      const stats = { sent: 12, received: 34, unread: 5, total: 46 };
+      const routingModule = await Test.createTestingModule({
+        controllers: competingControllers,
+        providers: [
+          {
+            provide: MessagesService,
+            useValue: { ...mockService, getStats: jest.fn().mockResolvedValue(stats) },
+          },
+          {
+            provide: CommunicationService,
+            useValue: { getMessage: jest.fn() },
+          },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({
+          canActivate: (context: {
+            switchToHttp(): { getRequest(): { user?: unknown } };
+          }) => {
+            context.switchToHttp().getRequest().user = req.user;
+            return true;
+          },
+        })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const app: INestApplication = routingModule.createNestApplication();
+
+      await app.init();
+      await request(app.getHttpServer())
+        .get('/communication/messages/stats')
+        .expect(200)
+        .expect(stats);
+      await app.close();
     });
 
     it('falls back to an empty tenant when the JWT has no tenant claim', async () => {

@@ -78,7 +78,8 @@ export class ValidateUsernameDto {
   username!: string;
 
   @ApiPropertyOptional({
-    description: 'Tenant context (ignored; username uniqueness is global)',
+    description:
+      'Legacy client field; availability is scoped by the signed tenant context',
   })
   @IsOptional()
   @IsUUID('4')
@@ -92,7 +93,8 @@ export class LookupEmailByUsernameDto {
   username!: string;
 
   @ApiPropertyOptional({
-    description: 'Tenant context (ignored; username uniqueness is global)',
+    description:
+      'Legacy client field; public lookup resolves only globally unambiguous usernames',
   })
   @IsOptional()
   @IsUUID('4')

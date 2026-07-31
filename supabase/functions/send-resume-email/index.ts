@@ -15,16 +15,23 @@
 //      recipient or forge a token. Unknown/mismatched/expired/consumed intents
 //      are rejected (404) before any email is sent.
 //   2. PER-RECIPIENT RATE LIMIT — a resend is refused (429) within
-//      RESEND_COOLDOWN_MS of the previous send. signup_intents.email is UNIQUE,
-//      so the matched intent's `updated_at` (bumped after every send) is the
-//      per-recipient clock — a strict 1-per-window cooldown.
+//      RESEND_COOLDOWN_MS of the previous reserved send attempt.
+//      signup_intents.email is UNIQUE, so the matched intent's `updated_at`
+//      (compare-and-set before provider dispatch) is the per-recipient clock.
 // Both checks require the service-role key (never the anon key), so the controls
-// cannot be bypassed by a caller who only holds the public anon key. There is no
-// edge-function test harness in this repo, so the controls are asserted by review.
+// cannot be bypassed by a caller who only holds the public anon key. The
+// fail-closed decisions and reserve-before-deliver ordering are exercised in
+// integrity_test.ts with injected persistence/provider dependencies.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  requireGenuineIntent,
+  ResumeEmailIntegrityError,
+  runReservedResumeDelivery,
+  sendResumeEmailThroughProvider,
+} from "./integrity.ts";
 
 interface ResumeEmailRequest {
   email: string;
@@ -106,15 +113,16 @@ serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
     // The (email, resume_token) pair must match a real pending signup intent.
-    const { data: intent } = await admin
+    const intentLookupResult = await admin
       .from("signup_intents")
-      .select("token, status, expires_at, updated_at")
+      .select("id, token, status, expires_at, updated_at")
       .eq("email", normalizedEmail)
       .eq("token", resume_token)
       .eq("status", "pending")
       .maybeSingle();
-    const typedIntent = intent as
+    const typedIntent = requireGenuineIntent(intentLookupResult) as
       | {
+        id: string;
         token: string;
         status: string;
         expires_at: string | null;
@@ -173,6 +181,21 @@ serve(async (req: Request) => {
       );
     }
 
+    // Reserve this send window before calling the provider. The updated_at
+    // compare-and-set makes concurrent requests single-winner and ensures an
+    // email can never be sent unless the anti-spam cooldown write persisted.
+    const reservedAt = new Date().toISOString();
+    let cooldownUpdate = admin
+      .from("signup_intents")
+      .update({ updated_at: reservedAt })
+      .eq("id", typedIntent.id)
+      .eq("email", normalizedEmail)
+      .eq("token", typedIntent.token)
+      .eq("status", "pending");
+    cooldownUpdate = typedIntent.updated_at
+      ? cooldownUpdate.eq("updated_at", typedIntent.updated_at)
+      : cooldownUpdate.is("updated_at", null);
+
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("FROM_EMAIL") || "noreply@brightpath.edu";
     const frontendUrl = Deno.env.get("FRONTEND_URL") ||
@@ -184,11 +207,16 @@ serve(async (req: Request) => {
     const emailHtml = renderResumeEmailHtml(resumeUrl, signup_step);
 
     if (!resendApiKey) {
-      console.warn("SIMULATED RESUME EMAIL:", {
-        to: normalizedEmail,
-        resumeUrl,
-      });
-      await touchIntent(admin, normalizedEmail, resume_token);
+      await runReservedResumeDelivery(
+        async () => await cooldownUpdate.select("id"),
+        () => {
+          console.warn("SIMULATED RESUME EMAIL:", {
+            to: normalizedEmail,
+            resumeUrl,
+          });
+          return Promise.resolve();
+        },
+      );
       return new Response(JSON.stringify({ success: true, simulation: true }), {
         status: 200,
         headers: {
@@ -198,24 +226,26 @@ serve(async (req: Request) => {
       });
     }
 
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: normalizedEmail,
-        subject: "Continue Your BrightPath Signup",
-        html: emailHtml,
-      }),
-    });
-
-    const data = await response.json();
-    // Record the send so the per-recipient window above counts it.
-    await touchIntent(admin, normalizedEmail, resume_token);
-    return new Response(JSON.stringify({ success: response.ok, id: data.id }), {
+    const data = await runReservedResumeDelivery(
+      async () => await cooldownUpdate.select("id"),
+      () =>
+        sendResumeEmailThroughProvider(() =>
+          fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: fromEmail,
+              to: normalizedEmail,
+              subject: "Continue Your BrightPath Signup",
+              html: emailHtml,
+            }),
+          })
+        ),
+    );
+    return new Response(JSON.stringify({ success: true, id: data.id }), {
       status: 200,
       headers: {
         ...corsHeaders(req.headers.get("origin")),
@@ -224,10 +254,17 @@ serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("Resume email error:", error);
+    const status = error instanceof ResumeEmailIntegrityError
+      ? error.code === "provider_rejected"
+        ? 502
+        : error.code === "cooldown_already_reserved"
+        ? 429
+        : 503
+      : 500;
     return new Response(
       JSON.stringify({ error: "Failed to send email" }),
       {
-        status: 500,
+        status,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",
@@ -236,20 +273,6 @@ serve(async (req: Request) => {
     );
   }
 });
-
-// deno-lint-ignore no-explicit-any
-async function touchIntent(
-  admin: any,
-  email: string,
-  token: string,
-): Promise<void> {
-  // Bump updated_at so the per-recipient rate-limit window counts this send.
-  await admin
-    .from("signup_intents")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("email", email)
-    .eq("token", token);
-}
 
 function renderResumeEmailHtml(resumeUrl: string, signupStep?: string): string {
   // signupStep is escaped before being reflected into the HTML body so an

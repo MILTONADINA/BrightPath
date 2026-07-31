@@ -66,6 +66,9 @@ describe('EventsGateway', () => {
     user_mfa: {
       findFirst: jest.fn(),
     },
+    user_sessions: {
+      findFirst: jest.fn(),
+    },
   };
 
   const mockCache = {
@@ -112,6 +115,7 @@ describe('EventsGateway', () => {
       require_mfa: false,
     });
     mockPrisma.user_mfa.findFirst.mockResolvedValue(null);
+    mockPrisma.user_sessions.findFirst.mockResolvedValue(null);
   };
 
   const createMockRequest = (): Request => {
@@ -458,10 +462,20 @@ describe('EventsGateway', () => {
     });
 
     it('allows a fully compliant principal AND proves the guards actually evaluated (no silent skip)', async () => {
+      const factorVerifiedAt = new Date('2026-01-01T00:00:00.000Z');
+      (jwt.verify as jest.Mock).mockReturnValue(
+        authedPayload({ session_id: 'session-1' }),
+      );
       mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
         require_mfa: true,
       });
-      mockPrisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
+      mockPrisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-1',
+        verified_at: factorVerifiedAt,
+      });
+      mockPrisma.user_sessions.findFirst.mockResolvedValue({
+        device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+      });
 
       const result = await gateway.stream('valid-token', createMockRequest());
 
@@ -487,6 +501,16 @@ describe('EventsGateway', () => {
           }),
         }),
       );
+      expect(mockPrisma.user_sessions.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          session_token: 'session-1',
+          is_active: true,
+          ended_at: null,
+        },
+        select: { device_info: true },
+      });
     });
 
     it('keeps a tenant with no security-settings row working exactly as before (MFA control unset)', async () => {

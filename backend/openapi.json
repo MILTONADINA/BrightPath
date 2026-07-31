@@ -2935,7 +2935,26 @@
       },
       "patch": {
         "operationId": "UsersController_updateMyProfile",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2955,6 +2974,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           }
         },
         "security": [
@@ -12062,10 +12084,20 @@
         "operationId": "CommunicationMessagesReadController_getMessages",
         "parameters": [
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
@@ -12074,79 +12106,41 @@
             }
           },
           {
-            "name": "after",
+            "name": "folder",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Mailbox folder scoped to the authenticated user",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          },
-          {
-            "name": "type",
-            "required": false,
-            "in": "query",
-            "description": "Filter by message type",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Filter by read status",
-            "schema": {
+              "default": "inbox",
               "type": "string",
               "enum": [
-                "read",
-                "unread"
+                "inbox",
+                "sent",
+                "archived"
               ]
             }
           },
           {
-            "name": "offset",
+            "name": "search",
             "required": false,
             "in": "query",
-            "description": "Offset for pagination",
+            "description": "Case-insensitive subject/body search within the mailbox",
             "schema": {
-              "default": 0,
-              "type": "number"
+              "maxLength": 200,
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Paginated message list"
+            "description": "Caller-scoped paginated mailbox page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommMessageListResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -43964,7 +43958,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerPlanInstanceDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -47130,6 +47134,24 @@
         "operationId": "SyncRecordController_syncRecordCreate",
         "parameters": [
           {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "table",
             "required": true,
             "in": "path",
@@ -47147,6 +47169,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           }
         },
         "security": [
@@ -47164,6 +47189,24 @@
       "patch": {
         "operationId": "SyncRecordController_syncRecordUpdate",
         "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "table",
             "required": true,
@@ -47190,6 +47233,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           }
         },
         "security": [
@@ -47205,6 +47251,24 @@
       "delete": {
         "operationId": "SyncRecordController_syncRecordDelete",
         "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "table",
             "required": true,
@@ -47231,6 +47295,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           }
         },
         "security": [
@@ -48276,7 +48343,26 @@
       "post": {
         "description": "Validates file constraints (size, MIME type) for the given category and returns a presigned URL the client should PUT the file to.",
         "operationId": "FilesController_requestUploadUrl",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -48304,6 +48390,9 @@
           "401": {
             "description": "Unauthorized"
           },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
           "500": {
             "description": "Storage service error"
           }
@@ -48323,7 +48412,26 @@
       "post": {
         "description": "After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.",
         "operationId": "FilesController_confirmUpload",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -48349,7 +48457,7 @@
             "description": "Validation failed"
           },
           "403": {
-            "description": "Path does not belong to tenant"
+            "description": "Path does not belong to tenant\n\nSync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
             "description": "File not found in storage — upload may not have completed"
@@ -48379,6 +48487,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -48391,6 +48517,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
             "description": "File not found"
@@ -48557,7 +48686,26 @@
       "post": {
         "description": "Send a message to a conversation. Idempotent by clientMessageId — if a message with the same clientMessageId already exists, the existing message is returned.",
         "operationId": "RealTimeMessagesController_sendMessage",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -48580,7 +48728,7 @@
             }
           },
           "403": {
-            "description": "Not a participant of the conversation"
+            "description": "Not a participant of the conversation\n\nSync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
             "description": "Conversation not found"
@@ -54383,11 +54531,17 @@
           "email": {
             "type": "string",
             "description": "Email address to verify"
+          },
+          "challengeId": {
+            "type": "string",
+            "description": "Opaque verification challenge returned by generate",
+            "format": "uuid"
           }
         },
         "required": [
           "userId",
-          "email"
+          "email",
+          "challengeId"
         ]
       },
       "VerifyVerificationDto": {
@@ -54401,6 +54555,11 @@
             "type": "string",
             "description": "Email address to verify"
           },
+          "challengeId": {
+            "type": "string",
+            "description": "Opaque verification challenge returned by generate",
+            "format": "uuid"
+          },
           "code": {
             "type": "string",
             "description": "The 6-digit code the user received",
@@ -54410,6 +54569,7 @@
         "required": [
           "userId",
           "email",
+          "challengeId",
           "code"
         ]
       },
@@ -54504,13 +54664,16 @@
         "properties": {
           "newPassword": {
             "type": "string",
-            "description": "New password to validate against the password policy"
+            "description": "New password to apply after password-policy validation"
           },
           "currentSessionId": {
             "type": "string",
             "description": "Current session ID to keep alive while terminating others"
           }
-        }
+        },
+        "required": [
+          "newPassword"
+        ]
       },
       "UpdateAccessibilityPreferencesDto": {
         "type": "object",
@@ -56526,16 +56689,12 @@
           },
           "status": {
             "type": "string",
-            "description": "Invoice status",
+            "description": "Operator-managed invoice status",
             "example": "pending",
             "enum": [
               "draft",
               "pending",
-              "partial",
-              "paid",
-              "overdue",
-              "cancelled",
-              "refunded"
+              "overdue"
             ]
           },
           "notes": {
@@ -56567,13 +56726,11 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "Invoice status. Terminal states (cancelled, refunded) must go through the dedicated cancel/void endpoints, not this generic PATCH.",
-            "example": "paid",
+            "description": "Operator-managed invoice status. Payment-derived and terminal states use dedicated payment/refund/cancel flows.",
+            "example": "overdue",
             "enum": [
               "draft",
               "pending",
-              "partial",
-              "paid",
               "overdue"
             ]
           },
@@ -57605,16 +57762,6 @@
           "body": {
             "type": "string",
             "description": "Message body text"
-          },
-          "priority": {
-            "type": "string",
-            "description": "Message priority",
-            "enum": [
-              "low",
-              "normal",
-              "high"
-            ],
-            "default": "normal"
           }
         },
         "required": [
@@ -57635,6 +57782,206 @@
             "description": "Updated body text"
           }
         }
+      },
+      "CommMessagePersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "photo_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name"
+        ]
+      },
+      "CommMessageRecipientDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "photo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "read_at": {
+            "type": "object",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name"
+        ]
+      },
+      "CommMessageListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sender_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_id": {
+            "type": "object",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Alias of content for legacy history views"
+          },
+          "is_read": {
+            "type": "boolean"
+          },
+          "read_at": {
+            "type": "object",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "is_archived": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "read",
+              "unread"
+            ]
+          },
+          "parent_message_id": {
+            "type": "object",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sender": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommMessagePersonDto"
+              }
+            ]
+          },
+          "recipient": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommMessageRecipientDto"
+              }
+            ]
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommMessageRecipientDto"
+            }
+          },
+          "recipient_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "sender_id",
+          "subject",
+          "content",
+          "body",
+          "is_read",
+          "is_archived",
+          "status",
+          "sent_at",
+          "created_at",
+          "recipients",
+          "recipient_count"
+        ]
+      },
+      "CommMessagePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "CommMessageListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommMessageListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CommMessagePageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
       },
       "MarkNotificationsReadDto": {
         "type": "object",
@@ -60719,8 +61066,9 @@
             "maximum": 9999.99
           },
           "max_marks": {
-            "type": "number",
+            "type": "integer",
             "description": "Maximum possible marks",
+            "format": "int32",
             "example": 100,
             "minimum": 1,
             "maximum": 9999
@@ -60731,8 +61079,9 @@
             "example": "A"
           },
           "points": {
-            "type": "number",
+            "type": "integer",
             "description": "Grade points",
+            "format": "int32",
             "example": 12
           },
           "remarks": {
@@ -60793,8 +61142,9 @@
             "maximum": 9999.99
           },
           "max_marks": {
-            "type": "number",
+            "type": "integer",
             "description": "Maximum possible marks",
+            "format": "int32",
             "example": 100,
             "minimum": 1,
             "maximum": 9999
@@ -60805,8 +61155,9 @@
             "example": "A"
           },
           "points": {
-            "type": "number",
+            "type": "integer",
             "description": "Grade points",
+            "format": "int32",
             "example": 12
           },
           "remarks": {
@@ -67005,20 +67356,24 @@
           },
           "tier": {
             "type": "string",
-            "description": "Plan tier",
+            "description": "Unique plan tier",
             "maxLength": 50
           },
           "monthly_price": {
             "type": "number",
-            "description": "Monthly price in cents",
+            "description": "Monthly price in USD",
             "maximum": 10000000
           },
           "yearly_price": {
             "type": "number",
-            "description": "Yearly price in cents",
+            "description": "Yearly price in USD",
             "maximum": 10000000
           }
-        }
+        },
+        "required": [
+          "name",
+          "tier"
+        ]
       },
       "UpsertTenantSubscriptionDto": {
         "type": "object",
@@ -69855,6 +70210,139 @@
           "name",
           "admin_email",
           "admin_name"
+        ]
+      },
+      "OwnerPlanTenantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency"
+        ]
+      },
+      "OwnerPlanDefinitionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthly_price": {
+            "type": "string",
+            "description": "Exact decimal monthly price, serialized as a string",
+            "example": "125.50"
+          },
+          "yearly_price": {
+            "type": "string",
+            "description": "Exact decimal yearly price, serialized as a string",
+            "example": "1250.00"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "monthly_price",
+          "yearly_price"
+        ]
+      },
+      "OwnerPlanInstanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan_definition_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "object",
+            "nullable": true
+          },
+          "started_at": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "billing_cycle": {
+            "type": "object",
+            "nullable": true,
+            "example": "monthly"
+          },
+          "next_billing_date": {
+            "type": "object",
+            "format": "date",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "tenant": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPlanTenantDto"
+              }
+            ]
+          },
+          "plan_definition": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPlanDefinitionSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "plan_definition_id",
+          "status",
+          "started_at",
+          "expires_at",
+          "billing_cycle",
+          "next_billing_date",
+          "created_at",
+          "updated_at",
+          "tenant",
+          "plan_definition"
         ]
       },
       "PrincipalTransferRequestDto": {

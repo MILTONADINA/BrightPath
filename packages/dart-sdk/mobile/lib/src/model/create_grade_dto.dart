@@ -55,7 +55,7 @@ abstract class CreateGradeDto
 
   /// Maximum possible marks
   @BuiltValueField(wireName: r'max_marks')
-  num get maxMarks;
+  int get maxMarks;
 
   /// Letter grade (e.g., A, B+, C)
   @BuiltValueField(wireName: r'letter_grade')
@@ -63,7 +63,7 @@ abstract class CreateGradeDto
 
   /// Grade points
   @BuiltValueField(wireName: r'points')
-  num? get points;
+  int? get points;
 
   /// Teacher remarks
   @BuiltValueField(wireName: r'remarks')
@@ -133,7 +133,7 @@ class _$CreateGradeDtoSerializer
     yield r'max_marks';
     yield serializers.serialize(
       object.maxMarks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     if (object.letterGrade != null) {
       yield r'letter_grade';
@@ -146,7 +146,7 @@ class _$CreateGradeDtoSerializer
       yield r'points';
       yield serializers.serialize(
         object.points,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.remarks != null) {
@@ -233,8 +233,8 @@ class _$CreateGradeDtoSerializer
         case r'max_marks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.maxMarks = valueDes;
           break;
         case r'letter_grade':
@@ -247,8 +247,8 @@ class _$CreateGradeDtoSerializer
         case r'points':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.points = valueDes;
           break;
         case r'remarks':

@@ -22,11 +22,11 @@ class _$CreateGradeDto extends CreateGradeDto {
   @override
   final num marksObtained;
   @override
-  final num maxMarks;
+  final int maxMarks;
   @override
   final String? letterGrade;
   @override
-  final num? points;
+  final int? points;
   @override
   final String? remarks;
 
@@ -139,17 +139,17 @@ class CreateGradeDtoBuilder
   set marksObtained(num? marksObtained) =>
       _$this._marksObtained = marksObtained;
 
-  num? _maxMarks;
-  num? get maxMarks => _$this._maxMarks;
-  set maxMarks(num? maxMarks) => _$this._maxMarks = maxMarks;
+  int? _maxMarks;
+  int? get maxMarks => _$this._maxMarks;
+  set maxMarks(int? maxMarks) => _$this._maxMarks = maxMarks;
 
   String? _letterGrade;
   String? get letterGrade => _$this._letterGrade;
   set letterGrade(String? letterGrade) => _$this._letterGrade = letterGrade;
 
-  num? _points;
-  num? get points => _$this._points;
-  set points(num? points) => _$this._points = points;
+  int? _points;
+  int? get points => _$this._points;
+  set points(int? points) => _$this._points = points;
 
   String? _remarks;
   String? get remarks => _$this._remarks;

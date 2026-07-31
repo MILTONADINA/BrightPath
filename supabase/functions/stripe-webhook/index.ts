@@ -448,6 +448,127 @@ export async function creditFeeInvoice(
   return true;
 }
 
+export type StripeFeeSettlementDb =
+  & SubscriptionRefundDb
+  & InvoiceRpcClient;
+
+/**
+ * Compare-and-set a student-fee payment from the expected source status.
+ * Returning the matched row lets callers reserve invoice side effects for the
+ * single delivery that won the transition.
+ */
+export async function reconcileFeePayment(
+  db: StripeFeeSettlementDb,
+  paymentRef: string,
+  fromStatus: string,
+  data: Record<string, unknown>,
+): Promise<FeeRow[]> {
+  const { data: rows, error } = await db
+    .from("payments")
+    .update(data)
+    .eq("payment_reference", paymentRef)
+    .eq("status", fromStatus)
+    .select("id, tenant_id, amount, invoice_id");
+  if (error) {
+    throw new Error(
+      `payments status flip failed for ${paymentRef}: ${
+        (error as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  return (rows ?? []) as FeeRow[];
+}
+
+/**
+ * Tell an already-settled fee row from a genuinely absent one. Supabase reads
+ * resolve database failures in `{ error }`; failing closed here prevents an
+ * outage from cross-wiring a fee PaymentIntent into subscription settlement.
+ */
+export async function feePaymentExists(
+  db: StripeFeeSettlementDb,
+  paymentRef: string,
+): Promise<boolean> {
+  const { data: row, error } = await db
+    .from("payments")
+    .select("id")
+    .eq("payment_reference", paymentRef)
+    .maybeSingle();
+  if (error) {
+    throw new Error(
+      `fee payment lookup failed for ${paymentRef}: ${
+        (error as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  return !!row;
+}
+
+export type StripeSucceededSettlement =
+  | "fee-settled"
+  | "fee-already-settled"
+  | "subscription-settled"
+  | "payment-not-found";
+
+export class StripeFeeInvoiceCreditError extends Error {
+  constructor(paymentRef: string) {
+    super(`invoice credit failed for fee payment ${paymentRef}`);
+    this.name = "StripeFeeInvoiceCreditError";
+  }
+}
+
+/**
+ * Settle one successful Stripe PaymentIntent across the two independent
+ * payment domains that share this webhook. A replay can never credit a fee
+ * invoice twice: only the delivery that wins pending->completed invokes the
+ * invoice RPC, while an existing terminal fee row blocks subscription fallback.
+ */
+export async function settleStripeSucceededPayment(
+  db: StripeFeeSettlementDb,
+  paymentRef: string,
+  eventId: string,
+): Promise<StripeSucceededSettlement> {
+  const feeRows = await reconcileFeePayment(db, paymentRef, "pending", {
+    status: "completed",
+    metadata: { stripe_event_id: eventId },
+  });
+
+  if (feeRows.length > 0) {
+    try {
+      await creditFeeInvoice(db, feeRows[0], 1);
+    } catch (creditError) {
+      console.error(
+        `[Stripe Webhook] Invoice credit failed for ${paymentRef}; reverting completed->pending:`,
+        creditError,
+      );
+      await requireMatchedRollback(
+        db
+          .from("payments")
+          .update({ status: "pending" })
+          .eq("id", feeRows[0].id)
+          .eq("tenant_id", feeRows[0].tenant_id)
+          .eq("status", "completed")
+          .eq("metadata->>stripe_event_id", eventId)
+          .select("id"),
+        `fee payment completed->pending rollback failed for ${paymentRef}`,
+      );
+      throw new StripeFeeInvoiceCreditError(paymentRef);
+    }
+    return "fee-settled";
+  }
+
+  if (await feePaymentExists(db, paymentRef)) {
+    return "fee-already-settled";
+  }
+
+  const settledSubscription = await reconcileStripeSubscriptionPayment(
+    db,
+    paymentRef,
+    "pending",
+    "completed",
+  );
+  return settledSubscription ? "subscription-settled" : "payment-not-found";
+}
+
 export type FeeRefundDb = SubscriptionRefundDb & InvoiceRpcClient;
 
 /**
@@ -653,49 +774,6 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // back to the subscription row. This keeps the initiation->webhook flow
     // consistent for both without cross-wiring them.
 
-    // Reconcile a student-fee payment by PaymentIntent id. The settlement is
-    // guarded by `fromStatus` so the transition is idempotent + monotonic: a
-    // re-delivered event whose row is no longer in the expected source state
-    // matches 0 rows and is a no-op. Returns the number of rows matched so the
-    // caller can decide whether to try the subscription table instead.
-    const reconcileFeePayment = async (
-      paymentRef: string,
-      fromStatus: string,
-      data: Record<string, unknown>,
-    ): Promise<FeeRow[]> => {
-      const { data: rows, error } = await supabase
-        .from("payments")
-        .update(data)
-        .eq("payment_reference", paymentRef)
-        .eq("status", fromStatus)
-        .select("id, tenant_id, amount, invoice_id");
-      // Surface a PostgREST failure instead of swallowing it: an unknown-column
-      // write (e.g. a column that does not exist on `payments`) returns an error
-      // and 0 rows, which would otherwise silently no-op the settlement — the
-      // fee payment never flips to completed and the invoice is never credited.
-      if (error) {
-        console.error(
-          `[Stripe Webhook] reconcileFeePayment update failed for ${paymentRef}:`,
-          error,
-        );
-        throw error;
-      }
-      return (rows ?? []) as FeeRow[];
-    };
-
-    // Distinguish "row exists but is not in the expected source state" from
-    // "no such fee row at all" so the caller only falls back to the
-    // subscription flow for the latter. Without this, a re-delivered event on
-    // an already-settled fee payment would spill into the subscription path.
-    const feePaymentExists = async (paymentRef: string): Promise<boolean> => {
-      const { data: row } = await supabase
-        .from("payments")
-        .select("id")
-        .eq("payment_reference", paymentRef)
-        .maybeSingle();
-      return !!row;
-    };
-
     // ------------------------------------------------------------------------
     // Idempotency gate (mirrors the mpesa-webhook pattern): persist the Stripe
     // event.id to webhook_logs.(provider,event_id) — a UNIQUE key. Stripe
@@ -754,7 +832,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // 23505 violation from a genuine replay, or a 500 on any other insert
     // failure) or null to continue to the success response.
     const recordDedupMarker = async (): Promise<Response | null> => {
-      if (!logTenantId) return null;
+      if (!logTenantId) {
+        return null;
+      }
       const { error: dedupError } = await supabase
         .from("webhook_logs")
         .insert({
@@ -765,7 +845,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           payload: event.data.object,
           processed_at: new Date().toISOString(),
         });
-      if (!dedupError) return null;
+      if (!dedupError) {
+        return null;
+      }
       if (dedupError.code === "23505") {
         // Unique violation -> this event.id was already fully settled on an
         // earlier delivery; the re-run of the switch above was an idempotent
@@ -814,39 +896,14 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
 
-        const feeRows = await reconcileFeePayment(paymentIntent.id, "pending", {
-          status: "completed",
-          metadata: { stripe_event_id: event.id },
-        });
-
-        if (feeRows.length > 0) {
-          // Credit the linked invoice's amount_paid atomically — see
-          // creditFeeInvoice. Only runs because the row transitioned
-          // pending->completed above, so replays never re-credit.
-          try {
-            await creditFeeInvoice(supabase, feeRows[0], 1);
-          } catch (creditErr) {
-            // The credit failed AFTER the pending->completed flip committed.
-            // REVERT the flip (guarded by status='completed' so only this
-            // invocation's own flip is undone) so the payment returns to
-            // 'pending' — re-arming both the idempotency gate and the
-            // stale-payment cron — and return 5xx WITHOUT recording the dedup
-            // marker so Stripe RETRIES and re-processes the credit cleanly.
-            console.error(
-              `[Stripe Webhook] Invoice credit failed for ${paymentIntent.id}; reverting completed->pending:`,
-              creditErr,
-            );
-            await requireMatchedRollback(
-              supabase
-                .from("payments")
-                .update({ status: "pending" })
-                .eq("id", feeRows[0].id)
-                .eq("tenant_id", feeRows[0].tenant_id)
-                .eq("status", "completed")
-                .eq("metadata->>stripe_event_id", event.id)
-                .select("id"),
-              `fee payment completed->pending rollback failed for ${paymentIntent.id}`,
-            );
+        try {
+          await settleStripeSucceededPayment(
+            supabase,
+            paymentIntent.id,
+            event.id,
+          );
+        } catch (error) {
+          if (error instanceof StripeFeeInvoiceCreditError) {
             return new Response(
               JSON.stringify({ error: "Invoice credit failed" }),
               {
@@ -855,15 +912,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
               },
             );
           }
-        } else if (!(await feePaymentExists(paymentIntent.id))) {
-          // Only fall back to the subscription flow when there is genuinely no
-          // fee row — not when the fee row exists but is already settled.
-          await reconcileStripeSubscriptionPayment(
-            supabase,
-            paymentIntent.id,
-            "pending",
-            "completed",
-          );
+          throw error;
         }
         break;
       }
@@ -871,15 +920,21 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       case "payment_intent.payment_failed": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
 
-        const feeRows = await reconcileFeePayment(paymentIntent.id, "pending", {
-          status: "failed",
-          metadata: {
-            stripe_event_id: event.id,
-            failure_message: paymentIntent.last_payment_error?.message,
+        const feeRows = await reconcileFeePayment(
+          supabase,
+          paymentIntent.id,
+          "pending",
+          {
+            status: "failed",
+            metadata: {
+              stripe_event_id: event.id,
+              failure_message: paymentIntent.last_payment_error?.message,
+            },
           },
-        });
+        );
         if (
-          feeRows.length === 0 && !(await feePaymentExists(paymentIntent.id))
+          feeRows.length === 0 &&
+          !(await feePaymentExists(supabase, paymentIntent.id))
         ) {
           await reconcileStripeSubscriptionPayment(
             supabase,
@@ -905,7 +960,10 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             currency: charge.currency,
           },
         );
-        if (!feeRefundFound && !(await feePaymentExists(intentId))) {
+        if (
+          !feeRefundFound &&
+          !(await feePaymentExists(supabase, intentId))
+        ) {
           // Subscription fallback: book EXACTLY the refunded amount (partial
           // refunds reduce the payment's net; only a full refund is terminal).
           await applySubscriptionRefund(supabase, intentId, {
@@ -926,7 +984,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // marker. On a genuine replay this hits the unique 23505 and returns a 200
     // duplicate; any other insert error returns 5xx for Stripe to retry.
     const dedupResponse = await recordDedupMarker();
-    if (dedupResponse) return dedupResponse;
+    if (dedupResponse) {
+      return dedupResponse;
+    }
 
     return new Response(JSON.stringify({ received: true }), {
       status: 200,

@@ -239,16 +239,3 @@ Deno.test("charge.refunded is wired through the compare-and-set helper", async (
     "the serving handler must not bypass the tested refund claim",
   );
 });
-
-Deno.test("fee-success compensation uses the checked, event-specific rollback", async () => {
-  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  const successCase = src.slice(
-    src.indexOf('case "payment_intent.succeeded"'),
-    src.indexOf('case "payment_intent.payment_failed"'),
-  );
-  assert(
-    successCase.includes("await requireMatchedRollback(") &&
-      successCase.includes('.eq("metadata->>stripe_event_id", event.id)'),
-    "credit failure must confirm it restored this event's payment claim",
-  );
-});

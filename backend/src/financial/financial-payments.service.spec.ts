@@ -10,6 +10,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
 
+function withPaymentLock<T extends object>(
+  tx: T,
+): T & { $executeRaw: jest.Mock } {
+  if (!('$executeRaw' in tx)) {
+    Object.assign(tx, { $executeRaw: jest.fn().mockResolvedValue(1) });
+  }
+  return tx as T & { $executeRaw: jest.Mock };
+}
+
 describe('FinancialPaymentsService', () => {
   let service: FinancialPaymentsService;
 
@@ -89,7 +98,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
@@ -131,7 +140,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -183,7 +192,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -210,7 +219,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -240,7 +249,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -286,7 +295,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -319,7 +328,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -355,7 +364,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -399,7 +408,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(tx),
+        cb(withPaymentLock(tx)),
       );
 
       await expect(
@@ -436,7 +445,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(tx),
+        cb(withPaymentLock(tx)),
       );
 
       await expect(
@@ -528,7 +537,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', validated);
@@ -551,7 +560,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -583,7 +592,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -623,7 +632,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -665,7 +674,7 @@ describe('FinancialPaymentsService', () => {
           },
         };
         (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-          cb(mockTx),
+          cb(withPaymentLock(mockTx)),
         );
         await expect(
           service.recordPayment('t1', 'user-1', {
@@ -686,7 +695,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(
@@ -704,7 +713,7 @@ describe('FinancialPaymentsService', () => {
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
       // assertStudentInTenant -> students.findFirst returns null = not in tenant.
       mockPrismaService.students.findFirst.mockResolvedValue(null);
@@ -749,7 +758,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
@@ -776,6 +785,114 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
+    it('serializes concurrent keyless cash submissions on their natural key', async () => {
+      const shared = {
+        amountPaid: 0,
+        payments: [] as Array<Record<string, unknown>>,
+      };
+      let lockHeld = false;
+      const waiters: Array<() => void> = [];
+
+      function makeTx() {
+        let release: (() => void) | undefined;
+        return {
+          $executeRaw: jest.fn(
+            () =>
+              new Promise<number>((resolve) => {
+                const acquire = () => {
+                  lockHeld = true;
+                  release = () => {
+                    lockHeld = false;
+                    waiters.shift()?.();
+                  };
+                  resolve(1);
+                };
+                if (lockHeld) waiters.push(acquire);
+                else acquire();
+              }),
+          ),
+          payments: {
+            findFirst: jest.fn(
+              async ({ where }: { where: Record<string, unknown> }) => {
+                if (where.id) {
+                  return shared.payments.find((row) => row.id === where.id);
+                }
+                const row = shared.payments[0];
+                return row ? { id: row.id } : null;
+              },
+            ),
+            create: jest.fn(
+              async ({ data }: { data: Record<string, unknown> }) => {
+                const row = {
+                  ...data,
+                  id: `pay-${shared.payments.length + 1}`,
+                };
+                shared.payments.push(row);
+                return row;
+              },
+            ),
+          },
+          invoices: {
+            findFirst: jest.fn(async () => ({
+              id: 'inv-1',
+              amount_paid: shared.amountPaid,
+              total_amount: 100,
+              student_id: 'stu-1',
+              status: 'pending',
+              currency: 'KES',
+            })),
+            updateMany: jest.fn(
+              async ({
+                where,
+                data,
+              }: {
+                where: { amount_paid?: { lte: number } };
+                data: { amount_paid?: { increment: number } };
+              }) => {
+                if (
+                  where.amount_paid?.lte !== undefined &&
+                  shared.amountPaid > where.amount_paid.lte
+                ) {
+                  return { count: 0 };
+                }
+                if (data.amount_paid?.increment !== undefined) {
+                  shared.amountPaid += data.amount_paid.increment;
+                }
+                return { count: 1 };
+              },
+            ),
+          },
+          release: () => release?.(),
+        };
+      }
+
+      (mockPrismaService as any).$transaction = jest.fn(
+        async (callback: Function) => {
+          const tx = makeTx();
+          try {
+            return await callback(tx);
+          } finally {
+            tx.release();
+          }
+        },
+      );
+      const request = {
+        amount: 40,
+        payment_method: 'cash',
+        invoice_id: 'inv-1',
+        payment_date: '2026-04-01',
+      };
+
+      const [first, second] = await Promise.all([
+        service.recordPayment('t1', 'user-1', request),
+        service.recordPayment('t1', 'user-1', request),
+      ]);
+
+      expect(shared.payments).toHaveLength(1);
+      expect(shared.amountPaid).toBe(40);
+      expect(second.id).toBe(first.id);
+    });
+
     // R72-14: a genuinely NEW cash payment (no natural-key match) still creates
     // and credits — the guard must not block legitimate distinct payments.
     it('creates and credits a cash payment when no natural-key duplicate exists', async () => {
@@ -800,7 +917,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await service.recordPayment('t1', 'user-1', {
@@ -846,7 +963,7 @@ describe('FinancialPaymentsService', () => {
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(mockTx),
+        cb(withPaymentLock(mockTx)),
       );
 
       await expect(

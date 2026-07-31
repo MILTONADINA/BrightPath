@@ -22,11 +22,9 @@ import { Prisma, PrismaClient } from '@prisma/client';
  *    `postgres` role bypasses RLS, so an unscoped match could leak/credit across
  *    tenants).
  *
- * RESIDUAL RACE: two truly-concurrent keyless submits can both pass this read
- * before either insert commits. The proposed partial unique index
- * @@unique([tenant_id, invoice_id, student_id, amount, payment_date]) WHERE
- * payment_reference IS NULL AND deleted_at IS NULL would make the keyless path
- * durable; not added here (read-only on schema — migration proposed).
+ * The caller serializes keyless submissions on that complete natural key with
+ * a transaction-scoped advisory lock. The waiter therefore runs this lookup
+ * only after the winning insert commits and returns the same payment row.
  */
 
 // Window in which an identical keyless payment is treated as a replay, not a
@@ -36,20 +34,46 @@ const DEDUP_WINDOW_MS = 5 * 60 * 1000;
 // The transaction-client's `payments` delegate (tx.payments). Typed off the
 // PrismaClient so the real findFirst overloads (and the test mock) both satisfy it.
 type PaymentDelegate = Pick<PrismaClient['payments'], 'findFirst'>;
+type LockClient = Pick<Prisma.TransactionClient, '$executeRaw'>;
+
+export interface PaymentDedupArgs {
+  transactionReference?: string;
+  invoiceId?: string;
+  studentId: string;
+  amount: number;
+  paymentMethod?: string;
+  // resolveTenantLocalDate yields YYYY-MM-DD; explicit DTO dates arrive as Date.
+  paymentDate: Date | string;
+}
+
+/** Serialize a keyless natural-key lookup and insert for the transaction. */
+export async function lockKeylessPayment(
+  tx: LockClient,
+  tenantId: string,
+  args: PaymentDedupArgs,
+): Promise<void> {
+  if (args.transactionReference) return;
+  const paymentDate =
+    args.paymentDate instanceof Date
+      ? args.paymentDate.toISOString().slice(0, 10)
+      : String(args.paymentDate);
+  const lockKey = `financial-payment:${JSON.stringify([
+    tenantId,
+    args.invoiceId ?? null,
+    args.studentId,
+    Math.round(args.amount * 100),
+    args.paymentMethod ?? null,
+    paymentDate,
+  ])}`;
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+  );
+}
 
 export async function findDuplicatePayment(
   payments: PaymentDelegate,
   tenantId: string,
-  args: {
-    transactionReference?: string;
-    invoiceId?: string;
-    studentId: string;
-    amount: number;
-    paymentMethod?: string;
-    // Date | string: resolveTenantLocalDate yields a YYYY-MM-DD string for the
-    // @db.Date column; Prisma accepts a date-only string in the filter below.
-    paymentDate: Date | string;
-  },
+  args: PaymentDedupArgs,
 ): Promise<{ id: string } | null> {
   if (args.transactionReference) {
     const dup = await payments.findFirst({

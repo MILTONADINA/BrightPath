@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
-import { findDuplicatePayment } from './financial-payment-dedup.helper';
+import {
+  findDuplicatePayment,
+  lockKeylessPayment,
+} from './financial-payment-dedup.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -81,14 +84,18 @@ export class FinancialPaymentsService {
       );
 
       // R72-14: UNCONDITIONAL idempotency — ref rejects a replay; else a short-window natural-key match is a double-submit → return existing.
-      const dup = await findDuplicatePayment(tx.payments, tenantId, {
+      const dedupArgs = {
         transactionReference: ref,
         invoiceId,
         studentId,
         amount,
         paymentMethod: data.payment_method as string,
         paymentDate,
-      });
+      };
+      // No DB uniqueness backs a keyless cash payment. Serialize this natural
+      // key so the waiter performs its duplicate read after the winner commits.
+      await lockKeylessPayment(tx, tenantId, dedupArgs);
+      const dup = await findDuplicatePayment(tx.payments, tenantId, dedupArgs);
       if (dup) {
         const existing = await tx.payments.findFirst({
           where: { id: dup.id, tenant_id: tenantId },

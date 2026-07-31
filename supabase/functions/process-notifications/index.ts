@@ -25,6 +25,11 @@ import {
   buildNotificationRow,
   missingRequiredField,
 } from "./notification-row.ts";
+import {
+  buildNotificationReplayKey,
+  completeNotificationReplay,
+  reserveNotificationReplay,
+} from "./replay-claim.ts";
 
 // process-notifications uses an extended CORS header set to allow HMAC auth
 // headers. Build per-request so the origin allowlist is respected.
@@ -95,6 +100,37 @@ serve(async (req: Request) => {
 
     const supabase = createSupabaseClient(true);
 
+    // Freshness alone does not prevent replay within the five-minute HMAC
+    // window. Atomically reserve the exact authenticated timestamp/body before
+    // any notification side effect. Concurrent duplicates either receive the
+    // first cached response or back off while its reservation is in flight.
+    const replayKey = await buildNotificationReplayKey(
+      req.headers.get("x-timestamp")!,
+      body,
+    );
+    const replay = await reserveNotificationReplay(supabase, replayKey);
+    if (replay.status === "cached") {
+      return new Response(JSON.stringify(replay.response), {
+        status: replay.statusCode,
+        headers: {
+          ...extendedCorsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    if (replay.status === "in_flight") {
+      return new Response(
+        JSON.stringify({ error: "Notification request already in progress" }),
+        {
+          status: 409,
+          headers: {
+            ...extendedCorsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     const results = {
       processed: 0,
       failed: 0,
@@ -163,17 +199,26 @@ serve(async (req: Request) => {
       }
     }
 
+    const responsePayload = {
+      // success reflects reality: only true when every notification persisted.
+      success: results.failed === 0,
+      processed: results.processed,
+      failed: results.failed,
+      ...(results.errors.length > 0 ? { errors: results.errors } : {}),
+    };
+    const responseStatus = results.failed > 0 ? 207 : 200;
+    await completeNotificationReplay(
+      supabase,
+      replayKey,
+      responseStatus,
+      responsePayload,
+    );
+
     return new Response(
-      JSON.stringify({
-        // success reflects reality: only true when every notification persisted.
-        success: results.failed === 0,
-        processed: results.processed,
-        failed: results.failed,
-        ...(results.errors.length > 0 ? { errors: results.errors } : {}),
-      }),
+      JSON.stringify(responsePayload),
       {
         // 207 Multi-Status when some but not all succeeded; 200 when all clean.
-        status: results.failed > 0 ? 207 : 200,
+        status: responseStatus,
         headers: {
           ...extendedCorsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

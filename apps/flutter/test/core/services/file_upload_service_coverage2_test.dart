@@ -1,22 +1,18 @@
 // test/core/services/file_upload_service_coverage2_test.dart
 //
 // Second-pass coverage for FileUploadService — the failure-propagation paths of
-// `upload()` that do NOT require a successful presigned PUT.
+// `upload()` plus the durable queue handoff before a presigned PUT.
 //
-// NOTE: The online *success* path (and the step-3 confirm-fails-after-a-good-PUT
-// case) cannot be exercised hermetically under `flutter test`. Those paths reach
-// `FileUploadHttp.putToStorage`, which performs a real `PUT` through the source's
-// private static `_storageDio` (a Dio instance that holds no per-request state
-// and cannot be injected or stubbed from a test). Standing up a loopback
-// `HttpServer` to absorb the PUT proved non-deterministic in the test harness
-// (status-error / "Failed to upload file to storage"), so those tests were
-// removed as genuinely unreachable here. They belong in an integration test
-// against a real Storage backend.
+// NOTE: Real storage success is not exercised here: FileUploadHttp.putToStorage
+// uses its isolated Dio client. The sibling file_upload_online_checkpoint_test
+// injects FileUploadProtocol and covers success, confirm loss, signed-URL loss,
+// process restart, and resume-without-another-PUT deterministically. This suite
+// retains the real HTTP wrapper's presign and refused-PUT failure coverage.
 //
-// What remains is fully deterministic: no DNS, no external sockets, no platform
-// channels, no Supabase. Step 1 and step 3 are served by a subclassed ApiClient
-// returning canned Dio Responses; the only failures we assert short-circuit
-// before (or fail inside) the transport without needing a server to answer 200.
+// What remains is fully deterministic: no DNS, no Supabase, and an injected
+// application-support outbox. Step 1 and step 3 are served by a subclassed
+// ApiClient returning canned Dio Responses; the only failures we assert
+// short-circuit before (or fail inside) the transport without a 200 response.
 
 import 'dart:io';
 
@@ -65,7 +61,10 @@ class _ScriptedApiClient extends ApiClient {
   }
 }
 
-File _makeTempFile(String name, {String contents = 'payload-bytes-1234567890'}) {
+File _makeTempFile(
+  String name, {
+  String contents = 'payload-bytes-1234567890',
+}) {
   final file =
       File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
   file.writeAsStringSync(contents);
@@ -80,18 +79,30 @@ void main() {
 
   /// Builds a service backed by a real in-memory sync queue and a scripted
   /// ApiClient. Always online so the failure paths inside `upload()` run.
-  Future<({FileUploadService service, _ScriptedApiClient api, SyncQueueManager queue})>
-      buildOnlineService({
+  Future<
+      ({
+        FileUploadService service,
+        _ScriptedApiClient api,
+        SyncQueueManager queue
+      })> buildOnlineService({
     required Map<String, Map<String, dynamic>? Function()> bodies,
     Map<String, Object> errors = const {},
   }) async {
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
+    final outboxDirectory =
+        await Directory.systemTemp.createTemp('fus_cov2_outbox_');
+    addTearDown(() async {
+      if (outboxDirectory.existsSync()) {
+        await outboxDirectory.delete(recursive: true);
+      }
+    });
     final api = _ScriptedApiClient(bodies: bodies, errors: errors);
     final service = FileUploadService(
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      outbox: FileUploadOutbox(directory: () async => outboxDirectory),
     );
     return (service: service, api: api, queue: queue);
   }
@@ -99,7 +110,7 @@ void main() {
   group('FileUploadService.upload — online failure propagation', () {
     test(
         'a step-1 DioException surfaces as FileUploadException out of upload() '
-        '(nothing queued — we are online)', () async {
+        'and remains queued despite the online preflight', () async {
       final ctx = await buildOnlineService(
         bodies: const {},
         errors: {
@@ -122,18 +133,25 @@ void main() {
           ),
         ),
       );
-      // Online failures are NOT a FileUploadOfflineException and do not queue.
-      expect(ctx.queue.pending, isEmpty);
+      // The connectivity snapshot was stale: automatic replay owns a durable
+      // staged copy instead of requiring the user to recapture the attachment.
+      expect(ctx.queue.pending, hasLength(1));
+      expect(
+        File(ctx.queue.pending.single.data['filePath'] as String).existsSync(),
+        isTrue,
+      );
     });
 
     test(
         'a missing uploadUrl in step 1 propagates a FileUploadException out of '
         'upload()', () async {
-      final ctx = await buildOnlineService(bodies: {
-        // Present-but-incomplete payload: path only, no uploadUrl → the R64
-        // contract ({uploadUrl, path}) rejects it.
-        '/files/upload-url': () => {'path': 'uploads/no-url.bin'},
-      },);
+      final ctx = await buildOnlineService(
+        bodies: {
+          // Present-but-incomplete payload: path only, no uploadUrl → the R64
+          // contract ({uploadUrl, path}) rejects it.
+          '/files/upload-url': () => {'path': 'uploads/no-url.bin'},
+        },
+      );
       final file = _makeTempFile('fus_cov2_missing_url.bin');
 
       await expectLater(
@@ -153,15 +171,17 @@ void main() {
         'FileUploadException and confirm is never reached', () async {
       // Step 1 hands back a presigned URL pointing at a closed loopback port,
       // so putToStorage fails with a connectionError that the source wraps.
-      final ctx = await buildOnlineService(bodies: {
-        '/files/upload-url': () => {
-              // R64 contract: {uploadUrl, path} — fileId no longer exists.
-              'uploadUrl': 'http://127.0.0.1:1/refused',
-              'path': 'uploads/file-step2-fail.bin',
-            },
-        '/files/confirm': () =>
-            {'fileUrl': 'https://cdn.example.com/should-not-happen.bin'},
-      },);
+      final ctx = await buildOnlineService(
+        bodies: {
+          '/files/upload-url': () => {
+                // R64 contract: {uploadUrl, path} — fileId no longer exists.
+                'uploadUrl': 'http://127.0.0.1:1/refused',
+                'path': 'uploads/file-step2-fail.bin',
+              },
+          '/files/confirm': () =>
+              {'fileUrl': 'https://cdn.example.com/should-not-happen.bin'},
+        },
+      );
       final file = _makeTempFile('fus_cov2_step2_fail.bin');
 
       await expectLater(
@@ -175,7 +195,15 @@ void main() {
         ),
       );
       // Confirm (step 3) must not have run.
-      expect(ctx.api.calls.map((c) => c.key), isNot(contains('/files/confirm')));
+      expect(
+        ctx.api.calls.map((c) => c.key),
+        isNot(contains('/files/confirm')),
+      );
+      expect(ctx.queue.pending, hasLength(1));
+      expect(
+        ctx.queue.pending.single.data.containsKey('uploadedPath'),
+        isFalse,
+      );
     });
   });
 }

@@ -57,10 +57,10 @@ export class EntitlementsQuotaController {
   }
 
   @Post('quota/increment')
-  // TEACHER must meter its own SMS/AI usage (portal useSMS calls increment
-  // after a teacher send); the sibling quota/check + quota/usage already grant
-  // TEACHER, so without this teacher activity was checked but never counted.
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
+  // Usage mutations are privileged. Feature services meter completed teacher
+  // operations server-side; a generic client-selected key could poison shared
+  // tenant counters and deny legitimate operations for the billing period.
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(
     @Req() req: Request,

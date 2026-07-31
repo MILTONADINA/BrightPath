@@ -8,12 +8,12 @@ import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { OnboardingService } from '../onboarding/onboarding.service';
+import { StaffService } from '../staff/staff.service';
 
 describe('OwnerService', () => {
   let service: OwnerService;
-  const mockOnboarding = {
-    createInvitation: jest.fn(),
+  const mockStaffService = {
+    create: jest.fn(),
   };
   const mockPrisma = {
     organizations: {
@@ -79,7 +79,7 @@ describe('OwnerService', () => {
         OwnerAggregatedReportService,
         OwnerContextService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: OnboardingService, useValue: mockOnboarding },
+        { provide: StaffService, useValue: mockStaffService },
       ],
     }).compile();
     service = module.get<OwnerService>(OwnerService);
@@ -539,14 +539,12 @@ describe('OwnerService', () => {
   });
 
   describe('invitePrincipal', () => {
-    it('creates a pending principal invitation via the canonical path', async () => {
-      mockPrisma.schools.findFirst.mockResolvedValueOnce({ id: 'school-1' });
-      mockOnboarding.createInvitation.mockResolvedValueOnce({
-        invitation_id: 'inv-1',
-        invitation_url: 'https://app/accept-invitation?token=abc',
-        notification_sent: true,
-        notification_error: null,
+    it('creates a principal staff identity for the selected school organization', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValueOnce({
+        id: 'school-1',
+        organization_id: 'org-1',
       });
+      mockStaffService.create.mockResolvedValueOnce({ id: 'staff-1' });
       const result = await service.invitePrincipal(
         'school-1',
         'test@test.com',
@@ -558,23 +556,22 @@ describe('OwnerService', () => {
       expect(result).toMatchObject({
         success: true,
         invited: 'test@test.com',
-        invitationId: 'inv-1',
-        notificationSent: true,
+        staffId: 'staff-1',
       });
-      // Delegates to the canonical OnboardingService.createInvitation, which
-      // writes to user_invitations_v2 AND sends the invite email.
-      expect(mockOnboarding.createInvitation).toHaveBeenCalledWith(
-        'tenant-1',
-        'owner-1',
+      expect(mockStaffService.create).toHaveBeenCalledWith(
         expect.objectContaining({
+          fullName: 'Test',
           email: 'test@test.com',
           role: 'principal',
-          channel: 'email',
+          designation: 'Principal',
+          organizationId: 'org-1',
         }),
+        'owner-1',
+        'tenant-1',
       );
     });
 
-    it('throws without a tenant + 404s a foreign school', async () => {
+    it('throws without a tenant and does not provision a foreign school', async () => {
       await expect(
         service.invitePrincipal('s', 'e@x.com', 'n', 'u', ''),
       ).rejects.toThrow('Tenant context required');
@@ -582,6 +579,19 @@ describe('OwnerService', () => {
       await expect(
         service.invitePrincipal('s', 'e@x.com', 'n', 'u', 'tenant-1'),
       ).rejects.toThrow('School not found');
+      expect(mockStaffService.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the selected school has no organization', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's',
+        organization_id: null,
+      });
+
+      await expect(
+        service.invitePrincipal('s', 'e@x.com', 'n', 'u', 'tenant-1'),
+      ).rejects.toThrow('School has no organization defined');
+      expect(mockStaffService.create).not.toHaveBeenCalled();
     });
   });
 

@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { createStaffRecordRow } from './misc-staff-record.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
+import { provisionImportedStaffProfile } from './misc-staff-profile-provisioning.helper';
 import {
   StaffImportAssignClassTeacherDto,
   StaffImportAssignHodDto,
@@ -30,52 +31,12 @@ export class MiscStaffImportWriteService {
   ) {}
 
   async createProfile(userId: string, dto: StaffImportProfileDto) {
-    const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
-    if (!dto.email) {
-      throw new BadRequestException('Email is required to create a profile');
-    }
-    const { data, error } = await this.supabase.auth.admin.inviteUserByEmail(
-      dto.email,
-      {
-        data: { full_name: dto.full_name, tenant_id: tenantId, role: 'staff' },
-      },
+    return provisionImportedStaffProfile(
+      this.prisma,
+      this.supabase,
+      userId,
+      dto,
     );
-    if (error || !data.user) {
-      throw new BadRequestException(
-        `Failed to provision auth user: ${error?.message ?? 'unknown error'}`,
-      );
-    }
-    const newId = data.user.id;
-    try {
-      const profile = await this.prisma.profiles.upsert({
-        where: { id: newId },
-        create: {
-          id: newId,
-          tenant_id: tenantId,
-          school_id: dto.school_id ?? null,
-          full_name: dto.full_name,
-          email: dto.email,
-          phone: dto.phone ?? null,
-          gender: dto.gender ?? null,
-          status: 'active',
-        },
-        update: { tenant_id: tenantId, full_name: dto.full_name },
-        select: { id: true, tenant_id: true, full_name: true, email: true },
-      });
-      return {
-        id: profile.id,
-        tenant_id: profile.tenant_id ?? tenantId,
-        full_name: profile.full_name ?? dto.full_name,
-        email: profile.email ?? dto.email,
-        role: 'staff',
-        created_at: new Date().toISOString(),
-      };
-    } catch (err: unknown) {
-      await this.supabase.auth.admin.deleteUser(newId);
-      throw new BadRequestException(
-        err instanceof Error ? err.message : 'Failed to create profile',
-      );
-    }
   }
 
   /**
@@ -89,14 +50,27 @@ export class MiscStaffImportWriteService {
 
     const profile = await this.prisma.profiles.findFirst({
       where: { id: dto.profileId, tenant_id: tenantId },
-      select: { tenant_id: true },
+      select: {
+        tenant_id: true,
+        organization_id: true,
+        school_id: true,
+      },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found in tenant');
     }
 
+    const organizationId = profile.organization_id ?? profile.school_id;
+    if (!organizationId) {
+      throw new BadRequestException(
+        'Staff profile has no organization defined',
+      );
+    }
     const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        id: organizationId,
+      },
       select: { id: true },
     });
     if (!org) {

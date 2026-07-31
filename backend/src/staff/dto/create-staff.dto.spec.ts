@@ -8,6 +8,7 @@ import { CreateStaffDto } from './create-staff.dto';
 const base = (overrides: Record<string, unknown> = {}) => ({
   fullName: 'Jane Doe',
   email: 'jane.doe@school.edu',
+  role: 'teacher',
   phone: '+254712345678',
   hireDate: '2025-01-15',
   ...overrides,
@@ -79,5 +80,42 @@ describe('CreateStaffDto', () => {
     const dto = plainToInstance(CreateStaffDto, payload);
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'fullName')).toBeDefined();
+  });
+
+  it('rejects a missing role', async () => {
+    const payload = base();
+    delete (payload as Record<string, unknown>).role;
+    const dto = plainToInstance(CreateStaffDto, payload);
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'role')).toBeDefined();
+  });
+
+  it('rejects a role outside the canonical application-role list', async () => {
+    const dto = plainToInstance(
+      CreateStaffDto,
+      base({ role: 'generic_staff' }),
+    );
+    const errors = await validate(dto);
+    const roleError = errors.find((e) => e.property === 'role');
+    expect(roleError?.constraints).toHaveProperty('isIn');
+  });
+
+  it('accepts an explicit organization UUID', async () => {
+    const dto = plainToInstance(
+      CreateStaffDto,
+      base({ organizationId: '7bf85b91-fad5-4d62-96fc-ad82b8eea0c3' }),
+    );
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a malformed organization id', async () => {
+    const dto = plainToInstance(
+      CreateStaffDto,
+      base({ organizationId: 'not-a-uuid' }),
+    );
+    const errors = await validate(dto);
+    expect(
+      errors.find((error) => error.property === 'organizationId')?.constraints,
+    ).toHaveProperty('isUuid');
   });
 });

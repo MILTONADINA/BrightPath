@@ -1,0 +1,83 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+interface StaffProvisioningContext {
+  tenantId: string;
+  organizationId: string;
+}
+
+/**
+ * Resolve the tenant + organization used by staff provisioning without ever
+ * choosing an unordered "first organization" from a multi-org tenant.
+ *
+ * An explicit organization must belong to the authenticated tenant. When it is
+ * omitted, bind to the creator's canonical profile organization (legacy
+ * school_id fallback only during the expand/contract window) and fail closed
+ * if the creator cannot supply that context.
+ */
+export async function resolveStaffProvisioningContext(
+  prisma: PrismaService,
+  creatorId: string,
+  tenantId: string | undefined,
+  requestedOrganizationId: string | undefined,
+): Promise<StaffProvisioningContext> {
+  let resolvedTenantId = tenantId;
+  let profile: {
+    tenant_id: string | null;
+    organization_id: string | null;
+    school_id: string | null;
+  } | null = null;
+
+  if (!resolvedTenantId || !requestedOrganizationId) {
+    if (!creatorId) {
+      throw new ForbiddenException(
+        'Cannot resolve the creator organization context',
+      );
+    }
+    profile = await prisma.profiles.findUnique({
+      where: { id: creatorId },
+      select: {
+        tenant_id: true,
+        organization_id: true,
+        school_id: true,
+      },
+    });
+    if (!profile) {
+      if (!resolvedTenantId) {
+        throw new BadRequestException('Tenant ID is required to create staff');
+      }
+      throw new NotFoundException('Creator profile not found');
+    }
+    if (resolvedTenantId && profile.tenant_id !== resolvedTenantId) {
+      throw new NotFoundException('Creator profile not found in tenant');
+    }
+    resolvedTenantId = resolvedTenantId ?? profile.tenant_id ?? undefined;
+  }
+
+  if (!resolvedTenantId) {
+    throw new BadRequestException('Tenant ID is required to create staff');
+  }
+
+  const organizationId =
+    requestedOrganizationId ??
+    profile?.organization_id ??
+    profile?.school_id ??
+    undefined;
+  if (!organizationId) {
+    throw new NotFoundException('Creator has no organization defined');
+  }
+
+  const organization = await prisma.organizations.findFirst({
+    where: { id: organizationId, tenant_id: resolvedTenantId },
+    select: { id: true },
+  });
+  if (!organization) {
+    throw new NotFoundException('Organization not found in tenant');
+  }
+
+  return { tenantId: resolvedTenantId, organizationId: organization.id };
+}

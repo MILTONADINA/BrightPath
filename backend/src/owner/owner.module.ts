@@ -15,10 +15,10 @@ import { OwnerAggregatedReportService } from './owner-aggregated-report.service'
 import { OwnerContextService } from './owner-context.service';
 import { OwnerOrganizationService } from './owner-organization.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { OnboardingModule } from '../onboarding/onboarding.module';
+import { StaffModule } from '../staff/staff.module';
 
 @Module({
-  imports: [PrismaModule, OnboardingModule],
+  imports: [PrismaModule, StaffModule],
   controllers: [
     OwnerController,
     OwnerAnalyticsController,

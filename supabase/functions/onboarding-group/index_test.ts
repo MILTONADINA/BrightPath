@@ -19,3 +19,17 @@ Deno.test("group onboarding authenticates the JWT but performs authorized writes
     "every ownership read/update must remain explicitly tenant scoped when RLS is bypassed",
   );
 });
+
+Deno.test("group onboarding dispatches each persisted principal invitation and reports delivery separately", () => {
+  assert(
+    src.includes("dispatchPrincipalInvitation"),
+    "persisting an invitation is not delivery; onboarding must invoke the canonical sender",
+  );
+  assert(
+    src.includes("invitation_created") &&
+      src.includes(
+        "principal_invited: invitationCreated && delivery.delivered",
+      ),
+    "the response must distinguish a persisted token from a delivered invitation",
+  );
+});

@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertSubmissionRowAccessible,
+  filterSubmissionRowsForCaller,
+  resolveCallerStudentId,
+  resolveSubmissionTenant,
+} from './assignment-submission-access.helper';
 
 /** Relations pulled onto every submission read (student + parent assignment). */
 const submissionInclude = {
@@ -36,32 +42,12 @@ type FileRow = Prisma.submission_filesGetPayload<object>;
  * the portal contract needs (`fetchSubmissionWithDetails`,
  * `fetchStudentSubmissions`). Tenant is ALWAYS resolved from the caller's JWT
  * (req.user.sub); a caller with no tenant gets an honest empty/404 result. The
- * Prisma DB role bypasses RLS, so a STUDENT caller is object-level restricted to
- * their OWN submissions to prevent enumerating a classmate's row.
+ * Prisma DB role bypasses RLS, so students are restricted to their own rows and
+ * plain teachers to assignments they own or whose class + subject they teach.
  */
 @Injectable()
 export class AssignmentSubmissionsReadService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
-  /** The caller's own students.id when they are a student, else null (staff). */
-  private async callerStudentId(
-    userId: string,
-    tenantId: string,
-  ): Promise<string | null> {
-    const s = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    return s?.id ?? null;
-  }
 
   /** submission_files has no Prisma relation — batch-load + group by submission. */
   private async loadFiles(
@@ -141,10 +127,14 @@ export class AssignmentSubmissionsReadService {
   }
 
   /** One submission with details; 404 for no-tenant, not-found, or a peer's row. */
-  async getOne(userId: string, submissionId: string) {
-    const tenantId = await this.tenant(userId);
+  async getOne(userId: string, submissionId: string, roles: string[] = []) {
+    const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) throw new NotFoundException('Submission not found');
-    const studentId = await this.callerStudentId(userId, tenantId);
+    const studentId = await resolveCallerStudentId(
+      this.prisma,
+      userId,
+      tenantId,
+    );
     const row = await this.prisma.assignment_submissions.findFirst({
       where: {
         id: submissionId,
@@ -154,16 +144,25 @@ export class AssignmentSubmissionsReadService {
       include: submissionInclude,
     });
     if (!row) throw new NotFoundException('Submission not found');
+    await assertSubmissionRowAccessible(
+      this.prisma,
+      { tenantId, userId, roles, callerStudentId: studentId },
+      row,
+    );
     const files = await this.loadFiles([row.id], tenantId);
     const graders = await this.loadGraderNames([row.graded_by]);
     return this.mapRow(row, files.get(row.id) ?? [], graders);
   }
 
   /** All of one student's submissions across assignments (tenant-scoped). */
-  async getForStudent(userId: string, studentId: string) {
-    const tenantId = await this.tenant(userId);
+  async getForStudent(userId: string, studentId: string, roles: string[] = []) {
+    const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) return [];
-    const callerStudent = await this.callerStudentId(userId, tenantId);
+    const callerStudent = await resolveCallerStudentId(
+      this.prisma,
+      userId,
+      tenantId,
+    );
     if (callerStudent && callerStudent !== studentId) return [];
     const rows = await this.prisma.assignment_submissions.findMany({
       where: { tenant_id: tenantId, student_id: studentId },
@@ -172,11 +171,21 @@ export class AssignmentSubmissionsReadService {
       include: submissionInclude,
     });
     if (!rows.length) return [];
+    const visibleRows = await filterSubmissionRowsForCaller(
+      this.prisma,
+      { tenantId, userId, roles, callerStudentId: callerStudent },
+      rows,
+    );
+    if (!visibleRows.length) return [];
     const files = await this.loadFiles(
-      rows.map((r) => r.id),
+      visibleRows.map((r) => r.id),
       tenantId,
     );
-    const graders = await this.loadGraderNames(rows.map((r) => r.graded_by));
-    return rows.map((r) => this.mapRow(r, files.get(r.id) ?? [], graders));
+    const graders = await this.loadGraderNames(
+      visibleRows.map((r) => r.graded_by),
+    );
+    return visibleRows.map((r) =>
+      this.mapRow(r, files.get(r.id) ?? [], graders),
+    );
   }
 }

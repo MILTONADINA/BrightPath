@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -7,6 +7,7 @@ type Mock = ReturnType<typeof jest.fn>;
 interface PrismaMock {
   profiles: { findUnique: Mock; findMany: Mock };
   students: { findFirst: Mock };
+  class_subjects: { findFirst: Mock };
   submission_files: { findMany: Mock };
   assignment_submissions: { findFirst: Mock; findMany: Mock };
 }
@@ -15,6 +16,7 @@ function buildPrisma(): PrismaMock {
   return {
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
     submission_files: { findMany: jest.fn() },
     assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
   };
@@ -87,7 +89,7 @@ describe('AssignmentSubmissionsReadService', () => {
         { id: 'grader1', full_name: 'Bob' },
       ]);
 
-      const result = await service.getOne('u1', 'sub1');
+      const result = await service.getOne('u1', 'sub1', ['admin']);
 
       const where =
         prisma.assignment_submissions.findFirst.mock.calls[0][0].where;
@@ -172,9 +174,44 @@ describe('AssignmentSubmissionsReadService', () => {
       prisma.submission_files.findMany.mockResolvedValue([]);
       prisma.profiles.findMany.mockResolvedValue([]); // grader not found
 
-      const result = await service.getOne('u1', 'sub1');
+      const result = await service.getOne('u1', 'sub1', ['admin']);
       expect(prisma.profiles.findMany).toHaveBeenCalled();
       expect(result.graded_by_profile).toBeNull();
+    });
+
+    it('404s a staff read whose parent assignment is unavailable', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        ...fullRow(),
+        lms_assignments: null,
+      });
+
+      await expect(
+        service.getOne('admin-user', 'sub1', ['admin']),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks a plain teacher from reading a submission outside classes they teach', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        ...fullRow(),
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'another-teacher',
+        },
+      });
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.getOne('plain-teacher', 'sub1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -238,6 +275,86 @@ describe('AssignmentSubmissionsReadService', () => {
       expect(row.files).toEqual([
         { name: 'f2', url: '/p2', type: '', size: 0 },
       ]);
+    });
+
+    it("filters submissions outside the plain teacher's classes and subjects", async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        {
+          ...fullRow(),
+          lms_assignments: {
+            ...fullRow().lms_assignments,
+            created_by: 'another-teacher',
+          },
+        },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.getForStudent('plain-teacher', 'stu1', ['teacher']),
+      ).resolves.toEqual([]);
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('propagates authorization lookup failures instead of hiding them as denials', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        {
+          ...fullRow(),
+          lms_assignments: {
+            ...fullRow().lms_assignments,
+            created_by: 'another-teacher',
+          },
+        },
+      ]);
+      prisma.class_subjects.findFirst.mockRejectedValue(
+        new Error('authorization lookup failed'),
+      );
+
+      await expect(
+        service.getForStudent('plain-teacher', 'stu1', ['teacher']),
+      ).rejects.toThrow('authorization lookup failed');
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns owned rows and reuses authorization for the same assignment scope', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      const owned = {
+        ...fullRow(),
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'plain-teacher',
+        },
+      };
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        owned,
+        { ...owned, id: 'sub2' },
+        { ...owned, id: 'orphan', lms_assignments: null },
+      ]);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Grader' },
+      ]);
+
+      const rows = await service.getForStudent('plain-teacher', 'stu1', [
+        'teacher',
+      ]);
+
+      expect(rows.map((row) => row.id)).toEqual(['sub1', 'sub2']);
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(prisma.submission_files.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          submission_id: { in: ['sub1', 'sub2'] },
+        },
+        take: 1000,
+      });
     });
   });
 });

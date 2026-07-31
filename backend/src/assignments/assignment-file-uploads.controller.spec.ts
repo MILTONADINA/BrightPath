@@ -18,7 +18,10 @@ describe('AssignmentFileUploadsController', () => {
     buffer: Buffer.from('x'),
     size: 1,
   };
-  const req = { user: { sub: 'user-1' } } as AuthenticatedRequest;
+  const req = {
+    user: { sub: 'user-1' },
+    userRoles: ['teacher'],
+  } as AuthenticatedRequest;
 
   beforeEach(async () => {
     service = {
@@ -59,6 +62,7 @@ describe('AssignmentFileUploadsController', () => {
       'user-1',
       'sub1',
       file,
+      ['teacher'],
     );
     expect(result).toEqual({ id: 'sf1' });
   });

@@ -53,7 +53,11 @@ export class AssignmentSubmissionsReadController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getForStudent(req.user?.sub ?? '', studentId);
+    return this.service.getForStudent(
+      req.user?.sub ?? '',
+      studentId,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('submissions/:id')
@@ -66,6 +70,6 @@ export class AssignmentSubmissionsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getOne(req.user?.sub ?? '', id);
+    return this.service.getOne(req.user?.sub ?? '', id, req.userRoles ?? []);
   }
 }

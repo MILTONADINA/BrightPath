@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
@@ -29,6 +30,7 @@ describe('AssignmentFileUploadsService', () => {
     lms_assignments: { findFirst: jest.Mock };
     assignment_submissions: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
+    class_subjects: { findFirst: jest.Mock };
     assignment_files: { create: jest.Mock };
     submission_files: { create: jest.Mock };
   };
@@ -42,6 +44,7 @@ describe('AssignmentFileUploadsService', () => {
       lms_assignments: { findFirst: jest.fn() },
       assignment_submissions: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
       assignment_files: { create: jest.fn() },
       submission_files: { create: jest.fn() },
     };
@@ -235,6 +238,11 @@ describe('AssignmentFileUploadsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's9',
+        lms_assignments: {
+          created_by: 'another-teacher',
+          class_id: 'c1',
+          subject_id: 'subject-1',
+        },
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.submission_files.create.mockResolvedValue({
@@ -248,6 +256,7 @@ describe('AssignmentFileUploadsService', () => {
         'u1',
         'sub1',
         makeFile(),
+        ['admin'],
       );
 
       const path = upload.mock.calls[0][0] as string;
@@ -296,15 +305,48 @@ describe('AssignmentFileUploadsService', () => {
       expect(prisma.submission_files.create).not.toHaveBeenCalled();
     });
 
+    it('blocks an unrelated plain teacher before uploading a submission file', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 's9',
+        lms_assignments: {
+          created_by: 'another-teacher',
+          class_id: 'c1',
+          subject_id: 'subject-1',
+        },
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.submission_files.create.mockResolvedValue({
+        id: 'sf1',
+        file_name: 'my_report_.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      await expect(
+        service.uploadSubmissionFile('plain-teacher', 'sub1', makeFile(), [
+          'teacher',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(upload).not.toHaveBeenCalled();
+      expect(prisma.submission_files.create).not.toHaveBeenCalled();
+    });
+
     it('removes the just-uploaded blob when the file insert fails (no orphan)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's9',
+        lms_assignments: {
+          created_by: 'another-teacher',
+          class_id: 'c1',
+          subject_id: 'subject-1',
+        },
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.submission_files.create.mockRejectedValue(new Error('db down'));
       await expect(
-        service.uploadSubmissionFile('u1', 'sub1', makeFile()),
+        service.uploadSubmissionFile('u1', 'sub1', makeFile(), ['admin']),
       ).rejects.toThrow('db down');
       const uploadedPath = upload.mock.calls[0][0] as string;
       expect(remove).toHaveBeenCalledWith([uploadedPath]);

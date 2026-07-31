@@ -29,29 +29,34 @@ describe('AssignmentSubmissionsReadController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'u1', tenant_id: 't1' } } as AuthenticatedRequest;
+  const req = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
+  } as AuthenticatedRequest;
 
   it('getOne delegates with the JWT subject and the id param', async () => {
     service.getOne.mockResolvedValue({ id: 'sub1' });
     const result = await controller.getOne('sub1', req);
-    expect(service.getOne).toHaveBeenCalledWith('u1', 'sub1');
+    expect(service.getOne).toHaveBeenCalledWith('u1', 'sub1', ['teacher']);
     expect(result).toEqual({ id: 'sub1' });
   });
 
   it('listForStudent delegates with the JWT subject and the studentId param', async () => {
     service.getForStudent.mockResolvedValue([{ id: 'sub1' }]);
     const result = await controller.listForStudent('stu1', req);
-    expect(service.getForStudent).toHaveBeenCalledWith('u1', 'stu1');
+    expect(service.getForStudent).toHaveBeenCalledWith('u1', 'stu1', [
+      'teacher',
+    ]);
     expect(result).toEqual([{ id: 'sub1' }]);
   });
 
   it('passes empty user id when the JWT user is absent', async () => {
     service.getOne.mockResolvedValue(null);
     await controller.getOne('sub1', {} as AuthenticatedRequest);
-    expect(service.getOne).toHaveBeenCalledWith('', 'sub1');
+    expect(service.getOne).toHaveBeenCalledWith('', 'sub1', []);
 
     service.getForStudent.mockResolvedValue([]);
     await controller.listForStudent('stu1', {} as AuthenticatedRequest);
-    expect(service.getForStudent).toHaveBeenCalledWith('', 'stu1');
+    expect(service.getForStudent).toHaveBeenCalledWith('', 'stu1', []);
   });
 });

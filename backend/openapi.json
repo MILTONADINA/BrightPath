@@ -38698,7 +38698,7 @@
         ]
       }
     },
-    "/api/v1/assignments/{assignmentId}/submissions/student/{studentId}": {
+    "/api/v1/assignments/{assignmentId}/submissions/me": {
       "get": {
         "operationId": "AssignmentSubmissionsController_getStudentSubmission",
         "parameters": [

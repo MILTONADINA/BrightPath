@@ -81,9 +81,9 @@ export async function fetchStudentAssignmentsWithSubmissions(_studentId: string)
   return data;
 }
 
-export async function fetchStudentSubmission(assignmentId: string, studentId: string): Promise<SubmissionWithDetails | null> {
+export async function fetchStudentSubmission(assignmentId: string, _studentId: string): Promise<SubmissionWithDetails | null> {
   try {
-    const { data } = await backendApi.get<SubmissionWithDetails>(`/assignments/${assignmentId}/submissions/student/${studentId}`);
+    const { data } = await backendApi.get<SubmissionWithDetails>(`/assignments/${assignmentId}/submissions/me`);
     return data;
   } catch {
     return null;

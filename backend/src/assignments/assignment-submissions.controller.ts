@@ -131,8 +131,8 @@ export class AssignmentSubmissionsController {
     );
   }
 
-  @Get(':assignmentId/submissions/student/:studentId')
-  @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @Get(':assignmentId/submissions/me')
+  @Roles(UserRole.STUDENT)
   @ApiOperation({ summary: 'Get the calling student submission' })
   @ApiResponse({ status: 200, description: 'Submission or null' })
   getStudentSubmission(

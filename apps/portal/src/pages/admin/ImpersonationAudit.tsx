@@ -61,8 +61,8 @@ export default function ImpersonationAuditPage() {
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
     return (
-      log.impersonator?.email?.toLowerCase().includes(search) ||
-      log.impersonated?.email?.toLowerCase().includes(search) ||
+      log.impersonator_name?.toLowerCase().includes(search) ||
+      log.target_user_name?.toLowerCase().includes(search) ||
       log.reason?.toLowerCase().includes(search)
     );
   });
@@ -109,7 +109,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.totalSessions || 0}
+              {stats?.total_sessions ?? 0}
             </Box>
           </CardContent>
         </Card>
@@ -121,7 +121,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-              {stats?.activeSessions || 0}
+              {stats?.active_sessions ?? 0}
             </Box>
           </CardContent>
         </Card>
@@ -133,7 +133,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.uniqueImpersonators || 0}
+              {stats?.unique_impersonators ?? 0}
             </Box>
           </CardContent>
         </Card>
@@ -145,7 +145,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.averageDuration || 0} min
+              {stats?.avg_session_duration_minutes ?? 0} min
             </Box>
           </CardContent>
         </Card>
@@ -162,7 +162,7 @@ export default function ImpersonationAuditPage() {
         <CardContent>
           <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
             <Input
-              placeholder="Search by email or reason..."
+              placeholder="Search by name or reason..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               sx={{ maxWidth: '24rem' }}
@@ -217,11 +217,10 @@ export default function ImpersonationAuditPage() {
                           <PersonIcon sx={{ height: 16, width: 16 }} />
                           <div>
                             <Box sx={{ fontWeight: 500 }}>
-                              {log.impersonator?.first_name}{" "}
-                              {log.impersonator?.last_name}
+                              {log.impersonator_name || "Unknown administrator"}
                             </Box>
                             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                              {log.impersonator?.email}
+                              {log.impersonator_id}
                             </Box>
                           </div>
                         </Box>
@@ -229,11 +228,10 @@ export default function ImpersonationAuditPage() {
                       <TableCell>
                         <div>
                           <Box sx={{ fontWeight: 500 }}>
-                            {log.impersonated?.first_name}{" "}
-                            {log.impersonated?.last_name}
+                            {log.target_user_name || "Unknown user"}
                           </Box>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            {log.impersonated?.role} • {log.impersonated?.email}
+                            {log.target_user_id}
                           </Box>
                         </div>
                       </TableCell>

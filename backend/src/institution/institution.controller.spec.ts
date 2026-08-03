@@ -2767,4 +2767,33 @@ describe('InstitutionController', () => {
       );
     });
   });
+
+  it('uses route-authorized roles for every learner-list guard', () => {
+    const req = {
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
+    } as unknown as AuthenticatedRequest;
+
+    expect(() => controller.getJSSScores(req)).toThrow(
+      'student_id is required',
+    );
+    expect(() => controller.getCareerInterests(req)).toThrow(
+      'student_id is required',
+    );
+    expect(() => controller.getKCPEProgress(req)).toThrow(
+      'student_id is required',
+    );
+    expect(() => controller.getClubMemberships(req)).toThrow(
+      'student_id is required',
+    );
+    expect(() => controller.getDailyActivityReports(req)).toThrow(
+      'studentId is required',
+    );
+    expect(mockJssService.getScores).not.toHaveBeenCalled();
+    expect(mockJssService.getCareerInterests).not.toHaveBeenCalled();
+    expect(mockJssService.getClubMemberships).not.toHaveBeenCalled();
+    expect(mockPrimaryService.getProgress).not.toHaveBeenCalled();
+    expect(mockPrePrimaryService.getDailyReports).not.toHaveBeenCalled();
+  });
 });

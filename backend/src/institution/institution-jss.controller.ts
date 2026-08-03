@@ -18,7 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { requireStudentIdForNonStaff } from './require-student-id.util';
+import { requireStudentId } from './require-student-id.util';
 import { JssService } from './services/jss.service';
 import {
   CreatePracticalAssessmentDto,
@@ -103,7 +103,7 @@ export class InstitutionJssController {
     // parent/student-only caller omits it the service drops the student filter
     // and would return EVERY child's scores tenant-wide. Require a student_id
     // for non-staff callers so that whole-tenant leak is closed.
-    requireStudentIdForNonStaff(req.userRoles, studentId);
+    requireStudentId(req.authorizedRoles ?? req.userRoles, studentId);
     return this.jssService.getScores(req.user.sub, assessmentId, studentId);
   }
 

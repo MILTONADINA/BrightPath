@@ -1,12 +1,12 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { StripeRefundDto } from './dto/payments-gateway.dto';
 
-export function findStripeRefundPayment(
+export async function findStripeRefundPayment(
   prisma: PrismaService,
   tenantId: string,
   dto: StripeRefundDto,
 ) {
-  return prisma.payments.findFirst({
+  const payment = await prisma.payments.findFirst({
     where: {
       id: dto.transactionId,
       tenant_id: tenantId,
@@ -34,6 +34,14 @@ export function findStripeRefundPayment(
       amount: true,
       invoice_id: true,
       status: true,
+      invoices: { select: { currency: true, tenant_id: true } },
     },
   });
+  if (!payment) return null;
+  // New provider rows persist this value directly. For legacy invoice-linked
+  // rows, the payments column may merely contain its KES default, so the linked
+  // same-tenant invoice is the authoritative denomination for refund units.
+  if (payment.invoices && payment.invoices.tenant_id !== tenantId) return null;
+  const { invoices, ...row } = payment;
+  return { ...row, currency: invoices?.currency ?? row.currency };
 }

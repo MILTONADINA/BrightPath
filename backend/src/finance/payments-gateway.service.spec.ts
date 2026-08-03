@@ -260,6 +260,30 @@ describe('PaymentsGatewayService', () => {
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
+  it('uses the linked invoice currency for legacy Stripe rows defaulted to KES', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-legacy',
+      payment_reference: 'pi_ugx',
+      currency: 'KES',
+      amount: 500,
+      invoice_id: 'inv-ugx',
+      status: 'completed',
+      invoices: { currency: 'UGX', tenant_id: T },
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_ugx' } });
+
+    await service.stripeRefund(U, {
+      transactionId: 'pay-legacy',
+      payment_intent_id: 'pi_ugx',
+      amount: 100,
+    });
+
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).toContain('amount=100');
+    expect(body).not.toContain('amount=10000');
+  });
+
   it('stripeRefund sends a stable Stripe Idempotency-Key so a retried/concurrent refund cannot move money twice', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',

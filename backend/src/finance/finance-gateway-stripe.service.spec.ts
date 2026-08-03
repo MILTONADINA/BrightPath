@@ -98,6 +98,29 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
   });
 
+  it('persists the authoritative invoice currency on the pending Stripe row', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 1000,
+      amount_paid: 0,
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ugx', id: 'pi_ugx' },
+    } as any);
+
+    await service.createStripeIntent(U, { invoiceId: 'inv-ugx', amount: 100 }, [
+      'admin',
+    ]);
+
+    expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
+  });
+
   it('does not create a Stripe intent when another gateway holds the invoice reservation', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',

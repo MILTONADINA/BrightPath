@@ -18,8 +18,20 @@ Future<List<Map<String, dynamic>>> loadClassesOfflineFirst({
   required String? tenantId,
 }) async {
   try {
-    final response = await api.get<dynamic>('/classes');
-    final rows = unwrapList(response.data);
+    const pageSize = 100;
+    final rows = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await api.get<dynamic>(
+        '/classes',
+        queryParameters: {'page': page, 'limit': pageSize},
+      );
+      final body = response.data;
+      rows.addAll(unwrapList(body));
+      final meta = body is Map ? body['meta'] : null;
+      if (meta is! Map || meta['hasMore'] != true) break;
+      page += 1;
+    }
     if (tenantId != null) await cacheClassRows(dao, tenantId, rows);
     return rows;
   } on Object catch (error) {

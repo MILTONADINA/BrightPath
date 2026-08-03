@@ -1032,15 +1032,21 @@ describe('StatsService', () => {
   });
 
   describe('getRevenueByPaymentMethod', () => {
-    it('should return revenue grouped by payment method', async () => {
+    it('returns net-of-refunds revenue grouped by payment method', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { method: 'mpesa', total: 50000 },
-        { method: 'bank_transfer', total: 30000 },
+        { method: 'stripe', amount: '60.00', count: 1 },
+        { method: null, amount: '10.00', count: 1 },
       ]);
 
       const result = await service.getRevenueByPaymentMethod('tenant-1');
 
-      expect(result).toEqual({ mpesa: 50000, bank_transfer: 30000 });
+      expect(result).toEqual({ stripe: 60, unknown: 10 });
+      const raw = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
+      const sql = Array.isArray(raw)
+        ? raw.join('')
+        : ((raw as { strings?: string[] }).strings ?? []).join('');
+      expect(sql).toContain("metadata->>'refunded_amount'");
+      expect(sql).toContain("metadata->>'manual_refunded_amount'");
     });
 
     it('should return empty object on error', async () => {

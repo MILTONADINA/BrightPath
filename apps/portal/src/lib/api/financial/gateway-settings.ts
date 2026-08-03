@@ -28,6 +28,7 @@ export interface StripeSettings {
   publishable_key?: string;
   secret_key?: string;
   webhook_secret?: string;
+  is_test_mode?: boolean;
   is_enabled: boolean;
   /** GET-only: whether credentials are stored (secrets are never returned). */
   is_configured?: boolean;
@@ -55,17 +56,45 @@ export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void
   // The backend MpesaSettingsDto whitelists `business_shortcode`; the UI state
   // calls it `shortcode`. Remap at the boundary so the forbidNonWhitelisted
   // pipe doesn't 400 the whole save on the unknown `shortcode` key.
-  const { shortcode, ...rest } = settings as MpesaSettings & {
+  const {
+    shortcode,
+    consumer_key,
+    consumer_secret,
+    business_shortcode,
+    passkey,
+    is_sandbox,
+    is_enabled,
+  } = settings as MpesaSettings & {
     shortcode?: string;
   };
+  const persistedShortcode = shortcode ?? business_shortcode;
   await backendApi.post('/finance/settings/mpesa', {
-    ...rest,
-    ...(shortcode !== undefined && { business_shortcode: shortcode }),
+    ...(consumer_key !== undefined && { consumer_key }),
+    ...(consumer_secret !== undefined && { consumer_secret }),
+    ...(persistedShortcode !== undefined && {
+      business_shortcode: persistedShortcode,
+    }),
+    ...(passkey !== undefined && { passkey }),
+    is_sandbox,
+    is_enabled,
   });
 }
 
 export async function upsertStripeSettings(settings: StripeSettings): Promise<void> {
-  await backendApi.post('/finance/settings/stripe', settings);
+  const {
+    publishable_key,
+    secret_key,
+    webhook_secret,
+    is_test_mode,
+    is_enabled,
+  } = settings;
+  await backendApi.post('/finance/settings/stripe', {
+    ...(publishable_key !== undefined && { publishable_key }),
+    ...(secret_key !== undefined && { secret_key }),
+    ...(webhook_secret !== undefined && { webhook_secret }),
+    ...(is_test_mode !== undefined && { is_test_mode }),
+    is_enabled,
+  });
 }
 
 export async function testMpesaConnection(): Promise<{ success: boolean; message?: string }> {

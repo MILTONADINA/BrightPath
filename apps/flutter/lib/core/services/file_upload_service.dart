@@ -14,6 +14,7 @@ import 'file_upload_outbox.dart';
 import 'file_upload_protocol.dart';
 import 'file_upload_queue_operation.dart';
 import 'file_upload_reconciler.dart';
+import 'file_upload_retry_classifier.dart';
 
 // Re-export data classes + exceptions so callers importing
 // file_upload_service.dart keep compiling without changing their imports.

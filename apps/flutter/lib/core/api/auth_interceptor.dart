@@ -32,7 +32,11 @@ class AuthInterceptor extends Interceptor {
     if (replayScope != null) {
       // A lost response must replay under the same durable operation key, not
       // re-apply an old create over a newer server correction.
-      options.headers['Idempotency-Key'] = replayScope.operationId;
+      // Upload reservations are expiring capabilities, not durable mutations;
+      // caching one for 24h would make an expired presign impossible to renew.
+      if (!options.path.endsWith('/files/upload-url')) {
+        options.headers['Idempotency-Key'] = replayScope.operationId;
+      }
       // RolesGuard compares X-Tenant-ID with the JWT-derived tenant. Without
       // this binding, a tenant change after claim could commit old-school work
       // into the new school because replay payloads intentionally omit tenant_id.

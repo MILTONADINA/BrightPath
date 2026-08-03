@@ -7,6 +7,7 @@ import 'sync_queue_lock.dart';
 import 'sync_queue_mutations.dart';
 import 'sync_queue_persistence.dart';
 import 'sync_queue_state_mutations.dart';
+import 'sync_rate_limit_mutations.dart';
 
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
 // need to update their imports to reach them.
@@ -157,14 +158,6 @@ class SyncQueueManager extends ChangeNotifier {
     final now = DateTime.now().millisecondsSinceEpoch;
     await _mutate(
       (q) => SyncQueueStateMutations.touchAttempt(q, id, now, note),
-    );
-  }
-
-  /// Preserve retry budget and durably pause this owner's pending operations
-  /// until the server's Retry-After deadline, when one was supplied.
-  Future<void> deferRateLimit(String id, int? retryNotBeforeAt) async {
-    await _mutate(
-      (q) => SyncQueueStateMutations.deferRateLimit(q, id, retryNotBeforeAt),
     );
   }
 

@@ -39,7 +39,8 @@ class SyncQueueStateMutations {
     q[i]
       ..status = SyncStatus.syncing
       ..leaseAcquiredAt = now
-      ..retryNotBeforeAt = null;
+      ..retryNotBeforeAt = null
+      ..rateLimitBucket = null;
     return true;
   }
 
@@ -77,6 +78,7 @@ class SyncQueueStateMutations {
       ..lastError = error
       ..lastAttemptAt = now
       ..retryNotBeforeAt = null
+      ..rateLimitBucket = null
       ..leaseAcquiredAt = null
       ..status =
           op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
@@ -104,6 +106,7 @@ class SyncQueueStateMutations {
     op
       ..status = SyncStatus.conflicted
       ..retryNotBeforeAt = null
+      ..rateLimitBucket = null
       ..leaseAcquiredAt = null
       ..lastError = reason;
   }
@@ -122,35 +125,8 @@ class SyncQueueStateMutations {
       ..leaseAcquiredAt = null
       ..lastAttemptAt = now
       ..retryNotBeforeAt = null
+      ..rateLimitBucket = null
       ..lastError = note ?? op.lastError;
-  }
-
-  /// Pause this owner scope after a server 429 without charging any operation's
-  /// permanent retry budget. Pending siblings share the same authenticated
-  /// quota, so carrying the server deadline across them prevents a reconnect
-  /// drain from hammering the endpoint one operation at a time.
-  static void deferRateLimit(
-    List<SyncOperation> q,
-    String id,
-    int? retryNotBeforeAt,
-  ) {
-    final i = q.indexWhere((o) => o.id == id);
-    if (i == -1) return;
-    final owner = q[i];
-    for (final op in q) {
-      final sameOwner = op.userId == owner.userId &&
-          op.tenantId == owner.tenantId &&
-          (op.id == id || op.status == SyncStatus.pending);
-      if (!sameOwner || retryNotBeforeAt == null) continue;
-      final current = op.retryNotBeforeAt;
-      if (current == null || retryNotBeforeAt > current) {
-        op.retryNotBeforeAt = retryNotBeforeAt;
-      }
-    }
-    if (owner.status == SyncStatus.syncing) owner.status = SyncStatus.pending;
-    owner
-      ..leaseAcquiredAt = null
-      ..lastError = 'rate limited by server';
   }
 
   static int requeueFailed(
@@ -174,6 +150,7 @@ class SyncQueueStateMutations {
         ..retries = 0
         ..lastAttemptAt = null
         ..retryNotBeforeAt = null
+        ..rateLimitBucket = null
         ..leaseAcquiredAt = null
         ..lastError = null;
       count++;

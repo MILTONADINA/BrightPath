@@ -1,4 +1,5 @@
 import 'sync_operation.dart';
+import 'sync_rate_limit_mutations.dart';
 
 /// Pure list-mutation helpers for [SyncQueueManager]'s read-modify-write. They
 /// operate on the freshly re-loaded queue snapshot inside `_mutate`, so the
@@ -39,21 +40,10 @@ class SyncQueueMutations {
     required int maxQueueSize,
     required int maxRetries,
   }) {
-    // A server quota applies to the authenticated owner, including writes
-    // queued after the 429. Inherit the latest durable deadline so a fresh edit
-    // cannot jump ahead of already-deferred siblings after a reconnect.
-    var retryAt = operation.retryNotBeforeAt;
-    for (final existing in q) {
-      if (!_sameOwnerScope(existing, operation)) continue;
-      final existingRetryAt = existing.retryNotBeforeAt;
-      if (existingRetryAt != null &&
-          (retryAt == null || existingRetryAt > retryAt)) {
-        retryAt = existingRetryAt;
-      }
-    }
-    final queuedOperation = retryAt == operation.retryNotBeforeAt
-        ? operation
-        : operation.copyWith(retryNotBeforeAt: retryAt);
+    // A newly queued write inherits only deadlines for backend handlers it can
+    // call. Different tables still share generic create/update/delete handlers.
+    final queuedOperation =
+        SyncRateLimitMutations.inheritMatchingDeadline(q, operation);
 
     // A terminal predecessor represents an older intent because it was already
     // durable before this enqueue. Keeping it lets "Retry"/"Keep mine" replay

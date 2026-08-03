@@ -51,6 +51,22 @@ extension SyncQueueScopedOps on SyncQueueManager {
   Future<void> markCompleted(String id) =>
       _mutate((q) => SyncQueueStateMutations.markCompleted(q, id));
 
+  /// Preserve retry budget and pause only operations that can hit the backend
+  /// throttler [bucket] that returned 429.
+  Future<void> deferRateLimit(
+    String id,
+    int? retryNotBeforeAt,
+    String bucket,
+  ) =>
+      _mutate(
+        (q) => SyncRateLimitMutations.defer(
+          q,
+          id,
+          retryNotBeforeAt,
+          bucket,
+        ),
+      );
+
   /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
   /// banner's "Tap to retry". Returns the count.
   Future<int> requeueFailed({String? userId, String? tenantId}) => _mutate(

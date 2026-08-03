@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import 'sync_service_test_helpers.dart';
@@ -160,6 +161,7 @@ void main() {
       );
       final serverDeferred = makeOp(id: 'server-deferred').copyWith(
         retryNotBeforeAt: now + 60000,
+        rateLimitBucket: SyncRateLimitBuckets.syncCreate,
       );
       final queue = await makeQueue([localBackoff, serverDeferred]);
       final service = SyncService(api: api, queue: queue);

@@ -45,26 +45,27 @@ final timetableFeedProvider =
       ? 'student'
       : isParent
           ? 'parent'
-          : isTeacher
-              ? 'teacher'
-              : isAdministrativeStaff
-                  ? 'staff'
+          : isAdministrativeStaff
+              ? 'staff'
+              : isTeacher
+                  ? 'teacher'
                   : 'other';
   final feedScope = userId == null ? null : '$userId:$feedKind';
 
   try {
     List<Map<String, dynamic>> rows;
-    if (isTeacher && !isStudent && !isParent) {
+    if (isAdministrativeStaff && !isStudent && !isParent) {
+      // Tenant-wide administration keeps the complete entries view, including
+      // when the same account also carries a teacher role.
+      final response = await api.get<dynamic>('/timetables/entries');
+      rows = unwrapList(response.data);
+    } else if (isTeacher && !isStudent && !isParent) {
       if (userId == null) {
         return const TimetableFeed.live(<Map<String, dynamic>>[]);
       }
       final response = await api.get<dynamic>(
         '/timetables/teacher/$userId/schedule',
       );
-      rows = unwrapList(response.data);
-    } else if (isAdministrativeStaff && !isStudent && !isParent) {
-      // Tenant-wide administration keeps the complete entries view.
-      final response = await api.get<dynamic>('/timetables/entries');
       rows = unwrapList(response.data);
     } else if (isStudent && userId != null) {
       final classSectionId = await resolveOwnClassSectionId(api, userId);

@@ -112,6 +112,26 @@ void main() {
       expect(rows, hasLength(1));
     });
 
+    test('teacher with an administrative role keeps the tenant entries feed',
+        () async {
+      final api = MapApiClient({
+        '/timetables/entries': {
+          'data': [
+            {'day_of_week': 'monday', 'start_time': '08:00'},
+          ],
+        },
+      });
+      final container = _container(
+        api,
+        roles: ['teacher', 'principal'],
+        userId: 'principal-1',
+      );
+
+      await container.read(timetableProvider.future);
+
+      expect(api.requestedPaths, ['/timetables/entries']);
+    });
+
     test('student resolves class section then reads its schedule', () async {
       final api = MapApiClient({
         '/students/by-profile/stu-user/with-enrollments': {

@@ -137,12 +137,34 @@ function fakeSettlementDb(options: {
     },
     rpc(
       fn: string,
-      _args: {
-        p_invoice_id: string;
-        p_tenant_id: string;
-        p_amount: number;
-      },
+      args: Record<string, unknown>,
     ) {
+      if (fn === "settle_mobile_money_subscription_payment") {
+        const payment = state.subscription;
+        const invoice = state.subscriptionInvoice;
+        if (
+          !payment || payment.status !== "pending" ||
+          args.p_payment_id !== payment.id ||
+          args.p_tenant_id !== payment.tenant_id
+        ) {
+          return Promise.resolve({ data: "unchanged", error: null });
+        }
+        state.subscriptionClaims += 1;
+        payment.status = "completed";
+        payment.processed_at = String(args.p_processed_at);
+        if (invoice) {
+          if (
+            ["paid", "cancelled", "void", "refunded"].includes(invoice.status)
+          ) {
+            payment.status = "refund_required";
+          } else {
+            invoice.status = "paid";
+            state.subscriptionInvoiceWrites += 1;
+          }
+        }
+        return Promise.resolve({ data: "settled", error: null });
+      }
+
       assertEquals(fn, "credit_invoice_amount_paid");
       state.invoiceCredits += 1;
       return Promise.resolve({

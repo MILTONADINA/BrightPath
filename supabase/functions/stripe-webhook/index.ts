@@ -2,6 +2,10 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+import {
+  type MobileMoneySettlementClient,
+  settleMobileMoneySubscriptionPayment,
+} from "../_shared/mobile-money-settlement.ts";
 import { fromStripeAmount } from "../_shared/stripe-amount.ts";
 
 // CORS configuration - allowed origins
@@ -150,6 +154,9 @@ export function computeSubscriptionRefundBooking(
 // records every table write. The real supabase-js client satisfies it.
 // deno-lint-ignore no-explicit-any
 export type SubscriptionRefundDb = { from(table: string): any };
+export type SubscriptionSettlementDb =
+  & SubscriptionRefundDb
+  & MobileMoneySettlementClient;
 
 type CheckedWriteResult = {
   data?: Array<{ id: string }> | null;
@@ -175,19 +182,77 @@ export async function requireMatchedRollback(
 }
 
 /**
- * Reconcile a Stripe owner-subscription status flip and its linked invoice.
- * The payment compare-and-set is the idempotency claim. Both its resolved
- * `{ error }` and the compensating write are mandatory checks: otherwise a
- * captured charge can remain pending (and be charged again) or a failed
- * invoice update can leave a terminal payment that suppresses every retry.
+ * Reconcile a Stripe owner-subscription status change. Completed captures use
+ * the provider-neutral transactional RPC so the payment claim, invoice lock,
+ * terminal-invoice decision, and paid transition commit together. Non-success
+ * statuses change only the payment row. A retryable failed intent is re-armed
+ * to pending before the same atomic success path claims it.
  */
 export async function reconcileStripeSubscriptionPayment(
-  db: SubscriptionRefundDb,
+  db: SubscriptionSettlementDb,
   paymentRef: string,
   fromStatus: string,
   status: string,
 ): Promise<boolean> {
   const processedAt = new Date().toISOString();
+
+  if (status === "completed") {
+    let candidate: { id: string; tenant_id: string } | null = null;
+    if (fromStatus === "pending") {
+      const { data, error } = await db
+        .from("subscription_payments")
+        .select("id, tenant_id")
+        .eq("payment_reference", paymentRef)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (error) {
+        throw new Error(
+          `subscription_payments completed lookup failed for ${paymentRef}: ${
+            (error as { message?: string })?.message ?? "unknown"
+          }`,
+        );
+      }
+      candidate = data as { id: string; tenant_id: string } | null;
+    } else if (fromStatus === "failed") {
+      const { data, error } = await db
+        .from("subscription_payments")
+        .update({ status: "pending", processed_at: null })
+        .eq("payment_reference", paymentRef)
+        .eq("status", "failed")
+        .select("id, tenant_id");
+      if (error) {
+        throw new Error(
+          `subscription_payments completed re-arm failed for ${paymentRef}: ${
+            (error as { message?: string })?.message ?? "unknown"
+          }`,
+        );
+      }
+      candidate = (data?.[0] ?? null) as {
+        id: string;
+        tenant_id: string;
+      } | null;
+    }
+
+    if (!candidate) return false;
+    const settlement = await settleMobileMoneySubscriptionPayment(db, {
+      paymentId: candidate.id,
+      tenantId: candidate.tenant_id,
+      processedAt,
+    });
+    if (settlement.state === "retryable-error") {
+      const detail = settlement.error instanceof Error
+        ? settlement.error.message
+        : typeof settlement.error === "object" && settlement.error !== null &&
+            "message" in settlement.error
+        ? String(settlement.error.message)
+        : String(settlement.error);
+      throw new Error(
+        `subscription payment atomic settlement failed for ${paymentRef}: ${detail}`,
+      );
+    }
+    return settlement.state === "settled";
+  }
+
   const { data: subRows, error: subPaymentError } = await db
     .from("subscription_payments")
     .update({ status, processed_at: processedAt })
@@ -206,43 +271,7 @@ export async function reconcileStripeSubscriptionPayment(
     | (SubscriptionPaymentRow & { tenant_id: string })
     | undefined;
   if (!subRow) return false;
-  if (status !== "completed" || !subRow.invoice_id) return true;
-
-  const { data: invoiceRows, error: invoiceError } = await db
-    .from("subscription_invoices")
-    .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", subRow.invoice_id)
-    .eq("tenant_id", subRow.tenant_id)
-    .select("id");
-  if (!invoiceError && (invoiceRows?.length ?? 0) > 0) return true;
-
-  try {
-    await requireMatchedRollback(
-      db
-        .from("subscription_payments")
-        .update({ status: fromStatus, processed_at: null })
-        .eq("id", subRow.id)
-        .eq("tenant_id", subRow.tenant_id)
-        .eq("status", status)
-        .eq("amount", subRow.amount)
-        .select("id"),
-      `subscription payment ${status}->${fromStatus} rollback failed for ${paymentRef}`,
-    );
-  } catch (rollbackError) {
-    throw new Error(
-      `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}; ${
-        rollbackError instanceof Error
-          ? rollbackError.message
-          : String(rollbackError)
-      }`,
-    );
-  }
-  throw new Error(
-    `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}: ${
-      (invoiceError as { message?: string } | null)?.message ??
-        "invoice matched no row"
-    }`,
-  );
+  return true;
 }
 
 // Apply a charge.refunded event to the owner-subscription flow. Reads the
@@ -451,7 +480,7 @@ export async function creditFeeInvoice(
 }
 
 export type StripeFeeSettlementDb =
-  & SubscriptionRefundDb
+  & SubscriptionSettlementDb
   & InvoiceRpcClient;
 
 /**

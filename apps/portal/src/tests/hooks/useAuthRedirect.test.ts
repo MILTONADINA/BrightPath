@@ -239,6 +239,22 @@ describe('useAuthRedirect', () => {
     });
   });
 
+  it('redirects a tenant user to account diagnosis when role loading settles empty', async () => {
+    mockAuthValue = {
+      user: { id: 'u1' },
+      hasRole: (_r: string) => false,
+      isLoading: false,
+      roles: [],
+      profile: { id: 'u1', tenant_id: 't1', onboarding_complete: true },
+    };
+
+    renderHook(() => useAuthRedirect());
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/setup-required', { replace: true });
+    });
+  });
+
   it('waits for profile before redirecting', () => {
     mockAuthValue = {
       user: { id: 'u1' },

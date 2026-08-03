@@ -48,8 +48,10 @@ export function useAuthRedirect() {
       return;
     }
 
-    // Wait for roles to load for users who have a tenant_id
-    // (they SHOULD have roles — give them time to arrive)
+    // isLoading remains true while the bounded role fetch/retries run. Once it
+    // is false, an empty role list is settled state, not a reason to leave the
+    // user spinning forever on the sign-in page. SetupRequired has a dedicated
+    // tenant-without-roles diagnosis with recovery/support actions.
     const hasTenantId = profile
       ? "tenant_id" in profile && !!profile.tenant_id
       : false;
@@ -58,9 +60,11 @@ export function useAuthRedirect() {
     const hasNoRolesYet = !roles || roles.length === 0;
 
     if ((isOnboardingComplete || hasTenantId) && hasNoRolesYet) {
-      prodConsole.log(
-        "[Auth] User has tenant/completed onboarding but roles not loaded yet. Waiting..."
+      prodConsole.warn(
+        "[Auth] Role loading settled empty for a tenant user; opening account diagnosis"
       );
+      setShowRedirectMessage(true);
+      navigate("/setup-required", { replace: true });
       return;
     }
 

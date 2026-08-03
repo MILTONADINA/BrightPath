@@ -8,7 +8,7 @@ import {
   refundStatusIsReversed,
 } from './stripe-refund.util';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
-import { resolveCallerRoles } from './payments-roles.util';
+import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
 import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
 
@@ -54,14 +54,17 @@ export class PaymentsGatewayService {
   async findByReference(
     userId: string,
     reference: string,
-    userRoles: string[] = [],
+    authorizedRoles?: string[],
   ): Promise<PaymentByReference> {
     const t = await this.tenant(userId);
     if (!t) return null;
-    const roles =
-      userRoles.length > 0
-        ? userRoles
-        : await resolveCallerRoles(this.prisma, userId, t);
+    const roles = await resolvePaymentAuthorizedRoles(
+      this.prisma,
+      userId,
+      t,
+      authorizedRoles,
+    );
+    if (roles.length === 0) return null;
     const studentIds = await resolveAccessibleStudentIds(
       this.prisma,
       userId,
@@ -103,13 +106,19 @@ export class PaymentsGatewayService {
   async airtelInitiate(
     userId: string,
     dto: AirtelInitiateDto,
+    authorizedRoles?: string[],
   ): Promise<AirtelResult> {
-    const r = await this.momo.initiate(userId, 'airtel', {
-      invoiceId: dto.invoiceId,
-      phone: dto.phoneNumber,
-      amount: dto.amount,
-      reference: dto.reference,
-    });
+    const r = await this.momo.initiate(
+      userId,
+      'airtel',
+      {
+        invoiceId: dto.invoiceId,
+        phone: dto.phoneNumber,
+        amount: dto.amount,
+        reference: dto.reference,
+      },
+      authorizedRoles,
+    );
     return {
       id: r.paymentId ?? '',
       transactionId: r.transaction_id,

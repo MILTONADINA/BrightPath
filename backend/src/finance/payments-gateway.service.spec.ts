@@ -123,12 +123,17 @@ describe('PaymentsGatewayService', () => {
       amount: 5000,
     };
     const res = await service.airtelInitiate(U, dto);
-    expect(momo.initiate).toHaveBeenCalledWith(U, 'airtel', {
-      invoiceId: 'inv-1',
-      phone: '256772123456',
-      amount: 5000,
-      reference: 'AIRTEL-1',
-    });
+    expect(momo.initiate).toHaveBeenCalledWith(
+      U,
+      'airtel',
+      {
+        invoiceId: 'inv-1',
+        phone: '256772123456',
+        amount: 5000,
+        reference: 'AIRTEL-1',
+      },
+      undefined,
+    );
     expect(res).toEqual({
       id: 'pay-9',
       transactionId: 'txn-9',

@@ -10,7 +10,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1' },
+  userRoles: ['parent', 'teacher'],
+  authorizedRoles: ['parent'],
+} as unknown as Request;
 
 describe('FinanceGatewayPaymentsController', () => {
   let controller: FinanceGatewayPaymentsController;
@@ -70,21 +74,26 @@ describe('FinanceGatewayPaymentsController', () => {
       'u-1',
       dto,
       expect.any(Number),
+      ['parent'],
     );
   });
 
   it('stripe delegates', async () => {
     const dto = { invoiceId: 'inv-1', amount: 50 };
     await controller.stripe(req, dto);
-    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('u-1', dto);
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('u-1', dto, [
+      'parent',
+    ]);
   });
 
   it('mtn + airtel delegate with the gateway key', async () => {
     const dto = { phone: '256772', amount: 100, reference: 'r' };
     await controller.mtn(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'mtn', dto);
+    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'mtn', dto, ['parent']);
     await controller.airtel(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto);
+    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto, [
+      'parent',
+    ]);
   });
 
   it('bankTransferRecord delegates with the caller sub + a numeric stamp', async () => {
@@ -98,6 +107,57 @@ describe('FinanceGatewayPaymentsController', () => {
       'u-1',
       dto,
       expect.any(Number),
+      ['parent'],
+    );
+  });
+
+  it('forwards only the roles authorized for this route to every payer-scoped service', async () => {
+    const mpesaDto = {
+      invoiceId: 'inv-1',
+      phoneNumber: '254700',
+      amount: 100,
+    };
+    const stripeDto = { invoiceId: 'inv-1', amount: 100 };
+    const momoDto = {
+      invoiceId: 'inv-1',
+      phone: '254700',
+      amount: 100,
+      reference: 'ref-1',
+    };
+    const bankDto = { invoice_id: 'inv-1', amount: 100 };
+
+    await controller.mpesa(req, mpesaDto);
+    await controller.mpesaStatus(req, 'checkout-1');
+    await controller.stripe(req, stripeDto);
+    await controller.mtn(req, momoDto);
+    await controller.airtel(req, momoDto);
+    await controller.bankTransferRecord(req, bankDto);
+
+    expect(pay.initiateMpesa).toHaveBeenCalledWith(
+      'u-1',
+      mpesaDto,
+      expect.any(Number),
+      ['parent'],
+    );
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'checkout-1', [
+      'parent',
+    ]);
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith(
+      'u-1',
+      stripeDto,
+      ['parent'],
+    );
+    expect(momo.initiate).toHaveBeenNthCalledWith(1, 'u-1', 'mtn', momoDto, [
+      'parent',
+    ]);
+    expect(momo.initiate).toHaveBeenNthCalledWith(2, 'u-1', 'airtel', momoDto, [
+      'parent',
+    ]);
+    expect(bankTransfer.recordBankTransfer).toHaveBeenCalledWith(
+      'u-1',
+      bankDto,
+      expect.any(Number),
+      ['parent'],
     );
   });
 
@@ -117,12 +177,12 @@ describe('FinanceGatewayPaymentsController', () => {
 
   it('mpesaStatus delegates with the caller sub and checkout id', async () => {
     await controller.mpesaStatus(req, 'chk-1');
-    expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1', ['parent']);
   });
 
   it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
     await controller.mpesaStatus({} as unknown as Request, 'chk-2');
-    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2', []);
   });
 
   it('falls back to empty sub when JWT has none', async () => {
@@ -130,10 +190,14 @@ describe('FinanceGatewayPaymentsController', () => {
       invoiceId: 'i',
       amount: 1,
     });
-    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('', {
-      invoiceId: 'i',
-      amount: 1,
-    });
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith(
+      '',
+      {
+        invoiceId: 'i',
+        amount: 1,
+      },
+      [],
+    );
   });
 
   // R63: a logged-in STUDENT must be able to initiate/poll a fee payment for

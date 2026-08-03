@@ -45,6 +45,7 @@ export class FinanceGatewayStripeService {
   async createStripeIntent(
     userId: string,
     dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
+    authorizedRoles?: string[],
   ): Promise<{ clientSecret: string; paymentIntentId: string }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
@@ -56,7 +57,13 @@ export class FinanceGatewayStripeService {
     // student (derived, never client-supplied) — otherwise a parent could create
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
 
     // R77-02 idempotency: short-circuit a double-click/replay to a recent
     // still-pending stripe row by re-fetching its PaymentIntent (same

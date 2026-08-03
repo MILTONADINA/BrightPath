@@ -1,4 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { normalizeRole } from '../auth/app-roles';
+import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+
+const PAYMENT_ROUTE_ROLE_SET = new Set<string>(PAYMENT_ROUTE_ROLES);
 
 /**
  * Resolve the caller's role strings within a tenant from public.user_roles.
@@ -23,4 +27,27 @@ export async function resolveCallerRoles(
     take: 50,
   });
   return rows.map((r) => r.role);
+}
+
+/**
+ * Use RolesGuard's exact route match when a controller supplied it. Direct
+ * service callers (primarily jobs/tests) may omit that context, in which case
+ * resolve from storage but discard roles that the payment route itself would
+ * reject. An explicitly supplied empty list stays empty and therefore fails
+ * closed; it must never trigger the fallback.
+ */
+export async function resolvePaymentAuthorizedRoles(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  authorizedRoles?: string[],
+): Promise<string[]> {
+  const roles =
+    authorizedRoles ?? (await resolveCallerRoles(prisma, userId, tenantId));
+  return roles
+    .map((role) => normalizeRole(role))
+    .filter(
+      (role): role is NonNullable<typeof role> =>
+        role !== null && PAYMENT_ROUTE_ROLE_SET.has(role),
+    );
 }

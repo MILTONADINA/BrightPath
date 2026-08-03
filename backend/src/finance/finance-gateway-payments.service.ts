@@ -9,7 +9,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
-import { resolveCallerRoles } from './payments-roles.util';
+import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 import {
   mpesaDuplicatePendingResponse,
   releaseInvoicePaymentAttempt,
@@ -50,7 +50,7 @@ export class FinanceGatewayPaymentsService {
   async mpesaStatus(
     userId: string,
     checkoutRequestId: string,
-    userRoles: string[] = [],
+    authorizedRoles?: string[],
   ) {
     const t = await this.tenant(userId);
     if (!t)
@@ -59,11 +59,13 @@ export class FinanceGatewayPaymentsService {
       new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Payment not found', {
         checkoutRequestId,
       });
-    // Derive roles from the DB when none forwarded (an empty list must not pass as "staff" and bypass the family scope).
-    const roles =
-      userRoles.length > 0
-        ? userRoles
-        : await resolveCallerRoles(this.prisma, userId, t);
+    const roles = await resolvePaymentAuthorizedRoles(
+      this.prisma,
+      userId,
+      t,
+      authorizedRoles,
+    );
+    if (roles.length === 0) throw notFound();
     const studentIds = await resolveAccessibleStudentIds(
       this.prisma,
       userId,
@@ -120,6 +122,7 @@ export class FinanceGatewayPaymentsService {
     userId: string,
     dto: { invoiceId: string; phoneNumber: string; amount: number }, // justified: M-Pesa guard requires a validated whole-shilling value.
     nowMs: number,
+    authorizedRoles?: string[],
   ): Promise<MpesaResult> {
     const failed: MpesaResult = {
       paymentId: '',
@@ -136,7 +139,13 @@ export class FinanceGatewayPaymentsService {
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
     // R77-02 idempotency: short-circuit a double-click/offline-replay to any
     // recent still-pending M-Pesa row using the validated whole-shilling amount.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {

@@ -1,6 +1,7 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
-import { resolveCallerRoles } from './payments-roles.util';
+import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 
 export interface ChargeContext {
   studentId: string;
@@ -123,19 +124,27 @@ export function toStripeMinorUnit(amount: number, currency: string): number {
  * via the amount-vs-balance accept/reject and (b) raise a real STK push /
  * request-to-pay / PaymentIntent against a foreign student_id.
  *
- * Resolves the caller's roles from the DB (never a trusted forwarded list) and
- * asserts via validateParentChildAccess against the student derived from the
- * tenant-scoped invoice (ctx.studentId — never a client body). Staff roles
- * (hierarchy level < 80) pass through; a non-linked parent/student gets 403.
- * Mirrors the sibling financial/ path (validateMpesaCharge).
+ * Uses only the roles that RolesGuard matched for this payment route. Re-reading
+ * every tenant role here is unsafe: an excluded secondary staff role would turn
+ * a route-authorized PARENT into staff and bypass family ownership. The student
+ * remains derived from the tenant-scoped invoice (never a client body).
  */
 export async function assertCallerLinkedToInvoiceStudent(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
   ctx: ChargeContext,
+  authorizedRoles?: string[],
 ): Promise<void> {
-  const roles = await resolveCallerRoles(prisma, userId, tenantId);
+  const roles = await resolvePaymentAuthorizedRoles(
+    prisma,
+    userId,
+    tenantId,
+    authorizedRoles,
+  );
+  if (roles.length === 0) {
+    throw new ForbiddenException('Payment authorization context is missing');
+  }
   await validateParentChildAccess(
     prisma,
     userId,

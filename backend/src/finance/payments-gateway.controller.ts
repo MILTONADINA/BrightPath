@@ -24,18 +24,11 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
 // their own invoice server-side, and by-reference scopes to their student_ids.
-const PAY_ROLES = [
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.BURSAR,
-  UserRole.PARENT,
-  UserRole.STUDENT,
-];
-
 // Refunds are a staff-only money-movement action — never parent/student.
 const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -55,7 +48,7 @@ export class PaymentsGatewayController {
   ) {}
 
   @Get('by-reference/:reference')
-  @Roles(...PAY_ROLES)
+  @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({
     summary: 'Look up a payment by its gateway payment_reference',
   })
@@ -67,24 +60,28 @@ export class PaymentsGatewayController {
     return this.service.findByReference(
       req.user.sub,
       reference,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? [],
     );
   }
 
   @Post('airtel/initiate')
-  @Roles(...PAY_ROLES)
+  @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {
-    return this.service.airtelInitiate(req.user.sub, dto);
+    return this.service.airtelInitiate(
+      req.user.sub,
+      dto,
+      req.authorizedRoles ?? [],
+    );
   }
 
   @Post('bank/initiate')
-  @Roles(...PAY_ROLES)
+  @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: AuthenticatedRequest) {
-    return this.bank.bankInitiate(req.user.sub, dto);
+    return this.bank.bankInitiate(req.user.sub, dto, req.authorizedRoles ?? []);
   }
 
   @Post('stripe/refund')

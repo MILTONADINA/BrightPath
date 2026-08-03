@@ -57,6 +57,7 @@ export class FinanceMomoService {
       amount: number; // justified: charge context validates this provider-bound value.
       reference: string;
     },
+    authorizedRoles?: string[],
   ): Promise<MoMoResult> {
     const cfg = await this.gateways.getForCharge(userId, gateway);
     // envelope: intentional 200 — payment-initiation outcome is a domain
@@ -88,7 +89,13 @@ export class FinanceMomoService {
     // student (derived, never client-supplied) — otherwise a parent could
     // request-to-pay against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
     // R77-02 idempotency: a double-click / offline-replay must NOT POST a 2nd
     // request-to-pay (2nd prompt + over-collection) or write a 2nd pending row.
     // BEFORE the POST, short-circuit to any recent still-pending row for this

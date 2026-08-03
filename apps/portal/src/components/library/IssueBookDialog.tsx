@@ -32,7 +32,6 @@ interface IssueBookDialogProps {
 }
 
 export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
-  const [issueDate, setIssueDate] = useState<Date>();
   const [dueDate, setDueDate] = useState<Date>();
   const [studentId, setStudentId] = useState("");
   const [bookId, setBookId] = useState("");
@@ -68,7 +67,6 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           setStudentId("");
           setBookId("");
           setBookSearch("");
-          setIssueDate(undefined);
           setDueDate(undefined);
         },
       },
@@ -126,50 +124,26 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
             </Select>
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Issue Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                  >
-                    <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    {issueDate ? format(issueDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent sx={{ width: 'auto', p: 0 }}>
-                  <Calendar
-                    mode="single"
-                    selected={issueDate}
-                    onSelect={setIssueDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Due Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                  >
-                    <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    {dueDate ? format(dueDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent sx={{ width: 'auto', p: 0 }}>
-                  <Calendar
-                    mode="single"
-                    selected={dueDate}
-                    onSelect={setDueDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Due Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                >
+                  <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  {dueDate ? format(dueDate, "PPP") : <span>Pick a date</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent sx={{ width: 'auto', p: 0 }}>
+                <Calendar
+                  mode="single"
+                  selected={dueDate}
+                  onSelect={setDueDate}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
           </Box>
 
           <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2, fontSize: '0.875rem' }}>

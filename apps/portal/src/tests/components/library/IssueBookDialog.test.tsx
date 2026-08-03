@@ -137,9 +137,9 @@ describe('IssueBookDialog', () => {
     expect(screen.getByTestId('select-trigger-book')).toBeDefined();
   });
 
-  it('renders Issue Date section', () => {
+  it('does not offer an issue date that the API cannot persist', () => {
     wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Issue Date')).toBeDefined();
+    expect(screen.queryByText('Issue Date')).toBeNull();
   });
 
   it('renders Due Date section', () => {
@@ -176,9 +176,9 @@ describe('IssueBookDialog', () => {
     expect(screen.getAllByText(/Pick a date/i).length).toBeGreaterThan(0);
   });
 
-  it('renders calendar components via popovers', () => {
+  it('renders only the persisted due-date calendar', () => {
     wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getAllByTestId('popover').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByTestId('popover')).toHaveLength(1);
   });
 
   it('lists real student and book options from the queries', () => {

@@ -1,0 +1,45 @@
+import { PrismaService } from '../prisma/prisma.service';
+
+interface InvitationAcceptanceAuditArgs {
+  auditUserId: string | null;
+  acceptedRole: string;
+  organizationId: string | null;
+  invitation: {
+    id: string;
+    tenant_id: string;
+    school_id: string | null;
+    invited_by: string;
+  };
+}
+
+/** Best-effort audit that runs only after the identity transaction commits. */
+export async function recordInvitationAcceptanceAudit(
+  prisma: PrismaService,
+  logger: { warn(message: string): unknown },
+  args: InvitationAcceptanceAuditArgs,
+): Promise<void> {
+  try {
+    await prisma.audit_logs.create({
+      data: {
+        user_id: args.auditUserId,
+        action: 'invitation_accepted',
+        resource_type: 'invitation',
+        resource_id: args.invitation.id,
+        status: 'success',
+        changes: {
+          role: args.acceptedRole,
+          invited_by: args.invitation.invited_by,
+          tenant_id: args.invitation.tenant_id,
+          school_id: args.invitation.school_id,
+          organization_id: args.organizationId,
+        },
+        tenant_id: args.invitation.tenant_id,
+      },
+    });
+  } catch (error) {
+    // R71-12: audit-trail gaps must be visible, not silently dropped.
+    logger.warn(
+      `audit_logs write failed for accepted invitation ${args.invitation.id}: ${String(error)}`,
+    );
+  }
+}

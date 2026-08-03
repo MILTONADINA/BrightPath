@@ -68,18 +68,29 @@ export async function recordUserSession(
     // upsert. A repeat login on the same session refreshes it instead of
     // stacking duplicate rows in the user's device list.
     const updated = await prisma.user_sessions.updateMany({
-      where: { user_id: args.userId, session_token: sessionId },
+      where: {
+        user_id: args.userId,
+        session_token: sessionId,
+        is_active: true,
+        ended_at: null,
+      },
       data: {
         last_active_at: new Date(),
         expires_at: expiryFromPayload(args.payload),
         ip_address: args.ip,
         user_agent: args.userAgent,
-        is_active: true,
-        ended_at: null,
         updated_at: new Date(),
       },
     });
     if (updated.count > 0) return;
+
+    // A terminal row is a revocation tombstone. Never turn it back into an
+    // active session, or a login-hook request racing with logout wins later.
+    const existing = await prisma.user_sessions.findFirst({
+      where: { user_id: args.userId, session_token: sessionId },
+      select: { id: true },
+    });
+    if (existing) return;
 
     await prisma.user_sessions.create({
       data: {

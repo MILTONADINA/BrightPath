@@ -61,11 +61,20 @@ export async function recordMfaSessionProof(
       user_id: userId,
       tenant_id: tenantId,
       session_token: identity.sessionId,
-      is_active: true,
-      ended_at: null,
     },
-    select: { id: true, device_info: true },
+    select: {
+      id: true,
+      device_info: true,
+      is_active: true,
+      ended_at: true,
+    },
   });
+  if (existing && (existing.is_active === false || existing.ended_at)) {
+    throw new ForbiddenException({
+      code: 'MFA_SESSION_REVOKED',
+      message: 'This session has been revoked. Sign in again.',
+    });
+  }
   const now = new Date();
   const deviceInfo = {
     ...jsonObject(existing?.device_info),

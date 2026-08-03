@@ -32,7 +32,7 @@ describe('CommunicationApprovalsService', () => {
       updateMany: jest.Mock;
       create: jest.Mock;
     };
-    communication_templates: { findMany: jest.Mock };
+    communication_templates: { findMany: jest.Mock; findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
   };
 
@@ -52,6 +52,7 @@ describe('CommunicationApprovalsService', () => {
         create: jest.fn().mockResolvedValue(approval()),
       },
       communication_templates: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'tpl-1' }),
         findMany: jest
           .fn()
           .mockResolvedValue([
@@ -149,6 +150,22 @@ describe('CommunicationApprovalsService', () => {
     expect(data.reviewer_role).toBe('principal');
     expect(data.status).toBe('pending');
     expect(data.expires_at).toBeInstanceOf(Date);
+  });
+
+  it('rejects a template outside the caller tenant before creating approval', async () => {
+    prisma.communication_templates.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.create(TENANT, 'user-9', {
+        messageId: 'foreign-template',
+        reviewerRole: 'principal',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communication_templates.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-template', tenant_id: TENANT },
+      select: { id: true },
+    });
+    expect(prisma.message_approvals.create).not.toHaveBeenCalled();
   });
 
   it('create defaults expires_at to null when omitted', async () => {

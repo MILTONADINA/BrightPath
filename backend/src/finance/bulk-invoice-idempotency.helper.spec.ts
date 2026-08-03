@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import {
   bulkInvoiceRequestId,
   isBulkInvoiceReplay,
+  resolveBulkInvoiceRequestId,
 } from './bulk-invoice-idempotency.helper';
 
 describe('bulk invoice idempotency', () => {
@@ -30,6 +31,26 @@ describe('bulk invoice idempotency', () => {
     ).not.toBe(first);
   });
 
+  it('retains a live legacy request id during the amount-fingerprint rollout', async () => {
+    const legacy = bulkInvoiceRequestId(obligation);
+    const findFirst = jest.fn().mockResolvedValue({ id: legacy });
+
+    await expect(
+      resolveBulkInvoiceRequestId({ invoices: { findFirst } } as never, {
+        ...obligation,
+        feeStructures: [
+          { id: 'fee-a', amount: 100 },
+          { id: 'fee-b', amount: 200 },
+        ],
+      }),
+    ).resolves.toBe(legacy);
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: legacy, tenant_id: 'tenant-1' }),
+      }),
+    );
+  });
+
   it('recovers only a live same-tenant row after a stable-PK conflict', async () => {
     const requestId = bulkInvoiceRequestId(obligation);
     const findFirst = jest.fn().mockResolvedValue({ id: requestId });
@@ -51,6 +72,7 @@ describe('bulk invoice idempotency', () => {
         id: requestId,
         tenant_id: 'tenant-1',
         deleted_at: null,
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
       select: { id: true },
     });
@@ -68,5 +90,31 @@ describe('bulk invoice idempotency', () => {
       ),
     ).resolves.toBe(false);
     expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it('does not count a cancelled invoice as a successful replay', async () => {
+    const requestId = bulkInvoiceRequestId(obligation);
+    const findFirst = jest
+      .fn()
+      .mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.status?.notIn?.includes('cancelled')
+            ? null
+            : { id: requestId, status: 'cancelled' },
+        ),
+      );
+    const conflict = new Prisma.PrismaClientKnownRequestError('duplicate', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+
+    await expect(
+      isBulkInvoiceReplay(
+        { invoices: { findFirst } } as never,
+        'tenant-1',
+        requestId,
+        conflict,
+      ),
+    ).resolves.toBe(false);
   });
 });

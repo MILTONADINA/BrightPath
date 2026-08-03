@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 
 // RFC 4122's standard URL namespace; avoids a project-specific magic UUID.
 const URL_NAMESPACE = Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex');
@@ -25,16 +26,59 @@ export function bulkInvoiceRequestId(args: {
   termId?: string;
   dueDate: string;
   feeStructureIds: string[];
+  feeAmountsById?: Record<string, unknown>;
 }): string {
+  const feeIds = [...args.feeStructureIds].sort();
+  const feeFingerprint = args.feeAmountsById
+    ? feeIds.map((id) => [
+        id,
+        Math.round(Number(args.feeAmountsById?.[id]) * 100),
+      ])
+    : feeIds;
   const key = JSON.stringify([
     args.tenantId,
     args.studentId,
     args.academicYearId,
     args.termId ?? null,
     args.dueDate,
-    [...args.feeStructureIds].sort(),
+    feeFingerprint,
   ]);
   return stableUuid(key);
+}
+
+/** Preserve pre-fingerprint IDs for live obligations during rollout. */
+export async function resolveBulkInvoiceRequestId(
+  prisma: PrismaService,
+  args: Omit<
+    Parameters<typeof bulkInvoiceRequestId>[0],
+    'feeStructureIds' | 'feeAmountsById'
+  > & {
+    feeStructures: Array<{ id: string; amount: unknown }>;
+  },
+): Promise<string> {
+  const feeStructureIds = args.feeStructures.map(({ id }) => id);
+  const feeAmountsById = Object.fromEntries(
+    args.feeStructures.map(({ id, amount }) => [id, amount]),
+  );
+  const keyed = { ...args, feeStructureIds, feeAmountsById };
+  const current = bulkInvoiceRequestId(keyed);
+  const legacy = bulkInvoiceRequestId({ ...keyed, feeAmountsById: undefined });
+  const existing = await prisma.invoices.findFirst({
+    where: {
+      id: legacy,
+      tenant_id: args.tenantId,
+      deleted_at: null,
+      status: { notIn: TERMINAL_CREDIT_STATUSES },
+    },
+    select: { id: true },
+  });
+  return existing ? legacy : current;
+}
+
+export function isTerminalBulkInvoice(row: unknown): boolean {
+  if (!row || typeof row !== 'object' || !('status' in row)) return false;
+  const status = typeof row.status === 'string' ? row.status : '';
+  return TERMINAL_CREDIT_STATUSES.includes(status);
 }
 
 /** Recover the winning row after a concurrent insert loses the stable-PK race. */
@@ -51,7 +95,12 @@ export async function isBulkInvoiceReplay(
     return false;
   }
   const existing = await prisma.invoices.findFirst({
-    where: { id: requestId, tenant_id: tenantId, deleted_at: null },
+    where: {
+      id: requestId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      status: { notIn: TERMINAL_CREDIT_STATUSES },
+    },
     select: { id: true },
   });
   return existing !== null;

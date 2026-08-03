@@ -9,8 +9,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
 import {
-  bulkInvoiceRequestId,
+  isTerminalBulkInvoice,
   isBulkInvoiceReplay,
+  resolveBulkInvoiceRequestId,
 } from './bulk-invoice-idempotency.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -151,16 +152,17 @@ export class FinanceInvoiceOpsService {
     const errors: { studentId: string; error: string }[] = [];
     for (let i = 0; i < dto.studentIds.length; i += 1) {
       const studentId = dto.studentIds[i];
-      const clientRequestId = bulkInvoiceRequestId({
-        tenantId: t,
-        studentId,
-        academicYearId: dto.academicYearId,
-        termId: dto.termId,
-        dueDate: dto.dueDate,
-        feeStructureIds: structures.map((structure) => structure.id),
-      });
+      let clientRequestId: string | undefined;
       try {
-        await this.invoices.create(userId, {
+        clientRequestId = await resolveBulkInvoiceRequestId(this.prisma, {
+          tenantId: t,
+          studentId,
+          academicYearId: dto.academicYearId,
+          termId: dto.termId,
+          dueDate: dto.dueDate,
+          feeStructures: structures,
+        });
+        const invoice = await this.invoices.create(userId, {
           invoice_number: `BULK-${stamp}-${run}-${i}`,
           student_id: studentId,
           academic_year_id: dto.academicYearId,
@@ -174,9 +176,14 @@ export class FinanceInvoiceOpsService {
           client_request_id: clientRequestId,
           items,
         });
+        if (isTerminalBulkInvoice(invoice))
+          throw new BadRequestException('Terminal invoice is not a replay');
         created += 1;
       } catch (e) {
-        if (await isBulkInvoiceReplay(this.prisma, t, clientRequestId, e)) {
+        const replay =
+          clientRequestId &&
+          (await isBulkInvoiceReplay(this.prisma, t, clientRequestId, e));
+        if (replay) {
           created += 1;
           continue;
         }

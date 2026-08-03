@@ -13,6 +13,8 @@ export async function assertActorCanDeprovision(
   const [actorRoles, targetRoles] = await Promise.all([
     resolveInviterRoles(prisma, tenantId, actorUserId),
     prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: this distinct authorization catalogue must
+      // include every role before the uncapped tenant-role deletion below.
       where: { user_id: targetUserId, tenant_id: tenantId },
       select: { role: true },
       // A user can hold the same role in more than 100 organizations. This

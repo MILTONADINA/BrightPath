@@ -32,8 +32,9 @@ describe('buildStatementHTML — XSS escaping', () => {
         invoice_number: '<b>INV-<script>alert(3)</script></b>',
         terms: { name: '<i>Term & "1"</i>' },
         status: '<u>paid</u>',
-        total_amount: 1000,
-        paid_amount: 600,
+        currency: 'KES',
+        total_amount: 10000,
+        paid_amount: 7000,
         due_date: '2025-02-01',
       },
     ],
@@ -43,7 +44,8 @@ describe('buildStatementHTML — XSS escaping', () => {
         invoices: { invoice_number: '<a href=x>INV</a>' },
         method: "<img src=y onerror=alert('m')>",
         status: '<span>done</span>',
-        amount: 600,
+        currency: 'KES',
+        amount: 7000,
         paid_at: '2025-01-15',
       },
     ],
@@ -92,9 +94,9 @@ describe('buildStatementHTML — XSS escaping', () => {
 
   it('does not escape numeric/formatted summary values', () => {
     const html = buildStatementHTML(student, statementData);
-    expect(html).toContain('KES 10,000');
-    expect(html).toContain('KES 7,000');
-    expect(html).toContain('KES 3,000');
+    expect(html).toContain('KSh 10,000');
+    expect(html).toContain('KSh 7,000');
+    expect(html).toContain('KSh 3,000');
   });
 
   it('falls back to safe placeholders when fields are missing', () => {
@@ -104,5 +106,65 @@ describe('buildStatementHTML — XSS escaping', () => {
     );
     expect(html).toContain('<h2>Student</h2>');
     expect(html).toContain('<strong>Admission Number:</strong> N/A');
+  });
+
+  it('uses stored NGN denominations for rows and the single-currency summary', () => {
+    const html = buildStatementHTML(
+      { id: 'stu-ng', admission_number: 'NG-1', profiles: { full_name: 'Ada' } },
+      {
+        invoices: [{
+          invoice_number: 'INV-NG', total_amount: 15000, paid_amount: 5000,
+          currency: 'NGN', status: 'partial',
+        }],
+        payments: [{
+          payment_reference: 'PAY-NG', amount: 5000, currency: 'NGN',
+          method: 'bank_transfer', status: 'completed',
+        }],
+        summary: { totalInvoiced: 15000, totalPaid: 5000, totalOutstanding: 10000 },
+      },
+    );
+
+    expect(html).toContain('₦ 15,000');
+    expect(html).toContain('₦ 5,000');
+    expect(html).toContain('₦ 10,000');
+    expect(html).not.toContain('KES');
+  });
+
+  it('suppresses mixed-currency statement totals while preserving row units', () => {
+    const html = buildStatementHTML(
+      { id: 'stu-mixed', profiles: { full_name: 'Mixed Ledger' } },
+      {
+        invoices: [
+          { invoice_number: 'INV-NG', total_amount: 10000, paid_amount: 0, currency: 'NGN', status: 'pending' },
+          { invoice_number: 'INV-US', total_amount: 200, paid_amount: 100, currency: 'USD', status: 'paid' },
+        ],
+        payments: [],
+        summary: { totalInvoiced: 10200, totalPaid: 100, totalOutstanding: 10100 },
+      },
+    );
+
+    expect(html.match(/Mixed currencies/g)).toHaveLength(3);
+    expect(html).toContain('₦ 10,000');
+    expect(html).toContain('$ 200');
+    expect(html).not.toContain('₦ 10,200');
+  });
+
+  it('does not denominate an unbounded summary from a capped 100-row statement', () => {
+    const invoices = Array.from({ length: 100 }, (_, index) => ({
+      invoice_number: `INV-${index}`, total_amount: 1000, paid_amount: 0,
+      currency: 'NGN', status: 'pending',
+    }));
+    const html = buildStatementHTML(
+      { id: 'stu-capped', profiles: { full_name: 'Capped Ledger' } },
+      {
+        invoices,
+        payments: [],
+        summary: { totalInvoiced: 100000, totalPaid: 0, totalOutstanding: 100000 },
+      },
+    );
+
+    expect(html.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(html).toContain('₦ 1,000');
+    expect(html).not.toContain('₦ 100,000');
   });
 });

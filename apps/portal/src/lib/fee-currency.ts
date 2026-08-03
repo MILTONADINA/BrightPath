@@ -1,0 +1,118 @@
+import { formatCurrency } from "@/lib/utils";
+
+export const LEGACY_FEE_CURRENCY = "KES";
+
+export type FeeCurrencyResolution =
+  | { kind: "single"; currency: string }
+  | { kind: "empty" | "mixed" | "unavailable" };
+
+/** Validate a currency code without inventing a denomination. */
+export function normalizeCurrencyCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
+}
+
+/**
+ * Fee-ledger columns default to KES. A stored NULL is a legacy KES row; an
+ * absent/invalid field is an incomplete wire contract and must fail closed.
+ */
+export function resolveStoredFeeCurrency(value: unknown): string | null {
+  return value === null ? LEGACY_FEE_CURRENCY : normalizeCurrencyCode(value);
+}
+
+function finiteMoneyValue(value: number | string | null | undefined): number | null {
+  if (value == null || (typeof value === "string" && value.trim() === "")) return null;
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return null;
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+export function formatStoredFeeMoney(
+  value: number | string | null | undefined,
+  currency: unknown,
+): string {
+  const numericAmount = finiteMoneyValue(value);
+  const resolvedCurrency = resolveStoredFeeCurrency(currency);
+  if (numericAmount === null) return "Amount unavailable";
+  if (!resolvedCurrency) return "Currency unavailable";
+  return formatCurrency(numericAmount, resolvedCurrency);
+}
+
+export function formatStoredFeeBalance(
+  totalValue: number | string | null | undefined,
+  paidValue: number | string | null | undefined,
+  currency: unknown,
+): string {
+  const total = finiteMoneyValue(totalValue);
+  const paid = paidValue === null ? 0 : finiteMoneyValue(paidValue);
+  if (total === null || paid === null) return "Amount unavailable";
+  return formatStoredFeeMoney(total - paid, currency);
+}
+
+export function resolveFeeAggregateCurrency(
+  rows: Array<{ currency?: unknown }>,
+  complete = true,
+): FeeCurrencyResolution {
+  if (!complete) return { kind: "unavailable" };
+  if (rows.length === 0) return { kind: "empty" };
+
+  const currencies = new Set<string>();
+  for (const row of rows) {
+    const currency = resolveStoredFeeCurrency(row.currency);
+    if (!currency) return { kind: "unavailable" };
+    currencies.add(currency);
+  }
+
+  if (currencies.size > 1) return { kind: "mixed" };
+  return { kind: "single", currency: [...currencies][0] };
+}
+
+export function feeLedgerMatchesSummary(
+  rows: Array<{
+    total_amount?: unknown;
+    amount_paid?: unknown;
+    paid_amount?: unknown;
+  }>,
+  summary: {
+    totalInvoiced: unknown;
+    totalPaid: unknown;
+    totalOutstanding: unknown;
+  },
+): boolean {
+  let invoicedCents = 0;
+  let paidCents = 0;
+  for (const row of rows) {
+    const total = finiteMoneyValue(row.total_amount as number | string | null | undefined);
+    const paidValue = row.amount_paid !== undefined ? row.amount_paid : row.paid_amount;
+    const paid = paidValue === null
+      ? 0
+      : finiteMoneyValue(paidValue as number | string | null | undefined);
+    if (total === null || paid === null) return false;
+    invoicedCents += Math.round(total * 100);
+    paidCents += Math.round(paid * 100);
+  }
+
+  const summaryInvoiced = finiteMoneyValue(summary.totalInvoiced as number | string | null | undefined);
+  const summaryPaid = finiteMoneyValue(summary.totalPaid as number | string | null | undefined);
+  const summaryOutstanding = finiteMoneyValue(summary.totalOutstanding as number | string | null | undefined);
+  return summaryInvoiced !== null && summaryPaid !== null && summaryOutstanding !== null &&
+    invoicedCents === Math.round(summaryInvoiced * 100) &&
+    paidCents === Math.round(summaryPaid * 100) &&
+    invoicedCents - paidCents === Math.round(summaryOutstanding * 100);
+}
+
+export function formatFeeAggregate(
+  value: number | string | null | undefined,
+  resolution: FeeCurrencyResolution,
+): string {
+  const numericAmount = finiteMoneyValue(value);
+  if (numericAmount === null) return "Amount unavailable";
+  if (resolution.kind === "single") {
+    return formatCurrency(numericAmount, resolution.currency);
+  }
+  if (resolution.kind === "mixed") return "Mixed currencies";
+  if (resolution.kind === "empty" && numericAmount === 0) return "0";
+  return "Currency unavailable";
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -123,6 +123,59 @@ describe('SubscriptionBillingPage', () => {
     wrap(<SubscriptionBillingPage />);
 
     expect(screen.getByText('M-Pesa')).toBeInTheDocument();
+  });
+
+  it('includes completed partial receipts in Total Paid', () => {
+    billingState.invoices = [{
+      id: 'invoice-1',
+      amount: 100,
+      status: 'partial',
+      currency: 'USD',
+      due_date: '2026-08-15T00:00:00.000Z',
+    }];
+    billingState.payments = [{
+      id: 'payment-1',
+      invoice_id: 'invoice-1',
+      amount: 40,
+      status: 'completed',
+      method: 'card',
+      created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(totalPaidCard).not.toBeNull();
+    expect(within(totalPaidCard!).getByText('$40')).toBeInTheDocument();
+  });
+
+  it('does not double-count a paid invoice and its completed payment', () => {
+    billingState.invoices = [{
+      id: 'invoice-1', amount: 100, status: 'paid', currency: 'USD',
+      due_date: '2026-08-15T00:00:00.000Z',
+    }];
+    billingState.payments = [{
+      id: 'payment-1', invoice_id: 'invoice-1', amount: 100,
+      status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(within(totalPaidCard!).getByText('$100')).toBeInTheDocument();
+    expect(within(totalPaidCard!).queryByText('$200')).toBeNull();
+  });
+
+  it('preserves paid legacy invoices that have no payment row', () => {
+    billingState.invoices = [{
+      id: 'legacy-invoice', amount: 75, status: 'paid', currency: 'USD',
+      due_date: '2020-08-15T00:00:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(within(totalPaidCard!).getByText('$75')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

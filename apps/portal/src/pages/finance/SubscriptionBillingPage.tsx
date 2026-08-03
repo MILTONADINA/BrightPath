@@ -23,7 +23,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
-interface Payment { id: string; amount: number; status: string; method?: string; created_at: string; }
+interface Payment { id: string; invoice_id?: string | null; amount: number; status: string; method?: string; created_at: string; }
 
 export default function SubscriptionBillingPage() {
   const { invoices, payments, isLoading } = useSubscriptionBilling();
@@ -52,7 +52,19 @@ export default function SubscriptionBillingPage() {
   const typedPayments = (payments || []) as Payment[];
   const paid = typedInvoices.filter(i => i.status === "paid");
   const pending = typedInvoices.filter(i => i.status === "pending");
-  const totalRevenue = paid.reduce((s, i) => s + i.amount, 0);
+  const completedPayments = typedPayments.filter((payment) => payment.status === "completed");
+  const invoicesWithCompletedPayments = new Set(
+    completedPayments
+      .map((payment) => payment.invoice_id)
+      .filter((invoiceId): invoiceId is string => !!invoiceId),
+  );
+  const totalRevenue =
+    completedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0) +
+    // Preserve legacy paid invoices that predate subscription-payment rows,
+    // while never double-counting a modern paid invoice and its payments.
+    paid
+      .filter((invoice) => !invoicesWithCompletedPayments.has(invoice.id))
+      .reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline", completed: "success", failed: "destructive" };
 

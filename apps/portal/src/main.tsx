@@ -16,6 +16,7 @@ import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler";
 import { validateEnv } from "./lib/env";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
+import "./lib/auth/terminal-unauthorized-handler";
 
 
 // Validate environment variables at startup (CRITICAL)

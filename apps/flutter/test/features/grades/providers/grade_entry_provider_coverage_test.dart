@@ -232,7 +232,12 @@ void main() {
       final request = ctx.api.getCalls.singleWhere(
         (call) => call.path == '/grades/assessments/list',
       );
-      expect(request.query, {'class_id': 'class-1'});
+      // R99 made this loader paginate (while-loop until !hasMore) instead of
+      // issuing one unbounded call, so the request now carries page/limit.
+      // `limit` is the PAGE SIZE, not a ceiling — asserting it here keeps the
+      // distinction explicit, because a silent cap at 100 was the original
+      // defect and a future edit that drops the loop must fail this test.
+      expect(request.query, {'class_id': 'class-1', 'page': 1, 'limit': 100});
     });
 
     test('parses a bare List payload', () async {

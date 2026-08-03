@@ -15,6 +15,21 @@ describe('ListAssessmentsQueryDto', () => {
     expect(dto.search).toBeUndefined();
   });
 
+  it('parses and bounds the shared pagination contract', () => {
+    const dto = plainToInstance(ListAssessmentsQueryDto, {
+      page: '2',
+      limit: '100',
+    });
+    expect(validateSync(dto)).toHaveLength(0);
+    expect(dto.page).toBe(2);
+    expect(dto.limit).toBe(100);
+
+    const tooLarge = plainToInstance(ListAssessmentsQueryDto, {
+      limit: '101',
+    });
+    expect(validateSync(tooLarge).length).toBeGreaterThan(0);
+  });
+
   it('rejects a non-string search', () => {
     const dto = plainToInstance(ListAssessmentsQueryDto, { search: 123 });
     expect(validateSync(dto).length).toBeGreaterThan(0);

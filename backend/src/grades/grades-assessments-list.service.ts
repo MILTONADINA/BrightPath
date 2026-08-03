@@ -25,22 +25,34 @@ export class GradesAssessmentsListService {
     tenantId: string,
     search?: string,
     parentClassId?: string,
+    page = 1,
+    limit = 25,
+    termId?: string,
   ) {
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
     if (search && search.trim()) {
       where.name = { contains: search.trim(), mode: 'insensitive' };
     }
     if (parentClassId) where.class_section_id = parentClassId;
-    return this.prisma.assessments.findMany({
-      where,
-      include: {
-        classes: { select: { name: true } },
-        subjects: { select: { name: true } },
-        terms: { select: { name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    if (termId) where.term_id = termId;
+    const [data, total] = await Promise.all([
+      this.prisma.assessments.findMany({
+        where,
+        include: {
+          classes: { select: { name: true } },
+          subjects: { select: { name: true } },
+          terms: { select: { name: true } },
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.assessments.count({ where }),
+    ]);
+    return {
+      data,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
   }
 
   /**

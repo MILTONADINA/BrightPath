@@ -20890,6 +20890,28 @@
         "operationId": "AssessmentsListController_list",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
@@ -20904,6 +20926,16 @@
             "required": false,
             "in": "query",
             "description": "Filter to assessments for one parent class",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "term_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter to assessments in one academic term",
             "schema": {
               "format": "uuid",
               "type": "string"

@@ -60,6 +60,9 @@ export class AssessmentsListController {
       tenantId,
       query.search,
       query.class_id,
+      query.page ?? 1,
+      query.limit ?? 25,
+      query.term_id,
     );
   }
 

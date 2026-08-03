@@ -146,11 +146,24 @@ export async function fetchAssessmentGradeScores(
 export async function fetchAssessmentsWithRelations(
   searchQuery?: string
 ): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<Record<string, unknown>[]>(
-    '/grades/assessments/list',
-    { params: searchQuery ? { search: searchQuery } : undefined }
-  );
-  return data;
+  type Page = {
+    data?: Record<string, unknown>[];
+    meta?: { hasMore?: boolean };
+  };
+  const rows: Record<string, unknown>[] = [];
+  let page = 1;
+  while (true) {
+    const response = await backendApi.get<Record<string, unknown>[] | Page>(
+      '/grades/assessments/list',
+      { params: { ...(searchQuery ? { search: searchQuery } : {}), page, limit: 100 } }
+    );
+    const body = response.data;
+    const responseMeta = (response as typeof response & { meta?: Page['meta'] }).meta;
+    rows.push(...(Array.isArray(body) ? body : body.data ?? []));
+    const meta = Array.isArray(body) ? responseMeta : body.meta ?? responseMeta;
+    if (meta?.hasMore !== true) return rows;
+    page += 1;
+  }
 }
 
 export async function updateAssessmentWorkflow(

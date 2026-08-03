@@ -6,10 +6,11 @@ import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchMonthlyRevenueTrend: vi.fn().mockResolvedValue([]),
-  fetchMRR: vi.fn().mockResolvedValue(50000),
-  fetchAvgInvoice: vi.fn().mockResolvedValue(1200),
-  fetchCollectionRate: vi.fn().mockResolvedValue(0.88),
+  fetchMRR: vi.fn().mockResolvedValue({ current_mrr: 50000 }),
+  fetchAvgInvoice: vi.fn().mockResolvedValue({ average_amount: 1200 }),
+  fetchCollectionRate: vi.fn().mockResolvedValue({ collection_rate: 88 }),
   fetchSubscriptionInvoices: vi.fn().mockResolvedValue([]),
+  fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
   fetchPaymentMethodDistribution: vi.fn().mockResolvedValue([]),
   fetchAllPlanInstances: vi.fn().mockResolvedValue([]),
   fetchAllTenants: vi.fn().mockResolvedValue([]),
@@ -59,8 +60,60 @@ describe('useSubscriptionAnalytics', () => {
     expect(result.current.error).toBeFalsy();
   });
 
-  it('surfaces the query error and clears isLoading when the MRR fetch fails', async () => {
-    vi.mocked(financialApi.fetchMRR).mockRejectedValueOnce(new Error('boom'));
+  it('derives every money metric from subscription invoices and payments only', async () => {
+    const now = new Date();
+    const paidThisMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
+    ).toISOString();
+    vi.mocked(financialApi.fetchMRR).mockClear();
+    vi.mocked(financialApi.fetchAvgInvoice).mockClear();
+    vi.mocked(financialApi.fetchCollectionRate).mockClear();
+    vi.mocked(financialApi.fetchMonthlyRevenueTrend).mockClear();
+    vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'sub-inv-1', tenant_id: 't1', amount: 100, currency: 'USD',
+        status: 'paid', due_date: paidThisMonth,
+      },
+      {
+        id: 'sub-inv-2', tenant_id: 't1', amount: 300, currency: 'USD',
+        status: 'pending', due_date: paidThisMonth,
+      },
+    ]);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'sub-pay-1', invoice_id: 'sub-inv-1', tenant_id: 't1', amount: 100,
+        method: 'card', status: 'completed', created_at: paidThisMonth,
+      },
+      {
+        id: 'sub-pay-2', invoice_id: 'sub-inv-2', tenant_id: 't1', amount: 50,
+        method: 'card', status: 'completed', created_at: paidThisMonth,
+      },
+    ]);
+    vi.mocked(financialApi.fetchMRR).mockResolvedValueOnce({
+      current_mrr: 100000,
+      previous_mrr: 0,
+      growth_percentage: 0,
+    });
+
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.mrr).toBe(150);
+    expect(result.current.arr).toBe(1800);
+    expect(result.current.avgInvoice).toBe(200);
+    expect(result.current.collectionRate).toBe(37.5);
+    expect(result.current.currency).toBe('USD');
+    expect(result.current.paymentMethods).toEqual([
+      { method: 'card', amount: 150 },
+    ]);
+    expect(financialApi.fetchMRR).not.toHaveBeenCalled();
+    expect(financialApi.fetchAvgInvoice).not.toHaveBeenCalled();
+    expect(financialApi.fetchCollectionRate).not.toHaveBeenCalled();
+    expect(financialApi.fetchMonthlyRevenueTrend).not.toHaveBeenCalled();
+  });
+
+  it('surfaces subscription-ledger errors and clears isLoading', async () => {
+    vi.mocked(financialApi.fetchSubscriptionInvoices).mockRejectedValueOnce(new Error('boom'));
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
     await waitFor(() => expect(result.current.error).toBeTruthy());
     expect(result.current.isLoading).toBe(false);

@@ -14,12 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { useSubscriptionAnalytics } from "@/hooks/useSubscriptionAnalytics";
+import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
 import Box from "@mui/material/Box";
 
 export default function SubscriptionAnalyticsDashboard() {
 
-  const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, error, isLoading } = useSubscriptionAnalytics();
+  const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, currency = SUBSCRIPTION_LEDGER_CURRENCY, error, isLoading } = useSubscriptionAnalytics();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -35,6 +36,9 @@ export default function SubscriptionAnalyticsDashboard() {
       />
     );
   }
+  const formatMoney = (amount: number) =>
+    new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
+  const maxRevenue = Math.max(1, ...(revenueTrend ?? []).map((row) => row.revenue));
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subscription Analytics" description="Revenue and subscription metrics" />
@@ -45,21 +49,21 @@ export default function SubscriptionAnalyticsDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MRR</CardTitle>
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${(mrr || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatMoney(mrr || 0)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>ARR</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>${(arr || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{formatMoney(arr || 0)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Invoice</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${(avgInvoice || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatMoney(avgInvoice || 0)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -80,9 +84,9 @@ export default function SubscriptionAnalyticsDashboard() {
                   <Box key={m.month} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <Box component="span" sx={{ fontWeight: 500 }}>{m.month}</Box>
-                      <span>${m.revenue.toLocaleString()}</span>
+                      <span>{formatMoney(m.revenue)}</span>
                     </Box>
-                    <Progress value={Math.min((m.revenue / Math.max(...revenueTrend.map(r => r.revenue))) * 100, 100)} sx={{ height: 8 }} />
+                    <Progress value={Math.min((m.revenue / maxRevenue) * 100, 100)} sx={{ height: 8 }} />
                   </Box>
                 ))}
               </Box>
@@ -100,7 +104,7 @@ export default function SubscriptionAnalyticsDashboard() {
                   {paymentMethods.map((pm) => (
                     <TableRow key={pm.method}>
                       <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{pm.method}</TableCell>
-                      <TableCell sx={{ textAlign: 'right' }}>${pm.amount.toLocaleString()}</TableCell>
+                      <TableCell sx={{ textAlign: 'right' }}>{formatMoney(pm.amount)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

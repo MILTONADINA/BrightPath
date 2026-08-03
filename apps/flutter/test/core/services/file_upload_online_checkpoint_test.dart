@@ -39,10 +39,12 @@ class _CheckpointProtocol implements FileUploadProtocol {
   _CheckpointProtocol({
     this.failConfirmOnce = false,
     this.failFetchOnce = false,
+    this.emptySignedUrlFetches = 0,
   });
 
   final bool failConfirmOnce;
   final bool failFetchOnce;
+  final int emptySignedUrlFetches;
   void Function()? beforeUpload;
   int uploadCalls = 0;
   int confirmCalls = 0;
@@ -95,6 +97,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
         message: 'response lost after confirm',
       );
     }
+    if (fetchCalls <= emptySignedUrlFetches) return '';
     return 'https://files.example.test/signed';
   }
 }
@@ -239,6 +242,45 @@ void main() {
     expect(protocol.confirmCalls, 1);
     expect(protocol.fetchCalls, 2);
     expect(reconcileCalls, 1);
+    expect(staged.existsSync(), isFalse);
+  });
+
+  test('missing signed URL retains confirmed checkpoint and staged bytes',
+      () async {
+    final source = File('${sandbox.path}/missing-signed-url.jpg')
+      ..writeAsBytesSync(const [8, 6, 4, 2]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final protocol = _CheckpointProtocol(emptySignedUrlFetches: 1);
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      protocol: protocol,
+      reconcile: (_, __) async {},
+    );
+
+    await expectLater(
+      service.upload(source, context: 'message'),
+      throwsA(isA<FileUploadException>()),
+    );
+
+    final operation = queue.pending.single;
+    final staged = File(operation.data['filePath'] as String);
+    expect(operation.data['confirmedFileId'], 'confirmed-file-id');
+    expect(protocol.uploadCalls, 1);
+    expect(protocol.confirmCalls, 1);
+    expect(protocol.fetchCalls, 1);
+    expect(staged.existsSync(), isTrue);
+
+    await service.replayQueued(operation);
+
+    expect(protocol.uploadCalls, 1);
+    expect(protocol.confirmCalls, 1);
+    expect(protocol.fetchCalls, 2);
     expect(staged.existsSync(), isFalse);
   });
 

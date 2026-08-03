@@ -90,6 +90,13 @@ describe('useCapabilities Extended Coverage', () => {
       const { result } = renderHook(() => useCapabilities());
       expect(result.current.canAccessRoute('/secret-area')).toBe(false);
     });
+
+    it('should grant the canonical hod_tvet role its department routes', () => {
+      mockAuth('hod_tvet');
+      const { result } = renderHook(() => useCapabilities());
+      expect(result.current.canAccessRoute('/tvet/hod/dashboard')).toBe(true);
+      expect(result.current.canPerformAction('assign_instructor')).toBe(true);
+    });
   });
 
   // ============================================================================
@@ -171,7 +178,7 @@ describe('useCapabilities Extended Coverage', () => {
       ['registrar', '/university/registrar/dashboard'],
       ['lecturer', '/university/lecturer/dashboard'],
       ['tvet_principal', '/tvet/principal/dashboard'],
-      ['tvet_hod', '/tvet/hod/dashboard'],
+      ['hod_tvet', '/tvet/hod/dashboard'],
       ['industrial_liaison', '/tvet/liaison/dashboard'],
       ['tvet_instructor', '/tvet/instructor/dashboard'],
       ['workshop_supervisor', '/tvet/workshop/dashboard'],

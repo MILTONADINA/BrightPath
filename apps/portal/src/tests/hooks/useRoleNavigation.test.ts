@@ -134,6 +134,17 @@ describe('useRoleNavigation', () => {
       const { result } = renderHook(() => useRoleNavigation());
       expect(result.current.primaryRole).toBe('tvet_principal');
     });
+
+    it('should rank the canonical hod_tvet role above an instructor role', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'tvet_instructor' }, { role: 'hod_tvet' }],
+        profile: { id: 'u1', email: 'hod@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.primaryRole).toBe('hod_tvet');
+    });
   });
 
   // =========================================================================

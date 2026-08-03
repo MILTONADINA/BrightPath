@@ -36,7 +36,7 @@ export function useRoleNavigation() {
       lecturer: 45,
       // TVET hierarchy
       tvet_principal: 95,
-      tvet_hod: 65,
+      hod_tvet: 65,
       industrial_liaison: 60,
       tvet_instructor: 45,
       workshop_supervisor: 55,

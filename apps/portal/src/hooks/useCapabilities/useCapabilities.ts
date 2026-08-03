@@ -89,7 +89,7 @@ export function useCapabilities() {
     if (hasRole("lecturer")) return "/university/lecturer/dashboard";
 
     if (hasRole("tvet_principal")) return "/tvet/principal/dashboard";
-    if (hasRole("tvet_hod")) return "/tvet/hod/dashboard";
+    if (hasRole("hod_tvet")) return "/tvet/hod/dashboard";
     if (hasRole("industrial_liaison")) return "/tvet/liaison/dashboard";
     if (hasRole("tvet_instructor")) return "/tvet/instructor/dashboard";
     if (hasRole("workshop_supervisor")) return "/tvet/workshop/dashboard";

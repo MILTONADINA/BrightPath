@@ -31,13 +31,29 @@ describe('finance-gateway-invoice.helper', () => {
       });
     });
 
+    it.each(['pending', 'partial', 'overdue', 'sent', 'SENT'])(
+      'accepts an issued, outstanding invoice status (%s)',
+      async (status) => {
+        findFirst.mockResolvedValue({
+          student_id: 'stu-1',
+          total_amount: 1000,
+          amount_paid: 250,
+          currency: 'KES',
+          status,
+        });
+        await expect(resolveChargeContext(prisma, T, INV)).resolves.toEqual(
+          expect.objectContaining({ balance: 750 }),
+        );
+      },
+    );
+
     it('returns null when the invoice is not in the tenant', async () => {
       findFirst.mockResolvedValue(null);
       expect(await resolveChargeContext(prisma, T, INV)).toBeNull();
     });
 
-    it.each(['paid', 'cancelled', 'void', 'refunded', 'CANCELLED'])(
-      'returns null for a terminal invoice status (%s) — not re-chargeable',
+    it.each(['draft', 'paid', 'cancelled', 'void', 'refunded', 'CANCELLED'])(
+      'returns null for a non-payable invoice status (%s)',
       async (status) => {
         findFirst.mockResolvedValue({
           student_id: 'stu-1',

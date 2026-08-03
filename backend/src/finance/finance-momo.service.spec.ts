@@ -50,6 +50,7 @@ describe('FinanceMomoService', () => {
           total_amount: 1000,
           amount_paid: 200,
           currency: 'KES',
+          status: 'partial',
         }),
       },
       payments: {
@@ -193,6 +194,7 @@ describe('FinanceMomoService', () => {
       total_amount: 1000,
       amount_paid: 200,
       currency: 'UGX',
+      status: 'partial',
     });
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-ugx' },

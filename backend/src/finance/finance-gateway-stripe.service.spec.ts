@@ -27,6 +27,7 @@ describe('FinanceGatewayStripeService', () => {
           total_amount: 1000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         }),
       },
       payments: {
@@ -280,6 +281,7 @@ describe('FinanceGatewayStripeService', () => {
       total_amount: 100,
       amount_paid: 80,
       currency: 'KES',
+      status: 'partial',
     });
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',

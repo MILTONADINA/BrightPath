@@ -31,6 +31,7 @@ describe('FinanceGatewayPaymentsService', () => {
           total_amount: 1000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         }),
       },
       payments: {
@@ -193,6 +194,7 @@ describe('FinanceGatewayPaymentsService', () => {
       total_amount: 100.5,
       amount_paid: 0,
       currency: 'KES',
+      status: 'pending',
     });
 
     const result = await service.initiateMpesa(
@@ -360,6 +362,7 @@ describe('FinanceGatewayPaymentsService', () => {
       total_amount: 100,
       amount_paid: 80,
       currency: 'KES',
+      status: 'partial',
     });
     const res = await service.initiateMpesa(
       U,

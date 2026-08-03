@@ -23,6 +23,7 @@ describe('BankTransferService', () => {
           total_amount: 1000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         }),
       },
       payments: {
@@ -80,6 +81,7 @@ describe('BankTransferService', () => {
       total_amount: 100,
       amount_paid: 80,
       currency: 'KES',
+      status: 'partial',
     });
     await expect(
       service.recordBankTransfer(U, { ...dto, amount: 500 }, 1_700_000_000_000),

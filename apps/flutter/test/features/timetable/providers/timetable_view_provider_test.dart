@@ -1,7 +1,7 @@
 // Exercises the PRODUCTION timetableProvider role-branching over a fake
-// backend, proving staff keep the entries feed (the teacher dashboard reuses
-// this provider) while a student reads their own class section's schedule and
-// a parent gets a calm empty schedule instead of a 403.
+// backend, proving teachers get only their own schedule, administrative staff
+// keep the entries feed, students read their own class section's schedule, and
+// parents get a calm empty schedule instead of a 403.
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -80,9 +80,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('timetableProvider', () {
-    test('staff role reads the entries feed', () async {
+    test('teacher role reads only its server-derived schedule', () async {
       final api = MapApiClient({
-        '/timetables/entries': {
+        '/timetables/teacher/u1/schedule': {
           'data': [
             {'day_of_week': 'monday', 'start_time': '08:00'},
           ],
@@ -92,8 +92,24 @@ void main() {
 
       final rows = await container.read(timetableProvider.future);
 
-      expect(api.requestedPaths, ['/timetables/entries']);
+      expect(api.requestedPaths, ['/timetables/teacher/u1/schedule']);
       expect(rows.single['day_of_week'], 'monday');
+    });
+
+    test('administrator keeps the tenant entries feed', () async {
+      final api = MapApiClient({
+        '/timetables/entries': {
+          'data': [
+            {'day_of_week': 'monday', 'start_time': '08:00'},
+          ],
+        },
+      });
+      final container = _container(api, roles: ['admin'], userId: 'admin-1');
+
+      final rows = await container.read(timetableProvider.future);
+
+      expect(api.requestedPaths, ['/timetables/entries']);
+      expect(rows, hasLength(1));
     });
 
     test('student resolves class section then reads its schedule', () async {
@@ -145,7 +161,7 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       // Cache rows are keyed '<feedScope>::<serverId>' and read back through a
       // prefix filter, so the seed MUST use the same scope the provider will
-      // derive — 'u1:staff' for a teacher. Seeding unscoped writes id
+      // derive — 'u1:teacher' for a teacher. Seeding unscoped writes id
       // 'cached-1', which the scoped read skips, leaving the offline fallback
       // with nothing to serve and rethrowing the connectivity error instead.
       await cacheTimetableRows(
@@ -154,7 +170,7 @@ void main() {
         [
           {'id': 'cached-1', 'day_of_week': 'wednesday'},
         ],
-        feedScope: 'u1:staff',
+        feedScope: 'u1:teacher',
       );
       final api = _OfflineApi();
       final container = _container(
@@ -166,7 +182,7 @@ void main() {
 
       final feed = await container.read(timetableFeedProvider.future);
 
-      expect(api.requestedPaths, ['/timetables/entries']);
+      expect(api.requestedPaths, ['/timetables/teacher/u1/schedule']);
       expect(feed.rows.single['id'], 'cached-1');
       expect(feed.cachedAt, isNotNull);
       expect(feed.isFromCache, isTrue);

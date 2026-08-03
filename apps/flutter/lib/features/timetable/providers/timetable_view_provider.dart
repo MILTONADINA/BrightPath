@@ -7,18 +7,16 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
 
-/// Roles permitted on the staff entries feed (`GET /timetables/entries`).
-/// Mirrors the backend @Roles on that route; the teacher dashboard
-/// (`teacherScheduleProvider`) reuses this provider, so staff must keep it.
-const _staffTimetableRoles = <String>{
-  'teacher',
+/// Administrative roles that need the tenant-wide entries feed.
+const _administrativeTimetableRoles = <String>{
   'admin',
   'principal',
 };
 
 /// Timetable rows for the signed-in user, resolved by role:
-/// - staff → the tenant entries feed (`GET /timetables/entries`), which also
-///   backs the teacher dashboard schedule card.
+/// - teacher → their server-derived weekly schedule, which also backs the
+///   teacher dashboard schedule card.
+/// - administrative staff → the tenant entries feed (`GET /timetables/entries`).
 /// - student → their own class section's weekly schedule from the active
 ///   timetable (resolve `class_section_id`, then
 ///   `GET /timetables/class/:id/schedule`).
@@ -40,20 +38,32 @@ final timetableFeedProvider =
 
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
-  final isStaff = roles.any(_staffTimetableRoles.contains);
+  final isTeacher = roles.contains('teacher');
+  final isAdministrativeStaff =
+      roles.any(_administrativeTimetableRoles.contains);
   final feedKind = isStudent
       ? 'student'
       : isParent
           ? 'parent'
-          : isStaff
-              ? 'staff'
-              : 'other';
+          : isTeacher
+              ? 'teacher'
+              : isAdministrativeStaff
+                  ? 'staff'
+                  : 'other';
   final feedScope = userId == null ? null : '$userId:$feedKind';
 
   try {
     List<Map<String, dynamic>> rows;
-    if (isStaff && !isStudent && !isParent) {
-      // Staff (and not also a student/parent) keep the entries feed.
+    if (isTeacher && !isStudent && !isParent) {
+      if (userId == null) {
+        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+      }
+      final response = await api.get<dynamic>(
+        '/timetables/teacher/$userId/schedule',
+      );
+      rows = unwrapList(response.data);
+    } else if (isAdministrativeStaff && !isStudent && !isParent) {
+      // Tenant-wide administration keeps the complete entries view.
       final response = await api.get<dynamic>('/timetables/entries');
       rows = unwrapList(response.data);
     } else if (isStudent && userId != null) {

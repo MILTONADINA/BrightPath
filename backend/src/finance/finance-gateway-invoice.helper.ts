@@ -9,7 +9,7 @@ import {
 
 export interface ChargeContext {
   studentId: string;
-  balance: number;
+  balance: number; // justified: Prisma Decimal converted once at the gateway boundary
   currency: string;
 }
 
@@ -65,13 +65,16 @@ export async function resolveChargeContext(
  * the invoice's outstanding balance (a tiny epsilon tolerates float rounding).
  * Blocks both zero/negative amounts and overcharging beyond what is owed.
  */
-export function isValidChargeAmount(amount: number, balance: number): boolean {
+export function isValidChargeAmount(
+  amount: number, // justified: provider-bound value already converted from Decimal
+  balance: number, // justified: invoice Decimal converted by resolveChargeContext
+): boolean {
   return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
 }
 
 /** M-Pesa/Daraja accepts only whole major units denominated in KES. */
 export function isValidMpesaCharge(
-  amount: number,
+  amount: number, // justified: whole-unit provider amount, validated as a safe integer
   context: ChargeContext | null,
 ): context is ChargeContext {
   return (
@@ -114,7 +117,10 @@ const STRIPE_THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
  * rounded to the nearest 10 (Stripe requirement); everything else -> x100.
  * `currency` may be any case (the invoice ctx lowercases it already).
  */
-export function toStripeMinorUnit(amount: number, currency: string): number {
+export function toStripeMinorUnit(
+  amount: number, // justified: converted provider-bound major units
+  currency: string,
+): number {
   const c = (currency || '').toLowerCase();
   if (STRIPE_ZERO_DECIMAL.has(c)) return Math.round(amount);
   if (STRIPE_THREE_DECIMAL.has(c)) return Math.round((amount * 1000) / 10) * 10;

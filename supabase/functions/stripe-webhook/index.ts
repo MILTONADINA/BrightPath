@@ -97,6 +97,7 @@ export type SubscriptionPaymentRow = {
   tenant_id: string | null;
   amount: number | string | null;
   invoice_id: string | null;
+  status?: string | null;
 };
 
 // Book a Stripe refund on an owner-subscription payment by the amount ACTUALLY
@@ -300,12 +301,14 @@ export async function applySubscriptionRefund(
     currency?: string | null;
   },
 ): Promise<void> {
-  const { data: row, error: readError } = await db
-    .from("subscription_payments")
-    .select("id, tenant_id, amount, invoice_id")
-    .eq("payment_reference", intentId)
-    .eq("status", "completed")
-    .maybeSingle();
+  const readForStatus = (status: "completed" | "refund_required") =>
+    db
+      .from("subscription_payments")
+      .select("id, tenant_id, amount, invoice_id, status")
+      .eq("payment_reference", intentId)
+      .eq("status", status)
+      .maybeSingle();
+  let { data: row, error: readError } = await readForStatus("completed");
   // Fail closed on an unreadable ledger — a silent null would drop the refund.
   if (readError) {
     throw new Error(
@@ -314,7 +317,19 @@ export async function applySubscriptionRefund(
       }`,
     );
   }
-  // No completed row: no such subscription payment, or a replay after the
+  if (!row) {
+    const refundRequiredRead = await readForStatus("refund_required");
+    row = refundRequiredRead.data;
+    readError = refundRequiredRead.error;
+    if (readError) {
+      throw new Error(
+        `subscription refund-required read failed for ${intentId}: ${
+          (readError as { message?: string })?.message ?? "unknown"
+        }`,
+      );
+    }
+  }
+  // No completed/refund-required row: no such payment, or a replay after the
   // terminal 'refunded' flip — nothing to book.
   if (!row) return;
 
@@ -324,6 +339,10 @@ export async function applySubscriptionRefund(
     throw new Error(`subscription refund row ${intentId} has no tenant`);
   }
   const storedAmount = Number((row as SubscriptionPaymentRow).amount ?? 0);
+  const sourceStatus = (row as SubscriptionPaymentRow).status ===
+      "refund_required"
+    ? "refund_required"
+    : "completed";
   const capturedOriginal = fromStripeAmount(
     Number(charge.amount_captured ?? charge.amount ?? 0),
     currency,
@@ -349,7 +368,7 @@ export async function applySubscriptionRefund(
     .update(paymentWrite)
     .eq("id", (row as SubscriptionPaymentRow).id)
     .eq("tenant_id", tenantId)
-    .eq("status", "completed")
+    .eq("status", sourceStatus)
     .eq("amount", storedAmount)
     .select("id");
   if (paymentError) {
@@ -368,6 +387,11 @@ export async function applySubscriptionRefund(
       `subscription refund concurrent booking conflict for ${intentId}`,
     );
   }
+
+  // Cash linked to a terminal invoice was never recognized as subscription
+  // revenue. Book the provider refund on the payment row only and preserve the
+  // invoice's terminal lifecycle state.
+  if (sourceStatus === "refund_required") return;
 
   const invoiceId = (row as SubscriptionPaymentRow).invoice_id;
   if (!invoiceId) return;
@@ -619,6 +643,72 @@ export async function settleStripeSucceededPayment(
 }
 
 export type FeeRefundDb = SubscriptionRefundDb & InvoiceRpcClient;
+
+export type StripeRefundTarget =
+  | "fee"
+  | "subscription"
+  | "already-refunded"
+  | "deferred"
+  | "not-found";
+
+export function classifyStripeRefundTarget(
+  feeStatus: string | null | undefined,
+  subscriptionStatus: string | null | undefined,
+): StripeRefundTarget {
+  if (feeStatus === "completed") return "fee";
+  if (feeStatus === "refunded") return "already-refunded";
+  if (feeStatus !== undefined) return "deferred";
+  if (subscriptionStatus === "completed") return "subscription";
+  if (subscriptionStatus === "refund_required") return "subscription";
+  if (subscriptionStatus === "refunded") return "already-refunded";
+  if (subscriptionStatus !== undefined) return "deferred";
+  return "not-found";
+}
+
+export async function resolveStripeRefundTarget(
+  db: SubscriptionRefundDb,
+  intentId: string,
+): Promise<StripeRefundTarget> {
+  const { data: feeRow, error: feeError } = await db
+    .from("payments")
+    .select("status")
+    .eq("payment_reference", intentId)
+    .maybeSingle();
+  if (feeError) {
+    throw new Error(
+      `fee refund status lookup failed for ${intentId}: ${
+        (feeError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  if (feeRow) {
+    return classifyStripeRefundTarget(
+      typeof feeRow.status === "string" ? feeRow.status : null,
+      undefined,
+    );
+  }
+
+  const { data: subscriptionRow, error: subscriptionError } = await db
+    .from("subscription_payments")
+    .select("status")
+    .eq("payment_reference", intentId)
+    .maybeSingle();
+  if (subscriptionError) {
+    throw new Error(
+      `subscription refund status lookup failed for ${intentId}: ${
+        (subscriptionError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  return classifyStripeRefundTarget(
+    undefined,
+    subscriptionRow
+      ? typeof subscriptionRow.status === "string"
+        ? subscriptionRow.status
+        : null
+      : undefined,
+  );
+}
 
 /**
  * Book the newly-refunded portion of a Stripe student-fee payment.
@@ -1001,21 +1091,23 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         const intentId = typeof charge.payment_intent === "string"
           ? charge.payment_intent
           : "";
-        const feeRefundFound = await applyFeeRefund(
+        const refundTarget = await resolveStripeRefundTarget(
           supabase,
           intentId,
-          event.id,
-          {
+        );
+        if (refundTarget === "deferred") {
+          throw new Error(
+            `Stripe refund arrived before local success settlement for ${intentId}`,
+          );
+        }
+        if (refundTarget === "fee") {
+          await applyFeeRefund(supabase, intentId, event.id, {
             amount_refunded: charge.amount_refunded,
             currency: charge.currency,
-          },
-        );
-        if (
-          !feeRefundFound &&
-          !(await feePaymentExists(supabase, intentId))
-        ) {
-          // Subscription fallback: book EXACTLY the refunded amount (partial
-          // refunds reduce the payment's net; only a full refund is terminal).
+          });
+        } else if (refundTarget === "subscription") {
+          // Book EXACTLY the refunded amount (partial refunds reduce the
+          // payment's net; only a full refund is terminal).
           await applySubscriptionRefund(supabase, intentId, {
             amount_refunded: charge.amount_refunded,
             amount_captured: charge.amount_captured,

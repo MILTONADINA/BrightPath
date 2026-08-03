@@ -20,6 +20,7 @@ import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -101,6 +102,13 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: const ['teacher'],
         tenantId: _tenantId,
+        user: User(
+          id: 'test-user',
+          appMetadata: const {},
+          userMetadata: const {},
+          aud: 'authenticated',
+          createdAt: '2026-01-01T00:00:00Z',
+        ),
       );
 }
 
@@ -238,7 +246,7 @@ void main() {
       });
     });
 
-    testWidgets('null tenant id from authProvider queues an empty tenant',
+    testWidgets('null tenant id rejects the offline save before enqueue',
         (tester) async {
       final ctx = await _container(
         isOnline: false,
@@ -248,8 +256,10 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        await service.save(_gradePayload());
-        expect(ctx.queue.pending.first.tenantId, '');
+        final result = await service.save(_gradePayload());
+        expect(result.success, isFalse);
+        expect(result.errorMessage, contains('school'));
+        expect(ctx.queue.pending, isEmpty);
       });
     });
 

@@ -40,7 +40,8 @@ class SyncQueueStateMutations {
       ..status = SyncStatus.syncing
       ..leaseAcquiredAt = now
       ..retryNotBeforeAt = null
-      ..rateLimitBucket = null;
+      ..rateLimitBucket = null
+      ..rateLimitObservedAt = null;
     return true;
   }
 
@@ -79,6 +80,7 @@ class SyncQueueStateMutations {
       ..lastAttemptAt = now
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
+      ..rateLimitObservedAt = null
       ..leaseAcquiredAt = null
       ..status =
           op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
@@ -107,6 +109,7 @@ class SyncQueueStateMutations {
       ..status = SyncStatus.conflicted
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
+      ..rateLimitObservedAt = null
       ..leaseAcquiredAt = null
       ..lastError = reason;
   }
@@ -126,6 +129,7 @@ class SyncQueueStateMutations {
       ..lastAttemptAt = now
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
+      ..rateLimitObservedAt = null
       ..lastError = note ?? op.lastError;
   }
 
@@ -151,6 +155,7 @@ class SyncQueueStateMutations {
         ..lastAttemptAt = null
         ..retryNotBeforeAt = null
         ..rateLimitBucket = null
+        ..rateLimitObservedAt = null
         ..leaseAcquiredAt = null
         ..lastError = null;
       count++;

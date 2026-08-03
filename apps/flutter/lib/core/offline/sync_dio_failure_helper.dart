@@ -27,9 +27,18 @@ Future<bool> handleSyncDioFailure(
     return true;
   }
   if (status == 429) {
-    final retryAt = SyncRetryPolicy.retryAfterAt(error.response!.headers);
+    final observedAt = DateTime.now();
+    final retryAt = SyncRetryPolicy.retryAfterAt(
+      error.response!.headers,
+      now: observedAt,
+    );
     final bucket = SyncRateLimitBuckets.failedFor(error, op);
-    await queue.deferRateLimit(op.id, retryAt, bucket);
+    await queue.deferRateLimit(
+      op.id,
+      retryAt,
+      bucket,
+      observedAt.millisecondsSinceEpoch,
+    );
     return true;
   }
   if (status == 409 && _isPendingIdempotencyReservation(error)) {

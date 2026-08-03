@@ -52,14 +52,13 @@ class SyncQueueManager extends ChangeNotifier {
       // invisible to [pending] and orphaned forever. Re-queue it (upserts idempotent).
       // A fresh claim is still a live request in another engine, so only a legacy
       // unleased claim or one older than the documented safe lease is recovered.
-      final recovered = SyncQueueStateMutations.recoverStaleClaims(
-        _queue,
-        DateTime.now().millisecondsSinceEpoch,
-      );
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final recovered = SyncQueueStateMutations.recoverStaleClaims(_queue, now);
+      final rebased = SyncRateLimitMutations.rebaseClockRollback(_queue, now);
       // Re-persist on syncing recovery or per-entry salvage; a whole-blob reset
       // already deleted the key, so don't re-write an empty list.
       final salvaged = load.corruptCount > 0 && !load.wholeBlobReset;
-      changed = recovered || salvaged;
+      changed = recovered || rebased || salvaged;
       if (changed) await _persistence.persist(_queue);
     });
     if (changed) {
@@ -117,7 +116,10 @@ class SyncQueueManager extends ChangeNotifier {
   /// and its retry is charged — exactly once (Fix: double-drain).
   Future<bool> claim(String id) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    return _mutate((q) => SyncQueueStateMutations.claim(q, id, now));
+    return _mutate((q) {
+      SyncRateLimitMutations.rebaseClockRollback(q, now);
+      return SyncQueueStateMutations.claim(q, id, now);
+    });
   }
 
   /// Record a failed drain attempt. [permanent] (R4-44) sends a non-retryable op

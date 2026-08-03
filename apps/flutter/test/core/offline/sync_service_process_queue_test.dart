@@ -162,6 +162,7 @@ void main() {
       final serverDeferred = makeOp(id: 'server-deferred').copyWith(
         retryNotBeforeAt: now + 60000,
         rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+        rateLimitObservedAt: now,
       );
       final queue = await makeQueue([localBackoff, serverDeferred]);
       final service = SyncService(api: api, queue: queue);

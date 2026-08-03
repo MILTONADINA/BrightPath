@@ -164,17 +164,23 @@ extension _FileUploadServiceTransfer on FileUploadService {
       context: context,
       reconcile: reconcile,
     );
+    var deferred = false;
     try {
       if (claimed) {
-        await _syncQueue.enqueueClaimed(operation);
+        deferred = !await _syncQueue.enqueueClaimed(operation);
       } else {
         await _syncQueue.enqueue(operation);
       }
-      return operation;
     } catch (_) {
       await _outbox.deleteIfOwned(staged.path);
       rethrow;
     }
+    if (deferred) {
+      throw const FileUploadOfflineException(
+        'Upload paused by a server rate limit — queued for automatic retry.',
+      );
+    }
+    return operation;
   }
 
   String _friendlyDioMessage(DioException error) {

@@ -49,6 +49,10 @@ class SyncOperation {
   /// Persisted so restarts and newly queued work defer only the same quota.
   String? rateLimitBucket;
 
+  /// Device wall-clock ms when the paired Retry-After deadline was observed.
+  /// Lets startup preserve the server delay if network time corrects backward.
+  int? rateLimitObservedAt;
+
   /// Wall-clock ms when a drain atomically claimed this op. A separate lease
   /// prevents a second isolate's startup recovery from replaying a request that
   /// is still genuinely in flight. Null identifies legacy unleased claims.
@@ -70,6 +74,7 @@ class SyncOperation {
     this.lastAttemptAt,
     this.retryNotBeforeAt,
     this.rateLimitBucket,
+    this.rateLimitObservedAt,
     this.leaseAcquiredAt,
     int? timestamp,
   }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
@@ -91,6 +96,7 @@ class SyncOperation {
     int? lastAttemptAt,
     int? retryNotBeforeAt,
     String? rateLimitBucket,
+    int? rateLimitObservedAt,
     int? leaseAcquiredAt,
   }) {
     return SyncOperation(
@@ -109,6 +115,7 @@ class SyncOperation {
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       retryNotBeforeAt: retryNotBeforeAt ?? this.retryNotBeforeAt,
       rateLimitBucket: rateLimitBucket ?? this.rateLimitBucket,
+      rateLimitObservedAt: rateLimitObservedAt ?? this.rateLimitObservedAt,
       leaseAcquiredAt: leaseAcquiredAt ?? this.leaseAcquiredAt,
       timestamp: timestamp ?? this.timestamp,
     );
@@ -131,11 +138,18 @@ class SyncOperation {
         'lastAttemptAt': lastAttemptAt,
         'retryNotBeforeAt': retryNotBeforeAt,
         'rateLimitBucket': rateLimitBucket,
+        'rateLimitObservedAt': rateLimitObservedAt,
         'leaseAcquiredAt': leaseAcquiredAt,
       };
 
   factory SyncOperation.fromJson(Map<String, dynamic> json) {
-    final rateLimitBucket = json['rateLimitBucket'] as String?;
+    final storedDeadline = json['retryNotBeforeAt'] as int?;
+    final storedBucket = json['rateLimitBucket'] as String?;
+    final storedObservedAt = json['rateLimitObservedAt'] as int?;
+    final validRateLimitTuple = storedDeadline != null &&
+        storedBucket != null &&
+        storedBucket.isNotEmpty &&
+        storedObservedAt != null;
     return SyncOperation(
       id: json['id'] as String,
       type: SyncOperationType.values.byName(json['type'] as String),
@@ -152,12 +166,12 @@ class SyncOperation {
       superseded: (json['superseded'] as bool?) ?? false,
       lastError: json['lastError'] as String?,
       lastAttemptAt: json['lastAttemptAt'] as int?,
-      // Pre-bucket builds propagated one handler's deadline owner-wide. A
-      // single post-upgrade probe is safer than retaining that known-broad
-      // freeze; any still-active quota immediately returns a scoped 429.
-      retryNotBeforeAt:
-          rateLimitBucket == null ? null : json['retryNotBeforeAt'] as int?,
-      rateLimitBucket: rateLimitBucket,
+      // Pre-bucket/pre-anchor builds cannot safely scope or rebase the stored
+      // absolute timestamp. Release it for one server-enforced probe; any
+      // active quota immediately recreates a complete, scoped tuple.
+      retryNotBeforeAt: validRateLimitTuple ? storedDeadline : null,
+      rateLimitBucket: validRateLimitTuple ? storedBucket : null,
+      rateLimitObservedAt: validRateLimitTuple ? storedObservedAt : null,
       leaseAcquiredAt: json['leaseAcquiredAt'] as int?,
       timestamp: json['timestamp'] as int?,
     );

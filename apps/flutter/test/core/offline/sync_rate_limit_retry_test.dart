@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show HttpDate;
 
 import 'package:dio/dio.dart';
@@ -367,6 +368,7 @@ void main() {
       final after = DateTime.now().millisecondsSinceEpoch;
       final ownerOps = queue.all.where((op) => op.userId == 'user-a');
       expect(ownerOps.every((op) => op.retries == 0), isTrue);
+      expect(ownerOps.every((op) => op.rateLimitObservedAt != null), isTrue);
       expect(
         ownerOps.every(
           (op) =>
@@ -385,6 +387,12 @@ void main() {
       expect(
         reloaded.all.where((op) => op.userId == 'user-a').every(
               (op) => op.rateLimitBucket == SyncRateLimitBuckets.syncCreate,
+            ),
+        isTrue,
+      );
+      expect(
+        reloaded.all.where((op) => op.userId == 'user-a').every(
+              (op) => op.rateLimitObservedAt != null,
             ),
         isTrue,
       );
@@ -415,6 +423,57 @@ void main() {
   });
 
   group('rate-limit claim fencing', () {
+    test('rebases a persisted deadline after wall-clock rollback', () async {
+      final storage = FakeSecureStorage();
+      final correctedClock = DateTime.now().millisecondsSinceEpoch;
+      final wrongFutureClock =
+          correctedClock + const Duration(days: 365).inMilliseconds;
+      final persisted = makeOp(id: 'clock-rollback').toJson()
+        ..['retryNotBeforeAt'] = wrongFutureClock + 60000
+        ..['rateLimitBucket'] = SyncRateLimitBuckets.syncCreate
+        ..['rateLimitObservedAt'] = wrongFutureClock;
+      await storage.write(
+        key: SyncQueuePersistence.storageKey,
+        value: jsonEncode([persisted]),
+      );
+      final queue = SyncQueueManager(
+        storage: storage,
+        lock: InMemorySyncQueueLock(),
+      );
+      final before = DateTime.now().millisecondsSinceEpoch;
+      await queue.init();
+      final api = RecordingApiClient();
+
+      await SyncService(api: api, queue: queue).processQueue(force: true);
+
+      final after = DateTime.now().millisecondsSinceEpoch;
+      final rebased = queue.all.single.retryNotBeforeAt!;
+      expect(api.calls, isEmpty, reason: 'force must still honor Retry-After');
+      expect(rebased, greaterThanOrEqualTo(before + 60000));
+      expect(rebased, lessThanOrEqualTo(after + 60000));
+    });
+
+    test('preserves a future HTTP-date when the observed clock was ahead',
+        () async {
+      final correctedClock = DateTime.now().millisecondsSinceEpoch;
+      final absoluteDeadline = correctedClock + 60000;
+      final wrongFutureClock =
+          correctedClock + const Duration(days: 365).inMilliseconds;
+      final queue = await makeQueue([
+        makeOp(id: 'http-date-rollback').copyWith(
+          retryNotBeforeAt: absoluteDeadline,
+          rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+          rateLimitObservedAt: wrongFutureClock,
+        ),
+      ]);
+      final api = RecordingApiClient();
+
+      await SyncService(api: api, queue: queue).processQueue(force: true);
+
+      expect(api.calls, isEmpty);
+      expect(queue.all.single.retryNotBeforeAt, absoluteDeadline);
+    });
+
     test('releases a legacy owner-wide deadline with no handler bucket', () {
       final json = makeOp(id: 'legacy').toJson()
         ..['retryNotBeforeAt'] =
@@ -427,6 +486,68 @@ void main() {
       expect(restored.rateLimitBucket, isNull);
     });
 
+    test('releases a scoped legacy deadline with no clock anchor', () {
+      final json = makeOp(id: 'legacy-anchorless').toJson()
+        ..['retryNotBeforeAt'] =
+            DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch
+        ..['rateLimitBucket'] = SyncRateLimitBuckets.syncCreate
+        ..remove('rateLimitObservedAt');
+
+      final restored = SyncOperation.fromJson(json);
+
+      expect(restored.retryNotBeforeAt, isNull);
+      expect(restored.rateLimitBucket, isNull);
+      expect(restored.rateLimitObservedAt, isNull);
+    });
+
+    test('direct claim persists a corrected clock anchor', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final wrongFutureClock = now + const Duration(days: 365).inMilliseconds;
+      final queue = await makeQueue([
+        makeOp(id: 'direct-claim').copyWith(
+          retryNotBeforeAt: wrongFutureClock + 60000,
+          rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+          rateLimitObservedAt: wrongFutureClock,
+        ),
+      ]);
+      final before = DateTime.now().millisecondsSinceEpoch;
+
+      expect(await queue.claim('direct-claim'), isFalse);
+
+      final after = DateTime.now().millisecondsSinceEpoch;
+      final operation = queue.all.single;
+      expect(operation.retryNotBeforeAt, greaterThanOrEqualTo(before + 60000));
+      expect(operation.retryNotBeforeAt, lessThanOrEqualTo(after + 60000));
+      expect(operation.rateLimitObservedAt, inInclusiveRange(before, after));
+    });
+
+    test('clock recovery caps a persisted untrusted delay', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final wrongFutureClock = now + const Duration(days: 365).inMilliseconds;
+      final queue = await makeQueue([
+        makeOp(id: 'oversized-delay').copyWith(
+          retryNotBeforeAt:
+              wrongFutureClock + const Duration(days: 30).inMilliseconds,
+          rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+          rateLimitObservedAt: wrongFutureClock,
+        ),
+      ]);
+      final before = DateTime.now().millisecondsSinceEpoch;
+
+      expect(await queue.claim('oversized-delay'), isFalse);
+
+      final after = DateTime.now().millisecondsSinceEpoch;
+      final deadline = queue.all.single.retryNotBeforeAt!;
+      expect(
+        deadline,
+        greaterThanOrEqualTo(before + const Duration(days: 1).inMilliseconds),
+      );
+      expect(
+        deadline,
+        lessThanOrEqualTo(after + const Duration(days: 1).inMilliseconds),
+      );
+    });
+
     test('blocks future deadlines and clears an expired one when claimed',
         () async {
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -435,11 +556,13 @@ void main() {
           userId: 'user-a',
           retryNotBeforeAt: now + 60000,
           rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+          rateLimitObservedAt: now,
         ),
         makeOp(id: 'expired').copyWith(
           userId: 'user-b',
           retryNotBeforeAt: now - 1,
           rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+          rateLimitObservedAt: now - 60001,
         ),
       ]);
 
@@ -451,6 +574,10 @@ void main() {
       );
       expect(
         queue.all.singleWhere((op) => op.id == 'expired').rateLimitBucket,
+        isNull,
+      );
+      expect(
+        queue.all.singleWhere((op) => op.id == 'expired').rateLimitObservedAt,
         isNull,
       );
     });

@@ -7,6 +7,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -134,6 +135,67 @@ void main() {
 
     expect(reconciled, isTrue);
     expect(staged.existsSync(), isFalse);
+  });
+
+  test('an online upload stays queued while its server bucket is deferred',
+      () async {
+    final source = File('${sandbox.path}/deferred.jpg')
+      ..writeAsBytesSync(const [7, 4, 7]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final wrongFutureClock = now + const Duration(days: 365).inMilliseconds;
+    await queue.enqueue(
+      SyncOperation(
+        id: 'existing-upload',
+        type: SyncOperationType.create,
+        table: 'file_uploads',
+        entityId: 'existing-upload',
+        data: const {},
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        retryNotBeforeAt: wrongFutureClock + 60000,
+        rateLimitBucket: SyncRateLimitBuckets.fileReserve,
+        rateLimitObservedAt: wrongFutureClock,
+      ),
+    );
+    final service = FileUploadService(
+      apiClient: _NoNetworkApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
+    );
+    final before = DateTime.now().millisecondsSinceEpoch;
+
+    await expectLater(
+      service.upload(source),
+      throwsA(
+        isA<FileUploadOfflineException>().having(
+          (error) => error.message,
+          'message',
+          contains('rate limit'),
+        ),
+      ),
+    );
+
+    expect(queue.pending, hasLength(2));
+    final deferred = queue.pending.singleWhere(
+      (operation) => operation.id != 'existing-upload',
+    );
+    expect(File(deferred.data['filePath'] as String).existsSync(), isTrue);
+    final after = DateTime.now().millisecondsSinceEpoch;
+    expect(
+      queue.pending.every(
+        (operation) =>
+            operation.retryNotBeforeAt! >= before + 60000 &&
+            operation.retryNotBeforeAt! <= after + 60000,
+      ),
+      isTrue,
+    );
   });
 
   test('explicit discard removes both the operation and its staged bytes',

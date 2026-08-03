@@ -1361,3 +1361,219 @@ test("#R97 replay bridge never replaces a genuine Prisma ledger", async () => {
     }]);
   });
 });
+
+test("#R97 restores payment and tenant-security schema invariants", async () => {
+  await withDatabase(async (database) => {
+    await database.exec(`
+      CREATE TABLE payment_history (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        payment_reference varchar(255)
+      );
+      CREATE TABLE tenant_security_settings (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+    `);
+
+    const migrationName =
+      "20260801010000_enforce_payment_and_tenant_security_contracts.sql";
+    assert.equal(
+      await applyMigrationIfPresent(database, migrationName),
+      true,
+    );
+    assert.equal(
+      await applyMigrationIfPresent(database, migrationName),
+      true,
+    );
+
+    const deletedAt = await database.query(`
+      SELECT data_type, datetime_precision, is_nullable
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'payment_history'
+        AND column_name = 'deleted_at'
+    `);
+    assert.deepEqual(deletedAt.rows, [{
+      data_type: "timestamp with time zone",
+      datetime_precision: 6,
+      is_nullable: "YES",
+    }]);
+
+    const constraints = await database.query(`
+      SELECT constraint_name
+      FROM information_schema.table_constraints
+      WHERE table_schema = 'public'
+        AND constraint_type = 'UNIQUE'
+        AND constraint_name IN (
+          'uq_payments_tenant_reference',
+          'tenant_security_settings_tenant_id_key'
+        )
+      ORDER BY constraint_name
+    `);
+    assert.deepEqual(
+      constraints.rows.map((row) => row.constraint_name),
+      [
+        "tenant_security_settings_tenant_id_key",
+        "uq_payments_tenant_reference",
+      ],
+    );
+
+    const tenantOne = "10000000-0000-0000-0000-000000000001";
+    const tenantTwo = "10000000-0000-0000-0000-000000000002";
+    await database.exec(`
+      INSERT INTO payments (id, tenant_id, payment_reference)
+      VALUES
+        ('20000000-0000-0000-0000-000000000001', '${tenantOne}', 'ref-1'),
+        ('20000000-0000-0000-0000-000000000002', '${tenantTwo}', 'ref-1'),
+        ('20000000-0000-0000-0000-000000000003', '${tenantOne}', NULL),
+        ('20000000-0000-0000-0000-000000000004', '${tenantOne}', NULL);
+      INSERT INTO tenant_security_settings (id, tenant_id)
+      VALUES ('30000000-0000-0000-0000-000000000001', '${tenantOne}');
+    `);
+
+    await assert.rejects(
+      database.exec(`
+        INSERT INTO payments (id, tenant_id, payment_reference)
+        VALUES (
+          '20000000-0000-0000-0000-000000000005',
+          '${tenantOne}',
+          'ref-1'
+        )
+      `),
+      (error) => error?.code === "23505",
+    );
+    await assert.rejects(
+      database.exec(`
+        INSERT INTO tenant_security_settings (id, tenant_id)
+        VALUES (
+          '30000000-0000-0000-0000-000000000002',
+          '${tenantOne}'
+        )
+      `),
+      (error) => error?.code === "23505",
+    );
+  });
+});
+
+test("#R97 payment uniqueness preflight identifies every duplicate row", async () => {
+  await withDatabase(async (database) => {
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const firstPayment = "20000000-0000-0000-0000-000000000001";
+    const secondPayment = "20000000-0000-0000-0000-000000000002";
+    await database.exec(`
+      CREATE TABLE payment_history (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        payment_reference varchar(255)
+      );
+      CREATE TABLE tenant_security_settings (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+      INSERT INTO payments (id, tenant_id, payment_reference)
+      VALUES
+        ('${firstPayment}', '${tenant}', 'duplicate-reference'),
+        ('${secondPayment}', '${tenant}', 'duplicate-reference');
+    `);
+
+    const migrationName =
+      "20260801010000_enforce_payment_and_tenant_security_contracts.sql";
+    await assert.rejects(
+      applyMigrationIfPresent(database, migrationName),
+      (error) => {
+        const diagnostic = [error?.message, error?.detail, error?.hint]
+          .filter(Boolean)
+          .join(" ");
+        assert.equal(error?.code, "23505");
+        assert.match(diagnostic, /payments has 1 duplicate group/);
+        assert.match(diagnostic, new RegExp(tenant));
+        assert.match(diagnostic, /duplicate-reference/);
+        assert.match(diagnostic, /row_count[^0-9]*2/);
+        assert.match(diagnostic, new RegExp(firstPayment));
+        assert.match(diagnostic, new RegExp(secondPayment));
+        return true;
+      },
+    );
+    await database.exec("ROLLBACK");
+
+    const unchanged = await database.query(`
+      SELECT
+        (SELECT count(*) FROM payments) AS payment_count,
+        NOT EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'payment_history'
+            AND column_name = 'deleted_at'
+        ) AS migration_rolled_back
+    `);
+    assert.deepEqual(unchanged.rows, [{
+      payment_count: 2,
+      migration_rolled_back: true,
+    }]);
+  });
+});
+
+test("#R97 security-settings preflight identifies every duplicate row", async () => {
+  await withDatabase(async (database) => {
+    const tenant = "10000000-0000-0000-0000-000000000001";
+    const firstSetting = "30000000-0000-0000-0000-000000000001";
+    const secondSetting = "30000000-0000-0000-0000-000000000002";
+    await database.exec(`
+      CREATE TABLE payment_history (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+      CREATE TABLE payments (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL,
+        payment_reference varchar(255)
+      );
+      CREATE TABLE tenant_security_settings (
+        id uuid PRIMARY KEY,
+        tenant_id uuid NOT NULL
+      );
+      INSERT INTO tenant_security_settings (id, tenant_id)
+      VALUES
+        ('${firstSetting}', '${tenant}'),
+        ('${secondSetting}', '${tenant}');
+    `);
+
+    const migrationName =
+      "20260801010000_enforce_payment_and_tenant_security_contracts.sql";
+    await assert.rejects(
+      applyMigrationIfPresent(database, migrationName),
+      (error) => {
+        const diagnostic = [error?.message, error?.detail, error?.hint]
+          .filter(Boolean)
+          .join(" ");
+        assert.equal(error?.code, "23505");
+        assert.match(
+          diagnostic,
+          /tenant_security_settings has 1 duplicate group/,
+        );
+        assert.match(diagnostic, new RegExp(tenant));
+        assert.match(diagnostic, /row_count[^0-9]*2/);
+        assert.match(diagnostic, new RegExp(firstSetting));
+        assert.match(diagnostic, new RegExp(secondSetting));
+        return true;
+      },
+    );
+    await database.exec("ROLLBACK");
+
+    const unchanged = await database.query(`
+      SELECT count(*) AS setting_count
+      FROM tenant_security_settings
+    `);
+    assert.deepEqual(unchanged.rows, [{ setting_count: 2 }]);
+  });
+});

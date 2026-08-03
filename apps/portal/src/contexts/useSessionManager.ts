@@ -3,11 +3,15 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import { flushClientSessionData } from "./auth-helpers";
+import type { Profile, UserRole } from "./auth-types";
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
   setSession: (session: Session | null) => void;
+  setProfile: (profile: Profile | null) => void;
+  setRoles: (roles: UserRole[]) => void;
   setIsLoading: (loading: boolean) => void;
+  invalidateUserData: () => void;
   fetchUserData: (userId: string, userEmail?: string, accessToken?: string) => Promise<void>;
 }
 
@@ -21,19 +25,99 @@ interface SessionManagerCallbacks {
 export function useSessionManager({
   setUser,
   setSession,
+  setProfile,
+  setRoles,
   setIsLoading,
+  invalidateUserData,
   fetchUserData,
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
   useEffect(() => {
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let activeUserId: string | null = null;
+    let authRevision = 0;
+    let flushChain = Promise.resolve();
+
+    const acceptSession = (
+      session: Session | null,
+      event?: string,
+    ): Promise<void> => {
+      const nextUserId = session?.user.id ?? null;
+      const identityChanged = nextUserId !== activeUserId;
+      const hadIdentity = activeUserId !== null;
+      const shouldClearIdentity = identityChanged || event === "SIGNED_OUT";
+
+      if (shouldClearIdentity) {
+        invalidateUserData();
+        setProfile(null);
+        setRoles([]);
+        if (nextUserId) setIsLoading(true);
+      } else if (nextUserId && event) {
+        // Same identity, new token/event: keep rendered state, but fence any
+        // older background load so the scheduled refresh remains latest-wins.
+        invalidateUserData();
+      }
+
+      const shouldFlush =
+        event === "SIGNED_OUT" || (identityChanged && hadIdentity);
+      if (shouldFlush) {
+        // Serialize rapid A -> B -> C transitions so an older purge can never
+        // finish after C loads and erase C's fresh caches.
+        flushChain = flushChain
+          .catch(() => undefined)
+          .then(() => flushClientSessionData());
+      }
+
+      activeUserId = nextUserId;
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (!nextUserId) setIsLoading(false);
+      return flushChain;
+    };
+
+    const scheduleUserData = (
+      session: Session,
+      flushPromise: Promise<void>,
+      revision: number,
+    ) => {
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        void flushPromise
+          .catch((error) => {
+            prodConsole.error("[AuthContext] Failed to flush prior session:", error);
+          })
+          .then(() => {
+            if (
+              !isMounted ||
+              authRevision !== revision ||
+              activeUserId !== session.user.id
+            ) return;
+            return fetchUserData(
+              session.user.id,
+              session.user.email,
+              session.access_token,
+            );
+          })
+          .catch((error) => {
+            if (isMounted && authRevision === revision) {
+              prodConsole.error("[AuthContext] Failed to fetch user data:", error);
+              setIsLoading(false);
+            }
+          });
+      }, 0);
+    };
 
     // Set up auth state listener FIRST
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
+      const revision = ++authRevision;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
 
       // A fresh sign-in (incl. a different user on a shared device) must NOT
       // reuse any prior user's cached roles — sweep the authContext_roles_*
@@ -53,35 +137,13 @@ export function useSessionManager({
         }
       }
 
-      // EVERY sign-out vector — forced (suspended/archived), server token
-      // revocation, cross-tab — must flush client-side session data, not just
-      // the UI logout button (audit F-026/F-074).
-      if (event === "SIGNED_OUT") {
-        void flushClientSessionData();
-      }
-
-      // Only synchronous state updates here to prevent deadlock
-      setSession(session);
-      setUser(session?.user ?? null);
+      // Clear identity state synchronously. Async storage/cache cleanup runs
+      // before the next identity's profile request, outside this callback.
+      const flushPromise = acceptSession(session, event);
 
       // Defer Supabase calls with setTimeout to prevent blocking auth refresh
       if (session?.user) {
-        timeoutId = setTimeout(() => {
-          if (isMounted) {
-            // Pass email explicitly to avoid stale closure issues
-            fetchUserData(session.user.id, session.user.email, session.access_token).catch((error) => {
-              if (isMounted) {
-                prodConsole.error(
-                  "[AuthContext] Failed to fetch user data:",
-                  error
-                );
-              }
-            });
-          }
-        }, 0);
-      } else {
-        setUser(null);
-        setIsLoading(false);
+        scheduleUserData(session, flushPromise, revision);
       }
     });
 
@@ -89,23 +151,13 @@ export function useSessionManager({
     supabase.auth
       .getSession()
       .then(({ data: { session } }) => {
-        if (!isMounted) return;
+        // Any auth event observed after getSession started is newer than this
+        // initial snapshot and must win.
+        if (!isMounted || authRevision !== 0) return;
 
-        setSession(session);
-        setUser(session?.user ?? null);
-
+        const flushPromise = acceptSession(session);
         if (session?.user) {
-          fetchUserData(session.user.id, session.user.email, session.access_token).catch((error) => {
-            if (isMounted) {
-              prodConsole.error(
-                "[AuthContext] Failed to fetch user data:",
-                error
-              );
-              setIsLoading(false);
-            }
-          });
-        } else {
-          setIsLoading(false);
+          scheduleUserData(session, flushPromise, 0);
         }
       })
       .catch((error) => {
@@ -121,7 +173,15 @@ export function useSessionManager({
         clearTimeout(timeoutId);
       }
     };
-  }, [fetchUserData, setUser, setSession, setIsLoading]);
+  }, [
+    fetchUserData,
+    invalidateUserData,
+    setUser,
+    setSession,
+    setProfile,
+    setRoles,
+    setIsLoading,
+  ]);
 
   // CRITICAL FIX: Safety timeout to prevent infinite loading state
   // If isLoading stays true for more than 8 seconds, force resolve it

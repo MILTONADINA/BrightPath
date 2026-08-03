@@ -16,6 +16,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 // Mock backendApi
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
+    defaults: { baseURL: '/api/v1' },
     get: vi.fn().mockResolvedValue({ data: null }),
   },
 }));
@@ -280,6 +281,90 @@ describe('useProfileManager', () => {
       });
 
       expect(mockSetProfile).toHaveBeenCalledWith(null);
+    });
+
+    it('does not let an older user request overwrite a newer identity', async () => {
+      const profileA = { id: 'user1', tenant_id: 'tenant-a', status: 'suspended' };
+      const profileB = { id: 'user2', tenant_id: 'tenant-b', status: 'active' };
+      const responseFor = (data: unknown) => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ data }),
+      } as Response);
+      let resolveProfileA!: (value: Response) => void;
+      const pendingProfileA = new Promise<Response>((resolve) => {
+        resolveProfileA = resolve;
+      });
+      let profileRequestCount = 0;
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith('/users/me/profile')) {
+          profileRequestCount += 1;
+          return profileRequestCount === 1
+            ? pendingProfileA
+            : responseFor(profileB);
+        }
+        return responseFor({ roles: [] });
+      });
+
+      const { result, rerender } = renderHook(
+        ({ user }) => useProfileManager({ ...defaultCallbacks, user }),
+        { initialProps: { user: defaultCallbacks.user } },
+      );
+
+      let firstRequest!: Promise<void>;
+      act(() => {
+        firstRequest = result.current.fetchUserData('user1', 'a@example.test', 'token-a');
+      });
+
+      rerender({ user: { ...defaultCallbacks.user, id: 'user2', email: 'b@example.test' } });
+      await act(async () => {
+        await result.current.fetchUserData('user2', 'b@example.test', 'token-b');
+      });
+
+      await act(async () => {
+        resolveProfileA(responseFor(profileA));
+        await firstRequest;
+      });
+
+      expect(mockSetProfile).toHaveBeenCalledWith(profileB);
+      expect(mockSetProfile).not.toHaveBeenCalledWith(profileA);
+      expect(mockSetIsLoading).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      const profileCalls = fetchSpy.mock.calls.filter(([input]) =>
+        String(input).endsWith('/users/me/profile')
+      );
+      expect(profileCalls[0]?.[1]).toMatchObject({
+        headers: { Authorization: 'Bearer token-a' },
+      });
+      expect(profileCalls[1]?.[1]).toMatchObject({
+        headers: { Authorization: 'Bearer token-b' },
+      });
+      fetchSpy.mockRestore();
+    });
+
+    it('rejects a profile response belonging to a different authenticated user', async () => {
+      const profileA = { id: 'user1', tenant_id: 'tenant-a', status: 'active' };
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
+        ok: true,
+        status: 200,
+        json: async () => String(input).endsWith('/users/me/profile')
+          ? { data: profileA }
+          : { data: { roles: [] } },
+      } as Response));
+      const userB = { ...defaultCallbacks.user, id: 'user2', email: 'b@example.test' };
+      const { result } = renderHook(() =>
+        useProfileManager({ ...defaultCallbacks, user: userB })
+      );
+
+      await act(async () => {
+        await result.current.fetchUserData('user2', 'b@example.test', 'token-b');
+      });
+
+      expect(mockSetProfile).toHaveBeenCalledWith(null);
+      expect(mockSetProfile).not.toHaveBeenCalledWith(profileA);
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
     });
   });
 });

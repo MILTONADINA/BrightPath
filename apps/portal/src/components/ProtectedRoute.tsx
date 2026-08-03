@@ -100,7 +100,11 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
 
   // Check if password change is required
   if (mustChangePassword) {
-    return <ChangePasswordPrompt />;
+    return (
+      <ChangePasswordPrompt
+        onPasswordChanged={() => setMustChangePassword(false)}
+      />
+    );
   }
 
   // Platform administrators are intentionally global identities. Their role

@@ -125,8 +125,8 @@ export async function fetchMyOrganizationId(): Promise<string | null> {
 /**
  * Mark password as changed (clear must_change_password flag)
  */
-export async function markPasswordChanged(): Promise<void> {
-  await backendApi.post('/users/me/password-changed');
+export async function markPasswordChanged(newPassword: string): Promise<void> {
+  await backendApi.post('/users/me/password-changed', { newPassword });
 }
 
 /**

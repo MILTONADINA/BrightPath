@@ -123,10 +123,12 @@ describe('Profile API Service', () => {
   });
 
   describe('markPasswordChanged', () => {
-    it('calls POST /users/me/password-changed', async () => {
+    it('sends the mandatory replacement password to the canonical endpoint', async () => {
       mockPost.mockResolvedValueOnce({});
-      await markPasswordChanged();
-      expect(mockPost).toHaveBeenCalledWith('/users/me/password-changed');
+      await markPasswordChanged('StrongPass1!');
+      expect(mockPost).toHaveBeenCalledWith('/users/me/password-changed', {
+        newPassword: 'StrongPass1!',
+      });
     });
   });
 

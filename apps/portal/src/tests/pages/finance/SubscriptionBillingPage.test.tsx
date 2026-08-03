@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -146,7 +146,7 @@ describe('SubscriptionBillingPage', () => {
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
     expect(totalPaidCard).not.toBeNull();
-    expect(within(totalPaidCard!).getByText('$40')).toBeInTheDocument();
+    expect(totalPaidCard?.textContent).toContain('$40');
   });
 
   it('does not double-count a paid invoice and its completed payment', () => {
@@ -162,8 +162,9 @@ describe('SubscriptionBillingPage', () => {
     wrap(<SubscriptionBillingPage />);
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
-    expect(within(totalPaidCard!).getByText('$100')).toBeInTheDocument();
-    expect(within(totalPaidCard!).queryByText('$200')).toBeNull();
+    expect(totalPaidCard).not.toBeNull();
+    expect(totalPaidCard?.textContent).toContain('$100');
+    expect(totalPaidCard?.textContent).not.toContain('$200');
   });
 
   it('preserves paid legacy invoices that have no payment row', () => {
@@ -175,7 +176,8 @@ describe('SubscriptionBillingPage', () => {
     wrap(<SubscriptionBillingPage />);
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
-    expect(within(totalPaidCard!).getByText('$75')).toBeInTheDocument();
+    expect(totalPaidCard).not.toBeNull();
+    expect(totalPaidCard?.textContent).toContain('$75');
   });
 
   it('renders without crashing', () => {

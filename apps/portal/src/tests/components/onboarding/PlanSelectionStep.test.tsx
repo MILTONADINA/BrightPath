@@ -227,7 +227,7 @@ describe('PlanSelectionStep', () => {
     (getActivePlans as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/No fallback plan has been selected/i);
+      expect(screen.getByRole('alert').textContent).toMatch(/No fallback plan has been selected/i);
     });
     expect(document.querySelectorAll('[data-testid^="plan-card-"]')).toHaveLength(0);
   });

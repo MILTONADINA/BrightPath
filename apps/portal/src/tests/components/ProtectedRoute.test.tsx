@@ -155,39 +155,39 @@ describe('ProtectedRoute', () => {
     const prompt = await screen.findByTestId('change-password');
     fireEvent.click(prompt);
 
-    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
-    expect(screen.queryByTestId('change-password')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
+    expect(screen.queryByTestId('change-password')).toBeNull();
   });
 
   it('fails closed and retries when password status cannot be read', async () => {
     fetchPasswordChangeStatus.mockRejectedValueOnce(new Error('status timeout'));
     renderRoute('/dashboard');
 
-    expect(await screen.findByTestId('password-status-error')).toBeInTheDocument();
-    expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('password-status-error')).toBeTruthy();
+    expect(screen.queryByTestId('protected-content')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry password status' }));
 
-    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
   });
 
   it('opens the password prompt when an ordinary API call is force-blocked', async () => {
     renderRoute('/dashboard');
-    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
 
     fireEvent(window, new Event('brightpath:force-password-change'));
 
-    expect(await screen.findByTestId('change-password')).toBeInTheDocument();
-    expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('change-password')).toBeTruthy();
+    expect(screen.queryByTestId('protected-content')).toBeNull();
   });
 
   it('opens the forced-password prompt even while the status read is pending', async () => {
     fetchPasswordChangeStatus.mockReturnValueOnce(new Promise(() => undefined));
     renderRoute('/dashboard');
-    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toBeTruthy();
 
     fireEvent(window, new Event('brightpath:force-password-change'));
 
-    expect(await screen.findByTestId('change-password')).toBeInTheDocument();
+    expect(await screen.findByTestId('change-password')).toBeTruthy();
   });
 });

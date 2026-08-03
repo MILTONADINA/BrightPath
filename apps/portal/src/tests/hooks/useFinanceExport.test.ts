@@ -190,8 +190,8 @@ describe('useFinanceExport', () => {
     ]);
 
     let capturedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
-      capturedBlob = blob;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
+      capturedBlob = blob as Blob;
       return 'blob:summary';
     });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

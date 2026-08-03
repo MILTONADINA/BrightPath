@@ -270,9 +270,9 @@ describe('CreateInvoiceDialog', () => {
     mockInvoiceCurrency = 'NGN';
     renderDialog();
 
-    expect(screen.getByPlaceholderText('Amount (NGN)')).toBeInTheDocument();
-    expect(screen.getByText('₦ 0')).toBeInTheDocument();
-    expect(screen.queryByText(/KES/)).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Amount (NGN)')).toBeTruthy();
+    expect(screen.getByText('₦ 0')).toBeTruthy();
+    expect(screen.queryByText(/KES/)).toBeNull();
   });
 
   it('fails closed when the tenant currency cannot be loaded', () => {
@@ -282,9 +282,9 @@ describe('CreateInvoiceDialog', () => {
     mockInvoiceCurrencyError = new Error('settings unavailable');
     renderDialog();
 
-    expect(screen.getByText('Invoice currency unavailable. Close and reopen to retry.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create Invoice' })).toBeDisabled();
-    expect(screen.getByPlaceholderText('Amount (currency unavailable)')).toBeInTheDocument();
-    expect(screen.queryByText(/KES/)).not.toBeInTheDocument();
+    expect(screen.getByText('Invoice currency unavailable. Close and reopen to retry.')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Create Invoice' }).disabled).toBe(true);
+    expect(screen.getByPlaceholderText('Amount (currency unavailable)')).toBeTruthy();
+    expect(screen.queryByText(/KES/)).toBeNull();
   });
 });

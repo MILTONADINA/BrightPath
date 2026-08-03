@@ -53,7 +53,7 @@ describe('RevenueTrendChart', () => {
       { name: 'Growth', tier: 'growth', count: 2, revenue: 100 },
     ]} />);
 
-    expect(screen.getByText('USD 100')).toBeInTheDocument();
+    expect(screen.getByText('USD 100')).toBeTruthy();
   });
 
   it('renders RevenueByCountryChart without crashing', () => {
@@ -69,8 +69,8 @@ describe('RevenueTrendChart', () => {
       } as any,
     ]} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('GHS');
-    expect(screen.getByRole('alert')).toHaveTextContent('FX rates');
+    expect(screen.getByRole('alert').textContent).toContain('GHS');
+    expect(screen.getByRole('alert').textContent).toContain('FX rates');
   });
 
   it('warns when a country total excludes a currency with no FX rate', () => {
@@ -81,7 +81,7 @@ describe('RevenueTrendChart', () => {
       } as any,
     ]} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('GHS');
-    expect(screen.getByRole('alert')).toHaveTextContent('FX rates');
+    expect(screen.getByRole('alert').textContent).toContain('GHS');
+    expect(screen.getByRole('alert').textContent).toContain('FX rates');
   });
 });

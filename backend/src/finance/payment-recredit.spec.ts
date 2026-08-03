@@ -251,6 +251,69 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('rejects moving completed cash to a terminal invoice before reversing the active credit', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 100,
+        status: 'completed',
+        invoice_id: 'inv-old',
+        student_id: 'stu-A',
+        currency: 'KES',
+      },
+      invoices: { 'inv-old': { amount_paid: 100, total_amount: 100 } },
+      target: {
+        id: 'inv-cancelled',
+        student_id: 'stu-A',
+        currency: 'KES',
+        status: 'cancelled',
+        amount_paid: 0,
+        total_amount: 100,
+      },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        invoice_id: 'inv-cancelled',
+      }),
+    ).rejects.toThrow(/terminal|payable|available/i);
+    expect(tx.invoices.findFirst).toHaveBeenCalledWith({
+      where: { id: 'inv-cancelled', tenant_id: T, deleted_at: null },
+      select: { id: true, student_id: true, currency: true, status: true },
+    });
+    expect(tx.payments.update).not.toHaveBeenCalled();
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
+  });
+
+  it('throws after the patch when the target becomes unavailable after validation', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 100,
+        status: 'completed',
+        invoice_id: 'inv-old',
+        student_id: 'stu-A',
+        currency: 'KES',
+      },
+      invoices: { 'inv-old': { amount_paid: 100, total_amount: 100 } },
+      // Validation and the balance pre-read see an active target, but its
+      // positive credit CAS later matches zero rows (concurrent cancellation).
+      target: {
+        id: 'inv-new',
+        student_id: 'stu-A',
+        currency: 'KES',
+        status: 'pending',
+        amount_paid: 0,
+        total_amount: 100,
+      },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { invoice_id: 'inv-new' }),
+    ).rejects.toThrow(/terminal|available/i);
+    // Reaching the payment write proves this was caught by the post-write
+    // creditRequired backstop, not only by the earlier status check.
+    expect(tx.payments.update).toHaveBeenCalledTimes(1);
+  });
+
   it('defaults omitted ledger fields without reversing unchanged credit', async () => {
     // A notes-only patch resolves invoice/amount/status to their old values,
     // so there is no ledger-shape change and no reason to churn invoice credit.

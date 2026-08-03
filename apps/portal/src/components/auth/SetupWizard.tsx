@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
+import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { Box } from "@mui/material";
 import { SetupWizardSchoolForm } from "./SetupWizardSchoolForm";
 
@@ -27,7 +28,7 @@ export function SetupWizard() {
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
-  const [, setSelectedPlan] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
   const [formData, setFormData] = useState({
     schoolName: "",
     currency: "KES",
@@ -90,7 +91,11 @@ export function SetupWizard() {
     setStep(1);
   };
 
-  const handlePlanSelect = (planId: string) => {
+  const handlePlanSelect = (planId: string, isCustom?: boolean) => {
+    if (isCustom) {
+      navigate("/contact");
+      return;
+    }
     setSelectedPlan(planId);
     setStep(2);
   };
@@ -98,6 +103,10 @@ export function SetupWizard() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!selectedPlan) {
+      toast.error("Choose a subscription plan before continuing.");
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -129,6 +138,14 @@ export function SetupWizard() {
 
       // Apply country-specific settings
       const result = Array.isArray(data) ? data[0] : data;
+      if (!result?.tenant_id) {
+        throw new Error("Organization setup did not return a tenant identifier.");
+      }
+
+      // The backend activates zero-cost Starter or starts a 30-day paid trial.
+      // Do not complete setup until that subscription row is persisted.
+      await subscribeToPlan(result.tenant_id, selectedPlan, true);
+
       if (result?.school_id && result?.tenant_id) {
         // 1. Create grade scale from country preset
         interface GradeScale {

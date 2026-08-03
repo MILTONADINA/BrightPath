@@ -87,6 +87,20 @@ export async function subscribeToPlan(
 ): Promise<TenantSubscription> {
   // The backend uses the JWT tenant_id, so tenantId param is for API compatibility
   void tenantId;
+  return subscribeCurrentTenantToPlan(planId, startTrial);
+}
+
+/**
+ * Subscribe the tenant identified by the authenticated backend session.
+ *
+ * Onboarding can run before the freshly-created tenant has been reflected back
+ * into AuthContext, so callers must not gate this request on cached profile
+ * state. The backend remains authoritative and derives tenant_id from the JWT.
+ */
+export async function subscribeCurrentTenantToPlan(
+  planId: string,
+  startTrial: boolean = true,
+): Promise<TenantSubscription> {
   const { data } = await backendApi.post<TenantSubscription>('/entitlements/subscription', {
     planId,
     startTrial,

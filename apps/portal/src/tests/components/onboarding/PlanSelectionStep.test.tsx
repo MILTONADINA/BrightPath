@@ -30,26 +30,19 @@ vi.mock('@/lib/api/onboarding', () => ({
   getMyOnboardingState: vi.fn().mockResolvedValue({ metadata: {} }),
 }));
 
-vi.mock('@/lib/api/platform', () => ({
-  fetchAllPlans: vi.fn().mockResolvedValue([
+vi.mock('@/lib/entitlements/planService', () => ({
+  getActivePlans: vi.fn().mockResolvedValue([
     {
-      id: 'gold',
+      id: '11111111-1111-4111-8111-111111111111',
       name: 'Gold',
-      tier: 'gold',
-      status: 'active',
-      version: 1,
-      pricing: { monthly: 5000, annual: 50000 },
+      display_name: 'Gold',
+      monthly_price_cents: 500000,
       features: { student_management: true, staff_management: true },
-      parameters: { student_limit: 1000 },
+      is_active: true,
       created_at: '2024-01-01',
       updated_at: '2024-01-01',
     },
   ]),
-}));
-
-vi.mock('@/lib/pricing/constants', () => ({
-  GROUP_BASE_PRICES: { bronze: 2000, silver: 3500, gold: 5000, platinum: 10000 },
-  STANDALONE_BASE_PRICES: { bronze: 1500, silver: 2500, gold: 4000, platinum: 8000 },
 }));
 
 vi.mock('@/components/onboarding/CustomPlanCard', () => ({
@@ -87,18 +80,15 @@ const wrap = (ui: React.ReactElement) =>
 describe('PlanSelectionStep', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    // Reset fetchAllPlans to default resolved value before each test
-    const { fetchAllPlans } = await import('@/lib/api/platform');
-    (fetchAllPlans as ReturnType<typeof vi.fn>).mockResolvedValue([
+    const { getActivePlans } = await import('@/lib/entitlements/planService');
+    (getActivePlans as ReturnType<typeof vi.fn>).mockResolvedValue([
       {
-        id: 'gold',
+        id: '11111111-1111-4111-8111-111111111111',
         name: 'Gold',
-        tier: 'gold',
-        status: 'active',
-        version: 1,
-        pricing: { monthly: 5000, annual: 50000 },
+        display_name: 'Gold',
+        monthly_price_cents: 500000,
         features: { student_management: true, staff_management: true },
-        parameters: { student_limit: 1000 },
+        is_active: true,
         created_at: '2024-01-01',
         updated_at: '2024-01-01',
       },
@@ -141,9 +131,7 @@ describe('PlanSelectionStep', () => {
 
   it('renders fetched plan cards after load', async () => {
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
-    await waitFor(() => {
-      expect(screen.getByTestId('plan-card-gold')).toBeTruthy();
-    });
+    await waitFor(() => expect(screen.getByText('Gold')).toBeTruthy());
   });
 
   it('shows Back button', async () => {
@@ -194,49 +182,26 @@ describe('PlanSelectionStep', () => {
   it('calls onNext with plan id when plan selected and Continue clicked', async () => {
     const onNext = vi.fn();
     wrap(<PlanSelectionStep onNext={onNext} onBack={vi.fn()} />);
-    await new Promise(r => setTimeout(r, 300));
-    // Try to find plan cards; if loading, skip interaction
-    const planCards = document.querySelectorAll('[data-testid^="plan-card-"]');
-    const customCard = document.querySelector('[data-testid="custom-plan-card"]');
-    if (planCards.length > 0) {
-      fireEvent.click(planCards[0]);
-      const continueBtn = Array.from(document.querySelectorAll('button'))
-        .find(b => !b.disabled && (b.textContent?.includes('Continue') || b.textContent?.includes('continue')));
-      if (continueBtn) {
-        fireEvent.click(continueBtn);
-        expect(onNext).toHaveBeenCalled();
-      } else {
-        expect(planCards.length).toBeGreaterThan(0);
-      }
-    } else if (customCard) {
-      // Only custom card visible — still a valid loaded state
-      expect(customCard).toBeTruthy();
-    } else {
-      // Still loading — just verify the component is mounted
-      expect(document.body).toBeTruthy();
-    }
+    const planCard = await screen.findByTestId('plan-card-11111111-1111-4111-8111-111111111111');
+    fireEvent.click(planCard);
+    fireEvent.click(screen.getByText('Continue'));
+    await waitFor(() => {
+      expect(onNext).toHaveBeenCalledWith(
+        '11111111-1111-4111-8111-111111111111',
+        false,
+      );
+    });
   });
 
   it('calls onNext with custom when custom plan selected', async () => {
     const onNext = vi.fn();
     wrap(<PlanSelectionStep onNext={onNext} onBack={vi.fn()} />);
-    await new Promise(r => setTimeout(r, 300));
-    const customCard = document.querySelector('[data-testid="custom-plan-card"]');
-    if (customCard) {
-      fireEvent.click(customCard);
-      const continueBtn = Array.from(document.querySelectorAll('button'))
-        .find(b => !b.disabled && b.textContent?.includes('Continue'));
-      if (continueBtn) {
-        fireEvent.click(continueBtn);
-        expect(onNext).toHaveBeenCalledWith('custom', true);
-      } else {
-        // Selected but button not enabled yet
-        expect(customCard).toBeTruthy();
-      }
-    } else {
-      // Still loading
-      expect(document.body).toBeTruthy();
-    }
+    const customCard = await screen.findByTestId('custom-plan-card');
+    fireEvent.click(customCard);
+    fireEvent.click(screen.getByText('Contact Sales'));
+    await waitFor(() => {
+      expect(onNext).toHaveBeenCalledWith('custom', true);
+    });
   });
 
   // Regression for R8-04: `setIsGroup` was mis-destructured as the state VALUE,
@@ -257,21 +222,23 @@ describe('PlanSelectionStep', () => {
     });
   });
 
-  it('uses fallback plans when fetchAllPlans returns empty', async () => {
-    const { fetchAllPlans } = await import('@/lib/api/platform');
-    (fetchAllPlans as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+  it('fails loudly instead of inventing fallback plan identifiers', async () => {
+    const { getActivePlans } = await import('@/lib/entitlements/planService');
+    (getActivePlans as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getByText('Choose Your Plan')).toBeTruthy();
+      expect(screen.getByRole('alert')).toHaveTextContent(/No fallback plan has been selected/i);
     });
+    expect(document.querySelectorAll('[data-testid^="plan-card-"]')).toHaveLength(0);
   });
 
-  it('uses fallback plans when fetchAllPlans throws', async () => {
-    const { fetchAllPlans } = await import('@/lib/api/platform');
-    (fetchAllPlans as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('Network error'));
+  it('offers retry when the canonical plan catalog fails', async () => {
+    const { getActivePlans } = await import('@/lib/entitlements/planService');
+    (getActivePlans as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('Network error'));
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getByText('Choose Your Plan')).toBeTruthy();
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(screen.getByText('Retry')).toBeTruthy();
     });
   });
 });

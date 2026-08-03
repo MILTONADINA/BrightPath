@@ -24,6 +24,7 @@ type PaymentRow = {
   invoice_id: string;
   amount: number;
   payment_reference: string;
+  receipt_number?: string;
 };
 
 type SubscriptionPaymentRow = PaymentRow;
@@ -134,6 +135,7 @@ function fakeSupabase(
   const updates: UpdateAttempt[] = [];
   const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const webhookLogs: Record<string, unknown>[] = [];
+  let feeSettlementClaims = 0;
 
   const matchesPayment = (filters: Array<[string, unknown]>) =>
     options.includePayment !== false &&
@@ -271,6 +273,18 @@ function fakeSupabase(
     // deno-lint-ignore require-await
     async rpc(fn: string, args: Record<string, unknown>) {
       rpcCalls.push({ fn, args });
+      if (fn === "settle_mobile_money_fee_payment") {
+        if (
+          payment.status !== "pending" ||
+          args.p_payment_id !== payment.id ||
+          args.p_tenant_id !== payment.tenant_id
+        ) {
+          return { data: "unchanged", error: null };
+        }
+        feeSettlementClaims += 1;
+        payment.status = "completed";
+        return { data: "settled", error: null };
+      }
       if (fn === "settle_mobile_money_subscription_payment") {
         subscriptionPayment.status = "completed";
         return { data: "settled", error: null };
@@ -286,6 +300,9 @@ function fakeSupabase(
     updates,
     rpcCalls,
     webhookLogs,
+    get feeSettlementClaims() {
+      return feeSettlementClaims;
+    },
   };
 }
 
@@ -302,17 +319,17 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
   assertEquals(fake.updates.length, 1);
   assertEquals(fake.updates[0].filters, [
     ["id", "payment-1"],
+    ["tenant_id", TENANT],
     ["status", "pending"],
   ]);
   assertEquals(fake.updates[0].values.receipt_number, "TGP7ABC123");
-  assertEquals(fake.rpcCalls, [{
-    fn: "credit_invoice_amount_paid",
-    args: {
-      p_invoice_id: INVOICE,
-      p_tenant_id: TENANT,
-      p_amount: 150.5,
-    },
-  }]);
+  assertEquals(fake.payment.receipt_number, "TGP7ABC123");
+  assertEquals(fake.rpcCalls.length, 1);
+  assertEquals(fake.rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(fake.rpcCalls[0].args.p_payment_id, "payment-1");
+  assertEquals(fake.rpcCalls[0].args.p_tenant_id, TENANT);
+  assertEquals(fake.rpcCalls[0].args.p_amount, undefined);
+  assertEquals(fake.feeSettlementClaims, 1);
 });
 
 for (
@@ -453,7 +470,13 @@ Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice cre
     ),
     "both competing claims must be guarded by status='pending'",
   );
-  assertEquals(fake.rpcCalls.length, 1);
+  assertEquals(
+    fake.rpcCalls.filter((call) =>
+      call.fn === "settle_mobile_money_fee_payment"
+    ).length,
+    2,
+  );
+  assertEquals(fake.feeSettlementClaims, 1);
 });
 
 Deno.test("fee lookup errors are retryable and never fall through as no matching payment", async () => {

@@ -12,7 +12,11 @@ export type MomoRequestToPayArgs = {
 
 export function momoRequestToPayArgs(
   config: Record<string, unknown>,
-  request: { amount: number; phone: string; reference: string },
+  request: {
+    amount: number; // justified: validated invoice amount forwarded to the provider
+    phone: string;
+    reference: string;
+  },
   currency: string,
 ): MomoRequestToPayArgs {
   return {

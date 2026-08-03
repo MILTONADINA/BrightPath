@@ -119,6 +119,9 @@ importers:
       '@axe-core/react':
         specifier: ^4.12.1
         version: 4.12.1
+      '@brightpath/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@emotion/cache':
         specifier: ^11.14.0
         version: 11.14.0
@@ -616,6 +619,10 @@ importers:
         version: 8.65.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
 
   packages/shared:
+    dependencies:
+      axios:
+        specifier: '>=1.18.0'
+        version: 1.18.1
     devDependencies:
       typescript:
         specifier: ^5.0.0

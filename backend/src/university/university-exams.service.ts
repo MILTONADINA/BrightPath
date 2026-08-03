@@ -15,7 +15,7 @@ import {
 import {
   assertExamVenueInTenant,
   assertPeriodDates,
-  parseSlotTimes,
+  examSlot,
 } from './university-exams.helpers';
 
 /**
@@ -170,7 +170,7 @@ export class UniversityExamsService {
     await assertExamVenueInTenant(this.prisma, tenantId, dto.exam_venue_id);
 
     // R86 business-logic: reject a negative-duration slot (end at/before start).
-    const [startTime, endTime] = parseSlotTimes(dto.start_time, dto.end_time);
+    const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
 
     // R86 idempotency: dedup on the natural key (tenant, exam period, course
     // offering) so a retry returns the existing row instead of a duplicate.

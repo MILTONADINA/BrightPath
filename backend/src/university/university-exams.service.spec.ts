@@ -24,6 +24,7 @@ describe('UniversityExamsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    course_offerings: { findFirst: jest.fn() },
     university_exam_venues: { findFirst: jest.fn() },
     university_exam_timetable: {
       create: jest.fn(),
@@ -44,6 +45,7 @@ describe('UniversityExamsService', () => {
       ],
     }).compile();
     service = module.get(UniversityExamsService);
+    prisma.course_offerings.findFirst.mockResolvedValue({ id: 'co1' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -370,6 +372,22 @@ describe('UniversityExamsService', () => {
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a foreign-tenant course offering before deduplication or create', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.course_offerings.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.createTimetableEntry(USER, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.course_offerings.findFirst).toHaveBeenCalledWith({
+        where: { id: 'co1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.university_exam_timetable.findFirst).not.toHaveBeenCalled();
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
     // R86 business-logic: a slot whose end_time is at/before start_time is a
     // negative-duration exam and must be rejected before the create.
     it('R86: throws BadRequest when end_time is not after start_time (no create)', async () => {
@@ -383,6 +401,7 @@ describe('UniversityExamsService', () => {
           end_time: '09:00',
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.course_offerings.findFirst).not.toHaveBeenCalled();
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
 

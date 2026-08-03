@@ -32,6 +32,7 @@ describe('SecurityController', () => {
     executeFetchUserSessions: jest.fn(),
     executeTerminateSession: jest.fn(),
     executeTerminateAllOtherSessions: jest.fn(),
+    executeTerminateAllOtherSessionsForTenant: jest.fn(),
     terminateAllSessions: jest.fn(),
     fetchSecurityEvents: jest.fn(),
     logSecurityEvent: jest.fn(),
@@ -161,16 +162,18 @@ describe('SecurityController', () => {
 
   describe('terminateOthers', () => {
     it('should terminate other sessions for the user', async () => {
-      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
-        terminated: 3,
-      });
-      const result = await controller.terminateOthers('user-1', {
-        currentSessionId: 'keep-this',
-      } as any);
+      mockSecurityService.executeTerminateAllOtherSessionsForTenant.mockResolvedValue(
+        { terminated: 3 },
+      );
+      const result = await controller.terminateOthers(
+        { user: { tenant_id: 'tenant-1' } } as any,
+        'user-1',
+        { currentSessionId: 'keep-this' } as any,
+      );
       expect(result).toEqual({ terminated: 3 });
       expect(
-        mockSecurityService.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'keep-this');
+        mockSecurityService.executeTerminateAllOtherSessionsForTenant,
+      ).toHaveBeenCalledWith('user-1', 'keep-this', 'tenant-1');
     });
   });
 

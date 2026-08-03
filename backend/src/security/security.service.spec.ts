@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { SecurityService } from './security.service';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
@@ -99,6 +103,15 @@ describe('SecurityService', () => {
         where: { id: 'u1', tenant_id: 'tenant-1' },
         select: { id: true },
       });
+      expect(prisma.user_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id: 'u1',
+            tenant_id: 'tenant-1',
+            is_active: true,
+          },
+        }),
+      );
     });
 
     // Regression (HIGH): this admin/principal-facing listing must NEVER select
@@ -594,6 +607,37 @@ describe('SecurityService', () => {
         },
         data: expect.objectContaining({ is_active: false }),
       });
+    });
+
+    it('scopes the administrative variant to the caller tenant', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.executeTerminateAllOtherSessionsForTenant(
+        'u1',
+        'current-session',
+        'tenant-1',
+      );
+
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: {
+          user_id: 'u1',
+          tenant_id: 'tenant-1',
+          id: { not: 'current-session' },
+          is_active: true,
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+    });
+
+    it('fails closed when the administrative tenant context is empty', () => {
+      expect(() =>
+        service.executeTerminateAllOtherSessionsForTenant(
+          'u1',
+          'current-session',
+          '',
+        ),
+      ).toThrow(ForbiddenException);
+      expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
     });
   });
 

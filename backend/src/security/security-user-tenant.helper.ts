@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Resolve tenant membership from the authenticated caller's profile. */
@@ -30,4 +30,16 @@ export async function assertUserInTenant(
     select: { id: true },
   });
   if (!target) throw new NotFoundException('User not found in tenant');
+}
+
+/** Resolve the caller tenant and prove the administrative target belongs to it. */
+export async function tenantForTargetUser(
+  prisma: PrismaService,
+  callerId: string,
+  targetUserId: string,
+): Promise<string> {
+  const tenantId = await tenantOf(prisma, callerId);
+  if (!tenantId) throw new ForbiddenException('Tenant context required');
+  await assertUserInTenant(prisma, tenantId, targetUserId);
+  return tenantId;
 }

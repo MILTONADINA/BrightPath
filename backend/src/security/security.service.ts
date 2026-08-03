@@ -32,6 +32,17 @@ export class SecurityService {
       currentSessionId,
     );
   }
+  executeTerminateAllOtherSessionsForTenant(
+    userId: string,
+    currentSessionId: string,
+    tenantId: string,
+  ) {
+    return this.sessions.executeTerminateAllOtherSessionsForTenant(
+      userId,
+      currentSessionId,
+      tenantId,
+    );
+  }
   terminateAllSessions(userId: string) {
     return this.sessions.terminateAllSessions(userId);
   }

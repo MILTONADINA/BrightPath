@@ -60,4 +60,28 @@ describe('RevenueTrendChart', () => {
     const { container } = wrap(<RevenueByCountryChart revenueByCountry={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('warns when the monthly trend excludes a currency with no FX rate', () => {
+    wrap(<RevenueTrendChart monthlyRevenue={[
+      {
+        month: '2026-07', revenue: 100, currency: 'KES',
+        unconvertedCurrencies: ['GHS'],
+      } as any,
+    ]} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('GHS');
+    expect(screen.getByRole('alert')).toHaveTextContent('FX rates');
+  });
+
+  it('warns when a country total excludes a currency with no FX rate', () => {
+    wrap(<RevenueByCountryChart revenueByCountry={[
+      {
+        country: 'Ghana', count: 1, revenue: 0, currency: 'KES',
+        unconvertedCurrencies: ['GHS'],
+      } as any,
+    ]} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('GHS');
+    expect(screen.getByRole('alert')).toHaveTextContent('FX rates');
+  });
 });

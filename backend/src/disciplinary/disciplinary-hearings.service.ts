@@ -11,6 +11,7 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
 import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
+import { assertPresiderInTenant } from './disciplinary-presider.guard';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -23,6 +24,7 @@ export class DisciplinaryHearingsService {
     // R8-10/R8-11: confirm the body incident_id belongs to the caller's tenant
     // before create, else the findHearings include leaks the foreign student PII.
     await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
+    await assertPresiderInTenant(this.prisma, data.tenant_id, data.presided_by);
     const { hearing_time, ...rest } = data;
     return this.prisma.disciplinary_hearings.create({
       data: {

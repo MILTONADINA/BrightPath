@@ -26,6 +26,9 @@ describe('DisciplinaryHearingsService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    public_users: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -94,6 +97,53 @@ describe('DisciplinaryHearingsService', () => {
 
       expect(result).toEqual({ id: 'hearing-1' });
       expect(mockPrismaService.disciplinary_hearings.create).toHaveBeenCalled();
+    });
+
+    it('rejects a presider outside the hearing tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.scheduleHearing({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-1',
+          presided_by: 'user-of-tenant-b',
+        } as never),
+      ).rejects.toThrow('Presider not found');
+
+      expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'user-of-tenant-b',
+          tenant_id: 'tenant-a',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.disciplinary_hearings.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('creates a hearing for a live presider in the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.public_users.findFirst.mockResolvedValue({
+        id: 'presider-1',
+      });
+      mockPrismaService.disciplinary_hearings.create.mockResolvedValue({
+        id: 'hearing-1',
+      });
+
+      await expect(
+        service.scheduleHearing({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-1',
+          presided_by: 'presider-1',
+        } as never),
+      ).resolves.toEqual({ id: 'hearing-1' });
     });
 
     // R73: disciplinary_hearings.hearing_time is @db.Time(6). A bare "HH:mm"

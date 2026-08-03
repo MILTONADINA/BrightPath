@@ -1116,6 +1116,7 @@ describe('FinancialService', () => {
           total_amount: 5000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         });
       });
 
@@ -1183,6 +1184,7 @@ describe('FinancialService', () => {
           total_amount: 5000,
           amount_paid: 4500, // balance = 500
           currency: 'KES',
+          status: 'partial',
         });
         await expect(
           service.initiateMpesaPayment('t1', 'user-1', {
@@ -1200,6 +1202,7 @@ describe('FinancialService', () => {
           total_amount: 5000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         });
         mockPrismaService.students.findFirst.mockResolvedValue(null); // not self
         mockPrismaService.guardians.findFirst.mockResolvedValue(null); // not linked
@@ -1235,6 +1238,7 @@ describe('FinancialService', () => {
               total_amount: 5000,
               amount_paid: 0,
               currency: 'KES',
+              status: 'pending',
             }),
           },
           fee_structures: {

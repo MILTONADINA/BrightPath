@@ -10,6 +10,7 @@ import '../auth/sync_session_fence.dart';
 import '../services/file_upload_service.dart';
 import 'background_task_outcome.dart';
 import 'sync_queue.dart';
+import 'sync_queue_isolate_lock.dart';
 import 'sync_service.dart';
 
 /// Unique name + tag for the periodic background-sync task.
@@ -96,23 +97,27 @@ FileUploadReplay _backgroundUploadReplay(
 /// next period.
 Future<bool> runBackgroundSyncTask({
   FlutterSecureStorage storage = appSecureStorage,
-}) {
-  return reportBackgroundTaskOutcome(
-    () async {
-      // F-008: fence the background drain to the user whose session is current
-      // in secure storage. Signed out → no key → drain paused.
-      final userId = await storage.read(key: syncUserIdKey);
-      final tenantId = await storage.read(key: syncTenantIdKey);
-      await _rejectHiddenLegacyFence(storage, userId, tenantId);
-      await runQueueFlush(
-        api: ApiClient(storage: storage),
-        queue: SyncQueueManager(storage: storage),
-        currentUserId: () => userId,
-        currentTenantId: () => tenantId,
-      );
-    },
-    onError: (error) => debugPrint('[background-sync] flush failed: $error'),
-  );
+}) async {
+  try {
+    return await reportBackgroundTaskOutcome(
+      () async {
+        // F-008: fence the background drain to the user whose session is current
+        // in secure storage. Signed out → no key → drain paused.
+        final userId = await storage.read(key: syncUserIdKey);
+        final tenantId = await storage.read(key: syncTenantIdKey);
+        await _rejectHiddenLegacyFence(storage, userId, tenantId);
+        await runQueueFlush(
+          api: ApiClient(storage: storage),
+          queue: SyncQueueManager(storage: storage),
+          currentUserId: () => userId,
+          currentTenantId: () => tenantId,
+        );
+      },
+      onError: (error) => debugPrint('[background-sync] flush failed: $error'),
+    );
+  } finally {
+    await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
+  }
 }
 
 /// An upgrade can first launch in the background while the device is locked.

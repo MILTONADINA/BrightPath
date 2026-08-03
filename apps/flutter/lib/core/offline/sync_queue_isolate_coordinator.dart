@@ -42,6 +42,8 @@ class _SyncQueueCoordinator {
   final Queue<_SyncQueueWaiter> _waiting = Queue<_SyncQueueWaiter>();
   Capability? _owner;
   Timer? _leaseTimer;
+  bool _retiring = false;
+  Completer<void>? _retirement;
 
   _SyncQueueCoordinator(this._port);
 
@@ -51,6 +53,7 @@ class _SyncQueueCoordinator {
 
   Future<void> acquire(Capability token) {
     final granted = Completer<void>();
+    if (_retiring) return granted.future;
     _enqueue(_SyncQueueWaiter(token, granted.complete));
     _grantNext();
     return granted.future;
@@ -70,6 +73,10 @@ class _SyncQueueCoordinator {
 
     if (command == 'acquire' && message.length == 3 && message[2] is SendPort) {
       final reply = message[2] as SendPort;
+      if (_retiring) {
+        reply.send('ack');
+        return;
+      }
       _enqueue(_SyncQueueWaiter(token, () => reply.send('grant')));
       reply.send('ack');
       _grantNext();
@@ -91,6 +98,7 @@ class _SyncQueueCoordinator {
       _releaseOwner();
     } else {
       _updateKeepAlive();
+      _finishRetirementIfIdle();
     }
   }
 
@@ -117,6 +125,7 @@ class _SyncQueueCoordinator {
     _owner = null;
     _grantNext();
     _updateKeepAlive();
+    _finishRetirementIfIdle();
   }
 
   void _updateKeepAlive() {

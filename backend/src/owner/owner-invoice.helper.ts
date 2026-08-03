@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
@@ -82,6 +86,26 @@ export function existingOverageInvoiceWhere(args: {
     status: 'draft',
     invoice_number: { startsWith: 'OVG-' },
   };
+}
+
+/** Require each client line's stored total to match its priced dimensions. */
+export function assertOverageLinesCoherent(
+  items: OverageInvoiceItemDto[],
+): void {
+  items.forEach((item, index) => {
+    const expected = new Prisma.Decimal(item.quantity)
+      .mul(item.unit_price)
+      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const amount = new Prisma.Decimal(item.amount).toDecimalPlaces(
+      2,
+      Prisma.Decimal.ROUND_HALF_UP,
+    );
+    if (!expected.equals(amount)) {
+      throw new BadRequestException(
+        `Overage line ${index + 1} amount must equal quantity times unit price`,
+      );
+    }
+  });
 }
 
 /**
@@ -198,6 +222,7 @@ export async function runGenerateOverageInvoice(
   targetTenantId: string,
   items: OverageInvoiceItemDto[],
 ) {
+  assertOverageLinesCoherent(items);
   const total = items.reduce(
     (sum, item) => sum.add(new Prisma.Decimal(item.amount)),
     new Prisma.Decimal(0),

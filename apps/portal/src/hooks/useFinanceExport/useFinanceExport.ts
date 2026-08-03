@@ -7,11 +7,19 @@ import {
 } from "@/lib/api/financial";
 import { toast } from "sonner";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { INVOICE_STATUS } from "@/lib/constants/finance";
 
 import type {
   InvoiceExportRow,
   PaymentWithInvoiceRelations,
 } from "@/types/database";
+
+const COLLECTIBLE_INVOICE_STATUSES = new Set<string>([
+  INVOICE_STATUS.PENDING,
+  INVOICE_STATUS.PARTIAL,
+  INVOICE_STATUS.PAID,
+  INVOICE_STATUS.OVERDUE,
+]);
 
 export function useFinanceExport() {
   const { profile } = useAuth();
@@ -66,6 +74,9 @@ export function useFinanceExport() {
       const filename = `finance_report_${timestamp}`;
 
       const invoiceRows = invoices as InvoiceExportRow[];
+      const collectibleInvoiceRows = invoiceRows.filter((invoice) =>
+        COLLECTIBLE_INVOICE_STATUSES.has(invoice.status),
+      );
       const invoiceData = invoiceRows.map((invoice) => ({
         "Invoice Number": invoice.invoice_number || "N/A",
         "Student Name": invoice.student_name || "N/A",
@@ -116,7 +127,10 @@ export function useFinanceExport() {
         summaryWs.addRow(["Total Invoices", invoices.length]);
         summaryWs.addRow([
           "Total Expected",
-          invoiceRows.reduce((sum, inv) => sum + (inv.total_amount || 0), 0),
+          collectibleInvoiceRows.reduce(
+            (sum, inv) => sum + (inv.total_amount || 0),
+            0,
+          ),
         ]);
         summaryWs.addRow([
           "Total Collected",
@@ -124,7 +138,7 @@ export function useFinanceExport() {
         ]);
         summaryWs.addRow([
           "Total Outstanding",
-          invoiceRows.reduce(
+          collectibleInvoiceRows.reduce(
             (sum, inv) => sum + ((inv.total_amount || 0) - (inv.amount_paid || 0)),
             0
           ),

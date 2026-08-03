@@ -179,6 +179,43 @@ describe('useFinanceExport', () => {
     expect(row[6]).toBe('mpesa');
     expect(row[8]).not.toBe('N/A');
   });
+
+  it('excludes draft and terminal invoices from expected and outstanding totals', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { invoice_number: 'PENDING', total_amount: 100, amount_paid: 20, status: 'pending' },
+      { invoice_number: 'PAID', total_amount: 50, amount_paid: 50, status: 'paid' },
+      { invoice_number: 'DRAFT', total_amount: 1000, amount_paid: 0, status: 'draft' },
+      { invoice_number: 'CANCELLED', total_amount: 1000, amount_paid: 0, status: 'cancelled' },
+      { invoice_number: 'REFUNDED', total_amount: 1000, amount_paid: 0, status: 'refunded' },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
+      capturedBlob = blob;
+      return 'blob:summary';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices?.length).toBe(5));
+    await act(async () => { await result.current.handleExport(); });
+
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(capturedBlob!);
+    });
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
+    const summary = workbook.getWorksheet('Summary')!;
+
+    expect(summary.getRow(2).values).toEqual([, 'Total Invoices', 5]);
+    expect(summary.getRow(3).values).toEqual([, 'Total Expected', 150]);
+    expect(summary.getRow(5).values).toEqual([, 'Total Outstanding', 80]);
+  });
 });
 
 describe('useStatementGeneration', () => {

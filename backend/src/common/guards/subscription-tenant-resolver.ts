@@ -1,4 +1,5 @@
 import * as jwt from 'jsonwebtoken';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -59,7 +60,9 @@ export async function resolveAuthenticatedTenantId(
     });
     return profile?.tenant_id ?? undefined;
   } catch {
-    return undefined;
+    throw new ServiceUnavailableException(
+      'Unable to resolve subscription tenant',
+    );
   }
 }
 

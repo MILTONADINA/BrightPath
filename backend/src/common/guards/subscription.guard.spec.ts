@@ -518,6 +518,54 @@ describe('SubscriptionGuard', () => {
       process.env.SUPABASE_JWT_SECRET = prevSecret;
       process.env.SUPABASE_URL = prevUrl;
     });
+
+    it('fails closed when a verified principal tenant lookup has a transient error', async () => {
+      const prevSecret = process.env.SUPABASE_JWT_SECRET;
+      const prevUrl = process.env.SUPABASE_URL;
+      process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.SUPABASE_URL = 'https://proj.supabase.co';
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      (jwt.verify as jest.Mock).mockReturnValue({
+        sub: 'verified-user',
+        role: 'authenticated',
+      });
+      prisma.profiles.findUnique.mockRejectedValueOnce(new Error('db timeout'));
+      const context = mockExecutionContext({
+        user: undefined,
+        headers: { authorization: 'Bearer good.token' },
+      });
+
+      await expect(guard.canActivate(context)).rejects.toMatchObject({
+        status: HttpStatus.SERVICE_UNAVAILABLE,
+      });
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+
+      process.env.SUPABASE_JWT_SECRET = prevSecret;
+      process.env.SUPABASE_URL = prevUrl;
+    });
+
+    it('still exempts a verified principal whose successful profile lookup has no tenant', async () => {
+      const prevSecret = process.env.SUPABASE_JWT_SECRET;
+      const prevUrl = process.env.SUPABASE_URL;
+      process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.SUPABASE_URL = 'https://proj.supabase.co';
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      (jwt.verify as jest.Mock).mockReturnValue({
+        sub: 'platform-user',
+        role: 'authenticated',
+      });
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      const context = mockExecutionContext({
+        user: undefined,
+        headers: { authorization: 'Bearer platform.token' },
+      });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+
+      process.env.SUPABASE_JWT_SECRET = prevSecret;
+      process.env.SUPABASE_URL = prevUrl;
+    });
   });
 
   describe('memory cache eviction', () => {

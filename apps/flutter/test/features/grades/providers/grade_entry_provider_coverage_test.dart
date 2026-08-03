@@ -42,6 +42,7 @@ import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
+import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -131,16 +132,13 @@ class _FakeApiClient extends ApiClient {
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
 /// Supabase.instance. GradeEntryNotifier.build() reads
 /// `ref.read(authProvider).tenantId`.
-class _FakeAuthNotifier extends AuthNotifier {
-  final String? _tenantId;
-  _FakeAuthNotifier(this._tenantId);
-
-  @override
-  AuthState build() => AuthState(
-        status: AuthStatus.authenticated,
-        roles: const ['teacher'],
-        tenantId: _tenantId,
-      );
+class _FakeAuthNotifier extends FakeAuthNotifier {
+  _FakeAuthNotifier(String? tenantId)
+      : super(
+          fakeTenantId: tenantId,
+          fakeRoles: const ['teacher'],
+          fakeUserId: 'grade-entry-test-user',
+        );
 }
 
 // ---------------------------------------------------------------------------
@@ -168,6 +166,7 @@ Future<
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      appDatabaseProvider.overrideWithValue(db),
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
@@ -843,16 +842,16 @@ void main() {
       );
     });
 
-    test('a null tenant id still saves and queues an empty tenant offline',
-        () async {
+    test('a null tenant fails closed without queuing unowned work', () async {
       final ctx = await _makeContainer(isOnline: false, tenantId: null);
       addTearDown(ctx.container.dispose);
       await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
-      expect(ok, isTrue);
-      expect(ctx.queue.pending.single.tenantId, '');
+      expect(ok, isFalse);
+      expect(ctx.queue.pending, isEmpty);
+      expect(_state(ctx.container).error, contains('school'));
     });
 
     test('finishes safely when disposed during an offline save', () async {

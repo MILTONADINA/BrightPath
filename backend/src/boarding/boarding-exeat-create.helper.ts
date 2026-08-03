@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
@@ -37,11 +37,14 @@ export async function createExeatRequest(
   // parent-only callers; staff (hierarchy < 80) short-circuit inside the
   // helper — mirrors parents-consents.grantConsent / secondary-university.
   if (callerSub) {
+    if (!callerRoles?.length) {
+      throw new ForbiddenException('Exeat authorization context is missing');
+    }
     await validateParentChildAccess(
       prisma,
       callerSub,
       data.student_id,
-      callerRoles ?? [],
+      callerRoles,
       data.tenant_id,
     );
   }

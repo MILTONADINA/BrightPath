@@ -797,6 +797,24 @@ describe('BoardingService', () => {
       expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
     });
 
+    it('fails closed when a caller identity has no route-authorized roles', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValueOnce({ id: 's1' });
+
+      await expect(
+        service.createExeatRequest(
+          {
+            student_id: 's1',
+            tenant_id: 'tenant-1',
+            reason: 'Family',
+            leave_start: new Date(),
+          } as any,
+          'parent-user',
+          [],
+        ),
+      ).rejects.toThrow(/authorization context/i);
+      expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
+    });
+
     it('allows a PARENT-only caller linked to the student (guardian link)', async () => {
       const data = {
         student_id: 's1',

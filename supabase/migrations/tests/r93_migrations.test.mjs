@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
+import "./r99_late_fee_overcredit.test.mjs";
 
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = resolve(

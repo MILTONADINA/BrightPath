@@ -59,6 +59,7 @@ export function normalizeRoles(rawRoles: { role?: string }[]): UserRole[] {
       if (role === 'head_of_department') role = 'hod';
       if (role === 'school_admin') role = 'admin';
       if (role === 'school_owner') role = 'owner';
+      if (role === 'super_admin') role = 'platform_admin';
 
       normalized.push({ role: role as UserRole["role"] });
     }

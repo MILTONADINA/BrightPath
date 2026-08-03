@@ -167,6 +167,11 @@ describe('auth-utils', () => {
       expect(result).toEqual([{ role: 'owner' }]);
     });
 
+    it('normalizes the supported super_admin alias to platform_admin', () => {
+      const result = normalizeRoles([{ role: 'super_admin' }]);
+      expect(result).toEqual([{ role: 'platform_admin' }]);
+    });
+
     it('keeps standard roles unchanged', () => {
       const result = normalizeRoles([{ role: 'teacher' }]);
       expect(result).toEqual([{ role: 'teacher' }]);

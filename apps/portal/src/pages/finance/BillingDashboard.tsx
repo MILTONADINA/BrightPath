@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useBillingDashboard, type BillingInvoice } from "@/hooks/useBillingDashboard";
 import { formatCurrency } from "@/lib/utils";
+import { formatBillingAmounts } from "@/lib/billing-currency";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -59,21 +60,21 @@ export default function BillingDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${(stats?.totalRevenue || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatBillingAmounts(stats?.amountsByCurrency, "totalRevenue")}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>${(stats?.thisMonthRevenue || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{formatBillingAmounts(stats?.amountsByCurrency, "thisMonthRevenue")}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
             <PendingActionsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(stats?.pendingAmount || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{formatBillingAmounts(stats?.amountsByCurrency, "pendingAmount")}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

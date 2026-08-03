@@ -110,4 +110,25 @@ describe('BillingDashboard', () => {
     expect(invoiceRow?.textContent).toContain('KSh 1,234.5');
     expect(invoiceRow?.textContent).not.toContain('$');
   });
+
+  it('renders aggregate subscription amounts separately by currency', () => {
+    hookState.value = {
+      ...hookState.value,
+      stats: {
+        amountsByCurrency: [
+          { currency: 'KES', totalRevenue: 1000, thisMonthRevenue: 0, pendingAmount: 250 },
+          { currency: 'USD', totalRevenue: 25.5, thisMonthRevenue: 25.5, pendingAmount: 0 },
+        ],
+        overdueInvoices: 0,
+        totalInvoices: 2,
+        paidInvoices: 1,
+      },
+    };
+
+    const { container } = wrap(<BillingDashboard />);
+
+    expect(container.textContent).toContain('KSh 1,000');
+    expect(container.textContent).toContain('$ 25.5');
+    expect(container.textContent).not.toContain('$1,025.5');
+  });
 });

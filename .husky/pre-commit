@@ -55,7 +55,10 @@ echo "pre-commit: secret scan passed."
 # no node_modules writes).
 # -------------------------------------------------------
 if git diff --cached --name-only | grep -qE '^backend/package(-lock)?\.json$'; then
-  if ! (cd backend && npm ci --dry-run --ignore-scripts --no-audit --no-fund >/dev/null 2>&1); then
+  # npm otherwise walks up to the monorepo root, selects every workspace, and
+  # rejects pnpm's workspace:* protocol before it checks the backend npm lock.
+  if ! (cd backend && npm ci --dry-run --ignore-scripts --no-audit --no-fund \
+    --workspaces=false --include-workspace-root=false >/dev/null 2>&1); then
     echo ""
     echo "ERROR: backend/package.json and backend/package-lock.json fail 'npm ci --dry-run'."
     echo "Either they are genuinely out of sync (CI's npm ci will fail), or your LOCAL"

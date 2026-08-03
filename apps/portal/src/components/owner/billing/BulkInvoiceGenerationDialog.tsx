@@ -15,6 +15,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 
 export function BulkInvoiceGenerationDialog({
   open,
@@ -44,13 +45,12 @@ export function BulkInvoiceGenerationDialog({
     const price = annual
       ? instance.plan_definition?.yearly_price
       : instance.plan_definition?.monthly_price;
-    const currency = instance.tenant?.currency;
-    if (!price || !currency) return "Price unavailable";
+    if (!price) return "Price unavailable";
     const numericPrice = Number(price);
     if (!Number.isFinite(numericPrice)) return "Price unavailable";
     return new Intl.NumberFormat("en", {
       style: "currency",
-      currency,
+      currency: PLAN_CATALOG_CURRENCY,
     }).format(numericPrice);
   };
 

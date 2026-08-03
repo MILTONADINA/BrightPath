@@ -153,7 +153,8 @@ describe('BulkInvoiceGenerationDialog', () => {
 
     expect(await findByText('Accra Learning Network')).toBeTruthy();
     expect(await findByText('Growth - monthly')).toBeTruthy();
-    expect(container.textContent).toContain('125.50');
+    expect(container.textContent).toContain('$125.50');
+    expect(container.textContent).not.toContain('GHS');
     expect(container.textContent).not.toContain('KES 0');
     expect(container.textContent).not.toContain('Unknown');
   });

@@ -28,19 +28,21 @@ extension SyncQueueConflictOps on SyncQueueManager {
 
   /// Discard conflicted ops (accept the server value, drop the local change).
   /// Removes them from the queue, freeing their slots. Returns the count.
-  Future<int> discardConflicted({String? userId, String? tenantId}) async {
-    final ids = conflicted
-        .where(
-          (op) =>
-              (userId == null || op.userId == userId) &&
-              (tenantId == null || op.tenantId == tenantId),
-        )
-        .map((op) => op.id)
-        .toList();
-    for (final id in ids) {
-      await markCompleted(id); // removes by id + persists
-    }
-    return ids.length;
+  Future<int> discardConflicted({String? userId, String? tenantId}) =>
+      discardConflictedAtomically(userId: userId, tenantId: tenantId);
+
+  Future<bool> discardConflictById(
+    String operationId, {
+    required String userId,
+    required String tenantId,
+  }) async {
+    if (operationId.isEmpty || userId.isEmpty || tenantId.isEmpty) return false;
+    return await discardConflictedAtomically(
+          operationId: operationId,
+          userId: userId,
+          tenantId: tenantId,
+        ) ==
+        1;
   }
 
   /// Re-apply conflicted ops ("Keep my changes"): drop the conflicted entry and
@@ -62,4 +64,18 @@ extension SyncQueueConflictOps on SyncQueueManager {
   /// preserved verbatim.
   Future<int> requeueConflicted({String? userId, String? tenantId}) =>
       requeueConflictedAtomically(userId: userId, tenantId: tenantId);
+
+  Future<bool> requeueConflictById(
+    String operationId, {
+    required String userId,
+    required String tenantId,
+  }) async {
+    if (operationId.isEmpty || userId.isEmpty || tenantId.isEmpty) return false;
+    return await requeueConflictedAtomically(
+          operationId: operationId,
+          userId: userId,
+          tenantId: tenantId,
+        ) ==
+        1;
+  }
 }

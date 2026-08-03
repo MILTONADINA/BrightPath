@@ -10,11 +10,13 @@ class SyncQueueConflictMutations {
     List<SyncOperation> q, {
     String? userId,
     String? tenantId,
+    String? operationId,
   }) {
     final conflicts = q
         .where(
           (o) =>
               o.status == SyncStatus.conflicted &&
+              (operationId == null || o.id == operationId) &&
               _matchesScope(o, userId, tenantId),
         )
         .toList()
@@ -56,6 +58,24 @@ class SyncQueueConflictMutations {
       if (i != -1) q[i] = _cleanConflict(op);
     }
     return conflicts.length;
+  }
+
+  /// Atomically removes only conflicts matching the captured owner scope and,
+  /// when supplied, one explicit operation id.
+  static int discardConflicted(
+    List<SyncOperation> q, {
+    String? userId,
+    String? tenantId,
+    String? operationId,
+  }) {
+    final before = q.length;
+    q.removeWhere(
+      (op) =>
+          op.status == SyncStatus.conflicted &&
+          (operationId == null || op.id == operationId) &&
+          _matchesScope(op, userId, tenantId),
+    );
+    return before - q.length;
   }
 
   static SyncOperation _cleanConflict(SyncOperation op) => SyncOperation(

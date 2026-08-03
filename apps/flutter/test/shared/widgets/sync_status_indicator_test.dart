@@ -1,15 +1,35 @@
+import 'dart:async';
+import 'dart:ui' show SemanticsAction;
+
+import 'package:brightpath/core/api/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
+import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../core/offline/sync_queue_extended_helpers.dart';
 import '../../core/offline/sync_service_test_helpers.dart'
     show InMemorySyncQueueLock;
+
+class _StubApiClient extends ApiClient {
+  _StubApiClient() : super(storage: FakeSecureStorage());
+}
+
+class _HangingSyncService extends SyncService {
+  _HangingSyncService(SyncQueueManager queue)
+      : super(api: _StubApiClient(), queue: queue);
+
+  final drain = Completer<int>();
+
+  @override
+  Future<int> processQueue({bool force = false}) => drain.future;
+}
 
 void main() {
   Widget buildWidget({
@@ -36,6 +56,14 @@ void main() {
         ),
       ),
     );
+  }
+
+  Future<FakeSecureStorage> establishSessionScope() async {
+    final storage = FakeSecureStorage();
+    await writeSyncSessionUserFence(storage, 'user-1');
+    await writeSyncSessionTenantFence(storage, 'tenant-1');
+    addTearDown(() => clearSyncSessionFence(storage));
+    return storage;
   }
 
   testWidgets('SyncStatusIndicator renders', (tester) async {
@@ -127,13 +155,19 @@ void main() {
 
   testWidgets('R7-14: tapping the conflict badge opens the resolution sheet',
       (tester) async {
+    final storage = await establishSessionScope();
     final manager = SyncQueueManager(
-      storage: FakeSecureStorage(),
+      storage: storage,
       lock: InMemorySyncQueueLock(),
     );
     await manager.init();
     await manager.enqueue(
-      makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),
+      makeOp(
+        id: 'c-1',
+        entityId: 'e-1',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
     );
 
     await tester.pumpWidget(
@@ -161,13 +195,19 @@ void main() {
 
   testWidgets('R7-14: "Use the server version" discards the conflicted op',
       (tester) async {
+    final storage = await establishSessionScope();
     final manager = SyncQueueManager(
-      storage: FakeSecureStorage(),
+      storage: storage,
       lock: InMemorySyncQueueLock(),
     );
     await manager.init();
     await manager.enqueue(
-      makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),
+      makeOp(
+        id: 'c-1',
+        entityId: 'e-1',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
     );
     expect(manager.conflictedCount, 1);
 
@@ -198,13 +238,19 @@ void main() {
 
   testWidgets('R7-14: "Keep my changes" re-queues the conflicted op as pending',
       (tester) async {
+    final storage = await establishSessionScope();
     final manager = SyncQueueManager(
-      storage: FakeSecureStorage(),
+      storage: storage,
       lock: InMemorySyncQueueLock(),
     );
     await manager.init();
     await manager.enqueue(
-      makeOp(id: 'c-1', entityId: 'e-1', status: SyncStatus.conflicted),
+      makeOp(
+        id: 'c-1',
+        entityId: 'e-1',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
     );
 
     await tester.pumpWidget(
@@ -237,5 +283,309 @@ void main() {
     expect(manager.conflictedCount, 0);
     expect(manager.pendingCount, 1);
     expect(manager.pending.single.id, 'c-1');
+  });
+
+  testWidgets('resolves two conflicts independently in the same sheet',
+      (tester) async {
+    final storage = FakeSecureStorage();
+    await writeSyncSessionUserFence(storage, 'user-1');
+    await writeSyncSessionTenantFence(storage, 'tenant-1');
+    addTearDown(() => clearSyncSessionFence(storage));
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'grade-conflict',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await manager.enqueue(
+      makeOp(
+        id: 'attendance-conflict',
+        entityId: 'attendance-1',
+        table: 'attendance_records',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 2),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          syncServiceProvider.overrideWith(
+            (ref) => throw UnimplementedError('no network in test'),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    final keepGrade = find.byKey(
+      const ValueKey('sync-conflict-keep-grade-conflict'),
+    );
+    final acceptAttendance = find.byKey(
+      const ValueKey('sync-conflict-accept-attendance-conflict'),
+    );
+    expect(keepGrade, findsOneWidget);
+    expect(acceptAttendance, findsOneWidget);
+
+    await tester.ensureVisible(keepGrade);
+    await tester.pump();
+    await tester.tap(keepGrade);
+    await tester.pumpAndSettle();
+    expect(manager.pending.map((op) => op.id), contains('grade-conflict'));
+    expect(
+      manager.conflicted.map((op) => op.id),
+      contains('attendance-conflict'),
+    );
+    expect(acceptAttendance, findsOneWidget);
+
+    await tester.tap(acceptAttendance);
+    await tester.pumpAndSettle();
+    expect(manager.pending.map((op) => op.id), ['grade-conflict']);
+    expect(manager.conflicted, isEmpty);
+    expect(find.text('Sync conflict'), findsNothing);
+  });
+
+  testWidgets('same-table conflicts expose distinct safe record summaries',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'grade-conflict-a',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        data: {'marks_obtained': 88, 'max_marks': 100},
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await manager.enqueue(
+      makeOp(
+        id: 'grade-conflict-b',
+        entityId: 'grade-2',
+        table: 'grades',
+        userId: 'user-1',
+        data: {'marks_obtained': 61, 'max_marks': 100},
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 2),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Score 88 / 100'), findsOneWidget);
+    expect(find.text('Score 61 / 100'), findsOneWidget);
+    final keep = tester.getSemantics(
+      find.byKey(const ValueKey('sync-conflict-keep-grade-conflict-a')),
+    );
+    expect(keep.label, contains('Grade change'));
+    expect(keep.label, contains('Score 88 / 100'));
+    expect(keep.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(find.bySemanticsLabel(keep.label), findsOneWidget);
+    final accept = tester.getSemantics(
+      find.byKey(const ValueKey('sync-conflict-accept-grade-conflict-a')),
+    );
+    expect(accept.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(find.bySemanticsLabel(accept.label), findsOneWidget);
+  });
+
+  testWidgets('slow best-effort drain does not block sibling resolution',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'slow-keep',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await manager.enqueue(
+      makeOp(
+        id: 'sibling-accept',
+        entityId: 'attendance-1',
+        table: 'attendance_records',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    final service = _HangingSyncService(manager);
+    addTearDown(() {
+      if (!service.drain.isCompleted) service.drain.complete(0);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 2),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          syncServiceProvider.overrideWithValue(service),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    final keepSlow = find.byKey(
+      const ValueKey('sync-conflict-keep-slow-keep'),
+    );
+    await tester.ensureVisible(keepSlow);
+    await tester.pump();
+    await tester.tap(keepSlow);
+    await tester.pump();
+    final acceptSibling = find.byKey(
+      const ValueKey('sync-conflict-accept-sibling-accept'),
+    );
+    await tester.ensureVisible(acceptSibling);
+    await tester.pump();
+    await tester.tap(acceptSibling);
+    await tester.pump();
+
+    expect(manager.pending.map((op) => op.id), ['slow-keep']);
+    expect(manager.conflicted, isEmpty);
+  });
+
+  testWidgets('stale server-choice row reports race without dropping pending',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'stale-conflict',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 1),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    await manager.requeueConflictById(
+      'stale-conflict',
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('sync-conflict-accept-stale-conflict')),
+    );
+    await tester.pump();
+
+    expect(manager.pending.single.id, 'stale-conflict');
+    expect(find.text('This change was already updated.'), findsOneWidget);
+  });
+
+  testWidgets('session switch while sheet is open cannot resolve old work',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'old-session-conflict',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 1),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          syncServiceProvider.overrideWith(
+            (ref) => throw UnimplementedError('no network in test'),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    await writeSyncSessionUserFence(storage, 'user-2');
+    await writeSyncSessionTenantFence(storage, 'tenant-1');
+    await tester.tap(
+      find.byKey(const ValueKey('sync-conflict-keep-old-session-conflict')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(manager.pending, isEmpty);
+    expect(manager.conflicted.single.id, 'old-session-conflict');
+    expect(find.text('Sync conflict'), findsNothing);
+    expect(find.text('Account changed. Reopen sync review.'), findsOneWidget);
   });
 }

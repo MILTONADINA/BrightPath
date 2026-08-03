@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+
+import '../../core/offline/sync_queue.dart';
+
+/// One conflict decision with a bounded, non-PII summary. Never render the raw
+/// payload: grades, clinic visits, and messages can contain sensitive fields.
+class SyncConflictRow extends StatelessWidget {
+  const SyncConflictRow({
+    super.key,
+    required this.operation,
+    required this.busy,
+    required this.onKeepMine,
+    required this.onAcceptServer,
+  });
+
+  final SyncOperation operation;
+  final bool busy;
+  final VoidCallback onKeepMine;
+  final VoidCallback onAcceptServer;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _operationLabel(operation.table);
+    final summary = _safeSummary(operation);
+    final reference = _shortReference(operation.id);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(summary),
+            Text('Reference $reference'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _actionSemantics(
+                  key: ValueKey('sync-conflict-keep-${operation.id}'),
+                  label: 'Keep my changes for $label, $summary, '
+                      'reference $reference',
+                  busy: busy,
+                  onTap: onKeepMine,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.upload),
+                    label: const Text('Keep my changes'),
+                    onPressed: busy ? null : onKeepMine,
+                  ),
+                ),
+                _actionSemantics(
+                  key: ValueKey('sync-conflict-accept-${operation.id}'),
+                  label: 'Use the server version for $label, $summary, '
+                      'reference $reference',
+                  busy: busy,
+                  onTap: onAcceptServer,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.cloud_download),
+                    label: const Text('Use the server version'),
+                    onPressed: busy ? null : onAcceptServer,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actionSemantics({
+    required Key key,
+    required String label,
+    required bool busy,
+    required VoidCallback onTap,
+    required Widget child,
+  }) =>
+      Semantics(
+        key: key,
+        container: true,
+        button: true,
+        enabled: !busy,
+        label: label,
+        onTap: busy ? null : onTap,
+        child: ExcludeSemantics(child: child),
+      );
+}
+
+String _safeSummary(SyncOperation operation) {
+  switch (operation.table) {
+    case 'grades':
+      final mark = operation.data['marks_obtained'];
+      final maximum = operation.data['max_marks'];
+      if (mark is num && maximum is num) return 'Score $mark / $maximum';
+      return 'Saved grade';
+    case 'attendance':
+    case 'attendance_records':
+      return _safeDateSummary(operation.data['date'], 'Attendance date');
+    case 'clinic_visits':
+      return _safeDateSummary(operation.data['visit_date'], 'Visit date');
+    case 'security_rounds':
+      return _safeDateSummary(operation.data['round_time'], 'Round date');
+    case 'messages':
+      return 'Saved message';
+    default:
+      return 'Saved offline change';
+  }
+}
+
+String _safeDateSummary(Object? value, String prefix) {
+  if (value is String &&
+      value.length >= 10 &&
+      RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(value)) {
+    return '$prefix ${value.substring(0, 10)}';
+  }
+  return 'Saved offline change';
+}
+
+String _shortReference(String id) {
+  if (id.isEmpty) return 'unknown';
+  return id.length <= 8 ? id : id.substring(id.length - 8);
+}
+
+String _operationLabel(String table) {
+  switch (table) {
+    case 'grades':
+      return 'Grade change';
+    case 'attendance':
+    case 'attendance_records':
+      return 'Attendance change';
+    case 'clinic_visits':
+      return 'Clinic visit';
+    case 'security_rounds':
+      return 'Security round';
+    case 'messages':
+      return 'Message';
+    default:
+      return 'Offline change';
+  }
+}

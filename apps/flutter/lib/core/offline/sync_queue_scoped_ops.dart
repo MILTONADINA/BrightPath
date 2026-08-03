@@ -64,12 +64,28 @@ extension SyncQueueScopedOps on SyncQueueManager {
   Future<int> requeueConflictedAtomically({
     String? userId,
     String? tenantId,
+    String? operationId,
   }) =>
       _mutate(
         (q) => SyncQueueConflictMutations.requeueConflicted(
           q,
           userId: userId,
           tenantId: tenantId,
+          operationId: operationId,
+        ),
+      );
+
+  Future<int> discardConflictedAtomically({
+    String? userId,
+    String? tenantId,
+    String? operationId,
+  }) =>
+      _mutate(
+        (q) => SyncQueueConflictMutations.discardConflicted(
+          q,
+          userId: userId,
+          tenantId: tenantId,
+          operationId: operationId,
         ),
       );
 }

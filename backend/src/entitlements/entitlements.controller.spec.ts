@@ -7,6 +7,7 @@ import { EntitlementsSubscriptionController } from './entitlements-subscription.
 import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -293,6 +294,15 @@ describe('EntitlementsController', () => {
   // getActivePlans
   // =========================================================================
   describe('getActivePlans', () => {
+    it('is available to authenticated users before tenant roles exist', () => {
+      expect(
+        Reflect.getMetadata(
+          SKIP_ROLES_KEY,
+          EntitlementsSubscriptionController.prototype.getActivePlans,
+        ),
+      ).toBe(true);
+    });
+
     it('should return all active plans', async () => {
       getSvc().getActivePlans = jest
         .fn()

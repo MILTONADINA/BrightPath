@@ -32,6 +32,7 @@ export class EntitlementsSubscriptionController {
    * Get all active plans from catalog
    */
   @Get('plans')
+  @SkipRoles()
   @ApiOperation({ summary: 'Get all active plans from catalog' })
   async getActivePlans(): Promise<unknown[]> {
     return await this.entitlementsService.getActivePlans();

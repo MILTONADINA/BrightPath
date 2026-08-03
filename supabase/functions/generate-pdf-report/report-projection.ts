@@ -58,9 +58,71 @@ export type SafeReportData =
   | SafeFinancialSummary;
 
 type StudentRef = { first_name?: string; last_name?: string } | null;
+export const FINANCIAL_REPORT_INVOICE_STATUSES = [
+  "pending",
+  "partial",
+  "paid",
+  "overdue",
+] as const;
+
+const financialInvoiceStatuses = new Set<string>(
+  FINANCIAL_REPORT_INVOICE_STATUSES,
+);
+
 function studentName(ref: StudentRef): string {
   if (!ref) return "Unknown";
   return `${ref.first_name ?? ""} ${ref.last_name ?? ""}`.trim() || "Unknown";
+}
+
+function moneyCents(value: unknown): number {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
+}
+
+function netCompletedPaymentAmount(row: {
+  amount?: unknown;
+  metadata?: unknown;
+}): number {
+  const captured = Math.max(moneyCents(row.amount), 0);
+  const metadata = typeof row.metadata === "object" && row.metadata !== null &&
+      !Array.isArray(row.metadata)
+    ? row.metadata as Record<string, unknown>
+    : {};
+  const refundCents = [
+    metadata.refunded_amount,
+    metadata.manual_refunded_amount,
+  ].reduce(
+    (sum, value) => sum + (typeof value === "number" ? Math.max(moneyCents(value), 0) : 0),
+    0,
+  );
+  return Math.max(captured - Math.min(captured, refundCents), 0) / 100;
+}
+
+function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary {
+  let totalCents = 0;
+  let paidCents = 0;
+  let count = 0;
+  for (const raw of rows) {
+    const row = raw as {
+      status?: string;
+      deleted_at?: unknown;
+      total_amount?: unknown;
+      amount_paid?: unknown;
+    };
+    if (
+      row.deleted_at != null ||
+      !financialInvoiceStatuses.has(row.status ?? "")
+    ) continue;
+    count += 1;
+    totalCents += moneyCents(row.total_amount);
+    paidCents += moneyCents(row.amount_paid);
+  }
+  return {
+    total_invoices: count,
+    total_amount: totalCents / 100,
+    total_paid: paidCents / 100,
+    outstanding: (totalCents - paidCents) / 100,
+  };
 }
 
 /**
@@ -87,16 +149,21 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
     }
     case "fee_collection": {
       const rows = Array.isArray(raw) ? raw : [];
-      return rows.map((r) => {
+      return rows.filter((r) => {
+        const row = r as { status?: string; deleted_at?: unknown };
+        return row.status === "completed" && row.deleted_at == null;
+      }).map((r) => {
         const row = r as {
-          amount?: number;
+          amount?: unknown;
+          metadata?: unknown;
+          payment_date?: string;
           created_at?: string;
           invoice?: { student?: StudentRef } | null;
         };
         return {
           student: studentName(row.invoice?.student ?? null),
-          amount: Number(row.amount) || 0,
-          date: row.created_at ?? "",
+          amount: netCompletedPaymentAmount(row),
+          date: row.created_at ?? row.payment_date ?? "",
         };
       });
     }
@@ -127,6 +194,7 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
       });
     }
     case "financial": {
+      if (Array.isArray(raw)) return summarizeFinancialRows(raw);
       const s = (raw as SafeFinancialSummary | null) ?? {
         total_invoices: 0,
         total_amount: 0,

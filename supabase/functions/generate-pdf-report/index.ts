@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   anyRolePrivileged,
+  FINANCIAL_REPORT_INVOICE_STATUSES,
   type SafeAttendanceRow,
   type SafeFeeRow,
   type SafeFinancialSummary,
@@ -13,6 +14,11 @@ import {
   type SafeStudentRow,
   toSafeReportData,
 } from "./report-projection.ts";
+import {
+  fetchAllReportRows,
+  type FinanceReportFilters,
+  parseFinanceReportFilters,
+} from "./report-query.ts";
 
 interface ReportRequest {
   type:
@@ -105,23 +111,48 @@ serve(async (req: Request) => {
     const body: ReportRequest = await req.json();
     const { type, filters = {}, format = "html" } = body;
 
+    let financeFilters: FinanceReportFilters | null = null;
+    if (type === "fee_collection" || type === "financial") {
+      const parsed = parseFinanceReportFilters(filters);
+      if (!parsed.ok) {
+        return new Response(JSON.stringify({ error: parsed.error }), {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
+      financeFilters = parsed.filters;
+    }
+
     let reportData: unknown;
     let reportTitle = "";
 
     switch (type) {
       case "fee_collection": {
         reportTitle = "Fee Collection Report";
-        const { data: fees } = await supabase
-          .from("payments")
-          .select(
-            `
-            *,
-            invoice:invoices(student:students(first_name, last_name))
-          `
-          )
-          .eq("tenant_id", profile.tenant_id)
-          .order("created_at", { ascending: false })
-          .limit(100);
+        const filters = financeFilters!;
+        const fees = await fetchAllReportRows((from, to) => {
+          let query = supabase
+            .from("payments")
+            .select(
+              `
+              id, amount, metadata, status, deleted_at, payment_date, created_at,
+              invoice:invoices(student:students(first_name, last_name))
+            `,
+            )
+            .eq("tenant_id", profile.tenant_id)
+            .eq("status", "completed")
+            .is("deleted_at", null);
+          if (filters.studentId) query = query.eq("student_id", filters.studentId);
+          if (filters.startDate) query = query.gte("payment_date", filters.startDate);
+          if (filters.endDate) query = query.lte("payment_date", filters.endDate);
+          return query
+            .order("payment_date", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, to);
+        });
         reportData = fees;
         break;
       }
@@ -184,29 +215,27 @@ serve(async (req: Request) => {
 
       case "financial": {
         reportTitle = "Financial Summary";
-        // Narrow projection: only the two REAL columns the aggregate needs.
-        // `invoices` has no `balance_due` column — selecting it errors the whole
-        // PostgREST query (42703), leaving `invoices` null and an all-zeros
-        // summary. Use `total_amount` + `amount_paid` and Number()-coerce each
-        // decimal (PostgREST returns Decimal as string -> string concatenation).
-        // The raw invoice rows are never echoed (output is the summary below).
-        const { data: invoices, error: invoicesError } = await supabase
-          .from("invoices")
-          .select("total_amount, amount_paid")
-          .eq("tenant_id", profile.tenant_id);
-        if (invoicesError) throw invoicesError;
-
-        const totalAmount =
-          invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-        const totalPaid =
-          invoices?.reduce((sum, inv) => sum + Number(inv.amount_paid || 0), 0) || 0;
-
-        reportData = {
-          total_invoices: invoices?.length || 0,
-          total_amount: totalAmount,
-          total_paid: totalPaid,
-          outstanding: totalAmount - totalPaid,
-        };
+        const filters = financeFilters!;
+        // Query and projector both enforce the real invoice-ledger set. The
+        // projector remains a defense if a future query accidentally widens.
+        const invoices = await fetchAllReportRows((from, to) => {
+          let query = supabase
+            .from("invoices")
+            .select(
+              "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid",
+            )
+            .eq("tenant_id", profile.tenant_id)
+            .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
+            .is("deleted_at", null);
+          if (filters.studentId) query = query.eq("student_id", filters.studentId);
+          if (filters.startDate) query = query.gte("issue_date", filters.startDate);
+          if (filters.endDate) query = query.lte("issue_date", filters.endDate);
+          return query
+            .order("issue_date", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, to);
+        });
+        reportData = invoices;
         break;
       }
 

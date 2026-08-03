@@ -85,7 +85,8 @@ export class CommunicationApprovalsService {
       where: { id: dto.messageId, tenant_id: tenantId },
       select: { id: true },
     });
-    if (!template) throw new NotFoundException('Communication template not found');
+    if (!template)
+      throw new NotFoundException('Communication template not found');
     const row = await this.prisma.message_approvals.create({
       data: {
         tenant_id: tenantId,

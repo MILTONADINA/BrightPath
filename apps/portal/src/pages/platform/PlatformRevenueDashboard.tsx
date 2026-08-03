@@ -27,6 +27,7 @@ import {
   useTopPayingTenants,
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 
 import Box from "@mui/material/Box";
 
@@ -106,7 +107,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.current_mrr || 0).toLocaleString()}
+                {PLAN_CATALOG_CURRENCY} {(mrrData?.current_mrr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Monthly Recurring Revenue
@@ -121,7 +122,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.projected_arr || 0).toLocaleString()}
+                {PLAN_CATALOG_CURRENCY} {(mrrData?.projected_arr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Annual Recurring Revenue

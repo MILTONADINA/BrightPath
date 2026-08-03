@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 import Box from "@mui/material/Box";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
@@ -79,7 +80,7 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
                   <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value: number) => [`KES ${value.toLocaleString()}`, "MRR"]} />
+              <Tooltip formatter={(value: number) => [`${PLAN_CATALOG_CURRENCY} ${value.toLocaleString()}`, "MRR"]} />
             </PieChart>
           </ResponsiveContainer>
         </Box>
@@ -97,7 +98,7 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
                 <TableRow key={plan.tier}>
                   <TableCell sx={{ fontWeight: 500 }}>{plan.name}</TableCell>
                   <TableCell>{plan.count}</TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>KES {(plan.revenue ?? 0).toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{PLAN_CATALOG_CURRENCY} {(plan.revenue ?? 0).toLocaleString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

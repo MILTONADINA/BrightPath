@@ -112,8 +112,8 @@ describe('PlatformRevenueDashboard', () => {
 
   it('renders MRR and ARR from current_mrr / projected_arr', () => {
     const { getByText } = wrap(<PlatformRevenueDashboard />);
-    expect(getByText('KES 120,000')).toBeTruthy();
-    expect(getByText('KES 1,440,000')).toBeTruthy();
+    expect(getByText('USD 120,000')).toBeTruthy();
+    expect(getByText('USD 1,440,000')).toBeTruthy();
   });
 
   it('labels each top tenant with the currency the ranking was computed in', () => {

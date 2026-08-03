@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,6 +46,14 @@ describe('RevenueTrendChart', () => {
   it('renders RevenueByPlanChart without crashing', () => {
     const { container } = wrap(<RevenueByPlanChart revenueByPlan={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels plan-catalog MRR in its canonical USD denomination', () => {
+    wrap(<RevenueByPlanChart revenueByPlan={[
+      { name: 'Growth', tier: 'growth', count: 2, revenue: 100 },
+    ]} />);
+
+    expect(screen.getByText('USD 100')).toBeInTheDocument();
   });
 
   it('renders RevenueByCountryChart without crashing', () => {

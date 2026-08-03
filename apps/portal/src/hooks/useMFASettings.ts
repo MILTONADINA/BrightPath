@@ -3,7 +3,6 @@ import * as sessionsApi from "@/lib/api/sessions";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 // Re-export types from API
 export type { MFASettings } from "@/lib/api/sessions";
@@ -24,7 +23,6 @@ export function useMFASettings() {
   const setupMFA = useMutation({
     mutationFn: async (params: { method: "totp" | "sms" | "email" }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "mfa_settings");
       const result = await sessionsApi.setupMFASettings(profile.id, params.method);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mfa.setup_initiated", entityType: "mfa_settings", details: { method: params.method } });
       return result;
@@ -36,7 +34,6 @@ export function useMFASettings() {
   const enableMFA = useMutation({
     mutationFn: async (code: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "update", "mfa_settings", profile.id);
       await sessionsApi.enableMFASettings(profile.id, code);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mfa.enabled", entityType: "mfa_settings", entityId: profile.id, details: { enabled: true } });
     },
@@ -47,7 +44,6 @@ export function useMFASettings() {
   const disableMFA = useMutation({
     mutationFn: async () => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "update", "mfa_settings", profile.id);
       await sessionsApi.disableMFASettings(profile.id);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mfa.disabled", entityType: "mfa_settings", entityId: profile.id, details: { disabled: true } });
     },

@@ -33,6 +33,7 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 import { useMFASettings } from '@/hooks/useMFASettings';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -95,5 +96,20 @@ describe('useMFASettings', () => {
     const { result } = renderHook(() => useMFASettings(), { wrapper });
     await act(async () => { result.current.disableMFA(); });
     await waitFor(() => expect(api.disableMFASettings).toHaveBeenCalledWith('u1'));
+  });
+
+  it('lets the self-service MFA endpoint make the authorization decision', async () => {
+    const api = await import('@/lib/api/sessions');
+    vi.mocked(api.setupMFASettings).mockClear();
+    vi.mocked(requirePermission).mockRejectedValueOnce(
+      new Error('generic oracle denied'),
+    );
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+
+    act(() => result.current.setupMFA({ method: 'totp' }));
+
+    await waitFor(() => {
+      expect(api.setupMFASettings).toHaveBeenCalledWith('u1', 'totp');
+    });
   });
 });

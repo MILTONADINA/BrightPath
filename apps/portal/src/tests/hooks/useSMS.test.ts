@@ -185,7 +185,10 @@ describe('useSMS', () => {
       );
     });
 
-    it('calls requirePermission for notifications', async () => {
+    it('lets the SMS endpoint authorize a school administrator', async () => {
+      vi.mocked(requirePermission).mockRejectedValueOnce(
+        new Error('generic oracle denied'),
+      );
       const { result } = renderHook(() => useSMS(), {
         wrapper: makeWrapper(),
       });
@@ -195,7 +198,11 @@ describe('useSMS', () => {
       });
 
       await act(async () => {});
-      expect(requirePermission).toHaveBeenCalledWith('user-1', 'create', 'notifications');
+      expect(mockSendEdgeFunctionSMS).toHaveBeenCalledWith({
+        to: '+254700000001',
+        message: 'Test',
+      });
+      expect(requirePermission).not.toHaveBeenCalled();
     });
 
     it('logs audit event with recipient count for single recipient', async () => {
@@ -287,6 +294,23 @@ describe('useSMS', () => {
   });
 
   describe('sendBulk', () => {
+    it('lets the bulk SMS endpoint make the authorization decision', async () => {
+      vi.mocked(requirePermission).mockRejectedValueOnce(
+        new Error('generic oracle denied'),
+      );
+      const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });
+
+      act(() => {
+        result.current.sendBulk({ recipientType: 'all_parents', message: 'Hi' });
+      });
+      await act(async () => {});
+
+      expect(mockSendBulkGroupSMS).toHaveBeenCalledWith({
+        recipientType: 'all_parents',
+        message: 'Hi',
+      });
+    });
+
     it('shows a success toast when recipients were reached', async () => {
       mockSendBulkGroupSMS.mockResolvedValue({ sent: 3, failed: 0 });
       const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });

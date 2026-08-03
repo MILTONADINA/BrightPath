@@ -37,6 +37,7 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 import { useMFA } from '@/hooks/useMFA';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -107,6 +108,19 @@ describe('useMFA', () => {
       const { result } = renderHook(() => useMFA(), { wrapper });
       result.current.removeMFA('u1');
       await waitFor(() => expect(disableMFAMock).toHaveBeenCalledWith('u1'));
+    });
+
+    it('does not let the generic oracle block canonical MFA enrollment', async () => {
+      vi.mocked(requirePermission).mockRejectedValueOnce(
+        new Error('generic oracle denied'),
+      );
+      const { result } = renderHook(() => useMFA(), { wrapper });
+
+      result.current.setupMFA({ method: 'totp' });
+
+      await waitFor(() => {
+        expect(setupMFAMethodMock).toHaveBeenCalledWith('u1', 'totp');
+      });
     });
   });
 });

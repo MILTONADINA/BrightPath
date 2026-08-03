@@ -30,6 +30,10 @@ Future<bool> handleSyncDioFailure(
     await queue.deferRateLimit(op.id, retryAt);
     return true;
   }
+  if (status == 409 && _isPendingIdempotencyReservation(error)) {
+    await queue.touchAttempt(op.id, 'idempotency reservation still pending');
+    return false;
+  }
   if (status == 409) {
     await queue.markConflicted(
       op.id,
@@ -59,4 +63,17 @@ String? _errorCode(DioException error) {
     return nested['code'] as String;
   }
   return data['code'] is String ? data['code'] as String : null;
+}
+
+bool _isPendingIdempotencyReservation(DioException error) {
+  if (_errorCode(error) != 'CONFLICT') return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final rawMessage = nested is Map ? nested['message'] : data['message'];
+  if (rawMessage is! String) return false;
+  final message = rawMessage.toLowerCase();
+  return message.contains('idempotency key') &&
+      (message.contains('already being processed') ||
+          message.contains('already in progress'));
 }

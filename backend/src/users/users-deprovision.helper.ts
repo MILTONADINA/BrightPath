@@ -14,7 +14,10 @@ export async function assertActorCanDeprovision(
     prisma.user_roles.findMany({
       where: { user_id: targetUserId, tenant_id: tenantId },
       select: { role: true },
-      take: 100,
+      // A user can hold the same role in more than 100 organizations. This
+      // authorization scan must cover every distinct role before the uncapped
+      // delete below; an arbitrary page can omit a protected OWNER grant.
+      distinct: ['role'],
     }),
   ]);
   for (const { role } of targetRoles) {

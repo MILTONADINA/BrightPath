@@ -1,14 +1,12 @@
 import '../api/api_client.dart';
 import 'file_upload_models.dart';
 
-/// Writes the server [UploadResult.fileUrl] of a *replayed offline upload* back
-/// into the entity that referenced the local file path (R74).
+/// Writes the server [UploadResult.fileUrl] of an upload back into the entity
+/// that referenced the local file path (R74).
 ///
-/// When a chat image / avatar is composed offline, [FileUploadService.upload]
-/// throws before it can return a URL, so the originating action (sending the
-/// message / setting the avatar) never happened. On reconnect the queued upload
-/// replays and finally has a real `fileUrl` — this reconciler FINISHES that
-/// action so the attachment is no longer orphaned at the dead local path.
+/// The same durable action runs in the foreground and on queued replay. This
+/// keeps completion independent of widget lifecycle and makes a retried action
+/// idempotent by its persisted entity context.
 ///
 /// Injected into [FileUploadService] (typedef-DI) so the network-coupled upload
 /// service stays test-isolated and the reconcile targets stay swappable.

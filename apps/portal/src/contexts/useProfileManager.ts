@@ -2,9 +2,12 @@ import { useCallback, useRef } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
-import { backendApi } from "@/lib/api/backendApi";
 import { fetchRolesWithRetry } from "./useProfileManager.roles";
 import type { Profile, UserRole } from "./auth-types";
+import {
+  fetchProfileForUser,
+  ProfileIdentityMismatchError,
+} from "./profile-request";
 
 interface ProfileManagerCallbacks {
   user: User | null;
@@ -20,14 +23,16 @@ interface ProfileManagerCallbacks {
  * Fetches a user profile from the backend API with retry logic for network errors.
  * Returns the profile data or null if not found / on error.
  */
-async function fetchProfileWithRetry(): Promise<{ data: Profile | null; error: Error | null }> {
+async function fetchProfileWithRetry(
+  userId: string,
+  accessToken?: string,
+): Promise<{ data: Profile | null; error: Error | null }> {
   let profileData: Profile | null = null;
   let profileError: Error | null = null;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const result = await backendApi.get<Profile>('/users/me/profile');
-      profileData = result.data;
+      profileData = await fetchProfileForUser(userId, accessToken);
       profileError = null;
       break;
     } catch (err) {
@@ -38,7 +43,8 @@ async function fetchProfileWithRetry(): Promise<{ data: Profile | null; error: E
         errMessage.includes('name resolution') ||
         errMessage.includes('fetch') ||
         errMessage.includes('network') ||
-        errMessage.includes('ECONNREFUSED')
+        errMessage.includes('ECONNREFUSED') ||
+        errMessage.toLowerCase().includes('timeout')
       ) {
         prodConsole.warn(`[AuthContext] Network error fetching profile (Attempt ${attempt + 1}/3):`, errMessage);
         if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000));
@@ -73,10 +79,17 @@ export function useProfileManager({
   // on "Loading…"). Reading from a ref makes fetchUserData stable.
   const userRef = useRef(user);
   userRef.current = user;
+  const requestGenerationRef = useRef(0);
+
+  const invalidateUserDataRequests = useCallback(() => {
+    requestGenerationRef.current += 1;
+  }, []);
 
   const fetchUserData = useCallback(
     async (userId: string, userEmail?: string, accessToken?: string) => {
-      const user = userRef.current;
+      const requestGeneration = ++requestGenerationRef.current;
+      const isCurrentRequest = () =>
+        requestGenerationRef.current === requestGeneration;
       try {
         // Validate userId before making any API calls
         if (!userId || typeof userId !== 'string' || userId.trim() === '') {
@@ -88,23 +101,27 @@ export function useProfileManager({
         }
 
         // --- Fetch profile ---
-        const { data: profileData, error: profileError } = await fetchProfileWithRetry();
+        const { data: profileData, error: profileError } =
+          await fetchProfileWithRetry(userId, accessToken);
+        if (!isCurrentRequest()) return;
 
         if (profileError) {
           const isNotFound = (profileError as unknown as { response?: { status?: number } })?.response?.status === 404;
           if (!isNotFound) {
             prodConsole.error("Failed to fetch user profile:", profileError.message);
           }
-          if (user) {
+          const activeUser =
+            userRef.current?.id === userId ? userRef.current : null;
+          if (activeUser && !(profileError instanceof ProfileIdentityMismatchError)) {
             prodConsole.warn('[AuthContext] No profile found in DB for user:', userId);
-            const metaTenantId = user.user_metadata?.tenant_id || null;
-            const metaSchoolId = user.user_metadata?.school_id || null;
+            const metaTenantId = activeUser.user_metadata?.tenant_id || null;
+            const metaSchoolId = activeUser.user_metadata?.school_id || null;
             setProfile({
               id: userId,
               tenant_id: metaTenantId,
               school_id: metaSchoolId,
-              full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-              email: userEmail || user.email || '',
+              full_name: activeUser.user_metadata?.full_name || activeUser.email?.split('@')[0] || 'User',
+              email: userEmail || activeUser.email || '',
               phone: '',
               gender: '',
               avatar_url: '',
@@ -119,8 +136,10 @@ export function useProfileManager({
         } else if (profileData) {
           // Check user status - prevent suspended/archived users from accessing
           if (profileData.status === "suspended") {
+            if (!isCurrentRequest()) return;
             prodConsole.warn("User account is suspended:", userId);
             await supabase.auth.signOut();
+            if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
             setProfile(null);
@@ -130,8 +149,10 @@ export function useProfileManager({
           }
 
           if (profileData.status === "archived") {
+            if (!isCurrentRequest()) return;
             prodConsole.warn("User account is archived:", userId);
             await supabase.auth.signOut();
+            if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
             setProfile(null);
@@ -145,6 +166,7 @@ export function useProfileManager({
 
         // --- Fetch roles ---
         const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId, accessToken);
+        if (!isCurrentRequest()) return;
 
         // SECURITY (R10-20): the backend /auth/roles endpoint is the ONLY
         // canonical role source (CLAUDE.md Rule 10). We deliberately do NOT
@@ -168,15 +190,16 @@ export function useProfileManager({
           setRoles(fetchedRoles);
         }
       } catch (error) {
+        if (!isCurrentRequest()) return;
         prodConsole.error("Error fetching user data:", error);
         setProfile(null);
         setRoles([]);
       } finally {
-        setIsLoading(false);
+        if (isCurrentRequest()) setIsLoading(false);
       }
     },
     [navigate, setProfile, setRoles, setUser, setSession, setIsLoading]
   );
 
-  return { fetchUserData };
+  return { fetchUserData, invalidateUserDataRequests };
 }

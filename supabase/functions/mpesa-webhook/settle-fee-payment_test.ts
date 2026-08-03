@@ -40,7 +40,7 @@ import {
 
 type RpcCall = {
   fn: string;
-  args: { p_invoice_id: string; p_tenant_id: string; p_amount: number };
+  args: Record<string, unknown>;
 };
 
 type UpdateCall = {
@@ -59,6 +59,11 @@ type UpdateCall = {
 function fakeClient(
   claimRowExists: boolean,
   claimError: unknown = null,
+  settlementResult: { data: unknown; error: unknown } = {
+    data: "settled",
+    error: null,
+  },
+  latestStatus: string | null = "completed",
 ): { client: FeeSettlementClient; rpcCalls: RpcCall[]; updates: UpdateCall[] } {
   const rpcCalls: RpcCall[] = [];
   const updates: UpdateCall[] = [];
@@ -66,35 +71,50 @@ function fakeClient(
   const client: FeeSettlementClient = {
     from(table: string) {
       return {
+        select(_columns: string) {
+          const query = {
+            eq(_column: string, _value: unknown) {
+              return query;
+            },
+            // deno-lint-ignore require-await
+            async maybeSingle() {
+              return {
+                data: latestStatus === null ? null : { status: latestStatus },
+                error: null,
+              };
+            },
+          };
+          return query;
+        },
         update(values: Record<string, unknown>) {
           const call: UpdateCall = { table, values, filters: [] };
           updates.push(call);
-          // .eq(...).eq(...).select(...).maybeSingle() — the optimistic-lock
-          // chain. Both .eq calls record their filter so the test can assert
-          // WHERE id=? AND status='pending'.
-          const select = (_columns: string) => ({
+          const query = {
+            eq(column: string, value: unknown) {
+              call.filters.push([column, value]);
+              return query;
+            },
+            select(_columns: string) {
+              return query;
+            },
             // deno-lint-ignore require-await
-            maybeSingle: async () => ({
-              data: claimRowExists ? { id: String(call.filters[0]?.[1]) } : null,
-              error: claimError,
-            }),
-          });
-          const secondEq = (column: string, value: unknown) => {
-            call.filters.push([column, value]);
-            return { select };
+            async maybeSingle() {
+              return {
+                data: claimRowExists
+                  ? { id: String(call.filters[0]?.[1]) }
+                  : null,
+                error: claimError,
+              };
+            },
           };
-          const firstEq = (column: string, value: unknown) => {
-            call.filters.push([column, value]);
-            return { eq: secondEq };
-          };
-          return { eq: firstEq };
+          return query;
         },
       };
     },
     // deno-lint-ignore require-await
     async rpc(fn, args) {
       rpcCalls.push({ fn, args });
-      return null;
+      return settlementResult;
     },
   };
 
@@ -104,7 +124,9 @@ function fakeClient(
 const TENANT = "11111111-1111-1111-1111-111111111111";
 const INVOICE = "22222222-2222-2222-2222-222222222222";
 
-function pending(overrides: Partial<PendingFeePayment> = {}): PendingFeePayment {
+function pending(
+  overrides: Partial<PendingFeePayment> = {},
+): PendingFeePayment {
   return {
     id: "pay-1",
     status: "pending",
@@ -115,34 +137,54 @@ function pending(overrides: Partial<PendingFeePayment> = {}): PendingFeePayment 
   };
 }
 
-Deno.test("R8-14: winning claim credits the invoice once by the stored amount", async () => {
+Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", async () => {
   const { client, rpcCalls, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
-    pending(),
+    pending({ metadata: { initiated_by: "portal" } }),
     "completed",
     "QGR7ABCXYZ",
     true,
   );
 
   assertEquals(result, "claimed-and-credited");
-  // The UPDATE must carry the optimistic lock: WHERE id=? AND status='pending'.
+  // The receipt pre-write must be tenant-scoped and leave status pending for
+  // the transaction to claim.
   assertEquals(updates.length, 1);
   assertEquals(updates[0].filters, [
     ["id", "pay-1"],
+    ["tenant_id", TENANT],
     ["status", "pending"],
   ]);
-  assertEquals(updates[0].values.status, "completed");
+  assertEquals(updates[0].values.status, undefined);
   assertEquals(updates[0].values.receipt_number, "QGR7ABCXYZ");
-  // Exactly one credit, for the validated STORED amount.
+  // The database reads the canonical stored amount; no callback/client amount
+  // crosses the RPC boundary.
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "credit_invoice_amount_paid");
-  assertEquals(rpcCalls[0].args, {
-    p_invoice_id: INVOICE,
-    p_tenant_id: TENANT,
-    p_amount: 150.5,
-  });
+  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
+  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
+  assertEquals(rpcCalls[0].args.p_amount, undefined);
+  assertEquals(rpcCalls[0].args.p_metadata, { initiated_by: "portal" });
+});
+
+Deno.test("late fee success uses the terminal-aware atomic settlement path", async () => {
+  const { client, rpcCalls } = fakeClient(true);
+
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "completed",
+    "QGR7LATE01",
+    true,
+  );
+
+  assertEquals(result, "claimed-and-credited");
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
+  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
 });
 
 Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT double-credit", async () => {
@@ -171,7 +213,7 @@ Deno.test("resolved fee claim errors request a provider retry instead of posing 
   await assertRejects(
     () => settleFeePayment(client, pending(), "completed", "R1", true),
     RetryableMpesaSettlementError,
-    "payments completed-flip failed",
+    "payments receipt write failed",
   );
   assertEquals(rpcCalls.length, 0);
 });
@@ -179,10 +221,22 @@ Deno.test("resolved fee claim errors request a provider retry instead of posing 
 Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly once", async () => {
   // First callback wins the claim (row still pending) -> credits once.
   const first = fakeClient(true);
-  const r1 = await settleFeePayment(first.client, pending(), "completed", "R1", true);
+  const r1 = await settleFeePayment(
+    first.client,
+    pending(),
+    "completed",
+    "R1",
+    true,
+  );
   // Second callback (retry) finds the row already transitioned -> no credit.
   const second = fakeClient(false);
-  const r2 = await settleFeePayment(second.client, pending(), "completed", "R1", true);
+  const r2 = await settleFeePayment(
+    second.client,
+    pending(),
+    "completed",
+    "R1",
+    true,
+  );
 
   assertEquals(r1, "claimed-and-credited");
   assertEquals(r2, "already-processed");
@@ -193,13 +247,19 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
 Deno.test("R8-14: a failed/cancelled status claims the row but never credits", async () => {
   const { client, rpcCalls } = fakeClient(true);
 
-  const result = await settleFeePayment(client, pending(), "failed", undefined, false);
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "failed",
+    undefined,
+    false,
+  );
 
   assertEquals(result, "claimed");
   assertEquals(rpcCalls.length, 0);
 });
 
-Deno.test("R8-14: no credit when the payment has no linked invoice", async () => {
+Deno.test("R8-14: an unlinked payment settles without direct invoice credit", async () => {
   const { client, rpcCalls } = fakeClient(true);
 
   const result = await settleFeePayment(
@@ -211,36 +271,46 @@ Deno.test("R8-14: no credit when the payment has no linked invoice", async () =>
   );
 
   assertEquals(result, "claimed");
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+});
+
+Deno.test("R8-14: a missing tenant fails closed before every write", async () => {
+  const { client, rpcCalls, updates } = fakeClient(true);
+
+  await assertRejects(
+    () =>
+      settleFeePayment(
+        client,
+        pending({ tenant_id: null }),
+        "completed",
+        "R3",
+        true,
+      ),
+    RetryableMpesaSettlementError,
+    "has no tenant",
+  );
+
+  assertEquals(updates.length, 0);
   assertEquals(rpcCalls.length, 0);
 });
 
-Deno.test("R8-14: no credit when the tenant cannot be resolved (no cross-tenant credit)", async () => {
-  const { client, rpcCalls } = fakeClient(true);
+Deno.test("R8-14: a success without receipt remains pending", async () => {
+  const { client, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
-    pending({ tenant_id: null }),
+    pending(),
     "completed",
-    "R3",
+    undefined,
     true,
   );
 
-  assertEquals(result, "claimed");
-  assertEquals(rpcCalls.length, 0);
+  assertEquals(result, "deferred-non-creditable");
+  assertEquals(updates.length, 0);
 });
 
-Deno.test("R8-14: receipt_number is omitted from the update when absent", async () => {
-  const { client, updates } = fakeClient(true);
-
-  await settleFeePayment(client, pending(), "completed", undefined, true);
-
-  assertEquals(
-    Object.prototype.hasOwnProperty.call(updates[0].values, "receipt_number"),
-    false,
-  );
-});
-
-Deno.test("R8-14: a numeric-string stored amount is coerced for the credit", async () => {
+Deno.test("R8-14: stored Decimal amount never crosses the RPC boundary", async () => {
   const { client, rpcCalls } = fakeClient(true);
 
   await settleFeePayment(
@@ -251,7 +321,50 @@ Deno.test("R8-14: a numeric-string stored amount is coerced for the credit", asy
     true,
   );
 
-  assertEquals(rpcCalls[0].args.p_amount, 200.25);
+  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(rpcCalls[0].args.p_amount, undefined);
+});
+
+Deno.test("a resolved atomic-settlement error leaves the fee pending for retry", async () => {
+  const { client, rpcCalls, updates } = fakeClient(true, null, {
+    data: null,
+    error: { message: "invoice lock unavailable" },
+  });
+
+  await assertRejects(
+    () => settleFeePayment(client, pending(), "completed", "R5", true),
+    RetryableMpesaSettlementError,
+    "atomic fee settlement failed",
+  );
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(updates[0].values.status, undefined);
+});
+
+Deno.test("an unchanged atomic result confirms a completed concurrent winner", async () => {
+  const { client } = fakeClient(true, null, {
+    data: "unchanged",
+    error: null,
+  });
+
+  assertEquals(
+    await settleFeePayment(client, pending(), "completed", "R6", true),
+    "already-processed",
+  );
+});
+
+Deno.test("an unchanged atomic result retries when a failure callback won the race", async () => {
+  const { client } = fakeClient(
+    true,
+    null,
+    { data: "unchanged", error: null },
+    "failed",
+  );
+
+  await assertRejects(
+    () => settleFeePayment(client, pending(), "completed", "R7", true),
+    RetryableMpesaSettlementError,
+    "left payment pay-1 failed",
+  );
 });
 
 function fakeRevertClient(error: unknown) {

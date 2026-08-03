@@ -27,6 +27,7 @@ import {
   useTopPayingTenants,
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 
 import Box from "@mui/material/Box";
 
@@ -64,9 +65,17 @@ export default function PlatformRevenueDashboard() {
       />
     );
   }
-  const previousMonthRevenue = monthlyRevenue?.[monthlyRevenue.length - 2]?.revenue || 0;
-  const currentMonthRevenue = monthlyRevenue?.[monthlyRevenue.length - 1]?.revenue || 0;
-  const revenueGrowth = previousMonthRevenue > 0
+  const previousMonth = monthlyRevenue?.[monthlyRevenue.length - 2];
+  const currentMonth = monthlyRevenue?.[monthlyRevenue.length - 1];
+  const previousMonthRevenue = previousMonth?.revenue || 0;
+  const currentMonthRevenue = currentMonth?.revenue || 0;
+  const growthMissingFx = [...new Set([
+    ...(previousMonth?.unconvertedCurrencies ?? []),
+    ...(currentMonth?.unconvertedCurrencies ?? []),
+  ])].sort();
+  const revenueGrowth = growthMissingFx.length > 0
+    ? null
+    : previousMonthRevenue > 0
     ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue * 100).toFixed(1)
     : "0";
 
@@ -106,7 +115,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.current_mrr || 0).toLocaleString()}
+                {PLAN_CATALOG_CURRENCY} {(mrrData?.current_mrr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Monthly Recurring Revenue
@@ -121,7 +130,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.projected_arr || 0).toLocaleString()}
+                {PLAN_CATALOG_CURRENCY} {(mrrData?.projected_arr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Annual Recurring Revenue
@@ -132,18 +141,20 @@ export default function PlatformRevenueDashboard() {
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Growth</CardTitle>
-              {Number(revenueGrowth) >= 0 ? (
-                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              {revenueGrowth === null || Number(revenueGrowth) >= 0 ? (
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: revenueGrowth === null ? 'text.secondary' : 'success.main' }} />
               ) : (
                 <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               )}
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${Number(revenueGrowth) >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {revenueGrowth}%
+              <div className={`text-2xl font-bold ${revenueGrowth === null ? "text-gray-600" : Number(revenueGrowth) >= 0 ? "text-green-600" : "text-red-600"}`}>
+                {revenueGrowth === null ? "Unavailable" : `${revenueGrowth}%`}
               </div>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Month-over-month
+                {growthMissingFx.length > 0
+                  ? `Missing FX rates: ${growthMissingFx.join(', ')}`
+                  : "Month-over-month"}
               </Box>
             </CardContent>
           </Card>

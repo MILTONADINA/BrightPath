@@ -12,6 +12,7 @@ import {
   lastKnownGoodEntitlements,
   resolveEntitlementsFallback,
 } from './entitlements-failclosed.helper';
+import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
 
 @Injectable()
 export class EntitlementsPlansService {
@@ -89,25 +90,9 @@ export class EntitlementsPlansService {
   }
 
   /**
-   * SELF-SERVICE plan subscription (the only caller is the tenant-facing
-   * POST /entitlements/subscription, guarded @Roles(ADMIN, OWNER)).
-   *
-   * R78 (HIGH — paywall bypass): this granted whatever the caller asked for. A
-   * tenant admin could POST { planId: <most expensive plan>, startTrial: false }
-   * and receive status:'active' — a fully paid tier, indefinitely, with no
-   * payment and no billing record. Worse, the unconditional upsert also RESET a
-   * past_due/suspended/cancelled subscription back to a clean state, so a tenant
-   * in dunning could self-clear it (the R44 paywall-bypass class, via a
-   * different door), and a trial could be restarted forever (trial farming).
-   *
-   * Self-service therefore may ONLY ever START A TRIAL:
-   *  - status is always 'trial' — PAID activation belongs to the payment path
-   *    (webhook / platform-admin: platform-tenants, organization-plan-write);
-   *  - a tenant that has already consumed a trial cannot start another;
-   *  - a tenant in a delinquent/terminal billing state (past_due/suspended/
-   *    cancelled/expired) must go through billing, not re-trial itself.
-   * `startTrial` is retained for API compatibility but can no longer buy a paid
-   * tier; passing false is rejected rather than silently upgraded.
+   * Self-service may activate a zero-cost plan or start one paid-plan trial.
+   * Paid activation remains payment/webhook/platform-admin only. Existing
+   * billing state is never reset and trial dates are never extended on retry.
    */
   async subscribeToPlan(
     tenantId: string,
@@ -121,7 +106,8 @@ export class EntitlementsPlansService {
     if (!plan || plan.is_active !== true) {
       throw new NotFoundException(`Plan ${planId} not found`);
     }
-    if (!startTrial) {
+    const isFreePlan = plan.monthly_price_cents === 0;
+    if (!isFreePlan && !startTrial) {
       throw new ForbiddenException(
         'Self-service subscription can only start a trial; a paid plan is activated through billing.',
       );
@@ -129,9 +115,18 @@ export class EntitlementsPlansService {
 
     const existing = await this.prisma.tenant_subscription.findUnique({
       where: { tenant_id: tenantId },
-      select: { status: true, trial_ends_at: true },
     });
     if (existing) {
+      const isSameFreePlan =
+        isFreePlan &&
+        existing.plan_id === planId &&
+        existing.status === 'active';
+      const isSamePaidTrial =
+        !isFreePlan &&
+        existing.plan_id === planId &&
+        (existing.status === 'trial' || existing.status === 'trialing');
+      if (isSameFreePlan || isSamePaidTrial) return existing;
+
       // Already paying/trialing → no self-service re-grant (also blocks the
       // "restart my trial" farm and a silent downgrade of a paid plan).
       if (
@@ -149,25 +144,8 @@ export class EntitlementsPlansService {
       );
     }
 
-    const now = new Date();
-    const periodEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      now.getDate(),
-    );
-
-    // A trial MUST carry a trial_ends_at, or the lifecycle cron (which exits
-    // 'trial' only via trial_ends_at < now) can never expire it — the tenant
-    // would keep free paid-tier access forever and never enter dunning.
     const subscription = await this.prisma.tenant_subscription.create({
-      data: {
-        tenant_id: tenantId,
-        plan_id: planId,
-        status: 'trial',
-        current_period_start: now,
-        current_period_end: periodEnd,
-        trial_ends_at: periodEnd,
-      },
+      data: buildSelfServiceSubscriptionData(tenantId, planId, isFreePlan),
     });
     // Guard caches status for 60s — clear it so the new status takes effect now.
     await this.subscriptionCache.invalidateTenantCache(tenantId);

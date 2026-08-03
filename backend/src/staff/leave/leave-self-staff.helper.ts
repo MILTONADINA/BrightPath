@@ -99,10 +99,15 @@ export class LeaveSelfStaffHelper {
     staffId: string,
   ): Promise<void> {
     const roles = req.userRoles ?? [];
+    const tenantId = req.user?.tenant_id ?? '';
     if (roles.some((r) => LEAVE_MANAGER_ROLES.includes(r))) {
+      const target = await this.prisma.staff.findFirst({
+        where: { id: staffId, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      if (!target) throw new NotFoundException('Staff member not found');
       return;
     }
-    const tenantId = req.user?.tenant_id ?? '';
     const ownStaffId = await this.resolveSelfStaffId(
       req.user?.sub ?? '',
       tenantId,

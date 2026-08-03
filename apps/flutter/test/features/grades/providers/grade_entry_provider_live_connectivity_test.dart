@@ -17,16 +17,20 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
+import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 /// Fake ApiClient: canned GETs keyed by path substring, records POSTs.
@@ -99,13 +103,12 @@ Map<String, dynamic> _studentRow() => {
       ],
     };
 
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(
-        status: AuthStatus.authenticated,
-        roles: ['teacher'],
-        tenantId: 'tenant-1',
-      );
+class _FakeAuthNotifier extends FakeAuthNotifier {
+  _FakeAuthNotifier()
+      : super(
+          fakeRoles: const ['teacher'],
+          fakeUserId: 'grade-connectivity-test-user',
+        );
 }
 
 void main() {
@@ -131,6 +134,8 @@ void main() {
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
 
     // Controllable connectivity stream — drives isOnlineProvider live.
     final connectivity = StreamController<bool>.broadcast();
@@ -138,6 +143,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        appDatabaseProvider.overrideWithValue(db),
         connectivityProvider.overrideWith((ref) => connectivity.stream),
         syncQueueProvider.overrideWithValue(queue),
         authProvider.overrideWith(_FakeAuthNotifier.new),
@@ -204,11 +210,14 @@ void main() {
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
     final connectivity = StreamController<bool>.broadcast();
 
     final container = ProviderContainer(
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        appDatabaseProvider.overrideWithValue(db),
         connectivityProvider.overrideWith((ref) => connectivity.stream),
         syncQueueProvider.overrideWithValue(queue),
         authProvider.overrideWith(_FakeAuthNotifier.new),

@@ -86,6 +86,7 @@ export class BankTransferService {
       bank_account_id?: string;
     },
     nowMs: number,
+    authorizedRoles?: string[],
   ): Promise<{ id: string; status: 'pending' }> {
     const t = await this.tenant(userId);
     if (!t)
@@ -106,7 +107,13 @@ export class BankTransferService {
       );
     // Per-charge ownership: a parent/student not linked to the invoice's student
     // is rejected (403) BEFORE any write; staff pass through.
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
     const amount = Math.round(dto.amount * 100) / 100;
     // R77-02 idempotency: a double-submit short-circuits to the recent pending row.
     const dup = await findRecentPendingPayment(this.prisma, {

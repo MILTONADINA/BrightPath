@@ -33,7 +33,6 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 export class InstitutionSecondaryUniController {
   constructor(private readonly secondaryService: SecondaryService) {}
-
   @Get('secondary/university-applications')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List university applications' })
@@ -49,6 +48,7 @@ export class InstitutionSecondaryUniController {
       req.user.sub,
       studentId,
       status,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -68,6 +68,7 @@ export class InstitutionSecondaryUniController {
     return this.secondaryService.createUniversityApplication(
       req.user.sub,
       data,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -90,6 +91,7 @@ export class InstitutionSecondaryUniController {
       req.user.sub,
       id,
       data,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 

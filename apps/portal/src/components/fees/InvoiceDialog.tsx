@@ -25,6 +25,8 @@ import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
 import type { InvoiceItemInput } from "@/hooks/useFees";
+import { useInvoiceCurrency } from "@/hooks/useInvoiceCurrency";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 interface FeeProfile {
   id: string;
@@ -36,7 +38,6 @@ interface CreateInvoiceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
 export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogProps) {
   const createInvoiceMut = useCreateInvoice();
   const isCreating = createInvoiceMut.isPending;
@@ -44,20 +45,19 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   const { data: terms } = useTerms();
   // useFeeProfiles aliases useFeeStructures (query hook); list is under `data` not `feeStructures` (R74 #10)
   const { data: feeProfiles } = useFeeProfiles();
-
+  const { currency, isCurrencyLoading, currencyError } = useInvoiceCurrency(open);
+  const usableCurrency = currencyError || isCurrencyLoading ? undefined : currency;
   const [formData, setFormData] = useState({
     student_id: "",
     term_id: "",
     due_date: "",
     notes: "",
   });
-
   type InvoiceItem = { description: string; amount: number; fee_profile_id?: string; id: string };
   const [items, setItems] = useState<InvoiceItem[]>([{ description: "", amount: 0, id: crypto.randomUUID() }]);
   const [sendNotification, setSendNotification] = useState(true);
   const [sendEmail, setSendEmail] = useState(true);
   const [sendSMS, setSendSMS] = useState(false);
-
   const addItem = () => setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
   // Functional updater so chained calls in one handler compose (applyFeeProfile
@@ -74,12 +74,11 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
     // it from the selected term row (terms carry their academic_year_id).
     const selectedTerm = terms?.find((t) => t.id === formData.term_id);
-    if (!formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0) return;
+    if (!usableCurrency || !formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0) return;
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
       description: item.description, amount: item.amount,
       fee_profile_id: item.fee_profile_id, quantity: 1, unit_price: item.amount
     }));
-
     const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 
     // invoice_number/academic_year_id/issue_date are DTO-required; top-level
@@ -116,7 +115,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
         <DialogHeader>
           <DialogTitle>Create Invoice</DialogTitle>
           <DialogDescription>
-            Generate a new invoice for a student with fee items
+            {currencyError ? "Invoice currency unavailable. Close and reopen to retry." :
+              isCurrencyLoading ? "Loading invoice currency..." :
+                "Generate a new invoice for a student with fee items"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -216,7 +217,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                         <SelectItem value="manual">Manual Entry</SelectItem>
                         {feeProfiles?.map((profile: FeeProfile) => (
                           <SelectItem key={profile.id} value={profile.id}>
-                            {profile.name} (KES {Number(profile.amount).toLocaleString()})
+                            {profile.name} ({formatStoredFeeMoney(profile.amount, usableCurrency)})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -230,7 +231,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     />
                     <Input
                       type="number"
-                      placeholder="Amount (KES)"
+                      placeholder={`Amount (${usableCurrency || "currency unavailable"})`}
                       min="0"
                       step="0.01"
                       value={item.amount || ""}
@@ -257,7 +258,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                 <Box sx={{ textAlign: 'right' }}>
                   <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>Total Amount</Box>
                   <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                    KES {items.reduce((sum, item) => sum + item.amount, 0).toLocaleString()}
+                    {formatStoredFeeMoney(items.reduce((sum, item) => sum + item.amount, 0), usableCurrency)}
                   </Box>
                 </Box>
               </Box>
@@ -288,7 +289,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isCreating}>
+            <Button type="submit" disabled={isCreating || !usableCurrency}>
               {isCreating ? "Creating..." : "Create Invoice"}
             </Button>
           </DialogFooter>

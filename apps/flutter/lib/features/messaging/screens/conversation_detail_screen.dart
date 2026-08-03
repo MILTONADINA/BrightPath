@@ -32,10 +32,6 @@ class _ConversationDetailScreenState
   final _scrollController = ScrollController();
   bool _isSending = false;
 
-  /// Set when an image has been picked + uploaded via [ImagePickerWidget].
-  // ignore: unused_field
-  String? _pendingAttachmentUrl;
-
   /// Whether the attachment picker sheet is currently showing.
   bool _showAttachmentPicker = false;
 
@@ -62,9 +58,7 @@ class _ConversationDetailScreenState
   void _onScroll() {
     if (_scrollController.position.pixels <=
         _scrollController.position.minScrollExtent + 100) {
-      ref
-          .read(conversationMessagesProvider(widget.conversationId))
-          .loadMore();
+      ref.read(conversationMessagesProvider(widget.conversationId)).loadMore();
     }
   }
 
@@ -94,55 +88,20 @@ class _ConversationDetailScreenState
     }
   }
 
-  void _onImageUploaded(String fileUrl) {
-    setState(() {
-      _pendingAttachmentUrl = fileUrl;
-      _showAttachmentPicker = false;
-    });
-    _sendImageMessage(fileUrl);
-  }
-
-  Future<void> _sendImageMessage(String attachmentUrl) async {
-    if (_isSending) return;
-    setState(() => _isSending = true);
-
-    try {
-      await ref
-          .read(conversationMessagesProvider(widget.conversationId))
-          .sendMessage(
-            '',
-            contentType: 'image',
-            attachmentUrl: attachmentUrl,
-          );
-      _scrollToBottom();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to send image: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSending = false;
-          _pendingAttachmentUrl = null;
-        });
-      }
-    }
+  void _onImageUploaded(String _) {
+    // FileUploadService reconciles the durable message before reporting
+    // success; this callback owns presentation only.
+    setState(() => _showAttachmentPicker = false);
+    _scrollToBottom();
   }
 
   void _toggleAttachmentPicker() {
     setState(() => _showAttachmentPicker = !_showAttachmentPicker);
   }
 
-  /// R74: self-describing context persisted with an OFFLINE-queued image upload
-  /// so the replayed upload can POST /messages with the resolved attachment URL
-  /// (idempotent by clientMessageId) instead of orphaning it at the local path.
-  /// A fresh stable clientMessageId is minted per pick, matching the controller's
-  /// `${userId}_${ms}` format so an online and a replayed send never collide.
+  /// R74: self-describing context persisted with each image upload so the
+  /// service can POST /messages with the resolved attachment URL independent of
+  /// widget lifecycle. A fresh stable clientMessageId makes retries idempotent.
   Map<String, dynamic> _buildReconcileContext(String currentUserId) => {
         'conversationId': widget.conversationId,
         'clientMessageId':
@@ -184,9 +143,11 @@ class _ConversationDetailScreenState
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
       buildReconcileContext: () => _buildReconcileContext(currentUserId),
-      onRetry: () => ref // R63: invalidate the CONTROLLER too, not just the stream
-        ..invalidate(conversationMessagesProvider(widget.conversationId))
-        ..invalidate(conversationMessagesStateProvider(widget.conversationId)),
+      onRetry: () =>
+          ref // R63: invalidate the CONTROLLER too, not just the stream
+            ..invalidate(conversationMessagesProvider(widget.conversationId))
+            ..invalidate(
+                conversationMessagesStateProvider(widget.conversationId)),
     );
 
     if (widget.embedded) return body;

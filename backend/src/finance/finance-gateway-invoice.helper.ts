@@ -1,34 +1,30 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
-import { resolveCallerRoles } from './payments-roles.util';
+import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
+import {
+  normalizeInvoiceStatus,
+  OUTSTANDING_INVOICE_STATUSES,
+} from './invoice-status';
 
 export interface ChargeContext {
   studentId: string;
-  balance: number;
+  balance: number; // justified: Prisma Decimal converted once at the gateway boundary
   currency: string;
 }
 
 /**
- * Terminal, non-payable fee-invoice statuses. A `cancelled`/`void` invoice was
- * written off (amount_paid reset to 0, per invoice-cancel-guard), and a `paid`/
- * `refunded` one is closed — none may accept a fresh charge. Without this gate a
- * bank/momo/stripe initiator would resolve a positive balance for a cancelled
- * invoice (total − 0) and write a pending payment against it; a later
- * credit-invoice pass then silently flips the written-off invoice back to
- * paid/partial and recognizes revenue against it. Mirrors the edge initiators'
- * isTerminalInvoiceStatus guard (extended with `refunded` for the backend flow).
+ * Only issued, still-owing fee invoices are payable. This positive allowlist
+ * excludes draft (not yet issued), settled, written-off, refunded, and unknown
+ * states so a gateway cannot collect cash before an obligation is real or
+ * resurrect one after it closes.
  */
-const TERMINAL_INVOICE_STATUSES = new Set([
-  'paid',
-  'cancelled',
-  'void',
-  'refunded',
-]);
+const PAYABLE_INVOICE_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
 /**
  * Resolve a fee invoice's outstanding balance + currency, tenant-scoped, for a
  * payment-gateway charge. Returns null when the invoice is not in the tenant OR
- * is in a terminal (non-payable) state. Shared by ALL student-fee gateway
+ * is not in an issued, outstanding state. Shared by ALL student-fee gateway
  * initiators (bank / momo / mpesa / stripe) so the charged amount and currency
  * are anchored to the invoice, never to client-supplied values, and a closed
  * invoice can never be re-charged.
@@ -49,8 +45,8 @@ export async function resolveChargeContext(
     },
   });
   if (!inv) return null;
-  // Terminal invoices are not chargeable — treat as unresolvable (callers 404).
-  if (inv.status && TERMINAL_INVOICE_STATUSES.has(inv.status.toLowerCase())) {
+  // Non-payable invoices are unresolvable to callers, including draft/unknown.
+  if (!PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(inv.status))) {
     return null;
   }
   const balance =
@@ -69,8 +65,23 @@ export async function resolveChargeContext(
  * the invoice's outstanding balance (a tiny epsilon tolerates float rounding).
  * Blocks both zero/negative amounts and overcharging beyond what is owed.
  */
-export function isValidChargeAmount(amount: number, balance: number): boolean {
+export function isValidChargeAmount(
+  amount: number, // justified: provider-bound value already converted from Decimal
+  balance: number, // justified: invoice Decimal converted by resolveChargeContext
+): boolean {
   return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
+}
+
+/** M-Pesa/Daraja accepts only whole major units denominated in KES. */
+export function isValidMpesaCharge(
+  amount: number, // justified: whole-unit provider amount, validated as a safe integer
+  context: ChargeContext | null,
+): context is ChargeContext {
+  return (
+    context?.currency === 'kes' &&
+    Number.isSafeInteger(amount) &&
+    isValidChargeAmount(amount, context.balance)
+  );
 }
 
 // Stripe expects the charge amount in the currency's smallest unit, but the
@@ -106,7 +117,10 @@ const STRIPE_THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
  * rounded to the nearest 10 (Stripe requirement); everything else -> x100.
  * `currency` may be any case (the invoice ctx lowercases it already).
  */
-export function toStripeMinorUnit(amount: number, currency: string): number {
+export function toStripeMinorUnit(
+  amount: number, // justified: converted provider-bound major units
+  currency: string,
+): number {
   const c = (currency || '').toLowerCase();
   if (STRIPE_ZERO_DECIMAL.has(c)) return Math.round(amount);
   if (STRIPE_THREE_DECIMAL.has(c)) return Math.round((amount * 1000) / 10) * 10;
@@ -123,19 +137,27 @@ export function toStripeMinorUnit(amount: number, currency: string): number {
  * via the amount-vs-balance accept/reject and (b) raise a real STK push /
  * request-to-pay / PaymentIntent against a foreign student_id.
  *
- * Resolves the caller's roles from the DB (never a trusted forwarded list) and
- * asserts via validateParentChildAccess against the student derived from the
- * tenant-scoped invoice (ctx.studentId — never a client body). Staff roles
- * (hierarchy level < 80) pass through; a non-linked parent/student gets 403.
- * Mirrors the sibling financial/ path (validateMpesaCharge).
+ * Uses only the roles that RolesGuard matched for this payment route. Re-reading
+ * every tenant role here is unsafe: an excluded secondary staff role would turn
+ * a route-authorized PARENT into staff and bypass family ownership. The student
+ * remains derived from the tenant-scoped invoice (never a client body).
  */
 export async function assertCallerLinkedToInvoiceStudent(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
   ctx: ChargeContext,
+  authorizedRoles?: string[],
 ): Promise<void> {
-  const roles = await resolveCallerRoles(prisma, userId, tenantId);
+  const roles = await resolvePaymentAuthorizedRoles(
+    prisma,
+    userId,
+    tenantId,
+    authorizedRoles,
+  );
+  if (roles.length === 0) {
+    throw new ForbiddenException('Payment authorization context is missing');
+  }
   await validateParentChildAccess(
     prisma,
     userId,

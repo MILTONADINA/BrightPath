@@ -43,4 +43,20 @@ describe('findStripeRefundPayment', () => {
     expect(where.payment_reference).toBeUndefined();
     expect(where.amount).toBeUndefined();
   });
+
+  it('rejects a corrupt cross-tenant invoice relation instead of trusting its currency', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      id: 'payment-1',
+      invoice_id: 'invoice-b',
+      currency: 'KES',
+      invoices: { currency: 'UGX', tenant_id: 'tenant-b' },
+    });
+    const prisma = { payments: { findFirst } };
+
+    await expect(
+      findStripeRefundPayment(prisma as never, 'tenant-a', {
+        transactionId: 'payment-1',
+      }),
+    ).resolves.toBeNull();
+  });
 });

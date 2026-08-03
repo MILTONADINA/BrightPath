@@ -43,6 +43,30 @@ describe('SecondaryUniversityService', () => {
 
   // R5-02 — cross-tenant write IDOR on the bare-id update.
   describe('updateUniversityApplication (R5-02)', () => {
+    it('uses route roles instead of an excluded assigned staff role', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        student_id: 'peer-student',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'student' },
+        { role: 'nurse' },
+      ]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateUniversityApplication(
+          userId,
+          'peer-app',
+          { status: 'accepted' },
+          ['student'],
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.university_applications.update).not.toHaveBeenCalled();
+    });
+
     it('resolves the application tenant-scoped before updating', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findFirst.mockResolvedValue({
@@ -314,6 +338,32 @@ describe('SecondaryUniversityService', () => {
   // of the R64 update self-scope fix. A STUDENT cannot create an application on
   // a non-owned in-tenant peer's behalf even though the peer is tenant-valid.
   describe('createUniversityApplication self-scope (R65)', () => {
+    it('uses route roles instead of an excluded assigned staff role', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'student' },
+        { role: 'nurse' },
+      ]);
+      mockPrisma.students.findFirst
+        .mockResolvedValueOnce({ id: 'peer-stu' })
+        .mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        (service.createUniversityApplication as any)(
+          userId,
+          {
+            student_id: 'peer-stu',
+            university_name: 'X',
+            status: 'accepted',
+          },
+          ['student'],
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
+    });
+
     it('forbids a STUDENT creating an application for a non-owned in-tenant student', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       // assertStudentOwned passes (peer is in-tenant)...

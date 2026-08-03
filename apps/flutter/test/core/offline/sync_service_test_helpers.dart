@@ -46,6 +46,7 @@ class RecordingApiClient extends ApiClient {
   final List<String> calls = [];
   bool shouldThrow = false;
   int? conflictStatusCode;
+  Object? conflictResponseData;
 
   RecordingApiClient() : super(storage: FakeSecureStorage());
 
@@ -59,6 +60,7 @@ class RecordingApiClient extends ApiClient {
         response: statusCode != null
             ? Response<T>(
                 statusCode: statusCode,
+                data: conflictResponseData as T?,
                 requestOptions: RequestOptions(path: path),
               )
             : null,

@@ -9,6 +9,7 @@ import {
   CreateEventReminderDto,
   UpdateEventAttendeeDto,
 } from './dto/misc-events.dto';
+import { assertAttendeeUsersInTenant } from './misc-event-attendees.guard';
 
 /**
  * Event attendees (RSVP roster) and event reminders for calendar_events.
@@ -56,6 +57,11 @@ export class MiscEventsService {
   ) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertEvent(eventId, tenantId);
+    await assertAttendeeUsersInTenant(
+      this.prisma,
+      tenantId,
+      dto.attendees.map((attendee) => attendee.user_id),
+    );
     // R77-04 idempotency: re-submitting the same roster would duplicate attendee
     // rows. Skip any (event,user) already present (one batched read, not N).
     const userIds = dto.attendees

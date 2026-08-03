@@ -1,0 +1,75 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+
+const TERMINAL_STATUSES = ['paid', 'cancelled', 'void', 'refunded'];
+
+function decimal(value: unknown): Prisma.Decimal {
+  if (value instanceof Prisma.Decimal) return value;
+  if (typeof value === 'string' || typeof value === 'number') {
+    return new Prisma.Decimal(value);
+  }
+  return new Prisma.Decimal(0);
+}
+
+const balanceKey = (invoiceId: string, currency: string): string =>
+  `${invoiceId}:${currency}`;
+
+export async function loadUpcomingSubscriptionObligations(
+  prisma: PrismaService,
+  tenantId: string,
+  from: Date,
+  until: Date,
+) {
+  return prisma.$transaction(
+    async (tx) => {
+      const invoices = await tx.subscription_invoices.findMany({
+        where: {
+          tenant_id: tenantId,
+          status: { notIn: TERMINAL_STATUSES },
+          due_date: { gte: from, lte: until },
+        },
+        take: 200,
+        orderBy: { due_date: 'asc' },
+      });
+      if (invoices.length === 0) return [];
+
+      const groups = await tx.subscription_payments.groupBy({
+        by: ['invoice_id', 'currency'],
+        where: {
+          tenant_id: tenantId,
+          invoice_id: { in: invoices.map((invoice) => invoice.id) },
+          status: 'completed',
+        },
+        _sum: { amount: true },
+      });
+      const paidByInvoice = new Map<string, Prisma.Decimal>();
+      for (const group of groups) {
+        if (!group.invoice_id) continue;
+        const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        const key = balanceKey(group.invoice_id, currency);
+        paidByInvoice.set(
+          key,
+          (paidByInvoice.get(key) ?? new Prisma.Decimal(0)).add(
+            decimal(group._sum.amount),
+          ),
+        );
+      }
+
+      return invoices.map((invoice) => {
+        const currency = invoice.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        const paid =
+          paidByInvoice.get(balanceKey(invoice.id, currency)) ??
+          new Prisma.Decimal(0);
+        return {
+          invoice,
+          outstanding: Prisma.Decimal.max(
+            decimal(invoice.total_amount).sub(paid),
+            new Prisma.Decimal(0),
+          ),
+        };
+      });
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}

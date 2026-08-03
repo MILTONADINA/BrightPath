@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { startOfMonth, endOfMonth } from "date-fns";
+import type { BillingCurrencyAmounts } from "@/lib/billing-currency";
 
 import type { SubscriptionInvoice } from "@/lib/api/financial";
 
@@ -21,6 +22,8 @@ export type BillingInvoice = Omit<SubscriptionInvoice, "status"> & {
   currency: string;
   status: SubscriptionInvoice["status"] | "partial" | "refunded";
 };
+
+const toCents = (value: number): number => Math.round((Number(value) || 0) * 100);
 
 export function useBillingDashboard() {
   const { profile } = useAuth();
@@ -47,7 +50,7 @@ export function useBillingDashboard() {
         collectedByInvoice.set(
           payment.invoice_id,
           (collectedByInvoice.get(payment.invoice_id) ?? 0) +
-            (Number(payment.amount) || 0),
+            toCents(payment.amount),
         );
       }
 
@@ -56,7 +59,7 @@ export function useBillingDashboard() {
           return collectedByInvoice.get(invoice.id) ?? 0;
         }
         // Preserve older paid rows that predate subscription-payment records.
-        return invoice.status === "paid" ? Number(invoice.amount) || 0 : 0;
+        return invoice.status === "paid" ? toCents(invoice.amount) : 0;
       };
 
       const now = new Date();
@@ -66,46 +69,50 @@ export function useBillingDashboard() {
       // The subscription-invoice DTO exposes { amount, status, due_date,
       // paid_date } — NOT total_amount/created_at/paid_amount. Using the wrong
       // names made every revenue/pending figure compute to 0.
-      const thisMonthInvoices = allInvoices.filter((inv) => {
-        const date = new Date(inv.due_date);
-        return date >= thisMonthStart && date <= thisMonthEnd;
-      });
+      const currencyAmounts = new Map<
+        string,
+        Omit<BillingCurrencyAmounts, "currency">
+      >();
+      for (const invoice of allInvoices) {
+        const currency = invoice.currency.trim().toUpperCase();
+        const amounts = currencyAmounts.get(currency) ?? {
+          totalRevenue: 0,
+          thisMonthRevenue: 0,
+          pendingAmount: 0,
+        };
+        const collected = collectedForInvoice(invoice);
+        amounts.totalRevenue += collected;
 
-      const totalRevenue = allInvoices.reduce(
-        (sum, inv) => sum + collectedForInvoice(inv),
-        0,
-      );
+        const dueDate = new Date(invoice.due_date);
+        if (dueDate >= thisMonthStart && dueDate <= thisMonthEnd) {
+          amounts.thisMonthRevenue += collected;
+        }
 
-      const thisMonthRevenue = thisMonthInvoices.reduce(
-        (sum, inv) => sum + collectedForInvoice(inv),
-        0,
-      );
+        if (
+          invoice.status === "pending" ||
+          invoice.status === "overdue" ||
+          invoice.status === "partial"
+        ) {
+          amounts.pendingAmount += Math.max(toCents(invoice.amount) - collected, 0);
+        }
+        currencyAmounts.set(currency, amounts);
+      }
 
-      const pendingAmount = allInvoices
-        .filter(
-          (inv) =>
-            inv.status === "pending" ||
-            inv.status === "overdue" ||
-            inv.status === "partial",
-        )
-        .reduce(
-          (sum, inv) =>
-            sum +
-            Math.max(
-              (Number(inv.amount) || 0) - collectedForInvoice(inv),
-              0,
-            ),
-          0,
-        );
+      const amountsByCurrency: BillingCurrencyAmounts[] = [...currencyAmounts]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([currency, amounts]) => ({
+          currency,
+          totalRevenue: amounts.totalRevenue / 100,
+          thisMonthRevenue: amounts.thisMonthRevenue / 100,
+          pendingAmount: amounts.pendingAmount / 100,
+        }));
 
       const overdueInvoices = allInvoices.filter(
         (inv) => inv.status === "overdue"
       ).length;
 
       return {
-        totalRevenue,
-        thisMonthRevenue,
-        pendingAmount,
+        amountsByCurrency,
         overdueInvoices,
         totalInvoices: allInvoices.length,
         paidInvoices: allInvoices.filter((inv) => inv.status === "paid").length,

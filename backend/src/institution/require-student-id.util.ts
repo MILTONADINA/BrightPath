@@ -27,3 +27,5 @@ export function requireStudentIdForNonStaff(
     throw new BadRequestException('student_id is required');
   }
 }
+
+export const requireStudentId = requireStudentIdForNonStaff;

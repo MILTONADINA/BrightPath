@@ -16,10 +16,26 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // Mutable holder so each test can drive the hook's return value (the previous
 // test only ever exercised the loading state, so the categories-render crash
 // shipped to prod undetected).
-const hook = vi.hoisted(() => ({ data: null as unknown, isLoading: true }));
+const hook = vi.hoisted(() => ({
+  data: null as unknown,
+  isLoading: true,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/useNotificationPreferences', () => ({
-  useNotificationPreferences: () => ({ data: hook.data, isLoading: hook.isLoading, error: null, refetch: vi.fn() }),
+  useNotificationPreferences: () => ({
+    data: hook.data,
+    isLoading: hook.isLoading,
+    error: hook.error,
+    refetch: hook.refetch,
+  }),
   useUpdateNotificationPreferences: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => (
+    <button data-testid="preferences-load-error" onClick={retry}>{title}</button>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -57,6 +73,8 @@ describe('NotificationPreferencesPage', () => {
   beforeEach(() => {
     hook.data = null;
     hook.isLoading = true;
+    hook.error = null;
+    hook.refetch.mockClear();
   });
 
   it('renders the loading state without crashing', () => {
@@ -81,5 +99,16 @@ describe('NotificationPreferencesPage', () => {
     // Categories fall back to defaults and still render.
     expect(getByText('Grades')).toBeTruthy();
     expect(getByText('Fees')).toBeTruthy();
+  });
+
+  it('shows a retryable error and never renders editable defaults after a read failure', () => {
+    hook.isLoading = false;
+    hook.error = new Error('network error');
+
+    const { getByTestId, queryByText } = wrap(<NotificationPreferencesPage />);
+
+    getByTestId('preferences-load-error').click();
+    expect(hook.refetch).toHaveBeenCalledTimes(1);
+    expect(queryByText('Save Preferences')).toBeNull();
   });
 });

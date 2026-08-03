@@ -1,9 +1,12 @@
+import 'dart:ui' show IsolateNameServer;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
@@ -85,6 +88,32 @@ class _LegacyOnlyStorage extends FakeSecureStorage {
   }
 }
 
+class _QueueReadFailureStorage extends FakeSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) {
+    if (key == SyncQueuePersistence.storageKey) {
+      throw StateError('queue storage unavailable');
+    }
+    return super.read(
+      key: key,
+      iOptions: iOptions,
+      aOptions: aOptions,
+      lOptions: lOptions,
+      webOptions: webOptions,
+      mOptions: mOptions,
+      wOptions: wOptions,
+    );
+  }
+}
+
 /// A queued offline chat-message op, exactly as MessageOfflineQueue enqueues
 /// it (replayed via POST /messages — the backend rejects `messages` on the
 /// generic /sync/record endpoint).
@@ -125,6 +154,37 @@ void main() {
       await runBackgroundSyncTask(storage: _LegacyOnlyStorage()),
       isFalse,
     );
+  });
+
+  test('background task retires its coordinator before the engine returns',
+      () async {
+    const lockName = 'brightpath.sync-queue.mutex.v1';
+    IsolateNameServer.removePortNameMapping(lockName);
+    addTearDown(() => IsolateNameServer.removePortNameMapping(lockName));
+    final storage = FakeSecureStorage()
+      ..seed(syncUserIdKey, 'user-1')
+      ..seed(syncTenantIdKey, 'tenant-1');
+
+    expect(IsolateNameServer.lookupPortByName(lockName), isNull);
+    expect(await runBackgroundSyncTask(storage: storage), isTrue);
+    expect(
+      IsolateNameServer.lookupPortByName(lockName),
+      isNull,
+      reason: 'WorkManager destroys this engine as soon as the Future resolves',
+    );
+  });
+
+  test('background failure also retires a coordinator created during init',
+      () async {
+    const lockName = 'brightpath.sync-queue.mutex.v1';
+    IsolateNameServer.removePortNameMapping(lockName);
+    addTearDown(() => IsolateNameServer.removePortNameMapping(lockName));
+    final storage = _QueueReadFailureStorage()
+      ..seed(syncUserIdKey, 'user-1')
+      ..seed(syncTenantIdKey, 'tenant-1');
+
+    expect(await runBackgroundSyncTask(storage: storage), isFalse);
+    expect(IsolateNameServer.lookupPortByName(lockName), isNull);
   });
 
   test('runQueueFlush returns 0 and posts nothing for an empty queue',

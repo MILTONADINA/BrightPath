@@ -2,21 +2,20 @@ part of 'sync_queue.dart';
 
 /// Less-common queue transitions kept outside the capped manager source.
 extension SyncQueueScopedOps on SyncQueueManager {
-  /// Persist a fresh operation already claimed by the foreground transfer.
-  /// Enqueue + claim share one durable RMW, so a background drain can never
-  /// race through the pending state and upload the same bytes concurrently.
-  Future<void> enqueueClaimed(SyncOperation operation) async {
+  /// Persist and claim a foreground transfer in one RMW. Returns false only
+  /// when an inherited Retry-After keeps it durably pending for later replay,
+  /// so a background drain can never race a foreground byte transfer.
+  Future<bool> enqueueClaimed(SyncOperation operation) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _mutate((q) {
+    return _mutate((q) {
       SyncQueueMutations.enqueue(
         q,
         operation,
         maxQueueSize: SyncQueueManager.maxQueueSize,
         maxRetries: SyncQueueManager.maxRetries,
       );
-      if (!SyncQueueStateMutations.claim(q, operation.id, now)) {
-        throw StateError('New upload operation could not be claimed');
-      }
+      SyncRateLimitMutations.rebaseClockRollback(q, now);
+      return SyncQueueStateMutations.claim(q, operation.id, now);
     });
   }
 
@@ -41,6 +40,7 @@ extension SyncQueueScopedOps on SyncQueueManager {
     final now = DateTime.now().millisecondsSinceEpoch;
     return _mutate((q) {
       SyncQueueStateMutations.recoverStaleClaims(q, now);
+      SyncRateLimitMutations.rebaseClockRollback(q, now);
       return q.where((op) => op.status == SyncStatus.pending).toList();
     });
   }
@@ -50,6 +50,24 @@ extension SyncQueueScopedOps on SyncQueueManager {
 
   Future<void> markCompleted(String id) =>
       _mutate((q) => SyncQueueStateMutations.markCompleted(q, id));
+
+  /// Preserve retry budget and pause only operations that can hit the backend
+  /// throttler [bucket] that returned 429.
+  Future<void> deferRateLimit(
+    String id,
+    int? retryNotBeforeAt,
+    String bucket,
+    int observedAt,
+  ) =>
+      _mutate(
+        (q) => SyncRateLimitMutations.defer(
+          q,
+          id,
+          retryNotBeforeAt,
+          bucket,
+          observedAt,
+        ),
+      );
 
   /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
   /// banner's "Tap to retry". Returns the count.
@@ -64,12 +82,28 @@ extension SyncQueueScopedOps on SyncQueueManager {
   Future<int> requeueConflictedAtomically({
     String? userId,
     String? tenantId,
+    String? operationId,
   }) =>
       _mutate(
         (q) => SyncQueueConflictMutations.requeueConflicted(
           q,
           userId: userId,
           tenantId: tenantId,
+          operationId: operationId,
+        ),
+      );
+
+  Future<int> discardConflictedAtomically({
+    String? userId,
+    String? tenantId,
+    String? operationId,
+  }) =>
+      _mutate(
+        (q) => SyncQueueConflictMutations.discardConflicted(
+          q,
+          userId: userId,
+          tenantId: tenantId,
+          operationId: operationId,
         ),
       );
 }

@@ -45,6 +45,8 @@ import { supabase } from '@/integrations/supabase/client';
 describe('usernameAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPost.mockReset();
+    mockGet.mockReset();
   });
 
   // ========== validateUsername ==========
@@ -235,6 +237,24 @@ describe('usernameAuth', () => {
         email: 'user@test.com',
         password: 'pass123',
       });
+      expect(mockPost).toHaveBeenCalledWith('/auth/session/login');
+    });
+
+    it('keeps a valid login successful when session tracking is unavailable', async () => {
+      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        data: { user: { id: 'u1' } },
+        error: null,
+      });
+      mockPost.mockImplementation((path: string) =>
+        path === '/auth/session/login'
+          ? Promise.reject(new Error('session tracking unavailable'))
+          : Promise.resolve({}),
+      );
+
+      const result = await loginWithUsernameOrEmail('user@test.com', 'pass123');
+
+      expect(mockPost).toHaveBeenCalledWith('/auth/session/login');
+      expect(result).toEqual({ success: true });
     });
 
     it('looks up email for username login', async () => {

@@ -129,6 +129,10 @@ export class PaymentsWriteService {
       if (!payment) throw new NotFoundException('Payment not found');
       if (payment.status === 'completed')
         return { success: true, message: 'Payment already reconciled' };
+      if (payment.status !== 'pending')
+        throw new BadRequestException(
+          `Payment with status '${payment.status}' cannot be reconciled`,
+        );
       if (!payment.invoices)
         throw new BadRequestException('Payment is not linked to an invoice');
 
@@ -143,7 +147,7 @@ export class PaymentsWriteService {
         where: {
           id: paymentId,
           tenant_id: tenantId,
-          status: { not: 'completed' },
+          status: 'pending',
         },
         data: {
           payment_reference: receiptNumber,

@@ -98,7 +98,9 @@ Future<
         clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
         studentLookupProvider.overrideWithValue(_fakeLookup()),
         syncQueueProvider.overrideWithValue(queue),
-        authProvider.overrideWith(FakeAuthNotifier.new),
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(fakeUserId: 'clinic-visit-test-user'),
+        ),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),

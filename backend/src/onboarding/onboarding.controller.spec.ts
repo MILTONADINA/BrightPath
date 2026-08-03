@@ -34,6 +34,7 @@ describe('OnboardingController', () => {
       updateMany: jest.fn(),
       create: jest.fn(),
     },
+    public_users: { findUnique: jest.fn(), create: jest.fn() },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),
@@ -87,6 +88,8 @@ describe('OnboardingController', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(null);
     mockPrisma.profiles.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.profiles.create.mockResolvedValue({});
+    mockPrisma.public_users.findUnique.mockResolvedValue(null);
+    mockPrisma.public_users.create.mockResolvedValue({});
     mockPrisma.user_roles.create.mockResolvedValue({});
     mockPrisma.audit_logs.create.mockResolvedValue({});
   });

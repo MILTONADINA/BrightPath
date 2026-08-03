@@ -121,6 +121,7 @@ describe('SecurityWriteService', () => {
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
         where: {
           user_id: 'target',
+          tenant_id: 't-1',
           id: { in: ['s-1', 's-2'] },
           is_active: true,
         },
@@ -143,7 +144,7 @@ describe('SecurityWriteService', () => {
       prisma.user_sessions.updateMany.mockResolvedValue({ count: 3 });
       await service.signOutAll('u-1', 'target');
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: { user_id: 'target', is_active: true },
+        where: { user_id: 'target', tenant_id: 't-1', is_active: true },
         data: { is_active: false, ended_at: expect.any(Date) },
       });
     });
@@ -224,6 +225,18 @@ describe('SecurityWriteService', () => {
       await expect(
         service.clearLoginAttempts('u-1', 'other'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('clearLoginAttempts deletes only the caller tenant history', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'shared-user' });
+      prisma.login_attempts.deleteMany.mockResolvedValue({ count: 2 });
+
+      await service.clearLoginAttempts('u-1', 'shared-user');
+
+      expect(prisma.login_attempts.deleteMany).toHaveBeenCalledWith({
+        where: { user_id: 'shared-user', tenant_id: 't-1' },
+      });
     });
   });
 

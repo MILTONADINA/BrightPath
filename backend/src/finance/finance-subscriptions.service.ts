@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 import { loadSubscriptionBillingHistory } from './subscription-billing-history.helper';
+import { loadUpcomingSubscriptionObligations } from './subscription-upcoming-invoices.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -35,7 +36,7 @@ export class FinanceSubscriptionsService {
     return u?.tenant_id ?? null;
   }
 
-  private invoiceDto(i: InvRow) {
+  private invoiceDto(i: InvRow, amount = n(i.total_amount ?? i.amount)) {
     return {
       id: i.id,
       tenant_id: i.tenant_id,
@@ -44,7 +45,7 @@ export class FinanceSubscriptionsService {
       // subscription_invoices.invoice_number is NOT NULL, and billingHistory
       // below already surfaces it).
       invoice_number: i.invoice_number,
-      amount: n(i.total_amount ?? i.amount),
+      amount,
       // Without the invoice's denomination, KES/NGN subscription rows were
       // rendered with a "$" in the Billing Dashboard and misstated what was due.
       currency: i.currency ?? PLATFORM_DEFAULT_CURRENCY,
@@ -75,16 +76,15 @@ export class FinanceSubscriptionsService {
     const startOfToday = await startOfTenantLocalDay(this.prisma, t);
     const until = new Date(startOfToday.getTime() + days * 86400000);
     until.setUTCHours(23, 59, 59, 999);
-    const rows = await this.prisma.subscription_invoices.findMany({
-      where: {
-        tenant_id: t,
-        status: { not: 'paid' },
-        due_date: { gte: startOfToday, lte: until },
-      },
-      take: 200,
-      orderBy: { due_date: 'asc' },
-    });
-    return rows.map((r) => this.invoiceDto(r as InvRow));
+    const obligations = await loadUpcomingSubscriptionObligations(
+      this.prisma,
+      t,
+      startOfToday,
+      until,
+    );
+    return obligations.map(({ invoice, outstanding }) =>
+      this.invoiceDto(invoice as InvRow, Number(outstanding)),
+    );
   }
 
   async listPayments(userId: string, status?: string) {

@@ -40,6 +40,15 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => (
+    <div data-testid="financial-error">
+      {title}
+      {retry && <button onClick={retry}>Retry</button>}
+    </div>
+  ),
+}));
+
 vi.mock('@/components/ui/alert', () => ({
   Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
@@ -113,6 +122,33 @@ describe('FinancialAnalytics', () => {
     expect(chart).toContain('Apr');
     // Static fabricated series must be gone
     expect(chart).not.toContain('920000');
+  });
+
+  it('does not render authoritative-looking totals when a finance query fails', () => {
+    const retryMonthly = vi.fn();
+    advancedAnalytics.mockReturnValue({
+      data: { overview: { collectionRate: 64.5 } },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    monthlyTrend.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('monthly endpoint failed'),
+      refetch: retryMonthly,
+    });
+    paymentSummary.mockReturnValue({
+      data: { total_collected: 500000 },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    wrap(<FinancialAnalytics />);
+
+    expect(screen.getByTestId('financial-error')).toBeTruthy();
+    expect(screen.queryByText('Total Revenue')).toBeNull();
   });
 
   it('falls back to zeroes when finance data is absent', () => {

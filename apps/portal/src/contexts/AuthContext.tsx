@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
 
   // Profile + roles fetching (extracted)
-  const { fetchUserData } = useProfileManager({
+  const { fetchUserData, invalidateUserDataRequests } = useProfileManager({
     user,
     setProfile,
     setRoles,
@@ -73,7 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { createSafetyTimeout } = useSessionManager({
     setUser,
     setSession,
+    setProfile,
+    setRoles,
     setIsLoading,
+    invalidateUserData: invalidateUserDataRequests,
     fetchUserData,
   });
 

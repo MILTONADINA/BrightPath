@@ -22,6 +22,7 @@ const recipient = (over: Record<string, unknown> = {}) => ({
 describe('CommunicationDeliveryService', () => {
   let service: CommunicationDeliveryService;
   let prisma: {
+    communications: { findFirst: jest.Mock };
     communication_recipients: {
       findFirst: jest.Mock;
       update: jest.Mock;
@@ -32,6 +33,9 @@ describe('CommunicationDeliveryService', () => {
 
   beforeEach(async () => {
     prisma = {
+      communications: {
+        findFirst: jest.fn().mockResolvedValue({ id: MSG }),
+      },
       communication_recipients: {
         findFirst: jest.fn().mockResolvedValue(recipient()),
         update: jest
@@ -106,6 +110,21 @@ describe('CommunicationDeliveryService', () => {
       recipient_type: 'sms',
       delivery_status: 'sent',
     });
+  });
+
+  it('rejects a communication outside the tenant before recipient writes', async () => {
+    prisma.communications.findFirst.mockResolvedValueOnce(null);
+    prisma.communication_recipients.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.track(TENANT, { messageId: 'foreign-message', status: 'sent' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-message', tenant_id: TENANT },
+      select: { id: true },
+    });
+    expect(prisma.communication_recipients.update).not.toHaveBeenCalled();
+    expect(prisma.communication_recipients.create).not.toHaveBeenCalled();
   });
 
   it('patches broadcast counters when the row belongs to the tenant', async () => {

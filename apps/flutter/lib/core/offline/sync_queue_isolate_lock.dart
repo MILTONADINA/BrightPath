@@ -6,6 +6,7 @@ import 'dart:ui' show IsolateNameServer;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 part 'sync_queue_isolate_coordinator.dart';
+part 'sync_queue_isolate_retirement.dart';
 
 /// A process-wide mutex shared by Flutter isolates through a named SendPort.
 ///
@@ -40,6 +41,11 @@ class SyncQueueIsolateLock {
         _lockName = lockName,
         _attemptTimeout = acquisitionAttemptTimeout,
         _maxAcquireAttempts = maxAcquireAttempts;
+
+  /// WorkManager destroys its Flutter engine as soon as the task Future
+  /// returns. Retire only a coordinator owned by that engine before returning.
+  static Future<void> retireOwnedCoordinatorForEngineShutdown() =>
+      _retireOwnedCoordinator(_defaultLockName);
 
   Future<SyncQueueIsolateLease> acquire() async {
     for (var attempt = 1; attempt <= _maxAcquireAttempts; attempt++) {

@@ -6,7 +6,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as sessionsApi from "@/lib/api/sessions";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
@@ -29,8 +28,6 @@ export function useMFA() {
   const setupMutation = useMutation({
     mutationFn: async ({ method }: { method: 'totp' | 'sms' | 'email' }) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(user.id, "create", "mfa_methods");
 
       // Secret + QR are generated server-side by the enable route; never client-side.
       const result = await sessionsApi.setupMFAMethod(user.id, method);
@@ -56,8 +53,6 @@ export function useMFA() {
     mutationFn: async ({ id, code }: { id: string; code: string }) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      await requirePermission(user.id, "update", "mfa_methods", id);
-
       // The TOTP code is validated server-side; the secret stays on the backend.
       const res = await sessionsApi.verifyTOTPCode(code);
       if (!res.valid) throw new Error(res.message || "Invalid verification code");
@@ -80,8 +75,6 @@ export function useMFA() {
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(user.id, "delete", "mfa_methods", id);
 
       // Per-user model: disabling clears the (single) enrollment server-side.
       await sessionsApi.disableMFA(user.id);

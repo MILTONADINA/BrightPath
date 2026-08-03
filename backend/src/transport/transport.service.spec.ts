@@ -70,6 +70,9 @@ describe('TransportService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    staff: {
+      findFirst: jest.fn(),
+    },
     // academic_year_id is a required FK on transport_assignments; the service
     // resolves the tenant's current year server-side before creating.
     academic_years: {
@@ -392,6 +395,29 @@ describe('TransportService', () => {
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalledWith({
         data: { ...data, license_expiry: new Date('2027-06-30') },
       });
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('creates a driver linked to live staff in the selected organization', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.transport_drivers.create.mockResolvedValue({
+        id: 'd-1',
+      });
+
+      await expect(
+        service.createDriver({
+          first_name: 'John',
+          last_name: 'Doe',
+          license_expiry: '2027-06-30',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          staff_id: 'staff-1',
+        } as any),
+      ).resolves.toEqual({ id: 'd-1' });
+      expect(mockPrismaService.transport_drivers.create).toHaveBeenCalled();
     });
 
     // R42-02 REGRESSION: a foreign-tenant organization_id must 404 and must
@@ -408,6 +434,34 @@ describe('TransportService', () => {
         } as any),
       ).rejects.toThrow(NotFoundException);
 
+      expect(mockPrismaService.transport_drivers.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a staff link outside the tenant and selected organization', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDriver({
+          first_name: 'John',
+          last_name: 'Doe',
+          license_expiry: '2027-06-30',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          staff_id: 'foreign-staff',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-staff',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
       expect(mockPrismaService.transport_drivers.create).not.toHaveBeenCalled();
     });
   });

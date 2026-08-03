@@ -26,7 +26,12 @@ export async function applyPaymentToInvoiceRun(
   const { paymentId, invoiceId, amount, tenantId } = args;
 
   const payment = await tx.payments.findFirst({
-    where: { id: paymentId, tenant_id: tenantId },
+    where: {
+      id: paymentId,
+      tenant_id: tenantId,
+      status: 'completed',
+      deleted_at: null,
+    },
   });
   if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
 
@@ -79,7 +84,13 @@ export async function applyPaymentToInvoiceRun(
   // Returns false when the payment was already reconciled (invoice_id set) so
   // the caller can skip a duplicated side-effect (e.g. minting a 2nd credit note).
   const claimed = await tx.payments.updateMany({
-    where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
+    where: {
+      id: paymentId,
+      tenant_id: tenantId,
+      status: 'completed',
+      invoice_id: null,
+      deleted_at: null,
+    },
     data: { invoice_id: invoiceId },
   });
   if (claimed.count === 0) return false;

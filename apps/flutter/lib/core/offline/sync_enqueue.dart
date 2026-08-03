@@ -17,24 +17,35 @@ final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
   // so merely constructing a save service does not force syncQueueProvider —
   // online-only saves never touch the queue and must not require it overridden.
   return (op) async {
-    final userId = ref.read(authProvider).user?.id ?? '';
-    final stamped = op.userId.isEmpty && userId.isNotEmpty
-        ? op.copyWith(userId: userId)
-        : op;
+    final stamped = _stampForActiveSession(op, ref.read(authProvider));
     await ref.read(syncQueueProvider).enqueue(stamped);
   };
 });
 
 final enqueueSyncBatchProvider = Provider<StampedEnqueueBatch>((ref) {
   return (operations) async {
-    final userId = ref.read(authProvider).user?.id ?? '';
+    final auth = ref.read(authProvider);
     final stamped = [
-      for (final op in operations)
-        if (op.userId.isEmpty && userId.isNotEmpty)
-          op.copyWith(userId: userId)
-        else
-          op,
+      for (final op in operations) _stampForActiveSession(op, auth),
     ];
     await ref.read(syncQueueProvider).enqueueBatch(stamped);
   };
 });
+
+SyncOperation _stampForActiveSession(SyncOperation op, AuthState auth) {
+  final userId = auth.user?.id.trim() ?? '';
+  final tenantId = auth.tenantId?.trim() ?? '';
+  if (userId.isEmpty || tenantId.isEmpty) {
+    throw StateError(
+      'Your account and school are still loading. Wait a moment before '
+      'saving offline.',
+    );
+  }
+  if (op.userId.isNotEmpty && op.userId != userId) {
+    throw StateError('Offline save belongs to a different signed-in user.');
+  }
+  if (op.tenantId.isNotEmpty && op.tenantId != tenantId) {
+    throw StateError('Offline save belongs to a different school.');
+  }
+  return op.copyWith(userId: userId, tenantId: tenantId);
+}

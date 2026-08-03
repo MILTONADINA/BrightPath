@@ -9,6 +9,10 @@ describe('LmsForumsService', () => {
   let service: LmsForumsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    courses: { findFirst: jest.Mock };
+    course_offerings: { findFirst: jest.Mock };
+    subjects: { findFirst: jest.Mock };
+    classes: { findFirst: jest.Mock };
     $queryRaw: jest.Mock;
   };
 
@@ -17,6 +21,10 @@ describe('LmsForumsService', () => {
   beforeEach(() => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      courses: { findFirst: jest.fn().mockResolvedValue({ id: 'course-1' }) },
+      course_offerings: { findFirst: jest.fn() },
+      subjects: { findFirst: jest.fn() },
+      classes: { findFirst: jest.fn() },
       $queryRaw: jest.fn(),
     };
     service = new LmsForumsService(prisma as any);
@@ -63,6 +71,20 @@ describe('LmsForumsService', () => {
       });
       // tenant_id and created_by come from the JWT, not the client
       expect(allValues()).toEqual(expect.arrayContaining(['t1', 'u1']));
+    });
+
+    it('rejects a course reference outside the caller tenant before insert', async () => {
+      tenant();
+      prisma.courses.findFirst.mockResolvedValueOnce(null);
+      prisma.$queryRaw.mockResolvedValueOnce([forumRow]);
+
+      await expect(
+        service.createForum('u1', {
+          title: 'Foreign course',
+          course_id: 'course-foreign',
+        } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
   });
 

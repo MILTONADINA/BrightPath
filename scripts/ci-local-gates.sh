@@ -423,10 +423,25 @@ hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[23] Shared TypeScript contract package typechecks in isolation."
-# packages/shared previously had a script but no caller, so ambient workspace
-# type conflicts left it permanently red without affecting any required check.
-# Capture the real status: a missing compiler is a failure, not a green grep.
+hr; echo "[23] Shared TypeScript package typechecks and is consumed by the portal."
+# A green orphan-package typecheck does not prove either web surface consumes
+# the shared contract. Mutation tests keep this check fail-closed, then the live
+# check requires both the authenticated API factory and RBAC bridge.
+node --test --test-reporter=tap scripts/check-shared-portal-consumption.test.mjs
+[ $? -ne 0 ] && fail=1
+
+SHARED_CONSUMPTION_OUT=$(node scripts/check-shared-portal-consumption.mjs 2>&1)
+SHARED_CONSUMPTION_STATUS=$?
+if [ "$SHARED_CONSUMPTION_STATUS" -ne 0 ]; then
+  echo "FAIL: shared portal consumption (exit $SHARED_CONSUMPTION_STATUS):"
+  printf '%s\n' "$SHARED_CONSUMPTION_OUT"
+  fail=1
+else
+  printf '%s\n' "$SHARED_CONSUMPTION_OUT"
+fi
+
+# Capture the real compiler status too: a missing compiler is a failure, not a
+# green source-code grep.
 SHARED_TYPECHECK_OUT=$(pnpm --filter @brightpath/shared typecheck 2>&1)
 SHARED_TYPECHECK_STATUS=$?
 if [ "$SHARED_TYPECHECK_STATUS" -ne 0 ]; then

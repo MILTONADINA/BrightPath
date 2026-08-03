@@ -12,6 +12,8 @@ import { lightTheme } from '@/theme/muiTheme';
 // useInvoices query hook), so the mock must expose mutate/isPending.
 const mockCreateInvoice = vi.fn();
 let mockIsCreating = false;
+let mockInvoiceCurrency: string | undefined = 'KES';
+let mockInvoiceCurrencyError: Error | null = null;
 vi.mock('@/hooks/useFees', () => ({
   useCreateInvoice: () => ({
     mutate: mockCreateInvoice,
@@ -46,6 +48,14 @@ vi.mock('@/hooks/useAcademicData', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useInvoiceCurrency', () => ({
+  useInvoiceCurrency: () => ({
+    currency: mockInvoiceCurrency,
+    isCurrencyLoading: false,
+    currencyError: mockInvoiceCurrencyError,
+  }),
+}));
+
 vi.mock('@/components/fees/InvoiceNotificationOptions', () => ({
   InvoiceNotificationOptions: () => React.createElement('div', { 'data-testid': 'notification-options' }),
 }));
@@ -63,6 +73,8 @@ describe('CreateInvoiceDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsCreating = false;
+    mockInvoiceCurrency = 'KES';
+    mockInvoiceCurrencyError = null;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -209,6 +221,9 @@ describe('CreateInvoiceDialog', () => {
     expect(payload.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(payload.client_request_id).toBeTruthy();
     expect(payload).not.toHaveProperty('description');
+    // Currency is display-only here: the backend derives it from the tenant,
+    // and the whitelisted create DTO rejects a client-authored currency field.
+    expect(payload).not.toHaveProperty('currency');
   });
 
   it('does not call the create mutation when Due Date is missing (DTO @IsNotEmpty)', () => {
@@ -249,5 +264,27 @@ describe('CreateInvoiceDialog', () => {
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Tuition Fee/));
     expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('Tuition Fee');
     expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
+  });
+
+  it('previews invoice amounts in the authoritative tenant currency', () => {
+    mockInvoiceCurrency = 'NGN';
+    renderDialog();
+
+    expect(screen.getByPlaceholderText('Amount (NGN)')).toBeTruthy();
+    expect(screen.getByText('₦ 0')).toBeTruthy();
+    expect(screen.queryByText(/KES/)).toBeNull();
+  });
+
+  it('fails closed when the tenant currency cannot be loaded', () => {
+    // A failed React Query refetch can retain stale data; the dialog must not
+    // display or submit with that cached denomination once an error is present.
+    mockInvoiceCurrency = 'KES';
+    mockInvoiceCurrencyError = new Error('settings unavailable');
+    renderDialog();
+
+    expect(screen.getByText('Invoice currency unavailable. Close and reopen to retry.')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Create Invoice' }).disabled).toBe(true);
+    expect(screen.getByPlaceholderText('Amount (currency unavailable)')).toBeTruthy();
+    expect(screen.queryByText(/KES/)).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
 } from './pending-payment-idempotency.helper';
-import { raiseMomoRequestToPay } from './momo-request-to-pay.helper';
+import * as momo from './momo-request-to-pay.helper';
 import { createMomoPendingPayment } from './momo-pending-payment.helper';
 
 type MoMoResult = {
@@ -57,6 +57,7 @@ export class FinanceMomoService {
       amount: number; // justified: charge context validates this provider-bound value.
       reference: string;
     },
+    authorizedRoles?: string[],
   ): Promise<MoMoResult> {
     const cfg = await this.gateways.getForCharge(userId, gateway);
     // envelope: intentional 200 — payment-initiation outcome is a domain
@@ -88,12 +89,20 @@ export class FinanceMomoService {
     // student (derived, never client-supplied) — otherwise a parent could
     // request-to-pay against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
     // R77-02 idempotency: a double-click / offline-replay must NOT POST a 2nd
     // request-to-pay (2nd prompt + over-collection) or write a 2nd pending row.
     // BEFORE the POST, short-circuit to any recent still-pending row for this
     // (tenant, invoice, amount, gateway), echoing its reference back so the
     // client keeps polling the original request-to-pay.
+    const currency = momo.resolveMomoSettlementCurrency(cfg, ctx.currency);
+    if (!currency) return momo.invalidMomoCurrencyResult();
     const dup = await findRecentPendingPayment(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -102,6 +111,8 @@ export class FinanceMomoService {
       nowMs: Date.now(),
     });
     if (dup) {
+      if (!momo.matchesMomoCurrency(dup.currency, currency))
+        return momo.invalidMomoCurrencyResult();
       return {
         success: true,
         status: 'pending',
@@ -129,14 +140,9 @@ export class FinanceMomoService {
     // are not invisible to operators / Sentry (the old bare catch swallowed it).
     let data: { transactionId?: string; reference?: string };
     try {
-      data = await raiseMomoRequestToPay({
-        collectionUrl: cfg.collection_url as string,
-        apiKey: cfg.api_key as string,
-        subscriptionKey: cfg.subscription_key as string | undefined,
-        amount: dto.amount,
-        phone: dto.phone,
-        reference: dto.reference,
-      });
+      data = await momo.raiseMomoRequestToPay(
+        momo.momoRequestToPayArgs(cfg, dto, currency),
+      );
     } catch (e) {
       this.logger.error(
         `${gateway} MoMo request-to-pay failed for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}): ${(e as { message?: string })?.message ?? String(e)}`,
@@ -168,6 +174,7 @@ export class FinanceMomoService {
         invoiceId: dto.invoiceId,
         studentId: ctx.studentId,
         amount: dto.amount,
+        currency,
         gateway,
         reference: dto.reference,
       });

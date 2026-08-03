@@ -421,6 +421,46 @@ test('denies remote destructive SQL in double-quoted backticks', () => {
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
 
+test('denies remote destructive SQL inside a nested shell command string', () => {
+  const result = runGuard(
+    'bash -c \'psql postgresql://prod.example/db -c "DROP TABLE users"\'',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+for (const [label, command] of [
+  ['path-qualified sh with clustered flags', '/bin/sh -ec \'psql "host=prod.example.com dbname=brightpath" -c "TRUNCATE users"\''],
+  ['zsh login shell', 'zsh -lc \'psql postgresql://prod.example/brightpath -c "DROP DATABASE brightpath"\''],
+  ['zsh attached named option', 'zsh -ocorrect -c \'psql postgresql://prod.example/brightpath -c "DROP TABLE users"\''],
+  ['bash long option', 'bash --noprofile -c \'psql postgresql://prod.example/brightpath -c "DROP SCHEMA public"\''],
+  ['bash value option', 'bash -O extglob -c \'psql postgresql://prod.example/brightpath -c "DROP TABLE users"\''],
+]) {
+  test(`denies remote destructive SQL inside ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+test('allows nested destructive SQL against an explicitly local database', () => {
+  const result = runGuard(
+    'bash -c \'psql postgresql://localhost/brightpath -c "DROP TABLE scratch"\'',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('allows nested shell prose that only documents destructive SQL', () => {
+  const result = runGuard(
+    'bash -c \'printf "%s\\n" "Never run psql production -c DROP TABLE"\'',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
 for (const [label, command] of [
   ['combined short options', 'env -iuPGHOST psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
   ['the legacy clear-environment option', 'env - psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
@@ -449,5 +489,177 @@ for (const [wrapper, command] of [
 
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+for (const [label, command] of [
+  ['split short flags', 'rm -r -f /Users/example/BrightPath'],
+  ['path-qualified executable', '/bin/rm -r -f /Users/example/BrightPath'],
+  ['long flags', 'rm --recursive --force /Users/example/BrightPath'],
+  ['flags after an operand', 'rm /Users/example/BrightPath -r -f'],
+  ['an option terminator', 'rm -rf -- /Users/example/BrightPath'],
+  ['an unrelated safe-path command', 'printf /tmp/harmless; rm -rf /Users/example/BrightPath'],
+  ['mixed safe and unsafe targets', 'rm -rf /tmp/harmless /Users/example/BrightPath'],
+  ['a traversal out of a safe path', 'rm -rf /tmp/../Users/example/BrightPath'],
+  ['an unresolved safe-looking fallback', 'rm -rf "${TARGET:-/tmp/harmless}"'],
+  ['a command wrapper', 'command -- rm --recursive --force /Users/example/BrightPath'],
+  ['a nested shell', 'bash -c \'rm -rf /Users/example/BrightPath\''],
+  ['targets supplied by xargs', 'printf /Users/example/BrightPath | xargs rm -rf'],
+]) {
+  test(`denies recursive forced rm with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /rm -rf outside temp\/build dirs needs a human/);
+  });
+}
+
+for (const [label, command] of [
+  ['a quoted temp target', 'rm -r -f "/tmp/guard fixture"'],
+  ['the TMPDIR variable', 'rm --recursive --force "$TMPDIR/guard-fixture"'],
+  ['a node_modules target', 'rm -rf apps/portal/node_modules/.vite'],
+  ['a Dart build target', 'rm -rf apps/flutter/.dart_tool'],
+  ['a coverage target', 'rm -rf backend/coverage'],
+  ['no force flag', 'rm -r /Users/example/BrightPath'],
+  ['no recursive flag', 'rm -f /Users/example/BrightPath'],
+  ['quoted documentation', 'printf "%s\\n" "rm -rf /Users/example/BrightPath"'],
+]) {
+  test(`allows recursive-delete guard input with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 0, result.stderr);
+  });
+}
+
+for (const [label, command] of [
+  ['global -C reset', 'git -C /Users/example/BrightPath reset --hard HEAD'],
+  ['worktree restore', 'git restore apps/portal/src/App.tsx'],
+  ['explicit path checkout', 'git checkout -- apps/portal/src/App.tsx'],
+  ['leading-plus protected refspec', 'git push origin +main'],
+]) {
+  test(`denies destructive Git syntax with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+  });
+}
+
+for (const [label, command, reason] of [
+  ['stacked global options', 'git --no-pager -C /Users/example/BrightPath reset HEAD --merge', /git reset --hard\/--merge/],
+  ['nested reset', 'bash -c \'git reset --keep HEAD\'', /git reset --hard\/--merge/],
+  ['restore with explicit worktree', 'git restore --staged --worktree apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['old checkout tree and path form', 'git checkout HEAD -- apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['checkout conflict-side path mode', 'git checkout --ours apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['forced branch checkout', 'git checkout -qf feature', /git checkout\/restore overwrites/],
+  ['forced destination refspec', 'git push origin +feature:main', /force-push to main\/master/],
+  ['fully qualified forced refspec', 'git push origin +refs/heads/feature:refs/heads/main', /force-push to main\/master/],
+  ['protected branch deletion', 'git push origin --delete master', /force-push to main\/master/],
+  ['force with all branches', 'git push --force --all origin', /force-push to main\/master/],
+  ['global-option stash', 'git -C /Users/example/BrightPath stash push', /git stash discards/],
+  ['global-option clean', 'git -C /Users/example/BrightPath clean -fd', /git clean deletes/],
+  ['global-option history rewrite', 'git -C /Users/example/BrightPath filter-repo', /git history rewrite/],
+  ['global-option hook bypass', 'git -C /Users/example/BrightPath commit --no-verify', /git --no-verify bypasses/],
+]) {
+  test(`denies parsed Git invocation with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, reason);
+  });
+}
+
+for (const [label, command] of [
+  ['a global-option status', 'git --no-pager -C /Users/example/BrightPath status'],
+  ['stash list', 'git -C /Users/example/BrightPath stash list'],
+  ['stash show', 'git stash show --stat stash@{0}'],
+  ['staged-only restore', 'git restore --staged apps/portal/src/App.tsx'],
+  ['a branch switch', 'git switch feature'],
+  ['an attached new-branch value', 'git checkout -bfeature'],
+  ['a clustered attached new-branch value', 'git checkout -qbfeature'],
+  ['a normal protected-branch push', 'git push origin main'],
+  ['a force push to an unprotected destination', 'git push origin +main:feature'],
+  ['an attached push-option value', 'git push -oforce-ci origin main'],
+  ['a clustered attached push-option value', 'git push -qoforce-ci origin main'],
+  ['a clean exclude value', 'git clean -e force -n'],
+  ['a clustered clean exclude value', 'git clean -neforce'],
+  ['a reset path named like an option', 'git reset -- --hard'],
+  ['a reset pathspec filename named like a mode', 'git reset --pathspec-from-file --hard'],
+  ['quoted documentation', 'printf "%s\\n" "git reset --hard; git push origin +main"'],
+]) {
+  test(`allows parsed Git invocation with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 0, result.stderr);
+  });
+}
+
+for (const [label, command] of [
+  ['new global flag', 'git --no-lazy-fetch reset --hard HEAD'],
+  ['reset option abbreviation', 'git reset --har HEAD'],
+  ['checkout ours shorthand', 'git checkout -2 apps/portal/src/App.tsx'],
+  ['checkout theirs shorthand', 'git checkout -3 apps/portal/src/App.tsx'],
+  ['shell option terminator before command string', 'bash -c -- \'git reset --hard HEAD\''],
+  ['implicit stash push with a read-like message', 'git stash -m list'],
+  ['interactive clean', 'git clean -i'],
+  ['push branches alias', 'git push --force --branches origin'],
+  ['forced protected wildcard', 'git push origin +refs/heads/m*:refs/heads/m*'],
+  ['force push with unresolved default refspec', 'git push --force origin'],
+  ['inline destructive alias', 'git -c \'alias.wipe=reset --hard\' wipe'],
+  ['attached inline destructive alias', 'git \'-calias.wipe=reset --hard\' wipe'],
+  ['inline destructive shell alias', 'git -c \'alias.wipe=!git reset --hard\' wipe'],
+  ['environment-defined destructive alias', 'ALIAS_VALUE=\'reset --hard\' git --config-env=alias.wipe=ALIAS_VALUE wipe'],
+  ['inline destructive alias with injected global options', 'git -c \'alias.wipe=-c color.ui=false reset --hard\' wipe'],
+  ['abbreviated checkout force', 'git checkout --for feature'],
+  ['abbreviated protected deletion', 'git push origin --del main'],
+  ['unresolved force-with-lease refspec', 'git push --force-with-lease origin'],
+  ['abbreviated interactive clean', 'git clean --inter'],
+  ['implicit stash push with attached message', 'git stash --message=show'],
+  ['implicit stash push with help-looking message', 'git stash -m --help'],
+  ['abbreviated worktree restore combined with staged', 'git restore --workt --staged apps/portal/src/App.tsx'],
+  ['symbolic forced destination', 'git push --force origin HEAD'],
+  ['leading-plus symbolic destination', 'git push origin +@'],
+  ['forced matching refspec', 'git push origin +:'],
+  ['clean with force requirement disabled', 'git -c clean.requireForce=false clean'],
+  ['hard reset after a pathspec-file reset', 'git reset --pathspec-from-file paths; git reset --hard HEAD'],
+  ['ambiguous branch-or-path checkout', 'git checkout feature'],
+  ['single path checkout', 'git checkout apps/portal/src/App.tsx'],
+  ['dot path checkout', 'git checkout .'],
+  ['unresolved force push after recurse-submodules value', 'git push --recurse-submodules check --force origin'],
+  ['unresolved force push after abbreviated recurse-submodules value', 'git push --recurse check --force origin'],
+  ['nested shell rm after option terminator', 'sh -c -- \'rm -rf /Users/example/BrightPath\''],
+]) {
+  test(`denies hostile-review Git bypass with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+  });
+}
+
+for (const [label, command] of [
+  ['short clean dry-run', 'git clean -nd'],
+  ['long clean dry-run', 'git clean --dry-run --force --directories'],
+  ['clean short help', 'git clean -h'],
+  ['clean long help', 'git clean --help'],
+  ['stash short help', 'git stash -h'],
+  ['stash long help', 'git stash --help'],
+  ['stash subcommand help', 'git stash push --help'],
+  ['stash clustered help', 'git stash -qh'],
+  ['stash list after an option', 'git stash -q list'],
+  ['dry-run force push', 'git push --dry-run --force origin'],
+  ['short dry-run mirror push', 'git push -n --mirror origin'],
+  ['explicit unprotected force refspec', 'git push --force origin feature'],
+  ['tags-only force push', 'git push --force --tags origin'],
+  ['force-if-includes without a lease', 'git push --force-if-includes origin main'],
+  ['unprotected forced wildcard', 'git push origin +refs/heads/feature/*:refs/heads/feature/*'],
+  ['read-only inline alias', 'git -c alias.st=status st'],
+  ['negated checkout force in explicit branch mode', 'git checkout --force --no-force -bfeature'],
+  ['abbreviated staged-only restore', 'git restore --stag apps/portal/src/App.tsx'],
+  ['environment alias configured but not invoked', 'ALIAS_VALUE=\'reset --hard\' git --config-env=alias.wipe=ALIAS_VALUE status'],
+  ['explicit feature force push after recurse-submodules value', 'git push --recurse-submodules check --force origin feature'],
+]) {
+  test(`allows hostile-review Git non-mutation with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 0, result.stderr);
   });
 }

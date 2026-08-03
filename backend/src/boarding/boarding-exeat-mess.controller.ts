@@ -38,21 +38,20 @@ export class BoardingExeatMessController {
   @ApiResponse({ status: 201, description: 'Exeat request created' })
   createExeat(
     @Body() data: CreateExeatRequestDto,
-    @Req() req: Request & { userRoles?: string[] },
+    @Req() req: Request & { authorizedRoles?: string[] },
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     const callerSub = req.user?.sub ?? '';
-    // Pass the caller identity + DB-resolved roles (set by RolesGuard) so the
-    // service can assert a PARENT caller is linked to data.student_id before
-    // filing a leave/release request — staff short-circuit inside the helper.
+    // Pass the caller identity + roles that authorized THIS route so an
+    // unrelated secondary staff role cannot bypass the PARENT child guard.
     // requested_by is stamped from the JWT (never client-supplied) so the
     // attribution of a child-safety record can't be spoofed — mirrors
     // announcements.author_id / refunds.requested_by.
     return this.boardingService.createExeatRequest(
       { ...data, tenant_id: tenantId, requested_by: callerSub },
       callerSub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? [],
     );
   }
 

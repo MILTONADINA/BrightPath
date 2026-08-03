@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   resolveChargeContext,
   isValidChargeAmount,
@@ -17,6 +16,7 @@ import {
   stripeDuplicatePendingPaymentRef,
 } from './pending-payment-idempotency.helper';
 import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
+import { createStripePendingPayment } from './stripe-pending-payment.helper';
 
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
@@ -45,6 +45,7 @@ export class FinanceGatewayStripeService {
   async createStripeIntent(
     userId: string,
     dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
+    authorizedRoles?: string[],
   ): Promise<{ clientSecret: string; paymentIntentId: string }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
@@ -56,7 +57,13 @@ export class FinanceGatewayStripeService {
     // student (derived, never client-supplied) — otherwise a parent could create
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
 
     // R77-02 idempotency: short-circuit a double-click/replay to a recent
     // still-pending stripe row by re-fetching its PaymentIntent (same
@@ -141,13 +148,14 @@ export class FinanceGatewayStripeService {
     // PAYMENT_GATEWAY_ERROR) AND log the orphaned intent id so an operator can
     // reconcile, rather than returning a silent empty success-shaped result.
     try {
-      await this.pendingPayment(
-        t,
-        dto.invoiceId,
-        ctx.studentId,
-        dto.amount,
-        paymentIntentId,
-      );
+      await createStripePendingPayment(this.prisma, {
+        tenantId: t,
+        invoiceId: dto.invoiceId,
+        studentId: ctx.studentId,
+        amount: dto.amount,
+        reference: paymentIntentId,
+        currency: ctx.currency,
+      });
     } catch (err) {
       this.logger.error(
         `Stripe PaymentIntent ${paymentIntentId} created for invoice ${dto.invoiceId} (tenant ${t}) but the pending payments row failed to persist — manual reconciliation required: ${(err as Error)?.message ?? err}`,
@@ -160,33 +168,5 @@ export class FinanceGatewayStripeService {
     }
 
     return { clientSecret, paymentIntentId };
-  }
-
-  /** Create a pending payment row for an in-flight Stripe PaymentIntent. */
-  private async pendingPayment(
-    tenantId: string,
-    invoiceId: string,
-    studentId: string,
-    amount: number, // justified: validated charge value is persisted to an @db.Decimal column.
-    reference: string,
-  ): Promise<void> {
-    await this.prisma.payments.create({
-      data: {
-        tenant_id: tenantId,
-        invoice_id: invoiceId,
-        student_id: studentId,
-        amount,
-        payment_method: 'stripe',
-        payment_reference: reference,
-        receipt_number: reference,
-        // payment_date is @db.Date (date-only). Writing new Date() (a UTC
-        // timestamp) truncates to the UTC calendar date — off-by-one for an
-        // early-morning create in a UTC+ tenant (and payment_date is indexed +
-        // surfaces on receipts). Store the tenant-LOCAL calendar date.
-        payment_date: await resolveTenantLocalDate(this.prisma, tenantId),
-        status: 'pending',
-      },
-      select: { id: true },
-    });
   }
 }

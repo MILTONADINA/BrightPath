@@ -9,6 +9,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 const req = {
   user: { sub: 'u-1' },
   userRoles: ['admin'],
+  authorizedRoles: ['admin'],
 } as unknown as AuthenticatedRequest;
 
 describe('PaymentsGatewayController', () => {
@@ -44,7 +45,7 @@ describe('PaymentsGatewayController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('byReference delegates with sub, reference and userRoles', async () => {
+  it('byReference delegates with sub, reference and authorizedRoles', async () => {
     await controller.byReference('pi_123', req);
     expect(service.findByReference).toHaveBeenCalledWith('u-1', 'pi_123', [
       'admin',
@@ -66,7 +67,7 @@ describe('PaymentsGatewayController', () => {
       amount: 5000,
     };
     await controller.airtel(dto, req);
-    expect(service.airtelInitiate).toHaveBeenCalledWith('u-1', dto);
+    expect(service.airtelInitiate).toHaveBeenCalledWith('u-1', dto, ['admin']);
   });
 
   it('stripeRefund delegates with sub and dto', async () => {
@@ -87,6 +88,6 @@ describe('PaymentsGatewayController', () => {
     };
     const res = await controller.bankInitiate(dto, req);
     expect(res).toEqual({ id: 'pay-3' });
-    expect(bank.bankInitiate).toHaveBeenCalledWith('u-1', dto);
+    expect(bank.bankInitiate).toHaveBeenCalledWith('u-1', dto, ['admin']);
   });
 });

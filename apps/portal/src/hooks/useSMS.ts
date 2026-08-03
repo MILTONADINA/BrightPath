@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import * as smsApi from "@/lib/api/sms";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
@@ -14,9 +13,6 @@ export function useSMS() {
   const sendSMS = useMutation({
     mutationFn: async (params: smsApi.SendEdgeSMSParams) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      // Authorization check
-      await requirePermission(profile.id, "create", "notifications");
 
       const data = await smsApi.sendEdgeFunctionSMS(params);
 
@@ -53,8 +49,6 @@ export function useSMS() {
   const sendBulk = useMutation({
     mutationFn: async (params: smsApi.SendBulkGroupSMSParams) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "notifications");
 
       const result = await smsApi.sendBulkGroupSMS(params);
 
@@ -105,4 +99,3 @@ export const useSendBulkSms = useSMS;
 
 // Alias for single SMS functionality (uses same underlying SMS hook)
 export const useSendSms = useSMS;
-

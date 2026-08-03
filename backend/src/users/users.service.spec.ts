@@ -37,6 +37,12 @@ describe('UsersService', () => {
     user_sessions: {
       updateMany: jest.fn(),
     },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { target_is_owner: false, owner_would_remain: true },
+      ]),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),
@@ -271,6 +277,23 @@ describe('UsersService', () => {
   // remove
   // =========================================================================
   describe('remove', () => {
+    it('rejects an OWNER deprovisioning the final tenant owner before writes', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'owner-1' });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'owner' },
+      ]);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { target_is_owner: true, owner_would_remain: false },
+      ]);
+
+      await expect(
+        service.remove('tenant-1', 'owner-1', 'owner-1'),
+      ).rejects.toThrow('Assign another owner');
+      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_sessions.updateMany).not.toHaveBeenCalled();
+    });
+
     it('rejects an ADMIN deprovisioning a same-tenant OWNER before writes', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'owner-1' });
       mockPrismaService.user_roles.findMany.mockImplementation(
@@ -293,6 +316,36 @@ describe('UsersService', () => {
         // Keep the role-specific implementation isolated from later tests.
         mockPrismaService.user_roles.findMany.mockReset();
       }
+    });
+
+    it('checks protected roles beyond the first 100 before deprovisioning', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'owner-1' });
+      mockPrismaService.user_roles.findMany.mockImplementation(
+        ({ where, take }: { where: { user_id: string }; take?: number }) => {
+          const rows =
+            where.user_id === 'admin-1'
+              ? [{ role: 'admin' }]
+              : [
+                  ...Array.from({ length: 100 }, () => ({ role: 'teacher' })),
+                  { role: 'owner' },
+                ];
+          return Promise.resolve(take ? rows.slice(0, take) : rows);
+        },
+      );
+
+      await expect(
+        service.remove('tenant-1', 'owner-1', 'admin-1'),
+      ).rejects.toThrow(ForbiddenException);
+      const targetRoleQuery = mockPrismaService.user_roles.findMany.mock.calls
+        .map(([query]) => query)
+        .find((query) => query.where.user_id === 'owner-1');
+      expect(targetRoleQuery).toEqual(
+        expect.objectContaining({ distinct: ['role'] }),
+      );
+      expect(targetRoleQuery).not.toHaveProperty('take');
+      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_sessions.updateMany).not.toHaveBeenCalled();
     });
 
     // Was "should delete a profile": the hard delete left the auth user, their

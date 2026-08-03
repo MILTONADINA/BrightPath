@@ -5,7 +5,11 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertUserInTenant, tenantOf } from './security-user-tenant.helper';
+import {
+  assertUserInTenant,
+  tenantForTargetUser as tenantForTarget,
+  tenantOf,
+} from './security-user-tenant.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -67,31 +71,25 @@ export class SecurityWriteService {
     return { success: true };
   }
 
-  /** Verify the target user belongs to the caller's tenant. */
-  private async assertSameTenant(callerId: string, userId: string) {
-    const tenantId = await tenantOf(this.prisma, callerId);
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const target = await this.prisma.profiles.findFirst({
-      where: { id: userId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!target) throw new NotFoundException('User not found in tenant');
-  }
-
   /** Terminate a specific set of a user's sessions (tenant-scoped). */
   async deleteSessions(callerId: string, userId: string, sessionIds: string[]) {
-    await this.assertSameTenant(callerId, userId);
+    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
     return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, id: { in: sessionIds }, is_active: true },
+      where: {
+        user_id: userId,
+        tenant_id: tenantId,
+        id: { in: sessionIds },
+        is_active: true,
+      },
       data: { is_active: false, ended_at: new Date() },
     });
   }
 
   /** Terminate ALL of a user's sessions (sign-out-all / revoke-all). */
   async signOutAll(callerId: string, userId: string) {
-    await this.assertSameTenant(callerId, userId);
+    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
     return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, is_active: true },
+      where: { user_id: userId, tenant_id: tenantId, is_active: true },
       data: { is_active: false, ended_at: new Date() },
     });
   }
@@ -144,9 +142,9 @@ export class SecurityWriteService {
 
   /** Clear login attempts for a user the caller administers. */
   async clearLoginAttempts(callerId: string, userId: string) {
-    await this.assertSameTenant(callerId, userId);
+    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
     return this.prisma.login_attempts.deleteMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
   }
 

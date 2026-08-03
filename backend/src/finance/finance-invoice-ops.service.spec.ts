@@ -195,6 +195,46 @@ describe('FinanceInvoiceOpsService', () => {
     ]);
   });
 
+  it('uses a new request id when the resolved fee amount is corrected', async () => {
+    prisma.fee_structures.findMany
+      .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 8000 }])
+      .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 9000 }]);
+    const dto = {
+      studentIds: ['s1'],
+      academicYearId: 'ay1',
+      feeStructureIds: ['f1'],
+      dueDate: '2026-07-31',
+    };
+
+    await service.bulkGenerate(U, dto, 1_700_000_000_000);
+    await service.bulkGenerate(U, dto, 1_700_000_000_001);
+
+    const firstId = invoices.create.mock.calls[0][1].client_request_id;
+    const correctedId = invoices.create.mock.calls[1][1].client_request_id;
+    expect(correctedId).not.toBe(firstId);
+  });
+
+  it('reports a cancelled keyed row as failed instead of created', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    invoices.create.mockResolvedValueOnce({ id: 'old', status: 'cancelled' });
+
+    const result = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+
+    expect(result.created).toBe(0);
+    expect(result.failed).toBe(1);
+  });
+
   it('bulkGenerate only bills from LIVE fee structures (R8-19: skips soft-deleted/inactive)', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
       { id: 'f1', name: 'Tuition', amount: 8000 },

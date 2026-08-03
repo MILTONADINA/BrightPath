@@ -89,6 +89,10 @@ export class InstitutionSecondaryCourseRegController {
     @Request() req: AuthenticatedRequest,
     @Body() data: WithdrawSubjectCombinationDto,
   ) {
-    return this.secondaryService.withdrawSubjectCombination(req.user.sub, data);
+    return this.secondaryService.withdrawSubjectCombination(
+      req.user.sub,
+      data,
+      req.authorizedRoles ?? req.userRoles,
+    );
   }
 }

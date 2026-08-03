@@ -1,6 +1,11 @@
 import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { timingSafeEqual } from '../_shared/constant-time.ts'
+import {
+    type MobileMoneySettlementClient,
+    settleMobileMoneyFeePayment,
+    settleMobileMoneySubscriptionPayment,
+} from '../_shared/mobile-money-settlement.ts'
 
 /**
  * M-Pesa Webhook Endpoint (Supabase Edge Function)
@@ -60,14 +65,12 @@ interface MpesaCallback {
 // ---------------------------------------------------------------------------
 // Testable settlement seam (R8-14)
 // ---------------------------------------------------------------------------
-// The student-fee settlement must credit the invoice EXACTLY ONCE per real
-// payment even when Safaricom retries / concurrently delivers the same STK
-// result callback. The credit is gated behind an atomic compare-and-set claim
-// (UPDATE ... WHERE id=? AND status='pending' RETURNING id): only the single
-// invocation that flips the still-pending row may credit; a replay that finds
-// the row already transitioned gets zero rows back and MUST NOT credit again.
-// This mirrors mtn/airtel/stripe and is extracted so it can be unit-tested with
-// a fake client (see settle-fee-payment_test.ts).
+// The student-fee settlement must apply cash EXACTLY ONCE per real payment even
+// when Safaricom retries / concurrently delivers the same STK callback. A
+// tenant-scoped receipt pre-write leaves the row pending; the canonical RPC
+// then claims it, locks the invoice, and either credits it or quarantines late
+// cash in one transaction. Replays cannot repeat either outcome. This mirrors
+// MTN/Airtel/Stripe and is extracted for focused unit tests.
 
 /** Minimal pending-payment shape needed to claim + credit. */
 export type PendingFeePayment = {
@@ -76,28 +79,26 @@ export type PendingFeePayment = {
     tenant_id: string | null
     invoice_id: string | null
     amount: number | string | null
+    metadata?: Record<string, unknown> | null
 }
 
 /** Narrow client surface the settlement helper depends on (real or fake). */
-export interface FeeSettlementClient {
+interface FeeSettlementWrite {
+    eq(column: string, value: unknown): FeeSettlementWrite
+    select(columns: string): FeeSettlementWrite
+    maybeSingle(): Promise<{ data: { id: string } | null; error: unknown }>
+}
+
+interface FeeSettlementRead {
+    eq(column: string, value: unknown): FeeSettlementRead
+    maybeSingle(): Promise<{ data: { status: string } | null; error: unknown }>
+}
+
+export interface FeeSettlementClient extends MobileMoneySettlementClient {
     from(table: string): {
-        update(values: Record<string, unknown>): {
-            eq(column: string, value: unknown): {
-                eq(column: string, value: unknown): {
-                    select(columns: string): {
-                        maybeSingle(): Promise<{
-                            data: { id: string } | null
-                            error: unknown
-                        }>
-                    }
-                }
-            }
-        }
+        update(values: Record<string, unknown>): FeeSettlementWrite
+        select(columns: string): FeeSettlementRead
     }
-    rpc(
-        fn: string,
-        args: { p_invoice_id: string; p_tenant_id: string; p_amount: number },
-    ): Promise<unknown>
 }
 
 /** Narrow client surface used to undo a completed claim after credit fails. */
@@ -129,20 +130,47 @@ export type PendingSubscriptionPayment = {
 
 export class RetryableMpesaSettlementError extends Error {}
 
+function errorText(error: unknown): string {
+    if (error instanceof Error) return error.message
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+        return String(error.message)
+    }
+    return String(error)
+}
+
 /**
  * Confirm and settle an owner-subscription callback.
  *
- * Supabase resolves update failures in `{ error }`. Ignoring the completed
- * flip error let this function ACK a real Safaricom charge while the payment
- * stayed pending; subsequent initiation ignores pending rows after its timeout
- * and can charge the full invoice again. If the invoice write fails after the
- * flip, restore pending and prove the compensation matched before rethrowing.
+ * Completed callbacks use the provider-neutral transactional RPC so payment
+ * and invoice lifecycle changes share one lock. Non-completed callbacks only
+ * compare-and-set the payment row and never mutate the invoice.
  */
 export async function settleSubscriptionPayment(
-    client: { from(table: string): any },
+    client: MobileMoneySettlementClient & { from(table: string): any },
     pending: PendingSubscriptionPayment,
     status: string,
 ): Promise<boolean> {
+    if (status === 'completed') {
+        const settlement = await settleMobileMoneySubscriptionPayment(client, {
+            paymentId: pending.id,
+            tenantId: pending.tenant_id,
+            processedAt: new Date().toISOString(),
+        })
+        if (settlement.state === 'retryable-error') {
+            const detail = settlement.error instanceof Error
+                ? settlement.error.message
+                : typeof settlement.error === 'object' &&
+                        settlement.error !== null &&
+                        'message' in settlement.error
+                    ? String(settlement.error.message)
+                    : String(settlement.error)
+            throw new RetryableMpesaSettlementError(
+                `subscription payment settlement failed for ${pending.id}: ${detail}`,
+            )
+        }
+        return settlement.state === 'settled'
+    }
+
     const { data: claimed, error: claimError } = await client
         .from('subscription_payments')
         .update({ status, processed_at: new Date().toISOString() })
@@ -160,43 +188,14 @@ export async function settleSubscriptionPayment(
         )
     }
     if (!claimed) return false
-
-    if (status !== 'completed' || !pending.invoice_id) return true
-
-    const { data: invoice, error: invoiceError } = await client
-        .from('subscription_invoices')
-        .update({ status: 'paid', paid_at: new Date().toISOString() })
-        .eq('id', pending.invoice_id)
-        .eq('tenant_id', pending.tenant_id)
-        .select('id')
-        .maybeSingle()
-    if (!invoiceError && invoice) return true
-
-    const { data: reverted, error: rollbackError } = await client
-        .from('subscription_payments')
-        .update({ status: 'pending', processed_at: null })
-        .eq('id', pending.id)
-        .eq('tenant_id', pending.tenant_id)
-        .eq('status', 'completed')
-        .select('id')
-        .maybeSingle()
-    if (rollbackError || !reverted) {
-        throw new Error(
-            `subscription invoice paid-flip failed for ${pending.invoice_id}; payment rollback failed: ${
-                rollbackError?.message ?? 'rollback matched no row'
-            }`,
-        )
-    }
-    throw new RetryableMpesaSettlementError(
-        `subscription_invoices paid-flip failed for invoice ${pending.invoice_id}: ${
-            invoiceError?.message ?? 'invoice matched no row'
-        }`,
-    )
+    return true
 }
 
 /**
- * Atomically claim a still-pending fee payment and credit its invoice exactly
- * once. Returns:
+ * Settle a still-pending fee payment exactly once. Successful callbacks first
+ * persist the provider receipt while the row is pending, then use one database
+ * transaction for the payment claim, terminal-invoice decision, invoice
+ * credit, and allocation. Returns:
  *  - 'already-processed' when the compare-and-set claim transitioned no row
  *    (a concurrent/replayed callback won) — NO credit is issued;
  *  - 'deferred-non-creditable' when Daraja reports success without the
@@ -204,8 +203,8 @@ export async function settleSubscriptionPayment(
  *    stale-payment reconciliation and the caller records a durable anomaly;
  *  - 'claimed' when this invocation won the claim but the payment is not a
  *    creditable completion (non-completed status / no invoice / no tenant);
- *  - 'claimed-and-credited' when this invocation won the claim AND issued the
- *    single credit RPC for the validated stored amount.
+ *  - 'claimed-and-credited' when this invocation won the transactional success
+ *    path (late cash can instead be unlinked for review by that transaction).
  */
 export async function settleFeePayment(
     client: FeeSettlementClient,
@@ -220,8 +219,98 @@ export async function settleFeePayment(
     // Leaving the row pending keeps it visible to stale-payment reconciliation;
     // the caller also writes a checked, durable webhook_logs anomaly while
     // still ACKing Daraja so provider retries remain stopped.
-    if (status === 'completed' && !isCreditableCompletion) {
+    if (status === 'completed' && (!isCreditableCompletion || !receiptNumber)) {
         return 'deferred-non-creditable'
+    }
+
+    if (!pendingPayment.tenant_id) {
+        throw new RetryableMpesaSettlementError(`payment ${pendingPayment.id} has no tenant`)
+    }
+
+    const processedAt = new Date().toISOString()
+
+    if (status === 'completed') {
+        let receiptWrite: { data: { id: string } | null; error: unknown }
+        try {
+            receiptWrite = await client
+                .from('payments')
+                .update({ receipt_number: receiptNumber, updated_at: processedAt })
+                .eq('id', pendingPayment.id)
+                .eq('tenant_id', pendingPayment.tenant_id)
+                .eq('status', 'pending')
+                .select('id')
+                .maybeSingle()
+        } catch (error) {
+            throw new RetryableMpesaSettlementError(
+                `payments receipt write failed for ${pendingPayment.id}: ${errorText(error)}`,
+            )
+        }
+
+        if (receiptWrite.error) {
+            throw new RetryableMpesaSettlementError(
+                `payments receipt write failed for ${pendingPayment.id}: ${
+                    errorText(receiptWrite.error)
+                }`,
+            )
+        }
+        if (!receiptWrite.data) return 'already-processed'
+
+        const priorMetadata = pendingPayment.metadata && !Array.isArray(pendingPayment.metadata)
+            ? pendingPayment.metadata
+            : {}
+        let settlement: Awaited<ReturnType<typeof settleMobileMoneyFeePayment>>
+        try {
+            settlement = await settleMobileMoneyFeePayment(client, {
+                paymentId: pendingPayment.id,
+                tenantId: pendingPayment.tenant_id,
+                metadata: priorMetadata,
+                processedAt,
+            })
+        } catch (error) {
+            throw new RetryableMpesaSettlementError(
+                `atomic fee settlement failed for ${pendingPayment.id}: ${errorText(error)}`,
+            )
+        }
+        if (settlement.state === 'retryable-error') {
+            throw new RetryableMpesaSettlementError(
+                `atomic fee settlement failed for ${pendingPayment.id}: ${
+                    errorText(settlement.error)
+                }`,
+            )
+        }
+        if (settlement.state === 'unchanged') {
+            let latest: { data: { status: string } | null; error: unknown }
+            try {
+                latest = await client
+                    .from('payments')
+                    .select('status')
+                    .eq('id', pendingPayment.id)
+                    .eq('tenant_id', pendingPayment.tenant_id)
+                    .maybeSingle()
+            } catch (error) {
+                throw new RetryableMpesaSettlementError(
+                    `payment settlement confirmation failed for ${pendingPayment.id}: ${
+                        errorText(error)
+                    }`,
+                )
+            }
+            if (latest.error) {
+                throw new RetryableMpesaSettlementError(
+                    `payment settlement confirmation failed for ${pendingPayment.id}: ${
+                        errorText(latest.error)
+                    }`,
+                )
+            }
+            if (latest.data?.status === 'completed' || latest.data?.status === 'refunded') {
+                return 'already-processed'
+            }
+            throw new RetryableMpesaSettlementError(
+                `atomic fee settlement left payment ${pendingPayment.id} ${
+                    latest.data?.status ?? 'missing'
+                }`,
+            )
+        }
+        return pendingPayment.invoice_id ? 'claimed-and-credited' : 'claimed'
     }
 
     const { data: claimedPayment, error: claimError } = await client
@@ -229,9 +318,10 @@ export async function settleFeePayment(
         .update({
             status,
             ...(receiptNumber ? { receipt_number: receiptNumber } : {}),
-            updated_at: new Date().toISOString(),
+            updated_at: processedAt,
         })
         .eq('id', pendingPayment.id)
+        .eq('tenant_id', pendingPayment.tenant_id)
         .eq('status', 'pending')
         .select('id')
         .maybeSingle()
@@ -248,40 +338,6 @@ export async function settleFeePayment(
     // this payment. Crediting here would double-count the invoice.
     if (!claimedPayment) {
         return 'already-processed'
-    }
-
-    if (
-        status === 'completed' &&
-        isCreditableCompletion &&
-        pendingPayment.invoice_id &&
-        pendingPayment.tenant_id
-    ) {
-        // Credit the VALIDATED STORED amount, never the callback-reported amount
-        // (the caller's mismatch guard has already proven they agree). Tenant
-        // scoping is enforced inside the RPC. Reached only by the claim winner,
-        // so the increment runs exactly once per real payment.
-        //
-        // supabase-js .rpc RESOLVES (does NOT throw) on a DB error, so the
-        // returned { error } MUST be inspected. Left unchecked, a transient
-        // credit failure passed for 'claimed-and-credited' while the claim had
-        // already flipped the row to 'completed' — the invoice stayed
-        // uncredited, the idempotency guard suppressed the retry, and the
-        // stale-payment cron (scans status='pending') never reconciled it.
-        // Throw on a failed credit so the caller reverts the flip to 'pending'.
-        const rpcResult = await client.rpc('credit_invoice_amount_paid', {
-            p_invoice_id: pendingPayment.invoice_id,
-            p_tenant_id: pendingPayment.tenant_id,
-            p_amount: Number(pendingPayment.amount ?? 0),
-        })
-        const rpcError = (rpcResult as { error?: unknown } | null | undefined)?.error
-        if (rpcError) {
-            throw new Error(
-                `credit_invoice_amount_paid failed for invoice ${pendingPayment.invoice_id}: ${
-                    rpcError instanceof Error ? rpcError.message : String(rpcError)
-                }`,
-            )
-        }
-        return 'claimed-and-credited'
     }
 
     return 'claimed'
@@ -604,7 +660,7 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
-        const hasUsableMetadata = hasUsableFeeMetadata(details)
+        const hasUsableMetadata = hasUsableSuccessMetadata(details)
         if (status === 'completed' && !hasUsableMetadata) {
             const anomaly = new Error(
                 `ResultCode 0 without usable CallbackMetadata for pending payment ${pendingPayment.id} ` +
@@ -669,16 +725,11 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
         // (PR #161 review P2 — the old reference rewrite made completed
         // payments unfindable by their checkout id).
         //
-        // R8-14: settle with a compare-and-set claim (optimistic lock) so the
-        // invoice is credited EXACTLY ONCE even when Safaricom retries / delivers
-        // the same STK result callback concurrently. Two invocations for the
-        // same CheckoutRequestID can both clear the non-atomic top-level
-        // idempotency check while the row is pending and both read it above;
-        // without the claim both would run the unconditional `amount_paid +=`
-        // credit RPC and DOUBLE-CREDIT the invoice for a single real payment.
-        // settleFeePayment makes the UPDATE the atomic claim — exactly one
-        // invocation flips the still-pending row and credits; the loser gets
-        // zero rows back and skips the credit. Mirrors MTN/Airtel/Stripe.
+        // Settle through the same transactional fee RPC as MTN/Airtel/Stripe.
+        // Concurrent callbacks can both pre-write the identical Daraja receipt,
+        // but exactly one transaction claims the pending row, locks the invoice,
+        // and either credits it or quarantines late cash for review. The loser
+        // confirms the winner's terminal state before acknowledging the replay.
         let settlement: SettlementResult
         try {
             settlement = await settleFeePayment(
@@ -755,6 +806,26 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
     }
 
     if (pendingSub) {
+        const hasUsableMetadata = hasUsableSuccessMetadata(details)
+        if (status === 'completed' && !hasUsableMetadata) {
+            const anomaly = new Error(
+                `ResultCode 0 without usable CallbackMetadata for pending subscription payment ${pendingSub.id} ` +
+                `(CheckoutRequestID ${CheckoutRequestID}); left pending for reconciliation`,
+            )
+            console.error(
+                '[M-Pesa Webhook] SUBSCRIPTION SUCCESS CALLBACK NOT CREDITABLE:',
+                anomaly.message,
+            )
+            const persisted = await logError(supabase, callback, sourceIP, anomaly)
+            if (!persisted) {
+                console.error(
+                    '[M-Pesa Webhook] Subscription anomaly log persistence failed; payment remains pending:',
+                    pendingSub.id,
+                )
+            }
+            return
+        }
+
         // --- Amount validation (defence-in-depth) ----------------------------
         // Never trust the callback-reported amount to mark the subscription
         // invoice paid. Verify it matches the stored pending amount (within
@@ -809,7 +880,7 @@ function parsePaymentStatus(resultCode: number): string {
     }
 }
 
-function hasUsableFeeMetadata(details: ReturnType<typeof extractMetadata>): boolean {
+function hasUsableSuccessMetadata(details: ReturnType<typeof extractMetadata>): boolean {
     if (!details) return false
 
     const amount = details.amount

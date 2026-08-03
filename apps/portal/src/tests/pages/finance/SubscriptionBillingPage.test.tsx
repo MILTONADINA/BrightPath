@@ -125,6 +125,61 @@ describe('SubscriptionBillingPage', () => {
     expect(screen.getByText('M-Pesa')).toBeInTheDocument();
   });
 
+  it('includes completed partial receipts in Total Paid', () => {
+    billingState.invoices = [{
+      id: 'invoice-1',
+      amount: 100,
+      status: 'partial',
+      currency: 'USD',
+      due_date: '2026-08-15T00:00:00.000Z',
+    }];
+    billingState.payments = [{
+      id: 'payment-1',
+      invoice_id: 'invoice-1',
+      amount: 40,
+      status: 'completed',
+      method: 'card',
+      created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(totalPaidCard).not.toBeNull();
+    expect(totalPaidCard?.textContent).toContain('$40');
+  });
+
+  it('does not double-count a paid invoice and its completed payment', () => {
+    billingState.invoices = [{
+      id: 'invoice-1', amount: 100, status: 'paid', currency: 'USD',
+      due_date: '2026-08-15T00:00:00.000Z',
+    }];
+    billingState.payments = [{
+      id: 'payment-1', invoice_id: 'invoice-1', amount: 100,
+      status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(totalPaidCard).not.toBeNull();
+    expect(totalPaidCard?.textContent).toContain('$100');
+    expect(totalPaidCard?.textContent).not.toContain('$200');
+  });
+
+  it('preserves paid legacy invoices that have no payment row', () => {
+    billingState.invoices = [{
+      id: 'legacy-invoice', amount: 75, status: 'paid', currency: 'USD',
+      due_date: '2020-08-15T00:00:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(totalPaidCard).not.toBeNull();
+    expect(totalPaidCard?.textContent).toContain('$75');
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SubscriptionBillingPage />);
     expect(container).toBeTruthy();

@@ -68,11 +68,12 @@ describe('BoardingExeatMessController', () => {
       );
     });
 
-    it('forwards req.userRoles to the service (parent-child guard input)', () => {
+    it('forwards only route-authorized roles to the child-safety guard', () => {
       const data = { student_id: 's1' } as any;
       const req = {
         user: { tenant_id: 'tenant-1', sub: 'parent-1' },
-        userRoles: ['parent'],
+        userRoles: ['parent', 'security'],
+        authorizedRoles: ['parent'],
       } as unknown as Request;
       controller.createExeat(data, req as any);
       expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
@@ -90,7 +91,7 @@ describe('BoardingExeatMessController', () => {
       const data = { student_id: 's1', requested_by: 'victim-uuid' } as any;
       const req = {
         user: { tenant_id: 'tenant-1', sub: 'parent-1' },
-        userRoles: ['parent'],
+        authorizedRoles: ['parent'],
       } as unknown as Request;
       controller.createExeat(data, req as any);
       expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(

@@ -917,14 +917,35 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessmentsWithRelations('math');
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/list', { params: { search: 'math' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/list', {
+        params: { search: 'math', page: 1, limit: 100 },
+      });
     });
 
     it('should GET without search', async () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessmentsWithRelations();
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/list', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/list', {
+        params: { page: 1, limit: 100 },
+      });
+    });
+
+    it('loads every paginated assessment page', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'a1' }], meta: { hasMore: true } },
+        })
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'a101' }], meta: { hasMore: false } },
+        });
+
+      const result = await fetchAssessmentsWithRelations();
+
+      expect(result).toEqual([{ id: 'a1' }, { id: 'a101' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/grades/assessments/list', {
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 

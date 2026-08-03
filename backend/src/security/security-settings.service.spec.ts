@@ -274,6 +274,15 @@ describe('SecuritySettingsService', () => {
       ]);
       const result = await service.getSessionDetails('u-1', 't-1');
       expect(result).toHaveLength(2);
+      expect(prisma.user_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id: 'u-1',
+            tenant_id: 't-1',
+            is_active: true,
+          },
+        }),
+      );
       expect(result[0]).toMatchObject({
         id: 's-1',
         ip_address: '1.2.3.4',

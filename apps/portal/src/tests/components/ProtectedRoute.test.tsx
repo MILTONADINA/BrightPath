@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
     user: { id: 'u1' },
   },
 }));
+const fetchPasswordChangeStatus = vi.hoisted(() => vi.fn());
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => state.auth }));
 
@@ -37,9 +38,7 @@ vi.mock('@/hooks/useOnboardingStatus', () => ({
 }));
 
 vi.mock('@/lib/api/profile', () => ({
-  fetchPasswordChangeStatus: vi.fn().mockResolvedValue({
-    must_change_password: false,
-  }),
+  fetchPasswordChangeStatus,
 }));
 
 vi.mock('@/lib/auth/securityAuditLogger', () => ({
@@ -65,7 +64,20 @@ vi.mock('@/components/auth/SetupWizard', () => ({
 }));
 
 vi.mock('@/components/auth/ChangePasswordPrompt', () => ({
-  ChangePasswordPrompt: () => <div data-testid="change-password" />,
+  ChangePasswordPrompt: ({ onPasswordChanged }: { onPasswordChanged?: () => void }) => (
+    <button data-testid="change-password" onClick={onPasswordChanged}>
+      Complete password change
+    </button>
+  ),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <div data-testid="password-status-error">
+      Password status unavailable
+      {retry && <button onClick={retry}>Retry password status</button>}
+    </div>
+  ),
 }));
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -86,6 +98,9 @@ function renderRoute(path: string) {
 
 describe('ProtectedRoute', () => {
   beforeEach(() => {
+    fetchPasswordChangeStatus.mockReset().mockResolvedValue({
+      must_change_password: false,
+    });
     state.auth.profile = {
       id: 'u1',
       tenant_id: 't1',
@@ -129,5 +144,50 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
     expect(screen.queryByTestId('access-denied')).not.toBeInTheDocument();
+  });
+
+  it('releases the local forced-password gate after canonical completion', async () => {
+    fetchPasswordChangeStatus.mockResolvedValueOnce({
+      must_change_password: true,
+    });
+    renderRoute('/dashboard');
+
+    const prompt = await screen.findByTestId('change-password');
+    fireEvent.click(prompt);
+
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
+    expect(screen.queryByTestId('change-password')).toBeNull();
+  });
+
+  it('fails closed and retries when password status cannot be read', async () => {
+    fetchPasswordChangeStatus.mockRejectedValueOnce(new Error('status timeout'));
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('password-status-error')).toBeTruthy();
+    expect(screen.queryByTestId('protected-content')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry password status' }));
+
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
+  });
+
+  it('opens the password prompt when an ordinary API call is force-blocked', async () => {
+    renderRoute('/dashboard');
+    expect(await screen.findByTestId('protected-content')).toBeTruthy();
+
+    fireEvent(window, new Event('brightpath:force-password-change'));
+
+    expect(await screen.findByTestId('change-password')).toBeTruthy();
+    expect(screen.queryByTestId('protected-content')).toBeNull();
+  });
+
+  it('opens the forced-password prompt even while the status read is pending', async () => {
+    fetchPasswordChangeStatus.mockReturnValueOnce(new Promise(() => undefined));
+    renderRoute('/dashboard');
+    expect(await screen.findByRole('status')).toBeTruthy();
+
+    fireEvent(window, new Event('brightpath:force-password-change'));
+
+    expect(await screen.findByTestId('change-password')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -75,6 +75,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentFinancialSummary', () => {
+  beforeEach(() => {
+    summaryState.data = [];
+    invoicesState.data = [];
+    paymentsState.data = [];
+  });
+
   it('renders without crashing', () => {
     summaryState.data = [];
     const { container } = wrap(<StudentFinancialSummary />);
@@ -92,14 +98,18 @@ describe('StudentFinancialSummary', () => {
       invoiceCount: 3,
       paymentCount: 2,
     };
-    const { getByTestId, getByText } = wrap(<StudentFinancialSummary />);
+    invoicesState.data = [{
+      id: 'inv-usd', invoice_number: 'INV-USD', total_amount: 50000, amount_paid: 30000,
+      currency: 'USD', status: 'pending', due_date: '2026-08-01',
+    }];
+    const { getByTestId, getByText, getAllByText } = wrap(<StudentFinancialSummary />);
 
     // Setting a student id reveals the summary cards.
     fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
 
-    expect(getByText('$50,000')).toBeTruthy();
-    expect(getByText('$30,000')).toBeTruthy();
-    expect(getByText('$20,000')).toBeTruthy();
+    expect(getAllByText('$ 50,000')).toHaveLength(2);
+    expect(getByText('$ 30,000')).toBeTruthy();
+    expect(getByText('$ 20,000')).toBeTruthy();
     // Payment rate = 30000 / 50000 = 60%.
     expect(getByText('60%')).toBeTruthy();
   });
@@ -123,13 +133,94 @@ describe('StudentFinancialSummary', () => {
     // non-existent `amount` field so the Amount cell was always blank.
     summaryState.data = { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 1, paymentCount: 0 };
     invoicesState.data = [
-      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 45000, status: 'issued', due_date: '2026-08-01' },
+      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 45000, currency: 'USD', status: 'draft', due_date: '2026-08-01' },
     ];
     const { getByTestId, getByText } = wrap(<StudentFinancialSummary />);
     fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
 
     expect(getByText('INV-001')).toBeTruthy();
-    expect(getByText('$45,000')).toBeTruthy();
+    expect(getByText('$ 45,000')).toBeTruthy();
     invoicesState.data = [];
+  });
+
+  it('formats an NGN student ledger from stored invoice and payment currencies', () => {
+    summaryState.data = {
+      totalInvoiced: 15000,
+      totalPaid: 5000,
+      totalBalance: 10000,
+      invoiceCount: 1,
+      paymentCount: 1,
+    };
+    invoicesState.data = [{
+      id: 'inv-ng', invoice_number: 'INV-NG', total_amount: 15000,
+      amount_paid: 5000, currency: 'NGN', status: 'pending', due_date: '2026-08-01',
+    }];
+    paymentsState.data = [{
+      id: 'pay-ng', amount: 5000, currency: 'NGN',
+      payment_date: '2026-07-01', payment_method: 'bank_transfer',
+    }];
+
+    const { getByTestId, container } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-ng' } });
+
+    expect(container.textContent).toContain('₦ 15,000');
+    expect(container.textContent).toContain('₦ 5,000');
+    expect(container.textContent).not.toContain('$15,000');
+    expect(container.textContent).not.toContain('KES');
+  });
+
+  it('does not attach one denomination to a mixed-currency aggregate', () => {
+    summaryState.data = {
+      totalInvoiced: 30000, totalPaid: 5000, totalBalance: 25000,
+      invoiceCount: 2, paymentCount: 1,
+    };
+    invoicesState.data = [
+      { id: 'inv-ng', invoice_number: 'INV-NG', total_amount: 10000, amount_paid: 0, currency: 'NGN', status: 'pending', due_date: '2026-08-01' },
+      { id: 'inv-us', invoice_number: 'INV-US', total_amount: 20000, amount_paid: 5000, currency: 'USD', status: 'paid', due_date: '2026-08-01' },
+    ];
+
+    const { getByTestId, container } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-mixed' } });
+
+    expect(container.textContent?.match(/Mixed currencies/g)).toHaveLength(3);
+    expect(container.textContent).toContain('₦ 10,000');
+    expect(container.textContent).toContain('$ 20,000');
+    expect(container.textContent).toContain('—');
+  });
+
+  it('does not use stale row currency when the summary ledger has changed', () => {
+    summaryState.data = {
+      totalInvoiced: 20000, totalPaid: 5000, totalBalance: 15000,
+      invoiceCount: 2, paymentCount: 1,
+    };
+    invoicesState.data = [{
+      id: 'inv-stale', invoice_number: 'INV-STALE', total_amount: 15000,
+      amount_paid: 5000, currency: 'NGN', status: 'pending', due_date: '2026-08-01',
+    }];
+
+    const { getByTestId, container } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-race' } });
+
+    expect(container.textContent?.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(container.textContent).toContain('₦ 15,000');
+    expect(container.textContent).toContain('—');
+  });
+
+  it('does not label an aggregate when the 100-row display cap may hide currencies', () => {
+    summaryState.data = {
+      totalInvoiced: 100000, totalPaid: 0, totalBalance: 100000,
+      invoiceCount: 100, paymentCount: 0,
+    };
+    invoicesState.data = Array.from({ length: 100 }, (_, index) => ({
+      id: `inv-${index}`, invoice_number: `INV-${index}`, total_amount: 1000, amount_paid: 0,
+      currency: 'NGN', status: 'pending', due_date: '2026-08-01',
+    }));
+
+    const { getByTestId, container } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-capped' } });
+
+    expect(container.textContent?.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(container.textContent).toContain('₦ 1,000');
+    expect(container.textContent).toContain('—');
   });
 });

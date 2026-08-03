@@ -30,8 +30,8 @@ import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
 // SameTenantUserGuard: the :userId session routes (e.g. terminate-others) act
-// on the target user; user_sessions has no tenant_id, so the guard verifies the
-// target is in the caller's tenant (blocks cross-tenant forced-logout).
+// on the target user; the guard verifies the target profile and the services
+// also clamp user_sessions.tenant_id (blocks cross-tenant forced-logout).
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
@@ -119,12 +119,14 @@ export class SecurityController {
   @ApiOperation({ summary: 'Terminate all other sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async terminateOthers(
+    @Req() req: Request,
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: TerminateOtherSessionsDto,
   ) {
-    return this.securityService.executeTerminateAllOtherSessions(
+    return this.securityService.executeTerminateAllOtherSessionsForTenant(
       userId,
       dto.currentSessionId,
+      req.user?.tenant_id ?? '',
     );
   }
 }

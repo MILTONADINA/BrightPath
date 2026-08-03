@@ -2,17 +2,20 @@ import Box from "@mui/material/Box";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import GppMaybeIcon from "@mui/icons-material/GppMaybe";
-import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { updatePassword } from "@/lib/auth/authService";
 import { markPasswordChanged } from "@/lib/api/profile";
 
-export function ChangePasswordPrompt() {
-  const navigate = useNavigate();
+interface ChangePasswordPromptProps {
+  onPasswordChanged: () => void;
+}
+
+export function ChangePasswordPrompt({
+  onPasswordChanged,
+}: ChangePasswordPromptProps) {
   const { toast } = useToast();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -31,10 +34,10 @@ export function ChangePasswordPrompt() {
     }
 
     // Validate password strength
-    if (newPassword.length < 10) {
+    if (newPassword.length < 12) {
       toast({
         title: "Weak Password",
-        description: "Password must be at least 10 characters long",
+        description: "Password must be at least 12 characters long",
         variant: "destructive"
       });
       return;
@@ -53,11 +56,9 @@ export function ChangePasswordPrompt() {
     setIsChanging(true);
 
     try {
-      // Update password
-      await updatePassword(newPassword);
-
-      // Update profile to mark password as changed
-      await markPasswordChanged();
+      // The backend atomically applies the Auth password, preserves this
+      // session, terminates other sessions, and clears the forced-change flag.
+      await markPasswordChanged(newPassword);
 
       // SECURITY: Explicit password memory clearing (defense in depth)
       setNewPassword("");
@@ -68,7 +69,7 @@ export function ChangePasswordPrompt() {
         description: "You can now access your account"
       });
 
-      navigate("/dashboard");
+      onPasswordChanged();
     } catch (error: unknown) {
       toast({
         title: "Error Changing Password",
@@ -107,7 +108,7 @@ export function ChangePasswordPrompt() {
                 label="New Password"
               />
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Must be at least 10 characters with uppercase, lowercase, number, and special character
+                Must be at least 12 characters with uppercase, lowercase, number, and special character
               </Box>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

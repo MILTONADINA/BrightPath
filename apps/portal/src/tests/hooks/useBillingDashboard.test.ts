@@ -125,11 +125,63 @@ describe('useBillingDashboard', () => {
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
     await waitFor(() => expect(result.current.stats).toBeDefined());
 
-    expect(result.current.stats).toMatchObject({
+    expect(result.current.stats?.amountsByCurrency).toEqual([{
+      currency: 'USD',
       totalRevenue: 400,
       thisMonthRevenue: 400,
       pendingAmount: 100,
-    });
+    }]);
     expect(financialApi.fetchSubscriptionPayments).toHaveBeenCalledWith();
+  });
+
+  it('keeps subscription totals separated by invoice currency', async () => {
+    const now = new Date().toISOString();
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'usd-invoice',
+        tenant_id: 't1',
+        amount: 500,
+        currency: 'USD',
+        status: 'partial',
+        due_date: now,
+      },
+      {
+        id: 'kes-invoice',
+        tenant_id: 't1',
+        amount: 1000,
+        currency: 'KES',
+        status: 'pending',
+        due_date: now,
+      },
+    ] as any);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'usd-payment',
+        invoice_id: 'usd-invoice',
+        tenant_id: 't1',
+        amount: 400,
+        method: 'stripe',
+        status: 'completed',
+        created_at: now,
+      },
+    ]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() => expect(result.current.stats).toBeDefined());
+
+    expect(result.current.stats?.amountsByCurrency).toEqual([
+      {
+        currency: 'KES',
+        totalRevenue: 0,
+        thisMonthRevenue: 0,
+        pendingAmount: 1000,
+      },
+      {
+        currency: 'USD',
+        totalRevenue: 400,
+        thisMonthRevenue: 400,
+        pendingAmount: 100,
+      },
+    ]);
   });
 });

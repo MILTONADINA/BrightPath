@@ -53,3 +53,24 @@ export async function assertExamVenueInTenant(
   if (!venue)
     throw new NotFoundException('Exam venue not found for this tenant');
 }
+
+/**
+ * Parse the slot first (preserving the established invalid-time response), then
+ * validate the client-supplied offering before any timetable lookup or write.
+ * Service-role Prisma bypasses RLS and the FK targets a bare offering id.
+ */
+export async function examSlot(
+  prisma: PrismaService,
+  tenantId: string,
+  dto: { course_offering_id: string; start_time: string; end_time: string },
+): Promise<[Date, Date]> {
+  const times = parseSlotTimes(dto.start_time, dto.end_time);
+  const offering = await prisma.course_offerings.findFirst({
+    where: { id: dto.course_offering_id, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!offering) {
+    throw new NotFoundException('Course offering not found for this tenant');
+  }
+  return times;
+}

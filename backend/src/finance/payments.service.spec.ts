@@ -225,7 +225,7 @@ describe('PaymentsService', () => {
         where: expect.objectContaining({
           id: 'p1',
           tenant_id: tenantId,
-          status: { not: 'completed' },
+          status: 'pending',
         }),
         data: expect.objectContaining({
           status: 'completed',

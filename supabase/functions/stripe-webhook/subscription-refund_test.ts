@@ -155,10 +155,14 @@ function fakeDb(opts: {
         },
         maybeSingle() {
           push();
+          const rowStatus = opts.paymentRow?.status ?? "completed";
+          const statusMatches = call.filters.status === undefined ||
+            call.filters.status === rowStatus;
           return Promise.resolve(
-            opts.readError
-              ? { data: null, error: opts.readError }
-              : { data: opts.paymentRow ?? null, error: null },
+            opts.readError ? { data: null, error: opts.readError } : {
+              data: opts.paymentRow && statusMatches ? opts.paymentRow : null,
+              error: null,
+            },
           );
         },
         // Awaited update chains resolve here (with or without .select()).
@@ -206,6 +210,7 @@ const ROW = {
   tenant_id: "11111111-1111-1111-1111-111111111111",
   amount: "500.00", // NUMERIC arrives as a string — must be coerced
   invoice_id: "inv-1",
+  status: "completed",
 };
 
 Deno.test("PARTIAL refund: reduces amount by the refunded delta, row stays 'completed', invoice -> 'partial'", async () => {
@@ -260,6 +265,43 @@ Deno.test("FULL refund: payment -> 'refunded' (terminal), invoice -> 'refunded'"
   assertEquals(calls[2].values?.paid_at, null);
 });
 
+Deno.test("refund_required cash books provider refunds without changing the terminal invoice", async () => {
+  const { db, calls } = fakeDb({
+    paymentRow: { ...ROW, status: "refund_required" },
+  });
+
+  await applySubscriptionRefund(db, "pi_late", {
+    amount_refunded: 10_000,
+    amount_captured: 50_000,
+    amount: 50_000,
+    currency: "usd",
+  });
+
+  assertEquals(calls.length, 3);
+  assertEquals(calls[0].filters.status, "completed");
+  assertEquals(calls[1].filters.status, "refund_required");
+  assertEquals(calls[2].table, "subscription_payments");
+  assertEquals(calls[2].values?.amount, 400);
+  assertEquals(calls[2].filters.status, "refund_required");
+});
+
+Deno.test("a full refund closes refund_required cash without touching its invoice", async () => {
+  const { db, calls } = fakeDb({
+    paymentRow: { ...ROW, status: "refund_required" },
+  });
+
+  await applySubscriptionRefund(db, "pi_late", {
+    amount_refunded: 50_000,
+    amount_captured: 50_000,
+    amount: 50_000,
+    currency: "usd",
+  });
+
+  assertEquals(calls.length, 3);
+  assertEquals(calls[2].values?.status, "refunded");
+  assertEquals(calls[2].filters.status, "refund_required");
+});
+
 Deno.test("zero-decimal currency (UGX): the minor amount IS the major amount", async () => {
   // 50,000 UGX captured, 20,000 UGX refunded. A flat /100 would book a 200
   // refund (amount -> 49,800) — 100x under-recorded.
@@ -303,7 +345,7 @@ Deno.test("no completed row (unknown intent / already refunded) is a no-op", asy
     amount_captured: 50_000,
     currency: "usd",
   });
-  assertEquals(calls.length, 1);
+  assertEquals(calls.length, 2);
 });
 
 Deno.test("invoice-write failure REVERTS the payment booking and throws (no silent ACK)", async () => {

@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
 import {
+  assertOverageLinesCoherent,
   existingOverageInvoiceWhere,
   listPlanInstances,
   runGenerateOverageInvoice,
@@ -30,6 +32,33 @@ describe('owner-invoice.helper — overage idempotency key', () => {
       status: 'draft',
       invoice_number: { startsWith: 'OVG-' },
     });
+  });
+
+  it('rejects a line whose billed amount is not quantity times unit price', async () => {
+    const prisma = {
+      $transaction: jest.fn().mockResolvedValue({ id: 'should-not-exist' }),
+    } as unknown as PrismaService;
+
+    await expect(
+      runGenerateOverageInvoice(prisma, 't1', [
+        { description: 'Extra SMS', quantity: 100, unit_price: 10, amount: 1 },
+      ]),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rounds only the final fractional product and preserves zero lines', () => {
+    expect(() =>
+      assertOverageLinesCoherent([
+        {
+          description: 'Fractional',
+          quantity: 0.3333,
+          unit_price: 3,
+          amount: 1,
+        },
+        { description: 'Zero', quantity: 0, unit_price: 10, amount: 0 },
+      ]),
+    ).not.toThrow();
   });
 
   it('runGenerateOverageInvoice dedups ONLY against OVG- invoices and mints a number matching its own key', async () => {

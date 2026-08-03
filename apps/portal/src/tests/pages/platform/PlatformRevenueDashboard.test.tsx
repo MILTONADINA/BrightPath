@@ -18,11 +18,17 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // per-tenant rollups (amount/days_overdue), never a single object.
 // Mutable so a test can supply multi-currency top-tenant rows (the default [] keeps
 // the other tests unchanged). vi.hoisted keeps it initialised before the factory runs.
-const fx = vi.hoisted(() => ({ topTenants: [] as any[] }));
+const fx = vi.hoisted(() => ({
+  topTenants: [] as any[],
+  monthlyRevenue: [
+    { month: '2026-01', revenue: 100000 },
+    { month: '2026-02', revenue: 120000 },
+  ] as any[],
+}));
 
 vi.mock('@/hooks/usePlatformRevenue', () => ({
   useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 } }),
-  useMonthlyRevenue: () => ({ data: [{ month: '2026-01', revenue: 100000 }, { month: '2026-02', revenue: 120000 }] }),
+  useMonthlyRevenue: () => ({ data: fx.monthlyRevenue }),
   useRevenueByPlan: () => ({ data: [] }),
   useRevenueByCountry: () => ({ data: [] }),
   useTopPayingTenants: () => ({ data: fx.topTenants }),
@@ -98,6 +104,10 @@ const wrap = (ui: React.ReactElement) => render(
 describe('PlatformRevenueDashboard', () => {
   afterEach(() => {
     fx.topTenants = [];
+    fx.monthlyRevenue = [
+      { month: '2026-01', revenue: 100000 },
+      { month: '2026-02', revenue: 120000 },
+    ];
   });
 
   it('renders without crashing', () => {
@@ -112,8 +122,8 @@ describe('PlatformRevenueDashboard', () => {
 
   it('renders MRR and ARR from current_mrr / projected_arr', () => {
     const { getByText } = wrap(<PlatformRevenueDashboard />);
-    expect(getByText('KES 120,000')).toBeTruthy();
-    expect(getByText('KES 1,440,000')).toBeTruthy();
+    expect(getByText('USD 120,000')).toBeTruthy();
+    expect(getByText('USD 1,440,000')).toBeTruthy();
   });
 
   it('labels each top tenant with the currency the ranking was computed in', () => {
@@ -138,5 +148,18 @@ describe('PlatformRevenueDashboard', () => {
     expect(getByText('KES 50,000')).toBeTruthy();
     // days_overdue > 0 => overdue (2 rows); days_overdue <= 0 => pending (1 row)
     expect(getByText('2 overdue, 1 pending')).toBeTruthy();
+  });
+
+  it('suppresses growth when either compared month excludes missing-FX revenue', () => {
+    fx.monthlyRevenue = [
+      { month: '2026-01', revenue: 100000, currency: 'KES', unconvertedCurrencies: [] },
+      { month: '2026-02', revenue: 120000, currency: 'KES', unconvertedCurrencies: ['GHS'] },
+    ];
+
+    const { getByText, queryByText } = wrap(<PlatformRevenueDashboard />);
+
+    expect(getByText('Unavailable')).toBeTruthy();
+    expect(getByText('Missing FX rates: GHS')).toBeTruthy();
+    expect(queryByText('20.0%')).toBeNull();
   });
 });

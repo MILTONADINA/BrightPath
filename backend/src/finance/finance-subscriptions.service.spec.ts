@@ -23,6 +23,9 @@ describe('FinanceSubscriptionsService', () => {
       },
       plan_instances: { findMany: jest.fn().mockResolvedValue([]) },
       plan_definitions: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -114,13 +117,104 @@ describe('FinanceSubscriptionsService', () => {
     ]);
   });
 
-  it('upcomingInvoices filters not-paid within the day window', async () => {
+  it('upcomingInvoices filters terminal statuses within the day window', async () => {
     await service.upcomingInvoices(U, 15);
     const where =
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where;
-    expect(where.status).toEqual({ not: 'paid' });
+    expect(where.status).toEqual({
+      notIn: ['paid', 'cancelled', 'void', 'refunded'],
+    });
     expect(where.due_date.gte).toBeInstanceOf(Date);
     expect(where.due_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('returns only net, nonterminal upcoming subscription obligations', async () => {
+    const due = new Date('2026-08-15T00:00:00.000Z');
+    const rows = [
+      {
+        id: 'partial',
+        tenant_id: T,
+        invoice_number: 'PARTIAL-1',
+        amount: '500.00',
+        total_amount: '500.00',
+        currency: null,
+        status: 'partial',
+        due_date: due,
+        paid_at: null,
+        created_at: due,
+      },
+      {
+        id: 'cancelled',
+        tenant_id: T,
+        invoice_number: 'CANCELLED-1',
+        amount: '500.00',
+        total_amount: '500.00',
+        currency: 'USD',
+        status: 'cancelled',
+        due_date: due,
+        paid_at: null,
+        created_at: due,
+      },
+      {
+        id: 'refunded',
+        tenant_id: T,
+        invoice_number: 'REFUNDED-1',
+        amount: '500.00',
+        total_amount: '500.00',
+        currency: 'USD',
+        status: 'refunded',
+        due_date: due,
+        paid_at: null,
+        created_at: due,
+      },
+    ];
+    prisma.subscription_invoices.findMany.mockImplementationOnce(
+      ({
+        where,
+      }: {
+        where: { status: { not?: string; notIn?: string[] } };
+      }) => {
+        const excluded = new Set(
+          where.status.notIn ?? (where.status.not ? [where.status.not] : []),
+        );
+        return Promise.resolve(rows.filter((row) => !excluded.has(row.status)));
+      },
+    );
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      {
+        invoice_id: 'partial',
+        currency: null,
+        _sum: { amount: '100.00' },
+      },
+      {
+        invoice_id: 'partial',
+        currency: 'USD',
+        _sum: { amount: '300.00' },
+      },
+      {
+        invoice_id: 'partial',
+        currency: 'KES',
+        _sum: { amount: '250.00' },
+      },
+    ]);
+
+    const result = await service.upcomingInvoices(U, 30);
+
+    expect(result).toEqual([
+      expect.objectContaining({ id: 'partial', amount: 100, currency: 'USD' }),
+    ]);
+    expect(
+      prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where.status,
+    ).toEqual({ notIn: ['paid', 'cancelled', 'void', 'refunded'] });
+    expect(prisma.subscription_payments.groupBy).toHaveBeenCalledWith({
+      by: ['invoice_id', 'currency'],
+      where: {
+        tenant_id: T,
+        invoice_id: { in: ['partial'] },
+        status: 'completed',
+      },
+      _sum: { amount: true },
+    });
   });
 
   it('upcomingInvoices lower bound is start-of-today (UTC midnight) so an invoice due TODAY is INCLUDED', async () => {

@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  BadRequestException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -29,16 +30,39 @@ export class ReconciliationService {
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
-    amount: number,
+    amount: number, // justified: API amount checked against the locked Decimal payment
     tenantId: string,
   ): Promise<void> {
-    // Discard the internal "applied" boolean — the public contract stays void.
-    await this.matching.applyPaymentToInvoice(
-      paymentId,
-      invoiceId,
-      amount,
-      tenantId,
-    );
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    await this.prisma.$transaction(async (tx) => {
+      // The scalar invoice_id claim consumes the entire payment row. Lock it so
+      // a concurrent correction cannot change the amount after this equality
+      // check and strand a residual with no allocation record.
+      const rows = await tx.$queryRaw<Array<{ amount: Prisma.Decimal }>>(
+        Prisma.sql`SELECT amount FROM payments WHERE id = ${paymentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+      );
+      if (!rows[0]) {
+        throw new NotFoundException(`Payment ${paymentId} not found`);
+      }
+      const requestedCents = Math.round(Number(amount) * 100);
+      const paymentCents = Math.round(Number(rows[0].amount) * 100);
+      if (
+        !Number.isSafeInteger(requestedCents) ||
+        requestedCents !== paymentCents
+      ) {
+        throw new BadRequestException(
+          'Direct reconciliation must apply the full payment amount',
+        );
+      }
+      // Discard the internal "applied" boolean — the public contract stays void.
+      await this.matching.applyPaymentToInvoice(
+        paymentId,
+        invoiceId,
+        amount,
+        tenantId,
+        tx,
+      );
+    });
   }
 
   /**
@@ -82,7 +106,7 @@ export class ReconciliationService {
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
-    amount: number,
+    amount: number, // justified: validated major-unit amount delegated to Decimal accounting
     tenantId: string,
   ) {
     return this.credit.applyCreditNote(

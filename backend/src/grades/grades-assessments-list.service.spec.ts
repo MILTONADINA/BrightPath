@@ -8,6 +8,7 @@ describe('GradesAssessmentsListService', () => {
   const prisma = {
     assessments: {
       findMany: jest.fn(),
+      count: jest.fn(),
       groupBy: jest.fn(),
     },
     grades: {
@@ -23,6 +24,7 @@ describe('GradesAssessmentsListService', () => {
       ],
     }).compile();
     service = module.get(GradesAssessmentsListService);
+    prisma.assessments.count.mockResolvedValue(0);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -34,14 +36,44 @@ describe('GradesAssessmentsListService', () => {
   // ============ listForPortal ============
 
   describe('listForPortal', () => {
+    it('returns the requested bounded page and metadata past row 100', async () => {
+      prisma.assessments.findMany.mockResolvedValue([{ id: 'a101' }]);
+      prisma.assessments.count.mockResolvedValue(101);
+
+      const result = await (service.listForPortal as any)(
+        't1',
+        undefined,
+        'class-1',
+        2,
+        100,
+      );
+
+      expect(prisma.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', class_section_id: 'class-1' },
+          skip: 100,
+          take: 100,
+        }),
+      );
+      expect(result).toEqual({
+        data: [{ id: 'a101' }],
+        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+      });
+    });
+
     it('lists tenant assessments scoped by tenant, no search filter', async () => {
       prisma.assessments.findMany.mockResolvedValue([{ id: 'a1' }]);
+      prisma.assessments.count.mockResolvedValue(1);
       const result = await service.listForPortal('t1');
-      expect(result).toEqual([{ id: 'a1' }]);
+      expect(result).toEqual({
+        data: [{ id: 'a1' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      });
       expect(prisma.assessments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't1' },
-          take: 100,
+          skip: 0,
+          take: 25,
         }),
       );
     });
@@ -67,7 +99,7 @@ describe('GradesAssessmentsListService', () => {
       );
     });
 
-    it('filters by parent class before applying the 100-row cap', async () => {
+    it('filters by parent class before applying the bounded page', async () => {
       prisma.assessments.findMany.mockResolvedValue([{ id: 'target' }]);
 
       await service.listForPortal('t1', undefined, 'class-1');
@@ -78,7 +110,20 @@ describe('GradesAssessmentsListService', () => {
             tenant_id: 't1',
             class_section_id: 'class-1',
           },
-          take: 100,
+          skip: 0,
+          take: 25,
+        }),
+      );
+    });
+
+    it('filters by academic term before pagination', async () => {
+      prisma.assessments.findMany.mockResolvedValue([]);
+
+      await service.listForPortal('t1', undefined, undefined, 1, 25, 'term-1');
+
+      expect(prisma.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', term_id: 'term-1' },
         }),
       );
     });

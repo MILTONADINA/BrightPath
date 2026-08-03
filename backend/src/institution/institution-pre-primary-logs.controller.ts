@@ -66,7 +66,7 @@ export class InstitutionPrePrimaryLogsController {
     studentId?: string,
   ): void {
     if (studentId) return;
-    const roles = req.userRoles ?? [];
+    const roles = req.authorizedRoles ?? req.userRoles ?? [];
     const isParentOrStudentOnly =
       roles.length > 0 &&
       roles.every((role) => (ROLE_HIERARCHY[role] ?? 0) >= 80);

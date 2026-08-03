@@ -8,6 +8,9 @@ import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
 
 type Tx = Prisma.TransactionClient;
 
+/** Typed invariant failure so cleanup can quarantine captured cash safely. */
+export class InvoiceOverCreditException extends BadRequestException {}
+
 /**
  * Recompute and persist an invoice's status from its CURRENT (post-increment)
  * paid total, tenant-scoped, inside the caller's transaction (R10-09 sibling).
@@ -46,7 +49,7 @@ export async function setInvoiceStatusFromCurrentPaid(
     total.greaterThan(0) &&
     paid.greaterThan(total)
   ) {
-    throw new BadRequestException(
+    throw new InvoiceOverCreditException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
   }

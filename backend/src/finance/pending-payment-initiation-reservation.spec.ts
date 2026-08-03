@@ -13,6 +13,7 @@ describe('invoice payment-attempt reservation', () => {
 
   it('uses one atomic invoice key across gateways, so only one provider may start', async () => {
     const prisma = {
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest
           .fn()
@@ -39,6 +40,7 @@ describe('invoice payment-attempt reservation', () => {
 
   it('allows exactly one conditional takeover of an expired reservation', async () => {
     const prisma = {
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest.fn().mockRejectedValue({ code: 'P2002' }),
         updateMany: jest
@@ -66,8 +68,43 @@ describe('invoice payment-attempt reservation', () => {
     );
   });
 
+  it('does not take over an expired reservation while any provider payment is pending', async () => {
+    const prisma = {
+      payments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'payment-live',
+          payment_method: 'stripe',
+          payment_reference: 'pi-live',
+        }),
+      },
+      idempotency_keys: {
+        create: jest.fn().mockRejectedValue({ code: 'P2002' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        deleteMany: jest.fn(),
+      },
+    } as any;
+
+    await expect(
+      reserveInvoicePaymentAttempt(prisma, {
+        ...args,
+        paymentMethod: 'mpesa',
+      }),
+    ).resolves.toBeNull();
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: args.tenantId,
+        invoice_id: args.invoiceId,
+        status: 'pending',
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    expect(prisma.idempotency_keys.updateMany).not.toHaveBeenCalled();
+  });
+
   it('releases only the reservation token owned by the failed provider call', async () => {
     const prisma = {
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn(),

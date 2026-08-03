@@ -25,8 +25,8 @@ function fakeClient(
     claimMatches?: boolean;
     invoiceError?: { message: string };
     invoiceMatches?: boolean;
-    rollbackError?: { message: string };
-    rollbackMatches?: boolean;
+    invalidRpcOutcome?: boolean;
+    invoiceStatus?: string;
   } = {},
 ) {
   const payment: Row = {
@@ -39,19 +39,51 @@ function fakeClient(
   const invoice = {
     id: payment.invoice_id,
     tenant_id: payment.tenant_id,
-    status: "open",
+    status: options.invoiceStatus ?? "open",
   };
   const calls: Array<{
     table: string;
     values: Record<string, unknown>;
     filters: Array<[string, unknown]>;
   }> = [];
+  const rpcCalls: Array<{
+    functionName: string;
+    args: Record<string, unknown>;
+  }> = [];
 
   const client = {
+    rpc(functionName: string, args: Record<string, unknown>) {
+      rpcCalls.push({ functionName, args });
+      if (options.claimError) {
+        return Promise.resolve({ data: null, error: options.claimError });
+      }
+      if (options.invoiceError) {
+        return Promise.resolve({ data: null, error: options.invoiceError });
+      }
+      if (options.invalidRpcOutcome) {
+        return Promise.resolve({ data: null, error: null });
+      }
+      if (options.claimMatches === false) {
+        return Promise.resolve({ data: "unchanged", error: null });
+      }
+
+      payment.status = "completed";
+      payment.processed_at = String(args.p_processed_at);
+      if (["paid", "cancelled", "void", "refunded"].includes(invoice.status)) {
+        payment.status = "refund_required";
+      } else {
+        invoice.status = "paid";
+      }
+      return Promise.resolve({ data: "settled", error: null });
+    },
     from(table: string) {
       return {
         update(values: Record<string, unknown>) {
-          const call = { table, values, filters: [] as Array<[string, unknown]> };
+          const call = {
+            table,
+            values,
+            filters: [] as Array<[string, unknown]>,
+          };
           calls.push(call);
           const query = {
             eq(column: string, value: unknown) {
@@ -62,18 +94,12 @@ function fakeClient(
               return query;
             },
             maybeSingle() {
-              const isRollback = table === "subscription_payments" &&
-                values.status === "pending";
-              const error = isRollback
-                ? options.rollbackError
-                : table === "subscription_payments"
+              const error = table === "subscription_payments"
                 ? options.claimError
                 : options.invoiceError;
               if (error) return Promise.resolve({ data: null, error });
 
-              const matchesEnabled = isRollback
-                ? options.rollbackMatches !== false
-                : table === "subscription_payments"
+              const matchesEnabled = table === "subscription_payments"
                 ? options.claimMatches !== false
                 : options.invoiceMatches !== false;
               const record = table === "subscription_payments"
@@ -97,7 +123,7 @@ function fakeClient(
     },
   };
 
-  return { client, payment, invoice, calls };
+  return { client, payment, invoice, calls, rpcCalls };
 }
 
 const PENDING = {
@@ -114,16 +140,24 @@ Deno.test("completed subscription payment and invoice settle together", async ()
   );
   assertEquals(fake.payment.status, "completed");
   assertEquals(fake.invoice.status, "paid");
-  assertEquals(fake.calls.length, 2);
-  assertEquals(fake.calls[0].filters, [
-    ["id", PENDING.id],
-    ["tenant_id", PENDING.tenant_id],
-    ["status", "pending"],
-  ]);
-  assertEquals(fake.calls[1].filters, [
-    ["id", PENDING.invoice_id],
-    ["tenant_id", PENDING.tenant_id],
-  ]);
+  assertEquals(fake.calls.length, 0);
+  assertEquals(
+    fake.rpcCalls[0].functionName,
+    "settle_mobile_money_subscription_payment",
+  );
+  assertEquals(fake.rpcCalls[0].args.p_payment_id, PENDING.id);
+  assertEquals(fake.rpcCalls[0].args.p_tenant_id, PENDING.tenant_id);
+});
+
+Deno.test("late completed subscription payment preserves a terminal invoice", async () => {
+  const fake = fakeClient({ invoiceStatus: "refunded" });
+
+  assertEquals(
+    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    true,
+  );
+  assertEquals(fake.payment.status, "refund_required");
+  assertEquals(fake.invoice.status, "refunded");
 });
 
 Deno.test("resolved completed-flip { error } throws before invoice settlement", async () => {
@@ -131,11 +165,11 @@ Deno.test("resolved completed-flip { error } throws before invoice settlement", 
   await assertRejects(
     () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
     RetryableMpesaSettlementError,
-    "subscription_payments completed-flip failed",
+    "subscription payment settlement failed for sub-pay-1: connection reset",
   );
   assertEquals(fake.payment.status, "pending");
   assertEquals(fake.invoice.status, "open");
-  assertEquals(fake.calls.length, 1);
+  assertEquals(fake.calls.length, 0);
 });
 
 Deno.test("zero-row completed claim is an idempotent no-op", async () => {
@@ -145,32 +179,31 @@ Deno.test("zero-row completed claim is an idempotent no-op", async () => {
     false,
   );
   assertEquals(fake.invoice.status, "open");
-  assertEquals(fake.calls.length, 1);
+  assertEquals(fake.calls.length, 0);
 });
 
-Deno.test("invoice failure restores pending before surfacing the error", async () => {
+Deno.test("transactional settlement failure leaves pending before surfacing the error", async () => {
   const fake = fakeClient({ invoiceError: { message: "invoice unavailable" } });
   await assertRejects(
     () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
     RetryableMpesaSettlementError,
-    "subscription_invoices paid-flip failed",
+    "subscription payment settlement failed for sub-pay-1: invoice unavailable",
   );
   assertEquals(fake.payment.status, "pending");
   assertEquals(fake.payment.processed_at, null);
-  assertEquals(fake.calls.length, 3);
+  assertEquals(fake.calls.length, 0);
 });
 
-Deno.test("resolved rollback { error } is surfaced explicitly", async () => {
+Deno.test("invalid transactional settlement outcome is retryable", async () => {
   const fake = fakeClient({
-    invoiceError: { message: "invoice unavailable" },
-    rollbackError: { message: "rollback unavailable" },
+    invalidRpcOutcome: true,
   });
   await assertRejects(
     () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    Error,
-    "payment rollback failed: rollback unavailable",
+    RetryableMpesaSettlementError,
+    "invalid outcome",
   );
-  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.payment.status, "pending");
 });
 
 Deno.test("handler requests provider retry before its generic accepted ACK", async () => {

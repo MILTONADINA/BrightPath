@@ -159,17 +159,47 @@ describe('Financial API — Payment Gateway Settings', () => {
   });
 
   it('upsertMpesaSettings calls POST', async () => {
-    const settings = { consumer_key: 'ck', consumer_secret: 'cs', business_shortcode: '123', passkey: 'pk', is_sandbox: true, is_enabled: true };
+    const settings = {
+      consumer_key: 'ck',
+      consumer_secret: 'cs',
+      business_shortcode: '123',
+      passkey: 'pk',
+      is_sandbox: true,
+      is_enabled: true,
+      is_configured: true,
+      server_only: 'must-not-round-trip',
+    };
     mockPost.mockResolvedValue({});
     await upsertMpesaSettings(settings);
-    expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', settings);
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', {
+      consumer_key: 'ck',
+      consumer_secret: 'cs',
+      business_shortcode: '123',
+      passkey: 'pk',
+      is_sandbox: true,
+      is_enabled: true,
+    });
   });
 
   it('upsertStripeSettings calls POST', async () => {
-    const settings = { publishable_key: 'pk', secret_key: 'sk', is_enabled: true };
+    const settings = {
+      publishable_key: 'pk',
+      secret_key: 'sk',
+      webhook_secret: 'whsec',
+      is_test_mode: false,
+      is_enabled: true,
+      is_configured: true,
+      server_only: 'must-not-round-trip',
+    };
     mockPost.mockResolvedValue({});
     await upsertStripeSettings(settings);
-    expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe', settings);
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe', {
+      publishable_key: 'pk',
+      secret_key: 'sk',
+      webhook_secret: 'whsec',
+      is_test_mode: false,
+      is_enabled: true,
+    });
   });
 
   it('testMpesaConnection calls POST', async () => {

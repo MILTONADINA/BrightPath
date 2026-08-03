@@ -18,6 +18,45 @@ const LEARNER_VISIBILITY = {
 };
 
 describe('learner grade visibility', () => {
+  it('classifies grade reads from route-authorized roles only', () => {
+    const grades = {
+      findAll: jest.fn(),
+      findByStudent: jest.fn(),
+      calculateStudentAverage: jest.fn(),
+    };
+    const controller = new GradesReadController(grades as any);
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
+    } as any;
+
+    expect(() => controller.findAll({} as any, req)).toThrow(
+      'studentId is required for parent/student accounts',
+    );
+
+    controller.findAll({ studentId: 'student-1' } as any, req);
+    controller.findByStudent('student-1', 'term-1', req);
+    controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
+    expect(grades.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      expect.objectContaining({ learnerOnly: true }),
+    );
+    expect(grades.findByStudent).toHaveBeenCalledWith(
+      'student-1',
+      'tenant-1',
+      'term-1',
+      true,
+    );
+    expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
+      'student-1',
+      'subject-1',
+      'term-1',
+      'tenant-1',
+      true,
+    );
+  });
+
   it('threads learner-only visibility through all three learner read routes', () => {
     const grades = {
       findAll: jest.fn(),

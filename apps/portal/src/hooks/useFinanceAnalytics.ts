@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { prodConsole } from "@/lib/production-logger";
 import {
   fetchMonthlyRevenueTrend,
   fetchPaymentAnalytics,
@@ -19,12 +18,7 @@ export function useMonthlyRevenueTrend() {
     queryKey: ["monthly-revenue-trend", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      try {
-        return await fetchMonthlyRevenueTrend();
-      } catch (error) {
-        prodConsole.error("Failed to fetch monthly revenue trend:", error);
-        return [];
-      }
+      return fetchMonthlyRevenueTrend();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -41,12 +35,7 @@ export function usePaymentAnalyticsSummary() {
     queryKey: ["payment-analytics-summary", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      try {
-        return await fetchPaymentAnalytics();
-      } catch (error) {
-        prodConsole.error("Failed to fetch payment analytics:", error);
-        return null;
-      }
+      return fetchPaymentAnalytics();
     },
     enabled: !!profile?.tenant_id,
   });

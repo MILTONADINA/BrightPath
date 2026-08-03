@@ -6,14 +6,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { terminateOtherSessions } from './security-session-termination.helper';
 
 @Injectable()
 export class SecuritySessionsService {
   constructor(private prisma: PrismaService) {}
 
   async executeFetchUserSessions(userId: string, callerTenantId: string) {
-    // user_sessions has no tenant_id, so verify the target user belongs to the
-    // caller's tenant before returning their sessions (no cross-tenant read).
+    // Verify both the target profile and every returned session belong to the
+    // caller tenant. Shared identities can have sessions in several tenants.
     if (!callerTenantId) return [];
     const target = await this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: callerTenantId },
@@ -25,7 +26,7 @@ export class SecuritySessionsService {
     // revocation targets, so this admin/principal-facing listing does not
     // serialize other users' session handles.
     return this.prisma.user_sessions.findMany({
-      where: { user_id: userId, is_active: true },
+      where: { user_id: userId, tenant_id: callerTenantId, is_active: true },
       orderBy: { last_active_at: 'desc' },
       take: 100,
       select: {
@@ -60,18 +61,21 @@ export class SecuritySessionsService {
     });
   }
 
-  /** Keep one session alive by ROW ID. See session-termination.helper. */
-  async executeTerminateAllOtherSessions(
+  /** Keep one session alive by ROW ID for intentional global self-service. See session-termination.helper. */
+  executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
+    return terminateOtherSessions(this.prisma, { userId, currentSessionId });
+  }
+
+  /** Administrative variant: the tenant argument is required and fail-closed. */
+  executeTerminateAllOtherSessionsForTenant(
     userId: string,
     currentSessionId: string,
+    tenantId: string,
   ) {
-    return this.prisma.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        id: { not: currentSessionId },
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: new Date() },
+    return terminateOtherSessions(this.prisma, {
+      userId,
+      currentSessionId,
+      tenantId,
     });
   }
 
@@ -118,23 +122,20 @@ export class SecuritySessionsService {
    * belong to the caller" contract). Empty tenant => fail closed.
    */
   async assertUserInTenant(userId: string, tenantId: string): Promise<void> {
-    if (!tenantId) {
+    if (!tenantId)
       throw new BadRequestException('user_id does not belong to the caller');
-    }
     const target = await this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: tenantId },
       select: { id: true },
     });
-    if (!target) {
+    if (!target)
       throw new BadRequestException('user_id does not belong to the caller');
-    }
   }
 
   async logSecurityEvent(
     data: Prisma.security_audit_eventsUncheckedCreateInput,
   ) {
-    const result = await this.prisma.security_audit_events.create({ data });
-    return result;
+    return this.prisma.security_audit_events.create({ data });
   }
 
   async fetchAuditLogs(tenantId: string, limit = 5) {

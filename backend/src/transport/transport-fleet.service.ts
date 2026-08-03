@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { assertVehicleHasNoHistory } from './transport-delete-guard.helper';
+import { assertDriverStaffInOrganization } from './transport-driver-staff.guard';
 import {
   buildVehicleWhere,
   resolveServiceDueCutoff,
@@ -116,6 +117,12 @@ export class TransportFleetService {
       this.prisma,
       data.tenant_id,
       data.organization_id,
+    );
+    await assertDriverStaffInOrganization(
+      this.prisma,
+      data.tenant_id,
+      data.organization_id,
+      data.staff_id,
     );
     // license_expiry is a required date-only (@db.Date) column; coerce raw string.
     return this.prisma.transport_drivers.create({

@@ -11,6 +11,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../core/offline/sync_service_test_helpers.dart';
+import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// Fake ApiClient that records every POST and optionally throws — keeps the
@@ -39,13 +40,12 @@ class _RecordingApiClient extends ApiClient {
 
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
 /// Supabase.instance (RoundSaveService reads authProvider.tenantId on save).
-class _FakeAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(
-        status: AuthStatus.authenticated,
-        roles: ['security_guard'],
-        tenantId: 'tenant-1',
-      );
+class _FakeAuthNotifier extends FakeAuthNotifier {
+  _FakeAuthNotifier()
+      : super(
+          fakeRoles: const ['security_guard'],
+          fakeUserId: 'security-round-test-user',
+        );
 }
 
 /// Wraps the form in a GoRouter so context.pop()/context.go() resolve, and a

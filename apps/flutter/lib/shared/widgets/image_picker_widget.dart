@@ -25,9 +25,9 @@ class ImagePickerWidget extends ConsumerStatefulWidget {
   final String? uploadContext;
 
   /// R74: originating-entity identifiers (conversationId, clientMessageId, …)
-  /// persisted with a QUEUED offline upload so the replay can reconcile the
-  /// server URL back into the right entity. Built lazily per pick so each upload
-  /// carries a fresh, stable clientMessageId. Null → no offline reconciliation.
+  /// persisted with an upload so foreground completion and queued replay can
+  /// reconcile the server URL into the right entity. Built lazily per pick so
+  /// each upload carries a fresh stable id. Null → no reconciliation.
   final Map<String, dynamic> Function()? buildReconcileContext;
 
   /// How large the thumbnail preview should be.
@@ -79,10 +79,12 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         maxHeight: 1920,
       );
     } catch (e) {
-      _updateState(PickUploadState(
-        status: PickUploadStatus.error,
-        errorMessage: 'Could not access camera/gallery: $e',
-      ),);
+      _updateState(
+        PickUploadState(
+          status: PickUploadStatus.error,
+          errorMessage: 'Could not access camera/gallery: $e',
+        ),
+      );
       _showErrorSnackbar('Could not access camera/gallery.');
       return;
     }
@@ -111,38 +113,46 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         context: widget.uploadContext ?? 'message',
         reconcileContext: widget.buildReconcileContext?.call(),
         onProgress: (progress) {
-          _updateState(_state.copyWith(
-            status: PickUploadStatus.uploading,
-            uploadFraction: progress.fraction,
-          ),);
+          _updateState(
+            _state.copyWith(
+              status: PickUploadStatus.uploading,
+              uploadFraction: progress.fraction,
+            ),
+          );
         },
       );
 
       // Disposed mid-upload (user navigated away) — drop the result silently.
       if (!mounted) return;
 
-      _updateState(PickUploadState(
-        status: PickUploadStatus.done,
-        resultUrl: result.fileUrl,
-        uploadFraction: 1.0,
-      ),);
+      _updateState(
+        PickUploadState(
+          status: PickUploadStatus.done,
+          resultUrl: result.fileUrl,
+          uploadFraction: 1.0,
+        ),
+      );
 
       widget.onUploaded(result.fileUrl);
     } on FileUploadOfflineException {
-      _updateState(const PickUploadState(
-        status: PickUploadStatus.error,
-        errorMessage:
-            'You are offline. Upload queued — will retry when connected.',
-      ),);
+      _updateState(
+        const PickUploadState(
+          status: PickUploadStatus.error,
+          errorMessage:
+              'You are offline. Upload queued — will retry when connected.',
+        ),
+      );
       _showErrorSnackbar(
         'No internet connection. Upload will retry automatically.',
         duration: const Duration(seconds: 5),
       );
     } on FileUploadException catch (e) {
-      _updateState(PickUploadState(
-        status: PickUploadStatus.error,
-        errorMessage: e.message,
-      ),);
+      _updateState(
+        PickUploadState(
+          status: PickUploadStatus.error,
+          errorMessage: e.message,
+        ),
+      );
       _showErrorSnackbar('Upload failed. Tap to retry.');
     }
   }

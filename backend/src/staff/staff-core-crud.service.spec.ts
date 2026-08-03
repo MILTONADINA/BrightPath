@@ -38,16 +38,26 @@ describe('StaffCoreCrudService', () => {
               findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
               groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
               deleteMany: jest.fn().mockResolvedValue({ count: 3 }),
+              count: jest.fn().mockResolvedValue(0),
             },
             profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
             user_sessions: {
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
-            // Batch ($transaction([...ops])) form — resolve the already-built
-            // operation promises in order, mirroring Prisma's array signature.
-            $transaction: jest.fn((ops: Promise<unknown>[]) =>
-              Promise.all(ops),
-            ),
+            $executeRaw: jest.fn().mockResolvedValue(0),
+            $queryRaw: jest
+              .fn()
+              .mockResolvedValue([
+                { target_is_owner: false, owner_would_remain: false },
+              ]),
+            // Offboarding uses an interactive transaction because owner
+            // continuity must be checked under the same lock as revocation.
+            $transaction: jest.fn(function (operation: unknown) {
+              if (typeof operation === 'function') {
+                return operation(this);
+              }
+              return Promise.all(operation as Promise<unknown>[]);
+            }),
           },
         },
         {
@@ -177,7 +187,9 @@ describe('StaffCoreCrudService', () => {
       // All of it — including the tombstone — in ONE transaction: a partial
       // revocation is exactly the bug being fixed.
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(7);
+      expect(prisma.$transaction.mock.calls[0][0]).toEqual(
+        expect.any(Function),
+      );
     });
 
     it('clears classes.class_teacher_id and terminates employment_status', async () => {
@@ -264,7 +276,9 @@ describe('StaffCoreCrudService', () => {
       expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
       expect(updateUserById).not.toHaveBeenCalled();
       // The HR-side cascade still runs.
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
+      expect(prisma.$transaction.mock.calls[0][0]).toEqual(
+        expect.any(Function),
+      );
       expect(prisma.classes.updateMany).toHaveBeenCalled();
     });
 

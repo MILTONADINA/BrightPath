@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
+import 'sync_conflict_sheet.dart';
 
 /// Compact sync status indicator for the app bar
 /// Per UX_SPEC.md: small icon, non-intrusive, shows pending count
@@ -78,110 +81,74 @@ class SyncStatusIndicator extends ConsumerWidget {
   void _showConflictSheet(BuildContext context, WidgetRef ref) {
     final userId = SyncSessionFence.userId;
     final tenantId = SyncSessionFence.tenantId;
+    if (!SyncSessionFence.hasKnownSessionScope ||
+        userId == null ||
+        userId.isEmpty ||
+        tenantId == null ||
+        tenantId.isEmpty) {
+      return;
+    }
+    final queue = ref.read(syncQueueProvider);
+    final conflicts = queue.conflictedFor(userId, tenantId);
+    if (conflicts.isEmpty) return;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => _SyncConflictSheet(
-        count: ref.read(syncStateProvider).conflictedCount,
-        onKeepMine: () async {
-          final queue = ref.read(syncQueueProvider);
-          if (SyncSessionFence.hasKnownSessionScope &&
-              (SyncSessionFence.userId != userId ||
-                  SyncSessionFence.tenantId != tenantId ||
-                  userId == null ||
-                  tenantId == null)) {
-            return;
+      isScrollControlled: true,
+      builder: (sheetContext) => SyncConflictSheet(
+        conflicts: conflicts,
+        onKeepMine: (operation) async {
+          if (!_sameSessionScope(userId, tenantId)) {
+            return SyncConflictResolution.sessionChanged;
           }
-          await queue.requeueConflicted(userId: userId, tenantId: tenantId);
+          final resolved = await queue.requeueConflictById(
+            operation.id,
+            userId: userId,
+            tenantId: tenantId,
+          );
+          if (!resolved) {
+            return queue
+                    .conflictedFor(userId, tenantId)
+                    .any((op) => op.id == operation.id)
+                ? SyncConflictResolution.failed
+                : SyncConflictResolution.stale;
+          }
           // Drain immediately so the re-applied change syncs now (best-effort;
-          // the periodic timer also picks it up).
-          try {
-            await ref.read(syncServiceProvider).processQueue();
-          } catch (_) {
-            // API client may be unavailable; periodic sync replays it later.
-          }
+          // the periodic timer also picks it up). Resolution is already durable,
+          // so a slow 3G request must not lock every other row in this sheet.
+          unawaited(_drainQueueBestEffort(ref));
+          return SyncConflictResolution.resolved;
         },
-        onAcceptServer: () async {
-          if (SyncSessionFence.hasKnownSessionScope &&
-              (SyncSessionFence.userId != userId ||
-                  SyncSessionFence.tenantId != tenantId ||
-                  userId == null ||
-                  tenantId == null)) {
-            return;
+        onAcceptServer: (operation) async {
+          if (!_sameSessionScope(userId, tenantId)) {
+            return SyncConflictResolution.sessionChanged;
           }
-          await ref
-              .read(syncQueueProvider)
-              .discardConflicted(userId: userId, tenantId: tenantId);
+          final resolved = await queue.discardConflictById(
+            operation.id,
+            userId: userId,
+            tenantId: tenantId,
+          );
+          if (resolved) return SyncConflictResolution.resolved;
+          return queue
+                  .conflictedFor(userId, tenantId)
+                  .any((op) => op.id == operation.id)
+              ? SyncConflictResolution.failed
+              : SyncConflictResolution.stale;
         },
       ),
     );
   }
+
+  bool _sameSessionScope(String userId, String tenantId) =>
+      SyncSessionFence.hasKnownSessionScope &&
+      SyncSessionFence.userId == userId &&
+      SyncSessionFence.tenantId == tenantId;
 }
 
-/// Resolution sheet for conflicted offline writes (R7-14). Keep-mine re-applies
-/// the local change on top of the server value; accept-server discards it.
-class _SyncConflictSheet extends StatelessWidget {
-  const _SyncConflictSheet({
-    required this.count,
-    required this.onKeepMine,
-    required this.onAcceptServer,
-  });
-
-  final int count;
-  final Future<void> Function() onKeepMine;
-  final Future<void> Function() onAcceptServer;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = count == 1 ? 'change' : 'changes';
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.merge_type, color: Colors.amber.shade800),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Sync conflict',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '$count offline $label could not be saved because the server '
-              'has a newer version. Choose how to resolve.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              icon: const Icon(Icons.upload),
-              label: const Text('Keep my changes'),
-              onPressed: () async {
-                await onKeepMine();
-                if (context.mounted) Navigator.of(context).pop();
-              },
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.cloud_download),
-              label: const Text('Use the server version'),
-              onPressed: () async {
-                await onAcceptServer();
-                if (context.mounted) Navigator.of(context).pop();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+Future<void> _drainQueueBestEffort(WidgetRef ref) async {
+  try {
+    await ref.read(syncServiceProvider).processQueue();
+  } catch (_) {
+    // API client may be unavailable; periodic sync replays it later.
   }
 }

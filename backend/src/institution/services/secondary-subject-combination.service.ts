@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { assertStudentOwned } from './institution-student-guard';
 import {
-  resolveRestrictedRoles,
+  resolveRestrictedRoles as rolesFor,
   assertOwnStudentScope,
 } from './secondary-university-idor-guard';
 import {
@@ -57,7 +57,7 @@ export class SecondarySubjectCombinationService {
     // Horizontal IDOR guard (@Roles includes STUDENT; assertStudentOwned checks
     // only tenant): a parent/student-only caller may register only their own /
     // their child's combination — staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(this.prisma, userId, tenantId);
+    const roles = await rolesFor(this.prisma, userId, tenantId);
     await assertOwnStudentScope(
       this.prisma,
       userId,
@@ -162,6 +162,7 @@ export class SecondarySubjectCombinationService {
   async withdrawSubjectCombination(
     userId: string,
     data: WithdrawSubjectCombinationDto,
+    rolesOverride?: string[],
   ) {
     const tenantId = await this.requireTenantId(userId);
 
@@ -175,7 +176,7 @@ export class SecondarySubjectCombinationService {
     // Horizontal IDOR guard: the lookup is tenant-only, so a parent/student-only
     // caller may withdraw only their own / their child's registration (else a
     // classmate's could be tampered); staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(this.prisma, userId, tenantId);
+    const roles = await rolesFor(this.prisma, userId, tenantId, rolesOverride);
     await assertOwnStudentScope(
       this.prisma,
       userId,

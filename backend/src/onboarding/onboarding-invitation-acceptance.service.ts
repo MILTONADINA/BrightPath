@@ -6,6 +6,8 @@ import {
   INVITATION_PREVIEW_SELECT,
   toInvitationPreview,
 } from './invitation-preview.helper';
+import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
+import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -82,7 +84,7 @@ export class OnboardingInvitationAcceptanceService {
         };
       }
 
-      await this.prisma.$transaction(async (tx) => {
+      const accepted = await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
         const { organizationId, role: acceptedRole } =
           await acceptanceGuard.claimInvitation(
@@ -107,6 +109,13 @@ export class OnboardingInvitationAcceptanceService {
             acceptanceGuard.CROSS_TENANT_ACCOUNT,
           );
         }
+
+        const auditUserId = await ensureInvitationPublicUser(
+          tx,
+          user.sub,
+          invitation,
+          user.email,
+        );
 
         const profileData = {
           tenant_id: invitation.tenant_id,
@@ -148,30 +157,12 @@ export class OnboardingInvitationAcceptanceService {
             role: acceptedRole,
           },
         });
-        await tx.audit_logs
-          .create({
-            data: {
-              user_id: user.sub,
-              action: 'invitation_accepted',
-              resource_type: 'invitation',
-              resource_id: invitation.id,
-              status: 'success',
-              changes: {
-                role: acceptedRole,
-                invited_by: invitation.invited_by,
-                tenant_id: invitation.tenant_id,
-                school_id: invitation.school_id,
-                organization_id: organizationId,
-              },
-              tenant_id: invitation.tenant_id,
-            },
-          })
-          .catch((e) => {
-            // R71-12: audit-trail gaps must be visible, not silently dropped.
-            this.logger.warn(
-              `audit_logs write failed for accepted invitation ${invitation.id}: ${String(e)}`,
-            );
-          });
+        return { acceptedRole, organizationId, auditUserId };
+      });
+
+      await recordInvitationAcceptanceAudit(this.prisma, this.logger, {
+        ...accepted,
+        invitation,
       });
 
       return { success: true };

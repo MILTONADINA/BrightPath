@@ -27,12 +27,12 @@ export function isParentOrStudentOnly(roles: string[]): boolean {
   return roles.every((r) => (ROLE_HIERARCHY[r] ?? -1) >= 80);
 }
 
-// The controller does not thread req.userRoles into the read/write services, so
-// the horizontal-IDOR guard resolves the caller's roles itself from user_roles
-// (tenant-scoped). An explicit override short-circuits the lookup. Empty roles
-// ⇒ non-restricted (staff/internal): the guard no-ops. A real STUDENT/PARENT
-// always has a tenant user_roles row (RolesGuard authorizes the route from the
-// same table), so the IDOR check fires for them.
+// Route controllers thread RolesGuard's filtered authorizedRoles as an explicit
+// override so unrelated assigned roles cannot widen access. Legacy/internal
+// callers that omit the override resolve tenant-scoped roles from user_roles.
+// Empty roles ⇒ non-restricted (staff/internal): the guard no-ops. A real
+// STUDENT/PARENT always has a tenant user_roles row (RolesGuard authorizes the
+// route from the same table), so the IDOR check fires for them.
 export async function resolveRestrictedRoles(
   prisma: PrismaService,
   userId: string,

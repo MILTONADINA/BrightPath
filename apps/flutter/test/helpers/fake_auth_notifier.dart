@@ -4,14 +4,17 @@
 // Supabase.instance (the real notifier's build() kicks off Supabase auth).
 
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 class FakeAuthNotifier extends AuthNotifier {
   final String? fakeTenantId;
   final List<String> fakeRoles;
+  final String? fakeUserId;
 
   FakeAuthNotifier({
     this.fakeTenantId = 'tenant-1',
     this.fakeRoles = const ['nurse'],
+    this.fakeUserId,
   });
 
   @override
@@ -19,5 +22,14 @@ class FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: fakeRoles,
         tenantId: fakeTenantId,
+        user: fakeUserId == null
+            ? null
+            : User(
+                id: fakeUserId!,
+                appMetadata: const {},
+                userMetadata: const {},
+                aud: 'authenticated',
+                createdAt: '2026-01-01T00:00:00Z',
+              ),
       );
 }

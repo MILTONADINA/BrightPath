@@ -123,12 +123,17 @@ describe('PaymentsGatewayService', () => {
       amount: 5000,
     };
     const res = await service.airtelInitiate(U, dto);
-    expect(momo.initiate).toHaveBeenCalledWith(U, 'airtel', {
-      invoiceId: 'inv-1',
-      phone: '256772123456',
-      amount: 5000,
-      reference: 'AIRTEL-1',
-    });
+    expect(momo.initiate).toHaveBeenCalledWith(
+      U,
+      'airtel',
+      {
+        invoiceId: 'inv-1',
+        phone: '256772123456',
+        amount: 5000,
+        reference: 'AIRTEL-1',
+      },
+      undefined,
+    );
     expect(res).toEqual({
       id: 'pay-9',
       transactionId: 'txn-9',
@@ -253,6 +258,30 @@ describe('PaymentsGatewayService', () => {
     // flip makes a partial refund terminal before that webhook can match it.
     expect(prisma.payments.updateMany).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('uses the linked invoice currency for legacy Stripe rows defaulted to KES', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-legacy',
+      payment_reference: 'pi_ugx',
+      currency: 'KES',
+      amount: 500,
+      invoice_id: 'inv-ugx',
+      status: 'completed',
+      invoices: { currency: 'UGX', tenant_id: T },
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_ugx' } });
+
+    await service.stripeRefund(U, {
+      transactionId: 'pay-legacy',
+      payment_intent_id: 'pi_ugx',
+      amount: 100,
+    });
+
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).toContain('amount=100');
+    expect(body).not.toContain('amount=10000');
   });
 
   it('stripeRefund sends a stable Stripe Idempotency-Key so a retried/concurrent refund cannot move money twice', async () => {

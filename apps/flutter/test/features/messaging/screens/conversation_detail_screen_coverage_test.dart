@@ -166,7 +166,8 @@ void main() {
   });
 
   group('ConversationDetailScreen — send message (success)', () {
-    testWidgets('empty / whitespace text does NOT trigger send', (tester) async {
+    testWidgets('empty / whitespace text does NOT trigger send',
+        (tester) async {
       final harness = _Harness();
       await tester.pumpWidget(_buildScreen(harness));
       await tester.pump();
@@ -252,38 +253,23 @@ void main() {
   });
 
   group('ConversationDetailScreen — image upload callback', () {
-    testWidgets('onImageUploaded sends an image message', (tester) async {
+    testWidgets('onImageUploaded does not duplicate the reconciled message',
+        (tester) async {
       final harness = _Harness();
       await tester.pumpWidget(_buildScreen(harness));
       await tester.pump();
 
-      // Invoke the body's onImageUploaded callback directly (the real path is
-      // driven by ImagePickerWidget which needs platform channels).
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pump();
+      expect(_body(tester).showAttachmentPicker, isTrue);
+
+      // FileUploadService has already reconciled the durable message before
+      // this presentation callback runs.
       _body(tester).onImageUploaded('https://cdn.example/img.png');
       await tester.pumpAndSettle();
 
-      expect(harness.controller.sendCount, 1);
-      expect(harness.controller.sentContentTypes.single, 'image');
-      expect(
-        harness.controller.sentAttachmentUrls.single,
-        'https://cdn.example/img.png',
-      );
-      expect(harness.controller.sentContents.single, '');
-    });
-
-    testWidgets('onImageUploaded shows SnackBar when send throws',
-        (tester) async {
-      final harness = _Harness();
-      await tester.pumpWidget(_buildScreen(harness, throwOnSend: true));
-      await tester.pump();
-
-      _body(tester).onImageUploaded('https://cdn.example/img.png');
-      await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(harness.controller.sendCount, 1);
-      expect(find.textContaining('Failed to send image'), findsOneWidget);
+      expect(harness.controller.sendCount, 0);
+      expect(_body(tester).showAttachmentPicker, isFalse);
     });
   });
 
@@ -311,9 +297,13 @@ void main() {
         (tester) async {
       final harness = _Harness();
       await tester.pumpWidget(
-        _buildScreen(harness, embedded: true, messages: [
-          _makeMessage('m1', 'embedded msg'),
-        ],),
+        _buildScreen(
+          harness,
+          embedded: true,
+          messages: [
+            _makeMessage('m1', 'embedded msg'),
+          ],
+        ),
       );
       await tester.pump();
 

@@ -58,7 +58,12 @@ Future<
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
-      authProvider.overrideWith(() => FakeAuthNotifier(fakeTenantId: tenantId)),
+      authProvider.overrideWith(
+        () => FakeAuthNotifier(
+          fakeTenantId: tenantId,
+          fakeUserId: 'test-user',
+        ),
+      ),
     ],
   );
   return (container: container, api: api, queue: queue);
@@ -192,7 +197,7 @@ void main() {
       });
     });
 
-    testWidgets('null tenant id from authProvider queues an empty tenant',
+    testWidgets('null tenant id rejects the offline save before enqueue',
         (tester) async {
       final ctx = await _container(
         isOnline: false,
@@ -202,8 +207,11 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        await service.save(studentId: kStudentUuid, complaint: 'Cough');
-        expect(ctx.queue.pending.first.tenantId, '');
+        final result =
+            await service.save(studentId: kStudentUuid, complaint: 'Cough');
+        expect(result.success, isFalse);
+        expect(result.errorMessage, contains('school'));
+        expect(ctx.queue.pending, isEmpty);
       });
     });
   });

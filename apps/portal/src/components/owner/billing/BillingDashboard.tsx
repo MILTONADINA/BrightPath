@@ -11,9 +11,8 @@ import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { BillingNotification } from "@/types/common";
 import { Box } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-
-const formatKes = (value: number) =>
-  new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
+import { formatCurrency } from "@/lib/utils";
+import { formatBillingAmounts } from "@/lib/billing-currency";
 
 export function BillingDashboard() {
   const { stats, isLoading } = useBillingDashboard();
@@ -31,7 +30,7 @@ export function BillingDashboard() {
       id: "overdue",
       type: "overdue",
       title: `${stats.overdueInvoices} invoice${stats.overdueInvoices === 1 ? "" : "s"} overdue`,
-      message: `${formatKes(Number(stats.pendingAmount || 0))} outstanding requires immediate action`,
+      message: `${formatBillingAmounts(stats.amountsByCurrency, "pendingAmount")} outstanding requires immediate action`,
       timestamp: new Date(),
       priority: "high",
     });
@@ -46,7 +45,7 @@ export function BillingDashboard() {
         id: `payment-${inv.id}`,
         type: "payment",
         title: "Payment received",
-        message: `${formatKes(Number(inv.amount || 0))} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
+        message: `${formatCurrency(Number(inv.amount || 0), inv.currency)} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
         timestamp: inv.paid_date ? new Date(inv.paid_date) : new Date(inv.due_date),
         priority: "low",
       });
@@ -55,33 +54,21 @@ export function BillingDashboard() {
   const metrics = [
     {
       label: "Total Revenue",
-      value: new Intl.NumberFormat("en-KE", {
-        style: "currency",
-        currency: "KES",
-        maximumFractionDigits: 0,
-      }).format(Number(stats?.totalRevenue || 0)),
+      value: formatBillingAmounts(stats?.amountsByCurrency, "totalRevenue"),
       icon: AttachMoneyIcon,
       color: "success.main",
       bgColor: "success.light",
     },
     {
       label: "This Month",
-      value: new Intl.NumberFormat("en-KE", {
-        style: "currency",
-        currency: "KES",
-        maximumFractionDigits: 0,
-      }).format(Number(stats?.thisMonthRevenue || 0)),
+      value: formatBillingAmounts(stats?.amountsByCurrency, "thisMonthRevenue"),
       icon: TrendingUpIcon,
       color: "primary.main",
       bgColor: "primary.light",
     },
     {
       label: "Pending Amount",
-      value: new Intl.NumberFormat("en-KE", {
-        style: "currency",
-        currency: "KES",
-        maximumFractionDigits: 0,
-      }).format(Number(stats?.pendingAmount || 0)),
+      value: formatBillingAmounts(stats?.amountsByCurrency, "pendingAmount"),
       icon: DescriptionIcon,
       color: "warning.main",
       bgColor: "warning.light",

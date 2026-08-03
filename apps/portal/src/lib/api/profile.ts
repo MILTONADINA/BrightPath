@@ -85,12 +85,8 @@ export async function markOnboardingComplete(): Promise<Profile> {
  * Check if user must change password
  */
 export async function fetchPasswordChangeStatus(): Promise<{ must_change_password: boolean }> {
-  try {
-    const { data } = await backendApi.get<{ must_change_password: boolean }>('/users/me/password-status');
-    return data;
-  } catch {
-    return { must_change_password: false };
-  }
+  const { data } = await backendApi.get<{ must_change_password: boolean }>('/users/me/password-status');
+  return data;
 }
 
 /**
@@ -125,8 +121,8 @@ export async function fetchMyOrganizationId(): Promise<string | null> {
 /**
  * Mark password as changed (clear must_change_password flag)
  */
-export async function markPasswordChanged(): Promise<void> {
-  await backendApi.post('/users/me/password-changed');
+export async function markPasswordChanged(newPassword: string): Promise<void> {
+  await backendApi.post('/users/me/password-changed', { newPassword });
 }
 
 /**

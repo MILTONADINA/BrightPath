@@ -69,7 +69,7 @@ export const TERTIARY_ROLES: Record<string, RoleCapabilities> = {
     features: ['manage_industry_partners', 'manage_placements', 'track_mous', 'collect_feedback'],
     actions: ['add_partner', 'create_placement', 'manage_mou', 'send_partner_reports'],
   },
-  tvet_hod: {
+  hod_tvet: {
     routes: [
       '/dashboard',
       '/tvet/hod/dashboard',

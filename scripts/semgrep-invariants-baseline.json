@@ -101,24 +101,6 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 3,
-      "count": 1,
-      "fingerprint": "266be649f6effe0d1be00453517339683ed34e8220447495398388bccb1b8248",
-      "line": 7,
-      "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "c88ca99bfec14dbdade9040b4928c3efd370e929b001c84b187c44243efd9035"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "2a0c546dafebc8950ff4b73e7c856292b1d9e83139fe262b225b8e727e1e20c4",
-      "line": 32,
-      "path": "backend/src/finance/reconciliation.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
-    },
-    {
       "col": 7,
       "count": 1,
       "fingerprint": "2fdbfcd0a57f2c45fec9d87832f81990200d87eff755fd7aacf05f234feebcbb",
@@ -236,33 +218,6 @@
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
     {
-      "col": 35,
-      "count": 1,
-      "fingerprint": "a65c89f49497fd3626775f884f0c22afa8ce645ddb757d2da1e382db299ad8eb",
-      "line": 109,
-      "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "110bb96aa8d14d9f8606c4bf715360a29ebd5def9805a63dd04225cb8db73940"
-    },
-    {
-      "col": 37,
-      "count": 1,
-      "fingerprint": "abbb74f051be16e4cfb99d28821025936610a6dd0ebaa3859a465ed560492119",
-      "line": 72,
-      "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "58626472ec688931975eff071e97969110098406ecc20626d84008c2748ee134"
-    },
-    {
-      "col": 5,
-      "count": 1,
-      "fingerprint": "ae601de92fcc21ac249b9a77762e0025775c699e7bf112ea24e7e853769dbb91",
-      "line": 85,
-      "path": "backend/src/finance/reconciliation.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
-    },
-    {
       "col": 7,
       "count": 1,
       "fingerprint": "b01dccfb4512f102d48d6f79fc89dc79eb9b5843b1d145c03c2b063506c7ae8e",
@@ -362,6 +317,6 @@
       "source_sha256": "cc9a455c6a8672ca03077bbfedd02c1b5a23728048c0a5046e8c55badd5848da"
     }
   ],
-  "total": 40,
+  "total": 35,
   "version": 1
 }

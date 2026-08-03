@@ -18,12 +18,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentFinancialSummary, useStudentInvoices, useStudentPayments } from "@/hooks/queries/useFinancial";
 import type { Invoice } from "@/lib/api/financial";
+import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
 interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
-interface Payment { id: string; amount: number; payment_date: string; payment_method: string; reference?: string; }
+interface Payment { id: string; amount: number; currency?: string | null; payment_date: string; payment_method: string; reference?: string; }
+
+const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
 
 export default function StudentFinancialSummary() {
 
@@ -38,6 +41,17 @@ export default function StudentFinancialSummary() {
   const typedSummary = (summary || { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
   const typedInvoices: Invoice[] = invoices || [];
   const typedPayments = (payments || []) as unknown as Payment[];
+  const owingInvoices = typedInvoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
+  // Both backend list paths cap at 100. At the cap, hidden rows may use another
+  // denomination, so the unbounded summary cannot safely inherit a row currency.
+  const hasCompleteLedger = typedInvoices.length < 100 && feeLedgerMatchesSummary(owingInvoices, {
+    totalInvoiced: typedSummary.totalInvoiced,
+    totalPaid: typedSummary.totalPaid,
+    totalOutstanding: typedSummary.totalBalance,
+  });
+  const summaryCurrency = resolveFeeAggregateCurrency(owingInvoices, hasCompleteLedger);
+  const canCalculateRate = summaryCurrency.kind === "single" ||
+    (summaryCurrency.kind === "empty" && typedSummary.totalInvoiced === 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
 
@@ -62,28 +76,28 @@ export default function StudentFinancialSummary() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoiced</CardTitle>
                 <ReceiptIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>${typedSummary.totalInvoiced?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(typedSummary.totalInvoiced, summaryCurrency)}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
                 <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedSummary.totalPaid?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatFeeAggregate(typedSummary.totalPaid, summaryCurrency)}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
                 <AccountBalanceWalletIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>${typedSummary.totalBalance?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{formatFeeAggregate(typedSummary.totalBalance, summaryCurrency)}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Payment Rate</CardTitle>
                 <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedSummary.totalInvoiced ? ((typedSummary.totalPaid / typedSummary.totalInvoiced) * 100).toFixed(0) : 0}%</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{canCalculateRate ? `${typedSummary.totalInvoiced ? ((typedSummary.totalPaid / typedSummary.totalInvoiced) * 100).toFixed(0) : 0}%` : "—"}</Box></CardContent>
             </Card>
           </Box>
 
@@ -98,7 +112,7 @@ export default function StudentFinancialSummary() {
                       {typedInvoices.map((inv) => (
                         <TableRow key={inv.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
-                          <TableCell>${inv.total_amount?.toLocaleString()}</TableCell>
+                          <TableCell>{formatStoredFeeMoney(inv.total_amount, inv.currency)}</TableCell>
                           <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                         </TableRow>
@@ -119,7 +133,7 @@ export default function StudentFinancialSummary() {
                       {typedPayments.map((pay) => (
                         <TableRow key={pay.id}>
                           <TableCell>{format(new Date(pay.payment_date), "MMM d, yyyy")}</TableCell>
-                          <TableCell sx={{ fontWeight: 500, color: 'success.main' }}>${pay.amount?.toLocaleString()}</TableCell>
+                          <TableCell sx={{ fontWeight: 500, color: 'success.main' }}>{formatStoredFeeMoney(pay.amount, pay.currency)}</TableCell>
                           <TableCell><Badge variant="outline">{pay.payment_method}</Badge></TableCell>
                         </TableRow>
                       ))}

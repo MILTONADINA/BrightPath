@@ -23,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
+import { GRADE_LIST_ROLES } from './grades-read.roles';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -34,15 +35,7 @@ export class GradesReadController {
   // ============ GRADE READS ============
 
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...GRADE_LIST_ROLES)
   // ParentChildGuard forces a parent/student caller who passes ?studentId to be
   // linked to that student (the guard reads req.query.studentId). Combined with
   // the studentId-required check below, this prevents parents/students from
@@ -58,7 +51,9 @@ export class GradesReadController {
     // A parent/student-only caller must scope to a specific (linked) student;
     // otherwise the guard's "no studentId -> allow" branch would return a
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
-    const isParentOrStudentOnly = isLearnerOnly(req.userRoles);
+    const isParentOrStudentOnly = isLearnerOnly(
+      req.authorizedRoles ?? req.userRoles,
+    );
     if (isParentOrStudentOnly && !query.studentId) {
       throw new ForbiddenException(
         'studentId is required for parent/student accounts',
@@ -96,7 +91,7 @@ export class GradesReadController {
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.gradesService.findByStudent(
         studentId,
         tenantId,
@@ -131,7 +126,7 @@ export class GradesReadController {
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.gradesService.calculateStudentAverage(
         studentId,
         subjectId,

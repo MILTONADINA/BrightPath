@@ -63,6 +63,32 @@ describe('MFA session proof', () => {
     });
   });
 
+  it('does not hide and recreate a revoked session while recording proof', async () => {
+    (prisma.user_sessions.findFirst as jest.Mock).mockImplementation(
+      ({ where }: { where: { is_active?: boolean } }) =>
+        Promise.resolve(
+          where.is_active
+            ? null
+            : {
+                id: 'revoked-row',
+                device_info: {},
+                is_active: false,
+                ended_at: new Date(),
+              },
+        ),
+    );
+
+    await expect(
+      recordMfaSessionProof(prisma, 'user-1', {
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+        sessionId: 'session-1',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user_sessions.update).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.create).not.toHaveBeenCalled();
+  });
+
   it('rejects a proof without an exact self session identity', async () => {
     await expect(
       recordMfaSessionProof(prisma, 'user-1', {

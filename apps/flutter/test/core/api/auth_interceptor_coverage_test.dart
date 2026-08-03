@@ -206,6 +206,11 @@ void main() {
       expect(options.headers['X-Tenant-ID'], 'tenant-a');
       expect(options.headers['X-Sync-User-ID'], 'user-a');
       expect(options.headers['Authorization'], 'Bearer token-xyz');
+      expect(
+        options.headers.containsKey('Idempotency-Key'),
+        isFalse,
+        reason: 'expired upload reservations must be renewable on replay',
+      );
     });
   });
 

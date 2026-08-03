@@ -1,0 +1,117 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
+
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/sync_enqueue.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+class _FakeAuth extends AuthNotifier {
+  _FakeAuth({required this.userId, required this.tenantId});
+
+  final String? userId;
+  final String? tenantId;
+
+  @override
+  AuthState build() => AuthState(
+        status: AuthStatus.authenticated,
+        tenantId: tenantId,
+        user: userId == null
+            ? null
+            : User(
+                id: userId!,
+                appMetadata: const {},
+                userMetadata: const {},
+                aud: 'authenticated',
+                createdAt: '2026-01-01T00:00:00Z',
+              ),
+      );
+}
+
+SyncOperation _unownedOperation(String id) => SyncOperation(
+      id: id,
+      type: SyncOperationType.create,
+      table: 'attendance',
+      entityId: 'attendance-1',
+      data: const {'id': 'attendance-1'},
+      tenantId: '',
+    );
+
+SyncOperation _operationForTenant(String id, String tenantId) => SyncOperation(
+      id: id,
+      type: SyncOperationType.create,
+      table: 'attendance',
+      entityId: 'attendance-$id',
+      data: {'id': 'attendance-$id'},
+      tenantId: tenantId,
+    );
+
+Future<({ProviderContainer container, SyncQueueManager queue})> _context({
+  required String? tenantId,
+  String? userId = 'user-a',
+}) async {
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+  final container = ProviderContainer(
+    overrides: [
+      authProvider.overrideWith(
+        () => _FakeAuth(userId: userId, tenantId: tenantId),
+      ),
+      syncQueueProvider.overrideWithValue(queue),
+    ],
+  );
+  addTearDown(container.dispose);
+  return (container: container, queue: queue);
+}
+
+void main() {
+  test('central enqueue stamps both authenticated ownership fields', () async {
+    final context = await _context(tenantId: 'tenant-a');
+
+    await context.container
+        .read(enqueueSyncProvider)(_unownedOperation('op-1'));
+
+    expect(context.queue.all.single.userId, 'user-a');
+    expect(context.queue.all.single.tenantId, 'tenant-a');
+  });
+
+  test('central enqueue rejects a save while tenant scope is unavailable',
+      () async {
+    final context = await _context(tenantId: null);
+
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(_unownedOperation('op-2')),
+      throwsA(isA<StateError>()),
+    );
+    expect(context.queue.all, isEmpty);
+  });
+
+  test('central enqueue rejects ownership that conflicts with the session',
+      () async {
+    final context = await _context(tenantId: 'tenant-a');
+
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(
+        _operationForTenant('op-3', 'tenant-b'),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(context.queue.all, isEmpty);
+  });
+
+  test('batch ownership validation is atomic', () async {
+    final context = await _context(tenantId: 'tenant-a');
+
+    await expectLater(
+      context.container.read(enqueueSyncBatchProvider)([
+        _unownedOperation('op-4'),
+        _operationForTenant('op-5', 'tenant-b'),
+      ]),
+      throwsA(isA<StateError>()),
+    );
+    expect(context.queue.all, isEmpty);
+  });
+}

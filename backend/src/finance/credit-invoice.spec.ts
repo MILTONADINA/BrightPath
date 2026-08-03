@@ -1,5 +1,6 @@
 import {
   creditInvoice,
+  InvoiceOverCreditException,
   setInvoiceStatusFromCurrentPaid,
 } from './credit-invoice';
 
@@ -80,9 +81,9 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   it('R77: a POSITIVE credit whose post-increment paid EXCEEDS total rolls the tx back', async () => {
     // Post-increment re-read shows the invoice over-credited (1200 of 1000).
     findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });
-    await expect(creditInvoice(tx as never, T, INV, 600)).rejects.toThrow(
-      /over-credit/i,
-    );
+    await expect(
+      creditInvoice(tx as never, T, INV, 600),
+    ).rejects.toBeInstanceOf(InvoiceOverCreditException);
   });
 
   it('R77: paying EXACTLY in full (paid==total) is allowed, not treated as over-credit', async () => {

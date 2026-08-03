@@ -17,8 +17,57 @@ import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts"
 import {
   buildRemarks,
   buildStudentName,
+  calculateAcademicAverages,
   selectCallerRole,
 } from "./report-helpers.ts";
+
+Deno.test("calculateAcademicAverages: normalizes mixed assessment scales", () => {
+  const summary = calculateAcademicAverages([
+    {
+      marks_obtained: "40.00",
+      max_marks: 50,
+      percentage: "80.00",
+      subject: { name: "Mathematics" },
+    },
+    {
+      marks_obtained: "80.00",
+      max_marks: 100,
+      percentage: "80.00",
+      subject: { name: "Mathematics" },
+    },
+  ]);
+
+  assertEquals(summary.overallAverage, 80);
+  assertEquals(summary.subjects, [{
+    subject: "Mathematics",
+    average: 80,
+    gradeCount: 2,
+  }]);
+});
+
+Deno.test("calculateAcademicAverages: falls back to marks/max and skips unusable grades", () => {
+  const summary = calculateAcademicAverages([
+    {
+      marks_obtained: "30.00",
+      max_marks: 40,
+      percentage: null,
+      subject: { name: "Science" },
+    },
+    {
+      marks_obtained: "not-a-number",
+      max_marks: 0,
+      percentage: null,
+      subject: { name: "Science" },
+    },
+  ]);
+
+  assertEquals(summary.overallAverage, 75);
+  assertEquals(summary.subjects, [{
+    subject: "Science",
+    average: 75,
+    gradeCount: 1,
+  }]);
+});
 
 Deno.test("buildStudentName: builds from the students row first_name/last_name", () => {
   assertEquals(

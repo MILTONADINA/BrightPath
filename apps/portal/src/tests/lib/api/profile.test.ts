@@ -82,10 +82,9 @@ describe('Profile API Service', () => {
       expect(result).toEqual({ must_change_password: true });
     });
 
-    it('returns false on error', async () => {
+    it('rejects instead of granting access on a status read error', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await fetchPasswordChangeStatus();
-      expect(result).toEqual({ must_change_password: false });
+      await expect(fetchPasswordChangeStatus()).rejects.toThrow('fail');
     });
   });
 
@@ -123,10 +122,12 @@ describe('Profile API Service', () => {
   });
 
   describe('markPasswordChanged', () => {
-    it('calls POST /users/me/password-changed', async () => {
+    it('sends the mandatory replacement password to the canonical endpoint', async () => {
       mockPost.mockResolvedValueOnce({});
-      await markPasswordChanged();
-      expect(mockPost).toHaveBeenCalledWith('/users/me/password-changed');
+      await markPasswordChanged('StrongPass1!');
+      expect(mockPost).toHaveBeenCalledWith('/users/me/password-changed', {
+        newPassword: 'StrongPass1!',
+      });
     });
   });
 

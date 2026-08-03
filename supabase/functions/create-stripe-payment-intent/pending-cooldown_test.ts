@@ -4,6 +4,8 @@
 // M-Pesa STK push (row still 'pending') left alreadyPaid=0 and the card path
 // minted a live PaymentIntent for the FULL invoice total — both legs settled
 // and the tenant was charged twice for one invoice.
+// A retry may only resume the exact cached card intent represented by the sole
+// pending row; unrelated, multiple, missing, or unreadable ledger state blocks.
 //
 // Run: deno test --no-lock --no-check --allow-read \
 //   supabase/functions/create-stripe-payment-intent/pending-cooldown_test.ts
@@ -12,7 +14,87 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
-import { evaluatePendingCooldown } from "./pending-cooldown.ts";
+import {
+  evaluatePendingCooldown,
+  evaluateStripeIntentRetry,
+} from "./pending-cooldown.ts";
+
+const CACHED_INTENT = {
+  response: {
+    success: true,
+    payment_intent_id: "pi_resume",
+    client_secret: "pi_resume_secret_test",
+  },
+  statusCode: 200,
+};
+
+Deno.test("a cached intent replays when it is the sole matching pending payment", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [{ payment_reference: "pi_resume", payment_method: "card" }],
+    error: null,
+  }, CACHED_INTENT);
+
+  assertEquals(decision, {
+    kind: "replay",
+    response: CACHED_INTENT.response,
+    statusCode: 200,
+  });
+});
+
+Deno.test("a cached intent cannot bypass an unrelated in-flight gateway", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [{ payment_reference: "mpesa_checkout", payment_method: "mpesa" }],
+    error: null,
+  }, CACHED_INTENT);
+
+  assertEquals(decision.kind, "blocked");
+});
+
+Deno.test("a matching cached intent is blocked when any second payment is pending", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [
+      { payment_reference: "pi_resume", payment_method: "card" },
+      { payment_reference: "mpesa_checkout", payment_method: "mpesa" },
+    ],
+    error: null,
+  }, CACHED_INTENT);
+
+  assertEquals(decision.kind, "blocked");
+});
+
+Deno.test("a cached response without its pending ledger row fails closed", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [],
+    error: null,
+  }, CACHED_INTENT);
+
+  assertEquals(decision.kind, "blocked");
+});
+
+Deno.test("a cached intent never bypasses a pending-ledger read error", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [{ payment_reference: "pi_resume", payment_method: "card" }],
+    error: { message: "connection reset" },
+  }, CACHED_INTENT);
+
+  assertEquals(decision.kind, "blocked");
+  if (decision.kind === "blocked") {
+    assertEquals(decision.cooldown.status, 503);
+    assertEquals(decision.cooldown.body?.code, "PAYMENT_PRECHECK_FAILED");
+  }
+});
+
+Deno.test("a malformed cached response cannot disclose an unrelated client secret", () => {
+  const decision = evaluateStripeIntentRetry({
+    data: [{ payment_reference: "pi_resume", payment_method: "card" }],
+    error: null,
+  }, {
+    response: { client_secret: "secret-without-reference" },
+    statusCode: 200,
+  });
+
+  assertEquals(decision.kind, "blocked");
+});
 
 Deno.test("an in-flight pending payment blocks the card charge until resolved", () => {
   const decision = evaluatePendingCooldown({
@@ -45,7 +127,7 @@ Deno.test("the lookup FAILS CLOSED — a read error must not be read as 'no pend
 
 Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIntent", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  const guardIdx = src.indexOf("evaluatePendingCooldown(pendingLookup)");
+  const guardIdx = src.indexOf("evaluateStripeIntentRetry(");
   const intentIdx = src.indexOf("paymentIntents.create");
   assert(
     guardIdx > -1,
@@ -57,9 +139,11 @@ Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIn
     "the guard must run before the live PaymentIntent is created",
   );
   assert(
-    src.includes('.eq("status", "pending")') &&
+    src.includes('.select("id, payment_reference, payment_method")') &&
+      src.includes('.eq("status", "pending")') &&
+      src.includes(".limit(2)") &&
       !src.includes('.gte("created_at", cooldownCutoffIso())'),
-    "every pending payment must block; an older PaymentIntent can still be confirmed",
+    "replay must inspect enough pending rows to reject a second in-flight gateway",
   );
   assert(
     !src.includes("Please wait 2 minutes before retrying"),

@@ -9,6 +9,7 @@ import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
 import {
   buildRemarks,
   buildStudentName,
+  calculateAcademicAverages,
   selectCallerRole,
 } from "./report-helpers.ts";
 
@@ -228,44 +229,7 @@ serve(async (req: Request) => {
       late: attendance?.filter((a) => a.status === "late").length || 0,
     };
 
-    // Calculate subject averages
-    const subjectAverages: Record<
-      string,
-      { subject: string; average: number; grades: number[] }
-    > = {};
-
-    // `marks_obtained` is a DECIMAL, which PostgREST returns as a string —
-    // coerce to Number and skip non-numeric/null rows so the average math
-    // never produces NaN.
-    for (const grade of grades || []) {
-      const mark = Number(grade.marks_obtained);
-      if (!Number.isFinite(mark)) {
-        continue;
-      }
-      const subjectName = grade.subject?.name || "Unknown";
-      if (!subjectAverages[subjectName]) {
-        subjectAverages[subjectName] = {
-          subject: subjectName,
-          average: 0,
-          grades: [],
-        };
-      }
-      subjectAverages[subjectName].grades.push(mark);
-    }
-
-    for (const key in subjectAverages) {
-      const gradeArr = subjectAverages[key].grades;
-      subjectAverages[key].average = gradeArr.reduce((a, b) => a + b, 0) /
-        gradeArr.length;
-    }
-
-    // Calculate overall average from the same coerced marks.
-    const allGrades = (grades || [])
-      .map((g) => Number(g.marks_obtained))
-      .filter((n) => Number.isFinite(n));
-    const overallAverage = allGrades.length > 0
-      ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length
-      : 0;
+    const academicAverages = calculateAcademicAverages(grades);
 
     // Teacher remarks come from the `grades.remarks` column (already fetched
     // above). There is no separate `student_remarks` table — the old query
@@ -284,11 +248,12 @@ serve(async (req: Request) => {
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {
-        overall_average: Math.round(overallAverage * 100) / 100,
-        subjects: Object.values(subjectAverages).map((s) => ({
+        overall_average: Math.round(academicAverages.overallAverage * 100) /
+          100,
+        subjects: academicAverages.subjects.map((s) => ({
           subject: s.subject,
           average: Math.round(s.average * 100) / 100,
-          grade_count: s.grades.length,
+          grade_count: s.gradeCount,
         })),
         total_exams: grades?.length || 0,
       },

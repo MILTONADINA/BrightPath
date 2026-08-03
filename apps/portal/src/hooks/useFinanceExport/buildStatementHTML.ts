@@ -1,4 +1,5 @@
 import { escapeHtml } from "@/lib/html/escapeHtml";
+import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 
 import type {
   InvoiceWithStudentRelations,
@@ -21,6 +22,10 @@ export interface StatementData {
   };
 }
 
+type StatementInvoice = InvoiceWithStudentRelations & { currency?: string | null };
+type StatementPayment = PaymentWithInvoiceRelations & { currency?: string | null };
+const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
+
 /**
  * Build the account-statement HTML document.
  *
@@ -38,22 +43,24 @@ export function buildStatementHTML(
   const studentName = escapeHtml(student.profiles?.full_name || "Student");
   const admissionNumber = escapeHtml(student.admission_number || "N/A");
   const email = escapeHtml(student.profiles?.email || "N/A");
+  const invoices = statementData.invoices as StatementInvoice[];
+  const payments = statementData.payments as StatementPayment[];
+  const owingInvoices = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
+  const hasCompleteLedger = invoices.length < 100 && feeLedgerMatchesSummary(
+    owingInvoices,
+    statementData.summary,
+  );
+  const summaryCurrency = resolveFeeAggregateCurrency(owingInvoices, hasCompleteLedger);
 
-  const invoiceRows = (statementData.invoices as InvoiceWithStudentRelations[])
+  const invoiceRows = invoices
     .map((invoice) => {
-      const outstanding =
-        (invoice.total_amount || 0) - (invoice.paid_amount || 0);
       return `
                     <tr>
                       <td>${escapeHtml(invoice.invoice_number || "N/A")}</td>
                       <td>${escapeHtml(invoice.terms?.name || "N/A")}</td>
-                      <td class="amount">KES ${(
-                        invoice.total_amount || 0
-                      ).toLocaleString()}</td>
-                      <td class="amount">KES ${(
-                        invoice.paid_amount || 0
-                      ).toLocaleString()}</td>
-                      <td class="amount">KES ${outstanding.toLocaleString()}</td>
+                      <td class="amount">${formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</td>
+                      <td class="amount">${formatStoredFeeMoney(invoice.paid_amount ?? 0, invoice.currency)}</td>
+                      <td class="amount">${formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount, invoice.currency)}</td>
                       <td>${escapeHtml(invoice.status || "N/A")}</td>
                       <td>${
                         invoice.due_date
@@ -65,7 +72,7 @@ export function buildStatementHTML(
     })
     .join("");
 
-  const paymentRows = (statementData.payments as PaymentWithInvoiceRelations[])
+  const paymentRows = payments
     .map((payment) => {
       return `
                     <tr>
@@ -73,9 +80,7 @@ export function buildStatementHTML(
                       <td>${escapeHtml(
                         payment.invoices?.invoice_number || "N/A"
                       )}</td>
-                      <td class="amount">KES ${(
-                        payment.amount || 0
-                      ).toLocaleString()}</td>
+                      <td class="amount">${formatStoredFeeMoney(payment.amount, payment.currency)}</td>
                       <td>${escapeHtml(payment.method || "N/A")}</td>
                       <td>${escapeHtml(payment.status || "N/A")}</td>
                       <td>${
@@ -123,15 +128,15 @@ export function buildStatementHTML(
               <h3>Account Summary</h3>
               <div class="summary-row">
                 <span>Total Invoiced:</span>
-                <strong>KES ${statementData.summary.totalInvoiced.toLocaleString()}</strong>
+                <strong>${formatFeeAggregate(statementData.summary.totalInvoiced, summaryCurrency)}</strong>
               </div>
               <div class="summary-row">
                 <span>Total Paid:</span>
-                <strong>KES ${statementData.summary.totalPaid.toLocaleString()}</strong>
+                <strong>${formatFeeAggregate(statementData.summary.totalPaid, summaryCurrency)}</strong>
               </div>
               <div class="summary-row">
                 <span>Outstanding Balance:</span>
-                <strong>KES ${statementData.summary.totalOutstanding.toLocaleString()}</strong>
+                <strong>${formatFeeAggregate(statementData.summary.totalOutstanding, summaryCurrency)}</strong>
               </div>
             </div>
 

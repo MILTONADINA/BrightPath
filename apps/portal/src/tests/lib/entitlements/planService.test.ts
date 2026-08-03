@@ -14,6 +14,7 @@ import {
   getActivePlans,
   getPlanFeatures,
   getTenantSubscription,
+  subscribeCurrentTenantToPlan,
   subscribeToPlan,
   cancelSubscription,
 } from '@/lib/entitlements/planService';
@@ -161,6 +162,16 @@ describe('planService', () => {
 
   // ------------------------------------------------------------------ subscribeToPlan
   describe('subscribeToPlan', () => {
+    it('supports onboarding without a cached tenant id', async () => {
+      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
+      const result = await subscribeCurrentTenantToPlan('plan-starter', true);
+      expect(result).toEqual(MOCK_SUBSCRIPTION);
+      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription', {
+        planId: 'plan-starter',
+        startTrial: true,
+      });
+    });
+
     it('returns new subscription after subscribing', async () => {
       mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
       const result = await subscribeToPlan('tenant-1', 'plan-starter');

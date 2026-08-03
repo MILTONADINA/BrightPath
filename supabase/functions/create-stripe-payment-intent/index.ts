@@ -14,7 +14,7 @@ import {
   releaseStripeIntentReservation,
   reserveStripeIntent,
 } from "./intent-reservation.ts";
-import { evaluatePendingCooldown } from "./pending-cooldown.ts";
+import { evaluateStripeIntentRetry } from "./pending-cooldown.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -186,48 +186,10 @@ serve(async (req: Request) => {
         },
       );
     }
-    // --- Double-tap prevention (mirrors initiate-mpesa-payment) ---
-    // `alreadyPaid` above only counts 'completed' rows, so an in-flight charge
-    // on ANOTHER gateway (a hanging M-Pesa STK prompt) contributes 0 and this
-    // path would mint a live PaymentIntent for the full invoice total — both
-    // legs settle and the tenant is charged twice. Blocks (never proceeds) when
-    // the lookup itself errors.
-    const pendingLookup = await supabase
-      .from("subscription_payments")
-      .select("id")
-      .eq("invoice_id", invoice_id)
-      .eq("tenant_id", userTenantId ?? "")
-      .eq("status", "pending")
-      .limit(1);
-    const cooldown = evaluatePendingCooldown(pendingLookup);
-    if (cooldown.blocked) {
-      return new Response(JSON.stringify(cooldown.body), {
-        status: cooldown.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
-
     // Currency comes from the invoice too (schema default 'USD'), never the
     // client body — keeps the Stripe charge, minor-unit conversion, and the
     // persisted subscription_payments row all in the invoice's own currency.
     const currency = (invoice.currency ?? "usd").toLowerCase();
-
-    if (!stripeSecretKey) {
-      // Fail-closed when the provider is not configured. Never fabricate a
-      // success or insert a fabricated payment row.
-      console.error("[create-stripe-payment-intent] Stripe secret key not configured — failing closed");
-      return new Response(
-        JSON.stringify({
-          error: "Stripe payment provider is not configured.",
-          code: "PROVIDER_NOT_CONFIGURED",
-        }),
-        {
-          status: 503,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     // Convert to the smallest currency unit. NOT always x100: zero-decimal
     // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
     // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
@@ -276,13 +238,99 @@ serve(async (req: Request) => {
         return { data, error };
       },
     };
+
+    // Resolve a previously completed reservation before applying the generic
+    // pending-payment cooldown. A lost response / 3DS reload must be able to
+    // recover its original client secret, but only when the sole pending ledger
+    // row is the exact card PaymentIntent cached by this reservation.
+    const existingReservation = await reservationDeps.select(reservationKey);
+    if (existingReservation.error) {
+      throw new Error(
+        existingReservation.error.message ??
+          "Stripe intent reservation lookup failed",
+      );
+    }
+    const cachedIntent = existingReservation.data?.response !== null &&
+        existingReservation.data?.response !== undefined
+      ? {
+        response: existingReservation.data.response,
+        statusCode: existingReservation.data.status_code ?? 200,
+      }
+      : null;
+
+    // --- Double-tap prevention (mirrors initiate-mpesa-payment) ---
+    // `alreadyPaid` above only counts 'completed' rows, so an in-flight charge
+    // on ANOTHER gateway (a hanging M-Pesa STK prompt) contributes 0 and this
+    // path would mint a live PaymentIntent for the full invoice total — both
+    // legs settle and the tenant is charged twice. Fetch two rows so a cached
+    // card intent is replayed only when it is the sole pending payment.
+    const pendingLookup = await supabase
+      .from("subscription_payments")
+      .select("id, payment_reference, payment_method")
+      .eq("invoice_id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .eq("status", "pending")
+      .limit(2);
+    const retryDecision = evaluateStripeIntentRetry(
+      pendingLookup,
+      cachedIntent,
+    );
+    if (retryDecision.kind === "replay") {
+      return new Response(JSON.stringify(retryDecision.response), {
+        status: retryDecision.statusCode,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    if (retryDecision.kind === "blocked") {
+      return new Response(JSON.stringify(retryDecision.cooldown.body), {
+        status: retryDecision.cooldown.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    if (!stripeSecretKey) {
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[create-stripe-payment-intent] Stripe secret key not configured — failing closed");
+      return new Response(
+        JSON.stringify({
+          error: "Stripe payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
+        }),
+        {
+          status: 503,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const reservation = await reserveStripeIntent(
       reservationDeps,
       reservationKey,
     );
     if (reservation.status === "cached") {
-      return new Response(JSON.stringify(reservation.response), {
-        status: reservation.statusCode,
+      const racedRetry = evaluateStripeIntentRetry(pendingLookup, {
+        response: reservation.response,
+        statusCode: reservation.statusCode,
+      });
+      if (racedRetry.kind === "replay") {
+        return new Response(JSON.stringify(racedRetry.response), {
+          status: racedRetry.statusCode,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        });
+      }
+      const cooldown = racedRetry.kind === "blocked"
+        ? racedRetry.cooldown
+        : {
+          blocked: true,
+          status: 409,
+          body: {
+            error: "Payment intent state changed; please retry",
+            code: "PAYMENT_STATE_MISMATCH",
+          },
+        };
+      return new Response(JSON.stringify(cooldown.body), {
+        status: cooldown.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }

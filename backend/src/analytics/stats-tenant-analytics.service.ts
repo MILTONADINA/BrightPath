@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { netCompletedPaymentsByMethod } from '../finance/net-payment-analytics.helper';
 
 // Tenant-scoped analytics extracted from StatsMetricsService for Q-10.
 // These three methods all take a tenant id and run raw-SQL aggregates
@@ -57,17 +58,15 @@ export class StatsTenantAnalyticsService {
 
   async getRevenueByPaymentMethod(tenantId: string) {
     try {
-      const results = await this.prisma.$queryRaw<
-        Array<{ method: string; total: number }>
-      >`
-        SELECT COALESCE(payment_method, 'unknown') as method, SUM(amount::numeric) as total
-        FROM payments WHERE status = 'completed' AND deleted_at IS NULL AND tenant_id = ${tenantId}::uuid
-        GROUP BY payment_method ORDER BY total DESC
-      `;
-      const methods: Record<string, number> = {};
-      results.forEach((r) => {
-        methods[r.method] = Number(r.total);
+      const results = await netCompletedPaymentsByMethod(this.prisma, {
+        tenantId,
       });
+      const methods: Record<string, number> = {};
+      [...results]
+        .sort((a, b) => b.amount - a.amount)
+        .forEach((r) => {
+          methods[r.method ?? 'unknown'] = r.amount;
+        });
       return methods;
     } catch (error) {
       this.logger.error(

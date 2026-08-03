@@ -7,7 +7,6 @@
 
 import { backendApi } from './backendApi';
 import {
-  DEFAULT_PREFERENCES,
   mapPreferences,
   toBackendPreferences,
   type BackendNotificationPreferences,
@@ -178,14 +177,10 @@ export async function createBulkNotifications(
 // ============================================
 
 export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
-  try {
-    const { data } = await backendApi.get<BackendNotificationPreferences>(
-      '/notifications/preferences'
-    );
-    return mapPreferences(data);
-  } catch {
-    return DEFAULT_PREFERENCES;
-  }
+  const { data } = await backendApi.get<BackendNotificationPreferences>(
+    '/notifications/preferences'
+  );
+  return mapPreferences(data);
 }
 
 export async function updateNotificationPreferences(
@@ -207,8 +202,8 @@ export async function fetchSystemNotifications(): Promise<SystemNotification[]> 
   // GET /notifications/system is not yet built on the backend (no controller
   // registers a `system` route). Honest-degrade to an empty list so the
   // SystemNotificationsDashboard renders its existing "no notifications"
-  // empty state instead of a permanent hard ErrorState. Mirrors
-  // fetchNotificationPreferences degrading to DEFAULT_PREFERENCES.
+  // empty state instead of a permanent hard ErrorState. This is specific to
+  // the intentionally unbuilt system route; real preference reads fail loud.
   try {
     const { data } = await backendApi.get<SystemNotification[]>('/notifications/system');
     return data;

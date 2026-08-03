@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'sync_queue.dart';
+import 'sync_rate_limit_bucket.dart';
 import 'sync_retry_policy.dart';
 
 /// Apply the durable queue transition for an HTTP/network replay failure.
@@ -26,9 +27,23 @@ Future<bool> handleSyncDioFailure(
     return true;
   }
   if (status == 429) {
-    final retryAt = SyncRetryPolicy.retryAfterAt(error.response!.headers);
-    await queue.deferRateLimit(op.id, retryAt);
+    final observedAt = DateTime.now();
+    final retryAt = SyncRetryPolicy.retryAfterAt(
+      error.response!.headers,
+      now: observedAt,
+    );
+    final bucket = SyncRateLimitBuckets.failedFor(error, op);
+    await queue.deferRateLimit(
+      op.id,
+      retryAt,
+      bucket,
+      observedAt.millisecondsSinceEpoch,
+    );
     return true;
+  }
+  if (status == 409 && _isPendingIdempotencyReservation(error)) {
+    await queue.touchAttempt(op.id, 'idempotency reservation still pending');
+    return false;
   }
   if (status == 409) {
     await queue.markConflicted(
@@ -59,4 +74,17 @@ String? _errorCode(DioException error) {
     return nested['code'] as String;
   }
   return data['code'] is String ? data['code'] as String : null;
+}
+
+bool _isPendingIdempotencyReservation(DioException error) {
+  if (_errorCode(error) != 'CONFLICT') return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final rawMessage = nested is Map ? nested['message'] : data['message'];
+  if (rawMessage is! String) return false;
+  final message = rawMessage.toLowerCase();
+  return message.contains('idempotency key') &&
+      (message.contains('already being processed') ||
+          message.contains('already in progress'));
 }

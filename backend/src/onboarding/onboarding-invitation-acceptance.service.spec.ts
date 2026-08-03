@@ -13,6 +13,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       updateMany: jest.fn(),
       create: jest.fn(),
     },
+    public_users: { findUnique: jest.fn(), create: jest.fn() },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
@@ -50,6 +51,8 @@ describe('OnboardingInvitationAcceptanceService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(null);
     mockPrisma.profiles.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.profiles.create.mockResolvedValue({});
+    mockPrisma.public_users.findUnique.mockResolvedValue(null);
+    mockPrisma.public_users.create.mockResolvedValue({});
     mockPrisma.user_roles.create.mockResolvedValue({});
     mockPrisma.audit_logs.create.mockResolvedValue({});
   });
@@ -162,6 +165,61 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
       expect(mockPrisma.profiles.create).toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+    });
+
+    it('creates the public user mirror before FK-bearing acceptance writes', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+
+      await service.acceptInvitation(user, { invitationToken: 'tok' });
+
+      expect(mockPrisma.public_users.create).toHaveBeenCalledWith({
+        data: {
+          id: 'u1',
+          tenant_id: 't1',
+          email: 'test@test.com',
+          phone: null,
+          first_name: 'Test',
+          last_name: '',
+        },
+      });
+      expect(
+        mockPrisma.public_users.create.mock.invocationCallOrder[0],
+      ).toBeLessThan(mockPrisma.profiles.create.mock.invocationCallOrder[0]);
+      expect(
+        mockPrisma.public_users.create.mock.invocationCallOrder[0],
+      ).toBeLessThan(mockPrisma.user_roles.create.mock.invocationCallOrder[0]);
+    });
+
+    it('leaves an existing public user mirror untouched', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
+        pendingInvitation,
+      );
+      mockPrisma.public_users.findUnique.mockResolvedValueOnce({ id: 'u1' });
+
+      await service.acceptInvitation(user, { invitationToken: 'tok' });
+
+      expect(mockPrisma.public_users.create).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ user_id: 'u1' }),
+      });
+    });
+
+    it('bounds mirror names to the database column width by code point', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        display_name: `${'😀'.repeat(101)} ${'L'.repeat(101)}`,
+      });
+
+      await service.acceptInvitation(user, { invitationToken: 'tok' });
+
+      expect(mockPrisma.public_users.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          first_name: '😀'.repeat(100),
+          last_name: 'L'.repeat(100),
+        }),
+      });
     });
 
     it('loses safely when cancellation, token rotation, or another accept wins the claim', async () => {
@@ -427,7 +485,30 @@ describe('OnboardingInvitationAcceptanceService', () => {
         { invitationToken: 'tok' },
       );
       expect(result).toEqual({ success: true });
+      expect(mockPrisma.public_users.create).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ user_id: null }),
+      });
+    });
+
+    it('uses the signed email for an unbound legacy invitation when present', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        email: null,
+      });
+
+      await service.acceptInvitation(
+        { sub: 'u1', tenant_id: 't1', email: 'SIGNED@Test.COM ' },
+        { invitationToken: 'tok' },
+      );
+
+      expect(mockPrisma.public_users.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ email: 'signed@test.com' }),
+      });
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ user_id: 'u1' }),
+      });
     });
 
     it('handles transaction error gracefully', async () => {
@@ -442,18 +523,29 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(result.error).toContain('TX failed');
     });
 
-    it('swallows audit-log creation errors (non-blocking)', async () => {
+    it('runs non-blocking audit only after the identity transaction commits', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
       );
-      mockPrisma.audit_logs.create.mockRejectedValueOnce(
-        new Error('audit log db down'),
-      );
+      let insideTransaction = false;
+      const auditTransactionStates: boolean[] = [];
+      mockPrisma.$transaction.mockImplementationOnce(async (cb) => {
+        insideTransaction = true;
+        try {
+          return await cb(mockPrisma);
+        } finally {
+          insideTransaction = false;
+        }
+      });
+      mockPrisma.audit_logs.create.mockImplementationOnce(() => {
+        auditTransactionStates.push(insideTransaction);
+        return Promise.reject(new Error('audit log db down'));
+      });
       const result = await service.acceptInvitation(user, {
         invitationToken: 'tok',
       });
       expect(result).toEqual({ success: true });
-      await new Promise((resolve) => setImmediate(resolve));
+      expect(auditTransactionStates).toEqual([false]);
     });
   });
 });

@@ -11,11 +11,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
-import type { OnboardingStepProps } from "@/types/onboarding";
 import Box from "@mui/material/Box";
+import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
 
 // Lazy load steps to avoid circular dependencies and dynamic import failures
 const OrgBasicsStep = lazy(() => import("@/components/onboarding/steps/OrgBasicsStep").then(m => ({ default: m.OrgBasicsStep })));
@@ -29,7 +28,6 @@ const PoliciesDefaultsStep = lazy(() => import("@/components/onboarding/steps/Po
 const TemplatesStep = lazy(() => import("@/components/onboarding/steps/TemplatesStep").then(m => ({ default: m.TemplatesStep })));
 const AcademicStructureStep = lazy(() => import("@/components/onboarding/steps/AcademicStructureStep").then(m => ({ default: m.AcademicStructureStep })));
 const OnboardingSuccessStep = lazy(() => import("@/components/onboarding/steps/OnboardingSuccessStep").then(m => ({ default: m.OnboardingSuccessStep })));
-const PlanSelectionStep = lazy(() => import("@/components/onboarding/PlanSelectionStep").then(m => ({ default: m.PlanSelectionStep })));
 
 
 /**
@@ -84,26 +82,6 @@ function ErrorStep({ stepId }: { stepId: string }) {
 }
 
 // Adapt existing plan selection to new interface
-function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
-  const { t } = useTranslation('onboarding');
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
-      <PlanSelectionStep onNext={() => onNext()} onBack={() => { }} />
-      {onSkip && (
-        <Box sx={{ textAlign: 'center' }}>
-          <Button
-            variant="ghost"
-            onClick={() => onSkip("Will set up billing later")}
-            sx={{ minHeight: { sm: '44px' } }}
-          >
-            {t('generic.skip_for_now', 'Skip for Now')}
-          </Button>
-        </Box>
-      )}
-    </Box>
-  );
-}
-
 export default function OwnerOnboarding() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

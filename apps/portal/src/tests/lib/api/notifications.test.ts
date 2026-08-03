@@ -229,13 +229,9 @@ describe('api/notifications', () => {
     expect(result.categories.announcements).toBe(false);
   });
 
-  it('fetchNotificationPreferences returns DEFAULT_PREFERENCES on error', async () => {
+  it('fetchNotificationPreferences rejects on error instead of fabricating defaults', async () => {
     mockGet.mockRejectedValue(new Error('network error'));
-    const result = await fetchNotificationPreferences();
-    // Default: email=true, sms=false, push=true
-    expect(result.email).toBe(true);
-    expect(result.sms).toBe(false);
-    expect(result.push).toBe(true);
+    await expect(fetchNotificationPreferences()).rejects.toThrow('network error');
   });
 
   // ---- updateNotificationPreferences ----
@@ -277,8 +273,8 @@ describe('api/notifications', () => {
   // R42-03: GET /notifications/system is unbuilt on the backend (404). Without
   // a try/catch the rejection propagates -> React Query error -> the
   // SystemNotificationsDashboard renders a permanent hard ErrorState. The
-  // fetcher must honest-degrade to [] (mirroring fetchNotificationPreferences)
-  // so the dashboard shows its existing empty state.
+  // fetcher must honest-degrade to [] so the dashboard shows its existing
+  // empty state. This is specific to the intentionally unbuilt system route.
   it('fetchSystemNotifications returns [] when the backend rejects (unbuilt 404)', async () => {
     mockGet.mockRejectedValue(
       Object.assign(new Error('Request failed with status code 404'), {

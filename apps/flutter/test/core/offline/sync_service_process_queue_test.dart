@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import 'sync_service_test_helpers.dart';
@@ -42,7 +43,8 @@ void main() {
 
       await service.processQueue();
 
-      expect(api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')), isTrue);
+      expect(api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')),
+          isTrue);
     });
 
     test('processes a delete operation and calls DELETE', () async {
@@ -54,7 +56,8 @@ void main() {
 
       await service.processQueue();
 
-      expect(api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')), isTrue);
+      expect(api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')),
+          isTrue);
     });
 
     test('marks failed when API throws and increments retries', () async {
@@ -81,7 +84,29 @@ void main() {
       expect(queue.pendingCount, 0);
     });
 
-    test('does not process the same queue concurrently (_isSyncing guard)', () async {
+    test('keeps an in-progress idempotency reservation retryable', () async {
+      final api = RecordingApiClient()
+        ..shouldThrow = true
+        ..conflictStatusCode = 409
+        ..conflictResponseData = {
+          'error': {
+            'code': 'CONFLICT',
+            'message':
+                'A request with this idempotency key is already being processed',
+          },
+        };
+      final queue = await makeQueue([makeOp(id: 'op-idempotency')]);
+      final service = SyncService(api: api, queue: queue);
+
+      await service.processQueue();
+
+      expect(queue.pendingCount, 1);
+      expect(queue.conflictedCount, 0);
+      expect(queue.pending.single.retries, 0);
+    });
+
+    test('does not process the same queue concurrently (_isSyncing guard)',
+        () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-1')]);
       final service = SyncService(api: api, queue: queue);
@@ -136,6 +161,8 @@ void main() {
       );
       final serverDeferred = makeOp(id: 'server-deferred').copyWith(
         retryNotBeforeAt: now + 60000,
+        rateLimitBucket: SyncRateLimitBuckets.syncCreate,
+        rateLimitObservedAt: now,
       );
       final queue = await makeQueue([localBackoff, serverDeferred]);
       final service = SyncService(api: api, queue: queue);

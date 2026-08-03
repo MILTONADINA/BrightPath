@@ -11,6 +11,7 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,12 @@ const DEFAULT_PREFS: NotificationPreferences = {
 };
 
 export default function NotificationPreferencesPage() {
-  const { data: prefs, isLoading, } = useNotificationPreferences();
+  const {
+    data: prefs,
+    isLoading,
+    error,
+    refetch,
+  } = useNotificationPreferences();
   const updatePrefs = useUpdateNotificationPreferences();
   const [localPrefs, setLocalPrefs] = useState<NotificationPreferences | null>(null);
 
@@ -50,6 +56,17 @@ export default function NotificationPreferencesPage() {
       });
     }
   }, [prefs]);
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Unable to load notification preferences"
+        message="Your saved preferences were not changed. Retry before editing them."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   if (isLoading || !localPrefs) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

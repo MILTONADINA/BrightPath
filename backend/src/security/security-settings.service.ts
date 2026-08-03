@@ -100,8 +100,8 @@ export class SecuritySettingsService {
     };
   }
 
-  /** Active sessions for a user (display-enriched), scoped to the caller's
-   *  tenant; [] when the target is outside it (verified via profiles). */
+  /** Active sessions for a user (display-enriched), scoped by both the target
+   *  profile and session tenant; [] when the target is outside it. */
   async getSessionDetails(
     userId: string,
     callerTenantId: string,
@@ -117,7 +117,7 @@ export class SecuritySettingsService {
     });
     if (!target) return [];
     const sessions = await this.prisma.user_sessions.findMany({
-      where: { user_id: userId, is_active: true },
+      where: { user_id: userId, tenant_id: callerTenantId, is_active: true },
       orderBy: { last_active_at: 'desc' },
       take: 100,
     });

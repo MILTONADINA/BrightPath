@@ -1,4 +1,5 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { offboardStaff } from './staff-offboarding.helper';
 
 /**
@@ -11,20 +12,34 @@ describe('offboardStaff', () => {
   let supabase: any;
   let updateUserById: jest.Mock;
 
-  const makePrisma = () => ({
-    staff: {
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
-    },
-    classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    user_roles: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
-    profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    subject_assignments: {
-      updateMany: jest.fn().mockResolvedValue({ count: 4 }),
-    },
-    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
-  });
+  const makePrisma = () => {
+    const client: any = {
+      staff: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      },
+      classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      subject_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 4 }),
+      },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { target_is_owner: false, owner_would_remain: true },
+        ]),
+    };
+    client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
+      work(client),
+    );
+    return client;
+  };
 
   beforeEach(() => {
     prisma = makePrisma();
@@ -34,7 +49,7 @@ describe('offboardStaff', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('runs every revocation op inside a SINGLE batch transaction, tombstone first', async () => {
+  it('runs every revocation op inside one serializable transaction', async () => {
     await offboardStaff(
       prisma,
       supabase,
@@ -43,15 +58,43 @@ describe('offboardStaff', () => {
     );
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    const ops = prisma.$transaction.mock.calls[0][0];
-    expect(ops).toHaveLength(7);
-    // A partial revocation (tombstone committed, roles left behind) is exactly
-    // the production bug — the ops must share one transaction, and the
-    // tombstone's BatchPayload must be op[0] since it is the return value.
+    expect(prisma.$transaction.mock.calls[0][0]).toEqual(expect.any(Function));
+    expect(prisma.$transaction.mock.calls[0][1]).toEqual({
+      isolationLevel: 'Serializable',
+    });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.staff.updateMany.mock.invocationCallOrder[0],
+    );
+    // A partial revocation (tombstone committed, roles left behind) is the
+    // production bug, so every database mutation uses the callback client.
     expect(prisma.staff.updateMany).toHaveBeenCalledWith({
       where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
       data: { deleted_at: expect.any(Date) },
     });
+    expect(prisma.user_roles.deleteMany).toHaveBeenCalledTimes(1);
+    expect(prisma.profiles.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects offboarding the final tenant owner before any mutation', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { target_is_owner: true, owner_would_remain: false },
+    ]);
+
+    await expect(
+      offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'owner-1' },
+        't-1',
+      ),
+    ).rejects.toThrow('Assign another owner');
+    expect(prisma.staff.updateMany).not.toHaveBeenCalled();
+    expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('deletes ONLY this tenant’s user_roles (a user may hold roles elsewhere)', async () => {
@@ -65,6 +108,28 @@ describe('offboardStaff', () => {
     expect(prisma.user_roles.deleteMany).toHaveBeenCalledWith({
       where: { user_id: 'user-1', tenant_id: 't-1' },
     });
+  });
+
+  it('keeps a shared identity active and revokes only this tenant sessions when another role remains', async () => {
+    prisma.user_roles.count.mockResolvedValue(1);
+
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-1', user_id: 'user-1' },
+      't-1',
+    );
+
+    expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+      where: { user_id: 'user-1', tenant_id: 't-1', is_active: true },
+      data: {
+        is_active: false,
+        ended_at: expect.any(Date),
+        updated_at: expect.any(Date),
+      },
+    });
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it("archives the profile with a status SupabaseStrategy actually treats as disabled (not 'inactive')", async () => {
@@ -96,6 +161,46 @@ describe('offboardStaff', () => {
       ),
     ).rejects.toThrow('deadlock');
     // No auth ban on a rolled-back revocation.
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('retries a serializable write conflict without running the auth ban twice', async () => {
+    const conflict = new Prisma.PrismaClientKnownRequestError('conflict', {
+      code: 'P2034',
+      clientVersion: 'test',
+    });
+    const runTransaction = prisma.$transaction.getMockImplementation();
+    prisma.$transaction
+      .mockRejectedValueOnce(conflict)
+      .mockImplementation(runTransaction);
+
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-1', user_id: 'user-1' },
+      't-1',
+    );
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps persistent serializable contention to a retryable conflict', async () => {
+    const conflict = new Prisma.PrismaClientKnownRequestError('conflict', {
+      code: 'P2034',
+      clientVersion: 'test',
+    });
+    prisma.$transaction.mockRejectedValue(conflict);
+
+    await expect(
+      offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'user-1' },
+        't-1',
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(3);
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
@@ -162,8 +267,8 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
     expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.user_roles.count).not.toHaveBeenCalled();
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
     expect(prisma.subject_assignments.updateMany).not.toHaveBeenCalled();

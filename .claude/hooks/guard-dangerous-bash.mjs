@@ -60,6 +60,10 @@ const COMMAND_SEPARATORS = new Set([
 const SHELL_COMMAND_PREFIXES = new Set([
   '!', 'if', 'then', 'do', 'else', 'elif', 'while', 'until',
 ]);
+const COMMAND_STRING_SHELLS = new Set(['bash', 'sh', 'zsh']);
+const SHELL_OPTIONS_WITH_VALUES = new Set([
+  '-O', '+O', '-o', '+o', '--init-file', '--rcfile',
+]);
 const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const PSQL_SHORT_OPTIONS_WITH_VALUES = new Set([
   'c', 'd', 'f', 'F', 'h', 'L', 'o', 'P', 'p', 'R', 'T', 'U', 'v',
@@ -99,9 +103,58 @@ const PSQL_LONG_OPTIONS = [
   { name: 'port', takesValue: true },
   { name: 'username', takesValue: true },
 ];
+const RM_LONG_OPTIONS = [
+  'directory', 'force', 'interactive', 'one-file-system',
+  'no-preserve-root', 'preserve-root', 'recursive', 'verbose',
+  'help', 'version',
+];
+const GIT_GLOBAL_OPTIONS_WITH_VALUES = new Set([
+  '-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix',
+  '--config-env', '--attr-source',
+]);
+const GIT_GLOBAL_FLAGS = new Set([
+  '-p', '-P', '--paginate', '--no-pager', '--bare', '--no-replace-objects',
+  '--literal-pathspecs', '--glob-pathspecs', '--noglob-pathspecs',
+  '--icase-pathspecs', '--no-lazy-fetch', '--no-optional-locks', '--no-advice',
+]);
+const GIT_TERMINAL_GLOBAL_OPTIONS = new Set([
+  '-v', '--version', '-h', '--help', '--html-path', '--man-path',
+  '--info-path', '--exec-path', '--build-options',
+]);
+const PROTECTED_GIT_BRANCHES = new Set(['main', 'master']);
+const GIT_RESET_LONG_OPTIONS = [
+  'mixed', 'soft', 'hard', 'merge', 'keep', 'recurse-submodules',
+  'refresh', 'quiet', 'patch', 'intent-to-add', 'pathspec-from-file',
+  'pathspec-file-nul',
+];
+const GIT_RESTORE_LONG_OPTIONS = [
+  'source', 'staged', 'worktree', 'ignore-unmerged', 'overlay', 'quiet',
+  'recurse-submodules', 'progress', 'merge', 'conflict', 'ours', 'theirs',
+  'patch', 'ignore-skip-worktree-bits', 'pathspec-from-file',
+  'pathspec-file-nul',
+];
+const GIT_CHECKOUT_LONG_OPTIONS = [
+  'guess', 'overlay', 'quiet', 'recurse-submodules', 'progress', 'merge',
+  'conflict', 'detach', 'track', 'force', 'orphan', 'overwrite-ignore',
+  'ignore-other-worktrees', 'ours', 'theirs', 'patch',
+  'ignore-skip-worktree-bits', 'pathspec-from-file', 'pathspec-file-nul',
+];
+const GIT_PUSH_LONG_OPTIONS = [
+  'verbose', 'quiet', 'repo', 'all', 'branches', 'mirror', 'delete', 'tags',
+  'dry-run', 'porcelain', 'force', 'force-with-lease', 'force-if-includes',
+  'recurse-submodules', 'thin', 'receive-pack', 'exec', 'set-upstream',
+  'progress', 'prune', 'no-verify', 'verify', 'follow-tags', 'signed',
+  'atomic', 'push-option', 'server-option', 'ipv4', 'ipv6',
+];
+const GIT_CLEAN_LONG_OPTIONS = [
+  'quiet', 'dry-run', 'force', 'interactive', 'directories', 'exclude',
+  'ignored', 'ignored-matching', 'help',
+];
 
 const basename = (value) => String(value).split('/').at(-1);
 const isPsqlExecutable = (value) => basename(value).toLowerCase() === 'psql';
+const isRmExecutable = (value) => basename(value).toLowerCase() === 'rm';
+const isGitExecutable = (value) => basename(value).toLowerCase() === 'git';
 
 function resolvePsqlLongOption(name) {
   const matches = PSQL_LONG_OPTIONS.filter((option) =>
@@ -191,7 +244,40 @@ function extractExecutableSubstitutions(command) {
   return substitutions;
 }
 
-function findPsqlInvocations(command) {
+function findShellCommandString(tokens, shellIndex, end) {
+  for (let cursor = shellIndex + 1; cursor < end;) {
+    const option = tokens[cursor];
+    if (option === '--') return null;
+    if (/^[+-][oO].+/.test(option)) {
+      // zsh accepts named options attached to -o/+o (for example
+      // -ocorrect); a "c" in that option name is not the -c command flag.
+      cursor += 1;
+      continue;
+    }
+    if (option === '-c'
+        || (/^-[^-]+$/.test(option) && option.slice(1).includes('c'))) {
+      const commandIndex = cursor + 1;
+      if (tokens[commandIndex] === '--' && commandIndex + 1 < end) {
+        return tokens[commandIndex + 1];
+      }
+      return tokens[commandIndex] ?? null;
+    }
+    if (SHELL_OPTIONS_WITH_VALUES.has(option)) {
+      cursor += 2;
+      continue;
+    }
+    if (/^--(?:init-file|rcfile)=/.test(option)
+        || /^--[a-z][a-z-]*$/i.test(option)
+        || /^[+-][a-zA-Z]+$/.test(option)) {
+      cursor += 1;
+      continue;
+    }
+    return null;
+  }
+  return null;
+}
+
+function findExecutableInvocations(command, isExecutable) {
   const withoutHeredocBodies = command.replace(
     /<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g,
     ' HEREDOC ',
@@ -238,7 +324,10 @@ function findPsqlInvocations(command) {
       } while (cursor !== previousCursor);
     };
     const appendNestedInvocations = (nestedCommand) => {
-      for (const nested of findPsqlInvocations(nestedCommand ?? '')) {
+      for (const nested of findExecutableInvocations(
+        nestedCommand ?? '',
+        isExecutable,
+      )) {
         invocations.push({
           ...nested,
           environmentActions: [
@@ -556,6 +645,15 @@ function findPsqlInvocations(command) {
         continue;
       }
 
+      if (COMMAND_STRING_SHELLS.has(wrapper)) {
+        const nestedCommand = findShellCommandString(tokens, cursor, end);
+        if (nestedCommand !== null) appendNestedInvocations(nestedCommand);
+        // Remaining tokens belong to the shell's script/command arguments;
+        // none of them are a direct executable in this outer command.
+        wrapperOnly = true;
+        break;
+      }
+
       break;
     }
 
@@ -563,7 +661,7 @@ function findPsqlInvocations(command) {
       && tokens[end + 1] === ')'
       && tokens[end + 2] === '{';
     if (!wrapperOnly && !shellFunctionDefinition
-        && cursor < end && isPsqlExecutable(tokens[cursor])) {
+        && cursor < end && isExecutable(tokens[cursor])) {
       invocations.push({
         tokens,
         index: cursor,
@@ -577,10 +675,511 @@ function findPsqlInvocations(command) {
   }
 
   for (const substitution of extractExecutableSubstitutions(withoutHeredocBodies)) {
-    invocations.push(...findPsqlInvocations(substitution));
+    invocations.push(...findExecutableInvocations(substitution, isExecutable));
   }
 
   return invocations;
+}
+
+function findPsqlInvocations(command) {
+  return findExecutableInvocations(command, isPsqlExecutable);
+}
+
+function resolveRmLongOption(name) {
+  const matches = RM_LONG_OPTIONS.filter((option) =>
+    option === name || option.startsWith(name));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function isAllowedRecursiveDeleteTarget(target) {
+  const normalized = String(target).replaceAll('\\', '/');
+  if (!normalized || /(^|\/)\.\.(\/|$)/.test(normalized)) return false;
+
+  const tempVariable = normalized.match(/^(?:\$TMPDIR|\$\{TMPDIR\})(.*)$/);
+  if (tempVariable && /^(?:\/|$)/.test(tempVariable[1])) {
+    return !/[$`]/.test(tempVariable[1]);
+  }
+  // A safe-looking fallback does not make an unresolved variable safe:
+  // ${TARGET:-/tmp/scratch} may resolve to an arbitrary non-temp directory.
+  if (/[$`]/.test(normalized)) return false;
+  if (/\/tmp(?:\/|$)/.test(normalized)) return true;
+  if (/(^|\/)AppData\/Local\/Temp(?:\/|$)/i.test(normalized)) return true;
+  return /(^|\/)(?:node_modules|\.dart_tool|coverage)(?:\/|$)/.test(normalized);
+}
+
+function isUnsafeRecursiveForceDelete({
+  tokens, index, end, untrustedArguments,
+}) {
+  let recursive = false;
+  let force = false;
+  let optionsEnded = false;
+  const targets = [];
+
+  for (let cursor = index + 1; cursor < end; cursor += 1) {
+    const token = tokens[cursor];
+    const redirection = token.match(
+      /^\d*(?:<<<|<<-?|<>|>>|>\||<&|>&|<|>)(.*)$/s,
+    );
+    if (redirection) {
+      if (!redirection[1]) cursor += 1;
+      continue;
+    }
+
+    if (!optionsEnded && token === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (!optionsEnded && token.startsWith('--') && token.length > 2) {
+      const equalsAt = token.indexOf('=');
+      const name = token.slice(2, equalsAt === -1 ? undefined : equalsAt);
+      const option = resolveRmLongOption(name);
+      recursive ||= option === 'recursive';
+      force ||= option === 'force';
+      continue;
+    }
+    if (!optionsEnded && /^-[^-]/.test(token)) {
+      const shortOptions = token.slice(1);
+      recursive ||= shortOptions.includes('r') || shortOptions.includes('R');
+      force ||= shortOptions.includes('f');
+      continue;
+    }
+    targets.push(token);
+  }
+
+  if (!recursive || !force) return false;
+  if (untrustedArguments) return true;
+  return targets.some((target) => !isAllowedRecursiveDeleteTarget(target));
+}
+
+function invocationArguments({ tokens, index, end }) {
+  const args = [];
+  for (let cursor = index + 1; cursor < end; cursor += 1) {
+    const redirection = tokens[cursor].match(
+      /^\d*(?:<<<|<<-?|<>|>>|>\||<&|>&|<|>)(.*)$/s,
+    );
+    if (redirection) {
+      if (!redirection[1]) cursor += 1;
+      continue;
+    }
+    args.push(tokens[cursor]);
+  }
+  return args;
+}
+
+function resolveGitLongOption(arg, options) {
+  if (!arg.startsWith('--') || arg === '--') return null;
+  const rawName = arg.slice(2).split('=', 1)[0];
+  if (options.includes(rawName)) return { name: rawName, negated: false };
+
+  const negated = rawName.startsWith('no-');
+  const name = negated ? rawName.slice(3) : rawName;
+  if (options.includes(name)) return { name, negated };
+  const matches = options.filter((option) => option.startsWith(name));
+  return matches.length === 1 ? { name: matches[0], negated } : null;
+}
+
+function recordInlineGitAlias(aliases, value) {
+  const match = String(value).match(/^alias\.([^=]+)=(.*)$/is);
+  if (match) aliases.set(match[1].toLowerCase(), match[2]);
+}
+
+function recordEnvironmentGitAlias(aliases, value) {
+  const match = String(value).match(/^alias\.([^=]+)=/i);
+  if (match) aliases.set(match[1].toLowerCase(), null);
+}
+
+function expandInlineGitAlias(command, args, aliases) {
+  const seen = new Set();
+  let expandedCommand = command;
+  let expandedArgs = args;
+
+  while (aliases.has(expandedCommand)) {
+    if (seen.has(expandedCommand)) {
+      return { command: 'unsafe-alias', args: [], untrustedArguments: true };
+    }
+    seen.add(expandedCommand);
+    const configuredAlias = aliases.get(expandedCommand);
+    if (typeof configuredAlias !== 'string') {
+      return { command: 'unsafe-alias', args: [], untrustedArguments: true };
+    }
+    const aliasValue = configuredAlias.trim();
+    if (aliasValue.startsWith('!')) {
+      return { command: 'unsafe-alias', args: [], untrustedArguments: true };
+    }
+    const aliasTokens = tokenizeShell(aliasValue);
+    if (aliasTokens.length === 0
+        || aliasTokens[0].startsWith('-')
+        || aliasTokens.some((token) => COMMAND_SEPARATORS.has(token))) {
+      return { command: 'unsafe-alias', args: [], untrustedArguments: true };
+    }
+    expandedCommand = basename(aliasTokens[0]).toLowerCase();
+    expandedArgs = [...aliasTokens.slice(1), ...expandedArgs];
+  }
+
+  return { command: expandedCommand, args: expandedArgs };
+}
+
+function parseGitInvocation(invocation) {
+  const invocationArgs = invocationArguments(invocation);
+  const aliases = new Map();
+  let cursor = 0;
+
+  while (cursor < invocationArgs.length) {
+    const option = invocationArgs[cursor];
+    if (option === '--') {
+      cursor += 1;
+      break;
+    }
+    if (GIT_TERMINAL_GLOBAL_OPTIONS.has(option)
+        || option.startsWith('--list-cmds=')) return null;
+    if (option.startsWith('--exec-path=')) {
+      cursor += 1;
+      continue;
+    }
+    if (GIT_GLOBAL_OPTIONS_WITH_VALUES.has(option)) {
+      if (cursor + 1 >= invocationArgs.length) return null;
+      if (option === '-c') recordInlineGitAlias(aliases, invocationArgs[cursor + 1]);
+      if (option === '--config-env') {
+        recordEnvironmentGitAlias(aliases, invocationArgs[cursor + 1]);
+      }
+      cursor += 2;
+      continue;
+    }
+    if (/^-c.+/.test(option)) {
+      recordInlineGitAlias(aliases, option.slice(2));
+      cursor += 1;
+      continue;
+    }
+    if (option.startsWith('--config-env=')) {
+      recordEnvironmentGitAlias(aliases, option.slice('--config-env='.length));
+      cursor += 1;
+      continue;
+    }
+    if (/^-C.+/.test(option)
+        || /^--(?:git-dir|work-tree|namespace|super-prefix|attr-source)=/.test(option)) {
+      cursor += 1;
+      continue;
+    }
+    if (GIT_GLOBAL_FLAGS.has(option)) {
+      cursor += 1;
+      continue;
+    }
+    if (option.startsWith('-')) return null;
+    break;
+  }
+
+  if (cursor >= invocationArgs.length) return null;
+  const expanded = expandInlineGitAlias(
+    basename(invocationArgs[cursor]).toLowerCase(),
+    invocationArgs.slice(cursor + 1),
+    aliases,
+  );
+  return {
+    ...expanded,
+    untrustedArguments: expanded.untrustedArguments
+      || invocation.untrustedArguments,
+  };
+}
+
+function hasActiveGitOption(args, longOptions, shortOptions = '') {
+  let optionsEnded = false;
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (optionsEnded) continue;
+    if (longOptions.has(arg)) return true;
+    if (/^-[^-]/.test(arg)
+        && [...arg.slice(1)].some((flag) => shortOptions.includes(flag))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseShortOptionCluster(arg, valueOptions = '') {
+  const flags = [];
+  const cluster = arg.slice(1);
+  for (let index = 0; index < cluster.length; index += 1) {
+    const flag = cluster[index];
+    if (valueOptions.includes(flag)) {
+      return {
+        flags,
+        valueOption: flag,
+        hasAttachedValue: index + 1 < cluster.length,
+      };
+    }
+    flags.push(flag);
+  }
+  return { flags, valueOption: null, hasAttachedValue: false };
+}
+
+function gitRestoreOverwritesWorktree({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+  let optionsEnded = false;
+  let staged = false;
+  let worktree = false;
+  let pathSeen = false;
+
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (optionsEnded) {
+      pathSeen = true;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      const option = resolveGitLongOption(arg, GIT_RESTORE_LONG_OPTIONS);
+      if (!option) continue;
+      if (option.name === 'staged') staged = !option.negated;
+      if (option.name === 'worktree') worktree = !option.negated;
+      if (option.name === 'pathspec-from-file' && !option.negated) {
+        pathSeen = true;
+      }
+      if (!arg.includes('=') && !option.negated
+          && ['source', 'conflict', 'pathspec-from-file'].includes(option.name)) {
+        cursor += 1;
+      }
+      continue;
+    }
+    if (/^-[^-]/.test(arg)) {
+      const shortOptions = parseShortOptionCluster(arg, 's');
+      staged ||= shortOptions.flags.includes('S');
+      worktree ||= shortOptions.flags.includes('W')
+        || shortOptions.flags.includes('2')
+        || shortOptions.flags.includes('3');
+      if (shortOptions.valueOption && !shortOptions.hasAttachedValue) cursor += 1;
+      continue;
+    }
+    if (!arg.startsWith('--')) pathSeen = true;
+  }
+
+  return pathSeen && (worktree || !staged);
+}
+
+function gitCheckoutOverwritesWorktree({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+
+  let optionsEnded = false;
+  let explicitPathMode = false;
+  let force = false;
+  let patchMode = false;
+  let positionalCount = 0;
+
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      explicitPathMode = cursor + 1 < args.length;
+      continue;
+    }
+    if (optionsEnded) {
+      positionalCount += 1;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      const option = resolveGitLongOption(arg, GIT_CHECKOUT_LONG_OPTIONS);
+      if (!option) continue;
+      if (option.name === 'force') force = !option.negated;
+      if (option.name === 'patch') patchMode = !option.negated;
+      if (['ours', 'theirs', 'conflict', 'pathspec-from-file'].includes(option.name)
+          && !option.negated) explicitPathMode = true;
+      if (!arg.includes('=') && !option.negated
+          && ['orphan', 'conflict', 'pathspec-from-file'].includes(option.name)) {
+        cursor += 1;
+      }
+      continue;
+    }
+    if (/^-[^-]/.test(arg)) {
+      const shortOptions = parseShortOptionCluster(arg, 'bB');
+      force ||= shortOptions.flags.includes('f');
+      patchMode ||= shortOptions.flags.includes('p');
+      explicitPathMode ||= shortOptions.flags.includes('2')
+        || shortOptions.flags.includes('3');
+      if (shortOptions.valueOption && !shortOptions.hasAttachedValue) cursor += 1;
+      continue;
+    }
+    if (!arg.startsWith('-')) positionalCount += 1;
+  }
+
+  // A single positional can be either a branch or a path (`git checkout X`).
+  // Static parsing cannot disambiguate it, so use `git switch X` for branches.
+  return force || explicitPathMode || patchMode || positionalCount >= 1;
+}
+
+function protectedPushDestination(refspec) {
+  const withoutForce = refspec.startsWith('+') ? refspec.slice(1) : refspec;
+  if (withoutForce === ':') return true;
+  const separator = withoutForce.indexOf(':');
+  const destination = separator === -1
+    ? withoutForce
+    : withoutForce.slice(separator + 1);
+  const shortDestination = destination.replace(/^refs\/heads\//, '');
+  if (shortDestination === 'HEAD' || shortDestination === '@') return true;
+  if (PROTECTED_GIT_BRANCHES.has(shortDestination)) return true;
+  if (!shortDestination.includes('*')) return false;
+  const escapedPattern = shortDestination
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replaceAll('*', '.*');
+  const destinationPattern = new RegExp(`^${escapedPattern}$`);
+  return [...PROTECTED_GIT_BRANCHES].some((branch) =>
+    destinationPattern.test(branch));
+}
+
+function gitPushRewritesProtectedBranch({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+  let optionsEnded = false;
+  const forceOptions = new Set();
+  let deleteRefs = false;
+  let mirror = false;
+  let pushAll = false;
+  let pushTags = false;
+  let dryRun = false;
+  let repositoryFromOption = false;
+  const positionals = [];
+  const valueOptions = new Set([
+    '--repo', '--recurse-submodules', '--receive-pack', '--exec',
+    '--push-option', '--server-option', '-o',
+  ]);
+
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (!optionsEnded && arg.startsWith('--')) {
+      const option = resolveGitLongOption(arg, GIT_PUSH_LONG_OPTIONS);
+      if (!option) continue;
+      if (['force', 'force-with-lease'].includes(option.name)) {
+        if (option.negated) forceOptions.delete(option.name);
+        else forceOptions.add(option.name);
+      }
+      if (option.name === 'delete') deleteRefs = !option.negated;
+      if (option.name === 'mirror') mirror = !option.negated;
+      if (option.name === 'all' || option.name === 'branches') {
+        pushAll = !option.negated;
+      }
+      if (option.name === 'tags') pushTags = !option.negated;
+      if (option.name === 'dry-run') dryRun = !option.negated;
+      if (valueOptions.has(`--${option.name}`) && !option.negated) {
+        repositoryFromOption ||= option.name === 'repo';
+        if (!arg.includes('=')) cursor += 1;
+      }
+      continue;
+    }
+    if (!optionsEnded && /^-[^-]/.test(arg)) {
+      const shortOptions = parseShortOptionCluster(arg, 'o');
+      if (shortOptions.flags.includes('f')) forceOptions.add('force');
+      deleteRefs ||= shortOptions.flags.includes('d');
+      dryRun ||= shortOptions.flags.includes('n');
+      if (shortOptions.valueOption && !shortOptions.hasAttachedValue) cursor += 1;
+      continue;
+    }
+    positionals.push(arg);
+  }
+
+  if (dryRun) return false;
+  const force = forceOptions.size > 0;
+  if (mirror || (force && pushAll)) return true;
+  const refspecs = repositoryFromOption ? positionals : positionals.slice(1);
+  if (force && refspecs.length === 0) return !pushTags;
+  return refspecs.some((refspec) => {
+    const forcedRefspec = refspec.startsWith('+');
+    const deleteRefspec = refspec.replace(/^\+/, '').startsWith(':');
+    return (force || deleteRefs || forcedRefspec || deleteRefspec)
+      && protectedPushDestination(refspec);
+  });
+}
+
+function gitStashMutatesWorktree({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+  let action = null;
+  let optionsEnded = false;
+
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (optionsEnded) continue;
+    if (arg === '--message' || arg === '--pathspec-from-file') {
+      cursor += 1;
+      continue;
+    }
+    if (arg.startsWith('--message=') || arg.startsWith('--pathspec-from-file=')) {
+      continue;
+    }
+    if (/^-[^-]/.test(arg)) {
+      if (arg === '-h') return false;
+      const shortOptions = parseShortOptionCluster(arg, 'm');
+      if (shortOptions.flags.includes('h')) return false;
+      if (shortOptions.valueOption && !shortOptions.hasAttachedValue) cursor += 1;
+      continue;
+    }
+    if (arg === '--help') return false;
+    action ??= arg;
+  }
+  return action !== 'list' && action !== 'show';
+}
+
+function gitResetDiscardsWork({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+  let optionsEnded = false;
+  let mode = null;
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (optionsEnded || !arg.startsWith('--')) continue;
+    const option = resolveGitLongOption(arg, GIT_RESET_LONG_OPTIONS);
+    if (option && ['mixed', 'soft', 'hard', 'merge', 'keep'].includes(option.name)) {
+      mode = option.negated ? null : option.name;
+    }
+    if (option?.name === 'pathspec-from-file'
+        && !option.negated && !arg.includes('=')) cursor += 1;
+  }
+  return ['hard', 'merge', 'keep'].includes(mode);
+}
+
+function gitCleanDeletesFiles({ args, untrustedArguments }) {
+  if (untrustedArguments) return true;
+  let optionsEnded = false;
+  let dryRun = false;
+  let help = false;
+  for (let cursor = 0; cursor < args.length; cursor += 1) {
+    const arg = args[cursor];
+    if (!optionsEnded && arg === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (optionsEnded) continue;
+    if (arg.startsWith('--')) {
+      const option = resolveGitLongOption(arg, GIT_CLEAN_LONG_OPTIONS);
+      if (!option) continue;
+      if (option.name === 'dry-run') dryRun = !option.negated;
+      if (option.name === 'help') help = !option.negated;
+      if (option.name === 'exclude' && !arg.includes('=')) cursor += 1;
+      continue;
+    }
+    if (/^-[^-]/.test(arg)) {
+      const shortOptions = parseShortOptionCluster(arg, 'e');
+      dryRun ||= shortOptions.flags.includes('n');
+      help ||= shortOptions.flags.includes('h');
+      if (shortOptions.valueOption && !shortOptions.hasAttachedValue) cursor += 1;
+    }
+  }
+  // clean.requireForce can be disabled in repository or user configuration,
+  // so only a dry-run or help invocation is statically guaranteed not to delete.
+  return !dryRun && !help;
 }
 
 function isLocalHost(value) {
@@ -832,15 +1431,24 @@ try {
     cmd,
     psqlInvocations,
   );
+  const rmInvocations = findExecutableInvocations(cmd, isRmExecutable);
+  const gitInvocations = findExecutableInvocations(cmd, isGitExecutable)
+    .map(parseGitInvocation)
+    .filter(Boolean);
 
-  // rm -rf at a command position, outside temp/build paths
-  if (/(^|[;&|]\s*|\$\(\s*)rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\b/m.test(code) &&
-      !/(\/tmp\/|\$TMPDIR|AppData\\?\/?Local\\?\/?Temp|node_modules|\.dart_tool|coverage\/)/i.test(code)) {
+  // Recursive forced deletes are allowed only when every resolved target is a
+  // disposable temp/build path. A safe target in another command must never
+  // exempt an unsafe deletion elsewhere in the payload.
+  if (rmInvocations.some(isUnsafeRecursiveForceDelete)) {
     deny('rm -rf outside temp/build dirs needs a human');
   }
+  if (gitInvocations.some(({ command }) => command === 'unsafe-alias')) {
+    deny('inline git alias expansion is not statically safe');
+  }
   // force-push to protected branches
-  if (/git\s+push\b[^|;&]*(--force|-f)\b[^|;&]*\b(main|master)\b/.test(code) ||
-      /git\s+push\b[^|;&]*\b(main|master)\b[^|;&]*(--force|-f)\b/.test(code)) {
+  if (gitInvocations.some((invocation) =>
+    invocation.command === 'push'
+      && gitPushRewritesProtectedBranch(invocation))) {
     deny('force-push to main/master');
   }
   // destructive SQL at anything that is not clearly local
@@ -854,22 +1462,32 @@ try {
   // uncommitted work vanished mid-round. These commands discard uncommitted
   // changes wholesale and are never the right move for an agent editing a shared
   // checkout; a human can always run them directly.
-  if (/git\s+stash\b(?!\s+(list|show))/.test(code)) {
+  if (gitInvocations.some((invocation) =>
+    invocation.command === 'stash' && gitStashMutatesWorktree(invocation))) {
     deny('git stash discards EVERY uncommitted change in the shared working tree (including other agents\' in-flight edits) — commit or edit files directly instead');
   }
-  if (/git\s+reset\s+(--hard|--merge|--keep)\b/.test(code)) {
+  if (gitInvocations.some((invocation) =>
+    invocation.command === 'reset' && gitResetDiscardsWork(invocation))) {
     deny('git reset --hard/--merge discards uncommitted work in the shared tree — needs a human');
   }
-  if (/git\s+(checkout|restore)\b[^|;&]*(--force|-f)\b/.test(code)) {
-    deny('forced git checkout/restore overwrites uncommitted work — needs a human');
+  if (gitInvocations.some((invocation) =>
+    (invocation.command === 'checkout' && gitCheckoutOverwritesWorktree(invocation))
+      || (invocation.command === 'restore' && gitRestoreOverwritesWorktree(invocation)))) {
+    deny('git checkout/restore overwrites uncommitted work — needs a human');
   }
-  if (/git\s+clean\b[^|;&]*-[a-zA-Z]*[dfx]/.test(code)) {
+  if (gitInvocations.some((invocation) =>
+    invocation.command === 'clean' && gitCleanDeletesFiles(invocation))) {
     deny('git clean deletes untracked files (new source + test files) — needs a human');
   }
 
   // history rewrites / hook bypass
-  if (/git\s+(filter-repo|filter-branch)\b/.test(code)) deny('git history rewrite');
-  if (/--no-verify\b/.test(code) && /git\s+(commit|push)/.test(code)) {
+  if (gitInvocations.some(({ command }) =>
+    command === 'filter-repo' || command === 'filter-branch')) {
+    deny('git history rewrite');
+  }
+  if (gitInvocations.some(({ command, args }) =>
+    (command === 'commit' || command === 'push')
+      && hasActiveGitOption(args, new Set(['--no-verify'])))) {
     deny('git --no-verify bypasses the secret-scan hook');
   }
 

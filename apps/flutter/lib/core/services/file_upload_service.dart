@@ -14,6 +14,7 @@ import 'file_upload_outbox.dart';
 import 'file_upload_protocol.dart';
 import 'file_upload_queue_operation.dart';
 import 'file_upload_reconciler.dart';
+import 'file_upload_retry_classifier.dart';
 
 // Re-export data classes + exceptions so callers importing
 // file_upload_service.dart keep compiling without changing their imports.
@@ -89,8 +90,8 @@ class FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context, // e.g. 'message', 'profile', 'assignment'
-    // R74: originating-entity context (conversationId, clientMessageId, …) so a
-    // queued upload can reconcile the server URL back on replay (ignored online).
+    // R74: originating-entity context (conversationId, clientMessageId, …) so
+    // both foreground and replayed uploads durably reconcile the server URL.
     Map<String, dynamic>? reconcileContext,
   }) async {
     final online = _isOnline();
@@ -111,6 +112,9 @@ class FileUploadService {
         onProgress: onProgress,
         preserveDioException: true,
       );
+      if (reconcileContext != null) {
+        await _reconcile(operation.data, result);
+      }
       await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
       await _syncQueue.markCompleted(operation.id);
       return result;

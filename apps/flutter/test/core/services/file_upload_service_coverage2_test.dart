@@ -200,10 +200,10 @@ void main() {
         isNot(contains('/files/confirm')),
       );
       expect(ctx.queue.pending, hasLength(1));
-      expect(
-        ctx.queue.pending.single.data.containsKey('uploadedPath'),
-        isFalse,
-      );
+      final data = ctx.queue.pending.single.data;
+      expect(data['uploadedPath'], 'uploads/file-step2-fail.bin');
+      expect(data['uploadPutAcknowledged'], isFalse);
+      expect(data['uploadUrl'], 'http://127.0.0.1:1/refused');
     });
   });
 }

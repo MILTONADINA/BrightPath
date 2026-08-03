@@ -59,6 +59,11 @@ export class CommunicationDeliveryService {
       dto.readAt,
       'readAt',
     );
+    const communication = await this.prisma.communications.findFirst({
+      where: { id: dto.messageId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!communication) throw new NotFoundException('Communication not found');
     const existing = await this.prisma.communication_recipients.findFirst({
       where: { tenant_id: tenantId, communication_id: dto.messageId },
       select: { id: true },

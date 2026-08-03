@@ -13,7 +13,7 @@ import {
   usePaymentAnalyticsSummary,
 } from "@/hooks/useFinanceAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { formatCurrency } from "@/lib/utils";
 import { PlanGate } from "@/components/auth/PlanGate";
 
@@ -27,16 +27,44 @@ function monthLabel(ym: string): string {
 }
 
 export function FinancialAnalytics() {
-  const { isLoading, error, data: overview } = useAdvancedAnalytics();
-  const { data: monthly } = useMonthlyRevenueTrend();
-  const { data: payments } = usePaymentAnalyticsSummary();
+  const {
+    isLoading: overviewLoading,
+    error: overviewError,
+    data: overview,
+    refetch: refetchOverview,
+  } = useAdvancedAnalytics();
+  const {
+    data: monthly,
+    isLoading: monthlyLoading,
+    error: monthlyError,
+    refetch: refetchMonthly,
+  } = useMonthlyRevenueTrend();
+  const {
+    data: payments,
+    isLoading: paymentsLoading,
+    error: paymentsError,
+    refetch: refetchPayments,
+  } = usePaymentAnalyticsSummary();
 
-  if (isLoading) return <LoadingSpinner />;
+  if (overviewLoading || monthlyLoading || paymentsLoading) {
+    return <LoadingSpinner />;
+  }
+
+  const error = overviewError ?? monthlyError ?? paymentsError;
   if (error) {
     return (
-      <Alert variant="destructive">
-        <AlertDescription>Failed to load financial analytics</AlertDescription>
-      </Alert>
+      <ErrorState
+        error={error}
+        title="Failed to load financial analytics"
+        message="Financial figures are unavailable. Retry before using this dashboard."
+        retry={() => {
+          void Promise.all([
+            refetchOverview(),
+            refetchMonthly(),
+            refetchPayments(),
+          ]);
+        }}
+      />
     );
   }
 

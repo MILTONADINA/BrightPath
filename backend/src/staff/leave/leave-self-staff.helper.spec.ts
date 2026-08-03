@@ -137,20 +137,45 @@ describe('LeaveSelfStaffHelper', () => {
       ({ userRoles: roles, user: { sub, tenant_id: 'tenant-1' } }) as any;
 
     it('lets a manager (admin) read ANY staffId without a self lookup', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'peer-staff' });
       await expect(
         helper.assertManagerOrSelf(reqWith(['admin']), 'peer-staff'),
       ).resolves.toBeUndefined();
-      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'peer-staff',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
     });
 
     it('lets a principal and a hod read any staffId (manager set)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'peer-staff' });
       await expect(
         helper.assertManagerOrSelf(reqWith(['principal']), 'peer-staff'),
       ).resolves.toBeUndefined();
       await expect(
         helper.assertManagerOrSelf(reqWith(['hod']), 'peer-staff'),
       ).resolves.toBeUndefined();
-      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.staff.findFirst).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects a manager target that is missing, deleted, or outside the tenant', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['admin']), 'foreign-staff'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-staff',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
     });
 
     it('lets a non-manager (teacher) read their OWN resolved staff PK', async () => {

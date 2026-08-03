@@ -18,7 +18,13 @@ describe('StudentsByProfileController', () => {
     sub = 'user-1',
     tenantId = 'tenant-1',
     userRoles: string[] = ['admin'],
-  ) => ({ user: { sub, tenant_id: tenantId }, userRoles }) as any;
+    authorizedRoles: string[] = userRoles,
+  ) =>
+    ({
+      user: { sub, tenant_id: tenantId },
+      userRoles,
+      authorizedRoles,
+    }) as any;
 
   const noTenantReq = { user: { sub: 'u1' }, userRoles: ['admin'] } as any;
 
@@ -44,6 +50,30 @@ describe('StudentsByProfileController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('forwards only route-authorized roles to all relationship guards', () => {
+    const req = mockReq(
+      'parent-1',
+      'tenant-1',
+      ['parent', 'security'],
+      ['parent'],
+    );
+
+    controller.getByProfile('profile-1', req);
+    controller.getByProfileWithEnrollments('profile-1', req);
+    controller.getStudentIdByProfile('profile-1', req);
+
+    for (const call of [
+      mockStudentsService.getByProfile,
+      mockStudentsService.getByProfileWithEnrollments,
+      mockStudentsService.getStudentIdByProfile,
+    ]) {
+      expect(call).toHaveBeenCalledWith('profile-1', 'tenant-1', {
+        userId: 'parent-1',
+        roles: ['parent'],
+      });
+    }
   });
 
   describe('@Roles metadata', () => {
@@ -98,7 +128,7 @@ describe('StudentsByProfileController', () => {
       await controller.getByProfile('p1', noTenantReq);
       expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('p1', '', {
         userId: 'u1',
-        roles: ['admin'],
+        roles: [],
       });
     });
   });
@@ -126,7 +156,7 @@ describe('StudentsByProfileController', () => {
       await controller.getByProfileWithEnrollments('p1', noTenantReq);
       expect(
         mockStudentsService.getByProfileWithEnrollments,
-      ).toHaveBeenCalledWith('p1', '', { userId: 'u1', roles: ['admin'] });
+      ).toHaveBeenCalledWith('p1', '', { userId: 'u1', roles: [] });
     });
   });
 
@@ -149,7 +179,7 @@ describe('StudentsByProfileController', () => {
       expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
         'p1',
         '',
-        { userId: 'u1', roles: ['admin'] },
+        { userId: 'u1', roles: [] },
       );
     });
   });

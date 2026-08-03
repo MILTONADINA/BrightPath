@@ -175,6 +175,44 @@ describe('PaymentCleanupResolverService', () => {
       );
     });
 
+    it('quarantines provider-completed cash that would over-credit the remaining invoice balance', async () => {
+      // Another payment won the race and left only 20 due (80/100 paid): after
+      // this captured 30 is incremented, the canonical read sees 110/100.
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 110,
+        total_amount: 100,
+      });
+
+      await service.applyResolutions(
+        [
+          {
+            payment: makePayment({ amount: 30 }),
+            metadata: { provider_status: 'completed' },
+            retryCount: 1,
+          },
+        ],
+        [],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({
+              needs_review: true,
+              provider_status: 'completed',
+            }),
+          }),
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'needs_review' }),
+        }),
+      );
+    });
+
     it('quarantines one uncreditable completion without blocking another tenant', async () => {
       mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
       mockTx.invoices.updateMany.mockImplementation(

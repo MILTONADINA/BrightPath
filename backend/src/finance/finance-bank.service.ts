@@ -38,6 +38,7 @@ export class FinanceBankService {
   async bankInitiate(
     userId: string,
     dto: BankInitiateDto,
+    authorizedRoles?: string[],
   ): Promise<{ id: string }> {
     const t = await this.tenant(userId);
     if (!t) throw new NotFoundException('No tenant for user');
@@ -54,7 +55,13 @@ export class FinanceBankService {
 
     // A PARENT/STUDENT caller must be linked to the invoice's student (403 if
     // not) so a family cannot record a transfer against another family's invoice.
-    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
 
     // Idempotency: a double-submit must not write a second pending row.
     const dup = await findRecentPendingPayment(this.prisma, {

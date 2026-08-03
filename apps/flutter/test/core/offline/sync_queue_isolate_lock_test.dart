@@ -189,6 +189,71 @@ void main() {
     },
   );
 
+  test('retirement drains active and already-queued leases before removal',
+      () async {
+    final lockName = _uniqueLockName('retirement');
+    final firstLock = SyncQueueIsolateLock.forTesting(
+      lockName: lockName,
+      acquisitionAttemptTimeout: const Duration(seconds: 1),
+      maxAcquireAttempts: 2,
+    );
+    final secondLock = SyncQueueIsolateLock.forTesting(
+      lockName: lockName,
+      acquisitionAttemptTimeout: const Duration(seconds: 1),
+      maxAcquireAttempts: 2,
+    );
+    final lateLock = SyncQueueIsolateLock.forTesting(
+      lockName: lockName,
+      acquisitionAttemptTimeout: const Duration(milliseconds: 5),
+      maxAcquireAttempts: 1,
+    );
+    final firstLease = await firstLock.acquire();
+    SyncQueueIsolateLease? secondLease;
+    final secondAcquisition = secondLock.acquire().then((lease) {
+      secondLease = lease;
+      return lease;
+    });
+    expect(firstLock.queuedWaiterCountForTesting, 1);
+    var retired = false;
+    final retirement = firstLock
+        .retireOwnedCoordinatorForTesting()
+        .whenComplete(() => retired = true);
+
+    try {
+      await Future<void>.delayed(Duration.zero);
+      expect(retired, isFalse);
+      expect(IsolateNameServer.lookupPortByName(lockName), isNotNull);
+      await expectLater(
+        lateLock.acquire(),
+        throwsA(_acquisitionFailure(lockName, 1)),
+      );
+      expect(firstLock.queuedWaiterCountForTesting, 1);
+
+      firstLease.release();
+      secondLease = await secondAcquisition;
+      await Future<void>.delayed(Duration.zero);
+      expect(retired, isFalse, reason: 'the queued lease is now the owner');
+
+      secondLease?.release();
+      await retirement.timeout(const Duration(seconds: 1));
+      expect(IsolateNameServer.lookupPortByName(lockName), isNull);
+
+      final replacement = await secondLock.acquire();
+      replacement.release();
+    } finally {
+      firstLease.release();
+      try {
+        secondLease ??=
+            await secondAcquisition.timeout(const Duration(seconds: 1));
+      } catch (_) {
+        // A preceding assertion should not leave the test coordinator alive.
+      }
+      secondLease?.release();
+      await retirement.timeout(const Duration(seconds: 1));
+      secondLock.disposeOwnedCoordinatorForTesting();
+    }
+  });
+
   test(
     'unresponsive coordinator throws after the bounded attempt count',
     () async {
@@ -228,6 +293,11 @@ void main() {
         await messagesObserved.future.timeout(const Duration(seconds: 1));
         expect(acquireCount, 2);
         expect(cancelCount, 2);
+        expect(
+          IsolateNameServer.lookupPortByName(lockName),
+          blackHole.sendPort,
+          reason: 'silence cannot prove that a registered actor is dead',
+        );
       } finally {
         IsolateNameServer.removePortNameMapping(lockName);
         blackHole.close();
@@ -279,6 +349,11 @@ void main() {
         await messagesObserved.future.timeout(const Duration(seconds: 1));
         expect(acquireCount, 2);
         expect(cancelCount, 2);
+        expect(
+          IsolateNameServer.lookupPortByName(lockName),
+          ackOnly.sendPort,
+          reason: 'an acknowledgement without a grant is still a live actor',
+        );
       } finally {
         IsolateNameServer.removePortNameMapping(lockName);
         ackOnly.close();

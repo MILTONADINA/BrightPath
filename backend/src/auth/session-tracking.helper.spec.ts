@@ -105,9 +105,46 @@ describe('session tracking', () => {
       expect(prisma.user_sessions.create).not.toHaveBeenCalled();
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { user_id: 'u-1', session_token: 'sess-1' },
+          where: {
+            user_id: 'u-1',
+            session_token: 'sess-1',
+            is_active: true,
+            ended_at: null,
+          },
         }),
       );
+    });
+
+    it('never reactivates or recreates a revoked session tombstone', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
+      prisma.user_sessions.findFirst.mockResolvedValue({
+        id: 'revoked-row',
+        is_active: false,
+        ended_at: new Date(),
+      });
+
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'u-1',
+        tenantId: 't-1',
+        payload: p(),
+        ip: null,
+        userAgent: null,
+      });
+
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id: 'u-1',
+            session_token: 'sess-1',
+            is_active: true,
+            ended_at: null,
+          },
+        }),
+      );
+      const data = prisma.user_sessions.updateMany.mock.calls[0][0].data;
+      expect(data).not.toHaveProperty('is_active');
+      expect(data).not.toHaveProperty('ended_at');
+      expect(prisma.user_sessions.create).not.toHaveBeenCalled();
     });
 
     it('does nothing when the token carries no session_id', async () => {

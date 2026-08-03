@@ -36,6 +36,10 @@ vi.mock('@/lib/services/rpcService', () => ({
   initializeTenantForSignup: vi.fn()
 }));
 
+vi.mock('@/lib/entitlements/planService', () => ({
+  subscribeToPlan: vi.fn(),
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { post: vi.fn() }
 }));
@@ -85,6 +89,7 @@ import { SetupWizard } from '@/components/auth/SetupWizard';
 import { fetchUserProfile } from '@/lib/api/auth';
 import { fetchCountryPresetById } from '@/lib/api/settings';
 import { initializeTenantForSignup } from '@/lib/services/rpcService';
+import { subscribeToPlan } from '@/lib/entitlements/planService';
 import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -135,5 +140,30 @@ describe('SetupWizard', () => {
     // GradeScaleBandDto omits them and forbidNonWhitelisted would 400 the request.
     expect(body).not.toHaveProperty('tenant_id');
     expect(body).not.toHaveProperty('school_id');
+  });
+
+  it('persists the selected plan after tenant initialization', async () => {
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+    vi.mocked(fetchCountryPresetById).mockResolvedValue({
+      currency: 'KES',
+      grading_system: {},
+      academic_structure: {},
+    } as any);
+    vi.mocked(initializeTenantForSignup).mockResolvedValue({
+      tenant_id: 't1',
+      school_id: 's1',
+    } as any);
+    vi.mocked(subscribeToPlan).mockResolvedValue({ status: 'trial' } as any);
+
+    const { getByTestId } = wrap(<SetupWizard />);
+
+    await waitFor(() => getByTestId('select-country'));
+    fireEvent.click(getByTestId('select-country'));
+    fireEvent.click(getByTestId('select-plan'));
+    fireEvent.click(getByTestId('submit-school'));
+
+    await waitFor(() => {
+      expect(subscribeToPlan).toHaveBeenCalledWith('t1', 'pro', true);
+    });
   });
 });

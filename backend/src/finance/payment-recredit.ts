@@ -1,9 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { creditInvoice } from './credit-invoice';
 import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import {
   assertNoRefundMetadataForLedgerChange,
   preparePaymentMetadataUpdate,
@@ -181,10 +181,13 @@ export async function applyPaymentUpdate(
   // role bypasses RLS, so any provided cross-tenant FK must be verified here.
   if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
-      where: { id: newInvoiceId, tenant_id: tenantId },
-      select: { id: true, student_id: true, currency: true },
+      where: { id: newInvoiceId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true, student_id: true, currency: true, status: true },
     });
     if (!target) throw new NotFoundException('Invoice not found');
+    if (newCredits && TERMINAL_CREDIT_STATUSES.includes(target.status)) {
+      throw new BadRequestException('Invoice is terminal or unavailable');
+    }
     // R118: mirror the create-path invariant (payments-write) — a payment may
     // only be re-pointed to an invoice for the SAME student, else student A's
     // cash would settle student B's balance (ledger pollution).
@@ -258,10 +261,10 @@ export async function applyPaymentUpdate(
   // it cannot over-balance since it restores exactly what was just reversed.
   if (ledgerShapeChanged && newCredits && useAllocations) {
     for (const a of allocations) {
-      await creditInvoice(tx, tenantId, a.invoice_id, a.amount);
+      await creditRequired(tx, tenantId, a.invoice_id, a.amount);
     }
   } else if (ledgerShapeChanged && newCredits && newInvoiceId) {
-    await creditInvoice(tx, tenantId, newInvoiceId, newAmount);
+    await creditRequired(tx, tenantId, newInvoiceId, newAmount);
     // The pre-check above (96-111) reads amount_paid BEFORE this increment, so
     // two concurrent PATCHes both see the stale total, both pass, and both
     // credit → over-credit past total (TOCTOU). The atomic {increment}

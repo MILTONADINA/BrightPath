@@ -22,7 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { requireStudentIdForNonStaff } from './require-student-id.util';
+import { requireStudentId } from './require-student-id.util';
 import { JssService } from './services/jss.service';
 import {
   JoinClubDto,
@@ -75,7 +75,7 @@ export class InstitutionJssClubsController {
     // non-staff callers so that whole-tenant PII leak is closed. Mirrors the
     // jss/career-interests + jss/practical-scores + primary/kcpe-progress
     // pattern (round-30 sweep).
-    requireStudentIdForNonStaff(req.userRoles, studentId);
+    requireStudentId(req.authorizedRoles ?? req.userRoles, studentId);
     return this.jssService.getClubMemberships(req.user.sub, clubId, studentId);
   }
 

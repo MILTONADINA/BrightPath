@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
+import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 
 /** Fail closed if the actor cannot revoke every tenant role held by target. */
 export async function assertActorCanDeprovision(
@@ -12,9 +13,14 @@ export async function assertActorCanDeprovision(
   const [actorRoles, targetRoles] = await Promise.all([
     resolveInviterRoles(prisma, tenantId, actorUserId),
     prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: this distinct authorization catalogue must
+      // include every role before the uncapped tenant-role deletion below.
       where: { user_id: targetUserId, tenant_id: tenantId },
       select: { role: true },
-      take: 100,
+      // A user can hold the same role in more than 100 organizations. This
+      // authorization scan must cover every distinct role before the uncapped
+      // delete below; an arbitrary page can omit a protected OWNER grant.
+      distinct: ['role'],
     }),
   ]);
   for (const { role } of targetRoles) {
@@ -40,6 +46,7 @@ export async function deprovisionProfile(
   id: string,
 ) {
   return prisma.$transaction(async (tx) => {
+    await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
     const profile = await tx.profiles.update({
       where: { id },
       data: { status: 'archived', archived_at: new Date() },

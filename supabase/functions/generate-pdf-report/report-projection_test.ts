@@ -89,6 +89,8 @@ Deno.test("fee_collection: keeps narrow student name + amount + date only", () =
   const safe = toSafeReportData("fee_collection", [
     {
       id: "p1",
+      status: "completed",
+      deleted_at: null,
       amount: 500,
       created_at: "2026-01-01",
       tenant_id: "t1",

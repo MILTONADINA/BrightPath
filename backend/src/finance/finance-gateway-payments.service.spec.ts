@@ -31,6 +31,7 @@ describe('FinanceGatewayPaymentsService', () => {
           total_amount: 1000,
           amount_paid: 0,
           currency: 'KES',
+          status: 'pending',
         }),
       },
       payments: {
@@ -139,13 +140,16 @@ describe('FinanceGatewayPaymentsService', () => {
     // reservation that follows this read, both requests reach the provider
     // before either pending row exists — exactly the production TOCTOU race.
     const readers: Array<(value: null) => void> = [];
-    prisma.payments.findFirst.mockImplementation(
-      () =>
-        new Promise<null>((resolve) => {
-          readers.push(resolve);
-          if (readers.length === 2) readers.forEach((done) => done(null));
-        }),
-    );
+    prisma.payments.findFirst.mockImplementation((query: any) => {
+      // The expired-reservation safety read is a separate, unbounded pending
+      // lookup. It must not join the two deliberately synchronized replay
+      // reads below or this test harness itself deadlocks.
+      if (!query.where.created_at) return Promise.resolve(null);
+      return new Promise<null>((resolve) => {
+        readers.push(resolve);
+        if (readers.length === 2) readers.forEach((done) => done(null));
+      });
+    });
 
     await Promise.all([
       service.initiateMpesa(
@@ -190,6 +194,7 @@ describe('FinanceGatewayPaymentsService', () => {
       total_amount: 100.5,
       amount_paid: 0,
       currency: 'KES',
+      status: 'pending',
     });
 
     const result = await service.initiateMpesa(
@@ -202,6 +207,29 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-KES invoice before reserving or contacting Daraja', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 10_000,
+      amount_paid: 0,
+      currency: 'NGN',
+      status: 'pending',
+    });
+
+    const result = await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-ngn', phoneNumber: '254700', amount: 10_000 },
+      1_700_000_000_000,
+    );
+
+    expect(result.status).toBe('failed');
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
@@ -334,6 +362,7 @@ describe('FinanceGatewayPaymentsService', () => {
       total_amount: 100,
       amount_paid: 80,
       currency: 'KES',
+      status: 'partial',
     });
     const res = await service.initiateMpesa(
       U,

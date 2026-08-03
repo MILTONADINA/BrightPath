@@ -1,12 +1,14 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 
 const logger = new Logger('StaffOffboarding');
 
 /** Effectively permanent Supabase auth ban (~100 years). */
 const BAN_DURATION = '876000h';
+const SERIALIZABLE_ATTEMPTS = 3;
 
 /**
  * DELETE /staff/:id is the ONLY staff-termination path in the backend, so it
@@ -23,23 +25,26 @@ const BAN_DURATION = '876000h';
  * Flutter app. `classes.class_teacher_id` also kept pointing at the tombstoned
  * staff row.
  *
- * One batch transaction (all-or-nothing — a partial revocation is the bug):
+ * One serializable transaction (all-or-nothing — a partial revocation is the
+ * bug):
  *  - staff.deleted_at            → tombstone (directory removal)
  *  - staff.employment_status     → 'terminated' (HR state transition)
  *  - classes.class_teacher_id    → NULL where it points at this staff row
  *  - user_roles                  → deleteMany, TENANT-SCOPED (a user may hold
  *                                  legitimate roles in another tenant)
- *  - profiles.status             → 'archived' (one of SupabaseStrategy's
+ *  - profiles.status             → 'archived' only when no role remains in
+ *                                  any tenant (one of SupabaseStrategy's
  *                                  DISABLED_STATUSES → next request 401s).
  *                                  NOTE: 'inactive' is NOT a disabled status —
  *                                  using it would leave login working.
- *  - user_sessions               → end every live session
+ *  - user_sessions               → end every live session when no role remains;
+ *                                  otherwise end only this tenant's sessions
  *  - subject_assignments         → is_active: false (deactivated, NOT deleted —
  *                                  academic history is retained by design)
  *
- * Then the Supabase auth user is banned OUTSIDE the transaction: best-effort
- * (a failure there must not roll back a revocation that already succeeded) but
- * LOGGED as an error, never swallowed.
+ * Then, only when no role remains anywhere, the Supabase auth user is banned
+ * OUTSIDE the transaction: best-effort (a failure there must not roll back a
+ * revocation that already succeeded) but LOGGED as an error, never swallowed.
  *
  * Mirrors the student soft-delete cascade shape
  * (`students/student-soft-delete.helper.ts`): financial and academic history is
@@ -54,65 +59,101 @@ export async function offboardStaff(
   const now = new Date();
   const userId = staff.user_id;
 
-  const ops: Prisma.PrismaPromise<unknown>[] = [
-    // [0] The tombstone — kept as a pure `deleted_at` stamp so the soft-delete
-    // write stays exactly one concern; its BatchPayload is the return value.
-    prisma.staff.updateMany({
+  const outcome = await runOffboardingTransaction(prisma, async (tx) => {
+    if (userId) {
+      await assertOwnerRemainsAfterUserRemoval(tx, tenantId, userId);
+    }
+    // The tombstone stays a pure `deleted_at` stamp so the soft-delete write
+    // remains exactly one concern; its BatchPayload is the return value.
+    const tombstone = await tx.staff.updateMany({
       where: { id: staff.id, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: now },
-    }),
-    // The HR state transition. Separate op: `update` by primary key is safe
-    // here because the caller already resolved the row with a tenant-scoped
-    // findFirst (same pattern as StaffCoreCrudService.update).
-    prisma.staff.update({
+    });
+
+    // The HR state transition uses the primary key only because the caller
+    // already resolved the row with a tenant-scoped findFirst.
+    await tx.staff.update({
       where: { id: staff.id },
       data: { employment_status: 'terminated', updated_at: now },
-    }),
-    // classes.class_teacher_id references staff.id (relation
-    // `fk_classes_class_teacher`), so it dangles at a tombstoned row until
-    // cleared — the class keeps showing a fired teacher as its homeroom owner.
-    prisma.classes.updateMany({
+    });
+
+    await tx.classes.updateMany({
       where: { class_teacher_id: staff.id, tenant_id: tenantId },
       data: { class_teacher_id: null, updated_at: now },
-    }),
-  ];
+    });
 
-  if (userId) {
-    ops.push(
-      prisma.user_roles.deleteMany({
-        where: { user_id: userId, tenant_id: tenantId },
-      }),
-      // NOT filtered by profiles.tenant_id: that column is NULLABLE, and a
-      // profile row created outside the staff-invite flow can carry null — the
-      // filter would then match zero rows and SILENTLY skip the archive, which
-      // is the exact failure this helper exists to prevent. The id is already
-      // proven to belong to `tenantId`: it came off a tenant-scoped staff row,
-      // and staff.user_id is @unique so a user is staff in exactly one tenant.
-      prisma.profiles.updateMany({
+    if (!userId) return { tombstone, globallyDisabled: false };
+
+    await tx.user_roles.deleteMany({
+      where: { user_id: userId, tenant_id: tenantId },
+    });
+
+    // Deliberately cross-tenant: global identity state may be disabled only
+    // after proving that the user has no legitimate role anywhere else.
+    const remainingRoleCount = await tx.user_roles.count({
+      where: { user_id: userId },
+    });
+    const globallyDisabled = remainingRoleCount === 0;
+
+    if (globallyDisabled) {
+      // NOT filtered by profiles.tenant_id: that column is nullable, and a
+      // profile created outside the staff-invite flow can carry null.
+      await tx.profiles.updateMany({
         where: { id: userId },
         data: { status: 'archived', archived_at: now, updated_at: now },
-      }),
-      prisma.user_sessions.updateMany({
-        where: { user_id: userId, is_active: true },
-        data: { is_active: false, ended_at: now, updated_at: now },
-      }),
-      prisma.subject_assignments.updateMany({
-        where: {
-          teacher_user_id: userId,
-          tenant_id: tenantId,
-          is_active: true,
-        },
-        data: { is_active: false, updated_at: now },
-      }),
-    );
+      });
+    }
+
+    await tx.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        ...(globallyDisabled ? {} : { tenant_id: tenantId }),
+        is_active: true,
+      },
+      data: { is_active: false, ended_at: now, updated_at: now },
+    });
+    await tx.subject_assignments.updateMany({
+      where: {
+        teacher_user_id: userId,
+        tenant_id: tenantId,
+        is_active: true,
+      },
+      data: { is_active: false, updated_at: now },
+    });
+
+    return { tombstone, globallyDisabled };
+  });
+
+  if (userId && outcome.globallyDisabled) {
+    await banAuthUser(supabase, userId, staff.id);
   }
 
-  const results = await prisma.$transaction(ops);
-  const tombstone = results[0] as Prisma.BatchPayload;
+  return outcome.tombstone;
+}
 
-  if (userId) await banAuthUser(supabase, userId, staff.id);
-
-  return tombstone;
+async function runOffboardingTransaction<T>(
+  prisma: PrismaService,
+  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  let attempts = 0;
+  for (;;) {
+    try {
+      return await prisma.$transaction(operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (error) {
+      attempts += 1;
+      const retryable =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034';
+      if (!retryable) throw error;
+      if (attempts >= SERIALIZABLE_ATTEMPTS) {
+        throw new ConflictException(
+          'Staff access changed concurrently; retry the request',
+        );
+      }
+    }
+  }
 }
 
 /**

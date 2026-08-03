@@ -444,6 +444,23 @@ describe('PaymentsWriteService', () => {
       expect(mockPrisma.payments.update).not.toHaveBeenCalled();
     });
 
+    it('rejects a fully refunded payment instead of reconciling its returned cash again', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'refunded',
+        amount: 5000,
+        invoices: { id: 'inv-1', amount_paid: 0, total_amount: 5000 },
+      });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'REC-REFUNDED'),
+      ).rejects.toThrow(/refunded.*reconcil/i);
+      expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+      expect(auditLog).not.toHaveBeenCalled();
+    });
+
     it('throws BadRequestException for payment without invoice', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findFirst.mockResolvedValue({
@@ -476,7 +493,7 @@ describe('PaymentsWriteService', () => {
       // updateMany compare-and-set, not a plain update.
       expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: { not: 'completed' } }),
+          where: expect.objectContaining({ status: 'pending' }),
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );

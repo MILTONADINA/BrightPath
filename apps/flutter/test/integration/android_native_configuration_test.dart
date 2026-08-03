@@ -88,5 +88,32 @@ void main() {
         );
       }
     });
+
+    test('forced-update links can resolve an external HTTPS handler', () {
+      final manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      final queries = RegExp(
+        r'<queries>(.*?)</queries>',
+        multiLine: true,
+        dotAll: true,
+      ).firstMatch(manifest)?.group(1);
+
+      expect(queries, isNotNull);
+      expect(
+        queries,
+        matches(
+          RegExp(
+            r'<intent>\s*'
+            r'<action android:name="android\.intent\.action\.VIEW"\s*/>\s*'
+            r'<category android:name="android\.intent\.category\.BROWSABLE"\s*/>\s*'
+            r'<data android:scheme="https"\s*/>\s*'
+            r'</intent>',
+            multiLine: true,
+          ),
+        ),
+        reason: 'Android 11+ must expose the HTTPS handler queried before a '
+            'non-dismissible forced-update screen opens Google Play.',
+      );
+    });
   });
 }

@@ -42,6 +42,7 @@ import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
+import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -131,16 +132,13 @@ class _FakeApiClient extends ApiClient {
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
 /// Supabase.instance. GradeEntryNotifier.build() reads
 /// `ref.read(authProvider).tenantId`.
-class _FakeAuthNotifier extends AuthNotifier {
-  final String? _tenantId;
-  _FakeAuthNotifier(this._tenantId);
-
-  @override
-  AuthState build() => AuthState(
-        status: AuthStatus.authenticated,
-        roles: const ['teacher'],
-        tenantId: _tenantId,
-      );
+class _FakeAuthNotifier extends FakeAuthNotifier {
+  _FakeAuthNotifier(String? tenantId)
+      : super(
+          fakeTenantId: tenantId,
+          fakeRoles: const ['teacher'],
+          fakeUserId: 'grade-entry-test-user',
+        );
 }
 
 // ---------------------------------------------------------------------------
@@ -168,6 +166,7 @@ Future<
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      appDatabaseProvider.overrideWithValue(db),
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
@@ -233,7 +232,12 @@ void main() {
       final request = ctx.api.getCalls.singleWhere(
         (call) => call.path == '/grades/assessments/list',
       );
-      expect(request.query, {'class_id': 'class-1'});
+      // R99 made this loader paginate (while-loop until !hasMore) instead of
+      // issuing one unbounded call, so the request now carries page/limit.
+      // `limit` is the PAGE SIZE, not a ceiling — asserting it here keeps the
+      // distinction explicit, because a silent cap at 100 was the original
+      // defect and a future edit that drops the loop must fail this test.
+      expect(request.query, {'class_id': 'class-1', 'page': 1, 'limit': 100});
     });
 
     test('parses a bare List payload', () async {
@@ -843,16 +847,16 @@ void main() {
       );
     });
 
-    test('a null tenant id still saves and queues an empty tenant offline',
-        () async {
+    test('a null tenant fails closed without queuing unowned work', () async {
       final ctx = await _makeContainer(isOnline: false, tenantId: null);
       addTearDown(ctx.container.dispose);
       await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
-      expect(ok, isTrue);
-      expect(ctx.queue.pending.single.tenantId, '');
+      expect(ok, isFalse);
+      expect(ctx.queue.pending, isEmpty);
+      expect(_state(ctx.container).error, contains('school'));
     });
 
     test('finishes safely when disposed during an offline save', () async {

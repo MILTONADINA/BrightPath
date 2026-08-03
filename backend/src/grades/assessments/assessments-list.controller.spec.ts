@@ -54,6 +54,9 @@ describe('AssessmentsListController', () => {
         't1',
         'Final',
         'class-1',
+        1,
+        25,
+        undefined,
       );
       expect(result).toEqual([{ id: 'a1' }]);
     });
@@ -64,6 +67,9 @@ describe('AssessmentsListController', () => {
       expect(listService.listForPortal).toHaveBeenCalledWith(
         '',
         undefined,
+        undefined,
+        1,
+        25,
         undefined,
       );
     });

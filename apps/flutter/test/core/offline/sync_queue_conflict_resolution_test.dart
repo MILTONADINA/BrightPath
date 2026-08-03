@@ -27,12 +27,14 @@ void main() {
 
   Future<void> fillConflicted(int count) async {
     for (var i = 0; i < count; i++) {
-      await manager.enqueue(makeOp(
-        id: 'c-$i',
-        entityId: 'entity-$i',
-        status: SyncStatus.conflicted,
-        timestamp: i, // ascending so 'oldest' is deterministic
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'c-$i',
+          entityId: 'entity-$i',
+          status: SyncStatus.conflicted,
+          timestamp: i, // ascending so 'oldest' is deterministic
+        ),
+      );
     }
   }
 
@@ -42,12 +44,14 @@ void main() {
       await fillConflicted(SyncQueueManager.maxQueueSize);
       expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
 
-      await manager.enqueue(makeOp(
-        id: 'fresh-pending',
-        entityId: 'fresh',
-        status: SyncStatus.pending,
-        timestamp: 999999,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'fresh-pending',
+          entityId: 'fresh',
+          status: SyncStatus.pending,
+          timestamp: 999999,
+        ),
+      );
 
       expect(manager.pendingCount, 1);
       expect(manager.pending.single.id, 'fresh-pending');
@@ -95,13 +99,15 @@ void main() {
     });
 
     test('requeueConflicted preserves identity + payload', () async {
-      await manager.enqueue(makeOp(
-        id: 'c-keep',
-        entityId: 'keep',
-        table: 'grades',
-        data: {'mark': 88},
-        status: SyncStatus.conflicted,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'c-keep',
+          entityId: 'keep',
+          table: 'grades',
+          data: {'mark': 88},
+          status: SyncStatus.conflicted,
+        ),
+      );
 
       await manager.requeueConflicted();
 
@@ -125,19 +131,21 @@ void main() {
     test(
         'a kept-mine requeue drops _base_updated_at/_version so a replay would '
         'NOT re-conflict, but keeps the user field values', () async {
-      await manager.enqueue(makeOp(
-        id: 'c-loop',
-        entityId: 'student-7',
-        table: 'grades',
-        data: {
-          'id': 'student-7',
-          'mark': 91, // the teacher's offline edit — MUST be kept
-          'notes': 'resit',
-          '_base_updated_at': '2026-06-12T08:00:00.000Z', // stale base
-          '_version': 3,
-        },
-        status: SyncStatus.conflicted,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'c-loop',
+          entityId: 'student-7',
+          table: 'grades',
+          data: {
+            'id': 'student-7',
+            'mark': 91, // the teacher's offline edit — MUST be kept
+            'notes': 'resit',
+            '_base_updated_at': '2026-06-12T08:00:00.000Z', // stale base
+            '_version': 3,
+          },
+          status: SyncStatus.conflicted,
+        ),
+      );
 
       await manager.requeueConflicted();
 
@@ -162,20 +170,146 @@ void main() {
         'temperature': 38,
         '_base_updated_at': '2026-06-12T09:30:00.000Z',
       };
-      await manager.enqueue(makeOp(
-        id: 'c-immutable',
-        entityId: 'visit-2',
-        table: 'clinic_visits',
-        data: original,
-        status: SyncStatus.conflicted,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'c-immutable',
+          entityId: 'visit-2',
+          table: 'clinic_visits',
+          data: original,
+          status: SyncStatus.conflicted,
+        ),
+      );
 
       await manager.requeueConflicted();
 
       // Stripping operates on a copy — the caller's source map is untouched.
       expect(original.containsKey('_base_updated_at'), isTrue);
-      expect(manager.pending.single.data.containsKey('_base_updated_at'),
-          isFalse,);
+      expect(
+        manager.pending.single.data.containsKey('_base_updated_at'),
+        isFalse,
+      );
+    });
+  });
+
+  group('operation-scoped conflict resolution', () {
+    test('keep-mine requeues only the selected owned conflict', () async {
+      await manager.enqueue(
+        makeOp(
+          id: 'selected',
+          entityId: 'grade-1',
+          table: 'grades',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          data: {'mark': 88, '_base_updated_at': 'stale', '_version': 2},
+          status: SyncStatus.conflicted,
+        ),
+      );
+      await manager.enqueue(
+        makeOp(
+          id: 'sibling',
+          entityId: 'attendance-1',
+          table: 'attendance_records',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          status: SyncStatus.conflicted,
+        ),
+      );
+
+      expect(
+        await manager.requeueConflictById(
+          'selected',
+          userId: 'user-1',
+          tenantId: 'tenant-1',
+        ),
+        isTrue,
+      );
+
+      expect(manager.pending.single.id, 'selected');
+      expect(
+          manager.pending.single.data.containsKey('_base_updated_at'), false);
+      expect(manager.pending.single.data.containsKey('_version'), false);
+      expect(manager.conflicted.single.id, 'sibling');
+    });
+
+    test('accept-server discards only the selected owned conflict', () async {
+      await manager.enqueue(
+        makeOp(
+          id: 'selected',
+          entityId: 'grade-1',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          status: SyncStatus.conflicted,
+        ),
+      );
+      await manager.enqueue(
+        makeOp(
+          id: 'sibling',
+          entityId: 'grade-2',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          status: SyncStatus.conflicted,
+        ),
+      );
+
+      expect(
+        await manager.discardConflictById(
+          'selected',
+          userId: 'user-1',
+          tenantId: 'tenant-1',
+        ),
+        isTrue,
+      );
+
+      expect(manager.all.single.id, 'sibling');
+      expect(manager.all.single.status, SyncStatus.conflicted);
+    });
+
+    test('foreign scope and non-conflicted ids are fail-closed', () async {
+      await manager.enqueue(
+        makeOp(
+          id: 'conflict',
+          entityId: 'grade-1',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          status: SyncStatus.conflicted,
+        ),
+      );
+      await manager.enqueue(
+        makeOp(
+          id: 'pending',
+          entityId: 'grade-2',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+        ),
+      );
+
+      expect(
+        await manager.requeueConflictById(
+          'conflict',
+          userId: 'user-2',
+          tenantId: 'tenant-1',
+        ),
+        isFalse,
+      );
+      expect(
+        await manager.discardConflictById(
+          'conflict',
+          userId: 'user-1',
+          tenantId: 'tenant-2',
+        ),
+        isFalse,
+      );
+      expect(
+        await manager.discardConflictById(
+          'pending',
+          userId: 'user-1',
+          tenantId: 'tenant-1',
+        ),
+        isFalse,
+      );
+      expect(manager.all, hasLength(2));
+      expect(manager.conflicted.single.id, 'conflict');
+      expect(manager.pending.single.id, 'pending');
     });
   });
 }

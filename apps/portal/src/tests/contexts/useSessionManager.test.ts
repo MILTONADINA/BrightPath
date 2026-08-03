@@ -1,0 +1,153 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const authState = vi.hoisted(() => ({
+  callback: undefined as undefined | ((event: string, session: any) => void),
+  getSession: vi.fn(),
+  unsubscribe: vi.fn(),
+}));
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getSession: authState.getSession,
+      onAuthStateChange: vi.fn((callback) => {
+        authState.callback = callback;
+        return { data: { subscription: { unsubscribe: authState.unsubscribe } } };
+      }),
+    },
+  },
+}));
+
+const flushClientSessionData = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+import { useSessionManager } from '@/contexts/useSessionManager';
+
+const sessionFor = (id: string) => ({
+  access_token: `token-${id}`,
+  user: { id, email: `${id}@example.test` },
+});
+
+describe('useSessionManager identity transitions', () => {
+  const setUser = vi.fn();
+  const setSession = vi.fn();
+  const setProfile = vi.fn();
+  const setRoles = vi.fn();
+  const setIsLoading = vi.fn();
+  const invalidateUserData = vi.fn();
+  const fetchUserData = vi.fn().mockResolvedValue(undefined);
+
+  const callbacks = {
+    setUser,
+    setSession,
+    setProfile,
+    setRoles,
+    setIsLoading,
+    invalidateUserData,
+    fetchUserData,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authState.callback = undefined;
+    authState.getSession.mockResolvedValue({ data: { session: sessionFor('user-a') } });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('clears the prior identity synchronously when another user signs in', async () => {
+    renderHook(() => useSessionManager(callbacks));
+    await waitFor(() => expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' })));
+    vi.clearAllMocks();
+
+    act(() => {
+      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+    });
+
+    expect(invalidateUserData).toHaveBeenCalledTimes(1);
+    expect(setProfile).toHaveBeenCalledWith(null);
+    expect(setRoles).toHaveBeenCalledWith([]);
+    expect(setIsLoading).toHaveBeenCalledWith(true);
+    expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-b' }));
+    await waitFor(() => expect(flushClientSessionData).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not clear identity state for a same-user token refresh', async () => {
+    renderHook(() => useSessionManager(callbacks));
+    await waitFor(() => expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' })));
+    vi.clearAllMocks();
+
+    act(() => {
+      authState.callback?.('TOKEN_REFRESHED', sessionFor('user-a'));
+    });
+
+    expect(invalidateUserData).toHaveBeenCalledTimes(1);
+    expect(setProfile).not.toHaveBeenCalled();
+    expect(setRoles).not.toHaveBeenCalled();
+    expect(setIsLoading).not.toHaveBeenCalledWith(true);
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+  });
+
+  it('clears identity state synchronously on a cross-tab sign-out', async () => {
+    renderHook(() => useSessionManager(callbacks));
+    await waitFor(() => expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' })));
+    vi.clearAllMocks();
+
+    act(() => {
+      authState.callback?.('SIGNED_OUT', null);
+    });
+
+    expect(invalidateUserData).toHaveBeenCalledTimes(1);
+    expect(setProfile).toHaveBeenCalledWith(null);
+    expect(setRoles).toHaveBeenCalledWith([]);
+    expect(setUser).toHaveBeenCalledWith(null);
+    await waitFor(() => expect(flushClientSessionData).toHaveBeenCalledTimes(1));
+  });
+
+  it('ignores a stale initial session snapshot after a newer auth event', async () => {
+    let resolveInitial!: (value: { data: { session: ReturnType<typeof sessionFor> } }) => void;
+    authState.getSession.mockReturnValue(new Promise((resolve) => {
+      resolveInitial = resolve;
+    }));
+    renderHook(() => useSessionManager(callbacks));
+
+    act(() => {
+      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+    });
+    await act(async () => {
+      resolveInitial({ data: { session: sessionFor('user-a') } });
+      await Promise.resolve();
+    });
+
+    expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-b' }));
+    expect(setUser).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' }));
+  });
+
+  it('cancels a queued prior-user load when a newer identity arrives', async () => {
+    vi.useFakeTimers();
+    authState.getSession.mockReturnValue(new Promise(() => undefined));
+    renderHook(() => useSessionManager(callbacks));
+
+    act(() => {
+      authState.callback?.('SIGNED_IN', sessionFor('user-a'));
+      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+    });
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(fetchUserData).toHaveBeenCalledTimes(1);
+    expect(fetchUserData).toHaveBeenCalledWith(
+      'user-b',
+      'user-b@example.test',
+      'token-user-b',
+    );
+  });
+});

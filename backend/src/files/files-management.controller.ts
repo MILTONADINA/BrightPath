@@ -71,10 +71,13 @@ export class FilesManagementController {
     const tenantId = req.user?.tenant_id ?? '';
     // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
     // to their own / their child's student record) — tenant scoping alone is a
-    // within-tenant IDOR. The service short-circuits staff roles.
+    // within-tenant IDOR. Only roles matched for this route may trigger the
+    // service's staff short-circuit; excluded secondary roles are irrelevant.
     return this.filesService.getFile(id, tenantId, {
       userId: req.user?.sub ?? '',
-      roles: (req as Request & { userRoles?: AppRole[] }).userRoles ?? [],
+      roles:
+        (req as Request & { authorizedRoles?: AppRole[] }).authorizedRoles ??
+        [],
     });
   }
 

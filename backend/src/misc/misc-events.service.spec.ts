@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('MiscEventsService', () => {
   let service: MiscEventsService;
   const prisma = {
-    profiles: { findUnique: jest.fn() },
+    profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     calendar_events: { findFirst: jest.fn() },
     event_attendees: {
       findMany: jest.fn(),
@@ -34,6 +34,9 @@ describe('MiscEventsService', () => {
     service = module.get(MiscEventsService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.profiles.findMany.mockImplementation(({ where }) =>
+      where.id.in.map((id: string) => ({ id })),
+    );
     prisma.calendar_events.findFirst.mockResolvedValue({ id: 'ev1' });
   });
 
@@ -87,6 +90,26 @@ describe('MiscEventsService', () => {
         attended: false,
       }),
     });
+  });
+
+  it('rejects foreign or fabricated attendee user identities', async () => {
+    const foreignUserId = '00000000-0000-4000-8000-000000000099';
+    prisma.profiles.findMany.mockResolvedValue([]);
+    prisma.event_attendees.findMany.mockResolvedValue([]);
+    prisma.event_attendees.create.mockResolvedValue({ id: 'a1' });
+
+    await expect(
+      service.addAttendees('u1', 'ev1', {
+        attendees: [{ attendee_type: 'staff', user_id: foreignUserId }],
+      }),
+    ).rejects.toThrow('Event attendee user not found');
+
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [foreignUserId] }, tenant_id: 't1' },
+      select: { id: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.event_attendees.create).not.toHaveBeenCalled();
   });
 
   // Finding [9]: the roster fan-out must run inside ONE $transaction so a

@@ -596,7 +596,7 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
-        const hasUsableMetadata = hasUsableFeeMetadata(details)
+        const hasUsableMetadata = hasUsableSuccessMetadata(details)
         if (status === 'completed' && !hasUsableMetadata) {
             const anomaly = new Error(
                 `ResultCode 0 without usable CallbackMetadata for pending payment ${pendingPayment.id} ` +
@@ -747,6 +747,26 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
     }
 
     if (pendingSub) {
+        const hasUsableMetadata = hasUsableSuccessMetadata(details)
+        if (status === 'completed' && !hasUsableMetadata) {
+            const anomaly = new Error(
+                `ResultCode 0 without usable CallbackMetadata for pending subscription payment ${pendingSub.id} ` +
+                `(CheckoutRequestID ${CheckoutRequestID}); left pending for reconciliation`,
+            )
+            console.error(
+                '[M-Pesa Webhook] SUBSCRIPTION SUCCESS CALLBACK NOT CREDITABLE:',
+                anomaly.message,
+            )
+            const persisted = await logError(supabase, callback, sourceIP, anomaly)
+            if (!persisted) {
+                console.error(
+                    '[M-Pesa Webhook] Subscription anomaly log persistence failed; payment remains pending:',
+                    pendingSub.id,
+                )
+            }
+            return
+        }
+
         // --- Amount validation (defence-in-depth) ----------------------------
         // Never trust the callback-reported amount to mark the subscription
         // invoice paid. Verify it matches the stored pending amount (within
@@ -801,7 +821,7 @@ function parsePaymentStatus(resultCode: number): string {
     }
 }
 
-function hasUsableFeeMetadata(details: ReturnType<typeof extractMetadata>): boolean {
+function hasUsableSuccessMetadata(details: ReturnType<typeof extractMetadata>): boolean {
     if (!details) return false
 
     const amount = details.amount

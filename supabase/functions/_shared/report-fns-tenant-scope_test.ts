@@ -141,6 +141,9 @@ Deno.test("R7-03: generate-subscription-invoice-pdf 404s (tenant-scoped) before 
 // resolved to undefined/NaN or errored the read. Assert the corrected shape.
 Deno.test("generate-student-report queries grades against the real schema (assessments/term_id/marks_obtained, not exams/score)", async () => {
   const src = await read("generate-student-report");
+  const helpers = await Deno.readTextFile(
+    new URL("generate-student-report/report-helpers.ts", functionsDir),
+  );
 
   // No reference to the non-existent `exams` relation or `grade.score`.
   assert(
@@ -152,7 +155,7 @@ Deno.test("generate-student-report queries grades against the real schema (asses
     "must not filter on the broken `exam.term_id` embed path",
   );
   assert(
-    !/grade\.score|g\.score/.test(src),
+    !/grade\.score|g\.score/.test(`${src}\n${helpers}`),
     "must not read the non-existent `score` column off grades",
   );
 
@@ -166,8 +169,14 @@ Deno.test("generate-student-report queries grades against the real schema (asses
     "must filter on the direct grades.term_id column when a termId is given",
   );
   assert(
-    /grade\.marks_obtained|g\.marks_obtained/.test(src),
-    "must compute averages from the real `marks_obtained` column",
+    /calculateAcademicAverages\(grades\)/.test(src),
+    "must route queried grades through the normalized average helper",
+  );
+  assert(
+    /grade\.marks_obtained/.test(helpers) &&
+      /grade\.max_marks/.test(helpers) &&
+      /grade\.percentage/.test(helpers),
+    "average helper must use the real marks/max/percentage columns",
   );
 
   // The grades read error must no longer be swallowed.

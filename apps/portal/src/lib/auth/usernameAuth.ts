@@ -225,6 +225,16 @@ export async function loginWithUsernameOrEmail(
     // Update last reauth
     await updateLastReauth(data.user.id);
 
+    // Register the authenticated session for the session inventory/revocation
+    // controls. Tracking is deliberately best-effort: Supabase authentication
+    // has already succeeded, so an audit-service failure must not reject login.
+    try {
+      await backendApi.post('/auth/session/login');
+    } catch (trackingError) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.warn("Login session tracking skipped:", trackingError);
+    }
+
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");

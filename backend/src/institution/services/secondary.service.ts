@@ -57,21 +57,38 @@ export class SecondaryService {
     userId: string,
     studentId?: string,
     status?: string,
+    rolesOverride?: string[],
   ) {
-    return this.university.getUniversityApplications(userId, studentId, status);
+    return this.university.getUniversityApplications(
+      userId,
+      studentId,
+      status,
+      rolesOverride,
+    );
   }
   createUniversityApplication(
     userId: string,
     data: CreateUniversityApplicationDto,
+    rolesOverride?: string[],
   ) {
-    return this.university.createUniversityApplication(userId, data);
+    return this.university.createUniversityApplication(
+      userId,
+      data,
+      rolesOverride,
+    );
   }
   updateUniversityApplication(
     userId: string,
     id: string,
     data: UpdateUniversityApplicationDto,
+    rolesOverride?: string[],
   ) {
-    return this.university.updateUniversityApplication(userId, id, data);
+    return this.university.updateUniversityApplication(
+      userId,
+      id,
+      data,
+      rolesOverride,
+    );
   }
   getCareerAssessments(userId: string, studentId: string) {
     return this.careerAssessment.getCareerAssessments(userId, studentId);
@@ -100,7 +117,12 @@ export class SecondaryService {
   withdrawSubjectCombination(
     userId: string,
     data: WithdrawSubjectCombinationDto,
+    rolesOverride?: string[],
   ) {
-    return this.subjectCombination.withdrawSubjectCombination(userId, data);
+    return this.subjectCombination.withdrawSubjectCombination(
+      userId,
+      data,
+      rolesOverride,
+    );
   }
 }

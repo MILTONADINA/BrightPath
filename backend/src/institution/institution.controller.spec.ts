@@ -686,7 +686,7 @@ describe('InstitutionController', () => {
       controller.getUniversityApplications(mockReq(), 's1', 'pending');
       expect(
         mockSecondaryService.getUniversityApplications,
-      ).toHaveBeenCalledWith('user-1', 's1', 'pending');
+      ).toHaveBeenCalledWith('user-1', 's1', 'pending', undefined);
     });
   });
 
@@ -696,7 +696,7 @@ describe('InstitutionController', () => {
       controller.createUniversityApplication(mockReq(), data);
       expect(
         mockSecondaryService.createUniversityApplication,
-      ).toHaveBeenCalledWith('user-1', data);
+      ).toHaveBeenCalledWith('user-1', data, undefined);
     });
   });
 
@@ -706,7 +706,7 @@ describe('InstitutionController', () => {
       controller.updateUniversityApplication(mockReq(), 'ua1', data);
       expect(
         mockSecondaryService.updateUniversityApplication,
-      ).toHaveBeenCalledWith('user-1', 'ua1', data);
+      ).toHaveBeenCalledWith('user-1', 'ua1', data, undefined);
     });
   });
 
@@ -795,7 +795,7 @@ describe('InstitutionController', () => {
       controller.withdrawSubjectCombination(mockReq(), data);
       expect(
         mockSecondaryService.withdrawSubjectCombination,
-      ).toHaveBeenCalledWith('user-1', data);
+      ).toHaveBeenCalledWith('user-1', data, undefined);
     });
   });
 
@@ -1027,14 +1027,14 @@ describe('InstitutionController', () => {
       controller.getUniversityApplications(mockReq());
       expect(
         mockSecondaryService.getUniversityApplications,
-      ).toHaveBeenCalledWith('user-1', undefined, undefined);
+      ).toHaveBeenCalledWith('user-1', undefined, undefined, undefined);
     });
 
     it('getUniversityApplications with studentId and status', () => {
       controller.getUniversityApplications(mockReq(), 's1', 'pending');
       expect(
         mockSecondaryService.getUniversityApplications,
-      ).toHaveBeenCalledWith('user-1', 's1', 'pending');
+      ).toHaveBeenCalledWith('user-1', 's1', 'pending', undefined);
     });
 
     it('getStudentSubjectRegistrations without studentId', () => {
@@ -1294,7 +1294,7 @@ describe('InstitutionController', () => {
       controller.getUniversityApplications(mockReq(), undefined, 'accepted');
       expect(
         mockSecondaryService.getUniversityApplications,
-      ).toHaveBeenCalledWith('user-1', undefined, 'accepted');
+      ).toHaveBeenCalledWith('user-1', undefined, 'accepted', undefined);
     });
 
     // ── getStudentSubjectRegistrations: with studentId ──
@@ -2795,5 +2795,37 @@ describe('InstitutionController', () => {
     expect(mockJssService.getClubMemberships).not.toHaveBeenCalled();
     expect(mockPrimaryService.getProgress).not.toHaveBeenCalled();
     expect(mockPrePrimaryService.getDailyReports).not.toHaveBeenCalled();
+  });
+
+  it('threads route-authorized roles through university ownership writes', () => {
+    const req = {
+      user: { sub: 'student-1', tenant_id: 'tenant-1' },
+      userRoles: ['student', 'nurse'],
+      authorizedRoles: ['student'],
+    } as unknown as AuthenticatedRequest;
+    const application = { student_id: 'peer-1', university_name: 'UoN' };
+    const update = { status: 'accepted' };
+    const withdrawal = { registration_id: 'registration-1' };
+
+    controller.getUniversityApplications(req);
+    controller.createUniversityApplication(req, application as any);
+    controller.updateUniversityApplication(req, 'application-1', update);
+    controller.withdrawSubjectCombination(req, withdrawal);
+
+    expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith(
+      'student-1',
+      undefined,
+      undefined,
+      ['student'],
+    );
+    expect(
+      mockSecondaryService.createUniversityApplication,
+    ).toHaveBeenCalledWith('student-1', application, ['student']);
+    expect(
+      mockSecondaryService.updateUniversityApplication,
+    ).toHaveBeenCalledWith('student-1', 'application-1', update, ['student']);
+    expect(
+      mockSecondaryService.withdrawSubjectCombination,
+    ).toHaveBeenCalledWith('student-1', withdrawal, ['student']);
   });
 });

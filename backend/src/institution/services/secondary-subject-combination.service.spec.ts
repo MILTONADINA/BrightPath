@@ -285,6 +285,32 @@ describe('SecondarySubjectCombinationService', () => {
   });
 
   describe('withdrawSubjectCombination', () => {
+    it('uses route roles instead of an excluded assigned staff role', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'reg-peer',
+        tenant_id: tenantId,
+        student_id: 'peer-stu',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'student' },
+        { role: 'nurse' },
+      ]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        (service.withdrawSubjectCombination as any)(
+          userId,
+          { registration_id: 'reg-peer' },
+          ['student'],
+        ),
+      ).rejects.toThrow(/own children/i);
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.student_subject_combinations.update,
+      ).not.toHaveBeenCalled();
+    });
+
     it('withdraws an existing registration', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({

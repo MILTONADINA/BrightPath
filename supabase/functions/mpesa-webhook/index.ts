@@ -1,6 +1,10 @@
 import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { timingSafeEqual } from '../_shared/constant-time.ts'
+import {
+    type MobileMoneySettlementClient,
+    settleMobileMoneySubscriptionPayment,
+} from '../_shared/mobile-money-settlement.ts'
 
 /**
  * M-Pesa Webhook Endpoint (Supabase Edge Function)
@@ -132,17 +136,36 @@ export class RetryableMpesaSettlementError extends Error {}
 /**
  * Confirm and settle an owner-subscription callback.
  *
- * Supabase resolves update failures in `{ error }`. Ignoring the completed
- * flip error let this function ACK a real Safaricom charge while the payment
- * stayed pending; subsequent initiation ignores pending rows after its timeout
- * and can charge the full invoice again. If the invoice write fails after the
- * flip, restore pending and prove the compensation matched before rethrowing.
+ * Completed callbacks use the provider-neutral transactional RPC so payment
+ * and invoice lifecycle changes share one lock. Non-completed callbacks only
+ * compare-and-set the payment row and never mutate the invoice.
  */
 export async function settleSubscriptionPayment(
-    client: { from(table: string): any },
+    client: MobileMoneySettlementClient & { from(table: string): any },
     pending: PendingSubscriptionPayment,
     status: string,
 ): Promise<boolean> {
+    if (status === 'completed') {
+        const settlement = await settleMobileMoneySubscriptionPayment(client, {
+            paymentId: pending.id,
+            tenantId: pending.tenant_id,
+            processedAt: new Date().toISOString(),
+        })
+        if (settlement.state === 'retryable-error') {
+            const detail = settlement.error instanceof Error
+                ? settlement.error.message
+                : typeof settlement.error === 'object' &&
+                        settlement.error !== null &&
+                        'message' in settlement.error
+                    ? String(settlement.error.message)
+                    : String(settlement.error)
+            throw new RetryableMpesaSettlementError(
+                `subscription payment settlement failed for ${pending.id}: ${detail}`,
+            )
+        }
+        return settlement.state === 'settled'
+    }
+
     const { data: claimed, error: claimError } = await client
         .from('subscription_payments')
         .update({ status, processed_at: new Date().toISOString() })
@@ -160,38 +183,7 @@ export async function settleSubscriptionPayment(
         )
     }
     if (!claimed) return false
-
-    if (status !== 'completed' || !pending.invoice_id) return true
-
-    const { data: invoice, error: invoiceError } = await client
-        .from('subscription_invoices')
-        .update({ status: 'paid', paid_at: new Date().toISOString() })
-        .eq('id', pending.invoice_id)
-        .eq('tenant_id', pending.tenant_id)
-        .select('id')
-        .maybeSingle()
-    if (!invoiceError && invoice) return true
-
-    const { data: reverted, error: rollbackError } = await client
-        .from('subscription_payments')
-        .update({ status: 'pending', processed_at: null })
-        .eq('id', pending.id)
-        .eq('tenant_id', pending.tenant_id)
-        .eq('status', 'completed')
-        .select('id')
-        .maybeSingle()
-    if (rollbackError || !reverted) {
-        throw new Error(
-            `subscription invoice paid-flip failed for ${pending.invoice_id}; payment rollback failed: ${
-                rollbackError?.message ?? 'rollback matched no row'
-            }`,
-        )
-    }
-    throw new RetryableMpesaSettlementError(
-        `subscription_invoices paid-flip failed for invoice ${pending.invoice_id}: ${
-            invoiceError?.message ?? 'invoice matched no row'
-        }`,
-    )
+    return true
 }
 
 /**

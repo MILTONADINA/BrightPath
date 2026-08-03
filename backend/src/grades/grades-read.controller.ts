@@ -51,7 +51,9 @@ export class GradesReadController {
     // A parent/student-only caller must scope to a specific (linked) student;
     // otherwise the guard's "no studentId -> allow" branch would return a
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
-    const isParentOrStudentOnly = isLearnerOnly(req.userRoles);
+    const isParentOrStudentOnly = isLearnerOnly(
+      req.authorizedRoles ?? req.userRoles,
+    );
     if (isParentOrStudentOnly && !query.studentId) {
       throw new ForbiddenException(
         'studentId is required for parent/student accounts',
@@ -89,7 +91,7 @@ export class GradesReadController {
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.gradesService.findByStudent(
         studentId,
         tenantId,
@@ -124,7 +126,7 @@ export class GradesReadController {
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.gradesService.calculateStudentAverage(
         studentId,
         subjectId,

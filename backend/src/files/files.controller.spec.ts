@@ -174,10 +174,11 @@ describe('FilesController', () => {
       mgmt = module.get(FilesManagementController);
     });
 
-    it('forwards userId + userRoles to the service', async () => {
+    it('forwards userId + only route-authorized roles to the service', async () => {
       await mgmt.getFile('f1', {
         user: { sub: 'parent-7', tenant_id: 't1' },
-        userRoles: ['parent'],
+        userRoles: ['parent', 'security'],
+        authorizedRoles: ['parent'],
       } as any);
       expect(svc.getFile).toHaveBeenCalledWith('f1', 't1', {
         userId: 'parent-7',
@@ -185,7 +186,7 @@ describe('FilesController', () => {
       });
     });
 
-    it('defaults roles to [] when userRoles absent', async () => {
+    it('defaults roles to [] when authorizedRoles are absent', async () => {
       await mgmt.getFile('f1', {
         user: { sub: 'u1', tenant_id: 't1' },
       } as any);

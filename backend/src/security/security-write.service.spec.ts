@@ -226,6 +226,18 @@ describe('SecurityWriteService', () => {
         service.clearLoginAttempts('u-1', 'other'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
+
+    it('clearLoginAttempts deletes only the caller tenant history', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'shared-user' });
+      prisma.login_attempts.deleteMany.mockResolvedValue({ count: 2 });
+
+      await service.clearLoginAttempts('u-1', 'shared-user');
+
+      expect(prisma.login_attempts.deleteMany).toHaveBeenCalledWith({
+        where: { user_id: 'shared-user', tenant_id: 't-1' },
+      });
+    });
   });
 
   describe('audit + sensitive action', () => {

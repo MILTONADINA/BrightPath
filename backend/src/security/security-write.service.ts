@@ -142,9 +142,9 @@ export class SecurityWriteService {
 
   /** Clear login attempts for a user the caller administers. */
   async clearLoginAttempts(callerId: string, userId: string) {
-    await tenantForTarget(this.prisma, callerId, userId);
+    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
     return this.prisma.login_attempts.deleteMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
   }
 

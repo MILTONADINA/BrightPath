@@ -491,3 +491,42 @@ for (const [wrapper, command] of [
     assert.match(result.stderr, /destructive SQL against a non-local target/);
   });
 }
+
+for (const [label, command] of [
+  ['split short flags', 'rm -r -f /Users/example/BrightPath'],
+  ['path-qualified executable', '/bin/rm -r -f /Users/example/BrightPath'],
+  ['long flags', 'rm --recursive --force /Users/example/BrightPath'],
+  ['flags after an operand', 'rm /Users/example/BrightPath -r -f'],
+  ['an option terminator', 'rm -rf -- /Users/example/BrightPath'],
+  ['an unrelated safe-path command', 'printf /tmp/harmless; rm -rf /Users/example/BrightPath'],
+  ['mixed safe and unsafe targets', 'rm -rf /tmp/harmless /Users/example/BrightPath'],
+  ['a traversal out of a safe path', 'rm -rf /tmp/../Users/example/BrightPath'],
+  ['an unresolved safe-looking fallback', 'rm -rf "${TARGET:-/tmp/harmless}"'],
+  ['a command wrapper', 'command -- rm --recursive --force /Users/example/BrightPath'],
+  ['a nested shell', 'bash -c \'rm -rf /Users/example/BrightPath\''],
+  ['targets supplied by xargs', 'printf /Users/example/BrightPath | xargs rm -rf'],
+]) {
+  test(`denies recursive forced rm with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /rm -rf outside temp\/build dirs needs a human/);
+  });
+}
+
+for (const [label, command] of [
+  ['a quoted temp target', 'rm -r -f "/tmp/guard fixture"'],
+  ['the TMPDIR variable', 'rm --recursive --force "$TMPDIR/guard-fixture"'],
+  ['a node_modules target', 'rm -rf apps/portal/node_modules/.vite'],
+  ['a Dart build target', 'rm -rf apps/flutter/.dart_tool'],
+  ['a coverage target', 'rm -rf backend/coverage'],
+  ['no force flag', 'rm -r /Users/example/BrightPath'],
+  ['no recursive flag', 'rm -f /Users/example/BrightPath'],
+  ['quoted documentation', 'printf "%s\\n" "rm -rf /Users/example/BrightPath"'],
+]) {
+  test(`allows recursive-delete guard input with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 0, result.stderr);
+  });
+}

@@ -103,9 +103,15 @@ const PSQL_LONG_OPTIONS = [
   { name: 'port', takesValue: true },
   { name: 'username', takesValue: true },
 ];
+const RM_LONG_OPTIONS = [
+  'directory', 'force', 'interactive', 'one-file-system',
+  'no-preserve-root', 'preserve-root', 'recursive', 'verbose',
+  'help', 'version',
+];
 
 const basename = (value) => String(value).split('/').at(-1);
 const isPsqlExecutable = (value) => basename(value).toLowerCase() === 'psql';
+const isRmExecutable = (value) => basename(value).toLowerCase() === 'rm';
 
 function resolvePsqlLongOption(name) {
   const matches = PSQL_LONG_OPTIONS.filter((option) =>
@@ -224,7 +230,7 @@ function findShellCommandString(tokens, shellIndex, end) {
   return null;
 }
 
-function findPsqlInvocations(command) {
+function findExecutableInvocations(command, isExecutable) {
   const withoutHeredocBodies = command.replace(
     /<<-?\s*'?(\w+)'?[\s\S]*?\n\1(\n|$)/g,
     ' HEREDOC ',
@@ -271,7 +277,10 @@ function findPsqlInvocations(command) {
       } while (cursor !== previousCursor);
     };
     const appendNestedInvocations = (nestedCommand) => {
-      for (const nested of findPsqlInvocations(nestedCommand ?? '')) {
+      for (const nested of findExecutableInvocations(
+        nestedCommand ?? '',
+        isExecutable,
+      )) {
         invocations.push({
           ...nested,
           environmentActions: [
@@ -605,7 +614,7 @@ function findPsqlInvocations(command) {
       && tokens[end + 1] === ')'
       && tokens[end + 2] === '{';
     if (!wrapperOnly && !shellFunctionDefinition
-        && cursor < end && isPsqlExecutable(tokens[cursor])) {
+        && cursor < end && isExecutable(tokens[cursor])) {
       invocations.push({
         tokens,
         index: cursor,
@@ -619,10 +628,80 @@ function findPsqlInvocations(command) {
   }
 
   for (const substitution of extractExecutableSubstitutions(withoutHeredocBodies)) {
-    invocations.push(...findPsqlInvocations(substitution));
+    invocations.push(...findExecutableInvocations(substitution, isExecutable));
   }
 
   return invocations;
+}
+
+function findPsqlInvocations(command) {
+  return findExecutableInvocations(command, isPsqlExecutable);
+}
+
+function resolveRmLongOption(name) {
+  const matches = RM_LONG_OPTIONS.filter((option) =>
+    option === name || option.startsWith(name));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function isAllowedRecursiveDeleteTarget(target) {
+  const normalized = String(target).replaceAll('\\', '/');
+  if (!normalized || /(^|\/)\.\.(\/|$)/.test(normalized)) return false;
+
+  const tempVariable = normalized.match(/^(?:\$TMPDIR|\$\{TMPDIR\})(.*)$/);
+  if (tempVariable && /^(?:\/|$)/.test(tempVariable[1])) {
+    return !/[$`]/.test(tempVariable[1]);
+  }
+  // A safe-looking fallback does not make an unresolved variable safe:
+  // ${TARGET:-/tmp/scratch} may resolve to an arbitrary non-temp directory.
+  if (/[$`]/.test(normalized)) return false;
+  if (/\/tmp(?:\/|$)/.test(normalized)) return true;
+  if (/(^|\/)AppData\/Local\/Temp(?:\/|$)/i.test(normalized)) return true;
+  return /(^|\/)(?:node_modules|\.dart_tool|coverage)(?:\/|$)/.test(normalized);
+}
+
+function isUnsafeRecursiveForceDelete({
+  tokens, index, end, untrustedArguments,
+}) {
+  let recursive = false;
+  let force = false;
+  let optionsEnded = false;
+  const targets = [];
+
+  for (let cursor = index + 1; cursor < end; cursor += 1) {
+    const token = tokens[cursor];
+    const redirection = token.match(
+      /^\d*(?:<<<|<<-?|<>|>>|>\||<&|>&|<|>)(.*)$/s,
+    );
+    if (redirection) {
+      if (!redirection[1]) cursor += 1;
+      continue;
+    }
+
+    if (!optionsEnded && token === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (!optionsEnded && token.startsWith('--') && token.length > 2) {
+      const equalsAt = token.indexOf('=');
+      const name = token.slice(2, equalsAt === -1 ? undefined : equalsAt);
+      const option = resolveRmLongOption(name);
+      recursive ||= option === 'recursive';
+      force ||= option === 'force';
+      continue;
+    }
+    if (!optionsEnded && /^-[^-]/.test(token)) {
+      const shortOptions = token.slice(1);
+      recursive ||= shortOptions.includes('r') || shortOptions.includes('R');
+      force ||= shortOptions.includes('f');
+      continue;
+    }
+    targets.push(token);
+  }
+
+  if (!recursive || !force) return false;
+  if (untrustedArguments) return true;
+  return targets.some((target) => !isAllowedRecursiveDeleteTarget(target));
 }
 
 function isLocalHost(value) {
@@ -874,10 +953,12 @@ try {
     cmd,
     psqlInvocations,
   );
+  const rmInvocations = findExecutableInvocations(cmd, isRmExecutable);
 
-  // rm -rf at a command position, outside temp/build paths
-  if (/(^|[;&|]\s*|\$\(\s*)rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\b/m.test(code) &&
-      !/(\/tmp\/|\$TMPDIR|AppData\\?\/?Local\\?\/?Temp|node_modules|\.dart_tool|coverage\/)/i.test(code)) {
+  // Recursive forced deletes are allowed only when every resolved target is a
+  // disposable temp/build path. A safe target in another command must never
+  // exempt an unsafe deletion elsewhere in the payload.
+  if (rmInvocations.some(isUnsafeRecursiveForceDelete)) {
     deny('rm -rf outside temp/build dirs needs a human');
   }
   // force-push to protected branches

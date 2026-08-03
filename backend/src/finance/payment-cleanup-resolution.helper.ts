@@ -1,7 +1,7 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { creditInvoice } from './credit-invoice';
+import { creditInvoice, InvoiceOverCreditException } from './credit-invoice';
 
 /** Stale payment classified by the cleanup core for idempotent resolution. */
 export interface ResolvablePayment {
@@ -41,7 +41,10 @@ export async function applyCleanupEntries(
       const claimed = await completeOne(prisma, logger, entry);
       if (claimed) audits.push({ entry, status: 'completed' });
     } catch (error) {
-      if (error instanceof ConflictException) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof InvoiceOverCreditException
+      ) {
         const quarantined = await quarantineUncreditable(prisma, logger, entry);
         if (quarantined) audits.push({ entry, status: 'needs_review' });
       } else {

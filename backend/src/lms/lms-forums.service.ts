@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDiscussionForumDto } from './dto/create-discussion-forum.dto';
 import { CreateForumPostDto } from './dto/create-forum-post.dto';
+import { assertLmsRefsInTenant } from './lms-refs-guard';
 
 /** Portal-facing discussion-forum shape (dates as ISO strings). */
 export interface DiscussionForumView {
@@ -105,6 +106,7 @@ export class LmsForumsService {
   ): Promise<DiscussionForumView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
+    await assertLmsRefsInTenant(this.prisma, tenantId, dto);
     const rows = await this.prisma.$queryRaw<ForumRow[]>`
       INSERT INTO discussion_forums
         (tenant_id, course_id, subject_id, class_id, title, description,

@@ -31,24 +31,34 @@ describe('fetchStripePendingIntent', () => {
   });
 
   it.each([{ id: 'pi-existing' }, { client_secret: 'secret-existing' }])(
-    'rejects incomplete Stripe intent data %#',
+    'fails closed on incomplete Stripe intent data %#',
     async (data) => {
       mockedAxios.get.mockResolvedValue({ data });
 
       await expect(
         fetchStripePendingIntent('stripe-key', 'pi-existing', logger),
-      ).resolves.toBeNull();
+      ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     },
   );
 
-  it('warns and permits a fresh reservation when Stripe cannot be reached', async () => {
+  it('warns and blocks a fresh reservation when Stripe cannot be reached', async () => {
     mockedAxios.get.mockRejectedValue(new Error('network down'));
 
     await expect(
       fetchStripePendingIntent('stripe-key', 'pi-existing', logger),
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('network down'),
     );
+  });
+
+  it('permits a fresh reservation only after Stripe confirms cancellation', async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: { id: 'pi-existing', status: 'canceled' },
+    });
+
+    await expect(
+      fetchStripePendingIntent('stripe-key', 'pi-existing', logger),
+    ).resolves.toBeNull();
   });
 });

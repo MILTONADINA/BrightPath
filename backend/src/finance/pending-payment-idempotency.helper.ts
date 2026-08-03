@@ -94,6 +94,24 @@ export async function reserveInvoicePaymentAttempt(
     if ((error as { code?: string })?.code !== 'P2002') throw error;
   }
 
+  // Expiry is only a lease on the backend caller; it is not evidence that the
+  // external charge stopped existing. In particular, a Stripe PaymentIntent
+  // remains confirmable after this short replay window. Refuse takeover while
+  // any provider attempt for the invoice is still pending; the provider
+  // callback/cleanup path must first settle or fail that durable payment row.
+  // This is deliberately cross-gateway so an old Stripe intent cannot race a
+  // new M-Pesa/MoMo prompt for the same invoice.
+  const livePayment = await prisma.payments.findFirst({
+    where: {
+      tenant_id: args.tenantId,
+      invoice_id: args.invoiceId,
+      status: 'pending',
+      deleted_at: null,
+    },
+    select: { id: true },
+  });
+  if (livePayment) return null;
+
   const takeover = await prisma.idempotency_keys.updateMany({
     where: {
       key,
@@ -205,12 +223,22 @@ export async function stripeDuplicatePendingPaymentRef(
     nowMs: number;
   },
 ): Promise<string | null> {
-  const dup = await findRecentPendingPayment(prisma, {
-    tenantId: args.tenantId,
-    invoiceId: args.invoiceId,
-    amount: args.amount,
-    paymentMethod: 'stripe',
-    nowMs: args.nowMs,
+  if (!Number.isFinite(args.amount) || args.amount <= 0) return null;
+  // Unlike a mobile-money prompt, a Stripe PaymentIntent does not expire when
+  // our five-minute UI replay window ends. Keep reusing the durable pending row
+  // for as long as Stripe says the intent is live; a cancelled/failed intent is
+  // transitioned by its callback or the payment-cleanup resolver.
+  const dup = await prisma.payments.findFirst({
+    where: {
+      tenant_id: args.tenantId,
+      invoice_id: args.invoiceId,
+      amount: args.amount,
+      payment_method: 'stripe',
+      status: 'pending',
+      deleted_at: null,
+    },
+    select: { id: true, payment_reference: true },
+    orderBy: { created_at: 'desc' },
   });
   return dup?.payment_reference ?? null;
 }

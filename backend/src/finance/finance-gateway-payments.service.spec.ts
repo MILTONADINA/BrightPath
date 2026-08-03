@@ -139,13 +139,16 @@ describe('FinanceGatewayPaymentsService', () => {
     // reservation that follows this read, both requests reach the provider
     // before either pending row exists — exactly the production TOCTOU race.
     const readers: Array<(value: null) => void> = [];
-    prisma.payments.findFirst.mockImplementation(
-      () =>
-        new Promise<null>((resolve) => {
-          readers.push(resolve);
-          if (readers.length === 2) readers.forEach((done) => done(null));
-        }),
-    );
+    prisma.payments.findFirst.mockImplementation((query: any) => {
+      // The expired-reservation safety read is a separate, unbounded pending
+      // lookup. It must not join the two deliberately synchronized replay
+      // reads below or this test harness itself deadlocks.
+      if (!query.where.created_at) return Promise.resolve(null);
+      return new Promise<null>((resolve) => {
+        readers.push(resolve);
+        if (readers.length === 2) readers.forEach((done) => done(null));
+      });
+    });
 
     await Promise.all([
       service.initiateMpesa(

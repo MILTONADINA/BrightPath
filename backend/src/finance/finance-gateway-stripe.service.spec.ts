@@ -138,6 +138,32 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
+  it('reuses a live Stripe intent even after the five-minute replay window', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.payments.findFirst.mockImplementationOnce(({ where }: any) =>
+      where.created_at ? null : { id: 'pay-old', payment_reference: 'pi-old' },
+    );
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        id: 'pi-old',
+        client_secret: 'cs-old',
+        status: 'requires_payment_method',
+      },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toEqual({
+      clientSecret: 'cs-old',
+      paymentIntentId: 'pi-old',
+    });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
   it('R7-02: reads the DECRYPTED secret via getForCharge() and sends it as the Bearer token (not Bearer undefined)', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',

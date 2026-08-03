@@ -311,15 +311,47 @@ void main() {
       reconcile: (_, __) async => reconcileCalls++,
     );
 
-    final result = await service.upload(source, context: 'message');
+    final result = await service.upload(
+      source,
+      context: 'message',
+      reconcileContext: const {
+        'conversationId': 'conversation-1',
+        'clientMessageId': 'message-1',
+      },
+    );
 
     expect(result.fileId, 'confirmed-file-id');
     expect(queue.all, isEmpty);
     expect(staged.existsSync(), isFalse);
     expect(
       reconcileCalls,
-      0,
-      reason: 'the mounted foreground caller consumes the returned URL',
+      1,
+      reason: 'durable reconciliation must not depend on a mounted caller',
     );
+  });
+
+  test('online success without reconcile metadata preserves caller ownership',
+      () async {
+    final source = File('${sandbox.path}/caller-owned.jpg')
+      ..writeAsBytesSync(const [3, 1, 4]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    var reconcileCalls = 0;
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      protocol: _CheckpointProtocol(),
+      reconcile: (_, __) async => reconcileCalls++,
+    );
+
+    final result = await service.upload(source, context: 'assignment');
+
+    expect(result.fileId, 'confirmed-file-id');
+    expect(reconcileCalls, 0);
+    expect(queue.all, isEmpty);
   });
 }

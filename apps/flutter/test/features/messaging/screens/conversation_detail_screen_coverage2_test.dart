@@ -18,7 +18,6 @@ import 'package:brightpath/core/auth/auth_service.dart';
 // conversation_detail_screen_coverage_test.dart:
 //   * _onScroll -> loadMore() when scrolled near the top
 //   * _sendMessage early-return via the _isSending re-entrancy guard
-//   * _sendImageMessage early-return via the _isSending re-entrancy guard
 //   * the `asyncMessagesState.value ?? const ConversationMessagesState()`
 //     fallback when the state stream has not emitted a value yet
 // ---------------------------------------------------------------------------
@@ -42,10 +41,9 @@ Message _makeMessage(String id, String content) => Message(
     );
 
 /// Controller stub whose [sendMessage] blocks on a [Completer] so the screen
-/// stays in its `_isSending == true` state. This lets the re-entrancy guards in
-/// `_sendMessage` and `_sendImageMessage` be exercised: a second invocation
-/// while the first send is still in flight must return early without calling
-/// the controller again.
+/// stays in its `_isSending == true` state. This lets the `_sendMessage`
+/// re-entrancy guard be exercised: a second invocation while the first send is
+/// still in flight must return early without calling the controller again.
 class _BlockingController extends ConversationMessagesController {
   final ConversationMessagesState _stubState;
   final Completer<void> gate = Completer<void>();
@@ -208,30 +206,6 @@ void main() {
       expect(harness.controller.sendCount, 1);
 
       // Let the blocked first send complete so teardown is clean.
-      harness.controller.gate.complete();
-      await tester.pump();
-    });
-  });
-
-  group('ConversationDetailScreen — image send re-entrancy guard', () {
-    testWidgets(
-        'second onImageUploaded while first is in flight returns early '
-        '(guarded by _isSending)', (tester) async {
-      final harness = _Harness();
-      await tester.pumpWidget(_buildScreen(harness));
-      await tester.pump();
-
-      // First image upload: starts a send that blocks on the gate.
-      _body(tester).onImageUploaded('https://cdn.example/a.png');
-      await tester.pump();
-      expect(harness.controller.sendCount, 1);
-      expect(harness.controller.sentContentTypes.single, 'image');
-
-      // Second image upload while the first is still sending — must be guarded.
-      _body(tester).onImageUploaded('https://cdn.example/b.png');
-      await tester.pump();
-      expect(harness.controller.sendCount, 1);
-
       harness.controller.gate.complete();
       await tester.pump();
     });

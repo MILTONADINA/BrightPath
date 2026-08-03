@@ -89,8 +89,8 @@ class FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context, // e.g. 'message', 'profile', 'assignment'
-    // R74: originating-entity context (conversationId, clientMessageId, …) so a
-    // queued upload can reconcile the server URL back on replay (ignored online).
+    // R74: originating-entity context (conversationId, clientMessageId, …) so
+    // both foreground and replayed uploads durably reconcile the server URL.
     Map<String, dynamic>? reconcileContext,
   }) async {
     final online = _isOnline();
@@ -111,6 +111,9 @@ class FileUploadService {
         onProgress: onProgress,
         preserveDioException: true,
       );
+      if (reconcileContext != null) {
+        await _reconcile(operation.data, result);
+      }
       await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
       await _syncQueue.markCompleted(operation.id);
       return result;

@@ -14,7 +14,7 @@ type FeePayment = {
   id: string;
   tenant_id: string;
   amount: string;
-  invoice_id: string;
+  invoice_id: string | null;
   payment_reference: string;
   status: string;
   metadata: Record<string, unknown> | null;
@@ -50,6 +50,7 @@ function fakeSettlementDb(options: {
   subscription?: SubscriptionPayment | null;
   feeReadError?: { message: string };
   invoiceCreditError?: { message: string };
+  feeInvoiceStatus?: string;
 }) {
   const state = {
     fee: options.fee ?? null,
@@ -65,6 +66,7 @@ function fakeSettlementDb(options: {
     invoiceCredits: 0,
     subscriptionClaims: 0,
     subscriptionInvoiceWrites: 0,
+    feeInvoiceStatus: options.feeInvoiceStatus ?? "pending",
   };
 
   function rowFor(table: string): Record<string, unknown> | null {
@@ -139,6 +141,41 @@ function fakeSettlementDb(options: {
       fn: string,
       args: Record<string, unknown>,
     ) {
+      if (fn === "settle_mobile_money_fee_payment") {
+        const payment = state.fee;
+        if (options.invoiceCreditError) {
+          return Promise.resolve({
+            data: null,
+            error: options.invoiceCreditError,
+          });
+        }
+        if (
+          !payment || payment.status !== "pending" ||
+          args.p_payment_id !== payment.id ||
+          args.p_tenant_id !== payment.tenant_id
+        ) {
+          return Promise.resolve({ data: "unchanged", error: null });
+        }
+
+        payment.status = "completed";
+        payment.metadata = args.p_metadata as Record<string, unknown>;
+        if (
+          ["paid", "cancelled", "void", "refunded"].includes(
+            state.feeInvoiceStatus,
+          )
+        ) {
+          payment.invoice_id = null;
+          payment.metadata = {
+            ...payment.metadata,
+            needs_review: true,
+            review_reason: "late_payment_for_terminal_invoice",
+          };
+        } else {
+          state.invoiceCredits += 1;
+        }
+        return Promise.resolve({ data: "settled", error: null });
+      }
+
       if (fn === "settle_mobile_money_subscription_payment") {
         const payment = state.subscription;
         const invoice = state.subscriptionInvoice;
@@ -236,6 +273,33 @@ Deno.test("a failed fee PaymentIntent can later succeed and credit exactly once"
   assertEquals(fake.state.invoiceCredits, 1);
 });
 
+Deno.test("late fee cash is unlinked for review instead of crediting a terminal invoice", async () => {
+  const payment = feePayment();
+  payment.metadata = { checkout_session_id: "cs_preserved" };
+  const fake = fakeSettlementDb({
+    fee: payment,
+    feeInvoiceStatus: "cancelled",
+  });
+
+  assertEquals(
+    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_late"),
+    "fee-settled",
+  );
+  assertEquals(fake.state.fee?.status, "completed");
+  assertEquals(fake.state.fee?.invoice_id, null);
+  assertEquals(fake.state.fee?.metadata?.needs_review, true);
+  assertEquals(
+    fake.state.fee?.metadata?.checkout_session_id,
+    "cs_preserved",
+  );
+  assertEquals(
+    fake.state.fee?.metadata?.review_reason,
+    "late_payment_for_terminal_invoice",
+  );
+  assertEquals(fake.state.feeInvoiceStatus, "cancelled");
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
 Deno.test("a genuinely absent fee row falls back to subscription settlement", async () => {
   const fake = fakeSettlementDb({
     fee: null,
@@ -296,7 +360,7 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
   assertEquals(fake.state.subscriptionInvoiceWrites, 1);
 });
 
-Deno.test("an invoice-credit failure re-arms the fee payment for provider retry", async () => {
+Deno.test("an atomic fee-settlement failure leaves the payment pending for provider retry", async () => {
   const fake = fakeSettlementDb({
     fee: feePayment(),
     invoiceCreditError: { message: "invoice unavailable" },
@@ -308,7 +372,11 @@ Deno.test("an invoice-credit failure re-arms the fee payment for provider retry"
     "invoice credit failed",
   );
   assertEquals(fake.state.fee?.status, "pending");
-  assertEquals(fake.state.invoiceCredits, 1);
+  assertEquals(
+    fake.state.fee?.invoice_id,
+    "22222222-2222-2222-2222-222222222222",
+  );
+  assertEquals(fake.state.invoiceCredits, 0);
   assertEquals(fake.state.subscriptionClaims, 0);
 });
 

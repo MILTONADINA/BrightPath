@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 import {
   type MobileMoneySettlementClient,
+  settleMobileMoneyFeePayment,
   settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
 import { fromStripeAmount } from "../_shared/stripe-amount.ts";
@@ -31,6 +32,11 @@ export type FeeRow = {
   tenant_id: string | null;
   amount: number | string | null;
   invoice_id: string | null;
+};
+
+type FeeSettlementRow = FeeRow & {
+  status: string;
+  metadata: Record<string, unknown> | null;
 };
 
 // Compute how much of a Stripe charge refund still needs to be reversed off the
@@ -543,9 +549,16 @@ export async function feePaymentExists(
   db: StripeFeeSettlementDb,
   paymentRef: string,
 ): Promise<boolean> {
+  return !!(await readFeePayment(db, paymentRef));
+}
+
+async function readFeePayment(
+  db: StripeFeeSettlementDb,
+  paymentRef: string,
+): Promise<FeeSettlementRow | null> {
   const { data: row, error } = await db
     .from("payments")
-    .select("id")
+    .select("id, tenant_id, amount, invoice_id, status, metadata")
     .eq("payment_reference", paymentRef)
     .maybeSingle();
   if (error) {
@@ -555,7 +568,7 @@ export async function feePaymentExists(
       }`,
     );
   }
-  return !!row;
+  return row as FeeSettlementRow | null;
 }
 
 export type StripeSucceededSettlement =
@@ -565,65 +578,91 @@ export type StripeSucceededSettlement =
   | "payment-not-found";
 
 export class StripeFeeInvoiceCreditError extends Error {
-  constructor(paymentRef: string) {
-    super(`invoice credit failed for fee payment ${paymentRef}`);
+  constructor(paymentRef: string, detail?: string) {
+    super(
+      `invoice credit failed for fee payment ${paymentRef}${
+        detail ? `: ${detail}` : ""
+      }`,
+    );
     this.name = "StripeFeeInvoiceCreditError";
   }
 }
 
 /**
  * Settle one successful Stripe PaymentIntent across the two independent
- * payment domains that share this webhook. A replay can never credit a fee
- * invoice twice: only the delivery that wins pending/failed->completed invokes
- * the invoice RPC, while an existing terminal fee row blocks subscription
- * fallback. Stripe can emit payment_failed while a PaymentIntent remains
- * retryable, so a later success of that same intent must also claim `failed`.
+ * payment domains that share this webhook. Fee completion, terminal-invoice
+ * handling, invoice credit, and allocation happen in one database transaction.
+ * Stripe can emit payment_failed while a PaymentIntent remains retryable, so a
+ * later success of that same intent first re-arms `failed` to `pending`.
  */
 export async function settleStripeSucceededPayment(
   db: StripeFeeSettlementDb,
   paymentRef: string,
   eventId: string,
 ): Promise<StripeSucceededSettlement> {
-  let feeSourceStatus = "pending";
-  let feeRows = await reconcileFeePayment(db, paymentRef, feeSourceStatus, {
-    status: "completed",
-    metadata: { stripe_event_id: eventId },
-  });
-  if (feeRows.length === 0) {
-    feeSourceStatus = "failed";
-    feeRows = await reconcileFeePayment(db, paymentRef, feeSourceStatus, {
-      status: "completed",
-      metadata: { stripe_event_id: eventId },
-    });
-  }
-
-  if (feeRows.length > 0) {
-    try {
-      await creditFeeInvoice(db, feeRows[0], 1);
-    } catch (creditError) {
-      console.error(
-        `[Stripe Webhook] Invoice credit failed for ${paymentRef}; reverting completed->${feeSourceStatus}:`,
-        creditError,
-      );
-      await requireMatchedRollback(
-        db
-          .from("payments")
-          .update({ status: feeSourceStatus })
-          .eq("id", feeRows[0].id)
-          .eq("tenant_id", feeRows[0].tenant_id)
-          .eq("status", "completed")
-          .eq("metadata->>stripe_event_id", eventId)
-          .select("id"),
-        `fee payment completed->${feeSourceStatus} rollback failed for ${paymentRef}`,
-      );
-      throw new StripeFeeInvoiceCreditError(paymentRef);
+  const feeRow = await readFeePayment(db, paymentRef);
+  if (feeRow && (feeRow.status === "pending" || feeRow.status === "failed")) {
+    if (!feeRow.tenant_id) {
+      throw new StripeFeeInvoiceCreditError(paymentRef, "tenant is missing");
     }
-    return "fee-settled";
-  }
+    if (feeRow.status === "failed") {
+      const { error } = await db
+        .from("payments")
+        .update({ status: "pending" })
+        .eq("id", feeRow.id)
+        .eq("tenant_id", feeRow.tenant_id)
+        .eq("status", "failed")
+        .select("id");
+      if (error) {
+        throw new StripeFeeInvoiceCreditError(
+          paymentRef,
+          (error as { message?: string }).message ?? "retry re-arm failed",
+        );
+      }
+    }
 
-  if (await feePaymentExists(db, paymentRef)) {
+    const priorMetadata = feeRow.metadata && !Array.isArray(feeRow.metadata)
+      ? feeRow.metadata
+      : {};
+    const settlement = await settleMobileMoneyFeePayment(db, {
+      paymentId: feeRow.id,
+      tenantId: feeRow.tenant_id,
+      metadata: { ...priorMetadata, stripe_event_id: eventId },
+      processedAt: new Date().toISOString(),
+    });
+    if (settlement.state === "retryable-error") {
+      const detail = settlement.error instanceof Error
+        ? settlement.error.message
+        : typeof settlement.error === "object" && settlement.error !== null &&
+            "message" in settlement.error
+        ? String(settlement.error.message)
+        : String(settlement.error);
+      throw new StripeFeeInvoiceCreditError(paymentRef, detail);
+    }
+    if (settlement.state === "settled") return "fee-settled";
+
+    // An unchanged result normally means a concurrent delivery won. Confirm
+    // that it reached a terminal state; otherwise return 5xx so Stripe retries
+    // instead of acknowledging a success that raced back to pending/failed.
+    const latestFeeRow = await readFeePayment(db, paymentRef);
+    if (!latestFeeRow) {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "payment disappeared during settlement",
+      );
+    }
+    if (
+      latestFeeRow.status === "pending" || latestFeeRow.status === "failed"
+    ) {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        `settlement left payment ${latestFeeRow.status}`,
+      );
+    }
     return "fee-already-settled";
   }
+
+  if (feeRow) return "fee-already-settled";
 
   let settledSubscription = await reconcileStripeSubscriptionPayment(
     db,

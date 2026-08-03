@@ -154,7 +154,11 @@ export async function findRecentPendingPayment(
     nowMs: number;
     windowMs?: number;
   },
-): Promise<{ id: string; payment_reference: string | null } | null> {
+): Promise<{
+  id: string;
+  payment_reference: string | null;
+  currency: string | null;
+} | null> {
   if (!Number.isFinite(args.amount) || args.amount <= 0) return null;
   const windowMs = args.windowMs ?? PENDING_PAYMENT_DEDUPE_WINDOW_MS;
   const since = new Date(args.nowMs - windowMs);
@@ -170,7 +174,7 @@ export async function findRecentPendingPayment(
       deleted_at: null,
       created_at: { gte: since },
     },
-    select: { id: true, payment_reference: true },
+    select: { id: true, payment_reference: true, currency: true },
     orderBy: { created_at: 'desc' },
   });
 }

@@ -100,6 +100,7 @@ describe('FinanceMomoService', () => {
     is_enabled: true,
     collection_url: 'https://momo.example/pay',
     api_key: 'k',
+    currency: 'KES',
     ...extra,
   });
 
@@ -113,7 +114,7 @@ describe('FinanceMomoService', () => {
 
   it('posts the request-to-pay + returns pending on success', async () => {
     gateways.getForCharge.mockResolvedValueOnce(
-      enabledCfg({ subscription_key: 'sub' }),
+      enabledCfg({ subscription_key: 'sub', currency: ' kes ' }),
     );
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-9' },
@@ -127,13 +128,84 @@ describe('FinanceMomoService', () => {
       transaction_id: 'tx-9',
       paymentId: 'pay-1',
     });
-    expect(mockedAxios.post.mock.calls[0][0]).toBe('https://momo.example/pay');
-    expect(
-      (mockedAxios.post.mock.calls[0][2] as any).headers[
-        'Ocp-Apim-Subscription-Key'
-      ],
-    ).toBe('sub');
+    expect(mockedAxios.post).toHaveBeenCalledWith(
+      'https://momo.example/pay',
+      {
+        amount: 100,
+        currency: 'KES',
+        phone: '256772',
+        externalId: 'ref-1',
+        payerMessage: 'Fee payment',
+      },
+      {
+        headers: {
+          Authorization: 'Bearer k',
+          'Ocp-Apim-Subscription-Key': 'sub',
+        },
+        timeout: 15000,
+      },
+    );
     expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a provider settlement currency that differs from the invoice', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ currency: 'UGX' }),
+    );
+
+    const result = await service.initiate(U, 'mtn', dto);
+
+    expect(result).toEqual({
+      success: false,
+      status: 'failed',
+      error_message:
+        'Gateway settlement currency is missing or does not match invoice currency',
+    });
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing provider settlement currency instead of inferring one', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ currency: undefined }),
+    );
+
+    const result = await service.initiate(U, 'airtel', dto);
+
+    expect(result).toEqual({
+      success: false,
+      status: 'failed',
+      error_message:
+        'Gateway settlement currency is missing or does not match invoice currency',
+    });
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('uses the same normalized non-KES currency for the provider and pending row', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ currency: 'ugx' }),
+    );
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'student-9',
+      total_amount: 1000,
+      amount_paid: 200,
+      currency: 'UGX',
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-ugx' },
+    } as any);
+
+    await service.initiate(U, 'mtn', dto);
+
+    expect(mockedAxios.post.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ amount: 100, currency: 'UGX' }),
+    );
+    expect(prisma.payments.create.mock.calls[0][0].data).toEqual(
+      expect.objectContaining({ amount: 100, currency: 'UGX' }),
+    );
   });
 
   it('does not request-to-pay when another gateway holds the invoice reservation', async () => {
@@ -157,6 +229,7 @@ describe('FinanceMomoService', () => {
     prisma.payments.findFirst.mockResolvedValueOnce({
       id: 'pay-existing',
       payment_reference: 'ref-existing',
+      currency: 'KES',
     });
     const res = await service.initiate(U, 'mtn', dto);
     // paymentId must carry the existing row id so the portal keeps polling the
@@ -167,6 +240,27 @@ describe('FinanceMomoService', () => {
       transaction_id: 'ref-existing',
       paymentId: 'pay-existing',
     });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when a duplicate pending row has a different currency', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      id: 'pay-wrong-currency',
+      payment_reference: 'ref-existing',
+      currency: 'UGX',
+    });
+
+    const res = await service.initiate(U, 'mtn', dto);
+
+    expect(res).toEqual({
+      success: false,
+      status: 'failed',
+      error_message:
+        'Gateway settlement currency is missing or does not match invoice currency',
+    });
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
@@ -212,6 +306,7 @@ describe('FinanceMomoService', () => {
         invoice_id: INV,
         student_id: 'student-9',
         amount: 100,
+        currency: 'KES',
         payment_method: 'airtel',
         payment_reference: 'ref-1',
         receipt_number: 'ref-1',

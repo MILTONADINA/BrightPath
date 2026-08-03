@@ -9,6 +9,7 @@ export async function createMomoPendingPayment(
     invoiceId: string;
     studentId: string;
     amount: number; // justified: validated charge value persisted to Prisma Decimal
+    currency: string;
     gateway: 'mtn' | 'airtel';
     reference: string;
   },
@@ -19,6 +20,7 @@ export async function createMomoPendingPayment(
       invoice_id: args.invoiceId,
       student_id: args.studentId,
       amount: args.amount,
+      currency: args.currency,
       payment_method: args.gateway,
       payment_reference: args.reference,
       receipt_number: args.reference,

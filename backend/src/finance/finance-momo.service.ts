@@ -13,7 +13,7 @@ import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
 } from './pending-payment-idempotency.helper';
-import { raiseMomoRequestToPay } from './momo-request-to-pay.helper';
+import * as momo from './momo-request-to-pay.helper';
 import { createMomoPendingPayment } from './momo-pending-payment.helper';
 
 type MoMoResult = {
@@ -101,6 +101,8 @@ export class FinanceMomoService {
     // BEFORE the POST, short-circuit to any recent still-pending row for this
     // (tenant, invoice, amount, gateway), echoing its reference back so the
     // client keeps polling the original request-to-pay.
+    const currency = momo.resolveMomoSettlementCurrency(cfg, ctx.currency);
+    if (!currency) return momo.invalidMomoCurrencyResult();
     const dup = await findRecentPendingPayment(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -109,6 +111,8 @@ export class FinanceMomoService {
       nowMs: Date.now(),
     });
     if (dup) {
+      if (!momo.matchesMomoCurrency(dup.currency, currency))
+        return momo.invalidMomoCurrencyResult();
       return {
         success: true,
         status: 'pending',
@@ -136,14 +140,9 @@ export class FinanceMomoService {
     // are not invisible to operators / Sentry (the old bare catch swallowed it).
     let data: { transactionId?: string; reference?: string };
     try {
-      data = await raiseMomoRequestToPay({
-        collectionUrl: cfg.collection_url as string,
-        apiKey: cfg.api_key as string,
-        subscriptionKey: cfg.subscription_key as string | undefined,
-        amount: dto.amount,
-        phone: dto.phone,
-        reference: dto.reference,
-      });
+      data = await momo.raiseMomoRequestToPay(
+        momo.momoRequestToPayArgs(cfg, dto, currency),
+      );
     } catch (e) {
       this.logger.error(
         `${gateway} MoMo request-to-pay failed for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}): ${(e as { message?: string })?.message ?? String(e)}`,
@@ -175,6 +174,7 @@ export class FinanceMomoService {
         invoiceId: dto.invoiceId,
         studentId: ctx.studentId,
         amount: dto.amount,
+        currency,
         gateway,
         reference: dto.reference,
       });

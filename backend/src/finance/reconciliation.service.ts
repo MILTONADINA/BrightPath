@@ -30,7 +30,7 @@ export class ReconciliationService {
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
-    amount: number,
+    amount: number, // justified: API amount checked against the locked Decimal payment
     tenantId: string,
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
@@ -106,7 +106,7 @@ export class ReconciliationService {
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
-    amount: number,
+    amount: number, // justified: validated major-unit amount delegated to Decimal accounting
     tenantId: string,
   ) {
     return this.credit.applyCreditNote(

@@ -208,6 +208,29 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
+  it('rejects a non-KES invoice before reserving or contacting Daraja', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 10_000,
+      amount_paid: 0,
+      currency: 'NGN',
+      status: 'pending',
+    });
+
+    const result = await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-ngn', phoneNumber: '254700', amount: 10_000 },
+      1_700_000_000_000,
+    );
+
+    expect(result.status).toBe('failed');
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
   it('initiateMpesa writes the tenant-LOCAL calendar date into payment_date (@db.Date), not the UTC-truncated new Date()', async () => {
     gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
     mockedAxios.get.mockResolvedValueOnce({

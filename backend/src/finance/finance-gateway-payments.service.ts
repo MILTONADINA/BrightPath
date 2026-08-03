@@ -5,7 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import {
   resolveChargeContext,
-  isValidChargeAmount,
+  isValidMpesaCharge,
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
@@ -132,12 +132,11 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
-    // M-Pesa settles KES in whole shillings. Reject, rather than round, so an
-    // exact fractional invoice balance cannot be charged and credited higher.
-    if (!Number.isSafeInteger(dto.amount)) return failed;
+    // M-Pesa settles KES in whole shillings. Reject other denominations and
+    // fractional amounts rather than mis-credit or round the approved debt.
     // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
-    if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
+    if (!isValidMpesaCharge(dto.amount, ctx)) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
     await assertCallerLinkedToInvoiceStudent(
       this.prisma,

@@ -74,6 +74,18 @@ export function isValidChargeAmount(amount: number, balance: number): boolean {
   return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
 }
 
+/** M-Pesa/Daraja accepts only whole major units denominated in KES. */
+export function isValidMpesaCharge(
+  amount: number,
+  context: ChargeContext | null,
+): context is ChargeContext {
+  return (
+    context?.currency === 'kes' &&
+    Number.isSafeInteger(amount) &&
+    isValidChargeAmount(amount, context.balance)
+  );
+}
+
 // Stripe expects the charge amount in the currency's smallest unit, but the
 // multiplier is NOT always 100. ZERO-DECIMAL currencies have no minor unit and
 // are billed in the MAJOR unit — multiplying by 100 overcharges 100x. This hits

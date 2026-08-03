@@ -12,6 +12,8 @@ import { useEffect, useState } from "react";
 import { prodConsole } from "@/lib/production-logger";
 import { fetchPasswordChangeStatus } from "@/lib/api/profile";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { subscribeToForcedPasswordChange } from "@/lib/auth/password-change-response-guard";
 
 interface ProtectedRouteProps {
   requiredRole?: string;
@@ -31,28 +33,53 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     null
   );
   const [checkingPassword, setCheckingPassword] = useState(true);
+  const [passwordStatusError, setPasswordStatusError] = useState<unknown>(null);
+  const [passwordStatusRetry, setPasswordStatusRetry] = useState(0);
+  const [forcedByResponse, setForcedByResponse] = useState(false);
   const [_showSetupError, setShowSetupError] = useState(false);
 
   // Check if user must change password
   useEffect(() => {
+    let active = true;
+
     async function checkPasswordStatus() {
       if (!user || !profile) {
-        setCheckingPassword(false);
+        if (active) setCheckingPassword(false);
         return;
       }
 
       try {
+        setPasswordStatusError(null);
+        setCheckingPassword(true);
         const result = await fetchPasswordChangeStatus();
-        setMustChangePassword(result.must_change_password);
+        if (active) setMustChangePassword(result.must_change_password);
       } catch (error) {
         prodConsole.error("Error checking password status:", error);
+        if (active) setPasswordStatusError(error);
       } finally {
-        setCheckingPassword(false);
+        if (active) setCheckingPassword(false);
       }
     }
 
-    checkPasswordStatus();
-  }, [user, profile]);
+    void checkPasswordStatus();
+    return () => {
+      active = false;
+    };
+  }, [user, profile, passwordStatusRetry]);
+
+  useEffect(() => {
+    setForcedByResponse(false);
+  }, [user?.id]);
+
+  useEffect(
+    () =>
+      subscribeToForcedPasswordChange(() => {
+        setPasswordStatusError(null);
+        setCheckingPassword(false);
+        setForcedByResponse(true);
+      }),
+    [],
+  );
 
   // Grace period to avoid flashing setup error while profile is being prepared
   useEffect(() => {
@@ -99,10 +126,28 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   }
 
   // Check if password change is required
-  if (mustChangePassword) {
+  if (mustChangePassword || forcedByResponse) {
     return (
       <ChangePasswordPrompt
-        onPasswordChanged={() => setMustChangePassword(false)}
+        onPasswordChanged={() => {
+          setMustChangePassword(false);
+          setForcedByResponse(false);
+        }}
+      />
+    );
+  }
+
+  if (passwordStatusError) {
+    return (
+      <ErrorState
+        error={passwordStatusError}
+        title="Unable to verify password status"
+        message="Retry before accessing your account."
+        retry={() => {
+          setPasswordStatusError(null);
+          setCheckingPassword(true);
+          setPasswordStatusRetry((attempt) => attempt + 1);
+        }}
       />
     );
   }

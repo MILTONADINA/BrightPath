@@ -82,10 +82,9 @@ describe('Profile API Service', () => {
       expect(result).toEqual({ must_change_password: true });
     });
 
-    it('returns false on error', async () => {
+    it('rejects instead of granting access on a status read error', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await fetchPasswordChangeStatus();
-      expect(result).toEqual({ must_change_password: false });
+      await expect(fetchPasswordChangeStatus()).rejects.toThrow('fail');
     });
   });
 

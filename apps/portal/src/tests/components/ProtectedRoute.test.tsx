@@ -71,6 +71,15 @@ vi.mock('@/components/auth/ChangePasswordPrompt', () => ({
   ),
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <div data-testid="password-status-error">
+      Password status unavailable
+      {retry && <button onClick={retry}>Retry password status</button>}
+    </div>
+  ),
+}));
+
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 
 function renderRoute(path: string) {
@@ -148,5 +157,37 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
     expect(screen.queryByTestId('change-password')).not.toBeInTheDocument();
+  });
+
+  it('fails closed and retries when password status cannot be read', async () => {
+    fetchPasswordChangeStatus.mockRejectedValueOnce(new Error('status timeout'));
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('password-status-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry password status' }));
+
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+  });
+
+  it('opens the password prompt when an ordinary API call is force-blocked', async () => {
+    renderRoute('/dashboard');
+    expect(await screen.findByTestId('protected-content')).toBeInTheDocument();
+
+    fireEvent(window, new Event('brightpath:force-password-change'));
+
+    expect(await screen.findByTestId('change-password')).toBeInTheDocument();
+    expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
+  });
+
+  it('opens the forced-password prompt even while the status read is pending', async () => {
+    fetchPasswordChangeStatus.mockReturnValueOnce(new Promise(() => undefined));
+    renderRoute('/dashboard');
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+
+    fireEvent(window, new Event('brightpath:force-password-change'));
+
+    expect(await screen.findByTestId('change-password')).toBeInTheDocument();
   });
 });

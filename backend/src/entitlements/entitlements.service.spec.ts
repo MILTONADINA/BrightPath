@@ -58,6 +58,7 @@ describe('EntitlementsService', () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     jest.clearAllMocks();
     // The last-known-good store is a module-level singleton — a leaked entry
     // would make a fail-closed assertion pass for the wrong reason.
@@ -587,7 +588,13 @@ describe('EntitlementsService', () => {
 
   describe('subscribeToPlan', () => {
     it('should create a trial subscription for a tenant with no existing one', async () => {
-      const plan = { id: 'plan-1', name: 'Pro', is_active: true };
+      jest.useFakeTimers().setSystemTime(new Date('2026-01-31T12:00:00.000Z'));
+      const plan = {
+        id: 'plan-1',
+        name: 'Pro',
+        monthly_price_cents: 5000,
+        is_active: true,
+      };
       mockPrismaService.plan_catalog = {
         findUnique: jest.fn().mockResolvedValue(plan),
       };
@@ -610,6 +617,43 @@ describe('EntitlementsService', () => {
       const arg = mockPrismaService.tenant_subscription.create.mock.calls[0][0];
       expect(arg.data.trial_ends_at).toBeInstanceOf(Date);
       expect(arg.data.status).toBe('trial');
+      expect(
+        arg.data.trial_ends_at.getTime() -
+          arg.data.current_period_start.getTime(),
+      ).toBe(30 * 24 * 60 * 60 * 1000);
+      expect(arg.data.current_period_end).toEqual(arg.data.trial_ends_at);
+    });
+
+    it('activates a zero-cost Starter plan without an expiry or trial', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'starter-plan',
+          name: 'starter',
+          monthly_price_cents: 0,
+          is_active: true,
+        }),
+      };
+      mockPrismaService.tenant_subscription = {
+        ...mockPrismaService.tenant_subscription,
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation(({ data }) => data),
+      };
+
+      const result = await service.subscribeToPlan(
+        'tenant-1',
+        'starter-plan',
+        true,
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          plan_id: 'starter-plan',
+          status: 'active',
+          current_period_end: null,
+          trial_ends_at: null,
+        }),
+      );
     });
 
     it('refuses a retired plan before reading or writing the subscription ledger', async () => {

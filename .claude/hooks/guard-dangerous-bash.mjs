@@ -60,6 +60,10 @@ const COMMAND_SEPARATORS = new Set([
 const SHELL_COMMAND_PREFIXES = new Set([
   '!', 'if', 'then', 'do', 'else', 'elif', 'while', 'until',
 ]);
+const COMMAND_STRING_SHELLS = new Set(['bash', 'sh', 'zsh']);
+const SHELL_OPTIONS_WITH_VALUES = new Set([
+  '-O', '+O', '-o', '+o', '--init-file', '--rcfile',
+]);
 const LOCAL_SQL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const PSQL_SHORT_OPTIONS_WITH_VALUES = new Set([
   'c', 'd', 'f', 'F', 'h', 'L', 'o', 'P', 'p', 'R', 'T', 'U', 'v',
@@ -189,6 +193,35 @@ function extractExecutableSubstitutions(command) {
   }
 
   return substitutions;
+}
+
+function findShellCommandString(tokens, shellIndex, end) {
+  for (let cursor = shellIndex + 1; cursor < end;) {
+    const option = tokens[cursor];
+    if (option === '--') return null;
+    if (/^[+-][oO].+/.test(option)) {
+      // zsh accepts named options attached to -o/+o (for example
+      // -ocorrect); a "c" in that option name is not the -c command flag.
+      cursor += 1;
+      continue;
+    }
+    if (option === '-c'
+        || (/^-[^-]+$/.test(option) && option.slice(1).includes('c'))) {
+      return tokens[cursor + 1] ?? null;
+    }
+    if (SHELL_OPTIONS_WITH_VALUES.has(option)) {
+      cursor += 2;
+      continue;
+    }
+    if (/^--(?:init-file|rcfile)=/.test(option)
+        || /^--[a-z][a-z-]*$/i.test(option)
+        || /^[+-][a-zA-Z]+$/.test(option)) {
+      cursor += 1;
+      continue;
+    }
+    return null;
+  }
+  return null;
 }
 
 function findPsqlInvocations(command) {
@@ -554,6 +587,15 @@ function findPsqlInvocations(command) {
           break;
         }
         continue;
+      }
+
+      if (COMMAND_STRING_SHELLS.has(wrapper)) {
+        const nestedCommand = findShellCommandString(tokens, cursor, end);
+        if (nestedCommand !== null) appendNestedInvocations(nestedCommand);
+        // Remaining tokens belong to the shell's script/command arguments;
+        // none of them are a direct executable in this outer command.
+        wrapperOnly = true;
+        break;
       }
 
       break;

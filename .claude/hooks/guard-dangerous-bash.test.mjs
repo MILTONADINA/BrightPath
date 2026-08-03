@@ -421,6 +421,46 @@ test('denies remote destructive SQL in double-quoted backticks', () => {
   assert.match(result.stderr, /destructive SQL against a non-local target/);
 });
 
+test('denies remote destructive SQL inside a nested shell command string', () => {
+  const result = runGuard(
+    'bash -c \'psql postgresql://prod.example/db -c "DROP TABLE users"\'',
+  );
+
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /destructive SQL against a non-local target/);
+});
+
+for (const [label, command] of [
+  ['path-qualified sh with clustered flags', '/bin/sh -ec \'psql "host=prod.example.com dbname=brightpath" -c "TRUNCATE users"\''],
+  ['zsh login shell', 'zsh -lc \'psql postgresql://prod.example/brightpath -c "DROP DATABASE brightpath"\''],
+  ['zsh attached named option', 'zsh -ocorrect -c \'psql postgresql://prod.example/brightpath -c "DROP TABLE users"\''],
+  ['bash long option', 'bash --noprofile -c \'psql postgresql://prod.example/brightpath -c "DROP SCHEMA public"\''],
+  ['bash value option', 'bash -O extglob -c \'psql postgresql://prod.example/brightpath -c "DROP TABLE users"\''],
+]) {
+  test(`denies remote destructive SQL inside ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /destructive SQL against a non-local target/);
+  });
+}
+
+test('allows nested destructive SQL against an explicitly local database', () => {
+  const result = runGuard(
+    'bash -c \'psql postgresql://localhost/brightpath -c "DROP TABLE scratch"\'',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('allows nested shell prose that only documents destructive SQL', () => {
+  const result = runGuard(
+    'bash -c \'printf "%s\\n" "Never run psql production -c DROP TABLE"\'',
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
 for (const [label, command] of [
   ['combined short options', 'env -iuPGHOST psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],
   ['the legacy clear-environment option', 'env - psql "host=prod.example.com dbname=brightpath" -c "DROP TABLE students"'],

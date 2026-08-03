@@ -39,6 +39,56 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     );
   });
 
+  it.each([
+    ['pending', 'pending', null],
+    ['failed', 'failed', null],
+    ['soft-deleted', 'completed', new Date('2026-08-01T00:00:00Z')],
+  ])(
+    'rejects a %s payment before claiming it or crediting an invoice',
+    async (_label, status, deletedAt) => {
+      const payment = {
+        id: 'p1',
+        student_id: 'A',
+        currency: 'KES',
+        amount: 100,
+        status,
+        deleted_at: deletedAt,
+      };
+      const tx = makeTx(payment, {
+        id: 'inv1',
+        student_id: 'A',
+        currency: 'KES',
+        total_amount: 100,
+        amount_paid: 0,
+        status: 'pending',
+      }) as {
+        payments: { findFirst: jest.Mock; updateMany: jest.Mock };
+        invoices: { updateMany: jest.Mock };
+      };
+      tx.payments.findFirst.mockImplementation(
+        ({ where }: { where: { status?: string; deleted_at?: null } }) => {
+          if (where.status && where.status !== status) return null;
+          if (where.deleted_at === null && deletedAt !== null) return null;
+          return payment;
+        },
+      );
+
+      await expect(
+        applyPaymentToInvoiceRun(tx as never, base),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(tx.payments.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'p1',
+          tenant_id: 't1',
+          status: 'completed',
+          deleted_at: null,
+        },
+      });
+      expect(tx.payments.updateMany).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
   it('rejects crediting student A payment onto student B invoice (ledger pollution)', async () => {
     const tx = makeTx(
       { id: 'p1', student_id: 'A', currency: 'USD', amount: 100 },

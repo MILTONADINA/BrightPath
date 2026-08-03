@@ -835,7 +835,13 @@ describe('ReconciliationMatchingService', () => {
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-        where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+        where: {
+          id: 'p1',
+          tenant_id: 't1',
+          status: 'completed',
+          invoice_id: null,
+          deleted_at: null,
+        },
         data: { invoice_id: 'i1' },
       });
       // The increment is written WITHOUT a status...

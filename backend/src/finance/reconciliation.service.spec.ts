@@ -15,6 +15,7 @@ describe('ReconciliationService', () => {
   let engine: ReconciliationEngineService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
     payments: {
       findFirst: jest.fn(),
@@ -1101,6 +1102,34 @@ describe('ReconciliationService', () => {
         service.applyPaymentToInvoice('pay-1', 'inv-1', 100, ''),
       ).rejects.toThrow('Tenant context required');
     });
+
+    it('rejects a direct partial amount before the scalar invoice claim can strand the residual', async () => {
+      const matching = (
+        service as unknown as {
+          matching: ReconciliationMatchingService;
+        }
+      ).matching;
+      const apply = jest
+        .spyOn(matching, 'applyPaymentToInvoice')
+        .mockResolvedValue(true);
+      const originalTransaction = (mockPrismaService as any).$transaction;
+      const lock = jest.fn().mockResolvedValue([{ amount: 100 }]);
+      (mockPrismaService as any).$transaction = jest.fn((run) =>
+        run({ $queryRaw: lock }),
+      );
+
+      try {
+        await expect(
+          service.applyPaymentToInvoice('pay-1', 'inv-1', 60, 'tenant-1'),
+        ).rejects.toThrow(BadRequestException);
+        expect(apply).not.toHaveBeenCalled();
+        const sql = lock.mock.calls[0][0];
+        expect(sql.strings.join(' ')).toMatch(/tenant_id[\s\S]*FOR UPDATE/i);
+        expect(sql.values).toEqual(['pay-1', 'tenant-1']);
+      } finally {
+        (mockPrismaService as any).$transaction = originalTransaction;
+      }
+    });
   });
 
   describe('getCreditNotes', () => {
@@ -1443,6 +1472,7 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       mockPrismaService.payments.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(
         service.applyPaymentToInvoice('pay-missing', 'inv-1', 100, 'tenant-1'),
@@ -1459,6 +1489,7 @@ describe('ReconciliationService', () => {
         id: 'pay-1',
         tenant_id: 'tenant-1',
       });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ amount: 100 }]);
       mockPrismaService.invoices.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -1477,6 +1508,7 @@ describe('ReconciliationService', () => {
         tenant_id: 'tenant-1',
         amount: 50,
       });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ amount: 50 }]);
       mockPrismaService.invoices.findFirst
         // initial lookup (pre-increment): 50 of 100 paid, balance 50
         .mockResolvedValueOnce({

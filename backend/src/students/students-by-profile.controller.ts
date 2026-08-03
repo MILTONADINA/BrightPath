@@ -30,12 +30,12 @@ export class StudentsByProfileController {
     // PARENT/STUDENT callers must be linked to (or be) the resolved student.
     // The route param is profileId (not studentId) so ParentChildGuard can't
     // run — the service validates linkage post-fetch via the caller's
-    // userId + roles (validateParentChildAccess: STUDENT self-read, PARENT
-    // guardian link, staff short-circuit).
+    // userId + route-authorized roles (validateParentChildAccess: STUDENT
+    // self-read, PARENT guardian link, matching staff short-circuit).
     return this.studentsService.getByProfile(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
+      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
     );
   }
 
@@ -51,7 +51,7 @@ export class StudentsByProfileController {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
+      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
     );
   }
 
@@ -69,7 +69,7 @@ export class StudentsByProfileController {
     return this.studentsService.getStudentIdByProfile(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
+      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
     );
   }
 }

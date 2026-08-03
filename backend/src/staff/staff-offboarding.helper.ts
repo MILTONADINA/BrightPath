@@ -2,6 +2,7 @@ import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -59,6 +60,9 @@ export async function offboardStaff(
   const userId = staff.user_id;
 
   const outcome = await runOffboardingTransaction(prisma, async (tx) => {
+    if (userId) {
+      await assertOwnerRemainsAfterUserRemoval(tx, tenantId, userId);
+    }
     // The tombstone stays a pure `deleted_at` stamp so the soft-delete write
     // remains exactly one concern; its BatchPayload is the return value.
     const tombstone = await tx.staff.updateMany({

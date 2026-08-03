@@ -28,6 +28,12 @@ describe('offboardStaff', () => {
       subject_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 4 }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { target_is_owner: false, owner_would_remain: true },
+        ]),
     };
     client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(client),
@@ -43,7 +49,7 @@ describe('offboardStaff', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('runs every revocation op inside one serializable transaction, tombstone first', async () => {
+  it('runs every revocation op inside one serializable transaction', async () => {
     await offboardStaff(
       prisma,
       supabase,
@@ -56,6 +62,11 @@ describe('offboardStaff', () => {
     expect(prisma.$transaction.mock.calls[0][1]).toEqual({
       isolationLevel: 'Serializable',
     });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.staff.updateMany.mock.invocationCallOrder[0],
+    );
     // A partial revocation (tombstone committed, roles left behind) is the
     // production bug, so every database mutation uses the callback client.
     expect(prisma.staff.updateMany).toHaveBeenCalledWith({
@@ -66,6 +77,24 @@ describe('offboardStaff', () => {
     expect(prisma.profiles.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects offboarding the final tenant owner before any mutation', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { target_is_owner: true, owner_would_remain: false },
+    ]);
+
+    await expect(
+      offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'owner-1' },
+        't-1',
+      ),
+    ).rejects.toThrow('Assign another owner');
+    expect(prisma.staff.updateMany).not.toHaveBeenCalled();
+    expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('deletes ONLY this tenant’s user_roles (a user may hold roles elsewhere)', async () => {

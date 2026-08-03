@@ -2,6 +2,10 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateRoleContextDto } from './dto/role-context.dto';
 import { resolveRoleReplacement } from './role-mutation-policy';
+import {
+  assertOwnerRemainsAfterRoleRemoval,
+  isCanonicalOwnerRole,
+} from './tenant-owner-continuity.guard';
 
 /**
  * Replace role-context metadata while enforcing both grant and revoke ceilings.
@@ -27,19 +31,28 @@ export async function updateRoleContextWithCeiling(
           id,
           data.role,
         );
-  const result = await prisma.user_roles.updateMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      ...(replacement ? { role: replacement.currentRole } : {}),
-    },
-    data: {
-      ...data,
-      ...(replacement ? { role: replacement.nextRole } : {}),
-    },
+  return prisma.$transaction(async (tx) => {
+    if (
+      replacement &&
+      isCanonicalOwnerRole(replacement.currentRole) &&
+      !isCanonicalOwnerRole(replacement.nextRole)
+    ) {
+      await assertOwnerRemainsAfterRoleRemoval(tx, tenantId, id);
+    }
+    const result = await tx.user_roles.updateMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...(replacement ? { role: replacement.currentRole } : {}),
+      },
+      data: {
+        ...data,
+        ...(replacement ? { role: replacement.nextRole } : {}),
+      },
+    });
+    if (result.count === 0) {
+      throw new NotFoundException('Role context not found');
+    }
+    return tx.user_roles.findUnique({ where: { id } });
   });
-  if (result.count === 0) {
-    throw new NotFoundException('Role context not found');
-  }
-  return prisma.user_roles.findUnique({ where: { id } });
 }

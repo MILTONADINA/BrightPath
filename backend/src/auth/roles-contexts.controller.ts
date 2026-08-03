@@ -10,7 +10,6 @@ import {
   Request,
   ParseUUIDPipe,
   ForbiddenException,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
@@ -23,6 +22,7 @@ import {
   resolveRoleForMutation,
 } from './role-mutation-policy';
 import { updateRoleContextWithCeiling } from './role-context-update.helper';
+import { deleteRoleContextWithContinuity } from './role-context-delete.helper';
 import {
   CreateRoleContextDto,
   UpdateRoleContextDto,
@@ -119,16 +119,17 @@ export class RolesContextsController {
     // R30-04: revoking is ceiling-bound. Resolve the target row's role and
     // require the actor to be able to grant it, else an ADMIN could strip an
     // owner/platform_admin row. Fail closed (missing row -> NotFound).
-    await assertActorCanRevokeRoleContext(
+    const authorizedRole = await assertActorCanRevokeRoleContext(
       this.prisma,
       tenantId,
       req.user.sub,
       id,
     );
-    const res = await this.prisma.user_roles.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    if (res.count === 0) throw new NotFoundException('Role context not found');
-    return { success: true };
+    return deleteRoleContextWithContinuity(
+      this.prisma,
+      tenantId,
+      id,
+      authorizedRole,
+    );
   }
 }

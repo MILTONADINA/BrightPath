@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
+import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 
 /** Fail closed if the actor cannot revoke every tenant role held by target. */
 export async function assertActorCanDeprovision(
@@ -43,6 +44,7 @@ export async function deprovisionProfile(
   id: string,
 ) {
   return prisma.$transaction(async (tx) => {
+    await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
     const profile = await tx.profiles.update({
       where: { id },
       data: { status: 'archived', archived_at: new Date() },

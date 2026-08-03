@@ -11,6 +11,10 @@ import {
   assertRoleTargetInTenant,
   resolveRoleForMutation,
 } from '../auth/role-mutation-policy';
+import {
+  assertOwnerRemainsAfterUserRemoval,
+  isCanonicalOwnerRole,
+} from '../auth/tenant-owner-continuity.guard';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -153,6 +157,12 @@ export class UsersRolesAdminService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      if (
+        toRemove.some(isCanonicalOwnerRole) &&
+        !desired.some(isCanonicalOwnerRole)
+      ) {
+        await assertOwnerRemainsAfterUserRemoval(tx, tenant, userId);
+      }
       if (toRemove.length > 0) {
         await tx.user_roles.deleteMany({
           where: { user_id: userId, tenant_id: tenant, role: { in: toRemove } },

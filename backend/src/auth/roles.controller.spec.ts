@@ -29,6 +29,15 @@ describe('RolesController', () => {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
     },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { target_is_owner: false, owner_would_remain: true },
+      ]),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(mockPrismaService),
+    ),
   };
 
   const mockReq = {
@@ -383,6 +392,23 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
 
+    it('rejects demoting the final owner context', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('owner');
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { target_is_owner: true, owner_would_remain: false },
+      ]);
+
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'sole-owner-role', {
+          role: 'teacher',
+        } as any),
+      ).rejects.toThrow('Assign another owner');
+      expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
+    });
+
     it.each(['owner', 'platform_admin'])(
       'rejects an ADMIN demoting an existing %s context to teacher',
       async (currentRole) => {
@@ -417,7 +443,7 @@ describe('RolesController', () => {
       );
       expect(result).toEqual({ success: true });
       expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        where: { id: 'rc-1', tenant_id: 'tenant-1', role: 'teacher' },
       });
     });
 
@@ -451,12 +477,30 @@ describe('RolesController', () => {
         role: 'owner',
       });
       asActorRoles('owner'); // revoke ceiling for 'owner' -> ok
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { target_is_owner: true, owner_would_remain: true },
+      ]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       const result = await contextsController.deleteRoleContext(
         mockReq,
         'rc-owner',
       );
       expect(result).toEqual({ success: true });
+    });
+
+    it('rejects deleting the final owner role context', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('owner');
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { target_is_owner: true, owner_would_remain: false },
+      ]);
+
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'sole-owner-role'),
+      ).rejects.toThrow('Assign another owner');
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 
     it('rejects an OWNER deleting a platform_admin role row', async () => {

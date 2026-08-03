@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -182,6 +186,59 @@ describe('UsersRolesAdminService', () => {
   });
 
   describe('setRoles', () => {
+    it('rejects removal of the sole canonical tenant owner', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([
+            { target_is_owner: true, owner_would_remain: false },
+          ]),
+        user_roles: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      mockPrisma.$transaction.mockImplementation(
+        async (callback: (client: typeof tx) => unknown) => callback(tx),
+      );
+
+      await expect(
+        service.setRoles('owner-1', ['admin'], 'tenant-1', 'owner-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(tx.user_roles.createMany).not.toHaveBeenCalled();
+    });
+
+    it('allows the final owner grant to change between canonical aliases', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'school_owner' },
+      ]);
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([
+            { target_is_owner: true, owner_would_remain: false },
+          ]),
+        user_roles: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      mockPrisma.$transaction.mockImplementation(
+        async (callback: (client: typeof tx) => unknown) => callback(tx),
+      );
+
+      await expect(
+        service.setRoles('owner-1', ['owner'], 'tenant-1', 'owner-1'),
+      ).resolves.toEqual([{ role: 'school_owner' }]);
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+      expect(tx.user_roles.deleteMany).toHaveBeenCalled();
+      expect(tx.user_roles.createMany).toHaveBeenCalled();
+    });
+
     it('rejects without a tenant (tenant-scope guard)', async () => {
       await expect(
         service.setRoles('user-1', ['teacher'], undefined, 'admin-1'),
@@ -332,9 +389,9 @@ describe('UsersRolesAdminService', () => {
       });
     });
 
-    // An OWNER actor outranks owner and may strip it (source-call mock order:
-    // grant-ceiling -> current -> revoke-ceiling -> final list).
-    it('allows an OWNER actor to strip an owner role (revoke ceiling)', async () => {
+    // An OWNER actor outranks owner and may strip it when a distinct owner will
+    // remain (source-call mock order: current -> revoke-ceiling -> final list).
+    it('allows an OWNER actor to strip an owner role when another owner remains', async () => {
       // actor 'owner-1' = owner; target 'user-3' currently [admin, owner]
       // -> toRemove=['owner'] -> owner MAY strip owner (equal authority).
       mockPrisma.user_roles.findMany.mockImplementation((args) =>
@@ -345,6 +402,12 @@ describe('UsersRolesAdminService', () => {
         ),
       );
       const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([
+            { target_is_owner: true, owner_would_remain: true },
+          ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 0 }),

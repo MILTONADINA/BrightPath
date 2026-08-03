@@ -26,11 +26,12 @@ export async function assertActorCanRevokeRoleContext(
   tenantId: string,
   actorUserId: string,
   roleContextId: string,
-): Promise<void> {
+): Promise<string> {
   const target = await prisma.user_roles.findFirst({
     where: { id: roleContextId, tenant_id: tenantId },
     select: { role: true },
   });
   if (!target) throw new NotFoundException('Role context not found');
   await resolveRoleForMutation(prisma, tenantId, actorUserId, target.role);
+  return target.role;
 }

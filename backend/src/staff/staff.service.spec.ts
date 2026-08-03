@@ -46,9 +46,13 @@ describe('StaffService', () => {
       findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
-    // Batch-transaction stub: resolve the array of already-built operation
-    // promises, rejecting the whole batch when any op rejects (rollback shape).
-    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    // Support both Prisma transaction forms used by the staff facade.
+    $transaction: jest.fn(function (operation: unknown) {
+      if (typeof operation === 'function') {
+        return operation(this);
+      }
+      return Promise.all(operation as Promise<unknown>[]);
+    }),
   };
 
   const mockSupabaseClient = {
@@ -104,11 +108,14 @@ describe('StaffService', () => {
     mockPrismaService.user_roles.findMany.mockResolvedValue([
       { role: 'admin' },
     ]);
-    // Restore the batch-form $transaction stub — some create() tests overwrite
-    // it with an interactive-form (callback) mock, which persists otherwise.
-    mockPrismaService.$transaction = jest.fn((ops: Promise<unknown>[]) =>
-      Promise.all(ops),
-    );
+    // Restore the dual-form transaction stub — some create() tests overwrite
+    // it, which persists otherwise because this fixture is module-scoped.
+    mockPrismaService.$transaction = jest.fn(function (operation: unknown) {
+      if (typeof operation === 'function') {
+        return operation(this);
+      }
+      return Promise.all(operation as Promise<unknown>[]);
+    });
   });
 
   afterEach(() => {

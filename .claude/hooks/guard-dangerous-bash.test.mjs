@@ -530,3 +530,64 @@ for (const [label, command] of [
     assert.equal(result.status, 0, result.stderr);
   });
 }
+
+for (const [label, command] of [
+  ['global -C reset', 'git -C /Users/example/BrightPath reset --hard HEAD'],
+  ['worktree restore', 'git restore apps/portal/src/App.tsx'],
+  ['explicit path checkout', 'git checkout -- apps/portal/src/App.tsx'],
+  ['leading-plus protected refspec', 'git push origin +main'],
+]) {
+  test(`denies destructive Git syntax with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+  });
+}
+
+for (const [label, command, reason] of [
+  ['stacked global options', 'git --no-pager -C /Users/example/BrightPath reset HEAD --merge', /git reset --hard\/--merge/],
+  ['nested reset', 'bash -c \'git reset --keep HEAD\'', /git reset --hard\/--merge/],
+  ['restore with explicit worktree', 'git restore --staged --worktree apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['old checkout tree and path form', 'git checkout HEAD -- apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['checkout conflict-side path mode', 'git checkout --ours apps/portal/src/App.tsx', /git checkout\/restore overwrites/],
+  ['forced branch checkout', 'git checkout -qf feature', /git checkout\/restore overwrites/],
+  ['forced destination refspec', 'git push origin +feature:main', /force-push to main\/master/],
+  ['fully qualified forced refspec', 'git push origin +refs/heads/feature:refs/heads/main', /force-push to main\/master/],
+  ['protected branch deletion', 'git push origin --delete master', /force-push to main\/master/],
+  ['force with all branches', 'git push --force --all origin', /force-push to main\/master/],
+  ['global-option stash', 'git -C /Users/example/BrightPath stash push', /git stash discards/],
+  ['global-option clean', 'git -C /Users/example/BrightPath clean -fd', /git clean deletes/],
+  ['global-option history rewrite', 'git -C /Users/example/BrightPath filter-repo', /git history rewrite/],
+  ['global-option hook bypass', 'git -C /Users/example/BrightPath commit --no-verify', /git --no-verify bypasses/],
+]) {
+  test(`denies parsed Git invocation with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, reason);
+  });
+}
+
+for (const [label, command] of [
+  ['a global-option status', 'git --no-pager -C /Users/example/BrightPath status'],
+  ['stash list', 'git -C /Users/example/BrightPath stash list'],
+  ['stash show', 'git stash show --stat stash@{0}'],
+  ['staged-only restore', 'git restore --staged apps/portal/src/App.tsx'],
+  ['a branch checkout', 'git checkout feature'],
+  ['an attached new-branch value', 'git checkout -bfeature'],
+  ['a clustered attached new-branch value', 'git checkout -qbfeature'],
+  ['a normal protected-branch push', 'git push origin main'],
+  ['a force push to an unprotected destination', 'git push origin +main:feature'],
+  ['an attached push-option value', 'git push -oforce-ci origin main'],
+  ['a clustered attached push-option value', 'git push -qoforce-ci origin main'],
+  ['a clean exclude value', 'git clean -e force -n'],
+  ['a clustered clean exclude value', 'git clean -neforce'],
+  ['a reset path named like an option', 'git reset -- --hard'],
+  ['quoted documentation', 'printf "%s\\n" "git reset --hard; git push origin +main"'],
+]) {
+  test(`allows parsed Git invocation with ${label}`, () => {
+    const result = runGuard(command);
+
+    assert.equal(result.status, 0, result.stderr);
+  });
+}

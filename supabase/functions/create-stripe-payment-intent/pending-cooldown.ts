@@ -10,15 +10,27 @@
 // tenant is charged twice for one subscription invoice, with the second
 // webhook flipping an already-'paid' invoice.
 //
-// A Stripe PaymentIntent remains confirmable after two minutes, so every
-// pending row blocks until reconciliation changes its state. The lookup also
-// FAILS CLOSED: a null/errored result must never be read as "no pending payment".
+// A Stripe PaymentIntent remains confirmable after two minutes, so an unrelated
+// pending row blocks until reconciliation changes its state. The one safe
+// exception is replaying the cached client secret for that exact sole pending
+// card intent. The lookup also FAILS CLOSED: a null/errored result must never be
+// read as "no pending payment".
 
 export interface PendingLookupResult {
   // supabase-js resolves with { data, error } — it does NOT throw.
   data: unknown[] | null;
   error: { message?: string; code?: string } | null;
 }
+
+export interface CachedStripeIntent {
+  response: unknown;
+  statusCode: number;
+}
+
+export type StripeIntentRetryDecision =
+  | { kind: "proceed" }
+  | { kind: "blocked"; cooldown: CooldownDecision }
+  | { kind: "replay"; response: unknown; statusCode: number };
 
 export interface CooldownDecision {
   /** True when the caller must abort before creating the PaymentIntent. */
@@ -61,4 +73,57 @@ export function evaluatePendingCooldown(
     };
   }
   return PROCEED;
+}
+
+export function evaluateStripeIntentRetry(
+  pendingLookup: PendingLookupResult,
+  cachedIntent: CachedStripeIntent | null,
+): StripeIntentRetryDecision {
+  if (cachedIntent) {
+    const response = cachedIntent.response;
+    const paymentIntentId = typeof response === "object" && response !== null &&
+        "payment_intent_id" in response &&
+        typeof response.payment_intent_id === "string"
+      ? response.payment_intent_id
+      : null;
+    const rows = Array.isArray(pendingLookup.data) ? pendingLookup.data : [];
+    const soleRow = rows.length === 1 && typeof rows[0] === "object" &&
+        rows[0] !== null
+      ? rows[0] as Record<string, unknown>
+      : null;
+    const matchesCachedIntent = !pendingLookup.error && paymentIntentId &&
+      soleRow?.payment_reference === paymentIntentId &&
+      soleRow?.payment_method === "card";
+
+    if (matchesCachedIntent) {
+      return {
+        kind: "replay",
+        response: cachedIntent.response,
+        statusCode: cachedIntent.statusCode,
+      };
+    }
+
+    if (pendingLookup.error) {
+      return {
+        kind: "blocked",
+        cooldown: evaluatePendingCooldown(pendingLookup),
+      };
+    }
+    return {
+      kind: "blocked",
+      cooldown: {
+        blocked: true,
+        status: 409,
+        body: {
+          error:
+            "The cached payment intent no longer matches the sole pending payment. Reconcile it before retrying.",
+          code: "PAYMENT_STATE_MISMATCH",
+        },
+      },
+    };
+  }
+
+  const cooldown = evaluatePendingCooldown(pendingLookup);
+  if (cooldown.blocked) return { kind: "blocked", cooldown };
+  return { kind: "proceed" };
 }

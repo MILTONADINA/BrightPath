@@ -30,7 +30,7 @@ jobs:
       - name: Workspace audit — production deps (GATE, fails on critical)
         run: pnpm audit --prod --audit-level=critical
       - name: Backend install
-        run: cd backend && npm ci
+        run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Backend audit — full tree (report only, visibly advisory)
         run: cd backend && npm audit --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
       - name: Backend audit — production deps (GATE, fails on critical)

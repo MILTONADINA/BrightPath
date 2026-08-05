@@ -24,8 +24,6 @@ export default function SupportTicketsDashboard() {
   const { data: tickets, isLoading, error } = useSupportTickets();
   const updateMutation = useUpdateSupportTicket();
 
-  const ticketsList = tickets || [];
-
   const handleStatusUpdate = (ticketId: string, status: SupportTicket["status"]) => {
     updateMutation.mutate({ id: ticketId, ticket: { status } }, {
       onSuccess: () => toast({ title: "Status updated" }),

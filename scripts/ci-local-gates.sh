@@ -283,7 +283,7 @@ if [ -n "$IGNORED_SRC" ]; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[15] Backend lint (the exact lint:ci command used by deploy CI)"
+hr; echo "[15a] Backend lint (the exact lint:ci command used by deploy CI)"
 # A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
 # Gate on the real exit status, never grepped output: failure to start must fail.
 LINT_OUT=$( cd backend && npm run lint:ci 2>&1 )
@@ -291,6 +291,17 @@ LINT_STATUS=$?
 if [ "$LINT_STATUS" -ne 0 ]; then
   echo "FAIL: backend lint:ci (exit $LINT_STATUS):"
   echo "$LINT_OUT"
+  fail=1
+else echo "PASS"; fi
+
+echo "     [15b] Portal lint (the exact lint:ci command used by web CI)"
+# Keep the local mirror faithful to the portal workflow. Capture and check the
+# real exit status so configuration, startup, warnings, and lint errors all fail.
+PORTAL_LINT_OUT=$(pnpm --filter @brightpath/portal lint:ci 2>&1)
+PORTAL_LINT_STATUS=$?
+if [ "$PORTAL_LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: portal lint:ci (exit $PORTAL_LINT_STATUS):"
+  echo "$PORTAL_LINT_OUT"
   fail=1
 else echo "PASS"; fi
 

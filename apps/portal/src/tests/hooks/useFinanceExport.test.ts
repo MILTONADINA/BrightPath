@@ -212,9 +212,9 @@ describe('useFinanceExport', () => {
     await workbook.xlsx.load(buffer);
     const summary = workbook.getWorksheet('Summary')!;
 
-    expect(summary.getRow(2).values).toEqual([, 'Total Invoices', 5]);
-    expect(summary.getRow(3).values).toEqual([, 'Total Expected', 150]);
-    expect(summary.getRow(5).values).toEqual([, 'Total Outstanding', 80]);
+    expect(summary.getRow(2).values).toEqual([undefined, 'Total Invoices', 5]);
+    expect(summary.getRow(3).values).toEqual([undefined, 'Total Expected', 150]);
+    expect(summary.getRow(5).values).toEqual([undefined, 'Total Outstanding', 80]);
   });
 });
 

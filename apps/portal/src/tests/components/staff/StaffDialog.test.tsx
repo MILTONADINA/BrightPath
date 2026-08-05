@@ -22,12 +22,15 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/queries/useStaff', () => ({
-  useCreateStaff: () => ({ mutateAsync: createMutateAsync, isPending: false }),
-  useUpdateStaff: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
-  useDepartments: () => ({ data: [{ id: 'd1', name: 'Science', code: 'SCI' }] }),
-  useStaff: () => ({ data: [], isLoading: false }),
-}));
+vi.mock('@/hooks/queries/useStaff', () => {
+  const departments = [{ id: 'd1', name: 'Science', code: 'SCI' }];
+  return {
+    useCreateStaff: () => ({ mutateAsync: createMutateAsync, isPending: false }),
+    useUpdateStaff: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
+    useDepartments: () => ({ data: departments }),
+    useStaff: () => ({ data: [], isLoading: false }),
+  };
+});
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => open ? <div data-testid="dialog">{children}</div> : null,

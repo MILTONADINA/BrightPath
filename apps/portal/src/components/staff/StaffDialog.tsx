@@ -87,7 +87,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         emergency_contact_phone: "",
       });
     }
-  }, [staff, open]);
+  }, [staff, open, departments]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

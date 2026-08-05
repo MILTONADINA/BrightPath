@@ -48,7 +48,7 @@ export interface EventRecord {
 }
 
 /** Name from the alumni row, falling back to the joined student identity. */
-export function alumnusName(alumnus: AlumnusRecord): string {
+function alumnusName(alumnus: AlumnusRecord): string {
   const joined = [alumnus.students?.first_name, alumnus.students?.last_name]
     .filter((p): p is string => !!p && p.trim().length > 0)
     .join(' ');

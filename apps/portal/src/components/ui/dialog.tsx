@@ -3,8 +3,6 @@
  * Replaces shadcn/Radix UI dialog with MUI equivalents.
  * Exports the same names as the previous shadcn version for drop-in compatibility.
  */
-/* eslint-disable react-refresh/only-export-components */
-
 import * as React from "react";
 import MuiDialog from "@mui/material/Dialog";
 import MuiDialogTitle from "@mui/material/DialogTitle";

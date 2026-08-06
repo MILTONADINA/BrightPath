@@ -34,11 +34,14 @@ const criticalOfflineChunkNames = [
   "PersonOff",
   "Save",
   "Upload",
+  "auth-helpers",
   "core",
   "entries",
   "format",
   "keys",
   "queries",
+  "queryClient",
+  "secure-storage",
   "table",
   "teacher-portal",
   "teachers",
@@ -127,6 +130,7 @@ export default defineConfig(({ mode }) => {
         // offline workflow closure. Other hashed routes remain cached on use.
         globPatterns: [
           '**/*.{html,png,svg,ico,woff,woff2}',
+          'load-fonts.js',
           'assets/css/index-*.css',
           'assets/js/index-*.js',
           ...criticalOfflineChunkNames.map(

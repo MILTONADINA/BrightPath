@@ -138,6 +138,20 @@ test('optional monitoring SDKs are not requested without deployment keys', async
   );
 });
 
+test('anonymous launcher excludes authenticated bootstrap dependencies', async () => {
+  const main = await readFile(resolve(repoRoot, 'apps/portal/src/main.tsx'), 'utf8');
+  const authenticated = await readFile(
+    resolve(repoRoot, 'apps/portal/src/AuthenticatedApplication.tsx'),
+    'utf8'
+  );
+
+  assert.match(main, /from ["']\.\/lib\/error-handler\/filters["']/);
+  assert.doesNotMatch(main, /from ["']\.\/lib\/error-handler["']/);
+  assert.doesNotMatch(main, /terminal-unauthorized-handler|validateEnv|\.\/lib\/env/);
+  assert.match(authenticated, /import ["']@\/lib\/auth\/terminal-unauthorized-handler["']/);
+  assert.match(authenticated, /validateAuthenticatedEnvironment\(\)/);
+});
+
 test('startup error monitoring excludes replay and tracing payloads', async () => {
   const sentry = await readFile(
     resolve(repoRoot, 'apps/portal/src/lib/monitoring/sentry.ts'),

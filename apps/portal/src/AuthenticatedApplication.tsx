@@ -1,3 +1,4 @@
+import '@/lib/auth/terminal-unauthorized-handler';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Provider as ReduxProvider } from 'react-redux';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -18,6 +19,9 @@ import { AppWrapper } from '@/components/AppWrapper';
 import { TourProvider } from '@/components/onboarding/TourProvider';
 import { queryClient } from '@/lib/queryClient';
 import { store } from '@/store';
+import { validateAuthenticatedEnvironment } from '@/lib/env/validate-authenticated';
+
+validateAuthenticatedEnvironment();
 
 /**
  * Full authenticated/public-route shell. Kept behind a route-level dynamic

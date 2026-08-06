@@ -47,7 +47,11 @@ export class ClinicVisitsService {
     return new Date(`1970-01-01T${full}Z`);
   }
 
-  async create(tenantId: string, dto: CreateClinicVisitDto) {
+  // `userId` = authenticated caller. Clients treat attended_by as
+  // server-derived and never send it; the offline replay derives it
+  // (sync-clinic.runner: `attended_by: userId`) but this path stored NULL,
+  // so one nurse's visit was attributed offline and anonymous online.
+  async create(tenantId: string, dto: CreateClinicVisitDto, userId?: string) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     await assertProfileInTenant(this.prisma, tenantId, dto.attended_by);
     const data: Prisma.clinic_visitsCreateInput = {
@@ -63,7 +67,8 @@ export class ClinicVisitsService {
       weight: dto.weight ?? null,
       referred_to: dto.referred_to ?? null,
       return_to_class: dto.return_to_class ?? true,
-      attended_by: dto.attended_by ?? null,
+      // Explicit DTO value wins (tenant-asserted above); else the caller.
+      attended_by: dto.attended_by ?? userId ?? null,
       notes: dto.notes ?? null,
       ...(dto.visit_date
         ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }

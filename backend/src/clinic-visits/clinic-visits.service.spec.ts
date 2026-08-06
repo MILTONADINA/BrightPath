@@ -207,6 +207,44 @@ describe('ClinicVisitsService', () => {
       expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
 
+    // R100: clients treat attended_by as server-derived and never send it. The
+    // offline replay derives it (sync-clinic.runner: `attended_by: userId`);
+    // this path stored NULL, so the SAME nurse's visit was attributed offline
+    // and anonymous online — the record then vanished from clinician-filtered
+    // history (`where.attended_by`) and the two paths disagreed on identical
+    // input. The caller is the fallback, never an override.
+    it('attributes an online visit to the caller when attended_by is omitted', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(dbRow());
+      await service.create(
+        TENANT,
+        { student_id: 'stu-1', complaint: 'x' },
+        'nurse-7',
+      );
+      expect(prisma.clinic_visits.create.mock.calls[0][0].data.attended_by).toBe(
+        'nurse-7',
+      );
+    });
+
+    it('keeps an explicit attended_by over the caller', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(dbRow());
+      await service.create(
+        TENANT,
+        { student_id: 'stu-1', complaint: 'x', attended_by: 'nurse-1' },
+        'admin-9',
+      );
+      expect(prisma.clinic_visits.create.mock.calls[0][0].data.attended_by).toBe(
+        'nurse-1',
+      );
+    });
+
+    it('still stores null when there is no caller and no attended_by', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(dbRow());
+      await service.create(TENANT, { student_id: 'stu-1', complaint: 'x' });
+      expect(
+        prisma.clinic_visits.create.mock.calls[0][0].data.attended_by,
+      ).toBeNull();
+    });
+
     // R9-22: the online POST carries a client-minted id for offline idempotency.
     describe('client-supplied id (R9-22 idempotency)', () => {
       const CLIENT_ID = '33333333-3333-4333-8333-333333333333';

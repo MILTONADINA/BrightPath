@@ -50,12 +50,17 @@ describe('ClinicVisitsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
-    it('passes the caller tenant to the service', async () => {
+    // R100: the caller id must reach the service too — it is the fallback for
+    // attended_by, which clients treat as server-derived and never send. Passing
+    // only the tenant is what left online clinic visits unattributed while the
+    // offline replay derived the clinician correctly.
+    it('passes the caller tenant AND id to the service', async () => {
       await controller.create({ student_id: 's', complaint: 'c' }, req());
-      expect(service.create).toHaveBeenCalledWith('tenant-1', {
-        student_id: 's',
-        complaint: 'c',
-      });
+      expect(service.create).toHaveBeenCalledWith(
+        'tenant-1',
+        { student_id: 's', complaint: 'c' },
+        'user-1',
+      );
     });
 
     it('throws Forbidden when tenant context is missing', () => {

@@ -64,7 +64,7 @@ export class ClinicVisitsController {
   @ApiOperation({ summary: 'Log a clinic visit' })
   @ApiResponse({ status: 201, description: 'Clinic visit created' })
   create(@Body() dto: CreateClinicVisitDto, @Req() req: Request) {
-    return this.service.create(this.tenantOrThrow(req), dto);
+    return this.service.create(this.tenantOrThrow(req), dto, req.user?.sub);
   }
 
   @Get()

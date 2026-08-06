@@ -3,6 +3,7 @@
 """Regression checks for security workflows repaired in audit round R93."""
 
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -41,6 +42,21 @@ def main() -> int:
     license_workflow = (ROOT / ".github/workflows/security-scan.yml").read_text()
     nuclei_workflow = (ROOT / ".github/workflows/nuclei-scan.yml").read_text()
     semgrep_workflow = (ROOT / ".github/workflows/security.yml").read_text()
+    root_manifest = json.loads((ROOT / "package.json").read_text())
+    backend_vercel = json.loads((ROOT / "backend/vercel.json").read_text())
+
+    require(
+        "workspaces" not in root_manifest,
+        "pnpm-workspace.yaml must be the only workspace root; npm workspace discovery "
+        "breaks Vercel backend function packaging",
+        failures,
+    )
+    require(
+        backend_vercel.get("installCommand")
+        == "npm ci --workspaces=false --include-workspace-root=false",
+        "backend Vercel installs must remain isolated from the pnpm workspace",
+        failures,
+    )
 
     require(
         "check-production-licenses.mjs license-report.json" in license_workflow,

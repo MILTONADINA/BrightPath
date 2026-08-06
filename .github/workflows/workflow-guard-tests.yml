@@ -21,6 +21,8 @@ on:
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'backend/vercel.json'
+      - 'package.json'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -40,6 +42,8 @@ on:
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'backend/vercel.json'
+      - 'package.json'
   workflow_dispatch:
 
 permissions:

@@ -240,7 +240,7 @@ export function InvoicePreviewDialog({
           </Button>
           {onConfirm && (
             <Button onClick={onConfirm}>
-              Confirm & Generate Invoice
+              Confirm &amp; Generate Invoice
             </Button>
           )}
         </Box>

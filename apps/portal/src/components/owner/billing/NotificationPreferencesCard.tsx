@@ -90,7 +90,7 @@ export function NotificationPreferencesCard() {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
               <ReceiptIcon sx={{ height: 18, width: 18, color: 'text.secondary' }} />
               <Box sx={{ flexGrow: 1 }}>
-                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Billing & Payment Alerts</Label>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Billing &amp; Payment Alerts</Label>
                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Invoices, payments, failures, overdue reminders
                 </Box>

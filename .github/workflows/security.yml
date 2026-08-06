@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Keep parser behavior aligned with the checked-in scan-error baseline.
-      image: returntocorp/semgrep:1.167.0
+      image: returntocorp/semgrep:1.172.0
     steps:
       - uses: actions/checkout@v4
       - name: Semgrep gate regression tests
@@ -53,7 +53,7 @@ jobs:
           # ratchet can distinguish findings (1) from a scan that never
           # completed (2+). `|| true` erased exactly that distinction.
           set +e
-          semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json
+          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json
           SEMGREP_STATUS=$?
           set -e
           printf '%s\n' "$SEMGREP_STATUS" > semgrep-status.txt
@@ -86,8 +86,9 @@ jobs:
             echo "::error::semgrep produced no report — the scan did not run"
             exit 1
           fi
-          # Existing parser debt is fingerprinted by source position/context;
-          # a new timeout, parse gap, or config error cannot look like zero.
+          # Existing parser debt fingerprints every reported span plus its
+          # source context; a new timeout, parse gap, or config error cannot
+          # hide behind the first span of a known multi-span parser error.
           python3 scripts/check-semgrep-errors.py \
             semgrep-report.json scripts/semgrep-errors-baseline.json
           if ! COUNT=$(python3 - <<'PY'

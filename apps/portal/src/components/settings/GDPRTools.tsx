@@ -79,7 +79,7 @@ export function GDPRTools() {
       <Alert>
         <SecurityIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
-          <strong>Data Privacy & GDPR Compliance Tools</strong>
+          <strong>Data Privacy &amp; GDPR Compliance Tools</strong>
           <Box component="p" sx={{ mt: 1, fontSize: '0.875rem' }}>
             These tools help you comply with data protection regulations like
             GDPR. Use with caution as some actions are irreversible.

@@ -134,7 +134,7 @@ export function CreateCommunicationDialog({
                     onClick={() => hook.setStep(3)}
                     disabled={hook.getTotalRecipients() === 0}
                   >
-                    Review & Confirm
+                    Review &amp; Confirm
                   </Button>
                 </>
               )}

@@ -42,7 +42,7 @@ export default function SchoolSettings() {
           <TabsTrigger value="profile"><SchoolIcon sx={{ height: 16, width: 16, mr: 1 }} />Profile</TabsTrigger>
           <TabsTrigger value="terms"><CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />Academic Terms</TabsTrigger>
           <TabsTrigger value="channels"><ChatIcon sx={{ height: 16, width: 16, mr: 1 }} />Communication</TabsTrigger>
-          <TabsTrigger value="privacy"><SecurityIcon sx={{ height: 16, width: 16, mr: 1 }} />Privacy & Consent</TabsTrigger>
+          <TabsTrigger value="privacy"><SecurityIcon sx={{ height: 16, width: 16, mr: 1 }} />Privacy &amp; Consent</TabsTrigger>
           <TabsTrigger value="localization"><PublicIcon sx={{ height: 16, width: 16, mr: 1 }} />Localization</TabsTrigger>
         </TabsList>
 

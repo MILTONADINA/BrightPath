@@ -4,6 +4,7 @@
  * The user object is populated by the SupabaseStrategy after JWT validation.
  */
 import { Request } from 'express';
+import type { AppRole } from '../auth/app-roles';
 
 // Augment Express namespace
 declare global {
@@ -39,7 +40,7 @@ declare global {
        * `ROLE_ARRAY.includes(r)` checks stay sound; still assignable to any
        * string[] consumer.
        */
-      userRoles?: import('../auth/app-roles').AppRole[];
+      userRoles?: AppRole[];
     }
   }
 }

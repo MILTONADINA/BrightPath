@@ -66,12 +66,12 @@ export function UserGuideSection() {
           <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <li>• Getting Started - Navigation and dashboard overview</li>
             <li>• Student Management - Adding and managing student data</li>
-            <li>• Timetable & Scheduling - Creating and exporting timetables</li>
-            <li>• Grades & Exams - Assessment workflows and reporting</li>
+            <li>• Timetable &amp; Scheduling - Creating and exporting timetables</li>
+            <li>• Grades &amp; Exams - Assessment workflows and reporting</li>
             <li>• Fee Management - Invoicing and payment tracking</li>
             <li>• Attendance Tracking - Daily attendance and reporting</li>
             <li>• Communication - Messaging students, parents, and staff</li>
-            <li>• Analytics & Reports - Performance insights and exports</li>
+            <li>• Analytics &amp; Reports - Performance insights and exports</li>
           </Box>
         </Box>
 

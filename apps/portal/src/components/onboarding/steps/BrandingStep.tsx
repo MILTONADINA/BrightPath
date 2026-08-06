@@ -191,7 +191,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
             )}
             <Button type="submit" disabled={isSaving}>
               {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />}
-              Save & Continue
+              Save &amp; Continue
             </Button>
           </Box>
         </form>

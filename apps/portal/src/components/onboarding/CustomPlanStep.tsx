@@ -203,7 +203,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         {/* Parameters Section */}
         <Card>
           <CardHeader>
-            <CardTitle sx={{ fontSize: { md: '1rem' } }}>Capacity & Limits</CardTitle>
+            <CardTitle sx={{ fontSize: { md: '1rem' } }}>Capacity &amp; Limits</CardTitle>
             <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Configure your usage limits</CardDescription>
           </CardHeader>
           <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1 } }}>

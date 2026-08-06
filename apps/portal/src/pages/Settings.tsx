@@ -69,7 +69,7 @@ const SettingsPage = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, px: { xs: 1, md: 0 } }}>
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
-          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Settings & Configuration</Box>
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Settings &amp; Configuration</Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
             Manage your school settings, user preferences, and system configuration
           </Box>
@@ -111,7 +111,7 @@ const SettingsPage = () => {
               <TabsList sx={{ display: 'inline-flex', width: { md: 'auto' }, justifyContent: 'flex-start', gap: { sm: 0.5 }, p: { sm: 0.5 } }}>
               <TabsTrigger value="plan" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
                 <InventoryIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
-                <Box component="span" sx={{ display: { sm: 'inline' } }}>Plan & Usage</Box>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Plan &amp; Usage</Box>
                 <Box component="span" sx={{ display: { sm: 'none' } }}>Plan</Box>
               </TabsTrigger>
               <TabsTrigger value="school" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
@@ -136,7 +136,7 @@ const SettingsPage = () => {
               <TabsTrigger value="integrations" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Integrations</TabsTrigger>
               <TabsTrigger value="monitoring" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Monitoring</TabsTrigger>
               <TabsTrigger value="backup" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
-                <Box component="span" sx={{ display: { sm: 'inline' } }}>Backup & Restore</Box>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Backup &amp; Restore</Box>
                 <Box component="span" sx={{ display: { sm: 'none' } }}>Backup</Box>
               </TabsTrigger>
               <TabsTrigger value="audit" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>

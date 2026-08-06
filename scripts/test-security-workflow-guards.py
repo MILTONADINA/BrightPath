@@ -96,13 +96,18 @@ def main() -> int:
         failures,
     )
     require(
-        "image: returntocorp/semgrep:1.167.0" in semgrep_workflow,
+        "image: returntocorp/semgrep:1.172.0" in semgrep_workflow,
         "Semgrep image must stay aligned with the parser-error baseline",
         failures,
     )
     require(
         "python3 scripts/check-semgrep-errors.py" in semgrep_workflow,
         "registry Semgrep ratchet must reject new partial-scan errors",
+        failures,
+    )
+    require(
+        "semgrep scan --timeout=30 --timeout-threshold=0" in semgrep_workflow,
+        "registry Semgrep must complete slow rules instead of silently timing them out",
         failures,
     )
     require(

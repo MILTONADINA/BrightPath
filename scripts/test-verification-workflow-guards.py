@@ -137,7 +137,7 @@ def check_ts2304_guard() -> None:
     cases = (
         (
             "compiler invocation failure",
-            "#!/bin/sh\necho 'npx could not execute tsc' >&2\nexit 47\n",
+            "#!/bin/sh\necho 'pnpm could not execute tsc' >&2\nexit 47\n",
             False,
         ),
         (
@@ -155,9 +155,13 @@ def check_ts2304_guard() -> None:
         with tempfile.TemporaryDirectory(
             prefix="brightpath-ts2304-guard-"
         ) as temp:
+            # The workflow step invokes `pnpm exec tsc` (not `npx tsc`) so the
+            # compiler resolves from apps/portal, its owning workspace. The
+            # stub must shadow the command the step ACTUALLY runs, or all three
+            # cases below execute the real toolchain and prove nothing.
             result = run_with_fake(
                 script,
-                "npx",
+                "pnpm",
                 fake_body,
                 cwd=Path(temp),
             )
@@ -172,7 +176,7 @@ def check_ts2304_guard() -> None:
         fake_bin = fixture / "bin"
         fake_bin.mkdir()
         executable(
-            fake_bin / "npx",
+            fake_bin / "pnpm",
             "#!/bin/sh\necho \"src/a.ts(1,1): error TS2322: reviewed\"\nexit 2\n",
         )
         executable(fake_bin / "tee", "#!/bin/sh\ncat >/dev/null\nexit 71\n")

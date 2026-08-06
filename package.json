@@ -34,6 +34,7 @@
   "pnpm": {
     "overrides": {
       "@isaacs/brace-expansion": ">=5.0.1",
+      "@nestjs/swagger>js-yaml": ">=5.2.2",
       "axios": ">=1.19.0",
       "defu": ">=6.1.5",
       "dompurify": ">=3.4.11",
@@ -41,13 +42,13 @@
       "lodash": ">=4.17.21",
       "minimatch": ">=10.2.5",
       "path-to-regexp": ">=8.4.0",
-      "fast-uri": ">=3.1.4",
+      "fast-uri": ">=4.1.2",
       "fast-xml-builder": ">=1.1.7",
       "picomatch": ">=4.0.4",
       "protobufjs": ">=7.5.8",
       "serialize-javascript": ">=7.0.3",
       "tmp": ">=0.2.7",
-      "brace-expansion": ">=5.0.7",
+      "brace-expansion": ">=5.0.9",
       "hono": ">=4.12.27",
       "ws": ">=8.21.0",
       "@hono/node-server": ">=1.19.13",

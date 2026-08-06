@@ -32,6 +32,11 @@
     "tsx": "^4.23.1"
   },
   "pnpm": {
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-qwww-vcr4-c8h2"
+      ]
+    },
     "overrides": {
       "@isaacs/brace-expansion": ">=5.0.1",
       "@nestjs/swagger>js-yaml": ">=5.2.2",

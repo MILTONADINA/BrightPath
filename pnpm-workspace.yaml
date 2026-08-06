@@ -3,6 +3,15 @@ packages:
   - 'packages/*'
   - 'backend'
 
+# GHSA-qwww-vcr4-c8h2 affects only React Router's unstable RSC APIs. The portal
+# is a React 18 Vite SPA, and the guard below fails if an affected API or RSC
+# runtime dependency is introduced. React Router 8 requires React >=19.2.7 and
+# Node >=22.22, so remove this exception as part of that planned platform
+# migration or when a patched 7.x release becomes available.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-qwww-vcr4-c8h2
+
 # Dependency-security version pins (transitive vulnerability remediation).
 #
 # There are TWO override sources and which one wins depends on the pnpm major:

@@ -70,6 +70,27 @@ def main() -> int:
         failures,
     )
     require(
+        "node scripts/check-react-router-rsc-exposure.mjs" in license_workflow,
+        "the scoped React Router advisory exception must retain its RSC exposure guard",
+        failures,
+    )
+    dependency_audit = run_block(license_workflow, "Check for known vulnerabilities")
+    require(
+        "pnpm audit --prod --audit-level=high --json" in dependency_audit,
+        "the production audit artifact must use the same high-severity scope as the gate",
+        failures,
+    )
+    require(
+        "|| true" not in dependency_audit,
+        "the production audit artifact step must capture and validate scanner status",
+        failures,
+    )
+    require(
+        '.advisories[] | select(.severity == "high")' in dependency_audit,
+        "ignored advisories must not be recounted from pnpm's raw metadata totals",
+        failures,
+    )
+    require(
         'license-checker --production --failOn "$FORBIDDEN"' not in license_workflow,
         "license workflow must not rely on license-checker's exact-match --failOn option",
         failures,

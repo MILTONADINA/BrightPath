@@ -7,6 +7,8 @@ on:
       - '.github/workflows/**'
       - 'scripts/check-production-licenses.mjs'
       - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/check-react-router-rsc-exposure.mjs'
+      - 'scripts/check-react-router-rsc-exposure.test.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -28,6 +30,8 @@ on:
       - '.github/workflows/**'
       - 'scripts/check-production-licenses.mjs'
       - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/check-react-router-rsc-exposure.mjs'
+      - 'scripts/check-react-router-rsc-exposure.test.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -77,6 +81,9 @@ jobs:
 
       - name: Production license policy tests
         run: node --test scripts/check-production-licenses.test.mjs
+
+      - name: React Router RSC exposure guard tests
+        run: node --test scripts/check-react-router-rsc-exposure.test.mjs
 
       - name: Semgrep ratchet regression tests
         run: sh scripts/tests/semgrep-gates-regression.sh

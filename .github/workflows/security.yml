@@ -32,9 +32,9 @@ jobs:
       - name: Backend install
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Backend audit — full tree (report only, visibly advisory)
-        run: cd backend && npm audit --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
       - name: Backend audit — production deps (GATE, fails on critical)
-        run: cd backend && npm audit --omit=dev --audit-level=critical
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --omit=dev --audit-level=critical
 
   sast-semgrep:
     runs-on: ubuntu-latest

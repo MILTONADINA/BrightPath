@@ -68,6 +68,18 @@ def main() -> int:
         "registry Semgrep ratchet must reject new partial-scan errors",
         failures,
     )
+    require(
+        "npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate"
+        in semgrep_workflow,
+        "backend advisory audit must resolve the backend lockfile outside npm workspace mode",
+        failures,
+    )
+    require(
+        "npm audit --workspaces=false --include-workspace-root=false --omit=dev "
+        "--audit-level=critical" in semgrep_workflow,
+        "backend production audit must resolve the backend lockfile outside npm workspace mode",
+        failures,
+    )
 
     with tempfile.TemporaryDirectory(prefix="brightpath-r93-license-") as temp:
         temp_path = Path(temp)

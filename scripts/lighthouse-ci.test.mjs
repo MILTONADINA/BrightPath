@@ -55,6 +55,17 @@ test('performance workflow isolates collection and runs fail-closed assertions',
   );
   assert.match(workflow, /VITE_STORAGE_ENCRYPTION_KEY:\s*\S{32,}/);
   assert.doesNotMatch(workflow, /VITE_SUPABASE_PUBLISHABLE_KEY:\s*test-key(?:\s|$)/);
+  assert.match(
+    workflow,
+    /vite preview --host 127\.0\.0\.1 --port 4173/,
+    'the preview server must bind the same IPv4 host used by browser probes'
+  );
+  assert.match(
+    workflow,
+    /curl [^\n]*--retry-connrefused http:\/\/127\.0\.0\.1:4173\//,
+    'server readiness must fail closed while retrying the explicit IPv4 endpoint'
+  );
+  assert.match(workflow, /urls:\s*\|\s*\n\s*http:\/\/127\.0\.0\.1:4173/);
 
   const collectConfig = await readJson('apps/portal/lighthouserc.collect.json');
   assert.ok(collectConfig.ci?.collect, 'collection config is missing ci.collect');

@@ -54,12 +54,10 @@ jobs:
 
       # Start server BEFORE running Lighthouse
       - name: Start preview server
-        run: pnpm --filter @brightpath/portal preview &
-        env:
-          PORT: 4173
+        run: pnpm --filter @brightpath/portal exec vite preview --host 127.0.0.1 --port 4173 &
 
       - name: Wait for server
-        run: npx wait-on http://localhost:4173 --timeout 60000
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
 
       - name: Prove the audited portal is functional
         run: pnpm --filter @brightpath/portal exec node scripts/check-preview.mjs
@@ -68,7 +66,7 @@ jobs:
         uses: treosh/lighthouse-ci-action@v12
         with:
           urls: |
-            http://localhost:4173
+            http://127.0.0.1:4173
           configPath: ./apps/portal/lighthouserc.collect.json
           uploadArtifacts: true
           artifactName: lighthouse-report

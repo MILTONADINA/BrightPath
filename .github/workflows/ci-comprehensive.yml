@@ -95,7 +95,7 @@ jobs:
           # compiler's real status: an OOM, missing executable, or invalid
           # invocation must never be reported as "No TS2304 regressions".
           set +e
-          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log
+          pnpm exec tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log
           PIPE_STATUSES=("${PIPESTATUS[@]}")
           TSC_STATUS=${PIPE_STATUSES[0]}
           TEE_STATUS=${PIPE_STATUSES[1]}

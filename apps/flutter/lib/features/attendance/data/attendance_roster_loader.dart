@@ -37,12 +37,15 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   try {
     // Roster via GET /students?class_id= (like the grades roster). The old
     // GET /enrollments/class/:id expects a class_sections.id but got a
-    // classes.id — roster always EMPTY. limit=100 (25 truncated classes).
-    final response = await api.get<dynamic>(
-      '/students',
-      queryParameters: {'class_id': classId, 'limit': 100},
-    );
-    final rows = unwrapList(response.data);
+    // classes.id — roster always EMPTY.
+    //
+    // `limit` is the PAGE SIZE, not a ceiling. A single limit=100 call silently
+    // dropped every student past the hundredth, so a class of 101+ could never
+    // have its tail marked present or absent — and the truncated roster was
+    // then cached for offline use, persisting the loss. Page until the server
+    // says stop, matching loadGradeAssessmentsForClass and the portal's
+    // students list loader.
+    final rows = await _loadRosterPages(api, classId);
     final snapshot = await fetchAttendanceSnapshot(api, classId);
     if (tenantId != null) {
       await cacheAttendanceRoster(dao, tenantId, classId, rows);
@@ -95,6 +98,44 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     }
     rethrow;
   }
+}
+
+const _rosterPageSize = 100;
+
+/// Drains every page of the class roster.
+///
+/// Termination is the server's `meta.hasMore`, with an empty page as a second
+/// stop so a stale or malformed meta value cannot spin forever — the same
+/// belt-and-braces pair the portal's students loader uses.
+Future<List<Map<String, dynamic>>> _loadRosterPages(
+  ApiClient api,
+  String classId,
+) async {
+  final rows = <Map<String, dynamic>>[];
+  var page = 1;
+  while (true) {
+    final response = await api.get<dynamic>(
+      '/students',
+      queryParameters: {
+        'class_id': classId,
+        'page': page,
+        'limit': _rosterPageSize,
+      },
+    );
+    final pageRows = unwrapList(response.data);
+    rows.addAll(pageRows);
+    if (pageRows.isEmpty || !_rosterPageHasMore(response.data)) break;
+    page++;
+  }
+  return rows;
+}
+
+bool _rosterPageHasMore(dynamic body) {
+  if (body is! Map) return false;
+  final directMeta = body['meta'];
+  if (directMeta is Map && directMeta['hasMore'] == true) return true;
+  final data = body['data'];
+  return data is Map && data['meta'] is Map && data['meta']['hasMore'] == true;
 }
 
 List<AttendanceStudent> parseAttendanceStudents(

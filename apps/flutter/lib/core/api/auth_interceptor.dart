@@ -2,9 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../auth/sync_session_fence.dart';
+
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_replay_scope.dart';
+import 'auth_session_clear.dart';
 
 // ---------------------------------------------------------------------------
 // Auth interceptor — attaches JWT and handles 401 token refresh
@@ -72,24 +73,24 @@ class AuthInterceptor extends Interceptor {
           // Re-execute the original request with the refreshed credentials.
           final retryResponse = await _dio.fetch<dynamic>(err.requestOptions);
           return handler.resolve(retryResponse);
+        } on DioException catch (retryErr) {
+          // A FRESH token rejected again is terminal: the identity is revoked
+          // (archived/suspended/disabled profile), not the token. Previously
+          // this fell through silently, leaving a revoked user "signed in" with
+          // their roles and cached roster/grade/clinic data still readable.
+          //
+          // Only a 401 is terminal. A connectivity failure must NOT sign anyone
+          // out — this app is offline-first, and dropping the session on a lost
+          // 3G request would destroy the workflows it exists to support.
+          if (retryErr.response?.statusCode == 401) {
+            await clearLocalAuthSession(_storage);
+          }
         } catch (_) {
-          // Retry itself failed — fall through to propagate the error.
+          // Non-Dio failure — propagate without touching the session.
         }
       } else {
         // Refresh impossible (refresh token expired/revoked, or no token).
-        // Clear local auth so the next foreground launch redirects to login;
-        // SDK signOut is best-effort (it is unavailable in a background isolate).
-        await _storage.delete(key: 'access_token');
-        await _storage.delete(key: 'refresh_token');
-        // The WorkManager isolate keys its drain off this durable scope. Leaving
-        // it behind after terminal refresh failure burns queued work on repeated
-        // unauthenticated 401s until it becomes permanently failed.
-        await clearSyncSessionFence(_storage);
-        try {
-          await Supabase.instance.client.auth.signOut();
-        } catch (_) {
-          // Supabase not initialized in this isolate — local clear suffices.
-        }
+        await clearLocalAuthSession(_storage);
       }
     }
 

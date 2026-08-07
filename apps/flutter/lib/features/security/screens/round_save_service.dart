@@ -49,6 +49,7 @@ class RoundSaveService {
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
 
   /// Default constructor wires the service from a [WidgetRef]. Production call
   /// sites use this; tests use [RoundSaveService.withDeps].
@@ -56,7 +57,8 @@ class RoundSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -65,10 +67,12 @@ class RoundSaveService {
     required IsOnline isOnline,
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null);
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -97,6 +101,10 @@ class RoundSaveService {
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     };
 
+    // Captured BEFORE the network attempt — the offline fallback below runs
+    // after that await, by which point a shared device may have changed hands.
+    final authorId = _userIdProvider() ?? '';
+
     // Re-queues the SAME roundId offline so a committed-but-lost write dedupes.
     Future<RoundSaveResult> queueOffline(Object? cause) async {
       try {
@@ -105,6 +113,7 @@ class RoundSaveService {
           checkpoint: checkpoint,
           status: status,
           notes: notes,
+          authorId: authorId,
         );
         return const RoundSaveResult(success: true, savedOffline: true);
       } catch (qe) {
@@ -136,6 +145,7 @@ class RoundSaveService {
   Future<void> _queueOffline({
     required String roundId,
     required String checkpoint,
+    required String authorId,
     String? status,
     String? notes,
   }) async {
@@ -144,6 +154,7 @@ class RoundSaveService {
       roundId: roundId,
       checkpoint: checkpoint,
       tenantId: tenantId,
+      userId: authorId,
       // The on-device patrol time — replay may happen after reconnect and the
       // round must keep the time it was actually walked, not the sync time.
       roundTime: DateTime.now().toUtc().toIso8601String(),

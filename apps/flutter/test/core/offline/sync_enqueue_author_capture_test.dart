@@ -24,6 +24,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/sync_enqueue.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
+import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -69,18 +70,54 @@ Future<({ProviderContainer container, SyncQueueManager queue})> _context({
 }
 
 void main() {
-  test('payload builders carry the captured author onto the op', () {
-    final op = SyncPayloads.attendanceOp(
-      classId: 'class-1',
-      date: '2026-08-07',
-      studentStatuses: const {'stu-1': 'present'},
-      tenantId: 'tenant-a',
-      userId: 'teacher-a',
+  // All FOUR daily workflows queue through this path — attendance, grades,
+  // clinic visits and security rounds. Pre-fix every builder produced
+  // `userId: ''`, which is exactly why the enqueue fence, guarded on
+  // `op.userId.isNotEmpty`, could never fire for any of them.
+  test('every payload builder carries the captured author onto the op', () {
+    expect(
+      SyncPayloads.attendanceOp(
+        classId: 'class-1',
+        date: '2026-08-07',
+        studentStatuses: const {'stu-1': 'present'},
+        tenantId: 'tenant-a',
+        userId: 'teacher-a',
+      ).userId,
+      'teacher-a',
     );
-
-    // Pre-fix this was '' — which is exactly why the enqueue fence, guarded on
-    // `op.userId.isNotEmpty`, could never fire.
-    expect(op.userId, 'teacher-a');
+    expect(
+      SyncPayloads.gradeOp(
+        studentId: 'stu-1',
+        subjectId: 'sub-1',
+        assessmentId: 'ass-1',
+        classSectionId: 'cs-1',
+        termId: 'term-1',
+        marksObtained: 80,
+        maxMarks: 100,
+        tenantId: 'tenant-a',
+        userId: 'teacher-a',
+      ).userId,
+      'teacher-a',
+    );
+    expect(
+      SyncFieldPayloads.clinicVisitOp(
+        visitId: 'visit-1',
+        studentId: 'stu-1',
+        complaint: 'headache',
+        tenantId: 'tenant-a',
+        userId: 'nurse-a',
+      ).userId,
+      'nurse-a',
+    );
+    expect(
+      SyncFieldPayloads.securityRoundOp(
+        roundId: 'round-1',
+        checkpoint: 'gate-1',
+        tenantId: 'tenant-a',
+        userId: 'guard-a',
+      ).userId,
+      'guard-a',
+    );
   });
 
   test('a pre-stamped author survives an enqueue under a different session',

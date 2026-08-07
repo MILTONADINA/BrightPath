@@ -51,6 +51,7 @@ class ClinicVisitSaveService {
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
 
   /// Default constructor wires the service from a [WidgetRef]. Production call
   /// sites use this; tests use [ClinicVisitSaveService.withDeps].
@@ -58,7 +59,8 @@ class ClinicVisitSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -67,10 +69,12 @@ class ClinicVisitSaveService {
     required IsOnline isOnline,
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null);
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -114,6 +118,10 @@ class ClinicVisitSaveService {
       if (status != null) 'status': status,
     };
 
+    // Captured BEFORE the network attempt — the offline fallback below runs
+    // after that await, by which point a shared device may have changed hands.
+    final authorId = _userIdProvider() ?? '';
+
     // Re-queues the SAME visitId offline so a committed-but-lost write dedupes.
     Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
@@ -127,6 +135,7 @@ class ClinicVisitSaveService {
           notes: notes,
           returnToClass: returnToClass,
           status: status,
+          authorId: authorId,
         );
         return const ClinicVisitSaveResult(success: true, savedOffline: true);
       } catch (qe) {
@@ -158,6 +167,7 @@ class ClinicVisitSaveService {
     required String visitId,
     required String studentId,
     required String complaint,
+    required String authorId,
     String? diagnosis,
     String? treatment,
     num? temperature,
@@ -173,6 +183,7 @@ class ClinicVisitSaveService {
       studentId: studentId,
       complaint: complaint,
       tenantId: tenantId,
+      userId: authorId,
       visitDate: iso.split('T').first,
       visitTime: iso.split('T').last.substring(0, 8),
       diagnosis: diagnosis,

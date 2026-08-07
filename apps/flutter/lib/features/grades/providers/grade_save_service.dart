@@ -54,6 +54,7 @@ class GradeSaveService {
   final IsOnline _isOnline;
   final EnqueueSyncBatch _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
 
   /// Default constructor wires the service from a [WidgetRef]. Production
   /// call sites use this; tests use [GradeSaveService.withDeps].
@@ -61,7 +62,8 @@ class GradeSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncBatchProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id);
 
   /// Constructs the service with explicit dependencies — used by tests
   /// (no Riverpod) and by [GradeEntryNotifier] (which needs to wire the
@@ -71,10 +73,12 @@ class GradeSaveService {
     required IsOnline isOnline,
     required EnqueueSyncBatch enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null);
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -120,6 +124,8 @@ class GradeSaveService {
     if (validationError != null) {
       return GradeSaveResult(success: false, errorMessage: validationError);
     }
+    // Captured BEFORE the network attempt (see attendance_save_service).
+    final authorId = _userIdProvider() ?? '';
     if (_isOnline()) {
       final dtos = toCreateGradeDtos(payload);
       for (var start = 0; start < dtos.length; start += _onlineBatchSize) {
@@ -133,7 +139,11 @@ class GradeSaveService {
           if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
             final remaining = Map<String, dynamic>.from(payload);
             remaining['grades'] = (payload['grades'] as List).sublist(start);
-            return _queueOffline(remaining, originalError: e);
+            return _queueOffline(
+              remaining,
+              originalError: e,
+              authorId: authorId,
+            );
           }
           // A server response (400 validation, 409 stale-write) is a real
           // rejection and must never become a poison offline operation.
@@ -142,12 +152,13 @@ class GradeSaveService {
       }
       return const GradeSaveResult(success: true);
     }
-    return _queueOffline(payload, originalError: null);
+    return _queueOffline(payload, originalError: null, authorId: authorId);
   }
 
   Future<GradeSaveResult> _queueOffline(
     Map<String, dynamic> payload, {
     required Object? originalError,
+    String authorId = '',
   }) async {
     try {
       final tenantId = _tenantIdProvider() ?? '';
@@ -169,6 +180,7 @@ class GradeSaveService {
             letterGrade: g['letter_grade'] as String?,
             remarks: g['remarks'] as String?,
             tenantId: tenantId,
+            userId: authorId,
             baseUpdatedAt: (g['base_updated_at'] as String?) ?? baseDefault,
           ),
       ];

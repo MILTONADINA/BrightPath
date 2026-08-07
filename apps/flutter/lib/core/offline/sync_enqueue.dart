@@ -3,6 +3,11 @@ import '../auth/auth_service.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 
+/// Resolves the signed-in user id. Save services read this ONCE at the start
+/// of a save, so the queued op records who actually did the work rather than
+/// whoever happens to be signed in by the time a slow request finally fails.
+typedef UserIdProvider = String? Function();
+
 /// Enqueues a [SyncOperation], stamping it with the current session user id so
 /// the drain can fence per-user on shared devices (F-008). Feature save
 /// services use this instead of calling `syncQueueProvider.enqueue` directly,
@@ -41,11 +46,21 @@ SyncOperation _stampForActiveSession(SyncOperation op, AuthState auth) {
       'saving offline.',
     );
   }
-  if (op.userId.isNotEmpty && op.userId != userId) {
-    throw StateError('Offline save belongs to a different signed-in user.');
-  }
+  // A DIFFERENT school is still a hard reject — cross-tenant work must never
+  // enter this device's queue.
   if (op.tenantId.isNotEmpty && op.tenantId != tenantId) {
     throw StateError('Offline save belongs to a different school.');
+  }
+  // A different USER inside the same school is NOT an error: the op was
+  // stamped when the save began, and an involuntary sign-out (or a shared
+  // device changing hands) can land the enqueue under the next session. Keep
+  // the original author — rejecting here would DISCARD their attendance marks
+  // or clinic visit, and stamping the newcomer would file the work under the
+  // wrong person. The drain already fences per-user (sync_service.dart: it
+  // `continue`s past ops whose userId != session, never deleting them), so the
+  // op simply waits and replays when its author signs back in.
+  if (op.userId.isNotEmpty && op.userId != userId) {
+    return op.copyWith(tenantId: tenantId);
   }
   return op.copyWith(userId: userId, tenantId: tenantId);
 }

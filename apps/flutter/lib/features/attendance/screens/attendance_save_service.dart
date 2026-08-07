@@ -59,6 +59,7 @@ class AttendanceSaveService {
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
 
   /// Default constructor wires the service from a [WidgetRef]. Production
   /// call sites use this; tests use [AttendanceSaveService.withDeps].
@@ -66,7 +67,8 @@ class AttendanceSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -75,10 +77,12 @@ class AttendanceSaveService {
     required IsOnline isOnline,
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null);
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -96,6 +100,11 @@ class AttendanceSaveService {
     String? baseUpdatedAt,
   }) async {
     final dateStr = DateTime.now().toIso8601String().split('T')[0];
+    // Capture the author BEFORE the network attempt below. The offline
+    // fallback runs after that await, and on a shared device the session can
+    // have changed by then — stamping at enqueue time filed one teacher's
+    // marks under whoever signed in next.
+    final authorId = _userIdProvider() ?? '';
     final studentStatuses = {
       for (final student in students)
         student.id: _normalizeAttendanceStatus(attendance[student.id]),
@@ -126,7 +135,13 @@ class AttendanceSaveService {
       }
     }
     try {
-      await _queueOffline(classId, dateStr, studentStatuses, baseUpdatedAt);
+      await _queueOffline(
+        classId,
+        dateStr,
+        studentStatuses,
+        baseUpdatedAt,
+        authorId,
+      );
       return const AttendanceSaveResult(success: true, savedOffline: true);
     } catch (qe) {
       // Queue-full StateError carries the actionable guidance — surface it.
@@ -142,6 +157,7 @@ class AttendanceSaveService {
     String date,
     Map<String, String> statuses,
     String? baseUpdatedAt,
+    String authorId,
   ) async {
     final tenantId = _tenantIdProvider() ?? '';
     // One op per (class, date) carrying every student's attendance status in
@@ -163,6 +179,7 @@ class AttendanceSaveService {
       date: date,
       studentStatuses: studentStatuses,
       tenantId: tenantId,
+      userId: authorId,
       // F-023: when the roster load fetched the existing record's server
       // updated_at, send it so the server can detect a stale-write 409. Null on
       // a first offline create (no base version to compare against).

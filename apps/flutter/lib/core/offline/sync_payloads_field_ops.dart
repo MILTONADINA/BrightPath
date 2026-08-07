@@ -27,6 +27,7 @@ class SyncFieldPayloads {
     required String studentId,
     required String complaint,
     required String tenantId,
+    String userId = '',
     String? visitDate,
     String? visitTime,
     String? diagnosis,
@@ -47,6 +48,7 @@ class SyncFieldPayloads {
       table: 'clinic_visits',
       entityId: visitId,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': visitId,
         'student_id': studentId,
@@ -75,6 +77,7 @@ class SyncFieldPayloads {
     required String roundId,
     required String checkpoint,
     required String tenantId,
+    String userId = '',
     String? roundTime,
     String? status,
     String? notes,
@@ -86,6 +89,7 @@ class SyncFieldPayloads {
       table: 'security_rounds',
       entityId: roundId,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': roundId,
         'checkpoint': checkpoint,

@@ -53,6 +53,7 @@ class SyncPayloads {
     required String date,
     required Map<String, String> studentStatuses,
     required String tenantId,
+    String userId = '',
     String? status = attendanceStatusSubmitted,
     String? baseUpdatedAt,
   }) {
@@ -63,6 +64,7 @@ class SyncPayloads {
       table: 'attendance_records',
       entityId: id,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': id,
         'class_id': classId,
@@ -92,6 +94,7 @@ class SyncPayloads {
     required num marksObtained,
     required num maxMarks,
     required String tenantId,
+    String userId = '',
     String? letterGrade,
     String? remarks,
     String? baseUpdatedAt,
@@ -106,6 +109,7 @@ class SyncPayloads {
       table: 'grades',
       entityId: id,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': id,
         'student_id': studentId,

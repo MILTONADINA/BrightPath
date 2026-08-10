@@ -205,11 +205,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                           applyFeeProfile(index, value);
                           return;
                         }
-                        setItems((prev) => prev.map((current, itemIndex) =>
-                          itemIndex === index
-                            ? { ...current, fee_profile_id: undefined, description: "", amount: 0 }
-                            : current
-                        ));
+                        setItems((prev) => prev.map((current, itemIndex) => itemIndex === index
+                          ? { ...current, fee_profile_id: undefined, description: "", amount: 0 } : current));
                       }}
                     >
                       <SelectTrigger>

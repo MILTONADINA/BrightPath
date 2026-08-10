@@ -56,7 +56,11 @@ Future<void> cacheTimetableRows(
   // returns (deleted/rescheduled) so the offline schedule never shows ghost
   // slots. Called after a successful fetch, so an empty feed correctly clears
   // the cache (the tenant genuinely has no slots).
-  await dao.replaceForTenant(tenantId, companions);
+  if (feedScope == null) {
+    await dao.replaceForTenant(tenantId, companions);
+  } else {
+    await dao.replaceForFeedScope(tenantId, feedScope, companions);
+  }
 }
 
 /// Read the last-synced timetable and its cache age for [tenantId].

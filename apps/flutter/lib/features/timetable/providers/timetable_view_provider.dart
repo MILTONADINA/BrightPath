@@ -51,6 +51,11 @@ final timetableFeedProvider =
                   ? 'teacher'
                   : 'other';
   final feedScope = userId == null ? null : '$userId:$feedKind';
+  bool requestIsCurrent() {
+    if (!ref.mounted) return false;
+    final current = ref.read(authProvider);
+    return current.tenantId == tenantId && current.user?.id == userId;
+  }
 
   try {
     List<Map<String, dynamic>> rows;
@@ -78,6 +83,9 @@ final timetableFeedProvider =
     } else {
       return const TimetableFeed.live(<Map<String, dynamic>>[]);
     }
+    if (!requestIsCurrent()) {
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+    }
     // Offline-first (rule 6): cache the fresh schedule so it still renders when
     // the device later drops to no connectivity.
     if (tenantId != null && feedScope != null) {
@@ -88,8 +96,14 @@ final timetableFeedProvider =
         feedScope: feedScope,
       );
     }
+    if (!requestIsCurrent()) {
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+    }
     return TimetableFeed.live(rows);
   } on Object catch (e) {
+    if (!requestIsCurrent()) {
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+    }
     // Connectivity failure → serve the last-synced schedule instead of the
     // 'Failed to load timetable' error on a mandated offline daily-reference.
     if (tenantId != null && feedScope != null && isOfflineDioError(e)) {

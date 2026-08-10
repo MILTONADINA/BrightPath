@@ -3,6 +3,8 @@
 // keep the entries feed, students read their own class section's schedule, and
 // parents get a calm empty schedule instead of a 403.
 
+import 'dart:async';
+
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
@@ -37,6 +39,21 @@ class _FakeAuth extends AuthNotifier {
                 createdAt: '2026-01-01T00:00:00Z',
               ),
       );
+
+  void replaceUser(String replacementUserId) {
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      roles: roles,
+      tenantId: 'tenant-1',
+      user: User(
+        id: replacementUserId,
+        appMetadata: const {},
+        userMetadata: const {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01T00:00:00Z',
+      ),
+    );
+  }
 }
 
 class _OfflineApi extends MapApiClient {
@@ -51,6 +68,42 @@ class _OfflineApi extends MapApiClient {
     throw DioException(
       requestOptions: RequestOptions(path: path),
       type: DioExceptionType.connectionError,
+    );
+  }
+}
+
+class _DelayedScheduleApi extends MapApiClient {
+  _DelayedScheduleApi()
+      : super({
+          '/timetables/teacher/user-b/schedule': {
+            'data': [
+              {'id': 'b-slot', 'subject': 'Biology'},
+            ],
+          },
+        });
+
+  final aStarted = Completer<void>();
+  final releaseA = Completer<void>();
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    if (path != '/timetables/teacher/user-a/schedule') {
+      return super.get<T>(path, queryParameters: queryParameters);
+    }
+    requestedPaths.add(path);
+    aStarted.complete();
+    await releaseA.future;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: {
+        'data': [
+          {'id': 'a-slot', 'subject': 'Algebra'},
+        ],
+      } as T,
     );
   }
 }
@@ -206,6 +259,52 @@ void main() {
       expect(feed.rows.single['id'], 'cached-1');
       expect(feed.cachedAt, isNotNull);
       expect(feed.isFromCache, isTrue);
+    });
+
+    test('a superseded user request cannot write after account replacement',
+        () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final api = _DelayedScheduleApi();
+      final container = _container(
+        api,
+        roles: ['teacher'],
+        userId: 'user-a',
+        database: db,
+      );
+      final subscription = container.listen(
+        timetableFeedProvider,
+        (_, __) {},
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+
+      final staleRequest = container.read(timetableFeedProvider.future);
+      await api.aStarted.future;
+      (container.read(authProvider.notifier) as _FakeAuth)
+          .replaceUser('user-b');
+
+      final currentFeed = await container.read(timetableFeedProvider.future);
+      expect(currentFeed.rows, isNotEmpty);
+      expect(currentFeed.rows.single['id'], 'b-slot');
+
+      api.releaseA.complete();
+      final resolvedFeed = await staleRequest;
+      expect(resolvedFeed.rows, isNotEmpty);
+      expect(resolvedFeed.rows.single['id'], 'b-slot');
+
+      final bCache = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'user-b:teacher',
+      );
+      expect(bCache.rows, isNotEmpty);
+      expect(bCache.rows.single['id'], 'b-slot');
+      final aCache = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'user-a:teacher',
+      );
+      expect(aCache.rows, isEmpty);
     });
   });
 }

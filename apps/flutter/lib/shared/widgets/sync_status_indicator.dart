@@ -6,6 +6,7 @@ import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
+import 'sync_accept_server_refresh.dart';
 import 'sync_conflict_sheet.dart';
 
 /// Compact sync status indicator for the app bar
@@ -120,6 +121,16 @@ class SyncStatusIndicator extends ConsumerWidget {
           return SyncConflictResolution.resolved;
         },
         onAcceptServer: (operation) async {
+          if (!_sameSessionScope(userId, tenantId)) {
+            return SyncConflictResolution.sessionChanged;
+          }
+          try {
+            await refreshBeforeAcceptingServer(ref, operation);
+          } catch (_) {
+            // Do not discard the only durable conflict until mounted editors
+            // have stopped carrying the rejected local value.
+            return SyncConflictResolution.failed;
+          }
           if (!_sameSessionScope(userId, tenantId)) {
             return SyncConflictResolution.sessionChanged;
           }

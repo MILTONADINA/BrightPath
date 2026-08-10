@@ -34,9 +34,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
-import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
@@ -52,11 +53,14 @@ import '../../../helpers/fake_secure_storage.dart';
 /// ApiClient with FakeSecureStorage so no platform channel or real network is
 /// ever touched.
 class _FakeApiClient extends ApiClient {
-  _FakeApiClient({this.enrollments = const <dynamic>[]})
-      : super(storage: FakeSecureStorage());
+  _FakeApiClient({
+    this.enrollments = const <dynamic>[],
+    this.attendanceRecords = const <dynamic>[],
+  }) : super(storage: FakeSecureStorage());
 
   /// Returned (as the response body) for the enrollments GET.
   final List<dynamic> enrollments;
+  dynamic attendanceRecords;
 
   /// Recorded POSTs (the bulk attendance writes).
   final List<({String path, dynamic data})> posts = [];
@@ -69,7 +73,11 @@ class _FakeApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: (path == '/students' ? enrollments : const <dynamic>[]) as T,
+      data: (path == '/students'
+          ? enrollments
+          : path == '/attendance/records'
+              ? attendanceRecords
+              : const <dynamic>[]) as T,
     );
   }
 
@@ -236,6 +244,61 @@ void main() {
       // One student now absent → badge appears, counts recompute to 1/1.
       expect(find.text('ABSENT'), findsOneWidget);
       expect(find.textContaining('1 Present'), findsOneWidget);
+    });
+
+    testWidgets('server conflict refresh replaces stale attendance editor data',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpAndSettle();
+      expect(find.text('Amara Okafor'), findsOneWidget);
+      expect(find.text('Biko Mensah'), findsOneWidget);
+
+      await tester.tap(find.text('Amara Okafor'));
+      await tester.pumpAndSettle();
+      expect(find.text('ABSENT'), findsOneWidget);
+
+      api.attendanceRecords = <dynamic>[
+        <String, dynamic>{
+          'updated_at': '2026-08-10T08:00:00.000Z',
+          'attendance_entries': <dynamic>[
+            <String, dynamic>{
+              'student_id': 'aaaaaaaa-1111-4111-8111-111111111111',
+              'status': 'present',
+            },
+            <String, dynamic>{
+              'student_id': 'bbbbbbbb-2222-4222-8222-222222222222',
+              'status': 'present',
+            },
+          ],
+        },
+      ];
+      final bodyContext = tester.element(find.byType(AttendanceMarkingBody));
+      final container = ProviderScope.containerOf(bodyContext);
+      final refresh = container.read(syncConflictRefreshRegistryProvider);
+      await refresh.refresh(
+        SyncOperation(
+          id: 'conflict-1',
+          type: SyncOperationType.create,
+          table: 'attendance_records',
+          entityId: 'attendance-1',
+          tenantId: 'tenant-1',
+          data: {
+            'class_id': 'cls-1',
+            'date': DateTime.now().toIso8601String().split('T')[0],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ABSENT'), findsNothing);
+      expect(find.textContaining('2 Present'), findsOneWidget);
     });
 
     testWidgets('empty class shows no rows and zero counts', (tester) async {

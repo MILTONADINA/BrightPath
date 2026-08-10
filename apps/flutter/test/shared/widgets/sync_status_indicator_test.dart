@@ -8,9 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/models/grade_entry.dart';
+import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../core/offline/sync_queue_extended_helpers.dart';
@@ -29,6 +32,30 @@ class _HangingSyncService extends SyncService {
 
   @override
   Future<int> processQueue({bool force = false}) => drain.future;
+}
+
+class _TrackedGradeNotifier extends GradeEntryNotifier {
+  _TrackedGradeNotifier(this.onBuild);
+
+  final void Function() onBuild;
+
+  @override
+  GradeEntryState build() {
+    onBuild();
+    return GradeEntryState(
+      selectedClassId: 'class-1',
+      selectedAssessmentId: 'assessment-1',
+      dirtyStudentIds: const {'student-1'},
+      entries: [
+        GradeEntryModel(
+          studentId: 'student-1',
+          studentName: 'Ada',
+          marksObtained: 70,
+          maxMarks: 100,
+        ),
+      ],
+    );
+  }
 }
 
 void main() {
@@ -258,6 +285,175 @@ void main() {
     // The local change was discarded (server-wins) and the queue is clear.
     expect(manager.conflictedCount, 0);
     expect(manager.all, isEmpty);
+  });
+
+  testWidgets('accepting server invalidates a mounted stale grade editor',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'grade-conflict',
+        entityId: 'grade-1',
+        table: 'grades',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    var editorBuilds = 0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 1),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          gradeEntryProvider.overrideWith(
+            () => _TrackedGradeNotifier(() => editorBuilds++),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                final entries = ref.watch(gradeEntryProvider).entries;
+                return Column(
+                  children: [
+                    Text('editor rows: ${entries.length}'),
+                    const SyncStatusIndicator(),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('editor rows: 1'), findsOneWidget);
+    expect(editorBuilds, 1);
+
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use the server version'));
+    await tester.pumpAndSettle();
+
+    expect(manager.all, isEmpty);
+    expect(editorBuilds, 2);
+  });
+
+  testWidgets('server choice waits for mounted editor refresh before discard',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'attendance-conflict',
+        entityId: 'attendance-1',
+        table: 'attendance_records',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    final refreshGate = Completer<void>();
+    final registry = SyncConflictRefreshRegistry();
+    var refreshCalls = 0;
+    registry.register(
+      owner: Object(),
+      tables: const {'attendance_records'},
+      callback: (_) async {
+        refreshCalls++;
+        await refreshGate.future;
+      },
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 1),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          syncConflictRefreshRegistryProvider.overrideWithValue(registry),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use the server version'));
+    await tester.pump();
+
+    expect(refreshCalls, 1);
+    expect(manager.conflicted.single.id, 'attendance-conflict');
+    refreshGate.complete();
+    await tester.pumpAndSettle();
+    expect(manager.all, isEmpty);
+  });
+
+  testWidgets('failed server refresh preserves the durable conflict',
+      (tester) async {
+    final storage = await establishSessionScope();
+    final manager = SyncQueueManager(
+      storage: storage,
+      lock: InMemorySyncQueueLock(),
+    );
+    await manager.init();
+    await manager.enqueue(
+      makeOp(
+        id: 'attendance-conflict',
+        entityId: 'attendance-1',
+        table: 'attendance_records',
+        userId: 'user-1',
+        status: SyncStatus.conflicted,
+      ),
+    );
+    final registry = SyncConflictRefreshRegistry();
+    var refreshCalls = 0;
+    registry.register(
+      owner: Object(),
+      tables: const {'attendance_records'},
+      callback: (_) async {
+        refreshCalls++;
+        throw StateError('network unavailable');
+      },
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(conflictedCount: 1),
+          ),
+          syncQueueProvider.overrideWithValue(manager),
+          syncConflictRefreshRegistryProvider.overrideWithValue(registry),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: SyncStatusIndicator())),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.merge_type));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use the server version'));
+    await tester.pumpAndSettle();
+
+    expect(refreshCalls, 1);
+    expect(manager.conflicted.single.id, 'attendance-conflict');
+    expect(find.text('Could not resolve this change.'), findsOneWidget);
   });
 
   testWidgets('R7-14: "Keep my changes" re-queues the conflicted op as pending',

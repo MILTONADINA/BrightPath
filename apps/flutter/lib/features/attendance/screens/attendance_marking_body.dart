@@ -4,13 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/sync_conflict_refresh.dart';
+import '../../../core/offline/sync_operation.dart';
 import '../data/attendance_roster_loader.dart';
+import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
 import 'attendance_student_row.dart';
+
+part 'attendance_marking_conflict_refresh.dart';
+part 'attendance_marking_loader.dart';
 
 /// Shared stateful body containing all attendance-marking UI.
 ///
@@ -45,16 +51,27 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   String? _loadError;
   String _searchQuery = '';
   List<AttendanceStudent> _students = [];
+  late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
 
-  /// F-023: server `updated_at` of today's existing attendance record (if one
-  /// exists), captured at load so an offline edit can carry a base version for
-  /// 409 stale-write detection. Null when no record exists yet.
+  /// Server version of today's record, used for stale-write detection.
   String? _baseUpdatedAt;
 
   @override
   void initState() {
     super.initState();
+    _conflictRefreshRegistry = ref.read(syncConflictRefreshRegistryProvider)
+      ..register(
+        owner: this,
+        tables: const {'attendance_records'},
+        callback: _refreshAcceptedConflict,
+      );
     _loadStudents();
+  }
+
+  @override
+  void dispose() {
+    _conflictRefreshRegistry.unregister(this);
+    super.dispose();
   }
 
   int get _presentCount =>
@@ -63,36 +80,6 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
 
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);
-
-  Future<void> _loadStudents() async {
-    try {
-      final result = await loadAttendanceRoster(
-        api: ref.read(apiClientProvider),
-        dao: ref.read(studentsDaoProvider),
-        attendanceDao: ref.read(attendanceDaoProvider),
-        tenantId: ref.read(authProvider).tenantId,
-        classId: widget.classId,
-      );
-      if (!mounted) return;
-      setState(() {
-        _students = result.students;
-        _attendance = {
-          for (final student in _students)
-            student.id: result.studentStatuses[student.id] ?? 'present',
-        };
-        _baseUpdatedAt = result.baseUpdatedAt;
-        _isLoadingStudents = false;
-      });
-    } catch (e) {
-      debugPrint('[Attendance] Failed to load students: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingStudents = false;
-          _loadError = e.toString();
-        });
-      }
-    }
-  }
 
   Future<void> _save() async {
     setState(() => _isSaving = true);

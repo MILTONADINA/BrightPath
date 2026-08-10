@@ -153,9 +153,11 @@ export async function resolveInviterRoles(
     throw new ForbiddenException('Cannot resolve the inviter to grant a role');
   }
   const inviterRoleRows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: the full authorization set is required;
+    // DISTINCT bounds results by the finite role catalogue.
     where: { user_id: invitedByUserId, tenant_id: tenantId },
     select: { role: true },
-    take: 100,
+    distinct: ['role'],
   });
   return inviterRoleRows.map((r) => r.role);
 }

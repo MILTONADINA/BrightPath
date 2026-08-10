@@ -133,12 +133,14 @@ export class RolesGuard implements CanActivate {
     };
 
     const userRoles = await this.prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: authorization must consider the complete
+      // role set; DISTINCT bounds the result by the finite role catalogue.
       where: whereClause,
       select: {
         role: true,
         tenant_id: true,
       },
-      take: 100,
+      distinct: ['role'],
     });
 
     // If no roles found for this tenant, check if user has ANY roles

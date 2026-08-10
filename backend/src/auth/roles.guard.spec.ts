@@ -167,6 +167,9 @@ describe('RolesGuard', () => {
       await guard.canActivate(context);
 
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalled();
+      const query = mockPrismaService.user_roles.findMany.mock.calls[0][0];
+      expect(query.take).toBeUndefined();
+      expect(query.distinct).toEqual(['role']);
     });
   });
 

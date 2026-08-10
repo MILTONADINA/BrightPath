@@ -101,8 +101,11 @@ describe('invitation-role-ceiling (R18-11)', () => {
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { user_id: 'u1', tenant_id: 't1' },
+          distinct: ['role'],
         }),
       );
+      const query = (prisma.user_roles.findMany as jest.Mock).mock.calls[0][0];
+      expect(query.take).toBeUndefined();
     });
 
     it('rejects when the resolved roles cannot grant the target', async () => {

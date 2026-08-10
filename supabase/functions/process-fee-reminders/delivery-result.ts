@@ -13,12 +13,20 @@
 
 export type InvokeResult = {
   // Whatever `send-sms` / `send-email` returned in its 2xx JSON body.
-  data?: { success?: boolean; simulation?: boolean } | null;
+  data?: {
+    success?: boolean;
+    simulation?: boolean;
+    in_doubt?: boolean;
+  } | null;
   // Non-null when the invoke itself failed (network / non-2xx / thrown).
   error?: unknown;
 };
 
-export type DeliveryOutcome = "delivered" | "failed" | "skipped";
+export type DeliveryOutcome =
+  | "delivered"
+  | "failed"
+  | "skipped"
+  | "uncertain";
 
 /**
  * Interpret a `supabase.functions.invoke()` result for a downstream
@@ -49,6 +57,39 @@ export function deliveryOutcomeFromInvoke(
   return "delivered";
 }
 
+async function errorReportsInDoubt(error: unknown): Promise<boolean> {
+  if (!error || typeof error !== "object" || !("context" in error)) {
+    return false;
+  }
+  const context = (error as { context?: unknown }).context;
+  if (!(context instanceof Response) || context.status !== 409) return false;
+  try {
+    const payload = await context.clone().json();
+    return Boolean(
+      payload && typeof payload === "object" &&
+        (payload as { in_doubt?: unknown }).in_doubt === true,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Preserve the raw sender's explicit ambiguous-provider state. A retry must
+ * not be called a definite failure: its durable idempotency reservation may
+ * represent a message the provider accepted before the response was lost.
+ */
+export async function deliveryOutcomeWithUncertainty(
+  result: InvokeResult,
+): Promise<DeliveryOutcome> {
+  if (
+    result.data?.in_doubt === true || await errorReportsInDoubt(result.error)
+  ) {
+    return "uncertain";
+  }
+  return deliveryOutcomeFromInvoke(result);
+}
+
 /**
  * Collapse the per-channel outcomes for a single invoice into the status that
  * should be persisted to `fee_reminder_logs` and whether it should increment
@@ -60,9 +101,15 @@ export function deliveryOutcomeFromInvoke(
  */
 export function aggregateInvoiceStatus(
   outcomes: DeliveryOutcome[],
-): { status: "sent" | "failed" | "skipped"; counts: boolean } {
+): {
+  status: "sent" | "failed" | "skipped" | "uncertain";
+  counts: boolean;
+} {
   if (outcomes.some((o) => o === "delivered")) {
     return { status: "sent", counts: true };
+  }
+  if (outcomes.some((o) => o === "uncertain")) {
+    return { status: "uncertain", counts: false };
   }
   if (outcomes.some((o) => o === "failed")) {
     return { status: "failed", counts: false };

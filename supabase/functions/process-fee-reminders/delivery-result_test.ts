@@ -17,6 +17,7 @@ import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   aggregateInvoiceStatus,
   deliveryOutcomeFromInvoke,
+  deliveryOutcomeWithUncertainty,
 } from "./delivery-result.ts";
 
 // --- deliveryOutcomeFromInvoke: per-channel interpretation ---
@@ -65,6 +66,30 @@ Deno.test("R5-21: invoke error with null data is FAILED", () => {
   );
 });
 
+Deno.test("an idempotent raw sender's ambiguous 409 is persisted as uncertain", async () => {
+  const context = new Response(
+    JSON.stringify({ success: false, in_doubt: true }),
+    { status: 409, headers: { "Content-Type": "application/json" } },
+  );
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({
+      data: null,
+      error: { context },
+    }),
+    "uncertain",
+  );
+});
+
+Deno.test("ordinary transport failures remain retryable definite failures", async () => {
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({
+      data: null,
+      error: new Error("network unavailable"),
+    }),
+    "failed",
+  );
+});
+
 Deno.test("R5-21: 2xx body that omits success (older shape) is treated as delivered", () => {
   assertEquals(
     deliveryOutcomeFromInvoke({ data: {}, error: null }),
@@ -107,5 +132,16 @@ Deno.test("R5-21: skipped + failed (no delivery) -> failed, not sent", () => {
   assertEquals(aggregateInvoiceStatus(["skipped", "failed"]), {
     status: "failed",
     counts: false,
+  });
+});
+
+Deno.test("uncertain provider acceptance is durable and outranks definite failure", () => {
+  assertEquals(aggregateInvoiceStatus(["failed", "uncertain"]), {
+    status: "uncertain",
+    counts: false,
+  });
+  assertEquals(aggregateInvoiceStatus(["uncertain", "delivered"]), {
+    status: "sent",
+    counts: true,
   });
 });

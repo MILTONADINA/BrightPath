@@ -14,7 +14,7 @@ import {
 import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
-  deliveryOutcomeFromInvoke,
+  deliveryOutcomeWithUncertainty,
 } from "./delivery-result.ts";
 import { fetchAllReminderInvoiceCandidates } from "./invoice-pagination.ts";
 import {
@@ -202,23 +202,31 @@ const handleProcessFeeReminders = async (req: Request) => {
           const { status, counts } = aggregateInvoiceStatus(outcomes);
           if (counts) {
             results.reminders_sent++;
-          } else if (status === "failed") {
+          } else if (status === "failed" || status === "uncertain") {
             results.reminders_failed++;
             results.errors.push(
-              `No channel delivered the reminder for invoice ${invoice.id}`,
+              status === "uncertain"
+                ? `Delivery outcome is uncertain for invoice ${invoice.id}; manual reconciliation is required`
+                : `No channel delivered the reminder for invoice ${invoice.id}`,
             );
           } else {
             results.reminders_skipped++;
           }
 
           if (status === "skipped") {
-            await releaseReminderClaim(supabase, claim.id, rule.tenant_id);
+            await releaseReminderClaim(
+              supabase,
+              claim.id,
+              rule.tenant_id,
+              claim.lease_token,
+            );
           } else {
             await finalizeReminderClaim(
               supabase,
               claim.id,
               rule.tenant_id,
               status,
+              claim.lease_token,
             );
           }
         }
@@ -426,7 +434,7 @@ async function sendReminder(
       body: { phone_number: phone, message, tenant_id: params.tenant_id },
       headers: { "x-idempotency-key": params.idempotency_key },
     });
-    return deliveryOutcomeFromInvoke(result);
+    return await deliveryOutcomeWithUncertainty(result);
   } else if (channel === "email") {
     // Prefer the guardian's email, fall back to the student's profile email.
     const email = invoice.student?.guardian_email ??
@@ -440,7 +448,7 @@ async function sendReminder(
       },
       headers: { "x-idempotency-key": params.idempotency_key },
     });
-    return deliveryOutcomeFromInvoke(result);
+    return await deliveryOutcomeWithUncertainty(result);
   }
   return "skipped";
 }

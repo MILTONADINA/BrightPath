@@ -43,7 +43,7 @@ Future<String?> resolveOwnStudentId(ApiClient api, String profileId) async {
 }
 
 /// Resolve the signed-in student's active `class_section_id` from their
-/// profile. Prefers an active/enrolled enrollment; falls back to the first row.
+/// profile. Historical enrollments are never current timetable scope.
 Future<String?> resolveOwnClassSectionId(
   ApiClient api,
   String profileId,
@@ -64,10 +64,6 @@ Future<String?> resolveOwnClassSectionId(
       }
     }
   }
-  chosen ??= enrollments.first is Map
-      ? (enrollments.first as Map).cast<String, dynamic>()
-      : null;
-
   final csid = chosen?['class_section_id'];
   return csid is String ? csid : null;
 }

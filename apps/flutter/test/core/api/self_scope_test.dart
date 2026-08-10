@@ -101,17 +101,18 @@ void main() {
       expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-enrolled');
     });
 
-    test('falls back to the first row when none are active', () async {
+    test('withdrawn enrollment is never used as a current timetable scope',
+        () async {
       final api = MapApiClient({
         '/students/by-profile/p1/with-enrollments': {
           'data': {
             'student_enrollments': [
-              {'class_section_id': 'cs-first'},
+              {'status': 'withdrawn', 'class_section_id': 'historical-section'},
             ],
           },
         },
       });
-      expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-first');
+      expect(await resolveOwnClassSectionId(api, 'p1'), isNull);
     });
 
     test('returns null when there are no enrollments', () async {

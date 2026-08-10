@@ -359,8 +359,67 @@ describe('Financial API Service', () => {
       };
       mockGet.mockResolvedValue({ data: mockData });
       const result = await fetchStudentStatement('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/statement');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/statement', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual(mockData);
+    });
+
+    it('loads every statement line so displayed rows reconcile to the summary', async () => {
+      const invoices = Array.from({ length: 101 }, (_, index) => ({
+        id: `invoice-${index + 1}`,
+        invoice_number: `INV-${index + 1}`,
+        total_amount: '1000',
+        amount_paid: '500',
+        status: 'pending',
+        currency: 'NGN',
+      }));
+      const payments = Array.from({ length: 101 }, (_, index) => ({
+        id: `payment-${index + 1}`,
+        amount: 500,
+      }));
+      const summary = {
+        totalInvoiced: 101000,
+        totalPaid: 50500,
+        totalOutstanding: 50500,
+      };
+      mockGet
+        .mockResolvedValueOnce({
+          data: { invoices: invoices.slice(0, 100), payments: payments.slice(0, 100), summary },
+          meta: { page: 1, limit: 100, hasMore: true },
+        })
+        .mockResolvedValueOnce({
+          data: { invoices: invoices.slice(100), payments: payments.slice(100), summary },
+          meta: { page: 2, limit: 100, hasMore: false },
+        });
+
+      const result = await fetchStudentStatement('s1');
+
+      expect(result.invoices).toHaveLength(101);
+      expect(result.invoices.length).toBeGreaterThan(100);
+      expect(result.payments).toHaveLength(101);
+      expect(result.invoices.reduce((sum, row) => sum + row.total_amount, 0))
+        .toBe(result.summary.totalInvoiced);
+      expect(result.invoices.reduce((sum, row) => sum + row.paid_amount, 0))
+        .toBe(result.summary.totalPaid);
+    });
+
+    it('stops a statement walk on an empty page with stale hasMore metadata', async () => {
+      const summary = { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 };
+      mockGet
+        .mockResolvedValueOnce({
+          data: { invoices: [{ id: 'invoice-1', total_amount: '1000' }], payments: [], summary },
+          meta: { hasMore: true },
+        })
+        .mockResolvedValueOnce({
+          data: { invoices: [], payments: [], summary },
+          meta: { hasMore: true },
+        });
+
+      const result = await fetchStudentStatement('s1');
+
+      expect(result.invoices).toHaveLength(1);
+      expect(mockGet).toHaveBeenCalledTimes(2);
     });
   });
 

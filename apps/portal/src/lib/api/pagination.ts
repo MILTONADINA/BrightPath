@@ -39,7 +39,12 @@ export async function fetchAllPages<T>(
 
   while (true) {
     const current = unwrapPage(await fetchPage(page));
-    if (isEmpty(current.data)) break;
+    if (isEmpty(current.data)) {
+      // Preserve an empty first page for callers whose payload also carries
+      // non-list data (for example, a zero-line statement summary).
+      if (pages.length === 0) pages.push(current.data);
+      break;
+    }
     pages.push(current.data);
     if (current.meta?.hasMore !== true) break;
     page += 1;

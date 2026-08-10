@@ -46,7 +46,7 @@ export function buildStatementHTML(
   const invoices = statementData.invoices as StatementInvoice[];
   const payments = statementData.payments as StatementPayment[];
   const owingInvoices = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
-  const hasCompleteLedger = invoices.length < 100 && feeLedgerMatchesSummary(
+  const hasCompleteLedger = feeLedgerMatchesSummary(
     owingInvoices,
     statementData.summary,
   );

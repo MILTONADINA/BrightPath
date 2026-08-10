@@ -149,13 +149,13 @@ describe('buildStatementHTML — XSS escaping', () => {
     expect(html).not.toContain('₦ 10,200');
   });
 
-  it('does not denominate an unbounded summary from a capped 100-row statement', () => {
+  it('denominates a complete 100-row ledger when its lines match the summary', () => {
     const invoices = Array.from({ length: 100 }, (_, index) => ({
       invoice_number: `INV-${index}`, total_amount: 1000, paid_amount: 0,
       currency: 'NGN', status: 'pending',
     }));
     const html = buildStatementHTML(
-      { id: 'stu-capped', profiles: { full_name: 'Capped Ledger' } },
+      { id: 'stu-complete', profiles: { full_name: 'Complete Ledger' } },
       {
         invoices,
         payments: [],
@@ -163,8 +163,8 @@ describe('buildStatementHTML — XSS escaping', () => {
       },
     );
 
-    expect(html.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(html).not.toContain('Currency unavailable');
     expect(html).toContain('₦ 1,000');
-    expect(html).not.toContain('₦ 100,000');
+    expect(html).toContain('₦ 100,000');
   });
 });

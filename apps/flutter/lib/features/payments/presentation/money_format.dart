@@ -5,5 +5,7 @@ import 'package:intl/intl.dart';
 /// every amount as 'KES …', mislabeling a Nigerian (NGN), Ghanaian (GHS), South
 /// African (ZAR), Tanzanian (TZS) etc. school's fees across the 54-country
 /// footprint. The numeric value was always correct — only the symbol was wrong.
-NumberFormat feeMoneyFormat(String currency) =>
-    NumberFormat.currency(symbol: '$currency ', decimalDigits: 0);
+NumberFormat feeMoneyFormat(String currency) {
+  final code = currency.toUpperCase();
+  return NumberFormat.currency(name: code, symbol: '$code ');
+}

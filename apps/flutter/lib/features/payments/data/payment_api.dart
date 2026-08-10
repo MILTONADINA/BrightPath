@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
 
 /// Payment API client — all calls go through NestJS backend
@@ -28,7 +29,8 @@ class PaymentApi {
     final response = await _api.get<dynamic>(
       '/financial/invoices',
       queryParameters: {
-        if (studentId.isNotEmpty && studentId != 'current') 'studentId': studentId,
+        if (studentId.isNotEmpty && studentId != 'current')
+          'studentId': studentId,
       },
     );
     final data = response.data;
@@ -40,10 +42,9 @@ class PaymentApi {
     } else {
       rows = const [];
     }
-    const unpaidStatuses = {'pending', 'partial', 'overdue', 'draft'};
     return rows
         .map((e) => Invoice.fromJson(e as Map<String, dynamic>))
-        .where((inv) => unpaidStatuses.contains(inv.status) || inv.balance > 0)
+        .where(isOutstandingInvoice)
         .toList();
   }
 

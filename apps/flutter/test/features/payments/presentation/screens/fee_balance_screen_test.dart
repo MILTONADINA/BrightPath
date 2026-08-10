@@ -16,6 +16,7 @@ Invoice _makeInvoice({
   String invoiceNumber = 'INV-001',
   double balance = 5000.0,
   String status = 'pending',
+  String currency = 'KES',
   List<InvoiceItem> items = const [],
 }) =>
     Invoice(
@@ -26,12 +27,14 @@ Invoice _makeInvoice({
       amountPaid: 0,
       balance: balance,
       status: status,
+      currency: currency,
       dueDate: DateTime(2025, 12, 31),
       items: items,
     );
 
 /// Build the screen with a family override that resolves to [invoices].
-Widget _buildWithData(List<Invoice> invoices, {String studentName = 'Amina Osei'}) {
+Widget _buildWithData(List<Invoice> invoices,
+    {String studentName = 'Amina Osei'}) {
   return ProviderScope(
     overrides: [
       studentInvoicesProvider.overrideWith((ref, id) async => invoices),
@@ -48,7 +51,8 @@ Widget _buildWithData(List<Invoice> invoices, {String studentName = 'Amina Osei'
 
 void main() {
   group('FeeBalanceScreen — loading state', () {
-    testWidgets('shows CircularProgressIndicator while loading', (tester) async {
+    testWidgets('shows CircularProgressIndicator while loading',
+        (tester) async {
       final never = Completer<List<Invoice>>();
       await tester.pumpWidget(
         ProviderScope(
@@ -164,6 +168,22 @@ void main() {
       expect(buttons, isNotEmpty);
     });
 
+    testWidgets('M-Pesa is disabled for draft and non-KES invoices',
+        (tester) async {
+      final invoices = [
+        _makeInvoice(status: 'draft'),
+        _makeInvoice(id: 'foreign', currency: 'GHS'),
+      ];
+
+      await tester.pumpWidget(_buildWithData(invoices));
+      await tester.pumpAndSettle();
+
+      final buttons =
+          tester.widgetList<FilledButton>(find.byType(FilledButton));
+      expect(buttons, isNotEmpty);
+      expect(buttons.every((button) => button.onPressed == null), isTrue);
+    });
+
     testWidgets('overdue invoice shows OVERDUE chip', (tester) async {
       final invoices = [_makeInvoice(status: 'overdue', balance: 8000.0)];
 
@@ -178,7 +198,8 @@ void main() {
         _makeInvoice(
           balance: 15000.0,
           items: [
-            const InvoiceItem(id: 'i1', description: 'Tuition Fee', amount: 12000),
+            const InvoiceItem(
+                id: 'i1', description: 'Tuition Fee', amount: 12000),
             const InvoiceItem(id: 'i2', description: 'Transport', amount: 3000),
           ],
         ),

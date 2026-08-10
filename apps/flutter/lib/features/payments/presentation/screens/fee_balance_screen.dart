@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../money_format.dart';
 import '../providers/payment_provider.dart';
+import '../../domain/mpesa_payment_rules.dart';
 import '../../domain/payment_model.dart';
 
 /// Shows outstanding fees per child — entry point for parent payment flow
@@ -37,7 +38,8 @@ class FeeBalanceScreen extends ConsumerWidget {
               Text('Failed to load fees', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               FilledButton(
-                onPressed: () => ref.invalidate(studentInvoicesProvider(studentId)),
+                onPressed: () =>
+                    ref.invalidate(studentInvoicesProvider(studentId)),
                 child: const Text('Retry'),
               ),
             ],
@@ -49,15 +51,18 @@ class FeeBalanceScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_outline, size: 64, color: theme.colorScheme.primary),
+                  Icon(Icons.check_circle_outline,
+                      size: 64, color: theme.colorScheme.primary),
                   const SizedBox(height: 16),
-                  Text('No outstanding fees', style: theme.textTheme.titleMedium),
+                  Text('No outstanding fees',
+                      style: theme.textTheme.titleMedium),
                 ],
               ),
             );
           }
 
-          final totalBalance = invoices.fold<double>(0, (sum, inv) => sum + inv.balance);
+          final totalBalance =
+              invoices.fold<double>(0, (sum, inv) => sum + inv.balance);
 
           return Column(
             children: [
@@ -68,7 +73,8 @@ class FeeBalanceScreen extends ConsumerWidget {
                 color: theme.colorScheme.primaryContainer,
                 child: Column(
                   children: [
-                    Text('Total Outstanding', style: theme.textTheme.bodyMedium),
+                    Text('Total Outstanding',
+                        style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 4),
                     Text(
                       feeMoneyFormat(
@@ -132,24 +138,29 @@ class _InvoiceCard extends StatelessWidget {
               children: [
                 Text(invoice.invoiceNumber, style: theme.textTheme.titleSmall),
                 Chip(
-                  label: Text(invoice.status.toUpperCase(), style: const TextStyle(fontSize: 11)),
-                  backgroundColor: isOverdue ? Colors.red.shade100 : Colors.orange.shade100,
+                  label: Text(invoice.status.toUpperCase(),
+                      style: const TextStyle(fontSize: 11)),
+                  backgroundColor:
+                      isOverdue ? Colors.red.shade100 : Colors.orange.shade100,
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            ...invoice.items.map((item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(item.description, style: theme.textTheme.bodyMedium),
-                      Text(fmt.format(item.amount), style: theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                ),),
+            ...invoice.items.map(
+              (item) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(item.description, style: theme.textTheme.bodyMedium),
+                    Text(fmt.format(item.amount),
+                        style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ),
             const Divider(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -168,7 +179,9 @@ class _InvoiceCard extends StatelessWidget {
                   ],
                 ),
                 FilledButton.icon(
-                  onPressed: invoice.balance > 0 ? onPayPressed : null,
+                  onPressed: mpesaInvoiceBlockReason(invoice) == null
+                      ? onPayPressed
+                      : null,
                   icon: const Icon(Icons.phone_android, size: 18),
                   label: const Text('Pay via M-Pesa'),
                 ),

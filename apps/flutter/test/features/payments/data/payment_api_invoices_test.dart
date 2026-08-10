@@ -83,6 +83,24 @@ void main() {
       expect(inv.status, 'overdue');
       expect(inv.balance, 12500.0);
     });
+
+    test('excludes draft and settled invoices even when they have a balance',
+        () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/financial/invoices': [
+            invoiceJson(id: 'draft', status: 'draft', balance: 4000),
+            invoiceJson(id: 'paid', status: 'paid', balance: 4000),
+            invoiceJson(id: 'pending', status: 'pending', balance: 4000),
+          ],
+        },
+      );
+
+      final invoices = await PaymentApi(fakeApi).getStudentInvoices('stu-1');
+
+      expect(invoices, isNotEmpty);
+      expect(invoices.map((invoice) => invoice.id), ['pending']);
+    });
   });
 
   group('PaymentApi — direct construction', () {

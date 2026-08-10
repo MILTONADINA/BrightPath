@@ -18,5 +18,11 @@ void main() {
       expect(formatted, isNot(contains('KES')));
       expect(formatted, contains('ZAR'));
     });
+
+    test('does not round a fractional invoice balance to another amount', () {
+      final formatted = feeMoneyFormat('KES').format(100.50);
+
+      expect(formatted, contains('100.50'));
+    });
   });
 }

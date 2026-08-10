@@ -27,11 +27,14 @@ Invoice _makeInvoice({
 Widget _buildScreen({
   required Invoice invoice,
   MpesaFlowState? initialState,
+  _StubMpesaNotifier? notifier,
 }) {
   return ProviderScope(
     overrides: [
-      if (initialState != null)
-        mpesaFlowProvider.overrideWith(() => _StubMpesaNotifier(initialState)),
+      if (initialState != null || notifier != null)
+        mpesaFlowProvider.overrideWith(
+          () => notifier ?? _StubMpesaNotifier(initialState!),
+        ),
     ],
     child: MaterialApp(
       home: PaymentInitiateScreen(invoice: invoice),
@@ -46,7 +49,23 @@ class _StubMpesaNotifier extends MpesaFlowNotifier {
 
   @override
   MpesaFlowState build() => _initial;
+
+  double? initiatedAmount;
+
+  @override
+  Future<void> initiate({
+    required String invoiceId,
+    required String phoneNumber,
+    required double amount,
+  }) async {
+    initiatedAmount = amount;
+  }
 }
+
+Finder _fieldWithLabel(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byType(TextFormField),
+    );
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -71,17 +90,16 @@ void main() {
 
     testWidgets('shows invoice number', (tester) async {
       await tester.pumpWidget(
-          _buildScreen(invoice: _makeInvoice(invoiceNumber: 'INV-2025-042')),);
+        _buildScreen(invoice: _makeInvoice(invoiceNumber: 'INV-2025-042')),
+      );
       expect(find.textContaining('INV-2025-042'), findsWidgets);
     });
 
     testWidgets('phone number field starts with 254 prefix', (tester) async {
       await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
-      final field = find.byType(TextFormField);
+      final field = _fieldWithLabel('M-Pesa Phone Number');
       expect(field, findsOneWidget);
-      final controller =
-          (tester.widget<TextFormField>(field).controller)
-              ?.text;
+      final controller = (tester.widget<TextFormField>(field).controller)?.text;
       expect(controller, '254');
     });
 
@@ -93,47 +111,57 @@ void main() {
 
   group('PaymentInitiateScreen — form validation', () {
     testWidgets('pay button is enabled in idle state', (tester) async {
-      await tester.pumpWidget(_buildScreen(
-        invoice: _makeInvoice(),
-        initialState: const MpesaFlowState(status: MpesaFlowStatus.idle),
-      ),);
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(),
+          initialState: const MpesaFlowState(status: MpesaFlowStatus.idle),
+        ),
+      );
 
-      final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
-      final payButton =
-          buttons.firstWhere((b) => b.onPressed != null, orElse: () => buttons.first);
+      final buttons =
+          tester.widgetList<FilledButton>(find.byType(FilledButton));
+      final payButton = buttons.firstWhere((b) => b.onPressed != null,
+          orElse: () => buttons.first);
       expect(payButton.onPressed, isNotNull);
     });
 
     testWidgets('pay button is disabled while initiating', (tester) async {
-      await tester.pumpWidget(_buildScreen(
-        invoice: _makeInvoice(),
-        initialState:
-            const MpesaFlowState(status: MpesaFlowStatus.initiating),
-      ),);
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(),
+          initialState:
+              const MpesaFlowState(status: MpesaFlowStatus.initiating),
+        ),
+      );
 
-      final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
-      final disabledButton =
-          buttons.firstWhere((b) => b.onPressed == null, orElse: () => buttons.first);
+      final buttons =
+          tester.widgetList<FilledButton>(find.byType(FilledButton));
+      final disabledButton = buttons.firstWhere((b) => b.onPressed == null,
+          orElse: () => buttons.first);
       expect(disabledButton.onPressed, isNull);
     });
 
     testWidgets('shows sending label while initiating', (tester) async {
-      await tester.pumpWidget(_buildScreen(
-        invoice: _makeInvoice(),
-        initialState:
-            const MpesaFlowState(status: MpesaFlowStatus.initiating),
-      ),);
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(),
+          initialState:
+              const MpesaFlowState(status: MpesaFlowStatus.initiating),
+        ),
+      );
       expect(find.text('Sending to your phone...'), findsOneWidget);
     });
 
     testWidgets('shows error container when error in state', (tester) async {
-      await tester.pumpWidget(_buildScreen(
-        invoice: _makeInvoice(),
-        initialState: const MpesaFlowState(
-          status: MpesaFlowStatus.failed,
-          error: 'Failed to initiate payment. Please try again.',
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(),
+          initialState: const MpesaFlowState(
+            status: MpesaFlowStatus.failed,
+            error: 'Failed to initiate payment. Please try again.',
+          ),
         ),
-      ),);
+      );
 
       expect(
         find.text('Failed to initiate payment. Please try again.'),
@@ -146,7 +174,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
 
       // Clear pre-filled '254' and enter an invalid number
-      await tester.enterText(find.byType(TextFormField), '07123');
+      await tester.enterText(_fieldWithLabel('M-Pesa Phone Number'), '07123');
 
       // Tap pay button
       await tester.tap(find.byType(FilledButton).first);
@@ -169,7 +197,8 @@ void main() {
     testWidgets('phone field has phone keyboard type', (tester) async {
       await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
       // TextFormField delegates keyboard type to the inner EditableText
-      final editableTexts = tester.widgetList<EditableText>(find.byType(EditableText));
+      final editableTexts =
+          tester.widgetList<EditableText>(find.byType(EditableText));
       final phoneField = editableTexts.firstWhere(
         (e) => e.keyboardType == TextInputType.phone,
         orElse: () => editableTexts.first,
@@ -181,9 +210,60 @@ void main() {
   group('PaymentInitiateScreen — amount display', () {
     testWidgets('formats KES amount in the card', (tester) async {
       await tester.pumpWidget(
-          _buildScreen(invoice: _makeInvoice(balance: 12000.0)),);
+        _buildScreen(invoice: _makeInvoice(balance: 12000.0)),
+      );
       // NumberFormat.currency(symbol: 'KES ') formats 12000 as 'KES 12,000'
       expect(find.textContaining('KES'), findsWidgets);
+    });
+
+    testWidgets('fractional balance defaults to a valid whole-shilling payment',
+        (tester) async {
+      final notifier = _StubMpesaNotifier(
+        const MpesaFlowState(status: MpesaFlowStatus.idle),
+      );
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(balance: 100.50),
+          notifier: notifier,
+        ),
+      );
+
+      expect(find.textContaining('100.50'), findsWidgets);
+      await tester.enterText(
+        _fieldWithLabel('M-Pesa Phone Number'),
+        '254712345678',
+      );
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+
+      expect(notifier.initiatedAmount, 100);
+    });
+
+    testWidgets('rejects fractional or over-balance M-Pesa amounts',
+        (tester) async {
+      final notifier = _StubMpesaNotifier(
+        const MpesaFlowState(status: MpesaFlowStatus.idle),
+      );
+      await tester.pumpWidget(
+        _buildScreen(
+            invoice: _makeInvoice(balance: 100.50), notifier: notifier),
+      );
+
+      await tester.enterText(_fieldWithLabel('Whole KES amount'), '100.5');
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+      expect(
+          find.text('M-Pesa accepts whole KES amounts only.'), findsOneWidget);
+      expect(notifier.initiatedAmount, isNull);
+
+      await tester.enterText(_fieldWithLabel('Whole KES amount'), '101');
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+      expect(
+        find.text('Amount cannot exceed the outstanding balance.'),
+        findsOneWidget,
+      );
+      expect(notifier.initiatedAmount, isNull);
     });
   });
 }

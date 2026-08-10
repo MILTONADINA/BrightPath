@@ -94,6 +94,32 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/grades')).toBe(false);
     });
 
+    it.each([
+      ['deputy_principal', '/admin/disciplinary'],
+      ['senior_master', '/admin/activities'],
+    ])('keeps %s out of the communication hub while preserving its own work', (role, retainedRoute) => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
+        roles: [{ role }],
+        isLoading: false,
+        hasRole: vi.fn((candidate) => candidate === role),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 6),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      } as never);
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute(retainedRoute)).toBe(true);
+      expect(result.current.canAccessRoute('/communication')).toBe(false);
+      expect(result.current.canAccessRoute('/communication/hub')).toBe(false);
+    });
+
     it('should allow teacher to access teaching routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         user: { id: 'user1' },

@@ -12,7 +12,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['add_school', 'view_org_billing', 'manage_org_settings'],
   },
   deputy_principal: {
-    routes: ['/dashboard', '/principal/dashboard', '/principal/approvals', '/admin/dashboard', '/students', '/staff', '/departments', '/reports', '/analytics', '/communication', '/admin/disciplinary', '/admin/boarding'],
+    routes: ['/dashboard', '/principal/dashboard', '/principal/approvals', '/admin/dashboard', '/students', '/staff', '/departments', '/reports', '/analytics', '/admin/disciplinary', '/admin/boarding'],
     features: ['view_all_school_data', 'approve_assessments', 'manage_discipline', 'manage_staff'],
     actions: ['approve_assessment', 'view_attendance_trends', 'manage_discipline'],
   },
@@ -27,7 +27,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['create_timetable', 'manage_exam_schedule', 'view_grade_distributions'],
   },
   senior_master: {
-    routes: ['/dashboard', '/admin/disciplinary', '/admin/activities', '/students', '/communication', '/attendance'],
+    routes: ['/dashboard', '/admin/disciplinary', '/admin/activities', '/students', '/attendance'],
     features: ['manage_discipline', 'manage_activities', 'view_student_welfare'],
     actions: ['create_disciplinary_record', 'manage_activities', 'view_attendance'],
   },

@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
 import { requireGrades, summarizeGrades } from "./report-data.ts";
@@ -219,8 +220,9 @@ serve(async (req: Request) => {
         percentage,
         letter_grade,
         remarks,
+        verified_at,
         subjects(name),
-        assessments!inner(term_id)
+        assessments!inner(term_id, status)
       `
       )
       .eq("student_id", studentId)
@@ -228,7 +230,7 @@ serve(async (req: Request) => {
       .is("deleted_at", null)
       .eq("assessments.term_id", termId);
 
-    const gradesList = requireGrades(grades, gradesError);
+    const gradesList = visibleReportGrades(requireGrades(grades, gradesError));
     const { totalScore, averagePercentage } = summarizeGrades(gradesList);
 
     // Type definitions for query results

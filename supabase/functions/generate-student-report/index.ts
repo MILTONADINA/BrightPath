@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
 import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
@@ -153,9 +154,14 @@ serve(async (req: Request) => {
       .from("grades")
       .select(
         `
-        *,
+        marks_obtained,
+        max_marks,
+        percentage,
+        remarks,
+        entered_at,
+        verified_at,
         subject:subjects(name, code),
-        assessment:assessments(name, type)
+        assessment:assessments(name, type, status)
       `,
       )
       .eq("student_id", studentId)
@@ -180,6 +186,7 @@ serve(async (req: Request) => {
         },
       );
     }
+    const visibleGrades = visibleReportGrades(grades);
 
     // Current attendance marking writes one class/day parent row to
     // attendance_records and one per-student status to attendance_entries. The
@@ -229,12 +236,12 @@ serve(async (req: Request) => {
       late: attendance?.filter((a) => a.status === "late").length || 0,
     };
 
-    const academicAverages = calculateAcademicAverages(grades);
+    const academicAverages = calculateAcademicAverages(visibleGrades);
 
     // Teacher remarks come from the `grades.remarks` column (already fetched
     // above). There is no separate `student_remarks` table — the old query
     // silently PGRST205-failed and left remarks permanently empty.
-    const remarks = buildRemarks(grades);
+    const remarks = buildRemarks(visibleGrades);
 
     const report = {
       student: {
@@ -255,7 +262,7 @@ serve(async (req: Request) => {
           average: Math.round(s.average * 100) / 100,
           grade_count: s.gradeCount,
         })),
-        total_exams: grades?.length || 0,
+        total_exams: visibleGrades.length,
       },
       attendance: {
         ...attendanceSummary,

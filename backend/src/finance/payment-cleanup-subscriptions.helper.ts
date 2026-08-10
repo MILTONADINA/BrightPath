@@ -17,6 +17,9 @@ type StaleSubscriptionPayment = {
   payment_reference: string | null;
 };
 
+const SUBSCRIPTION_BATCH_SIZE = 1000;
+const MAX_SUBSCRIPTION_PAYMENTS_PER_RUN = 10_000;
+
 /**
  * Reconcile owner-subscription payments created by the platform edge flows.
  * Those initiators use the platform merchant environment credentials, unlike
@@ -29,37 +32,78 @@ export async function reconcileStaleSubscriptionPayments(
   logger: Logger,
   olderThan: Date,
 ): Promise<void> {
-  const rows = (await prisma.subscription_payments.findMany({
-    where: { status: 'pending', created_at: { lt: olderThan } },
-    select: {
-      id: true,
-      tenant_id: true,
-      invoice_id: true,
-      amount: true,
-      currency: true,
-      payment_method: true,
-      payment_reference: true,
-    },
-    orderBy: { created_at: 'asc' },
-    take: 1000,
-  })) as StaleSubscriptionPayment[];
+  const seenIds: string[] = [];
+  while (seenIds.length < MAX_SUBSCRIPTION_PAYMENTS_PER_RUN) {
+    const take = Math.min(
+      SUBSCRIPTION_BATCH_SIZE,
+      MAX_SUBSCRIPTION_PAYMENTS_PER_RUN - seenIds.length,
+    );
+    const rows = (await prisma.subscription_payments.findMany({
+      where: {
+        status: 'pending',
+        created_at: { lt: olderThan },
+        ...(seenIds.length > 0 ? { id: { notIn: seenIds } } : {}),
+      },
+      select: {
+        id: true,
+        tenant_id: true,
+        invoice_id: true,
+        amount: true,
+        currency: true,
+        payment_method: true,
+        payment_reference: true,
+      },
+      // Unresolved provider rows are touched below, rotating them behind older
+      // untouched work on the next cron run instead of monopolising page one.
+      orderBy: [{ updated_at: 'asc' }, { id: 'asc' }],
+      take,
+    })) as StaleSubscriptionPayment[];
+    if (rows.length === 0) break;
+    seenIds.push(...rows.map(({ id }) => id));
 
-  for (const payment of rows) {
-    try {
-      const status = await providerQuery.queryProviderStatus(
-        payment.payment_method,
-        payment.payment_reference,
-      );
-      if (status !== 'completed' && status !== 'failed') continue;
-      await resolveSubscriptionPayment(prisma, payment, status);
-    } catch (error) {
-      // One provider/accounting failure must not stop unrelated tenants from
-      // being recovered in the same cron invocation.
-      logger.error(
-        `Failed to resolve subscription payment ${payment.id}: ${String(error)}`,
-      );
+    for (const payment of rows) {
+      try {
+        const status = await providerQuery.queryProviderStatus(
+          payment.payment_method,
+          payment.payment_reference,
+        );
+        if (status !== 'completed' && status !== 'failed') {
+          await deferSubscriptionPayment(prisma, payment);
+          continue;
+        }
+        await resolveSubscriptionPayment(prisma, payment, status);
+      } catch (error) {
+        // One provider/accounting failure must not stop unrelated tenants from
+        // being recovered in the same cron invocation.
+        logger.error(
+          `Failed to resolve subscription payment ${payment.id}: ${String(error)}`,
+        );
+        try {
+          await deferSubscriptionPayment(prisma, payment);
+        } catch (deferError) {
+          logger.error(
+            `Failed to defer subscription payment ${payment.id}: ${String(deferError)}`,
+          );
+        }
+      }
     }
+
+    if (rows.length < take) break;
   }
+}
+
+function deferSubscriptionPayment(
+  prisma: PrismaService,
+  payment: Pick<StaleSubscriptionPayment, 'id' | 'tenant_id'>,
+) {
+  return prisma.subscription_payments.updateMany({
+    where: {
+      id: payment.id,
+      tenant_id: payment.tenant_id,
+      status: 'pending',
+    },
+    data: { updated_at: new Date() },
+  });
 }
 
 async function resolveSubscriptionPayment(

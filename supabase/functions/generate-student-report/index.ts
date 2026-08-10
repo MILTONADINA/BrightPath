@@ -172,7 +172,12 @@ serve(async (req: Request) => {
       gradesQuery = gradesQuery.eq("term_id", termId);
     }
 
-    const { data: grades, error: gradesError } = await gradesQuery;
+    const gradesResult = await gradesQuery;
+    const visibleGrades = visibleReportGrades(gradesResult.data);
+    const { data: grades, error: gradesError } = {
+      data: visibleGrades,
+      error: gradesResult.error,
+    };
     if (gradesError) {
       console.error("Generate student report grades query error:", gradesError);
       return new Response(
@@ -186,8 +191,6 @@ serve(async (req: Request) => {
         },
       );
     }
-    const visibleGrades = visibleReportGrades(grades);
-
     // Current attendance marking writes one class/day parent row to
     // attendance_records and one per-student status to attendance_entries. The
     // standalone legacy `attendance` table is not written by that workflow.
@@ -236,12 +239,12 @@ serve(async (req: Request) => {
       late: attendance?.filter((a) => a.status === "late").length || 0,
     };
 
-    const academicAverages = calculateAcademicAverages(visibleGrades);
+    const academicAverages = calculateAcademicAverages(grades);
 
     // Teacher remarks come from the `grades.remarks` column (already fetched
     // above). There is no separate `student_remarks` table — the old query
     // silently PGRST205-failed and left remarks permanently empty.
-    const remarks = buildRemarks(visibleGrades);
+    const remarks = buildRemarks(grades);
 
     const report = {
       student: {

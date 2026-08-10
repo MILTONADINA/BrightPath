@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { useRecordPayment, useSendReceiptEmail } from "@/hooks/useFees";
+import { useGenerateReceiptPDF, useRecordPayment, useSendReceiptEmail } from "@/hooks/useFees";
 import { useSMS } from "@/hooks/useSMS";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchInvoiceStudentProfile } from "@/lib/api/financial";
@@ -43,6 +43,7 @@ export function RecordPaymentDialog({
 }: RecordPaymentDialogProps) {
   const recordPaymentMutation = useRecordPayment();
   const sendReceiptEmailMutation = useSendReceiptEmail();
+  const generateReceiptMutation = useGenerateReceiptPDF();
   const { sendSMSAsync } = useSMS();
   const { profile } = useAuth();
 
@@ -99,8 +100,11 @@ export function RecordPaymentDialog({
         phone_number: formData.phone_number || null,
       });
 
-      if (generateReceipt && payment) {
-        toast.success("Payment recorded and receipt generated");
+      toast.success("Payment recorded");
+      if (generateReceipt && payment?.id) {
+        // Receipt generation owns its own success/error notifications and opens
+        // the returned PDF. Keep it separate from the already-persisted payment.
+        generateReceiptMutation.mutate({ paymentId: payment.id });
       }
 
       if (sendEmailReceipt && payment) {

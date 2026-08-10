@@ -23,9 +23,11 @@ vi.mock('sonner', () => ({
 
 const mockRecordPayment = vi.fn().mockResolvedValue({ id: 'pay-1' });
 const mockSendReceiptEmail = vi.fn();
+const mockGenerateReceipt = vi.fn();
 vi.mock('@/hooks/useFees', () => ({
   useRecordPayment: () => ({ mutateAsync: mockRecordPayment, isPending: false }),
   useSendReceiptEmail: () => ({ mutateAsync: mockSendReceiptEmail, isPending: false }),
+  useGenerateReceiptPDF: () => ({ mutate: mockGenerateReceipt, isPending: false }),
   useFees: () => ({}),
 }));
 
@@ -86,9 +88,12 @@ vi.mock('@/components/fees/RecordPaymentForm', () => ({
 }));
 
 vi.mock('@/components/fees/ReceiptOptions', () => ({
-  ReceiptOptions: ({ onSendEmailReceiptChange }: any) => (
+  ReceiptOptions: ({ onGenerateReceiptChange, onSendEmailReceiptChange }: any) => (
     <div data-testid="receipt-options">
       Receipt Options
+      <button type="button" onClick={() => onGenerateReceiptChange(false)}>
+        Disable generated receipt
+      </button>
       <button type="button" onClick={() => onSendEmailReceiptChange(true)}>
         Enable email receipt
       </button>
@@ -196,6 +201,28 @@ describe('RecordPaymentDialog', () => {
     expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');
+  });
+
+  it('generates and downloads a receipt for the recorded payment when selected', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    expect(mockGenerateReceipt).toHaveBeenCalledWith({ paymentId: 'pay-1' });
+    const { toast } = await import('sonner');
+    expect(toast.success).toHaveBeenCalledWith('Payment recorded');
+    expect(toast.success).not.toHaveBeenCalledWith('Payment recorded and receipt generated');
+  });
+
+  it('does not generate a receipt when the checkbox is cleared', async () => {
+    const onOpenChange = vi.fn();
+    wrap(<RecordPaymentDialog open={true} onOpenChange={onOpenChange} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Disable generated receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    expect(mockGenerateReceipt).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('warns when the backend accepts the receipt request but does not deliver it', async () => {

@@ -422,7 +422,7 @@ void main() {
       expect(result.success, isFalse);
       expect(
         result.errorMessage,
-        contains('Reconnect to sync before saving more'),
+        contains('Reconnect to sync or resolve retained conflicts'),
       );
       expect(result.errorMessage, isNot(contains('no network')));
     });

@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_offline_queue.dart';
+import '../data/message_history_cache.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_controller.dart';
@@ -74,6 +76,11 @@ final conversationMessagesProvider =
       ),
     );
     final authState = ref.read(authProvider);
+    final tenantId = authState.tenantId;
+    final userId = authState.user?.id;
+    final historyCache = tenantId != null && userId != null
+        ? MessageHistoryCache(ref.read(appDatabaseProvider).messagesDao)
+        : null;
 
     final controller = ConversationMessagesController(
       repo: repo,
@@ -90,6 +97,21 @@ final conversationMessagesProvider =
           userId: owner.user?.id,
         );
       },
+      historyRead: historyCache == null
+          ? null
+          : () => historyCache.read(
+                tenantId: tenantId!,
+                userId: userId!,
+                conversationId: conversationId,
+              ),
+      historyWrite: historyCache == null
+          ? null
+          : (messages) => historyCache.store(
+                tenantId: tenantId!,
+                userId: userId!,
+                conversationId: conversationId,
+                messages: messages,
+              ),
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,
         tenantId: authState.tenantId ?? '',

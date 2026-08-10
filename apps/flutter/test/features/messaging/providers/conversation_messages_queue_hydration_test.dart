@@ -1,11 +1,14 @@
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart' show AppDatabase;
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../../core/offline/sync_service_test_helpers.dart';
@@ -44,6 +47,8 @@ class _OfflineMessagesApiClient extends ApiClient {
   _OfflineMessagesApiClient() : super(storage: FakeSecureStorage());
 
   bool failReads = false;
+  DioExceptionType failureType = DioExceptionType.connectionError;
+  List<Map<String, dynamic>> messages = const [];
 
   @override
   Future<Response<T>> get<T>(
@@ -53,7 +58,13 @@ class _OfflineMessagesApiClient extends ApiClient {
     if (failReads) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
-        type: DioExceptionType.connectionError,
+        type: failureType,
+        response: failureType == DioExceptionType.badResponse
+            ? Response<void>(
+                requestOptions: RequestOptions(path: path),
+                statusCode: 403,
+              )
+            : null,
         message: 'still offline',
       );
     }
@@ -62,7 +73,7 @@ class _OfflineMessagesApiClient extends ApiClient {
       statusCode: 200,
       data: <String, dynamic>{
         'data': <String, dynamic>{
-          'data': <dynamic>[],
+          'data': messages,
           'hasMore': false,
         },
       } as T,
@@ -112,11 +123,14 @@ void main() {
     );
     await queue.init();
     final api = _OfflineMessagesApiClient();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
     final container = ProviderContainer(
       overrides: [
         apiClientProvider.overrideWithValue(api),
         authProvider.overrideWith(_MessagingAuth.new),
         syncQueueProvider.overrideWithValue(queue),
+        appDatabaseProvider.overrideWithValue(db),
       ],
     );
     addTearDown(container.dispose);
@@ -203,5 +217,122 @@ void main() {
       secondController.state.messages.single.clientMessageId,
       queuedClientMessageId,
     );
+  });
+
+  test('reopening offline restores a non-empty committed conversation',
+      () async {
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final api = _OfflineMessagesApiClient()
+      ..messages = [
+        {
+          'id': 'server-message-1',
+          'conversationId': 'conversation-1',
+          'sender': {'id': 'teacher-2', 'displayName': 'Other Teacher'},
+          'content': 'Committed history',
+          'contentType': 'text',
+          'isEdited': false,
+          'createdAt': '2026-08-10T08:00:00.000Z',
+        },
+      ];
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        authProvider.overrideWith(_MessagingAuth.new),
+        syncQueueProvider.overrideWithValue(queue),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    const conversationId = 'conversation-1';
+    final onlineSubscription = container.listen(
+      conversationMessagesProvider(conversationId),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    final onlineController = onlineSubscription.read();
+    await _waitUntilLoaded(onlineController);
+    expect(onlineController.state.messages, isNotEmpty);
+    expect(onlineController.state.messages.single.id, 'server-message-1');
+
+    onlineSubscription.close();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    api
+      ..messages = const []
+      ..failReads = true;
+
+    final offlineSubscription = container.listen(
+      conversationMessagesProvider(conversationId),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    addTearDown(offlineSubscription.close);
+    final offlineController = offlineSubscription.read();
+    await _waitUntilLoaded(offlineController);
+
+    expect(identical(offlineController, onlineController), isFalse);
+    expect(offlineController.state.messages, isNotEmpty);
+    expect(offlineController.state.messages.single.id, 'server-message-1');
+  });
+
+  test('a real HTTP rejection never serves cached conversation history',
+      () async {
+    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    await queue.init();
+    final api = _OfflineMessagesApiClient()
+      ..messages = [
+        {
+          'id': 'cached-private-message',
+          'conversationId': 'conversation-1',
+          'sender': {'id': 'teacher-2'},
+          'content': 'Must not mask a 403',
+          'createdAt': '2026-08-10T08:00:00.000Z',
+        },
+      ];
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        authProvider.overrideWith(_MessagingAuth.new),
+        syncQueueProvider.overrideWithValue(queue),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final online = container.listen(
+      conversationMessagesProvider('conversation-1'),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    final onlineController = online.read();
+    await _waitUntilLoaded(onlineController);
+    expect(onlineController.state.messages, isNotEmpty);
+    online.close();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    api
+      ..failReads = true
+      ..failureType = DioExceptionType.badResponse;
+
+    final rejected = container.listen(
+      conversationMessagesProvider('conversation-1'),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    addTearDown(rejected.close);
+    final rejectedController = rejected.read();
+    await _waitUntilLoaded(rejectedController);
+
+    expect(rejectedController.state.messages, isEmpty);
+    expect(rejectedController.state.error, isA<DioException>());
   });
 }

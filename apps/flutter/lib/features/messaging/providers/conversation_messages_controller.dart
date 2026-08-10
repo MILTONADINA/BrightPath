@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
+import '../data/message_history_cache.dart';
 import '../data/message_mappers.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
@@ -11,6 +15,7 @@ import 'conversation_messages_state.dart';
 export 'conversation_messages_state.dart' show ConversationMessagesState;
 
 part 'conversation_messages_send.dart';
+part 'conversation_messages_history.dart';
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
@@ -20,6 +25,8 @@ class ConversationMessagesController {
   final MessageOfflineEnqueue? _offlineEnqueue;
   final MessageOfflineAcknowledge? _offlineAcknowledge;
   final SyncOwnerScope Function()? _offlineOwnerScope;
+  final MessageHistoryRead? _historyRead;
+  final MessageHistoryWrite? _historyWrite;
   final String conversationId;
   final String currentUserId;
 
@@ -36,11 +43,15 @@ class ConversationMessagesController {
     MessageOfflineEnqueue? offlineEnqueue,
     MessageOfflineAcknowledge? offlineAcknowledge,
     SyncOwnerScope Function()? offlineOwnerScope,
+    MessageHistoryRead? historyRead,
+    MessageHistoryWrite? historyWrite,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
         _offlineAcknowledge = offlineAcknowledge,
         _offlineOwnerScope = offlineOwnerScope,
+        _historyRead = historyRead,
+        _historyWrite = historyWrite,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
     _realtimeChannel = subscribeMessages(conversationId, _handleRealtimeInsert);
@@ -55,11 +66,15 @@ class ConversationMessagesController {
     MessageOfflineEnqueue? offlineEnqueue,
     MessageOfflineAcknowledge? offlineAcknowledge,
     SyncOwnerScope Function()? offlineOwnerScope,
+    MessageHistoryRead? historyRead,
+    MessageHistoryWrite? historyWrite,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
         _offlineAcknowledge = offlineAcknowledge,
         _offlineOwnerScope = offlineOwnerScope,
+        _historyRead = historyRead,
+        _historyWrite = historyWrite,
         _state = ConversationMessagesState(messages: queuedMessages);
 
   void addListener(void Function() listener) => _listeners.add(listener);
@@ -78,6 +93,7 @@ class ConversationMessagesController {
         conversationId: conversationId,
         limit: 50,
       );
+      await _persistHistoryBestEffort(result.data);
       _nextCursor = result.nextCursor;
       _updateState(
         _state.copyWith(
@@ -90,7 +106,19 @@ class ConversationMessagesController {
         ),
       );
     } catch (e) {
-      _updateState(_state.copyWith(isLoading: false, error: e));
+      final cached =
+          isOfflineDioError(e) ? await _readHistoryBestEffort() : null;
+      final messages = cached?.isAvailable == true
+          ? mergeConversationMessages(cached!.messages, _state.messages)
+          : _state.messages;
+      _updateState(
+        _state.copyWith(
+          messages: messages,
+          isLoading: false,
+          hasMore: cached?.isAvailable == true ? false : _state.hasMore,
+          error: cached?.isAvailable == true && messages.isEmpty ? null : e,
+        ),
+      );
     }
   }
 
@@ -104,6 +132,7 @@ class ConversationMessagesController {
         after: _nextCursor,
         limit: 50,
       );
+      await _persistHistoryBestEffort(result.data);
       _nextCursor = result.nextCursor;
       _updateState(
         _state.copyWith(
@@ -123,7 +152,14 @@ class ConversationMessagesController {
 
   void _handleRealtimeInsert(Map<String, dynamic> newRecord) {
     final next = applyRealtimeInsert(_state.messages, newRecord, currentUserId);
-    if (next != null) _updateState(_state.copyWith(messages: next));
+    if (next != null) {
+      _updateState(_state.copyWith(messages: next));
+      final id = newRecord['id'];
+      final committed = next.where((message) => message.id == id).toList();
+      if (committed.isNotEmpty) {
+        unawaited(_persistHistoryBestEffort(committed));
+      }
+    }
   }
 
   Future<void> sendMessage(

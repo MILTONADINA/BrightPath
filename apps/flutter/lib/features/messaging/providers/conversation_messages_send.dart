@@ -48,6 +48,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         attachmentUrl: attachmentUrl,
         replyToId: replyToId,
       );
+      await _persistHistoryBestEffort([sent]);
       await _acknowledgeBestEffort(clientMessageId);
       _updateState(
         _state.copyWith(

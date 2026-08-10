@@ -8,6 +8,7 @@ import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { completeOverpaymentReconciliation } from './reconciliation-overpayment-record.helper';
+import { createOverpaymentCreditNote } from './reconciliation-overpayment-credit.helper';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -149,24 +150,19 @@ export class ReconciliationEngineService {
         const remainingAmount =
           Math.round((paymentAmount - appliedAmount) * 100) / 100;
 
-        let creditNoteId: string | null = null;
-        if (payment.student_id && payment.tenant_id) {
-          const creditNote = await this.credit.createCreditNote(
-            {
-              tenantId: payment.tenant_id,
-              studentId: payment.student_id,
-              amount: remainingAmount,
-              currency: paymentCurrency,
-              reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
-            },
-            tx,
-          );
-          creditNoteId = creditNote.id;
-          this.logger.log(
-            `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +
-              `for student ${payment.student_id} (payment ${payment.id}).`,
-          );
-        }
+        const creditNoteId = await createOverpaymentCreditNote(
+          this.credit,
+          this.logger,
+          tx,
+          {
+            tenantId: payment.tenant_id,
+            studentId: payment.student_id,
+            creditAmount: remainingAmount,
+            currency: paymentCurrency,
+            paymentId: payment.id,
+            invoiceId: smallestInvoice.id,
+          },
+        );
 
         // Make the overpayment terminal so auto-match cannot repeat it.
         await completeOverpaymentReconciliation(tx, {

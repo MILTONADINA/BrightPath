@@ -33,6 +33,7 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -143,10 +144,6 @@ export class StudentsProfileController {
     @Body() dto: BulkImportStudentsDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.bulkImport(
-      dto.students,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
+    return runBulkStudentImport(this.studentsService, dto, req);
   }
 }

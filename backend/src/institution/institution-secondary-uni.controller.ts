@@ -26,6 +26,7 @@ import {
   UpdateUniversityApplicationDto,
   CreateCareerAssessmentDto,
 } from './dto/institution.dto';
+import { listUniApps } from './institution-secondary-uni-query.helper';
 
 @ApiTags('Institution')
 @ApiBearerAuth('supabase-jwt')
@@ -44,12 +45,7 @@ export class InstitutionSecondaryUniController {
     studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.secondaryService.getUniversityApplications(
-      req.user.sub,
-      studentId,
-      status,
-      req.authorizedRoles ?? req.userRoles,
-    );
+    return listUniApps(this.secondaryService, req, studentId, status);
   }
 
   @Post('secondary/university-applications')

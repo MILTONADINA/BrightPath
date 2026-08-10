@@ -7,6 +7,7 @@ import { sameCurrencyWhere } from './reconciliation-currency';
 import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { fetchReconciliationHistory } from './reconciliation-history-query.helper';
 
 export interface ReconciliationResult {
   payment_id: string;
@@ -193,20 +194,6 @@ export class ReconciliationMatchingService {
   }
 
   async getHistory(tenantId: string, limit: number) {
-    if (!tenantId) return [];
-    return this.prisma.payments.findMany({
-      where: {
-        tenant_id: tenantId,
-        status: 'completed',
-        deleted_at: null,
-        invoices: { isNot: null },
-      },
-      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
-      orderBy: { updated_at: 'desc' },
-      include: {
-        invoices: true,
-        students: { select: { first_name: true, last_name: true } },
-      },
-    });
+    return fetchReconciliationHistory(this.prisma, tenantId, limit);
   }
 }

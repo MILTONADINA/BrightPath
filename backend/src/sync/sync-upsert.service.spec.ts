@@ -891,21 +891,65 @@ describe('SyncUpsertService', () => {
     expect(data.status).toBe('clear');
   });
 
-  it('idempotent security-round replay updates the existing round', async () => {
-    prisma.security_rounds.findFirst.mockResolvedValue({
-      id: U.id,
-      officer_id: USER, // caller owns the round → ownership check passes
-      updated_at: new Date('2026-05-01T00:00:00Z'),
+  it('preserves a corrected security round when a response-lost CREATE replays', async () => {
+    const committedAt = new Date('2026-06-02T08:00:00.000Z');
+    const correctedAt = new Date('2026-06-02T08:15:00.000Z');
+    let stored: Record<string, any> | null = null;
+    prisma.security_rounds.findFirst.mockImplementation(async () => stored);
+    prisma.security_rounds.create.mockImplementation(async ({ data }: any) => {
+      stored = { ...data, updated_at: committedAt };
+      return stored;
     });
-    const res = await service.upsert(
+    prisma.security_rounds.update.mockImplementation(async ({ data }: any) => {
+      stored = { ...stored, ...data };
+      return stored;
+    });
+
+    const createPayload = {
+      ...roundRaw(),
+      notes: 'All clear on first patrol',
+    };
+    // The first CREATE commits, but the client never receives this response.
+    await service.upsert(
       'security_rounds' as any,
-      roundRaw(),
+      createPayload,
       USER,
       TENANT,
       SECURITY,
     );
-    expect(res.created).toBe(false);
-    expect(prisma.security_rounds.update).toHaveBeenCalled();
+
+    // A later user correction is now the authoritative server state.
+    stored = {
+      ...stored,
+      checkpoint: 'Gate A — north pedestrian entrance',
+      status: 'issue',
+      notes: 'Latch repaired; supervisor notified',
+      updated_at: correctedAt,
+    };
+    prisma.security_rounds.update.mockClear();
+
+    const replay = await service.upsert(
+      'security_rounds' as any,
+      createPayload,
+      USER,
+      TENANT,
+      SECURITY,
+    );
+
+    expect(stored).toMatchObject({
+      checkpoint: 'Gate A — north pedestrian entrance',
+      status: 'issue',
+      notes: 'Latch repaired; supervisor notified',
+      updated_at: correctedAt,
+    });
+    expect(stored?.updated_at).toBe(correctedAt);
+    expect(prisma.security_rounds.update).not.toHaveBeenCalled();
+    expect(replay).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: correctedAt.toISOString(),
+      created: false,
+    });
   });
 
   it('persists the on-device patrol time (not sync-time now())', async () => {
@@ -1029,7 +1073,7 @@ describe('SyncUpsertService', () => {
     });
     const res = await service.upsert(
       'security_rounds' as any,
-      roundRaw(),
+      { ...roundRaw(), _base_updated_at: PAST },
       USER,
       TENANT,
       ['admin'],

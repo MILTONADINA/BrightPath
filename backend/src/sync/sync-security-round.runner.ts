@@ -54,6 +54,21 @@ export async function upsertSecurityRound(
     if (!privileged && existing.officer_id !== userId) {
       throw new ForbiddenException('You can only update your own rounds');
     }
+
+    // A payload without a base version is create-shaped. If its client UUID
+    // already exists, the original CREATE committed and this is an idempotent
+    // replay (typically after its response was lost). Never re-apply those
+    // stale create fields over later patrol corrections; real offline edits
+    // carry a base version and continue through conflict detection below.
+    if (!dto._base_updated_at) {
+      return {
+        success: true,
+        id: existing.id,
+        server_updated_at: existing.updated_at.toISOString(),
+        created: false,
+      };
+    }
+
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
     const u = await prisma.security_rounds.update({
       where: { id: existing.id },

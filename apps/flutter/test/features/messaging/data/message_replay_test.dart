@@ -14,6 +14,17 @@ import 'package:brightpath/features/messaging/repositories/messages_repository.d
 
 class _FakeRepo implements MessagesRepository {
   final List<Map<String, Object?>> sends = [];
+  final List<List<String>> conversations = [];
+
+  @override
+  Future<String> createConversation({
+    required List<String> participantIds,
+    String type = 'direct',
+    String? name,
+  }) async {
+    conversations.add(participantIds);
+    return 'conversation-server';
+  }
 
   @override
   Future<Message> sendMessage({
@@ -114,5 +125,35 @@ void main() {
     expect(s['contentType'], 'text');
     expect(s['attachmentUrl'], isNull);
     expect(s['replyToId'], isNull);
+  });
+
+  test('replays an offline direct-conversation create via the real endpoint',
+      () async {
+    final repo = _FakeRepo();
+    final container = ProviderContainer(
+      overrides: [messagesRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(messageReplayProvider)(
+      SyncOperation(
+        id: 'conversation-local-1',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'direct:recipient-1',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        data: const {
+          'offlineAction': 'createConversation',
+          'participantIds': ['recipient-1'],
+          'type': 'direct',
+        },
+      ),
+    );
+
+    expect(repo.conversations, [
+      ['recipient-1'],
+    ]);
+    expect(repo.sends, isEmpty);
   });
 }

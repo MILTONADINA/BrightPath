@@ -16,6 +16,7 @@
 // added) and demonstrate the bug they close: WITHOUT the replay, the queued
 // `file_uploads` op is burned to `failed`; WITH it, the op drains cleanly.
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/app_bootstrap.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -46,6 +47,18 @@ SyncOperation _uploadOp({String id = 'upload_1', int retries = 0}) =>
       lastAttemptAt: retries > 0 ? 0 : null,
     );
 
+class _ConversationApi extends RecordingApiClient {
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    calls.add('POST $path');
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
+      data: <String, dynamic>{'id': 'conversation-server'} as T,
+    );
+  }
+}
+
 void main() {
   group('app_bootstrap — R6-02 upload-replay wiring', () {
     // Demonstrates the BUG the fix closes: a SyncService built exactly the way
@@ -68,7 +81,11 @@ void main() {
       final service = SyncService(api: api, queue: queue);
       final processed = await service.processQueue();
 
-      expect(processed, 0, reason: 'pre-fix: the op crashed, nothing processed');
+      expect(
+        processed,
+        0,
+        reason: 'pre-fix: the op crashed, nothing processed',
+      );
       expect(
         queue.failedCount,
         1,
@@ -138,6 +155,29 @@ void main() {
       final queue = await makeQueue([]);
       final replay = bootstrapUploadReplay(api, queue);
       expect(replay, isNotNull);
+    });
+
+    test('startup replay drains an offline conversation create', () async {
+      final api = _ConversationApi();
+      final replay = bootstrapMessageReplay(api);
+
+      await replay(
+        SyncOperation(
+          id: 'conversation-local-1',
+          type: SyncOperationType.create,
+          table: 'messages',
+          entityId: 'direct:recipient-1',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          data: const {
+            'offlineAction': 'createConversation',
+            'participantIds': ['recipient-1'],
+            'type': 'direct',
+          },
+        ),
+      );
+
+      expect(api.calls, ['POST /conversations']);
     });
   });
 }

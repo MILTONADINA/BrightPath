@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
+import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
@@ -61,15 +62,7 @@ Future<int> runQueueFlush({
 MessageReplay _backgroundMessageReplay(ApiClient api) {
   final repo = MessagesRepository(api);
   return (op) async {
-    final data = op.data;
-    await repo.sendMessage(
-      conversationId: data['conversationId'] as String,
-      content: data['content'] as String,
-      clientMessageId: data['clientMessageId'] as String,
-      contentType: (data['contentType'] as String?) ?? 'text',
-      attachmentUrl: data['attachmentUrl'] as String?,
-      replyToId: data['replyToId'] as String?,
-    );
+    await replayMessageChannelOperation(repo, op);
   };
 }
 

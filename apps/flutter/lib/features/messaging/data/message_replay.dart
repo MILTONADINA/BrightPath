@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/offline/sync_queue.dart' show SyncOperation;
 import '../providers/messages_providers.dart' show messagesRepositoryProvider;
+import 'message_replay_dispatch.dart';
 
 /// Replays a queued `messages` [SyncOperation] by re-running the real
 /// `POST /messages` send. Injected into the sync drain (typedef-DI) so the
@@ -19,15 +20,7 @@ typedef MessageReplay = Future<void> Function(SyncOperation op);
 MessageReplay buildMessageReplay(Ref ref) {
   return (SyncOperation op) async {
     final repo = ref.read(messagesRepositoryProvider);
-    final data = op.data;
-    await repo.sendMessage(
-      conversationId: data['conversationId'] as String,
-      content: data['content'] as String,
-      clientMessageId: data['clientMessageId'] as String,
-      contentType: (data['contentType'] as String?) ?? 'text',
-      attachmentUrl: data['attachmentUrl'] as String?,
-      replyToId: data['replyToId'] as String?,
-    );
+    await replayMessageChannelOperation(repo, op);
   };
 }
 

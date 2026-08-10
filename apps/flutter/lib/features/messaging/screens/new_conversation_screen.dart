@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../models/message_models.dart';
 import '../providers/messages_providers.dart';
+import '../providers/new_conversation_providers.dart';
 
 /// Compose screen — pick a recipient and start a new direct conversation.
 ///
 /// Loads the real list of people the caller may message
 /// (GET /conversations/available-teachers), creates the conversation via
-/// POST /conversations, then replaces this route with the conversation detail.
+/// POST /conversations, or durably queues that create while offline.
 class NewConversationScreen extends ConsumerStatefulWidget {
   const NewConversationScreen({super.key});
 
@@ -26,15 +27,28 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
     if (_creating) return;
     setState(() => _creating = true);
     try {
-      final repo = ref.read(messagesRepositoryProvider);
-      final conversationId = await repo.createConversation(
-        participantIds: [recipient.id],
-      );
+      final result = await ref
+          .read(conversationStartServiceProvider)
+          .start([recipient.id]);
+      if (!mounted) return;
+      if (result.queuedOffline) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Conversation saved offline — will start on reconnect'),
+          ),
+        );
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/messages');
+        }
+        return;
+      }
       // Refresh the conversation list so the new thread appears.
       ref.read(conversationsProvider.notifier).refresh();
-      if (!mounted) return;
       // Replace so back returns to the inbox, not this picker.
-      context.pushReplacement('/messages/$conversationId');
+      context.pushReplacement('/messages/${result.conversationId}');
     } catch (e) {
       debugPrint('[NewConversationScreen] create conversation failed: $e');
       if (!mounted) return;
@@ -50,7 +64,7 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recipientsAsync = ref.watch(availableRecipientsProvider);
+    final recipientsAsync = ref.watch(newConversationRecipientsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -77,15 +91,20 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline,
-                        size: 48, color: theme.colorScheme.error,),
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: theme.colorScheme.error,
+                    ),
                     const SizedBox(height: 12),
-                    Text('Failed to load people',
-                        style: theme.textTheme.titleMedium,),
+                    Text(
+                      'Failed to load people',
+                      style: theme.textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     FilledButton(
                       onPressed: () =>
-                          ref.invalidate(availableRecipientsProvider),
+                          ref.invalidate(newConversationRecipientsProvider),
                       child: const Text('Retry'),
                     ),
                   ],
@@ -95,9 +114,11 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                 final filtered = _query.isEmpty
                     ? recipients
                     : recipients
-                        .where((r) =>
-                            r.displayName.toLowerCase().contains(_query) ||
-                            r.email.toLowerCase().contains(_query),)
+                        .where(
+                          (r) =>
+                              r.displayName.toLowerCase().contains(_query) ||
+                              r.email.toLowerCase().contains(_query),
+                        )
                         .toList();
                 if (filtered.isEmpty) {
                   return Center(

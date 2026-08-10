@@ -47,7 +47,9 @@ class _RecordingApi extends ApiClient {
               'createdAt': '2026-07-10T12:00:00.000Z',
             },
           }
-        : null;
+        : path == '/conversations'
+            ? <String, dynamic>{'id': 'conversation-server'}
+            : null;
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -128,6 +130,19 @@ SyncOperation _messageOp() => SyncOperation(
         'content': 'hello',
         'clientMessageId': 'client-msg-1',
         'contentType': 'text',
+      },
+    );
+
+SyncOperation _conversationOp() => SyncOperation(
+      id: 'conversation_local_1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'direct:recipient-1',
+      tenantId: '',
+      data: {
+        'offlineAction': 'createConversation',
+        'participantIds': ['recipient-1'],
+        'type': 'direct',
       },
     );
 
@@ -285,6 +300,21 @@ void main() {
     );
     expect(queue.failedCount, 0);
     expect(queue.pendingCount, 0);
+  });
+
+  test('background flush replays an offline conversation create', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_conversationOp());
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    expect(processed, 1);
+    expect(api.posts, contains('/conversations'));
+    expect(queue.all, isEmpty);
   });
 
   test('runQueueFlush honours an explicitly supplied uploadReplay', () async {

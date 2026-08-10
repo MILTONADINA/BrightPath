@@ -22,6 +22,8 @@ const matrixRow = (over: Record<string, unknown> = {}) => ({
   role: 'teacher',
   can_send: true,
   can_broadcast: false,
+  requires_approval: false,
+  daily_limit: null,
   ...over,
 });
 
@@ -54,6 +56,42 @@ describe('evaluateCommSendPermission (pure matrix decision)', () => {
         'send',
       ).allowed,
     ).toBe(true);
+  });
+
+  it('does not let a restrictive secondary role remove an unrestricted granting role', () => {
+    const verdict = evaluateCommSendPermission(
+      [
+        matrixRow({
+          role: 'teacher',
+          requires_approval: true,
+          daily_limit: 1,
+        }),
+        matrixRow({
+          role: 'admin',
+          requires_approval: false,
+          daily_limit: null,
+        }),
+      ],
+      ['teacher', 'admin'],
+      'send',
+    );
+    expect(verdict).toMatchObject({
+      allowed: true,
+      requiresApproval: false,
+      dailyLimit: null,
+    });
+  });
+
+  it('uses the most permissive finite cap when every granting role is capped', () => {
+    const verdict = evaluateCommSendPermission(
+      [
+        matrixRow({ role: 'teacher', daily_limit: 5 }),
+        matrixRow({ role: 'admin', daily_limit: 20 }),
+      ],
+      ['teacher', 'admin'],
+      'send',
+    );
+    expect(verdict.dailyLimit).toBe(20);
   });
 
   it('allows when the tenant has NO matrix rows for the channel (unconfigured tenants keep legacy behaviour)', () => {
@@ -111,6 +149,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     communication_role_permissions: { findMany: jest.Mock };
     communications: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
   };
 
   const makeContext = (request: Record<string, unknown>): ExecutionContext =>
@@ -134,6 +173,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       },
       communications: { findFirst: jest.fn() },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([{ count: 1 }]),
     };
     guard = new CommSendPermissionGuard(
       reflector as unknown as Reflector,
@@ -212,6 +252,70 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     );
   });
 
+  it('blocks direct dispatch when the granting role requires approval', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ requires_approval: true }),
+    ]);
+
+    await expect(
+      guard.canActivate(makeContext(baseRequest())),
+    ).rejects.toThrow('requires approval');
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('blocks the next dispatch once the atomic daily slot is exhausted', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ daily_limit: 1 }),
+    ]);
+    // Conditional INSERT/UPDATE returns no row when count already equals cap.
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await expect(
+      guard.canActivate(makeContext(baseRequest())),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a send within the daily cap and scopes its slot to tenant, sender, and channel', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ daily_limit: 2 }),
+    ]);
+    prisma.$queryRaw.mockResolvedValue([{ count: 2 }]);
+
+    await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
+      true,
+    );
+    const sql = prisma.$queryRaw.mock.calls[0][0];
+    expect(sql.values[0]).toBe('comm:daily:tenant-1:u-1:sms');
+  });
+
+  it('fails closed when a configured daily counter cannot be reserved', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ daily_limit: 2 }),
+    ]);
+    prisma.$queryRaw.mockRejectedValue(new Error('counter unavailable'));
+
+    await expect(
+      guard.canActivate(makeContext(baseRequest())),
+    ).rejects.toMatchObject({ status: 503 });
+  });
+
   it('allows when the tenant never configured the matrix (no rows) — existing tenants unaffected', async () => {
     reflector.getAllAndOverride.mockReturnValue({
       kind: 'broadcast',
@@ -221,6 +325,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
       true,
     );
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('is a no-op on routes without @CommSendPermission metadata (no DB reads)', async () => {

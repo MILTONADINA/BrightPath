@@ -2,8 +2,11 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -13,6 +16,7 @@ import {
   CommChannelSpec,
   resolveCommPermissionChannel,
 } from './comm-send-permission-channel.helper';
+import { claimCommDailySlot } from './comm-send-governance.helper';
 
 /**
  * Enforcement point for the `communication_role_permissions` matrix
@@ -46,9 +50,9 @@ import {
  * are populated; the guard falls back to a tenant-scoped user_roles lookup if
  * they are not.
  *
- * NOT enforced by this guard (documented scope cut — do not assume they work):
- * - `requires_approval` (needs an approval-queue detour on the send path)
- * - `daily_limit` (needs a per-sender daily counter)
+ * Governance fields are enforced after capability resolution. Approval-required
+ * roles cannot enter an immediate dispatch route, and daily limits use one
+ * atomic Postgres counter shared by every guarded route/server instance.
  */
 export type CommSendKind = 'send' | 'broadcast';
 
@@ -76,6 +80,15 @@ export interface CommMatrixRow {
   role: string;
   can_send: boolean;
   can_broadcast: boolean;
+  requires_approval?: boolean;
+  daily_limit?: number | null;
+}
+
+export interface CommSendVerdict {
+  allowed: boolean;
+  deniedRoles?: string[];
+  requiresApproval?: boolean;
+  dailyLimit?: number | null;
 }
 
 interface CommSendRequest {
@@ -98,7 +111,7 @@ export function evaluateCommSendPermission(
   rows: CommMatrixRow[],
   userRoles: string[],
   kind: CommSendKind,
-): { allowed: boolean; deniedRoles?: string[] } {
+): CommSendVerdict {
   const roles = [...new Set(userRoles.map(canonRole))];
   if (roles.length === 0) return { allowed: true };
 
@@ -114,8 +127,26 @@ export function evaluateCommSendPermission(
 
   const grants = (row: CommMatrixRow) =>
     kind === 'broadcast' ? row.can_broadcast : row.can_send;
-  const allowed = roles.some((r) => (byRole.get(r) ?? []).some(grants));
-  return allowed ? { allowed: true } : { allowed: false, deniedRoles: roles };
+  const grantingRows = roles.flatMap((r) =>
+    (byRole.get(r) ?? []).filter(grants),
+  );
+  if (grantingRows.length === 0) {
+    return { allowed: false, deniedRoles: roles };
+  }
+
+  // Role privileges combine as a union: if any role that grants this action
+  // does not require approval, that role is a legitimate immediate-send path.
+  // Likewise, an uncapped granting role remains uncapped; otherwise the most
+  // permissive configured cap wins. This mirrors the existing "any grant"
+  // capability semantics and avoids making a secondary restrictive role
+  // silently remove privileges granted by another authorized role.
+  const requiresApproval = grantingRows.every(
+    (row) => row.requires_approval === true,
+  );
+  const dailyLimit = grantingRows.some((row) => row.daily_limit == null)
+    ? null
+    : Math.max(...grantingRows.map((row) => row.daily_limit ?? 0));
+  return { allowed: true, requiresApproval, dailyLimit };
 }
 
 @Injectable()
@@ -170,7 +201,13 @@ export class CommSendPermissionGuard implements CanActivate {
         tenant_id: tenantId,
         channel: { equals: channel, mode: 'insensitive' },
       },
-      select: { role: true, can_send: true, can_broadcast: true },
+      select: {
+        role: true,
+        can_send: true,
+        can_broadcast: true,
+        requires_approval: true,
+        daily_limit: true,
+      },
       take: 200,
     });
 
@@ -186,6 +223,51 @@ export class CommSendPermissionGuard implements CanActivate {
           spec.kind === 'broadcast' ? 'broadcast' : 'send messages'
         } on the ${channel} channel`,
       );
+    }
+
+    if (verdict.requiresApproval) {
+      this.logger.warn(
+        `Comm approval required: tenant=${tenantId} user=${request.user?.sub ?? request.user?.userId ?? 'unknown'} channel=${channel} kind=${spec.kind}`,
+      );
+      // The existing approval queue gates communication templates. Immediate
+      // raw-body endpoints cannot truthfully mark themselves approved, so they
+      // must stop here; an approval authority dispatches the reviewed template.
+      throw new ForbiddenException(
+        'This communication requires approval before it can be dispatched',
+      );
+    }
+
+    if (verdict.dailyLimit != null) {
+      const userId = request.user?.sub ?? request.user?.userId;
+      if (!userId) {
+        throw new ForbiddenException(
+          'Unable to identify the sender for communication limit enforcement',
+        );
+      }
+      let claimed = false;
+      try {
+        claimed = await claimCommDailySlot(this.prisma, {
+          tenantId,
+          userId,
+          channel,
+          limit: verdict.dailyLimit,
+        });
+      } catch (error) {
+        // Cost/governance limits fail CLOSED. A counter outage must not turn a
+        // configured paid-channel cap into unlimited dispatch.
+        this.logger.error(
+          `Comm daily-limit reservation failed: tenant=${tenantId} user=${userId} channel=${channel}: ${String(error)}`,
+        );
+        throw new ServiceUnavailableException(
+          'Unable to verify the communication daily limit',
+        );
+      }
+      if (!claimed) {
+        throw new HttpException(
+          `Your daily ${channel} communication limit (${verdict.dailyLimit}) has been reached`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
     }
     return true;
   }

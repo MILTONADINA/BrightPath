@@ -82,6 +82,7 @@ interface CommSendRequest {
   user?: { sub?: string; userId?: string; tenant_id?: string };
   tenantId?: string;
   userRoles?: string[];
+  authorizedRoles?: string[];
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
 }
@@ -140,7 +141,10 @@ export class CommSendPermissionGuard implements CanActivate {
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     if (!tenantId) return true;
 
-    let roles = request.userRoles;
+    // Ownership/permission decisions use only roles that matched this route.
+    // An unrelated secondary support role must not act as an unconfigured
+    // escape hatch from a configured denial.
+    let roles = request.authorizedRoles ?? request.userRoles;
     if (!roles) {
       const userId = request.user?.sub ?? request.user?.userId;
       if (!userId) return true; // authentication is SupabaseGuard's job

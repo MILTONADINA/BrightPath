@@ -163,6 +163,42 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     expect(arg.take).toBe(200);
   });
 
+  it('ignores an unrelated role that did not authorize the dispatch route', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'broadcast',
+      channel: 'sms',
+    } satisfies CommSendPermissionSpec);
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_broadcast: false }),
+    ]);
+    const request = {
+      ...baseRequest(),
+      userRoles: ['teacher', 'nurse'],
+      authorizedRoles: ['teacher'],
+    };
+
+    await expect(
+      guard.canActivate(makeContext(request)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('retains every role that actually authorized the dispatch route', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'broadcast',
+      channel: 'sms',
+    } satisfies CommSendPermissionSpec);
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_broadcast: false }),
+    ]);
+    const request = {
+      ...baseRequest(),
+      userRoles: ['teacher', 'admin'],
+      authorizedRoles: ['teacher', 'admin'],
+    };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+  });
+
   it('allows the send when the matrix row grants can_send', async () => {
     reflector.getAllAndOverride.mockReturnValue({
       kind: 'send',

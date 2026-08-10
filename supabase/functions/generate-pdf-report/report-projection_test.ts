@@ -115,6 +115,20 @@ Deno.test("attendance / grades projectors expose no extra columns", () => {
   );
 });
 
+Deno.test("canonical attendance entries project the parent record date", () => {
+  assertEquals(
+    toSafeReportData("attendance", [
+      {
+        id: "entry-1",
+        status: "late",
+        student: { first_name: "Ada", last_name: "Obi" },
+        attendance_record: { date: "2026-08-10" },
+      },
+    ]),
+    [{ student: "Ada Obi", status: "late", date: "2026-08-10" }],
+  );
+});
+
 Deno.test("financial summary is numeric-only and unknown types yield []", () => {
   assertEquals(
     toSafeReportData("financial", {

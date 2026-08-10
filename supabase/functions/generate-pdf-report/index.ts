@@ -176,17 +176,27 @@ serve(async (req: Request) => {
 
       case "attendance": {
         reportTitle = "Attendance Report";
-        const { data: attendance } = await supabase
-          .from("attendance")
-          .select(
-            `
-            *,
-            student:students(first_name, last_name)
-          `
-          )
-          .eq("tenant_id", profile.tenant_id)
-          .order("date", { ascending: false })
-          .limit(500);
+        // Current attendance marking persists one parent attendance_records row
+        // per class/day and one attendance_entries row per student. Page the
+        // canonical child rows instead of the unwritten legacy `attendance`
+        // table, and scope every joined table because this client bypasses RLS.
+        const attendance = await fetchAllReportRows((from, to) =>
+          supabase
+            .from("attendance_entries")
+            .select(
+              `
+              id,
+              status,
+              student:students!inner(first_name, last_name),
+              attendance_record:attendance_records!inner(date)
+            `,
+            )
+            .eq("tenant_id", profile.tenant_id)
+            .eq("student.tenant_id", profile.tenant_id)
+            .eq("attendance_record.tenant_id", profile.tenant_id)
+            .order("id", { ascending: true })
+            .range(from, to)
+        );
         reportData = attendance;
         break;
       }

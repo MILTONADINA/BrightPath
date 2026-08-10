@@ -170,13 +170,21 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
     case "attendance": {
       const rows = Array.isArray(raw) ? raw : [];
       return rows.map((r) => {
-        const row = r as { status?: string; date?: string; student?: StudentRef };
+        const row = r as {
+          status?: string;
+          date?: string;
+          student?: StudentRef;
+          attendance_record?: { date?: string } | Array<{ date?: string }>;
+        };
+        const record = Array.isArray(row.attendance_record)
+          ? row.attendance_record[0]
+          : row.attendance_record;
         return {
           student: studentName(row.student ?? null),
           status: row.status ?? "",
-          date: row.date ?? "",
+          date: record?.date ?? row.date ?? "",
         };
-      });
+      }).sort((left, right) => right.date.localeCompare(left.date));
     }
     case "grades": {
       const rows = Array.isArray(raw) ? raw : [];

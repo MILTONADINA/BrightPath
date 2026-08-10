@@ -1,5 +1,7 @@
 import {
+  assert,
   assertEquals,
+  assertFalse,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
@@ -8,6 +10,9 @@ import {
 } from "./report-query.ts";
 
 const STUDENT = "11111111-1111-4111-8111-111111111111";
+const indexSource = await Deno.readTextFile(
+  new URL("./index.ts", import.meta.url),
+);
 
 Deno.test("finance filters accept snake/camel aliases and normalize dates", () => {
   assertEquals(
@@ -73,5 +78,30 @@ Deno.test("paged report reads fail closed on a resolved query error", async () =
       ),
     Error,
     "Report query failed: database unavailable",
+  );
+});
+
+Deno.test("attendance report pages the canonical entry/record source", () => {
+  const attendanceCase = indexSource.slice(
+    indexSource.indexOf('case "attendance"'),
+    indexSource.indexOf('case "grades"'),
+  );
+  assert(
+    attendanceCase.includes('.from("attendance_entries")') &&
+      attendanceCase.includes("attendance_records!inner(date)") &&
+      attendanceCase.includes("fetchAllReportRows("),
+    "attendance reports must page current attendance entries joined to records",
+  );
+  assert(
+    attendanceCase.includes('.eq("tenant_id", profile.tenant_id)') &&
+      attendanceCase.includes(
+        '.eq("attendance_record.tenant_id", profile.tenant_id)',
+      ),
+    "service-role reads must tenant-scope both canonical attendance tables",
+  );
+  assertFalse(
+    attendanceCase.includes('.from("attendance")') ||
+      attendanceCase.includes(".limit(500)"),
+    "the dead legacy source and silent 500-row truncation must be absent",
   );
 });

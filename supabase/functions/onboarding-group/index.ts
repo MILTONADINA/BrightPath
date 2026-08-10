@@ -187,24 +187,32 @@ serve(async (req) => {
           continue;
         }
 
-        // Create the principal invitation via a DIRECT insert into `invitations`
-        // (the canonical path used by create-invitation). The old
-        // create_user_invitation RPC does not exist anywhere → every call errored
-        // and no principal was ever invited while the portal reported success.
+        // Persist the token in the same v2 store consumed by the live NestJS
+        // preview/acceptance endpoints. The retired `user_invitations` table is
+        // intentionally no longer readable by that flow.
         const token = crypto.randomUUID() +
           crypto.randomUUID().replace(/-/g, "");
         const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        const normalizedPrincipalEmail = school.principal_email.trim()
+          .toLowerCase();
+        const usernameBase = normalizedPrincipalEmail.split("@", 1)[0]
+          .replace(/[^a-z0-9._-]+/g, ".")
+          .replace(/^[.]+|[.]+$/g, "")
+          .slice(0, 86) || "principal";
         const { error: inviteError } = await serviceClient
-          .from("user_invitations")
+          .from("user_invitations_v2")
           .insert({
-            email: school.principal_email.toLowerCase(),
+            email: normalizedPrincipalEmail,
             role: "principal",
             tenant_id: context.tenantId,
+            school_id: newSchool.id,
+            organization_id: newSchool.id,
             invited_by: context.userId,
-            token,
+            invitation_token: token,
+            username: `${usernameBase}-${token.slice(0, 8)}`,
+            display_name: "Principal",
             expires_at: expiresAt.toISOString(),
             status: "pending",
-            metadata: { school_id: newSchool.id, display_name: "Principal" },
           });
 
         const invitationCreated = !inviteError;

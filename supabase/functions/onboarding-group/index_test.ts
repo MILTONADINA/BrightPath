@@ -33,3 +33,20 @@ Deno.test("group onboarding dispatches each persisted principal invitation and r
     "the response must distinguish a persisted token from a delivered invitation",
   );
 });
+
+Deno.test("group onboarding persists principal tokens in the canonical v2 invitation store", () => {
+  assert(
+    src.includes('.from("user_invitations_v2")'),
+    "the live Nest acceptance endpoint reads only user_invitations_v2",
+  );
+  assert(
+    !src.includes('.from("user_invitations")'),
+    "group onboarding must not mint tokens in the retired invitation store",
+  );
+  assert(
+    src.includes("invitation_token: token") &&
+      src.includes("school_id: newSchool.id") &&
+      src.includes("organization_id: newSchool.id"),
+    "the canonical invitation must carry the live token and target school ownership",
+  );
+});

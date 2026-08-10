@@ -33,9 +33,11 @@ describe('UsersService', () => {
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     user_sessions: {
       updateMany: jest.fn(),
+      create: jest.fn(),
     },
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest
@@ -379,8 +381,47 @@ describe('UsersService', () => {
         where: { user_id: 'u1', tenant_id: 'tenant-1' },
       });
       expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: { user_id: 'u1', is_active: true },
-        data: { is_active: false, ended_at: expect.any(Date) },
+        where: expect.objectContaining({ user_id: 'u1', is_active: true }),
+        data: expect.objectContaining({
+          is_active: false,
+          ended_at: expect.any(Date),
+        }),
+      });
+    });
+
+    it('preserves a shared identity and revokes only the departing tenant', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.user_roles.findMany
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }]);
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        id: 'u1',
+        status: 'active',
+      });
+      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.remove('tenant-1', 'u1', 'admin-1');
+
+      expect(result).toMatchObject({ id: 'u1', status: 'active' });
+      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'u1',
+          tenant_id: 'tenant-1',
+          is_active: true,
+        }),
+        data: expect.objectContaining({ is_active: false }),
+      });
+      expect(mockPrismaService.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u1',
+          tenant_id: 'tenant-1',
+          session_token: '__brightpath_revoke_all__',
+        }),
       });
     });
 

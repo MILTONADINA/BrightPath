@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
 /** Fail closed if the actor cannot revoke every tenant role held by target. */
 export async function assertActorCanDeprovision(
@@ -46,18 +47,30 @@ export async function deprovisionProfile(
   id: string,
 ) {
   return prisma.$transaction(async (tx) => {
+    const now = new Date();
     await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
-    const profile = await tx.profiles.update({
-      where: { id },
-      data: { status: 'archived', archived_at: new Date() },
-    });
     // tenant-scoped: a user may legitimately hold roles in another tenant.
     await tx.user_roles.deleteMany({
       where: { user_id: id, tenant_id: tenantId },
     });
-    await tx.user_sessions.updateMany({
-      where: { user_id: id, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
+
+    // Global identity state may change only after the tenant role removal has
+    // proven that no legitimate grant remains anywhere else.
+    const remainingRoleCount = await tx.user_roles.count({
+      where: { user_id: id },
+    });
+    const globallyDisabled = remainingRoleCount === 0;
+    const profile = globallyDisabled
+      ? await tx.profiles.update({
+          where: { id },
+          data: { status: 'archived', archived_at: now, updated_at: now },
+        })
+      : await tx.profiles.findUnique({ where: { id } });
+
+    await revokeAllUserSessions(tx, id, {
+      ...(globallyDisabled ? {} : { tenantId }),
+      now,
+      transactionClient: true,
     });
     return profile;
   });

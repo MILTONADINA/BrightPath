@@ -8,11 +8,11 @@ import { AuditService } from '../audit/audit.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
-import { creditInvoice } from './credit-invoice';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { emitReceiptAudit } from './receipt-audit.util';
 import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
+import { completeReceipt } from './receipt-completion.helper';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -160,22 +160,14 @@ export class FinanceInvoiceActionsService {
       const ax = { audit: this.audit, t, userId, receiptId };
 
       if (dto.status === 'completed') {
-        // R14-03: claim the →completed transition with a status-guarded
-        // updateMany (compare-and-set, tenant + soft-delete scoped) and credit
-        // ONLY on the winning claim — exactly-once, mirroring reconcile (R9-08).
-        const claimed = await tx.payments.updateMany({
-          where: {
-            id: receiptId,
-            tenant_id: t,
-            deleted_at: null,
-            status: { not: 'completed' },
-          },
-          data: { status: 'completed', ...notesPatch, updated_at: new Date() },
-        });
-        if (claimed.count > 0) {
-          if (receipt.invoice_id) {
-            await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
-          }
+        const changed = await completeReceipt(
+          tx,
+          t,
+          receiptId,
+          receipt,
+          notesPatch,
+        );
+        if (changed) {
           emitReceiptAudit(ax, receipt.status, 'completed');
         }
         return { success: true, id: receiptId, status: 'completed' };

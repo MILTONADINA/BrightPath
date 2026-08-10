@@ -289,14 +289,14 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'completed',
     });
     expect(res.status).toBe('completed');
-    // The claim is a compare-and-set: only flips a row that is NOT already
-    // completed, scoped to tenant + soft-delete + this receipt id.
+    // The claim pins the exact eligible source state, so terminal/refunded
+    // receipts cannot be swept back into completed.
     expect(prisma.payments.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'pay-1',
         tenant_id: T,
         deleted_at: null,
-        status: { not: 'completed' },
+        status: 'pending',
       },
       data: expect.objectContaining({ status: 'completed' }),
     });
@@ -321,11 +321,15 @@ describe('FinanceInvoiceActionsService', () => {
     // FIRST verify wins the compare-and-set claim; the SECOND loses it
     // (updateMany matches 0 rows because the status is already 'completed') and
     // must therefore credit nothing — exactly-once crediting under concurrency.
-    prisma.payments.findFirst.mockResolvedValue({
+    const pendingReceipt = {
       invoice_id: 'inv-1',
       status: 'pending',
       amount: 250,
-    });
+    };
+    prisma.payments.findFirst
+      .mockResolvedValueOnce(pendingReceipt)
+      .mockResolvedValueOnce(pendingReceipt)
+      .mockResolvedValueOnce({ status: 'completed' });
     prisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 250,
       total_amount: 250,
@@ -374,6 +378,58 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'completed' });
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('never completes or re-credits a refunded receipt', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'refunded',
+      amount: 250,
+    });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).rejects.toThrow('refunded');
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('does not report completion when a concurrent refund wins the exact-state claim', async () => {
+    prisma.payments.findFirst
+      .mockResolvedValueOnce({
+        invoice_id: 'inv-1',
+        status: 'pending',
+        amount: 250,
+      })
+      .mockResolvedValueOnce({ status: 'refunded' });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).rejects.toThrow('changed to refunded');
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('allows a verified intake receipt to complete and credit once', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'verified',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 250,
+      total_amount: 250,
+    });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).resolves.toMatchObject({ status: 'completed' });
+    expect(prisma.payments.updateMany.mock.calls[0][0].where.status).toBe(
+      'verified',
+    );
   });
 
   it('R4-18: completing a receipt with no linked invoice credits nothing', async () => {

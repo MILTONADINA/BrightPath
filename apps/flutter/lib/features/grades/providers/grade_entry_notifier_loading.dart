@@ -29,12 +29,18 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
         isOnline: ref.read(isOnlineProvider),
       );
       if (!ref.mounted) return;
+      // A newer class selection superseded this load while it was in flight —
+      // dropping it keeps class A's assessment list from landing under class B.
+      if (state.selectedClassId != classId) return;
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
       );
     } catch (_) {
       if (!ref.mounted) return;
+      // Also guarded: a stale FAILURE must not clear the current class's
+      // loading state or show an error for a class the user already left.
+      if (state.selectedClassId != classId) return;
       state = state.copyWith(
         isLoadingAssessments: false,
         error: 'Failed to load assessments',
@@ -95,6 +101,12 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
       isOnline: ref.read(isOnlineProvider),
     );
     if (!ref.mounted) return;
+    // R100: the selection above commits BEFORE this await, so two quick taps
+    // race. Select A then B; if B's snapshot resolves first and A's resolves
+    // last, A's entries and base versions were written while the UI still
+    // showed B selected — and Save then wrote A's marks into B's grade rows.
+    // A superseded load must discard its result, not apply it.
+    if (state.selectedAssessmentId != assessmentId) return;
     if (snapshot == null) {
       state = state.copyWith(
         isLoadingStudents: false,

@@ -122,7 +122,7 @@ export class FinancePaymentsController {
     return this.paymentService.findByInvoiceIds(
       req.user.sub,
       ids,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 

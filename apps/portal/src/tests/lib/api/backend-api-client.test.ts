@@ -157,6 +157,38 @@ describe('api/backend-api-client', () => {
       expect(result.headers['X-Request-Id']).toBe('caller-supplied-id');
     });
 
+    it('prevents network retry from replaying a non-idempotent POST', async () => {
+      const requestHandlers = (backendApi.interceptors.request as any).handlers
+        .filter((handler: any) => handler && typeof handler.fulfilled === 'function')
+        .reverse();
+      let config: any = { method: 'post', url: '/sms/send', headers: {} };
+      for (const handler of requestHandlers) config = await handler.fulfilled(config);
+
+      expect(config.__coldStartRetry).toBe(true);
+      const adapter = vi.fn();
+      const error = {
+        code: 'ERR_NETWORK',
+        message: 'Network Error',
+        config: { ...config, adapter },
+      };
+      const rejected = (backendApi.interceptors.response as any).handlers.find(
+        (handler: any) => handler && typeof handler.rejected === 'function',
+      ).rejected;
+
+      await expect(rejected(error)).rejects.toBe(error);
+      expect(adapter).not.toHaveBeenCalled();
+    });
+
+    it('keeps idempotent GET requests eligible for the cold-start retry', async () => {
+      const requestHandlers = (backendApi.interceptors.request as any).handlers
+        .filter((handler: any) => handler && typeof handler.fulfilled === 'function')
+        .reverse();
+      let config: any = { method: 'get', url: '/students', headers: {} };
+      for (const handler of requestHandlers) config = await handler.fulfilled(config);
+
+      expect(config.__coldStartRetry).toBeUndefined();
+    });
+
     it('preserves envelope metadata when unwrapping response data', () => {
       const handler = (backendApi.interceptors.response as any).handlers.find(
         (h: any) => h && typeof h.fulfilled === 'function',

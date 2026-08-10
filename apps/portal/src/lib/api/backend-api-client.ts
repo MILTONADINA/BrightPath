@@ -102,6 +102,19 @@ export const backendApi = createAuthenticatedApiClient({
     },
 });
 
+const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
+
+// The shared transport's cold-start retry uses __coldStartRetry as its replay
+// marker. Pre-mark mutations so an ambiguous network failure is returned to the
+// caller instead of replaying a payment, message, or other side effect.
+backendApi.interceptors.request.use((requestConfig) => {
+    const method = (requestConfig.method ?? 'get').toLowerCase();
+    if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
+        requestConfig.__coldStartRetry = true;
+    }
+    return requestConfig;
+});
+
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side
 // compatibility interceptor until all generated/shared clients consume it.

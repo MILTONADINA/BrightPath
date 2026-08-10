@@ -126,6 +126,50 @@ describe('FinancialController', () => {
       } as any);
       expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalled();
     });
+
+    it('passes only route-authorized roles to the family ownership check', async () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      const mixedRoleParent = {
+        user: { sub: 'parent-1', tenant_id: 't1' },
+        userRoles: ['parent', 'nurse'],
+        authorizedRoles: ['parent'],
+      } as any;
+
+      await controller.initiateMpesaPayment(mixedRoleParent, {
+        invoice_id: 'inv-1',
+        phone_number: '+254700000000',
+        amount: 1000,
+      });
+
+      expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith(
+        't1',
+        'parent-1',
+        expect.any(Object),
+        ['parent'],
+      );
+    });
+
+    it('retains bursar scope when bursar actually authorized the route', async () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      const bursar = {
+        user: { sub: 'bursar-1', tenant_id: 't1' },
+        userRoles: ['parent', 'bursar'],
+        authorizedRoles: ['parent', 'bursar'],
+      } as any;
+
+      await controller.initiateMpesaPayment(bursar, {
+        invoice_id: 'inv-1',
+        phone_number: '+254700000000',
+        amount: 1000,
+      });
+
+      expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith(
+        't1',
+        'bursar-1',
+        expect.any(Object),
+        ['parent', 'bursar'],
+      );
+    });
   });
 
   describe('checkMpesaStatus', () => {

@@ -128,7 +128,7 @@ export class FinancialController {
       req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 

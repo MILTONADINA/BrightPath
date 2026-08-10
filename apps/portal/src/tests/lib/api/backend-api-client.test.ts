@@ -357,6 +357,36 @@ describe('api/backend-api-client', () => {
       expect(assign).toHaveBeenCalledWith('/security/mfa');
     });
 
+    it('redirects for the canonical backend error envelope', async () => {
+      const err = {
+        response: {
+          status: 403,
+          data: { error: { code: 'MFA_REQUIRED' } },
+        },
+        config: { headers: {} },
+      };
+      const adapter = vi.fn().mockRejectedValue(err);
+
+      await expect(backendApi.get('/protected', { adapter })).rejects.toBe(err);
+
+      expect(assign).toHaveBeenCalledWith('/security/mfa');
+    });
+
+    it('does not treat another canonical lifecycle code as MFA_REQUIRED', async () => {
+      const err = {
+        response: {
+          status: 403,
+          data: { error: { code: 'FORCE_PASSWORD_CHANGE' } },
+        },
+        config: { headers: {} },
+      };
+      const adapter = vi.fn().mockRejectedValue(err);
+
+      await expect(backendApi.get('/protected', { adapter })).rejects.toBe(err);
+
+      expect(assign).not.toHaveBeenCalled();
+    });
+
     it('does not redirect when already on the MFA page (no loop)', async () => {
       Object.defineProperty(window, 'location', {
         configurable: true,

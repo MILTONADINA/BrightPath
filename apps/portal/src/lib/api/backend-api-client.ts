@@ -47,6 +47,25 @@ async function refreshSupabaseAccessToken() {
     return session && !refreshError ? session.access_token : null;
 }
 
+function redirectToMfa(): void {
+    // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
+    const target = '/security/mfa';
+    if (typeof window !== 'undefined' && window.location.pathname !== target) {
+        window.location.assign(target);
+    }
+}
+
+function hasCanonicalMfaError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    const response = (error as { response?: { status?: number; data?: unknown } }).response;
+    if (response?.status !== 403 || typeof response.data !== 'object' || response.data === null) {
+        return false;
+    }
+    const envelopeError = (response.data as { error?: unknown }).error;
+    return typeof envelopeError === 'object' && envelopeError !== null &&
+        (envelopeError as { code?: unknown }).code === 'MFA_REQUIRED';
+}
+
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
@@ -64,11 +83,7 @@ export const backendApi = createAuthenticatedApiClient({
             prodConsole.error('[BackendAPI] Failed to refresh session:', error);
         },
         mfaRequired: () => {
-            // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
-            const target = '/security/mfa';
-            if (typeof window !== 'undefined' && window.location.pathname !== target) {
-                window.location.assign(target);
-            }
+            redirectToMfa();
         },
         serverError: (error) => {
             const { method, url } = error.config || {};
@@ -86,6 +101,17 @@ export const backendApi = createAuthenticatedApiClient({
         },
     },
 });
+
+// The shared transport also accepts older error shapes. The NestJS exception
+// filter's canonical envelope is { error: { code } }, so keep this portal-side
+// compatibility interceptor until all generated/shared clients consume it.
+backendApi.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+        if (hasCanonicalMfaError(error)) redirectToMfa();
+        return Promise.reject(error);
+    },
+);
 
 /**
  * Checks the health of the Supabase backend.

@@ -14,7 +14,15 @@ import {
 } from "@/lib/auth/password-change-response-guard";
 
 describe("password-change-response-guard", () => {
-  it("recognizes direct and wrapped backend guard codes", () => {
+  it("recognizes the canonical backend error envelope", () => {
+    expect(
+      isForcedPasswordChangeError({
+        response: { data: { error: { code: "FORCE_PASSWORD_CHANGE" } } },
+      }),
+    ).toBe(true);
+  });
+
+  it("retains compatibility with direct and wrapped guard codes", () => {
     expect(
       isForcedPasswordChangeError({
         response: { data: { code: "FORCE_PASSWORD_CHANGE" } },
@@ -27,7 +35,7 @@ describe("password-change-response-guard", () => {
     ).toBe(true);
     expect(
       isForcedPasswordChangeError({
-        response: { data: { code: "MFA_REQUIRED" } },
+        response: { data: { error: { code: "MFA_REQUIRED" } } },
       }),
     ).toBe(false);
   });
@@ -39,7 +47,7 @@ describe("password-change-response-guard", () => {
       error: unknown,
     ) => Promise<never>;
     const error = {
-      response: { data: { code: "FORCE_PASSWORD_CHANGE" } },
+      response: { data: { error: { code: "FORCE_PASSWORD_CHANGE" } } },
     };
 
     await expect(onRejected(error)).rejects.toBe(error);

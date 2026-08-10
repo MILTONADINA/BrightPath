@@ -11,6 +11,28 @@ import { toast } from "sonner";
 // Re-export types from API
 export type { MPesaSettings, StripeSettings } from "@/lib/api/financial";
 
+const sameMpesaSettings = (
+  left: financialApi.MPesaSettings,
+  right: financialApi.MPesaSettings,
+) =>
+  (left.shortcode ?? left.business_shortcode ?? "") ===
+    (right.shortcode ?? right.business_shortcode ?? "") &&
+  (left.consumer_key ?? "") === (right.consumer_key ?? "") &&
+  (left.consumer_secret ?? "") === (right.consumer_secret ?? "") &&
+  (left.passkey ?? "") === (right.passkey ?? "") &&
+  left.is_sandbox === right.is_sandbox &&
+  left.is_enabled === right.is_enabled;
+
+const sameStripeSettings = (
+  left: financialApi.StripeSettings,
+  right: financialApi.StripeSettings,
+) =>
+  (left.publishable_key ?? "") === (right.publishable_key ?? "") &&
+  (left.secret_key ?? "") === (right.secret_key ?? "") &&
+  (left.webhook_secret ?? "") === (right.webhook_secret ?? "") &&
+  (left.is_test_mode ?? true) === (right.is_test_mode ?? true) &&
+  left.is_enabled === right.is_enabled;
+
 export function usePaymentGatewaySettings() {
   const { profile } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
@@ -34,6 +56,8 @@ export function usePaymentGatewaySettings() {
     is_test_mode: true,
     is_enabled: false
   });
+  const savedMpesaSettings = React.useRef(mpesaSettings);
+  const savedStripeSettings = React.useRef(stripeSettings);
 
   const loadSettings = React.useCallback(async () => {
     if (!profile?.tenant_id) return;
@@ -48,16 +72,19 @@ export function usePaymentGatewaySettings() {
         // Secrets are write-only. Preserve the UI's legacy `shortcode` field
         // while consuming the safe GET shape's canonical business_shortcode.
         const legacyShortcode = (mpesa as financialApi.MPesaSettings).shortcode;
-        setMpesaSettings({
+        const normalized = {
           ...mpesa,
           shortcode: legacyShortcode ?? mpesa.business_shortcode ?? "",
-        });
+        };
+        setMpesaSettings(normalized);
+        savedMpesaSettings.current = normalized;
       }
 
       // Load Stripe settings (tenant is derived from the JWT — no tenant arg).
       const stripe = await financialApi.fetchStripeSettings();
       if (stripe) {
         setStripeSettings(stripe);
+        savedStripeSettings.current = stripe;
       }
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -86,6 +113,7 @@ export function usePaymentGatewaySettings() {
       // tenant_id leading sent the UUID as the body, so the settings were never saved.
       await financialApi.upsertMpesaSettings(settings);
       setMpesaSettings(settings);
+      savedMpesaSettings.current = settings;
       toast.success("M-Pesa settings saved successfully");
       return { success: true };
     } catch (error: unknown) {
@@ -109,6 +137,7 @@ export function usePaymentGatewaySettings() {
       // tenant_id leading sent the UUID as the body, so the settings were never saved.
       await financialApi.upsertStripeSettings(settings);
       setStripeSettings(settings);
+      savedStripeSettings.current = settings;
       toast.success("Stripe settings saved successfully");
       return { success: true };
     } catch (error: unknown) {
@@ -122,9 +151,14 @@ export function usePaymentGatewaySettings() {
 
   const testMpesaConnection = async (settings?: financialApi.MPesaSettings) => {
     const settingsToTest = settings || mpesaSettings;
+    if (!sameMpesaSettings(settingsToTest, savedMpesaSettings.current)) {
+      const message = "Save M-Pesa settings before testing the connection";
+      toast.error(message);
+      return { success: false, error: message };
+    }
     setIsTesting("mpesa");
     try {
-      const result = await financialApi.testMpesaConnection(settingsToTest);
+      const result = await financialApi.testMpesaConnection();
       if (result.success) {
         toast.success(result.message || "M-Pesa connection successful!");
         return { success: true };
@@ -144,9 +178,14 @@ export function usePaymentGatewaySettings() {
 
   const testStripeConnection = async (settings?: financialApi.StripeSettings) => {
     const settingsToTest = settings || stripeSettings;
+    if (!sameStripeSettings(settingsToTest, savedStripeSettings.current)) {
+      const message = "Save Stripe settings before testing the connection";
+      toast.error(message);
+      return { success: false, error: message };
+    }
     setIsTesting("stripe");
     try {
-      const result = await financialApi.testStripeConnection(settingsToTest);
+      const result = await financialApi.testStripeConnection();
       if (result.success) {
         toast.success(result.message || "Stripe connection successful!");
         return { success: true };
@@ -170,6 +209,14 @@ export function usePaymentGatewaySettings() {
   const stripeConfigured = stripeSettings.is_configured === true || Boolean(
     stripeSettings.secret_key && stripeSettings.publishable_key,
   );
+  const mpesaHasUnsavedChanges = !sameMpesaSettings(
+    mpesaSettings,
+    savedMpesaSettings.current,
+  );
+  const stripeHasUnsavedChanges = !sameStripeSettings(
+    stripeSettings,
+    savedStripeSettings.current,
+  );
 
   return {
     // State
@@ -181,6 +228,8 @@ export function usePaymentGatewaySettings() {
     loadError,
     mpesaConfigured,
     stripeConfigured,
+    mpesaHasUnsavedChanges,
+    stripeHasUnsavedChanges,
 
     // Actions
     setMpesaSettings,

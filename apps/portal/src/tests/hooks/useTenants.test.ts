@@ -1,10 +1,14 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { mockBackendGet } = vi.hoisted(() => ({
+const { authState, mockBackendDelete, mockBackendGet, mockLogAuditEvent, mockRequirePermission } = vi.hoisted(() => ({
+  authState: { profile: { id: 'u1', tenant_id: 't1' } as { id: string; tenant_id: string | null } | undefined },
+  mockBackendDelete: vi.fn(),
   mockBackendGet: vi.fn(),
+  mockLogAuditEvent: vi.fn(),
+  mockRequirePermission: vi.fn(),
 }));
 
 vi.mock('@/lib/backend-api', () => ({
@@ -12,13 +16,13 @@ vi.mock('@/lib/backend-api', () => ({
     get: mockBackendGet,
     post: vi.fn().mockResolvedValue({ data: { id: 'new-tenant' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 't1' } }),
-    delete: vi.fn().mockResolvedValue({}),
+    delete: mockBackendDelete,
   },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1' },
+    profile: authState.profile,
     user: { id: 'u1' },
   }),
 }));
@@ -32,11 +36,11 @@ vi.mock('@/lib/error-utils', () => ({
 }));
 
 vi.mock('@/lib/audit/auditLogger', () => ({
-  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+  logAuditEvent: mockLogAuditEvent,
 }));
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
-  requirePermission: vi.fn().mockResolvedValue(undefined),
+  requirePermission: mockRequirePermission,
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -53,6 +57,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 describe('useTenants', () => {
   beforeEach(() => {
     mockBackendGet.mockReset().mockResolvedValue({ data: [] });
+    mockBackendDelete.mockReset().mockResolvedValue({});
+    mockRequirePermission.mockReset().mockResolvedValue(undefined);
+    mockLogAuditEvent.mockReset().mockResolvedValue(undefined);
+    authState.profile = { id: 'u1', tenant_id: 't1' };
   });
 
   it('returns tenants, isLoading and mutation objects', () => {
@@ -119,5 +127,29 @@ describe('useTenants', () => {
         }),
       ]);
     });
+  });
+
+  it('allows an authenticated global platform admin with no tenant context to delete a tenant', async () => {
+    authState.profile = { id: 'platform-admin', tenant_id: null };
+    const { result } = renderHook(() => useTenants(), { wrapper });
+
+    await act(async () => {
+      await result.current.deleteTenant.mutateAsync('tenant-9');
+    });
+
+    expect(mockRequirePermission).toHaveBeenCalledWith('platform-admin', 'delete', 'tenants', 'tenant-9');
+    expect(mockBackendDelete).toHaveBeenCalledWith('/platform/tenants/tenant-9');
+    expect(mockLogAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'platform-admin', tenantId: null, entityId: 'tenant-9',
+    }));
+  });
+
+  it('still rejects deletion without an authenticated profile', async () => {
+    authState.profile = undefined;
+    const { result } = renderHook(() => useTenants(), { wrapper });
+
+    await expect(result.current.deleteTenant.mutateAsync('tenant-9')).rejects.toThrow('Not authenticated');
+    expect(mockRequirePermission).not.toHaveBeenCalled();
+    expect(mockBackendDelete).not.toHaveBeenCalled();
   });
 });

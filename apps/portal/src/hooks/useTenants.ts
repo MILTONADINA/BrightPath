@@ -163,7 +163,7 @@ export function useTenants() {
 
   const deleteTenant = useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check - platform admin only
       await requirePermission(profile.id, "delete", "tenants", id);

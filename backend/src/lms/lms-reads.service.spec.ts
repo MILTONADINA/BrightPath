@@ -87,6 +87,16 @@ describe('LmsReadsService', () => {
       expect(out[0].visibility).toBe('students_only');
     });
 
+    it('does not treat a support role outside the LMS route as LMS staff', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([]);
+
+      await service.listMaterials('nurse-1', {}, ['nurse']);
+
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+    });
+
     it('treats empty roles as non-staff', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.findMany.mockResolvedValue([]);

@@ -57,7 +57,7 @@ export class LmsReadsController {
     return this.service.listMaterials(
       req.user.sub,
       { courseId, subjectId, classId },
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 

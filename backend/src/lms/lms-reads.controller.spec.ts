@@ -38,6 +38,21 @@ describe('LmsReadsController', () => {
     );
   });
 
+  it('passes only roles that authorized the LMS route', async () => {
+    service.listMaterials.mockResolvedValue([]);
+    await controller.listMaterials({
+      user: { sub: 'parent-1' },
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
+    } as any);
+
+    expect(service.listMaterials).toHaveBeenCalledWith(
+      'parent-1',
+      { courseId: undefined, subjectId: undefined, classId: undefined },
+      ['parent'],
+    );
+  });
+
   it('passes empty roles when none attached', async () => {
     service.listMaterials.mockResolvedValue([]);
     await controller.listMaterials({ user: { sub: 'u1' } } as any);

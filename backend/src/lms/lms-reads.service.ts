@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ROLE_HIERARCHY, type AppRole } from '../auth/app-roles';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
 
 /** Portal-facing CourseMaterial shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -43,6 +43,12 @@ interface MaterialFilter {
 }
 
 const STUDENT_VISIBLE = ['students_only', 'public'];
+const LMS_STAFF_ROLES = new Set<AppRole>([
+  APP_ROLES.ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.HOD,
+  APP_ROLES.TEACHER,
+]);
 
 /**
  * LmsReadsService — tenant-scoped list reads for course materials and a
@@ -61,12 +67,9 @@ export class LmsReadsService {
     return u?.tenant_id ?? null;
   }
 
-  /** Staff roles (hierarchy < 80) see every material; parents/students don't. */
+  /** Only staff roles explicitly admitted by the LMS route see every material. */
   private isStaff(roles: AppRole[]): boolean {
-    return roles.some((r) => {
-      const level = ROLE_HIERARCHY[r];
-      return level !== undefined && level < 80;
-    });
+    return roles.some((role) => LMS_STAFF_ROLES.has(role));
   }
 
   /** List course materials for the caller's tenant, optionally filtered. */

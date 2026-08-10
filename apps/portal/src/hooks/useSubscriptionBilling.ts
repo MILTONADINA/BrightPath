@@ -19,7 +19,12 @@ export function useSubscriptionBilling() {
   const queryClient = useQueryClient();
 
   // Fetch invoices (backend scopes to the caller's tenant from the JWT)
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  const {
+    data: invoices,
+    error: invoiceError,
+    isLoading: invoicesLoading,
+    refetch: refetchInvoices,
+  } = useQuery({
     queryKey: ["subscription-invoices", profile?.tenant_id],
     queryFn: async () => {
       return financialApi.fetchSubscriptionInvoices();
@@ -28,7 +33,12 @@ export function useSubscriptionBilling() {
   });
 
   // Fetch payments for the current tenant
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
+  const {
+    data: payments,
+    error: paymentError,
+    isLoading: paymentsLoading,
+    refetch: refetchPayments,
+  } = useQuery({
     queryKey: ["subscription-payments", profile?.tenant_id],
     queryFn: async () => {
       return financialApi.fetchSubscriptionPayments(profile?.tenant_id ?? undefined);
@@ -37,7 +47,11 @@ export function useSubscriptionBilling() {
   });
 
   // Fetch billing history
-  const { data: billingHistory } = useQuery({
+  const {
+    data: billingHistory,
+    error: billingHistoryError,
+    refetch: refetchBillingHistory,
+  } = useQuery({
     queryKey: ["billing-history", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -219,10 +233,20 @@ export function useSubscriptionBilling() {
     },
   });
 
+  const retry = () => {
+    void Promise.all([refetchInvoices(), refetchPayments()]);
+  };
+
   return {
     invoices,
     payments,
     billingHistory,
+    invoiceError,
+    paymentError,
+    billingHistoryError,
+    error: invoiceError ?? paymentError,
+    retry,
+    retryBillingHistory: refetchBillingHistory,
     isLoading: invoicesLoading || paymentsLoading,
     generateInvoice,
     recordPayment,

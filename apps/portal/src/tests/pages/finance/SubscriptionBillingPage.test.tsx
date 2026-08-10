@@ -10,6 +10,8 @@ let currentSearch = new URLSearchParams();
 const billingState = vi.hoisted(() => ({
   invoices: [] as unknown[],
   payments: [] as unknown[],
+  error: null as Error | null,
+  retry: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -34,6 +36,8 @@ vi.mock('@/hooks/useSubscriptionBilling', () => ({
     invoices: billingState.invoices,
     payments: billingState.payments,
     isLoading: false,
+    error: billingState.error,
+    retry: billingState.retry,
   })
 }));
 
@@ -44,7 +48,11 @@ vi.mock('@/components/settings/UpgradeRequestDialog', () => ({
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ error, retry }: any) => (
+    <div data-testid="errorstate" data-error-message={error?.message}>
+      <button onClick={retry}>Retry</button>
+    </div>
+  )
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -96,6 +104,8 @@ describe('SubscriptionBillingPage', () => {
     currentSearch = new URLSearchParams();
     billingState.invoices = [];
     billingState.payments = [];
+    billingState.error = null;
+    billingState.retry.mockClear();
   });
 
   it('renders the canonical invoice date when created_at is absent', () => {
@@ -147,6 +157,16 @@ describe('SubscriptionBillingPage', () => {
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
     expect(totalPaidCard).not.toBeNull();
     expect(totalPaidCard?.textContent).toContain('$40');
+  });
+
+  it('fails closed instead of showing zero totals when a ledger query fails', () => {
+    billingState.invoices = [{ id: 'invoice-1', amount: 100, status: 'partial' }];
+    billingState.error = new Error('payments unavailable');
+
+    wrap(<SubscriptionBillingPage />);
+
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('data-error-message', 'payments unavailable');
+    expect(screen.queryByText('Total Paid')).toBeNull();
   });
 
   it('does not double-count a paid invoice and its completed payment', () => {

@@ -66,6 +66,20 @@ describe('useSubscriptionBilling', () => {
     expect(result.current).toHaveProperty('isLoading');
   });
 
+  it('exposes invoice, payment, and billing-history query failures', async () => {
+    financialMocks.fetchSubscriptionInvoices.mockRejectedValueOnce(new Error('invoice read failed'));
+    financialMocks.fetchSubscriptionPayments.mockRejectedValueOnce(new Error('payment read failed'));
+    financialMocks.fetchBillingHistory.mockRejectedValueOnce(new Error('history read failed'));
+
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+
+    await waitFor(() => expect(result.current.invoiceError).toBeInstanceOf(Error));
+    expect((result.current.invoiceError as Error).message).toBe('invoice read failed');
+    expect((result.current.paymentError as Error).message).toBe('payment read failed');
+    expect((result.current.billingHistoryError as Error).message).toBe('history read failed');
+    expect(result.current.error).toBe(result.current.invoiceError);
+  });
+
   it('returns mutation objects for generateInvoice, recordPayment, cancelInvoice, updateInvoice', () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     expect(result.current).toHaveProperty('generateInvoice');

@@ -9,6 +9,7 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,7 +27,7 @@ interface SubscriptionInvoice { id: string; amount: number; status: string; bill
 interface Payment { id: string; invoice_id?: string | null; amount: number; status: string; method?: string; created_at: string; }
 
 export default function SubscriptionBillingPage() {
-  const { invoices, payments, isLoading } = useSubscriptionBilling();
+  const { invoices, payments, isLoading, error, retry } = useSubscriptionBilling();
 
   // R6-29: the quota-block "Upgrade Plan" CTA deep-links here as
   // /finance/subscription-billing?upgrade=true (forwarded through the
@@ -46,6 +47,17 @@ export default function SubscriptionBillingPage() {
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Billing data unavailable"
+        message="Invoices and payments could not be loaded completely. Retry before relying on these totals."
+        retry={retry}
+      />
+    );
   }
 
   const typedInvoices = (invoices || []) as SubscriptionInvoice[];

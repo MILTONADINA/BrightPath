@@ -68,9 +68,12 @@ class StudentLookupService {
     final q = query.trim();
     if (q.length < minQueryLength) return const [];
     if (_isOnline()) {
+      final requestTenant = _tenantId();
       try {
         final options = parseStudentList(await _searchApi(q));
-        await _writeCacheSafe(options);
+        if (_tenantId() != requestTenant) return const [];
+        await _writeCacheSafe(requestTenant, options);
+        if (_tenantId() != requestTenant) return const [];
         return options;
       } catch (e) {
         debugPrint('[StudentLookup] API search failed, using cache: $e');
@@ -79,8 +82,10 @@ class StudentLookupService {
     return _searchCacheSafe(q.toLowerCase());
   }
 
-  Future<void> _writeCacheSafe(List<StudentOption> options) async {
-    final tenantId = _tenantId();
+  Future<void> _writeCacheSafe(
+    String? tenantId,
+    List<StudentOption> options,
+  ) async {
     if (tenantId == null || tenantId.isEmpty || options.isEmpty) return;
     try {
       await _cacheWrite(tenantId, options);

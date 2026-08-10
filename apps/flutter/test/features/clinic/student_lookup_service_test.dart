@@ -7,6 +7,8 @@
 // cached for offline point-of-care reuse, and every failure mode degrades to
 // an empty list instead of crashing the form.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
@@ -32,10 +34,14 @@ void main() {
 
   group('StudentOption', () {
     test('fromJson requires a UUID id', () {
-      expect(StudentOption.fromJson(_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')),
-          isNotNull,);
-      expect(StudentOption.fromJson(_row('stu-1', 'Ada', 'Mwangi', 'ADM-1')),
-          isNull,);
+      expect(
+        StudentOption.fromJson(_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')),
+        isNotNull,
+      );
+      expect(
+        StudentOption.fromJson(_row('stu-1', 'Ada', 'Mwangi', 'ADM-1')),
+        isNull,
+      );
       expect(StudentOption.fromJson({'first_name': 'NoId'}), isNull);
     });
 
@@ -114,10 +120,14 @@ void main() {
       );
     }
 
-    test('returns [] for queries shorter than 2 chars without searching', () async {
-      final service = build(isOnline: true, apiBody: {
-        'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
-      },);
+    test('returns [] for queries shorter than 2 chars without searching',
+        () async {
+      final service = build(
+        isOnline: true,
+        apiBody: {
+          'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+        },
+      );
       expect(await service.search('a'), isEmpty);
       expect(await service.search('  '), isEmpty);
     });
@@ -140,11 +150,69 @@ void main() {
       expect(writes.single.$2.single.id, _uuidA);
     });
 
+    test('late response is discarded instead of written into a new tenant',
+        () async {
+      final response = Completer<dynamic>();
+      final writes = <(String, List<StudentOption>)>[];
+      var tenantId = 'tenant-a';
+      final service = StudentLookupService.withDeps(
+        searchApi: (_) => response.future,
+        isOnline: () => true,
+        tenantId: () => tenantId,
+        cacheSearch: (_, __) async => const [],
+        cacheWrite: (tenant, students) async {
+          writes.add((tenant, students));
+        },
+      );
+
+      final search = service.search('Ada');
+      await Future<void>.delayed(Duration.zero);
+      tenantId = 'tenant-b';
+      response.complete({
+        'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+      });
+
+      expect(await search, isEmpty);
+      expect(writes, isEmpty);
+    });
+
+    test('tenant switch during cache write never exposes the stale result',
+        () async {
+      final writeStarted = Completer<void>();
+      final finishWrite = Completer<void>();
+      final writes = <(String, List<StudentOption>)>[];
+      var tenantId = 'tenant-a';
+      final service = StudentLookupService.withDeps(
+        searchApi: (_) async => {
+          'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+        },
+        isOnline: () => true,
+        tenantId: () => tenantId,
+        cacheSearch: (_, __) async => const [],
+        cacheWrite: (tenant, students) async {
+          writes.add((tenant, students));
+          writeStarted.complete();
+          await finishWrite.future;
+        },
+      );
+
+      final search = service.search('Ada');
+      await writeStarted.future;
+      expect(writes, hasLength(1));
+      expect(writes.single.$1, 'tenant-a');
+      tenantId = 'tenant-b';
+      finishWrite.complete();
+
+      expect(await search, isEmpty);
+    });
+
     test('offline: searches the cache instead of the API', () async {
       final queries = <String>[];
       final service = build(
         isOnline: false,
-        cached: [StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!],
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!
+        ],
         cacheQueries: queries,
       );
 
@@ -157,7 +225,9 @@ void main() {
       final service = build(
         isOnline: true,
         apiThrows: Exception('503'),
-        cached: [StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!],
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!
+        ],
       );
       final options = await service.search('Bob');
       expect(options.single.id, _uuidB);
@@ -176,7 +246,8 @@ void main() {
       expect((await service.search('Ada')).single.id, _uuidA);
     });
 
-    test('no tenant → offline search degrades to empty, never throws', () async {
+    test('no tenant → offline search degrades to empty, never throws',
+        () async {
       final service = build(isOnline: false, tenantId: null);
       expect(await service.search('Ada'), isEmpty);
     });

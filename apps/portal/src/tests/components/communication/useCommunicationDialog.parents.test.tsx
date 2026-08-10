@@ -19,6 +19,24 @@ const PARENT_NO_ACCOUNT: ParentRecipient = {
   email: 'grace@example.com',
   phone: '+254700000002',
 };
+const STUDENT_WITH_ACCOUNT = {
+  id: 'student-row-1',
+  recipient_id: '22222222-2222-2222-2222-222222222222',
+  full_name: 'Kofi Mensah',
+  admission_number: 'ADM-7',
+};
+const STUDENT_NO_ACCOUNT = {
+  id: 'student-row-2', recipient_id: null, full_name: 'No Profile', admission_number: 'ADM-8',
+};
+const STAFF_WITH_ACCOUNT = {
+  id: 'staff-row-1',
+  recipient_id: '33333333-3333-3333-3333-333333333333',
+  full_name: 'Amina Yusuf',
+  staff_number: 'ST-9',
+};
+const STAFF_NO_ACCOUNT = {
+  id: 'staff-row-2', recipient_id: null, full_name: 'No Staff Profile', staff_number: 'ST-10',
+};
 
 const createMutateAsync = vi.fn();
 const addMutateAsync = vi.fn().mockResolvedValue({});
@@ -32,9 +50,9 @@ vi.mock('@/hooks/useCommunication', () => ({
   useCreateCommunication: () => ({ mutateAsync: createMutateAsync }),
   useAddCommunicationRecipients: () => ({ mutateAsync: addMutateAsync }),
   useSendCommunication: () => ({ mutateAsync: sendMutateAsync }),
-  useStudentsForCommunication: () => ({ data: [] }),
+  useStudentsForCommunication: () => ({ data: [STUDENT_WITH_ACCOUNT, STUDENT_NO_ACCOUNT] }),
   useParentsForCommunication: () => ({ data: [PARENT_WITH_ACCOUNT, PARENT_NO_ACCOUNT] }),
-  useStaffForCommunication: () => ({ data: [] }),
+  useStaffForCommunication: () => ({ data: [STAFF_WITH_ACCOUNT, STAFF_NO_ACCOUNT] }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({ useClassSections: () => ({ data: [] }) }));
@@ -114,5 +132,34 @@ describe('useCommunicationDialog — parent recipients', () => {
     act(() => result.current.handleSelectAll('parents'));
     const details = result.current.getRecipientDetails();
     expect(details).toEqual([{ name: 'Ada Lovelace', type: 'Parent' }]);
+  });
+
+  it('uses flat student and staff DTOs and selects their profile recipient IDs', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+
+    expect(result.current.getFilteredStudents()).toEqual([STUDENT_WITH_ACCOUNT]);
+    expect(result.current.getFilteredStaff()).toEqual([STAFF_WITH_ACCOUNT]);
+    act(() => {
+      result.current.handleSelectAll('students');
+      result.current.handleSelectAll('staff');
+    });
+
+    expect(result.current.formData.recipients.students).toEqual([STUDENT_WITH_ACCOUNT.recipient_id]);
+    expect(result.current.formData.recipients.staff).toEqual([STAFF_WITH_ACCOUNT.recipient_id]);
+    expect(result.current.getRecipientDetails()).toEqual([
+      { name: 'Kofi Mensah', type: 'Student' },
+      { name: 'Amina Yusuf', type: 'Staff' },
+    ]);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+    expect(addMutateAsync).toHaveBeenCalledWith({
+      communicationId: 'comm-1',
+      recipients: [
+        { recipient_id: STUDENT_WITH_ACCOUNT.recipient_id, recipient_type: 'student' },
+        { recipient_id: STAFF_WITH_ACCOUNT.recipient_id, recipient_type: 'staff' },
+      ],
+    });
   });
 });

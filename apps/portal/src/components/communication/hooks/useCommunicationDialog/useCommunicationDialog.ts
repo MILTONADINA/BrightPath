@@ -129,11 +129,11 @@ export function useCommunicationDialog({
   const handleSelectAll = (type: "students" | "parents" | "staff") => {
     let ids: string[] = [];
     if (type === "students") {
-      ids = students?.map((s: StudentRecipient) => s.id) || [];
+      ids = students?.map((s: StudentRecipient) => s.recipient_id).filter((id): id is string => !!id) || [];
     } else if (type === "parents") {
       ids = parents?.map((p: ParentRecipient) => p.recipient_id).filter(Boolean) as string[] || [];
     } else if (type === "staff") {
-      ids = staff?.map((s: StaffRecipient) => s.id) || [];
+      ids = staff?.map((s: StaffRecipient) => s.recipient_id).filter((id): id is string => !!id) || [];
     }
     setFormData(prev => ({
       ...prev,
@@ -185,11 +185,10 @@ export function useCommunicationDialog({
 
   const getFilteredStudents = () => {
     if (!students) return [];
-    return students.filter((s: StudentRecipient) =>
-      s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    return students.filter((s: StudentRecipient) => !!s.recipient_id && (
+      s.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    ));
   };
 
   const getFilteredParents = () => {
@@ -207,10 +206,10 @@ export function useCommunicationDialog({
 
   const getFilteredStaff = () => {
     if (!staff) return [];
-    return staff.filter((s: StaffRecipient) =>
-      s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    return staff.filter((s: StaffRecipient) => !!s.recipient_id && (
+      s.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.staff_number?.toLowerCase().includes(searchQuery.toLowerCase())
+    ));
   };
 
   const getTotalRecipients = () => {
@@ -221,9 +220,9 @@ export function useCommunicationDialog({
 
   const getRecipientDetails = () => {
     const studentDetails = formData.recipients.students
-      .map(id => students?.find((s: StudentRecipient) => s.id === id))
+      .map(id => students?.find((s: StudentRecipient) => s.recipient_id === id))
       .filter(Boolean)
-      .map((s) => ({ name: s?.profiles?.full_name, type: "Student" }));
+      .map((s) => ({ name: s?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
       .map(recipientId => (parents as ParentRecipient[] | undefined)?.find((p) => p.recipient_id === recipientId))
@@ -231,9 +230,9 @@ export function useCommunicationDialog({
       .map((p) => ({ name: p?.full_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
-      .map(id => staff?.find((s: StaffRecipient) => s.id === id))
+      .map(id => staff?.find((s: StaffRecipient) => s.recipient_id === id))
       .filter(Boolean)
-      .map((s) => ({ name: s?.profiles?.full_name, type: "Staff" }));
+      .map((s) => ({ name: s?.full_name, type: "Staff" }));
 
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };

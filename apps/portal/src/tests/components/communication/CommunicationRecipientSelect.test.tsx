@@ -143,6 +143,26 @@ describe('CommunicationRecipientSelect', () => {
     expect(matches.length).toBeGreaterThan(0);
   });
 
+  it('renders flat student and staff recipient fields returned by the backend', () => {
+    const props = {
+      ...defaultProps,
+      recipientTab: 'individuals',
+      getFilteredStudents: () => [{
+        id: 'student-row', recipient_id: 'student-profile', full_name: 'Kofi Mensah', admission_number: 'ADM-7',
+      }],
+      getFilteredStaff: () => [{
+        id: 'staff-row', recipient_id: 'staff-profile', full_name: 'Amina Yusuf', staff_number: 'ST-9',
+      }],
+    } as any;
+
+    wrap(<CommunicationRecipientSelect {...props} />);
+
+    expect(screen.getByText('Kofi Mensah')).toBeTruthy();
+    expect(screen.getByText('ADM-7')).toBeTruthy();
+    expect(screen.getByText('Amina Yusuf')).toBeTruthy();
+    expect(screen.getByText('ST-9')).toBeTruthy();
+  });
+
   // R32-08: the backend exposes no class/department recipient-resolution route,
   // so the two group-add controls must be honestly disabled (they previously
   // fired a guaranteed-404 that was silently swallowed — dead controls).

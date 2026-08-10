@@ -74,4 +74,72 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
       data: expect.objectContaining({ status: 'completed' }),
     });
   });
+
+  it.each(['paid', 'cancelled', 'void', 'refunded'])(
+    'marks late cash refund_required without resurrecting a %s invoice',
+    async (invoiceStatus) => {
+      const payment = {
+        id: 'late-cash',
+        tenant_id: 'tenant-1',
+        invoice_id: 'invoice-1',
+        amount: 25,
+        currency: 'USD',
+        payment_method: 'card',
+        payment_reference: 'captured-late',
+      };
+      const paymentUpdate = jest
+        .fn()
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 1 });
+      const invoiceUpdate = jest.fn().mockResolvedValue({ count: 1 });
+      const aggregate = jest.fn().mockResolvedValue({ _sum: { amount: 25 } });
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'invoice-1' }]),
+        subscription_payments: {
+          updateMany: paymentUpdate,
+          aggregate,
+        },
+        subscription_invoices: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'invoice-1',
+            total_amount: 25,
+            currency: 'USD',
+            status: invoiceStatus,
+          }),
+          updateMany: invoiceUpdate,
+        },
+      };
+      const prisma = {
+        subscription_payments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([payment])
+            .mockResolvedValueOnce([]),
+          updateMany: jest.fn(),
+        },
+        $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
+      };
+      const providerQuery = {
+        queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      };
+
+      await reconcileStaleSubscriptionPayments(
+        prisma as never,
+        providerQuery as never,
+        new Logger('test'),
+        new Date('2026-08-10T00:00:00.000Z'),
+      );
+
+      expect(paymentUpdate).toHaveBeenNthCalledWith(2, {
+        where: {
+          id: 'late-cash',
+          tenant_id: 'tenant-1',
+          status: 'completed',
+        },
+        data: expect.objectContaining({ status: 'refund_required' }),
+      });
+      expect(aggregate).not.toHaveBeenCalled();
+      expect(invoiceUpdate).not.toHaveBeenCalled();
+    },
+  );
 });

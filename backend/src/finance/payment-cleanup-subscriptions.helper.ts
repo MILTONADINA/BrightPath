@@ -19,6 +19,12 @@ type StaleSubscriptionPayment = {
 
 const SUBSCRIPTION_BATCH_SIZE = 1000;
 const MAX_SUBSCRIPTION_PAYMENTS_PER_RUN = 10_000;
+const TERMINAL_SUBSCRIPTION_INVOICE_STATUSES = new Set([
+  'paid',
+  'cancelled',
+  'void',
+  'refunded',
+]);
 
 /**
  * Reconcile owner-subscription payments created by the platform edge flows.
@@ -129,12 +135,32 @@ async function resolveSubscriptionPayment(
 
     const invoice = await tx.subscription_invoices.findFirst({
       where: { id: payment.invoice_id, tenant_id: payment.tenant_id },
-      select: { id: true, total_amount: true, currency: true },
+      select: { id: true, total_amount: true, currency: true, status: true },
     });
     if (!invoice) {
       throw new Error(
         `Subscription invoice ${payment.invoice_id} no longer exists`,
       );
+    }
+    if (
+      TERMINAL_SUBSCRIPTION_INVOICE_STATUSES.has(
+        String(invoice.status ?? '').toLowerCase(),
+      )
+    ) {
+      const refundRequired = await tx.subscription_payments.updateMany({
+        where: {
+          id: payment.id,
+          tenant_id: payment.tenant_id,
+          status: 'completed',
+        },
+        data: { status: 'refund_required', updated_at: now },
+      });
+      if (refundRequired.count !== 1) {
+        throw new Error(
+          `Subscription payment ${payment.id} changed before late cash could be marked for refund`,
+        );
+      }
+      return;
     }
     await applySubscriptionCoverage(tx, {
       tenantId: payment.tenant_id,

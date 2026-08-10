@@ -60,6 +60,7 @@ describe('Payment cleanup ledger coverage', () => {
           id: 'sub-invoice-1',
           total_amount: 25,
           currency: 'USD',
+          status: 'open',
         }),
         updateMany: invoiceUpdate,
       },

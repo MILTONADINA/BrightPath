@@ -33,6 +33,16 @@ import {
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
 
+type RoleScopedRequest = Request & {
+  userRoles?: string[];
+  authorizedRoles?: string[];
+};
+
+const routeRoles = (req: Request): string[] => {
+  const scoped = req as RoleScopedRequest;
+  return scoped.authorizedRoles ?? scoped.userRoles ?? [];
+};
+
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
 @Controller('communication/messages')
@@ -63,7 +73,7 @@ export class CommunicationExtendedMessagesController {
   ) {
     const tenantId = commTenantOrThrow(req);
     const userId = req.user?.sub ?? '';
-    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    const roles = routeRoles(req);
     return this.studentThread.studentThread(tenantId, userId, studentId, roles);
   }
 
@@ -77,7 +87,7 @@ export class CommunicationExtendedMessagesController {
   broadcast(@Body() dto: BroadcastMessageDto, @Req() req: Request) {
     const tenantId = commTenantOrThrow(req);
     const senderId = req.user?.sub ?? '';
-    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    const roles = routeRoles(req);
     return this.service.broadcast(tenantId, senderId, dto, roles);
   }
 
@@ -96,7 +106,7 @@ export class CommunicationExtendedMessagesController {
   parentToSchool(@Body() dto: ParentToSchoolMessageDto, @Req() req: Request) {
     const tenantId = commTenantOrThrow(req);
     const parentId = req.user?.sub ?? '';
-    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    const roles = routeRoles(req);
     return this.service.parentToSchool(tenantId, parentId, dto, roles);
   }
 

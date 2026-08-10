@@ -1,7 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { creditRequired } from './required-invoice-credit.helper';
 
 export interface SettledInstallment {
   id: string;
@@ -9,6 +10,7 @@ export interface SettledInstallment {
   due_date: Date;
   status: string;
   paid_date: Date | null;
+  payment_id?: string | null;
 }
 
 const installmentSelect = {
@@ -17,6 +19,7 @@ const installmentSelect = {
   due_date: true,
   status: true,
   paid_date: true,
+  payment_id: true,
 } as const;
 
 /**
@@ -33,15 +36,25 @@ export async function settlePaymentInstallment(
   tenantId: string,
   planId: string,
   installmentId: string,
+  processedBy: string,
 ): Promise<SettledInstallment> {
   // paid_date is @db.Date, so persist the tenant's calendar day rather than the
   // server's UTC day when a new settlement is written.
   const paidDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
 
   return prisma.$transaction(async (tx) => {
-    const [plan] = await tx.$queryRaw<Array<{ id: string; status: string }>>(
+    const [plan] = await tx.$queryRaw<
+      Array<{
+        id: string;
+        status: string;
+        invoice_id: string | null;
+        student_id: string;
+        currency: string;
+      }>
+    >(
       Prisma.sql`
-      SELECT id, status FROM public.payment_plans
+      SELECT id, status, invoice_id, student_id, currency
+      FROM public.payment_plans
       WHERE id = ${planId}::uuid
         AND tenant_id = ${tenantId}::uuid
         AND deleted_at IS NULL
@@ -65,19 +78,63 @@ export async function settlePaymentInstallment(
       throw new NotFoundException(`Installment ${installmentId} not found`);
     }
 
-    const settled =
-      installment.status === 'paid'
-        ? installment
-        : await tx.payment_installments.update({
-            where: { id: installment.id, tenant_id: tenantId },
-            data: {
-              status: 'paid',
-              paid_date: paidDate,
-              paid_amount: installment.amount,
-              updated_at: new Date(),
-            },
-            select: installmentSelect,
-          });
+    let settled = installment;
+    if (!installment.payment_id) {
+      if (plan.invoice_id) {
+        const invoice = await tx.invoices.findFirst({
+          where: {
+            id: plan.invoice_id,
+            tenant_id: tenantId,
+            student_id: plan.student_id,
+            deleted_at: null,
+          },
+          select: { currency: true },
+        });
+        if (!invoice) {
+          throw new NotFoundException(`Invoice ${plan.invoice_id} not found`);
+        }
+        if (
+          (invoice.currency ?? 'KES').toUpperCase() !==
+          (plan.currency || 'KES').toUpperCase()
+        ) {
+          throw new BadRequestException(
+            'Payment plan currency does not match its invoice currency',
+          );
+        }
+      }
+
+      const payment = await tx.payments.create({
+        data: {
+          id: installment.id,
+          tenant_id: tenantId,
+          receipt_number: `INST-${installment.id}`,
+          student_id: plan.student_id,
+          invoice_id: plan.invoice_id,
+          amount: installment.amount,
+          currency: plan.currency || 'KES',
+          payment_method: 'manual_installment',
+          payment_reference: `installment:${installment.id}`,
+          payment_date: paidDate,
+          processed_by: processedBy,
+          status: 'completed',
+          notes: `Payment plan ${planId} installment`,
+        },
+      });
+      if (plan.invoice_id) {
+        await creditRequired(tx, tenantId, plan.invoice_id, installment.amount);
+      }
+      settled = await tx.payment_installments.update({
+        where: { id: installment.id, tenant_id: tenantId },
+        data: {
+          status: 'paid',
+          paid_date: installment.paid_date ?? paidDate,
+          paid_amount: installment.amount,
+          payment_id: payment.id,
+          updated_at: new Date(),
+        },
+        select: installmentSelect,
+      });
+    }
 
     const stillOpen = await tx.payment_installments.count({
       where: {

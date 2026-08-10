@@ -103,6 +103,7 @@ export class PaymentInstallmentsService {
       tenantId,
       planId,
       installmentId,
+      userId,
     );
 
     return {

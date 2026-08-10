@@ -20,6 +20,11 @@ describe('PaymentInstallmentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    payments: { create: jest.fn() },
+    invoices: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
     tenants: { findUnique: jest.fn() },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
@@ -32,6 +37,8 @@ describe('PaymentInstallmentsService', () => {
   const mockTx = {
     payment_plans: mockPrisma.payment_plans,
     payment_installments: mockPrisma.payment_installments,
+    payments: mockPrisma.payments,
+    invoices: mockPrisma.invoices,
     $queryRaw: jest.fn(),
   };
 
@@ -53,7 +60,24 @@ describe('PaymentInstallmentsService', () => {
     // Keep the legacy pre-transaction lookup primed: the RED proof restores the
     // old service while retaining this regression suite.
     mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
-    mockTx.$queryRaw.mockResolvedValue([{ id: 'plan-1', status: 'active' }]);
+    mockTx.$queryRaw.mockResolvedValue([
+      {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: null,
+        student_id: 'student-1',
+        currency: 'KES',
+      },
+    ]);
+    mockPrisma.payments.create.mockImplementation(({ data }) =>
+      Promise.resolve(data),
+    );
+    mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.invoices.findFirst.mockResolvedValue({
+      amount_paid: 500,
+      total_amount: 500,
+      currency: 'KES',
+    });
     mockPrisma.$transaction.mockImplementation((cb) => cb(mockTx));
   });
 
@@ -146,6 +170,93 @@ describe('PaymentInstallmentsService', () => {
   });
 
   describe('markInstallmentPaid', () => {
+    it('creates one completed payment, links it, and credits the associated invoice atomically', async () => {
+      mockTx.$queryRaw.mockResolvedValue([
+        {
+          id: 'plan-1',
+          status: 'active',
+          invoice_id: 'invoice-1',
+          student_id: 'student-1',
+          currency: 'KES',
+        },
+      ]);
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'pending',
+        paid_date: null,
+        payment_id: null,
+      });
+      mockPrisma.payment_installments.update.mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: 'inst-1',
+          amount: 500,
+          due_date: new Date('2026-01-01'),
+          status: data.status,
+          paid_date: data.paid_date,
+          payment_id: data.payment_id,
+        }),
+      );
+      mockPrisma.payment_installments.count.mockResolvedValue(1);
+
+      await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+      expect(mockPrisma.payments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          id: 'inst-1',
+          tenant_id: tenantId,
+          student_id: 'student-1',
+          invoice_id: 'invoice-1',
+          amount: 500,
+          currency: 'KES',
+          payment_method: 'manual_installment',
+          status: 'completed',
+          processed_by: userId,
+        }),
+      });
+      expect(mockPrisma.payment_installments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ payment_id: 'inst-1' }),
+        }),
+      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'invoice-1',
+            tenant_id: tenantId,
+          }),
+          data: { amount_paid: { increment: 500 } },
+        }),
+      );
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('still records canonical cash when a plan has no invoice to credit', async () => {
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'pending',
+        paid_date: null,
+        payment_id: null,
+      });
+      mockPrisma.payment_installments.update.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-01-01'),
+        payment_id: 'inst-1',
+      });
+      mockPrisma.payment_installments.count.mockResolvedValue(1);
+
+      await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+      expect(mockPrisma.payments.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
     it('locks the tenant-scoped parent before inspecting an installment', async () => {
       mockPrisma.payment_installments.findFirst.mockResolvedValue({
         id: 'inst-1',
@@ -250,6 +361,7 @@ describe('PaymentInstallmentsService', () => {
         due_date: new Date('2026-01-01'),
         status: 'paid',
         paid_date: new Date('2026-02-03'),
+        payment_id: 'payment-1',
       });
       mockPrisma.payment_installments.count.mockResolvedValue(0);
 
@@ -262,6 +374,8 @@ describe('PaymentInstallmentsService', () => {
       expect(result.paid_date).toBe('2026-02-03T00:00:00.000Z');
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
       expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'plan-1', tenant_id: tenantId },
@@ -280,6 +394,7 @@ describe('PaymentInstallmentsService', () => {
         due_date: new Date('2026-01-01'),
         status: 'paid',
         paid_date: new Date('2026-02-03'),
+        payment_id: 'payment-1',
       });
       mockPrisma.payment_installments.count.mockResolvedValue(0);
 
@@ -292,6 +407,36 @@ describe('PaymentInstallmentsService', () => {
       expect(result.status).toBe('paid');
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
       expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a plan/invoice currency mismatch before recording or crediting cash', async () => {
+      mockTx.$queryRaw.mockResolvedValue([
+        {
+          id: 'plan-1',
+          status: 'active',
+          invoice_id: 'invoice-1',
+          student_id: 'student-1',
+          currency: 'USD',
+        },
+      ]);
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'pending',
+        paid_date: null,
+        payment_id: null,
+      });
+      mockPrisma.invoices.findFirst.mockResolvedValue({ currency: 'KES' });
+
+      await expect(
+        service.markInstallmentPaid(userId, 'plan-1', 'inst-1'),
+      ).rejects.toThrow('currency does not match');
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
     });
 
     it('writes paid_date as the tenant-local calendar day (@db.Date), not the raw UTC instant, near local midnight', async () => {

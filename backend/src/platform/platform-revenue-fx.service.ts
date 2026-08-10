@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
-import { NET_PAYMENT_AMOUNT_SQL } from '../finance/net-payment-amount-sql.helper';
 import {
   ConvertedRevenue,
   CurrencyRevenueRow,
@@ -29,23 +28,22 @@ function settledPaymentFilters(where: PlatformPaymentRevenueWhere): Prisma.Sql {
   // Settlement/deletion predicates live here, rather than trusting every
   // dashboard caller to remember them before running a platform-wide query.
   return Prisma.sql`
-    p.status = 'completed'
-    AND p.deleted_at IS NULL
+    sp.status = 'completed'
     ${
       where.payment_date?.gte
-        ? Prisma.sql`AND p.payment_date >= ${where.payment_date.gte}`
+        ? Prisma.sql`AND COALESCE(sp.processed_at, sp.created_at) >= ${where.payment_date.gte}`
         : Prisma.empty
     }
     ${
       where.payment_date?.lte
-        ? Prisma.sql`AND p.payment_date <= ${where.payment_date.lte}`
+        ? Prisma.sql`AND COALESCE(sp.processed_at, sp.created_at) <= ${where.payment_date.lte}`
         : Prisma.empty
     }
   `;
 }
 
 /**
- * Turns multi-currency `payments` rows into platform figures denominated in ONE
+ * Turns multi-currency subscription receipts into platform figures denominated in ONE
  * currency (PLATFORM_REPORTING_CURRENCY), using the `currency_rates` table via
  * the existing BillingCurrencyRatesService reader.
  *
@@ -112,16 +110,16 @@ export class PlatformRevenueFxService {
     return null;
   }
 
-  /** Completed-payment revenue for `where`, grouped by the payment's currency. */
+  /** Completed SaaS receipt revenue for `where`, grouped by receipt currency. */
   async paymentRevenue(
     where: PlatformPaymentRevenueWhere,
   ): Promise<ConvertedRevenue> {
     const rows = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
-      SELECT p.currency,
-             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
-      FROM payments p
+      SELECT sp.currency,
+             COALESCE(SUM(sp.amount), 0) AS revenue
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters(where)}
-      GROUP BY p.currency
+      GROUP BY sp.currency
     `);
     const currencyRows = this.toRows(rows);
     const fx = await this.rateTable(currencyRows.map((r) => r.currency));
@@ -131,10 +129,10 @@ export class PlatformRevenueFxService {
   /** Net completed payments used to build the platform's monthly buckets. */
   async paymentRevenueSeries(start: Date): Promise<SeriesPaymentRow[]> {
     return this.prisma.$queryRaw<SeriesPaymentRow[]>(Prisma.sql`
-      SELECT ${NET_PAYMENT_AMOUNT_SQL} AS amount,
-             p.payment_date,
-             p.currency
-      FROM payments p
+      SELECT sp.amount,
+             COALESCE(sp.processed_at, sp.created_at) AS payment_date,
+             sp.currency
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters({
         status: 'completed',
         deleted_at: null,
@@ -152,12 +150,12 @@ export class PlatformRevenueFxService {
     where: PlatformPaymentRevenueWhere,
   ): Promise<Map<string, ConvertedRevenue>> {
     const grouped = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
-      SELECT p.tenant_id,
-             p.currency,
-             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
-      FROM payments p
+      SELECT sp.tenant_id,
+             sp.currency,
+             COALESCE(SUM(sp.amount), 0) AS revenue
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters(where)}
-      GROUP BY p.tenant_id, p.currency
+      GROUP BY sp.tenant_id, sp.currency
     `);
     const fx = await this.rateTable(grouped.map((g) => g.currency));
 

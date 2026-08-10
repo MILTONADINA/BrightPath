@@ -58,8 +58,8 @@ describe('PlatformRevenueSeriesService', () => {
       expect(last.new_revenue).toBe(150);
       expect(last.churned_revenue).toBe(0);
       const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
-      expect(sql).toContain("p.status = 'completed'");
-      expect(sql).toContain('p.deleted_at IS NULL');
+      expect(sql).toContain("sp.status = 'completed'");
+      expect(sql).toContain('FROM subscription_payments sp');
     });
 
     it('marks churn when a later month drops below the previous', async () => {
@@ -116,8 +116,8 @@ describe('PlatformRevenueSeriesService', () => {
       ]);
       // currency must be selected — the bug was that it was not.
       const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
-      expect(sql).toContain('p.payment_date');
-      expect(sql).toContain('p.currency');
+      expect(sql).toContain('COALESCE(sp.processed_at, sp.created_at)');
+      expect(sql).toContain('sp.currency');
     });
 
     it('reports a month whose currency has no rate instead of assuming parity', async () => {
@@ -135,24 +135,19 @@ describe('PlatformRevenueSeriesService', () => {
       expect(last.byCurrency).toEqual([{ currency: 'GHS', revenue: 900000 }]);
     });
 
-    it('nets partial refunds before bucketing monthly revenue', async () => {
+    it('buckets completed subscription receipt amounts', async () => {
       const now = new Date();
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15);
       prisma.$queryRaw.mockResolvedValue([
         { amount: '40.00', currency: 'KES', payment_date: thisMonth },
       ]);
-      // Retain the old-path fixture so restoring the pre-fix service proves
-      // that the same completed payment was previously reported at gross value.
-      prisma.payments.findMany.mockResolvedValue([
-        { amount: '100.00', currency: 'KES', payment_date: thisMonth },
-      ]);
-
       const last = (await service.getMonthlyRevenue()).at(-1)!;
 
       expect(last.revenue).toBe(40);
       const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
-      expect(sql).toContain("metadata->'refunded_amount'");
-      expect(sql).toContain("metadata->'manual_refunded_amount'");
+      expect(sql).toContain('SELECT sp.amount');
+      expect(sql).toContain('FROM subscription_payments sp');
+      expect(sql).not.toContain('metadata');
     });
   });
 
@@ -265,8 +260,8 @@ describe('PlatformRevenueSeriesService', () => {
       const sql = (
         prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
       ).strings.join('?');
-      expect(sql).toContain("p.status = 'completed'");
-      expect(sql).toContain('p.deleted_at IS NULL');
+      expect(sql).toContain("sp.status = 'completed'");
+      expect(sql).toContain('FROM subscription_payments sp');
     });
 
     it('returns empty when there are no tenants', async () => {

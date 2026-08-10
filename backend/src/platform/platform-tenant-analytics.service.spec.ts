@@ -156,7 +156,7 @@ describe('PlatformTenantAnalyticsService', () => {
       ]);
     });
 
-    it('excludes soft-deleted payments from collected revenue', async () => {
+    it('reads completed subscription receipts for tenant revenue', async () => {
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
@@ -167,9 +167,9 @@ describe('PlatformTenantAnalyticsService', () => {
       const sql = (
         prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
       ).strings.join('?');
-      expect(sql).toContain('GROUP BY p.tenant_id, p.currency');
-      expect(sql).toContain("p.status = 'completed'");
-      expect(sql).toContain('p.deleted_at IS NULL');
+      expect(sql).toContain('GROUP BY sp.tenant_id, sp.currency');
+      expect(sql).toContain("sp.status = 'completed'");
+      expect(sql).toContain('FROM subscription_payments sp');
     });
 
     it('only sums completed payments and never fabricates figures', async () => {
@@ -201,8 +201,8 @@ describe('PlatformTenantAnalyticsService', () => {
       const sql = (
         prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
       ).strings.join('?');
-      expect(sql).toContain("p.status = 'completed'");
-      expect(sql).toContain('p.deleted_at IS NULL');
+      expect(sql).toContain("sp.status = 'completed'");
+      expect(sql).toContain('FROM subscription_payments sp');
     });
   });
 

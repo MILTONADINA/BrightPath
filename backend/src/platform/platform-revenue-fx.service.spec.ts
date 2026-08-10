@@ -95,6 +95,20 @@ describe('PlatformRevenueFxService', () => {
   });
 
   describe('paymentRevenue', () => {
+    it('reads BrightPath subscription receipts, never school-fee collections', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'USD', revenue: 25 },
+      ]);
+
+      await service.paymentRevenue({ status: 'completed', deleted_at: null });
+
+      const sql = (
+        prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join(' ');
+      expect(sql).toContain('FROM subscription_payments sp');
+      expect(sql).not.toMatch(/FROM\s+payments\s+p\b/);
+    });
+
     it('groups by the payment currency and converts what it can', async () => {
       prisma.$queryRaw.mockResolvedValue([
         { currency: 'KES', revenue: 500000 },
@@ -110,7 +124,7 @@ describe('PlatformRevenueFxService', () => {
       });
 
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
-      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
+      expect(sql.strings.join(' ')).toContain('GROUP BY sp.currency');
       expect(result.revenue).toBe(541800);
       expect(result.mixedCurrency).toBe(true);
     });
@@ -131,12 +145,10 @@ describe('PlatformRevenueFxService', () => {
       expect(result.byCurrency).toEqual([{ currency: 'KES', revenue: 1500.5 }]);
     });
 
-    it('nets Stripe and manual partial refunds before platform aggregation', async () => {
+    it('sums only completed subscription receipt amounts', async () => {
       prisma.$queryRaw.mockResolvedValue([
         { currency: 'KES', revenue: '40.00' },
       ]);
-      // HEAD uses this raw amount and therefore returns 100, proving this
-      // regression test fails when the production service is swapped back.
       prisma.payments.groupBy.mockResolvedValue([
         { currency: 'KES', _sum: { amount: '100.00' } },
       ]);
@@ -150,11 +162,10 @@ describe('PlatformRevenueFxService', () => {
       const sql = (
         prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
       ).strings.join('?');
-      expect(sql).toContain("metadata->'refunded_amount'");
-      expect(sql).toContain("metadata->'manual_refunded_amount'");
-      expect(sql).toMatch(/SUM\([\s\S]*GREATEST/);
-      expect(sql).toContain("p.status = 'completed'");
-      expect(sql).toContain('p.deleted_at IS NULL');
+      expect(sql).toContain('SUM(sp.amount)');
+      expect(sql).toContain("sp.status = 'completed'");
+      expect(sql).toContain('FROM subscription_payments sp');
+      expect(sql).not.toContain('metadata');
     });
   });
 
@@ -176,7 +187,7 @@ describe('PlatformRevenueFxService', () => {
 
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
       expect(sql.strings.join(' ')).toContain(
-        'GROUP BY p.tenant_id, p.currency',
+        'GROUP BY sp.tenant_id, sp.currency',
       );
       expect(result.get('t1')?.revenue).toBe(200);
       expect(result.get('t1')?.byCurrency).toEqual([
@@ -198,7 +209,7 @@ describe('PlatformRevenueFxService', () => {
       ).toBe(0);
     });
 
-    it('nets partial refunds in tenant rankings and country shares', async () => {
+    it('groups completed subscription receipts for tenant rankings', async () => {
       prisma.$queryRaw.mockResolvedValue([
         { tenant_id: 't1', currency: 'KES', revenue: '60.00' },
       ]);
@@ -219,8 +230,9 @@ describe('PlatformRevenueFxService', () => {
       const sql = (
         prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }
       ).strings.join('?');
-      expect(sql).toContain("metadata->>'refunded_amount'");
-      expect(sql).toContain("metadata->>'manual_refunded_amount'");
+      expect(sql).toContain('SUM(sp.amount)');
+      expect(sql).toContain('FROM subscription_payments sp');
+      expect(sql).not.toContain('metadata');
     });
   });
 });

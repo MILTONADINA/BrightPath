@@ -68,15 +68,25 @@ export function calculateSubscriptionAnalytics(
   const completed = payments.filter(
     (payment) => String(payment.status).toLowerCase() === "completed",
   );
+  const invoicesWithCompletedPayments = new Set(
+    completed.map((payment) => payment.invoice_id),
+  );
+  const legacyPaidInvoices = obligations.filter(
+    (invoice) =>
+      String(invoice.status).toLowerCase() === "paid" &&
+      !invoicesWithCompletedPayments.has(invoice.id),
+  );
 
   const invoicedCents = obligations.reduce(
     (total, invoice) => total + toCents(invoice.amount),
     0,
   );
-  const collectedCents = completed.reduce(
-    (total, payment) => total + toCents(payment.amount),
-    0,
-  );
+  const collectedCents =
+    completed.reduce((total, payment) => total + toCents(payment.amount), 0) +
+    legacyPaidInvoices.reduce(
+      (total, invoice) => total + toCents(invoice.amount),
+      0,
+    );
   const avgInvoice = obligations.length
     ? fromCents(Math.round(invoicedCents / obligations.length))
     : 0;
@@ -101,6 +111,15 @@ export function calculateSubscriptionAnalytics(
     );
     paymentCountByMonth.set(key, (paymentCountByMonth.get(key) ?? 0) + 1);
   }
+  for (const invoice of legacyPaidInvoices) {
+    const key = parseMonth(invoice.paid_date);
+    if (!key) continue;
+    paymentCentsByMonth.set(
+      key,
+      (paymentCentsByMonth.get(key) ?? 0) + toCents(invoice.amount),
+    );
+    paymentCountByMonth.set(key, (paymentCountByMonth.get(key) ?? 0) + 1);
+  }
   const invoiceCountByMonth = new Map<string, number>();
   for (const invoice of obligations) {
     const key = parseMonth(invoice.due_date);
@@ -122,6 +141,12 @@ export function calculateSubscriptionAnalytics(
     methodCents.set(
       method,
       (methodCents.get(method) ?? 0) + toCents(payment.amount),
+    );
+  }
+  for (const invoice of legacyPaidInvoices) {
+    methodCents.set(
+      "unknown",
+      (methodCents.get("unknown") ?? 0) + toCents(invoice.amount),
     );
   }
 

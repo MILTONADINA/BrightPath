@@ -139,6 +139,57 @@ describe('useSubscriptionAnalytics', () => {
     expect(result.current.totalCollections).toBe(300);
   });
 
+  it('preserves legacy paid invoices that predate subscription payment rows', async () => {
+    const now = new Date();
+    const paidThisMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
+    ).toISOString();
+    vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'legacy-paid', tenant_id: 't1', amount: 100, currency: 'USD',
+        status: 'paid', due_date: paidThisMonth, paid_date: paidThisMonth,
+      },
+    ]);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.revenueTrend).toHaveLength(6);
+    expect(result.current.revenueTrend?.at(-1)).toMatchObject({
+      revenue: 100,
+      paid_count: 1,
+    });
+    expect(result.current.currentMonthCollections).toBe(100);
+    expect(result.current.totalCollections).toBe(100);
+    expect(result.current.collectionRate).toBe(100);
+    expect(result.current.paymentMethods).toEqual([
+      { method: 'unknown', amount: 100 },
+    ]);
+  });
+
+  it('does not add invoice face value when a completed payment already exists', async () => {
+    const now = new Date().toISOString();
+    vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'refunded-paid', tenant_id: 't1', amount: 100, currency: 'USD',
+        status: 'paid', due_date: now, paid_date: now,
+      },
+    ]);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'net-capture', invoice_id: 'refunded-paid', tenant_id: 't1', amount: 80,
+        method: 'card', status: 'completed', created_at: now,
+      },
+    ]);
+
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.totalCollections).toBe(80);
+    expect(result.current.paymentMethods).toEqual([{ method: 'card', amount: 80 }]);
+  });
+
   it('surfaces subscription-ledger errors and clears isLoading', async () => {
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockRejectedValueOnce(new Error('boom'));
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });

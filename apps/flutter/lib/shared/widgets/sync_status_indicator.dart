@@ -27,6 +27,23 @@ class SyncStatusIndicator extends ConsumerWidget {
     final isOnline = ref.watch(isOnlineProvider);
     final syncState = ref.watch(syncStateProvider);
 
+    // Conflicts require a user decision and remain actionable even when the
+    // device is offline or unrelated mutations are still pending.
+    if (syncState.conflictedCount > 0) {
+      return Tooltip(
+        message: '${syncState.conflictedCount} changes need review '
+            '— a newer server version exists',
+        child: InkWell(
+          onTap: () => _showConflictSheet(context, ref),
+          child: Badge(
+            label: Text('${syncState.conflictedCount}'),
+            backgroundColor: Colors.amber.shade800,
+            child: const Icon(Icons.merge_type, size: 20, color: Colors.amber),
+          ),
+        ),
+      );
+    }
+
     if (!isOnline) {
       return const Tooltip(
         message: 'Offline — changes will sync when connected',
@@ -40,23 +57,6 @@ class SyncStatusIndicator extends ConsumerWidget {
         child: Badge(
           label: Text('${syncState.pendingCount}'),
           child: const Icon(Icons.sync, size: 20),
-        ),
-      );
-    }
-
-    // R7-14: surface conflicts BEFORE failures/synced so a dropped offline edit
-    // is never masked by the green "All synced" state. Tap to resolve.
-    if (syncState.conflictedCount > 0) {
-      return Tooltip(
-        message: '${syncState.conflictedCount} changes need review '
-            '— a newer server version exists',
-        child: InkWell(
-          onTap: () => _showConflictSheet(context, ref),
-          child: Badge(
-            label: Text('${syncState.conflictedCount}'),
-            backgroundColor: Colors.amber.shade800,
-            child: const Icon(Icons.merge_type, size: 20, color: Colors.amber),
-          ),
         ),
       );
     }

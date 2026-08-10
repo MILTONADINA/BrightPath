@@ -153,6 +153,30 @@ void main() {
     expect(find.byIcon(Icons.sync_problem), findsNothing);
   });
 
+  testWidgets('conflicts remain actionable while the device is offline',
+      (tester) async {
+    await tester.pumpWidget(
+      buildWidget(isOnline: false, conflictedCount: 1),
+    );
+
+    expect(find.byIcon(Icons.merge_type), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
+  });
+
+  testWidgets('conflicts take priority over unrelated pending work',
+      (tester) async {
+    await tester.pumpWidget(
+      buildWidget(
+        isOnline: true,
+        pendingCount: 2,
+        conflictedCount: 1,
+      ),
+    );
+
+    expect(find.byIcon(Icons.merge_type), findsOneWidget);
+    expect(find.byIcon(Icons.sync), findsNothing);
+  });
+
   testWidgets('R7-14: tapping the conflict badge opens the resolution sheet',
       (tester) async {
     final storage = await establishSessionScope();

@@ -32,6 +32,17 @@ Future<bool> handleSyncDioFailure(
       error.response!.headers,
       now: observedAt,
     );
+    if (retryAt == null || retryAt <= observedAt.millisecondsSinceEpoch) {
+      // Without a usable future deadline, preserving the retry budget would
+      // select this queue head on every drain forever. Treat it as a bounded
+      // replay failure so normal backoff/dead-lettering applies, then continue
+      // with unrelated work.
+      await queue.markFailed(
+        op.id,
+        'rate limited without a future Retry-After deadline',
+      );
+      return false;
+    }
     final bucket = SyncRateLimitBuckets.failedFor(error, op);
     await queue.deferRateLimit(
       op.id,

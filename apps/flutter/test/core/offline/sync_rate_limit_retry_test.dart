@@ -58,6 +58,32 @@ class _AttendancePreflightLimitedApiClient extends RecordingApiClient {
   }
 }
 
+class _OneShotRateLimitedApiClient extends ApiClient {
+  _OneShotRateLimitedApiClient(this.headers)
+      : super(storage: FakeSecureStorage());
+
+  final Headers headers;
+  final List<String> calls = [];
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    calls.add(path);
+    final request = RequestOptions(method: 'POST', path: path);
+    if (calls.length == 1) {
+      throw DioException(
+        requestOptions: request,
+        response: Response<T>(
+          requestOptions: request,
+          statusCode: 429,
+          headers: headers,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    return Response<T>(requestOptions: request, statusCode: 200);
+  }
+}
+
 void main() {
   group('throttler bucket classification', () {
     DioException failure(String method, String path) => DioException(
@@ -186,6 +212,36 @@ void main() {
   });
 
   group('HTTP 429 offline replay handling', () {
+    for (final missingDeadline in <({String label, Headers headers})>[
+      (label: 'headerless', headers: Headers()),
+      (
+        label: 'nonfuture',
+        headers: Headers.fromMap({
+          'retry-after': ['Wed, 21 Oct 2015 07:28:00 GMT'],
+        }),
+      ),
+    ]) {
+      test('${missingDeadline.label} 429 does not starve a later mutation',
+          () async {
+        final api = _OneShotRateLimitedApiClient(missingDeadline.headers);
+        final queue = await makeQueue([
+          makeOp(id: 'rate-limited'),
+          makeOp(id: 'later', table: 'clinic_visits'),
+        ]);
+
+        final processed =
+            await SyncService(api: api, queue: queue).processQueue();
+
+        expect(api.calls, hasLength(2));
+        expect(processed, 1);
+        expect(queue.all, hasLength(1));
+        final retained = queue.all.single;
+        expect(retained.id, 'rate-limited');
+        expect(retained.retries, 1);
+        expect(retained.status, SyncStatus.pending);
+      });
+    }
+
     test('preserves the operation retry budget', () async {
       final api = _RateLimitedApiClient(
         Headers.fromMap({
@@ -406,7 +462,8 @@ void main() {
       expect(api.calls, 1, reason: 'restart must honor the durable deadline');
     });
 
-    test('preserves budget without inventing a missing deadline', () async {
+    test('missing deadlines consume bounded retries without inventing a date',
+        () async {
       final api = _RateLimitedApiClient(Headers());
       final queue = await makeQueue([
         makeOp(id: 'op-1'),
@@ -415,9 +472,9 @@ void main() {
 
       await SyncService(api: api, queue: queue).processQueue();
 
-      expect(api.calls, 1);
+      expect(api.calls, 2);
       expect(queue.all.every((op) => op.status == SyncStatus.pending), isTrue);
-      expect(queue.all.every((op) => op.retries == 0), isTrue);
+      expect(queue.all.every((op) => op.retries == 1), isTrue);
       expect(queue.all.every((op) => op.retryNotBeforeAt == null), isTrue);
     });
   });

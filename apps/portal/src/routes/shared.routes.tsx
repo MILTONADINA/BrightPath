@@ -233,7 +233,20 @@ export const sharedRoutes: RouteObject[] = [
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),
   rbacRoute("/security/impersonation-audit", ImpersonationAuditDashboard),
-  rbacRoute("/security/mfa", MFASettingsPage),
+  {
+    path: "/security/mfa",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <Suspense fallback={<LoadingSpinner />}>
+            <MFASettingsPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
 
   // Activities
   rbacRoute("/activities/dashboard", ActivitiesDashboard),

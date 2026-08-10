@@ -8,6 +8,7 @@ import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_mappers.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 
@@ -75,13 +76,13 @@ void main() {
         () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(
-        queue,
-        () => 'user-42',
-        tenantId: () => 'tenant-7',
-      );
+      final enqueue = buildMessageOfflineEnqueue(queue);
 
       await enqueue(
+        owner: SyncOwnerScope.require(
+          tenantId: 'tenant-7',
+          userId: 'user-42',
+        ),
         conversationId: 'conv-1',
         content: 'hi there',
         clientMessageId: 'cmid-1',
@@ -109,19 +110,8 @@ void main() {
     test('rejects enqueue while user ownership is unavailable', () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(
-        queue,
-        () => '',
-        tenantId: () => 'tenant-7',
-      );
-
-      await expectLater(
-        enqueue(
-          conversationId: 'conv-2',
-          content: 'plain',
-          clientMessageId: 'cmid-2',
-          contentType: 'text',
-        ),
+      expect(
+        () => SyncOwnerScope.require(tenantId: 'tenant-7', userId: ''),
         throwsStateError,
       );
 
@@ -131,19 +121,8 @@ void main() {
     test('rejects enqueue while tenant ownership is unavailable', () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(
-        queue,
-        () => 'user-42',
-        tenantId: () => '',
-      );
-
-      await expectLater(
-        enqueue(
-          conversationId: 'conv-2',
-          content: 'plain',
-          clientMessageId: 'cmid-2',
-          contentType: 'text',
-        ),
+      expect(
+        () => SyncOwnerScope.require(tenantId: '', userId: 'user-42'),
         throwsStateError,
       );
 

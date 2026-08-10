@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_mappers.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
@@ -9,12 +10,15 @@ import 'conversation_messages_state.dart';
 
 export 'conversation_messages_state.dart' show ConversationMessagesState;
 
+part 'conversation_messages_send.dart';
+
 class ConversationMessagesController {
   final MessagesRepository _repo;
 
   /// Queues an offline send so the typed message is retried, not dropped.
   /// Null → legacy remove+rethrow on any error (offline-unwired tests).
   final MessageOfflineEnqueue? _offlineEnqueue;
+  final SyncOwnerScope Function()? _offlineOwnerScope;
   final String conversationId;
   final String currentUserId;
 
@@ -29,9 +33,11 @@ class ConversationMessagesController {
     required this.conversationId,
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
+    SyncOwnerScope Function()? offlineOwnerScope,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
+        _offlineOwnerScope = offlineOwnerScope,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
     _realtimeChannel = subscribeMessages(conversationId, _handleRealtimeInsert);
@@ -44,9 +50,11 @@ class ConversationMessagesController {
     required this.conversationId,
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
+    SyncOwnerScope Function()? offlineOwnerScope,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
+        _offlineOwnerScope = offlineOwnerScope,
         _state = ConversationMessagesState(messages: queuedMessages);
 
   void addListener(void Function() listener) => _listeners.add(listener);
@@ -101,70 +109,6 @@ class ConversationMessagesController {
       );
     } catch (_) {
       _updateState(_state.copyWith(isLoadingMore: false));
-    }
-  }
-
-  Future<void> sendMessage(
-    String content, {
-    String contentType = 'text',
-    String? attachmentUrl,
-    String? replyToId,
-  }) async {
-    final clientMessageId =
-        '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
-    final optimistic = buildOptimisticMessage(
-      conversationId: conversationId,
-      senderId: currentUserId,
-      content: content,
-      contentType: contentType,
-      attachmentUrl: attachmentUrl,
-      clientMessageId: clientMessageId,
-      replyToId: replyToId,
-    );
-    _updateState(_state.copyWith(messages: [..._state.messages, optimistic]));
-
-    try {
-      final sent = await _repo.sendMessage(
-        conversationId: conversationId,
-        content: content,
-        clientMessageId: clientMessageId,
-        contentType: contentType,
-        attachmentUrl: attachmentUrl,
-        replyToId: replyToId,
-      );
-      _updateState(
-        _state.copyWith(
-          messages: _state.messages
-              .map((m) => m.clientMessageId == clientMessageId ? sent : m)
-              .toList(),
-        ),
-      );
-    } catch (e) {
-      final enqueue = _offlineEnqueue;
-      if (enqueue != null && isOfflineSendError(e)) {
-        try {
-          await enqueue(
-            conversationId: conversationId,
-            content: content,
-            clientMessageId: clientMessageId,
-            contentType: contentType,
-            attachmentUrl: attachmentUrl,
-            replyToId: replyToId,
-          );
-          return; // optimistic stays; syncs when back online
-        } catch (_) {
-          // Enqueue failed (queue full/storage): NEVER queued — fall through.
-        }
-      }
-      // Server error (4xx/5xx) OR enqueue failure — roll back + rethrow.
-      _updateState(
-        _state.copyWith(
-          messages: _state.messages
-              .where((m) => m.clientMessageId != clientMessageId)
-              .toList(),
-        ),
-      );
-      rethrow;
     }
   }
 

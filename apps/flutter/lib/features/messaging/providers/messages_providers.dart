@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
@@ -81,6 +82,13 @@ final conversationMessagesProvider =
       // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
+      offlineOwnerScope: () {
+        final owner = ref.read(authProvider);
+        return SyncOwnerScope.require(
+          tenantId: owner.tenantId,
+          userId: owner.user?.id,
+        );
+      },
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,
         tenantId: authState.tenantId ?? '',

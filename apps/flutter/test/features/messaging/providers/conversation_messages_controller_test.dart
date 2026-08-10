@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
 
 /// Records every offline-enqueue call so the controller's offline branch can be
 /// asserted without a real SyncQueueManager.
@@ -11,6 +17,7 @@ class _RecordingOfflineEnqueue {
   final List<Map<String, Object?>> calls = [];
 
   MessageOfflineEnqueue get fn => ({
+        required SyncOwnerScope owner,
         required String conversationId,
         required String content,
         required String clientMessageId,
@@ -25,6 +32,8 @@ class _RecordingOfflineEnqueue {
           'contentType': contentType,
           'attachmentUrl': attachmentUrl,
           'replyToId': replyToId,
+          'ownerUserId': owner.userId,
+          'ownerTenantId': owner.tenantId,
         });
       };
 }
@@ -39,10 +48,11 @@ DioException _connectivityError() => DioException(
 /// so we can drive every branch of [ConversationMessagesController] without
 /// any HTTP or Supabase dependency.
 class _FakeMessagesRepository implements MessagesRepository {
-
-  Future<PaginatedMessages> Function(
-      {required String conversationId, String? after, int limit,})?
-      onListMessages;
+  Future<PaginatedMessages> Function({
+    required String conversationId,
+    String? after,
+    int limit,
+  })? onListMessages;
 
   Future<Message> Function({
     required String conversationId,
@@ -184,7 +194,8 @@ void main() {
   });
 
   group('ConversationMessagesController.forTesting', () {
-    test('loadInitial populates messages reversed and clears loading', () async {
+    test('loadInitial populates messages reversed and clears loading',
+        () async {
       repo.onListMessages = ({
         required String conversationId,
         String? after,
@@ -238,8 +249,11 @@ void main() {
         String? replyToId,
       }) async {
         capturedClientId = clientMessageId;
-        return _makeMessage('server-1',
-            clientMessageId: clientMessageId, content: content,);
+        return _makeMessage(
+          'server-1',
+          clientMessageId: clientMessageId,
+          content: content,
+        );
       };
 
       var notifications = 0;
@@ -283,6 +297,45 @@ void main() {
       expect(ctrl.state.messages, isEmpty);
     });
 
+    test('offline fallback keeps the owner captured before the network await',
+        () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      var liveUserId = 'user-a';
+      var liveTenantId = 'tenant-a';
+      final response = Completer<Message>();
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          response.future;
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'user-a',
+        offlineEnqueue: buildMessageOfflineEnqueue(queue),
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: liveTenantId,
+          userId: liveUserId,
+        ),
+      );
+
+      final send = ctrl.sendMessage('belongs to A');
+      await Future<void>.delayed(Duration.zero);
+      liveUserId = 'user-b';
+      liveTenantId = 'tenant-b';
+      response.completeError(_connectivityError());
+      await send;
+
+      expect(queue.pending, hasLength(1));
+      expect(queue.pending.single.userId, 'user-a');
+      expect(queue.pending.single.tenantId, 'tenant-a');
+    });
+
     test(
         'sendMessage OFFLINE keeps the optimistic message and enqueues it for '
         'replay — the typed text is NOT lost (DATA-LOSS fix)', () async {
@@ -292,6 +345,10 @@ void main() {
         conversationId: 'conv-1',
         currentUserId: 'me',
         offlineEnqueue: enqueue.fn,
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'me',
+        ),
       );
 
       repo.onSendMessage = ({
@@ -334,6 +391,7 @@ void main() {
         'and rethrows — no un-synced pending message is left behind', () async {
       // A SyncQueueManager-full / secure-storage failure makes enqueue throw.
       Future<void> throwingEnqueue({
+        required SyncOwnerScope owner,
         required String conversationId,
         required String content,
         required String clientMessageId,
@@ -348,6 +406,10 @@ void main() {
         conversationId: 'conv-1',
         currentUserId: 'me',
         offlineEnqueue: throwingEnqueue,
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'me',
+        ),
       );
 
       repo.onSendMessage = ({
@@ -379,6 +441,10 @@ void main() {
         conversationId: 'conv-1',
         currentUserId: 'me',
         offlineEnqueue: enqueue.fn,
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'me',
+        ),
       );
 
       repo.onSendMessage = ({
@@ -468,7 +534,8 @@ void main() {
       // Drive a sendMessage that fails so an optimistic remains absent.
       // Instead, directly populate state via the public sendMessage path
       // with a pending-id last message that never resolves.
-      final pendingDone = Future<void>.delayed(const Duration(milliseconds: 50));
+      final pendingDone =
+          Future<void>.delayed(const Duration(milliseconds: 50));
       repo.onSendMessage = ({
         required String conversationId,
         required String content,

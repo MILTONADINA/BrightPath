@@ -1,7 +1,6 @@
 import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/sync_queue.dart'
     show SyncOperation, SyncOperationType, SyncQueueManager;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
@@ -15,6 +14,7 @@ import 'message_mappers.dart';
 /// [SyncOperation] (drained via [MessageReplay], not the rejected generic
 /// `/sync/record/messages` path).
 typedef MessageOfflineEnqueue = Future<void> Function({
+  required SyncOwnerScope owner,
   required String conversationId,
   required String content,
   required String clientMessageId,
@@ -96,16 +96,10 @@ bool isOfflineSendError(Object error) {
   }
 }
 
-/// Build a [MessageOfflineEnqueue] that stamps the queued op with [userId] so
-/// the sync drain fences it to its creator (F-008 shared-device safety —
-/// without it a second user on the device could replay this send under their
-/// own JWT and misattribute the sender).
-MessageOfflineEnqueue buildMessageOfflineEnqueue(
-  SyncQueueManager queue,
-  String Function() userId, {
-  required String Function() tenantId,
-}) {
+/// Build an enqueue that requires the immutable owner captured at send start.
+MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
   return ({
+    required SyncOwnerScope owner,
     required String conversationId,
     required String content,
     required String clientMessageId,
@@ -113,10 +107,6 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
     String? attachmentUrl,
     String? replyToId,
   }) async {
-    final owner = SyncOwnerScope.require(
-      tenantId: tenantId(),
-      userId: userId(),
-    );
     await queue.enqueue(
       SyncOperation(
         id: 'message_$clientMessageId',
@@ -141,9 +131,5 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
 /// Provides the [MessageOfflineEnqueue] bound to the live sync queue + session
 /// user, mirroring `fileUploadServiceProvider`'s `currentUserId` stamping.
 final messageOfflineEnqueueProvider = Provider<MessageOfflineEnqueue>((ref) {
-  return buildMessageOfflineEnqueue(
-    ref.read(syncQueueProvider),
-    () => ref.read(authProvider).user?.id ?? '',
-    tenantId: () => ref.read(authProvider).tenantId ?? '',
-  );
+  return buildMessageOfflineEnqueue(ref.read(syncQueueProvider));
 });

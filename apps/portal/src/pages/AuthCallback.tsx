@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";
+import { backendApi } from "@/lib/api/backend-api-client";
 import { Box } from "@mui/material";
 
 /**
@@ -44,6 +45,20 @@ export default function AuthCallback() {
           userEmail.split("@")[0];
 
         prodConsole.log("[AuthCallback] OAuth session established", { userId, userEmail });
+
+        // Password sign-ins register their Supabase session_id through this
+        // self-service endpoint. OAuth must do the same or the device is absent
+        // from the session inventory and cannot be revoked individually.
+        try {
+          await backendApi.post("/auth/session/login");
+        } catch (trackingError) {
+          // Authentication has already succeeded. Keep registration best-effort
+          // so a transient API outage cannot strand users on the callback page.
+          prodConsole.warn(
+            "[AuthCallback] OAuth session tracking skipped",
+            trackingError,
+          );
+        }
 
         // Check if profile exists via API
         const profile = await fetchUserProfile(userId);

@@ -9,6 +9,11 @@ import {
   EXPORT_PAGE_SIZE,
   fetchAllPages,
 } from './export-students-paging.helper';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  FeatureEntitlementGuard,
+  REQUIRED_ENTITLEMENT_KEY,
+} from '../entitlements/feature-entitlement.guard';
 
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
@@ -28,6 +33,19 @@ describe('ExportStudentsController', () => {
 
   const req = (tenantId = 'tenant-1') =>
     ({ user: { sub: 'u1', tenant_id: tenantId } }) as any;
+
+  it('is backend-gated by the bulk_operations entitlement', () => {
+    const guards =
+      (Reflect.getMetadata(GUARDS_METADATA, ExportStudentsController) as
+        | Array<{ name?: string }>
+        | undefined) ?? [];
+    expect(guards.map((guard) => guard.name)).toContain(
+      'FeatureEntitlementGuard',
+    );
+    expect(
+      Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, ExportStudentsController),
+    ).toBe('bulk_operations');
+  });
 
   beforeEach(async () => {
     chain = {
@@ -61,6 +79,8 @@ describe('ExportStudentsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(ExportStudentsController);

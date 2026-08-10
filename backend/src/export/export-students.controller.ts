@@ -19,6 +19,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { fetchAllPages } from './export-students-paging.helper';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
@@ -34,7 +38,8 @@ function asString(value: unknown, fallback = ''): string {
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@RequireEntitlement('bulk_operations')
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportStudentsController {
   private readonly logger = new Logger(ExportStudentsController.name);

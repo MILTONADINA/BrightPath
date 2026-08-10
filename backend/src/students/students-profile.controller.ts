@@ -29,6 +29,10 @@ import {
   COUNSELING_ROLES,
   auditCounseling,
 } from '../counseling/counseling.access';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -130,6 +134,8 @@ export class StudentsProfileController {
   }
 
   @Post('bulk-import')
+  @UseGuards(FeatureEntitlementGuard)
+  @RequireEntitlement('bulk_operations')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk import students' })
   @ApiResponse({ status: 201, description: 'Students imported' })

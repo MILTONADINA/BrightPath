@@ -7,6 +7,11 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  FeatureEntitlementGuard,
+  REQUIRED_ENTITLEMENT_KEY,
+} from '../entitlements/feature-entitlement.guard';
 
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
@@ -40,6 +45,8 @@ describe('StudentsProfileController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -288,6 +295,20 @@ describe('StudentsProfileController', () => {
 
   // ========== BULK IMPORT ==========
   describe('bulkImportStudents', () => {
+    it('is backend-gated by the bulk_operations entitlement', () => {
+      const handler = StudentsProfileController.prototype.bulkImportStudents;
+      const guards =
+        (Reflect.getMetadata(GUARDS_METADATA, handler) as
+          | Array<{ name?: string }>
+          | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'FeatureEntitlementGuard',
+      );
+      expect(Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, handler)).toBe(
+        'bulk_operations',
+      );
+    });
+
     it('should call service with students array, tenant_id, and user sub', () => {
       const dto = {
         students: [{ first_name: 'A' }, { first_name: 'B' }],

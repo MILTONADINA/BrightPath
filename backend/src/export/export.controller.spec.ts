@@ -6,6 +6,7 @@ import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
 
 describe('ExportController', () => {
   let controller: ExportController;
@@ -120,6 +121,8 @@ describe('ExportController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

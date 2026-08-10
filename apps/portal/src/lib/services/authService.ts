@@ -5,6 +5,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
+import { backendApi } from "@/lib/api/backend-api-client";
 
 /**
  * Get the current authenticated user
@@ -106,6 +107,41 @@ export async function updatePassword(newPassword: string) {
   return data;
 }
 
+/** Verify the existing credential before changing an authenticated user's password. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  if (!currentPassword) {
+    throw new Error("Current password is required");
+  }
+
+  const user = await requireCurrentUser();
+  if (!user.email) {
+    throw new Error("Password changes require an email account");
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+  if (error) throw error;
+  if (!data.user || data.user.id !== user.id) {
+    throw new Error("Reauthentication identity mismatch");
+  }
+
+  // signInWithPassword can rotate the Supabase session. Keep the new session
+  // visible in device inventory, but do not make telemetry availability a
+  // prerequisite for a credential change that already passed reauthentication.
+  try {
+    await backendApi.post("/auth/session/login");
+  } catch (trackingError) {
+    prodConsole.warn("Password reauthentication session tracking skipped", trackingError);
+  }
+
+  return updatePassword(newPassword);
+}
+
 /**
  * Sign in with OAuth provider (Google, Microsoft, etc.)
  */
@@ -136,5 +172,4 @@ export async function refreshSession() {
   }
   return data;
 }
-
 

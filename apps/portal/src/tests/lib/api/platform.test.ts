@@ -237,7 +237,33 @@ describe('Platform API', () => {
     it('should get security audit logs', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchSecurityAuditLogs(50);
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/security', { params: { limit: 50 } });
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/security', {
+        params: { page: 1, limit: 50 },
+      });
+    });
+
+    it('loads all audit rows used by client-side search and export', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `audit-${index + 1}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: firstPage,
+          meta: { page: 1, limit: 100, hasMore: true },
+        })
+        .mockResolvedValueOnce({
+          data: [{ id: 'audit-101' }],
+          meta: { page: 2, limit: 100, hasMore: false },
+        });
+
+      const logs = await fetchSecurityAuditLogs();
+
+      expect(logs).toHaveLength(101);
+      expect(logs.length).toBeGreaterThan(100);
+      expect(logs.at(-1)).toEqual({ id: 'audit-101' });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/platform/audit-logs/security', {
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 

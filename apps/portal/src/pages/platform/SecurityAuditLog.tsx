@@ -45,7 +45,7 @@ export default function SecurityAuditLog() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Use existing hook instead of inline query
-  const { data: auditLogs, isLoading, error, } = useSecurityAuditLogs(100);
+  const { data: auditLogs, isLoading, error, } = useSecurityAuditLogs();
 
   // Helper functions
   const mapEventType = (action: string): SecurityEvent["event_type"] => {

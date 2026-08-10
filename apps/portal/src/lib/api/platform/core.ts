@@ -12,6 +12,7 @@ import type {
   PlatformRevenueTotal,
 } from './types';
 import { PlanTemplate } from "@/types/common";
+import { fetchAllRows } from '../pagination';
 
 // Dashboard
 export async function fetchPlatformStats(): Promise<PlatformStats> {
@@ -95,11 +96,12 @@ export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry
     return data;
 }
 
-export async function fetchSecurityAuditLogs(limit = 100) {
-    const { data } = await backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
-        params: { limit }
-    });
-    return data;
+export async function fetchSecurityAuditLogs(pageSize = 100): Promise<AuditLogEntry[]> {
+    return fetchAllRows<AuditLogEntry>((page) =>
+        backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
+            params: { page, limit: pageSize }
+        })
+    );
 }
 
 // Scheduled Jobs

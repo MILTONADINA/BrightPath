@@ -166,6 +166,33 @@ describe('useAttendanceConflicts', () => {
     });
   });
 
+  it('sends only whitelisted bulk-entry DTO keys and maps remarks to notes', async () => {
+    const bulkUpsertAttendance = vi.fn().mockResolvedValue(undefined);
+    const opts = buildOptions({ bulkUpsertAttendance });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(bulkUpsertAttendance).toHaveBeenCalledTimes(1);
+    const [entries] = bulkUpsertAttendance.mock.calls[0];
+    expect(entries).toHaveLength(2);
+    expect(entries).toEqual([
+      {
+        attendance_record_id: 'sess1',
+        student_id: 'stu1',
+        status: 'present',
+      },
+      {
+        attendance_record_id: 'sess1',
+        student_id: 'stu2',
+        status: 'absent',
+        notes: 'sick',
+      },
+    ]);
+  });
+
   it('handleConflictResolution keep-server triggers page reload', async () => {
     const reloadSpy = vi.fn();
     Object.defineProperty(window, 'location', {

@@ -124,10 +124,14 @@ export function useAttendanceConflicts({
         throw new Error("Session ID is required but was not created");
       }
 
-      const recordsWithSession = records.map((r) => ({
-        ...r,
-        attendance_record_id: currentSessionId!,
-      }));
+      const recordsWithSession = Object.entries(attendance).map(
+        ([studentId, data]) => ({
+          attendance_record_id: currentSessionId!,
+          student_id: studentId,
+          status: data.status as "present" | "absent" | "late" | "excused",
+          ...(data.remarks ? { notes: data.remarks } : {}),
+        }),
+      );
 
       await bulkUpsertAttendance(recordsWithSession);
 

@@ -55,6 +55,7 @@ export async function applyPaymentAcrossInvoices(
   tenantId: string,
   paymentAmount: Prisma.Decimal | number,
   applications: InvoiceApplication[],
+  paymentCurrency: string | null = null,
 ): Promise<string[]> {
   if (applications.length === 0) return [];
 
@@ -89,7 +90,15 @@ export async function applyPaymentAcrossInvoices(
   // invoice id (the scalar column can only hold one) so a concurrent
   // reconciliation of the same payment cannot re-apply it.
   const claimed = await tx.payments.updateMany({
-    where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
+    where: {
+      id: paymentId,
+      tenant_id: tenantId,
+      invoice_id: null,
+      status: 'completed',
+      deleted_at: null,
+      amount: paymentAmount,
+      currency: paymentCurrency,
+    },
     data: { invoice_id: normalized[0].invoiceId },
   });
   if (claimed.count === 0) return [];
@@ -142,6 +151,10 @@ export async function applyPaymentAcrossInvoices(
       id: paymentId,
       tenant_id: tenantId,
       invoice_id: normalized[0].invoiceId,
+      status: 'completed',
+      deleted_at: null,
+      amount: paymentAmount,
+      currency: paymentCurrency,
     },
     data: { metadata: { ...baseMeta, invoice_allocations: allocations } },
   });

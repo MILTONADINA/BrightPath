@@ -242,14 +242,26 @@ describe('ReconciliationMatchingService', () => {
       expect(result?.matched_invoices).toEqual(['i1', 'i2']);
       // The payment is claimed ONCE for the whole batch...
       expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+        where: {
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: null,
+          status: 'completed',
+          deleted_at: null,
+          amount: payment.amount,
+          currency: 'KES',
+        },
         data: { invoice_id: 'i1' },
       });
       // ...and the allocation metadata write is independently tenant-scoped.
       expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
         2,
         expect.objectContaining({
-          where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+          where: expect.objectContaining({
+            id: 'p1',
+            tenant_id: 't1',
+            invoice_id: 'i1',
+          }),
         }),
       );
       // ...but BOTH invoices are credited (the bug only credited i1). Each credit

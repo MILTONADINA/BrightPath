@@ -98,6 +98,7 @@ export class ReconciliationMatchingService {
       tenantId,
       payment.amount,
       toMatch,
+      payment.currency,
     );
     if (matchedInvoices.length === 0) return null;
 

@@ -88,13 +88,25 @@ describe('applyPaymentAcrossInvoices', () => {
 
     // single batch claim, marked with the first invoice id
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
-      where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: null,
+        status: 'completed',
+        deleted_at: null,
+        amount: 100,
+        currency: null,
+      },
       data: { invoice_id: 'i1' },
     });
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+        where: expect.objectContaining({
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: 'i1',
+        }),
       }),
     );
     // both invoices credited via creditInvoice: each does an atomic increment
@@ -169,6 +181,38 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
+  it('claims only the unchanged completed payment snapshot', async () => {
+    // count=0 models a concurrent refund/status/amount/currency correction
+    // winning after the engine's initial read but before this atomic claim.
+    const tx = makeTx(0);
+    const credited = await applyPaymentAcrossInvoices(
+      tx,
+      'p1',
+      't1',
+      100,
+      [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ],
+      'KES',
+    );
+
+    expect(credited).toEqual([]);
+    expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: null,
+        status: 'completed',
+        deleted_at: null,
+        amount: 100,
+        currency: 'KES',
+      },
+      data: { invoice_id: 'i1' },
+    });
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
   it('throws so the entire split rolls back when any intended invoice is missing', async () => {
     const tx = makeTx();
     await expect(
@@ -220,7 +264,11 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+        where: expect.objectContaining({
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: 'i1',
+        }),
       }),
     );
   });

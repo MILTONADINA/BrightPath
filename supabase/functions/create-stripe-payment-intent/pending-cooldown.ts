@@ -27,6 +27,15 @@ export interface CachedStripeIntent {
   statusCode: number;
 }
 
+export interface PaymentAttemptLookupResult {
+  data: {
+    payment_reference?: unknown;
+    payment_method?: unknown;
+    status?: unknown;
+  } | null;
+  error: { message?: string; code?: string } | null;
+}
+
 export type StripeIntentRetryDecision =
   | { kind: "proceed" }
   | { kind: "blocked"; cooldown: CooldownDecision }
@@ -78,14 +87,13 @@ export function evaluatePendingCooldown(
 export function evaluateStripeIntentRetry(
   pendingLookup: PendingLookupResult,
   cachedIntent: CachedStripeIntent | null,
+  cachedAttemptLookup: PaymentAttemptLookupResult = {
+    data: null,
+    error: null,
+  },
 ): StripeIntentRetryDecision {
   if (cachedIntent) {
-    const response = cachedIntent.response;
-    const paymentIntentId = typeof response === "object" && response !== null &&
-        "payment_intent_id" in response &&
-        typeof response.payment_intent_id === "string"
-      ? response.payment_intent_id
-      : null;
+    const paymentIntentId = cachedStripeIntentId(cachedIntent);
     const rows = Array.isArray(pendingLookup.data) ? pendingLookup.data : [];
     const soleRow = rows.length === 1 && typeof rows[0] === "object" &&
         rows[0] !== null
@@ -109,6 +117,33 @@ export function evaluateStripeIntentRetry(
         cooldown: evaluatePendingCooldown(pendingLookup),
       };
     }
+    const exactAttempt = cachedAttemptLookup.data;
+    const retryableFailedAttempt = rows.length === 0 &&
+      !cachedAttemptLookup.error &&
+      paymentIntentId &&
+      exactAttempt?.payment_reference === paymentIntentId &&
+      exactAttempt?.payment_method === "card" &&
+      exactAttempt?.status === "failed";
+    if (retryableFailedAttempt) {
+      return {
+        kind: "replay",
+        response: cachedIntent.response,
+        statusCode: cachedIntent.statusCode,
+      };
+    }
+    if (rows.length === 0 && cachedAttemptLookup.error) {
+      return {
+        kind: "blocked",
+        cooldown: {
+          blocked: true,
+          status: 503,
+          body: {
+            error: "Could not verify the prior card attempt; please retry",
+            code: "PAYMENT_PRECHECK_FAILED",
+          },
+        },
+      };
+    }
     return {
       kind: "blocked",
       cooldown: {
@@ -126,4 +161,15 @@ export function evaluateStripeIntentRetry(
   const cooldown = evaluatePendingCooldown(pendingLookup);
   if (cooldown.blocked) return { kind: "blocked", cooldown };
   return { kind: "proceed" };
+}
+
+export function cachedStripeIntentId(
+  cachedIntent: CachedStripeIntent,
+): string | null {
+  const response = cachedIntent.response;
+  return typeof response === "object" && response !== null &&
+      "payment_intent_id" in response &&
+      typeof response.payment_intent_id === "string"
+    ? response.payment_intent_id
+    : null;
 }

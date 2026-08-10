@@ -71,6 +71,73 @@ Deno.test("a cached response without its pending ledger row fails closed", () =>
   assertEquals(decision.kind, "blocked");
 });
 
+Deno.test("a failed exact attempt replays its retryable PaymentIntent", () => {
+  const decision = evaluateStripeIntentRetry(
+    {
+      data: [],
+      error: null,
+    },
+    CACHED_INTENT,
+    {
+      data: {
+        payment_reference: "pi_resume",
+        payment_method: "card",
+        status: "failed",
+      },
+      error: null,
+    },
+  );
+
+  assertEquals(decision, {
+    kind: "replay",
+    response: CACHED_INTENT.response,
+    statusCode: 200,
+  });
+});
+
+Deno.test("a failed card attempt cannot bypass an unrelated pending gateway", () => {
+  const decision = evaluateStripeIntentRetry(
+    {
+      data: [{ payment_reference: "mpesa_checkout", payment_method: "mpesa" }],
+      error: null,
+    },
+    CACHED_INTENT,
+    {
+      data: {
+        payment_reference: "pi_resume",
+        payment_method: "card",
+        status: "failed",
+      },
+      error: null,
+    },
+  );
+
+  assertEquals(decision.kind, "blocked");
+});
+
+Deno.test("a canceled or unreadable exact attempt never replays an unusable secret", () => {
+  for (
+    const attempt of [
+      {
+        data: {
+          payment_reference: "pi_resume",
+          payment_method: "card",
+          status: "canceled",
+        },
+        error: null,
+      },
+      { data: null, error: { message: "connection reset" } },
+    ]
+  ) {
+    const decision = evaluateStripeIntentRetry(
+      { data: [], error: null },
+      CACHED_INTENT,
+      attempt,
+    );
+    assertEquals(decision.kind, "blocked");
+  }
+});
+
 Deno.test("a cached intent never bypasses a pending-ledger read error", () => {
   const decision = evaluateStripeIntentRetry({
     data: [{ payment_reference: "pi_resume", payment_method: "card" }],
@@ -148,5 +215,11 @@ Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIn
   assert(
     !src.includes("Please wait 2 minutes before retrying"),
     "the response must not tell users an unsafe still-live intent has expired",
+  );
+  assert(
+    src.includes('.select("payment_reference, payment_method, status")') &&
+      src.includes("cachedAttemptLookup") &&
+      src.includes("cachedStripeIntentId"),
+    "a cached retry must load the exact attempt including failed state",
   );
 });

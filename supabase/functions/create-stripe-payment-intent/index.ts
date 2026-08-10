@@ -14,7 +14,10 @@ import {
   releaseStripeIntentReservation,
   reserveStripeIntent,
 } from "./intent-reservation.ts";
-import { evaluateStripeIntentRetry } from "./pending-cooldown.ts";
+import {
+  cachedStripeIntentId,
+  evaluateStripeIntentRetry,
+} from "./pending-cooldown.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -27,7 +30,9 @@ interface PaymentIntentRequest {
 serve(async (req: Request) => {
   let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -37,8 +42,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -47,23 +55,27 @@ serve(async (req: Request) => {
     const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseClient.auth
+      .getUser(token);
     if (authError || !user) {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     // Get user's tenant_id from profile
     const { data: userProfile } = await supabaseClient
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
       .single();
 
     const userTenantId = userProfile?.tenant_id;
@@ -111,8 +123,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -133,7 +148,10 @@ serve(async (req: Request) => {
     if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     // Never charge a terminal (paid/cancelled/void) invoice — a stale portal
@@ -141,11 +159,17 @@ serve(async (req: Request) => {
     // against an already-settled invoice. Mirrors initiate-mpesa-payment.
     if (isTerminalInvoiceStatus(invoice.status)) {
       return new Response(
-        JSON.stringify({ error: "Invoice is not payable", code: "INVOICE_NOT_PAYABLE" }),
+        JSON.stringify({
+          error: "Invoice is not payable",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
         {
           status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
     // Charge the OUTSTANDING balance, never the full face value (mirrors
@@ -167,7 +191,10 @@ serve(async (req: Request) => {
         }),
         {
           status: 503,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -179,10 +206,16 @@ serve(async (req: Request) => {
       Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
     if (amount <= 0) {
       return new Response(
-        JSON.stringify({ error: "Invoice is already fully paid", code: "INVOICE_NOT_PAYABLE" }),
+        JSON.stringify({
+          error: "Invoice is already fully paid",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
         {
           status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -257,6 +290,18 @@ serve(async (req: Request) => {
         statusCode: existingReservation.data.status_code ?? 200,
       }
       : null;
+    const cachedPaymentIntentId = cachedIntent
+      ? cachedStripeIntentId(cachedIntent)
+      : null;
+    const cachedAttemptLookup = cachedPaymentIntentId
+      ? await supabase
+        .from("subscription_payments")
+        .select("payment_reference, payment_method, status")
+        .eq("invoice_id", invoice_id)
+        .eq("tenant_id", userTenantId ?? "")
+        .eq("payment_reference", cachedPaymentIntentId)
+        .maybeSingle()
+      : { data: null, error: null };
 
     // --- Double-tap prevention (mirrors initiate-mpesa-payment) ---
     // `alreadyPaid` above only counts 'completed' rows, so an in-flight charge
@@ -274,24 +319,33 @@ serve(async (req: Request) => {
     const retryDecision = evaluateStripeIntentRetry(
       pendingLookup,
       cachedIntent,
+      cachedAttemptLookup,
     );
     if (retryDecision.kind === "replay") {
       return new Response(JSON.stringify(retryDecision.response), {
         status: retryDecision.statusCode,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     if (retryDecision.kind === "blocked") {
       return new Response(JSON.stringify(retryDecision.cooldown.body), {
         status: retryDecision.cooldown.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
     if (!stripeSecretKey) {
       // Fail-closed when the provider is not configured. Never fabricate a
       // success or insert a fabricated payment row.
-      console.error("[create-stripe-payment-intent] Stripe secret key not configured — failing closed");
+      console.error(
+        "[create-stripe-payment-intent] Stripe secret key not configured — failing closed",
+      );
       return new Response(
         JSON.stringify({
           error: "Stripe payment provider is not configured.",
@@ -299,8 +353,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 503,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -309,29 +366,37 @@ serve(async (req: Request) => {
       reservationKey,
     );
     if (reservation.status === "cached") {
-      const racedRetry = evaluateStripeIntentRetry(pendingLookup, {
-        response: reservation.response,
-        statusCode: reservation.statusCode,
-      });
+      const racedRetry = evaluateStripeIntentRetry(
+        pendingLookup,
+        {
+          response: reservation.response,
+          statusCode: reservation.statusCode,
+        },
+        cachedAttemptLookup,
+      );
       if (racedRetry.kind === "replay") {
         return new Response(JSON.stringify(racedRetry.response), {
           status: racedRetry.statusCode,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         });
       }
-      const cooldown = racedRetry.kind === "blocked"
-        ? racedRetry.cooldown
-        : {
-          blocked: true,
-          status: 409,
-          body: {
-            error: "Payment intent state changed; please retry",
-            code: "PAYMENT_STATE_MISMATCH",
-          },
-        };
+      const cooldown = racedRetry.kind === "blocked" ? racedRetry.cooldown : {
+        blocked: true,
+        status: 409,
+        body: {
+          error: "Payment intent state changed; please retry",
+          code: "PAYMENT_STATE_MISMATCH",
+        },
+      };
       return new Response(JSON.stringify(cooldown.body), {
         status: cooldown.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     if (reservation.status === "in_flight") {
@@ -339,7 +404,10 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Payment initiation already in progress" }),
         {
           status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -406,8 +474,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 502,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -427,8 +498,11 @@ serve(async (req: Request) => {
       JSON.stringify(responsePayload),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     if (releaseReservation) {
@@ -445,8 +519,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

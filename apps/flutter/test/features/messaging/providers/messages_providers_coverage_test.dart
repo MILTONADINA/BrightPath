@@ -26,9 +26,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
+import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
@@ -75,6 +78,29 @@ class _FakeApiClient extends ApiClient {
   }
 }
 
+class _MutableMessagingAuth extends FakeAuthNotifier {
+  _MutableMessagingAuth() : super(fakeUserId: 'user-a');
+
+  void switchTo(String userId) {
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      tenantId: 'tenant-1',
+      roles: const ['teacher'],
+      user: User(
+        id: userId,
+        appMetadata: const {},
+        userMetadata: const {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01T00:00:00Z',
+      ),
+    );
+  }
+
+  void updateRoles() => state = state.copyWith(roles: const ['admin']);
+
+  void expireSession() => state = state.signedOut();
+}
+
 Map<String, dynamic> _conversationJson(String id, {String? title}) => {
       'id': id,
       'type': 'direct',
@@ -88,6 +114,9 @@ ProviderContainer _containerWith(_FakeApiClient api) {
   return ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      authProvider.overrideWith(
+        () => FakeAuthNotifier(fakeUserId: 'user-a'),
+      ),
     ],
   );
 }
@@ -160,6 +189,64 @@ void main() {
       expect(result, isEmpty);
     });
 
+    test('account switch cannot retain the previous inbox', () async {
+      final api = _FakeApiClient(
+        conversations: [_conversationJson('conversation-a')],
+      );
+      final auth = _MutableMessagingAuth();
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          authProvider.overrideWith(() => auth),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(authProvider);
+
+      final first = await container.read(conversationsProvider.future);
+      expect(first.map((conversation) => conversation.id), ['conversation-a']);
+      api.conversations = [_conversationJson('conversation-b')];
+
+      auth.expireSession();
+      await Future<void>.delayed(Duration.zero);
+      final signedOut = await container.read(conversationsProvider.future);
+      expect(signedOut, isEmpty);
+      expect(api.getCount, 1,
+          reason: 'signed-out state must not fetch an inbox');
+
+      auth.switchTo('user-b');
+      await Future<void>.delayed(Duration.zero);
+
+      final second = await container.read(conversationsProvider.future);
+      expect(api.getCount, 2);
+      expect(second.map((conversation) => conversation.id), ['conversation-b']);
+    });
+
+    test('same-account role refresh does not refetch the inbox', () async {
+      final api = _FakeApiClient(
+        conversations: [_conversationJson('conversation-a')],
+      );
+      final auth = _MutableMessagingAuth();
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          authProvider.overrideWith(() => auth),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(authProvider);
+      await container.read(conversationsProvider.future);
+
+      auth.updateRoles();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(api.getCount, 1);
+      expect(
+        container.read(conversationsProvider).requireValue.single.id,
+        'conversation-a',
+      );
+    });
+
     // NOTE: the AsyncNotifier build()-throws → AsyncError path is intentionally
     // not asserted here — Riverpod 3.x leaves `.future` pending when build()
     // throws and no frame pumps, which hangs the test. The error path is
@@ -217,7 +304,8 @@ void main() {
   });
 
   group('re-exports', () {
-    test('ConversationMessagesState and ConversationMessagesController are '
+    test(
+        'ConversationMessagesState and ConversationMessagesController are '
         'visible through messages_providers.dart', () {
       // These symbols are re-exported by messages_providers.dart; referencing
       // them here proves the `export ... show` line compiles and is reachable.

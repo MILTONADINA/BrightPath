@@ -29,6 +29,16 @@ final conversationsProvider =
 class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
   @override
   Future<List<Conversation>> build() async {
+    final scope = ref.watch(
+      authProvider.select(
+        (auth) => (auth.status, auth.user?.id, auth.tenantId),
+      ),
+    );
+    if (scope.$1 != AuthStatus.authenticated ||
+        scope.$2 == null ||
+        scope.$3 == null) {
+      return const [];
+    }
     final repo = ref.read(messagesRepositoryProvider);
     return repo.listConversations();
   }
@@ -57,6 +67,11 @@ final conversationMessagesProvider =
     Provider.autoDispose.family<ConversationMessagesController, String>(
   (ref, conversationId) {
     final repo = ref.read(messagesRepositoryProvider);
+    ref.watch(
+      authProvider.select(
+        (auth) => (auth.status, auth.user?.id, auth.tenantId),
+      ),
+    );
     final authState = ref.read(authProvider);
 
     final controller = ConversationMessagesController(

@@ -4,6 +4,15 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { tenantHookState } = vi.hoisted(() => ({
+  tenantHookState: {
+    tenants: [] as Array<Record<string, unknown>>,
+    isLoading: false,
+    error: null as Error | null,
+    deleteTenant: { mutate: vi.fn() },
+  },
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -14,7 +23,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTenants', () => ({
-  useTenants: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenants: () => tenantHookState,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -57,5 +66,20 @@ describe('TenantsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TenantsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders tenants beyond the former 15-row display cap', () => {
+    tenantHookState.tenants = Array.from({ length: 16 }, (_, index) => ({
+      id: `tenant-${index + 1}`,
+      name: `Tenant ${index + 1}`,
+      active: true,
+      tier: 'gold',
+      created_at: '2026-01-01T00:00:00.000Z',
+    }));
+
+    const { getByText } = wrap(<TenantsManager />);
+
+    expect(tenantHookState.tenants.length).toBeGreaterThan(15);
+    expect(getByText('Tenant 16')).toBeTruthy();
   });
 });

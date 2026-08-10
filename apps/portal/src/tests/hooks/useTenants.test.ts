@@ -129,6 +129,37 @@ describe('useTenants', () => {
     });
   });
 
+  it('loads every tenant page instead of stopping at the first 100 rows', async () => {
+    const tenants = Array.from({ length: 101 }, (_, index) => ({
+      id: `tenant-${index + 1}`,
+      name: `Tenant ${index + 1}`,
+      domain: null,
+      status: 'active',
+      subscription_tier: 'gold',
+      created_at: '2026-01-01T00:00:00.000Z',
+    }));
+    mockBackendGet
+      .mockResolvedValueOnce({
+        data: tenants.slice(0, 100),
+        meta: { page: 1, limit: 100, hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        data: tenants.slice(100),
+        meta: { page: 2, limit: 100, hasMore: false },
+      });
+
+    const { result } = renderHook(() => useTenants(), { wrapper });
+
+    await waitFor(() => expect(result.current.tenants).toHaveLength(101));
+    expect(result.current.tenants!.length).toBeGreaterThan(100);
+    expect(mockBackendGet).toHaveBeenNthCalledWith(1, '/platform/tenants', {
+      params: { page: 1, limit: 100 },
+    });
+    expect(mockBackendGet).toHaveBeenNthCalledWith(2, '/platform/tenants', {
+      params: { page: 2, limit: 100 },
+    });
+  });
+
   it('allows an authenticated global platform admin with no tenant context to delete a tenant', async () => {
     authState.profile = { id: 'platform-admin', tenant_id: null };
     const { result } = renderHook(() => useTenants(), { wrapper });

@@ -89,7 +89,7 @@ export default function TenantsManager() {
             <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Subdomain</TableHead><TableHead sx={{ textAlign: 'center' }}>Tier</TableHead><TableHead sx={{ textAlign: 'center' }}>Level</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTenants.slice(0, 15).map((t) => (
+                {typedTenants.map((t) => (
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                     <TableCell>{t.subdomain || "-"}</TableCell>

@@ -29,11 +29,22 @@ describe('bulk invoice idempotency', () => {
     expect(
       bulkInvoiceRequestId({ ...obligation, studentId: 'student-2' }),
     ).not.toBe(first);
+    expect(
+      bulkInvoiceRequestId({
+        ...obligation,
+        feeAmountsById: { 'fee-a': 9000, 'fee-b': 2000 },
+      }),
+    ).toBe(
+      bulkInvoiceRequestId({
+        ...obligation,
+        feeAmountsById: { 'fee-a': 8000, 'fee-b': 2000 },
+      }),
+    );
   });
 
-  it('retains a live legacy request id during the amount-fingerprint rollout', async () => {
-    const legacy = bulkInvoiceRequestId(obligation);
-    const findFirst = jest.fn().mockResolvedValue({ id: legacy });
+  it('resolves without consulting mutable invoice state', async () => {
+    const stable = bulkInvoiceRequestId(obligation);
+    const findFirst = jest.fn().mockResolvedValue({ id: stable });
 
     await expect(
       resolveBulkInvoiceRequestId({ invoices: { findFirst } } as never, {
@@ -43,12 +54,8 @@ describe('bulk invoice idempotency', () => {
           { id: 'fee-b', amount: 200 },
         ],
       }),
-    ).resolves.toBe(legacy);
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: legacy, tenant_id: 'tenant-1' }),
-      }),
-    );
+    ).resolves.toBe(stable);
+    expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('recovers only a live same-tenant row after a stable-PK conflict', async () => {

@@ -29,26 +29,20 @@ export function bulkInvoiceRequestId(args: {
   feeAmountsById?: Record<string, unknown>;
 }): string {
   const feeIds = [...args.feeStructureIds].sort();
-  const feeFingerprint = args.feeAmountsById
-    ? feeIds.map((id) => [
-        id,
-        Math.round(Number(args.feeAmountsById?.[id]) * 100),
-      ])
-    : feeIds;
   const key = JSON.stringify([
     args.tenantId,
     args.studentId,
     args.academicYearId,
     args.termId ?? null,
     args.dueDate,
-    feeFingerprint,
+    feeIds,
   ]);
   return stableUuid(key);
 }
 
-/** Preserve pre-fingerprint IDs for live obligations during rollout. */
+/** Resolve the immutable key for one logical bulk-billing obligation. */
 export async function resolveBulkInvoiceRequestId(
-  prisma: PrismaService,
+  _prisma: PrismaService,
   args: Omit<
     Parameters<typeof bulkInvoiceRequestId>[0],
     'feeStructureIds' | 'feeAmountsById'
@@ -57,22 +51,7 @@ export async function resolveBulkInvoiceRequestId(
   },
 ): Promise<string> {
   const feeStructureIds = args.feeStructures.map(({ id }) => id);
-  const feeAmountsById = Object.fromEntries(
-    args.feeStructures.map(({ id, amount }) => [id, amount]),
-  );
-  const keyed = { ...args, feeStructureIds, feeAmountsById };
-  const current = bulkInvoiceRequestId(keyed);
-  const legacy = bulkInvoiceRequestId({ ...keyed, feeAmountsById: undefined });
-  const existing = await prisma.invoices.findFirst({
-    where: {
-      id: legacy,
-      tenant_id: args.tenantId,
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: { id: true },
-  });
-  return existing ? legacy : current;
+  return bulkInvoiceRequestId({ ...args, feeStructureIds });
 }
 
 export function isTerminalBulkInvoice(row: unknown): boolean {

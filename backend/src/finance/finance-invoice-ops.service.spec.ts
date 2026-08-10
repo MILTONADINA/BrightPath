@@ -19,9 +19,15 @@ describe('FinanceInvoiceOpsService', () => {
       invoices: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      invoice_items: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       fee_structures: { findMany: jest.fn().mockResolvedValue([]) },
     };
+    prisma.$transaction = jest.fn((fn) => fn(prisma));
     invoices = { create: jest.fn().mockResolvedValue({ id: 'inv' }) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -195,10 +201,20 @@ describe('FinanceInvoiceOpsService', () => {
     ]);
   });
 
-  it('uses a new request id when the resolved fee amount is corrected', async () => {
+  it('amends the original uncollected obligation when a fee price is corrected', async () => {
     prisma.fee_structures.findMany
       .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 8000 }])
       .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 9000 }]);
+    prisma.invoices.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: 'existing-bulk',
+        tenant_id: T,
+        total_amount: 8000,
+        amount_paid: 0,
+        status: 'pending',
+        invoiceItems: [{ fee_structure_id: 'f1' }],
+      },
+    ]);
     const dto = {
       studentIds: ['s1'],
       academicYearId: 'ay1',
@@ -209,9 +225,94 @@ describe('FinanceInvoiceOpsService', () => {
     await service.bulkGenerate(U, dto, 1_700_000_000_000);
     await service.bulkGenerate(U, dto, 1_700_000_000_001);
 
-    const firstId = invoices.create.mock.calls[0][1].client_request_id;
-    const correctedId = invoices.create.mock.calls[1][1].client_request_id;
-    expect(correctedId).not.toBe(firstId);
+    expect(invoices.create).toHaveBeenCalledTimes(1);
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 'existing-bulk',
+        tenant_id: T,
+        amount_paid: 0,
+        total_amount: 8000,
+      }),
+      data: expect.objectContaining({
+        subtotal: 9000,
+        total_amount: 9000,
+        balance: 9000,
+      }),
+    });
+    expect(prisma.invoice_items.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          invoice_id: 'existing-bulk',
+          tenant_id: T,
+          fee_structure_id: 'f1',
+          amount: 9000,
+        }),
+      ],
+    });
+  });
+
+  it('does not rewrite or duplicate a bulk obligation after cash was collected', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 9000 },
+    ]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'part-paid',
+        tenant_id: T,
+        total_amount: 8000,
+        amount_paid: 1000,
+        status: 'partial',
+        invoiceItems: [{ fee_structure_id: 'f1' }],
+      },
+    ]);
+
+    const result = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_001,
+    );
+
+    expect(result).toMatchObject({ created: 0, failed: 1 });
+    expect(result.errors[0].error).toContain('adjustment');
+    expect(invoices.create).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('treats an unchanged logical bulk obligation as a no-write replay', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 9000 },
+    ]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'same-bulk',
+        tenant_id: T,
+        total_amount: 9000,
+        amount_paid: 0,
+        status: 'pending',
+        invoiceItems: [{ fee_structure_id: 'f1', amount: 9000 }],
+      },
+    ]);
+
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_001,
+      ),
+    ).resolves.toEqual({ created: 1, failed: 0, errors: [] });
+    expect(invoices.create).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoice_items.deleteMany).not.toHaveBeenCalled();
   });
 
   it('reports a cancelled keyed row as failed instead of created', async () => {

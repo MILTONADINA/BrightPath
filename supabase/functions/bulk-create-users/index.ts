@@ -10,22 +10,14 @@ import {
   batchTooLargeMessage,
   MAX_BULK_ACCOUNTS,
 } from "../_shared/batch-limits.ts";
-import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
-
-interface UserRecord {
-  email: string;
-  username: string;
-  full_name: string;
-  role: "student" | "teacher" | "parent" | "staff";
-  phone?: string;
-  admission_number?: string;
-  date_of_birth?: string;
-  gender?: string;
-  metadata?: Record<string, unknown>;
-}
+import {
+  type ProvisionedUserResources,
+  rollbackProvisionedUser,
+} from "../_shared/provisioning-rollback.ts";
+import { validateBulkUserBatch } from "./user-validation.ts";
 
 interface BulkCreateRequest {
-  users: UserRecord[];
+  users: unknown[];
   // Retained for wire compatibility only. Account-setup delivery is mandatory;
   // false can no longer create an account with no usable credential path.
   send_invitation_email?: boolean;
@@ -193,9 +185,13 @@ serve(async (req: Request) => {
       );
     }
 
+    // Normalize the complete runtime payload before the first Auth or database
+    // write. TypeScript interfaces do not validate JSON; a numeric spreadsheet
+    // date previously reached `.trim()` only after Auth/profile/role committed.
+    const validatedUsers = validateBulkUserBatch(users);
     const results = {
       success: [] as string[],
-      errors: [] as { email: string; error: string }[],
+      errors: [...validatedUsers.errors],
       // Kept for response compatibility. Secure setup failures are now rolled
       // back and counted in `errors`, so this collection remains empty.
       email_warnings: [] as { email: string; error: string }[],
@@ -204,20 +200,9 @@ serve(async (req: Request) => {
     const frontendUrl = Deno.env.get("FRONTEND_URL") ?? "";
 
     // Process each user
-    for (const userRecord of users) {
+    for (const userRecord of validatedUsers.valid) {
+      let provisioned: ProvisionedUserResources | null = null;
       try {
-        // Validate required fields
-        if (
-          !userRecord.email || !userRecord.username || !userRecord.full_name ||
-          !userRecord.role
-        ) {
-          results.errors.push({
-            email: userRecord.email || "unknown",
-            error: "Missing required fields: email, username, full_name, role",
-          });
-          continue;
-        }
-
         // Per-user role gate (R7-11): the caller may only mint a role whose
         // authority is <= their own. This blocks a same-tenant vertical
         // escalation where an admin tries to create an owner, or an unknown
@@ -266,6 +251,10 @@ serve(async (req: Request) => {
           });
           continue;
         }
+        provisioned = {
+          userId: authData.user.id,
+          tenantId: profile.tenant_id,
+        };
 
         // Create profile
         const { error: profileInsertError } = await supabase
@@ -304,6 +293,7 @@ serve(async (req: Request) => {
           });
           continue;
         }
+        provisioned.profile = true;
 
         // Assign role
         const { error: roleError } = await supabase
@@ -330,6 +320,7 @@ serve(async (req: Request) => {
           });
           continue;
         }
+        provisioned.role = true;
 
         // Create role-specific record. Only `students` is a real table here.
         // staff/teacher provisioning is the dedicated HR onboarding path
@@ -347,8 +338,8 @@ serve(async (req: Request) => {
           // constraint violation.
           const organizationId = profile.organization_id ?? profile.school_id;
           const { firstName, lastName } = splitFullName(userRecord.full_name);
-          const dateOfBirth = (userRecord.date_of_birth || "").trim();
-          const gender = (userRecord.gender || "").trim();
+          const dateOfBirth = userRecord.date_of_birth ?? "";
+          const gender = userRecord.gender ?? "";
 
           let validationError: string | null = null;
           if (!organizationId) {
@@ -409,6 +400,7 @@ serve(async (req: Request) => {
             continue;
           }
           studentCreated = true;
+          provisioned.student = true;
         }
 
         // A generated random password is never exposed. Provisioning therefore
@@ -446,9 +438,13 @@ serve(async (req: Request) => {
           continue;
         }
 
+        provisioned = null;
         results.success.push(userRecord.email);
       } catch (error: unknown) {
         console.error(`Failed to create user ${userRecord.email}:`, error);
+        if (provisioned) {
+          await rollbackProvisionedUser(supabase, provisioned);
+        }
         results.errors.push({
           email: userRecord.email || "unknown",
           error: "User creation failed",

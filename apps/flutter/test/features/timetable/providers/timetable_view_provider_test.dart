@@ -261,6 +261,83 @@ void main() {
       expect(feed.isFromCache, isTrue);
     });
 
+    test('an authoritative empty feed remains available offline', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        const [],
+        feedScope: 'u1:teacher',
+      );
+      final container = _container(
+        _OfflineApi(),
+        roles: ['teacher'],
+        userId: 'u1',
+        database: db,
+      );
+
+      final feed = await container.read(timetableFeedProvider.future);
+
+      expect(feed.rows, isEmpty);
+      expect(feed.cachedAt, isNotNull);
+      expect(feed.isFromCache, isTrue);
+    });
+
+    test('a student with no section clears only their prior cached feed',
+        () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'stale-slot', 'subject': 'Old class'},
+        ],
+        feedScope: 'stu-user:student',
+      );
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'sibling-slot', 'subject': 'Sibling class'},
+        ],
+        feedScope: 'sibling:student',
+      );
+      final before = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'stu-user:student',
+      );
+      expect(before.rows, isNotEmpty);
+
+      final api = MapApiClient({
+        '/students/by-profile/stu-user/with-enrollments': {
+          'data': {'student_enrollments': <dynamic>[]},
+        },
+      });
+      final container = _container(
+        api,
+        roles: ['student'],
+        userId: 'stu-user',
+        database: db,
+      );
+
+      expect(await container.read(timetableProvider.future), isEmpty);
+      final cleared = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'stu-user:student',
+      );
+      final sibling = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'sibling:student',
+      );
+      expect(cleared.rows, isEmpty);
+      expect(cleared.cachedAt, isNotNull);
+      expect(sibling.rows, isNotEmpty);
+      expect(sibling.rows.single['id'], 'sibling-slot');
+    });
+
     test('a superseded user request cannot write after account replacement',
         () async {
       final db = AppDatabase(NativeDatabase.memory());

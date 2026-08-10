@@ -66,22 +66,24 @@ final timetableFeedProvider =
       rows = unwrapList(response.data);
     } else if (isTeacher && !isStudent && !isParent) {
       if (userId == null) {
-        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+        rows = const <Map<String, dynamic>>[];
+      } else {
+        final response = await api.get<dynamic>(
+          '/timetables/teacher/$userId/schedule',
+        );
+        rows = unwrapList(response.data);
       }
-      final response = await api.get<dynamic>(
-        '/timetables/teacher/$userId/schedule',
-      );
-      rows = unwrapList(response.data);
     } else if (isStudent && userId != null) {
       final classSectionId = await resolveOwnClassSectionId(api, userId);
       if (classSectionId == null) {
-        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+        rows = const <Map<String, dynamic>>[];
+      } else {
+        final response = await api
+            .get<dynamic>('/timetables/class/$classSectionId/schedule');
+        rows = unwrapList(response.data);
       }
-      final response =
-          await api.get<dynamic>('/timetables/class/$classSectionId/schedule');
-      rows = unwrapList(response.data);
     } else {
-      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+      rows = const <Map<String, dynamic>>[];
     }
     if (!requestIsCurrent()) {
       return const TimetableFeed.live(<Map<String, dynamic>>[]);
@@ -112,7 +114,7 @@ final timetableFeedProvider =
         tenantId,
         feedScope: feedScope,
       );
-      if (cached.rows.isNotEmpty) return cached;
+      if (cached.cachedAt != null) return cached;
     }
     rethrow;
   }

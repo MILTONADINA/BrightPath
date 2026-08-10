@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 // import { supabase } from "@/integrations/supabase/client"; // Removed
 import { formatCurrency } from "@/lib/utils";
@@ -40,19 +41,14 @@ const StudentFees = () => {
   const { profile } = useAuth(); // Used for currency and tenant_id check indirectly
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useStudentProfile();
+  const { data: studentData, isLoading: studentLoading, error: studentError, refetch: retryStudent } = useStudentProfile();
 
   // Get invoices
   // Cast the hook result if needed, but the hook is typed to return StudentInvoice[] (compatible with UI usage?)
-  const { data: invoices, isLoading: invoicesLoading } = useStudentInvoices(studentData?.id);
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: retryInvoices } = useStudentInvoices(studentData?.id);
 
   // Get payments
-  const { data: payments, isLoading: paymentsLoading } = useStudentPayments(invoices);
-
-  // Calculate summary
-  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-  const totalOutstanding = totalInvoiced - totalPaid;
+  const { data: payments, isLoading: paymentsLoading, error: paymentsError, refetch: retryPayments } = useStudentPayments(invoices);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -97,6 +93,25 @@ const StudentFees = () => {
     );
   }
 
+  const failedRequest = studentError
+    ? { error: studentError, title: "Unable to load student profile", retry: retryStudent }
+    : invoicesError
+      ? { error: invoicesError, title: "Unable to load invoices", retry: retryInvoices }
+      : paymentsError
+        ? { error: paymentsError, title: "Unable to load payment history", retry: retryPayments }
+        : null;
+
+  if (failedRequest) {
+    return (
+      <ErrorState
+        error={failedRequest.error}
+        title={failedRequest.title}
+        message="Your fee totals and history are hidden because the account data is incomplete."
+        retry={() => void failedRequest.retry()}
+      />
+    );
+  }
+
   if (!studentData) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -113,6 +128,10 @@ const StudentFees = () => {
       </Box>
     );
   }
+
+  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
+  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+  const totalOutstanding = totalInvoiced - totalPaid;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

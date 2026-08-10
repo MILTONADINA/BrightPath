@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,15 +10,18 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const { queryState } = vi.hoisted(() => ({
+  queryState: {
+    student: { data: { id: 'stu1', user_id: 'u1' } as unknown, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+    invoices: { data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 2500, status: 'partial', due_date: '2025-06-01', description: 'Term 1 Fees', terms: { name: 'Term 1' }, academic_years: { name: '2025' } }] as unknown, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+    payments: { data: [] as unknown, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  },
+}));
+
 vi.mock('@/hooks/useStudentPortal', () => ({
-  useStudentProfile: () => ({ data: { id: 'stu1', user_id: 'u1' }, isLoading: false }),
-  useStudentInvoices: () => ({
-    data: [
-      { id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 2500, status: 'partial', due_date: '2025-06-01', description: 'Term 1 Fees', terms: { name: 'Term 1' }, academic_years: { name: '2025' } }
-    ],
-    isLoading: false
-  }),
-  useStudentPayments: () => ({ data: [], isLoading: false }),
+  useStudentProfile: () => queryState.student,
+  useStudentInvoices: () => queryState.invoices,
+  useStudentPayments: () => queryState.payments,
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -60,6 +63,12 @@ vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ title, description }: any) => <div data-testid="page-header"><h1>{title}</h1><p>{description}</p></div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, message, retry }: any) => (
+    <div role="alert"><span>{title}</span><span>{message}</span><button onClick={retry}>Retry</button></div>
+  ),
+}));
+
 vi.mock('@/pages/student/StudentPaymentHistory', () => ({
   StudentPaymentHistory: ({ payments }: any) => <div data-testid="payment-history">PaymentHistory</div>
 }));
@@ -72,6 +81,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentFees', () => {
+  beforeEach(() => {
+    queryState.student = { data: { id: 'stu1', user_id: 'u1' }, isLoading: false, error: null, refetch: vi.fn() };
+    queryState.invoices = {
+      data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 2500, status: 'partial', due_date: '2025-06-01', description: 'Term 1 Fees', terms: { name: 'Term 1' }, academic_years: { name: '2025' } }],
+      isLoading: false, error: null, refetch: vi.fn(),
+    };
+    queryState.payments = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StudentFees />);
     expect(container).toBeTruthy();
@@ -100,6 +118,52 @@ describe('StudentFees', () => {
   it('renders fee statements section', () => {
     const { getByText } = wrap(<StudentFees />);
     expect(getByText('Fee Statements')).toBeTruthy();
+  });
+
+  it('distinguishes a profile read failure from a missing student and retries it', () => {
+    queryState.student.error = new Error('profile outage');
+    queryState.student.data = undefined;
+    const { getByRole, getByText, queryByText } = wrap(<StudentFees />);
+
+    expect(getByRole('alert').textContent).toContain('Unable to load student profile');
+    expect(queryByText('Student profile not found. Please contact your administrator.')).toBeNull();
+    expect(queryByText('INV-001')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(queryState.student.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides totals and history when the invoice request fails', () => {
+    queryState.invoices.error = new Error('invoice outage');
+    queryState.invoices.data = undefined;
+    const { getByRole, getByText, queryByText } = wrap(<StudentFees />);
+
+    expect(getByRole('alert').textContent).toContain('Unable to load invoices');
+    expect(queryByText('Total Invoiced')).toBeNull();
+    expect(queryByText('No invoices found.')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(queryState.invoices.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides totals and history when the payment request fails', () => {
+    queryState.payments.error = new Error('payment outage');
+    queryState.payments.data = undefined;
+    const { getByRole, getByText, queryByTestId, queryByText } = wrap(<StudentFees />);
+
+    expect(getByRole('alert').textContent).toContain('Unable to load payment history');
+    expect(queryByText('Total Paid')).toBeNull();
+    expect(queryByTestId('payment-history')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(queryState.payments.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('still renders a genuine empty invoice response as an empty zero ledger', () => {
+    queryState.invoices.data = [];
+    queryState.payments.data = [];
+    const { getAllByText, getByText, queryByRole } = wrap(<StudentFees />);
+
+    expect(queryByRole('alert')).toBeNull();
+    expect(getByText('No invoices found.')).toBeTruthy();
+    expect(getAllByText('KES 0').length).toBeGreaterThan(0);
   });
 });
 

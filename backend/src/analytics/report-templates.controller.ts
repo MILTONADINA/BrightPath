@@ -28,6 +28,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ReportTemplatesService } from './report-templates.service';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
 
 class ReportTemplateBodyDto {
   @IsOptional()
@@ -71,7 +75,8 @@ const TPL_ROLES = [
 @ApiTags('Reports')
 @ApiBearerAuth('supabase-jwt')
 @Controller('reports')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@RequireEntitlement('custom_reports')
 export class ReportTemplatesController {
   constructor(private readonly service: ReportTemplatesService) {}
 

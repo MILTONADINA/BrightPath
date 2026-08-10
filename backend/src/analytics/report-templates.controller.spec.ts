@@ -3,6 +3,11 @@ import { ReportTemplatesController } from './report-templates.controller';
 import { ReportTemplatesService } from './report-templates.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  FeatureEntitlementGuard,
+  REQUIRED_ENTITLEMENT_KEY,
+} from '../entitlements/feature-entitlement.guard';
 
 describe('ReportTemplatesController', () => {
   let controller: ReportTemplatesController;
@@ -23,6 +28,8 @@ describe('ReportTemplatesController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<ReportTemplatesController>(
@@ -33,6 +40,19 @@ describe('ReportTemplatesController', () => {
 
   it('is defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('is backend-gated by the custom_reports entitlement', () => {
+    const guards =
+      (Reflect.getMetadata(GUARDS_METADATA, ReportTemplatesController) as
+        | Array<{ name?: string }>
+        | undefined) ?? [];
+    expect(guards.map((guard) => guard.name)).toContain(
+      'FeatureEntitlementGuard',
+    );
+    expect(
+      Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, ReportTemplatesController),
+    ).toBe('custom_reports');
   });
 
   it('delegates list to the service with the caller sub', async () => {

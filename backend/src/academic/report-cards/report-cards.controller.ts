@@ -25,6 +25,10 @@ import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
 import { QueueService } from '../../queues/queue.service';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../../entitlements/feature-entitlement.guard';
 
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
@@ -83,6 +87,8 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
+  @UseGuards(FeatureEntitlementGuard)
+  @RequireEntitlement('custom_reports')
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiQuery({

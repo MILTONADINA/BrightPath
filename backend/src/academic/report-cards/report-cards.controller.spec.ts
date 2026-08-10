@@ -8,6 +8,11 @@ import { QueueService } from '../../queues/queue.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  FeatureEntitlementGuard,
+  REQUIRED_ENTITLEMENT_KEY,
+} from '../../entitlements/feature-entitlement.guard';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
@@ -26,6 +31,8 @@ describe('ReportCardsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<ReportCardsController>(ReportCardsController);
@@ -36,6 +43,20 @@ describe('ReportCardsController', () => {
   });
 
   describe('generateBulkReportCards', () => {
+    it('is backend-gated by the custom_reports entitlement', () => {
+      const handler = ReportCardsController.prototype.generateBulkReportCards;
+      const guards =
+        (Reflect.getMetadata(GUARDS_METADATA, handler) as
+          | Array<{ name?: string }>
+          | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'FeatureEntitlementGuard',
+      );
+      expect(Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, handler)).toBe(
+        'custom_reports',
+      );
+    });
+
     it('should offload to queue and return jobId', async () => {
       const mockSvc = { generateReportCard: jest.fn() };
       const mockQueue = {
@@ -53,6 +74,8 @@ describe('ReportCardsController', () => {
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
         .useValue({ canActivate: () => true })
         .compile();
       const ctrl = mod.get(ReportCardsController);
@@ -84,6 +107,8 @@ describe('ReportCardsController', () => {
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
         .useValue({ canActivate: () => true })
         .compile();
       const ctrl = mod.get(ReportCardsController);
@@ -182,6 +207,8 @@ describe('ReportCardsController', () => {
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
         .useValue({ canActivate: () => true })
         .compile();
       app = mod.createNestApplication();

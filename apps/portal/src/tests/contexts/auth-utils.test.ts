@@ -172,6 +172,22 @@ describe('auth-utils', () => {
       expect(result).toEqual([{ role: 'platform_admin' }]);
     });
 
+    it.each([
+      ['accountant', 'finance'],
+      ['headmaster', 'principal'],
+      ['headmistress', 'principal'],
+      ['head_teacher', 'principal'],
+    ])('normalizes backend-supported alias %s to %s', (raw, canonical) => {
+      expect(normalizeRoles([{ role: raw }])).toEqual([{ role: canonical }]);
+    });
+
+    it('normalizes role casing and surrounding whitespace before alias lookup', () => {
+      expect(normalizeRoles([{ role: '  HEADMASTER  ' }, { role: ' Teacher ' }])).toEqual([
+        { role: 'principal' },
+        { role: 'teacher' },
+      ]);
+    });
+
     it('keeps standard roles unchanged', () => {
       const result = normalizeRoles([{ role: 'teacher' }]);
       expect(result).toEqual([{ role: 'teacher' }]);

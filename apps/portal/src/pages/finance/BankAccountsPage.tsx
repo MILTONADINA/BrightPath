@@ -22,7 +22,7 @@ import TextField from "@mui/material/TextField";
 import { useState } from "react";
 
 // BankAccount shape is inferred from useBankAccounts() (canonical @/lib/api/financial
-// type: account_name / balance / bank_name / account_number / last_synced_at).
+// type: account_name / bank_name / account_number / last_synced_at).
 // Bank transactions are per-account (GET /finance/bank-accounts/:id/transactions),
 // so an account must be selected before any transactions can load.
 export default function BankAccountsPage() {
@@ -51,7 +51,6 @@ export default function BankAccountsPage() {
   const typedAccounts = accounts || [];
   const typedTransactions = transactions || [];
   const selectedAccount = typedAccounts.find((a) => a.id === effectiveAccountId);
-  const totalBalance = typedAccounts.reduce((sum, a) => sum + (a.balance || 0), 0);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -67,10 +66,13 @@ export default function BankAccountsPage() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Balance</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Account Balances</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${totalBalance.toLocaleString()}</Box></CardContent>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Unavailable</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>No reconciled bank feed</Box>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -93,7 +95,7 @@ export default function BankAccountsPage() {
                     <TableCell sx={{ fontWeight: 500 }}>{acc.account_name}</TableCell>
                     <TableCell>{acc.bank_name}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>****{acc.account_number?.slice(-4)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${(acc.balance || 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', color: 'text.secondary' }}>Unavailable</TableCell>
                     <TableCell>{acc.last_synced_at ? format(new Date(acc.last_synced_at), "MMM d, HH:mm") : "Never"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => syncAccount.mutate(acc.id)} disabled={syncAccount.isPending}><SyncIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Sync</Button></TableCell>
                   </TableRow>

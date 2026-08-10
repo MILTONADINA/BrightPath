@@ -91,4 +91,17 @@ describe('BankAccountsPage', () => {
     expect(getByText('Fee payment')).toBeTruthy();
     expect(getByText('credit')).toBeTruthy();
   });
+
+  it('does not present backend placeholder balances as real dollar amounts', () => {
+    const { getAllByText, getByText, queryByText } = wrap(<BankAccountsPage />);
+
+    // Guard against a vacuous balance assertion: both configured accounts rendered.
+    expect(getAllByText('Operations').length).toBeGreaterThan(0);
+    expect(getAllByText('Payroll').length).toBeGreaterThan(0);
+    expect(getAllByText('2').length).toBeGreaterThan(0);
+    expect(getAllByText('Unavailable')).toHaveLength(3);
+    expect(queryByText('$1,500')).toBeNull();
+    expect(queryByText('$1,000')).toBeNull();
+    expect(queryByText('$500')).toBeNull();
+  });
 });

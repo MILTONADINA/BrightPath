@@ -78,6 +78,21 @@ describe('CountrySelectionStep', () => {
     expect(screen.getByText('Nigeria')).toBeTruthy();
   });
 
+  it('keeps all 54 backend countries when currency is an ISO code string', async () => {
+    const wireCountries = Array.from({ length: 54 }, (_, index) => ({
+      id: `C${String(index + 1).padStart(2, '0')}`,
+      name: `Country ${index + 1}`,
+      currency: 'KES',
+    }));
+    expect(wireCountries).toHaveLength(54);
+    (fetchCountries as ReturnType<typeof vi.fn>).mockResolvedValueOnce(wireCountries);
+
+    wrap(<CountrySelectionStep onNext={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText('Country 54')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('enables Continue and calls onNext with the selected country id', async () => {
     const onNext = vi.fn();
     wrap(<CountrySelectionStep onNext={onNext} />);

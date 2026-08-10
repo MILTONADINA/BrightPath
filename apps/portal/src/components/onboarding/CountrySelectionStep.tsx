@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { fetchCountries } from "@/lib/api/settings";
 import { useToast } from "@/hooks/useToast";
 import { CountryPreset } from "@/types/common";
+import { normalizeCountryPreset } from "./normalize-country-preset";
 import { Box } from "@mui/material";
 
 // Fallback countries in case database query fails
@@ -106,28 +107,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     try {
       const data = await fetchCountries();
 
-      // Properly transform JSONB currency data to match CountryPreset type
-      const transformedCountries: CountryPreset[] = (data || []).map((item) => {
-        const currencyData =
-          typeof item.currency === "string"
-            ? JSON.parse(item.currency)
-            : item.currency;
-
-        return {
-          id: item.id,
-          name: item.name || "Unknown Country",
-          currency: {
-            code: currencyData?.code || "",
-            symbol: currencyData?.symbol || "",
-            name: currencyData?.name || currencyData?.code || "",
-          },
-          education: item.education || {},
-          formats: item.formats || {},
-          messaging: item.messaging || {},
-          created_at: item.created_at || "",
-          updated_at: item.updated_at || "",
-        };
-      });
+      const transformedCountries = (data || []).map(normalizeCountryPreset);
 
       // Use fallback if no countries returned
       if (transformedCountries.length === 0) {
@@ -266,8 +246,8 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                   <span>Currency:</span>
                   <Box component="span" sx={{ fontWeight: 500 }}>
-                    {country.currency?.code || "N/A"} (
-                    {country.currency?.symbol || ""})
+                    {country.currency?.code || "N/A"}
+                    {country.currency?.symbol ? ` (${country.currency.symbol})` : ""}
                   </Box>
                 </Box>
               </CardContent>

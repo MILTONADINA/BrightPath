@@ -254,7 +254,8 @@ describe('learner grade visibility', () => {
   it('threads learner-only mode through every mixed-role report controller', () => {
     const req = {
       user: { sub: 'user-1', tenant_id: 'tenant-1' },
-      userRoles: ['parent'],
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
     } as any;
     const report = {
       gradeCard: jest.fn(),
@@ -305,6 +306,38 @@ describe('learner grade visibility', () => {
       'student-1',
       undefined,
       true,
+    );
+  });
+
+  it('preserves draft visibility when a staff role actually authorized the report route', () => {
+    const req = {
+      user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent', 'teacher'],
+      authorizedRoles: ['parent', 'teacher'],
+    } as any;
+    const report = {
+      gradeCard: jest.fn(),
+      subjectPerformance: jest.fn(),
+    };
+    const stats = { studentStats: jest.fn() };
+    const controller = new GradesStudentReportController(
+      report as any,
+      stats as any,
+    );
+
+    controller.studentStats('student-1', {} as any, req);
+    controller.studentGradeCard('student-1', req);
+    controller.studentSubjectPerformance('student-1', req);
+
+    expect(stats.studentStats).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
+      undefined,
+    );
+    expect(report.gradeCard).toHaveBeenCalledWith('teacher-1', 'student-1');
+    expect(report.subjectPerformance).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
     );
   });
 

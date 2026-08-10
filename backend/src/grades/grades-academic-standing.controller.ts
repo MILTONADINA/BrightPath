@@ -99,7 +99,7 @@ export class GradesAcademicStandingController {
     @Query() query: TermFilterQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.service.performance(
         req.user.sub,
         studentId,

@@ -4,6 +4,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
+import {
+  deriveSchoolProvisioningId,
+  evaluateGroupProvisioning,
+  type GroupSchoolResult,
+} from "./school-provisioning.ts";
 
 interface GroupOrgRequest {
   action: "create-org" | "add-schools";
@@ -134,7 +139,7 @@ serve(async (req) => {
         },
       );
     } else if (body.action === "add-schools") {
-      if (!body.organization_id || !body.schools) {
+      if (!body.organization_id || !body.schools?.length) {
         throw new Error("Missing organization_id or schools");
       }
 
@@ -160,15 +165,28 @@ serve(async (req) => {
         throw new Error("Invalid organization_id");
       }
 
-      // Create schools and invitations
-      const results = [];
+      // Create schools and invitations. The stable school UUID plus exact-row
+      // recovery make a retry safe after either a duplicate-key response or a
+      // committed insert whose response was lost.
+      const results: GroupSchoolResult[] = [];
       for (const school of body.schools) {
+        const schoolId = await deriveSchoolProvisioningId(
+          context.tenantId,
+          parentOrg.id,
+          {
+            name: school.name,
+            countryCode: school.country_code,
+            region: school.region,
+            institutionLevel: school.institution_level,
+          },
+        );
         // Create school (organization record with type='school')
         // Same as above: country_code/region/institution_level are not real
         // columns on `organizations` — persist them under `settings` JSONB.
         const { data: newSchool, error: schoolError } = await serviceClient
           .from("organizations")
           .insert({
+            id: schoolId,
             tenant_id: context.tenantId,
             parent_organization_id: parentOrg.id,
             name: school.name,
@@ -182,15 +200,37 @@ serve(async (req) => {
           .select()
           .single();
 
-        if (schoolError) {
-          console.error(`Failed to create school ${school.name}:`, schoolError);
-          continue;
+        let provisionedSchool = newSchool;
+        if (schoolError || !newSchool) {
+          const { data: recoveredSchool, error: recoveryError } =
+            await serviceClient
+              .from("organizations")
+              .select("id, tenant_id, parent_organization_id, type")
+              .eq("id", schoolId)
+              .eq("tenant_id", context.tenantId)
+              .eq("parent_organization_id", parentOrg.id)
+              .eq("type", "school")
+              .maybeSingle();
+          if (recoveryError || !recoveredSchool) {
+            console.error(
+              `Failed to create school ${school.name}:`,
+              schoolError,
+            );
+            results.push({
+              school_name: school.name,
+              invitation_created: false,
+              principal_invited: false,
+              error: "School could not be provisioned",
+            });
+            continue;
+          }
+          provisionedSchool = recoveredSchool;
         }
 
         // Persist the token in the same v2 store consumed by the live NestJS
         // preview/acceptance endpoints. The retired `user_invitations` table is
         // intentionally no longer readable by that flow.
-        const token = crypto.randomUUID() +
+        let token = crypto.randomUUID() +
           crypto.randomUUID().replace(/-/g, "");
         const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
         const normalizedPrincipalEmail = school.principal_email.trim()
@@ -205,8 +245,8 @@ serve(async (req) => {
             email: normalizedPrincipalEmail,
             role: "principal",
             tenant_id: context.tenantId,
-            school_id: newSchool.id,
-            organization_id: newSchool.id,
+            school_id: provisionedSchool.id,
+            organization_id: provisionedSchool.id,
             invited_by: context.userId,
             invitation_token: token,
             username: `${usernameBase}-${token.slice(0, 8)}`,
@@ -215,15 +255,44 @@ serve(async (req) => {
             status: "pending",
           });
 
-        const invitationCreated = !inviteError;
+        let invitationCreated = !inviteError;
+        let invitationAlreadyAccepted = false;
         if (inviteError) {
-          console.error(
-            `Failed to create invitation for ${school.principal_email}:`,
-            inviteError,
-          );
+          // A retry, concurrent request, or lost insert response reaches the
+          // unique (tenant,email) constraint. Reuse only the exact target-school
+          // invitation; never adopt an unrelated tenant invitation.
+          const { data: existingInvitation, error: existingInviteError } =
+            await serviceClient
+              .from("user_invitations_v2")
+              .select(
+                "invitation_token, school_id, organization_id, status, expires_at",
+              )
+              .eq("tenant_id", context.tenantId)
+              .eq("email", normalizedPrincipalEmail)
+              .maybeSingle();
+          const linkedSchoolId = existingInvitation?.organization_id ??
+            existingInvitation?.school_id;
+          const pendingAndUsable = existingInvitation?.status === "pending" &&
+            new Date(existingInvitation.expires_at).getTime() > Date.now();
+          invitationAlreadyAccepted = existingInvitation?.status === "accepted";
+          if (
+            !existingInviteError &&
+            linkedSchoolId === provisionedSchool.id &&
+            (pendingAndUsable || invitationAlreadyAccepted)
+          ) {
+            token = existingInvitation.invitation_token;
+            invitationCreated = true;
+          } else {
+            console.error(
+              `Failed to create invitation for ${school.principal_email}:`,
+              inviteError,
+            );
+          }
         }
 
-        const delivery = invitationCreated
+        const delivery = invitationAlreadyAccepted
+          ? { delivered: true }
+          : invitationCreated
           ? await dispatchPrincipalInvitation(serviceClient, serviceKey, {
             email: school.principal_email,
             token,
@@ -234,40 +303,49 @@ serve(async (req) => {
           : { delivered: false, error: "Invitation was not persisted" };
         if (!delivery.delivered) {
           console.error(
-            `Failed to deliver principal invitation for school ${newSchool.id}`,
+            `Failed to deliver principal invitation for school ${provisionedSchool.id}`,
           );
         }
 
         results.push({
-          school_id: newSchool.id,
+          school_name: school.name,
+          school_id: provisionedSchool.id,
           invitation_created: invitationCreated,
           principal_invited: invitationCreated && delivery.delivered,
+          ...(
+            invitationCreated && delivery.delivered
+              ? {}
+              : { error: "Principal invitation was not completed" }
+          ),
         });
       }
 
-      // Mark onboarding complete
-      const { error: completionError } = await serviceClient
-        .from("profiles")
-        .update({ onboarding_complete: true })
-        .eq("id", context.userId)
-        .eq("tenant_id", context.tenantId);
-      if (completionError) {
-        throw new Error("Failed to complete group onboarding");
+      const batchOutcome = evaluateGroupProvisioning({
+        requestedSchoolCount: body.schools.length,
+        results,
+      });
+      if (batchOutcome.complete) {
+        const { error: completionError } = await serviceClient
+          .from("profiles")
+          .update({ onboarding_complete: true })
+          .eq("id", context.userId)
+          .eq("tenant_id", context.tenantId);
+        if (completionError) {
+          throw new Error("Failed to complete group onboarding");
+        }
       }
 
-      const allInvitationsDelivered = results.every((result) =>
-        result.principal_invited
-      );
       return new Response(
         JSON.stringify({
-          success: allInvitationsDelivered,
-          ...(allInvitationsDelivered ? {} : {
-            error: "One or more principal invitations were not delivered",
+          success: batchOutcome.success,
+          ...(batchOutcome.success ? {} : {
+            error:
+              "One or more schools or principal invitations were not completed",
           }),
           schools_created: results,
         }),
         {
-          status: allInvitationsDelivered ? 200 : 502,
+          status: batchOutcome.success ? 200 : 502,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",

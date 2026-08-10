@@ -45,8 +45,26 @@ Deno.test("group onboarding persists principal tokens in the canonical v2 invita
   );
   assert(
     src.includes("invitation_token: token") &&
-      src.includes("school_id: newSchool.id") &&
-      src.includes("organization_id: newSchool.id"),
+      src.includes("school_id: provisionedSchool.id") &&
+      src.includes("organization_id: provisionedSchool.id"),
     "the canonical invitation must carry the live token and target school ownership",
+  );
+});
+
+Deno.test("group onboarding accounts for every requested school before completing", () => {
+  assert(
+    src.includes("deriveSchoolProvisioningId") &&
+      src.includes("evaluateGroupProvisioning"),
+    "school creation must be replay-safe and completion must use an explicit batch outcome",
+  );
+  assert(
+    src.includes("requestedSchoolCount: body.schools.length"),
+    "the empty/omitted-results case must be compared with the requested batch size",
+  );
+  assert(
+    src.includes("if (batchOutcome.complete)") &&
+      src.indexOf("if (batchOutcome.complete)") <
+        src.indexOf("onboarding_complete: true"),
+    "onboarding_complete must only be written after the whole batch succeeds",
   );
 });

@@ -716,6 +716,7 @@ describe('InstitutionController', () => {
       expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
         'user-1',
         's1',
+        undefined,
       );
     });
   });
@@ -2811,6 +2812,7 @@ describe('InstitutionController', () => {
     controller.createUniversityApplication(req, application as any);
     controller.updateUniversityApplication(req, 'application-1', update);
     controller.withdrawSubjectCombination(req, withdrawal);
+    controller.getCareerAssessments(req, 'peer-1');
 
     expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith(
       'student-1',
@@ -2827,5 +2829,10 @@ describe('InstitutionController', () => {
     expect(
       mockSecondaryService.withdrawSubjectCombination,
     ).toHaveBeenCalledWith('student-1', withdrawal, ['student']);
+    expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
+      'student-1',
+      'peer-1',
+      ['student'],
+    );
   });
 });

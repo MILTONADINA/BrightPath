@@ -129,7 +129,11 @@ export class InstitutionSecondaryUniController {
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    return this.secondaryService.getCareerAssessments(req.user.sub, studentId);
+    return this.secondaryService.getCareerAssessments(
+      req.user.sub,
+      studentId,
+      req.authorizedRoles ?? req.userRoles,
+    );
   }
 
   @Post('secondary/career-assessments')

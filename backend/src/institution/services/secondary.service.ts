@@ -90,8 +90,16 @@ export class SecondaryService {
       rolesOverride,
     );
   }
-  getCareerAssessments(userId: string, studentId: string) {
-    return this.careerAssessment.getCareerAssessments(userId, studentId);
+  getCareerAssessments(
+    userId: string,
+    studentId: string,
+    rolesOverride?: string[],
+  ) {
+    return this.careerAssessment.getCareerAssessments(
+      userId,
+      studentId,
+      rolesOverride,
+    );
   }
   listCareerAssessments(userId: string, limit?: number) {
     return this.careerList.listCareerAssessments(userId, limit);

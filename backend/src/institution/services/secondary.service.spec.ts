@@ -57,6 +57,7 @@ describe('SecondaryService', () => {
     academic_years: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn(), count: jest.fn() },
+    guardians: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
     // R5-18 IDOR guard resolves the caller's roles from user_roles; an empty
     // result means non-restricted (staff/internal) so tenant scoping is unchanged.
@@ -220,6 +221,27 @@ describe('SecondaryService', () => {
         where: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  it('threads route-authorized learner roles through the career ownership guard', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'nurse' }]);
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+    mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getCareerAssessments(userId, 'other-student', ['parent']),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('retains career access for a staff role that authorized the route', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.getCareerAssessments(userId, 'student-1', ['teacher']),
+    ).resolves.toEqual([]);
   });
 
   it('listCareerAssessments delegates and scopes to tenant', async () => {

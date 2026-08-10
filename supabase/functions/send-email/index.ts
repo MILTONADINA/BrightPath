@@ -1,6 +1,15 @@
 // Edge Function: Send Email
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  deliveryReplayResponse,
+  DeliveryIdempotencyError,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import {
   PROVIDER_UNAVAILABLE_STATUS,
@@ -70,6 +79,42 @@ serve(async (req: Request) => {
       );
     }
 
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-email",
+      requestKey,
+      payload: { recipients, subject, html, text, fromEmail, reply_to },
+    });
+    const replayDb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(replayDb, replayIdentity, "/send-email"),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+      });
+    }
+    const completedResponse = async (
+      body: Record<string, unknown>,
+      status = 200,
+    ) => {
+      await completeDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email",
+        status,
+        body,
+      );
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+      });
+    };
+
     if (resendApiKey) {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -92,10 +137,7 @@ serve(async (req: Request) => {
         throw new Error(data.message || "Resend error");
       }
 
-      return new Response(JSON.stringify({ success: true, id: data.id }), {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      });
+      return await completedResponse({ success: true, id: data.id });
     }
 
     if (sendgridApiKey) {
@@ -123,10 +165,7 @@ serve(async (req: Request) => {
         throw new Error(`SendGrid error: ${error}`);
       }
 
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      });
+      return await completedResponse({ success: true });
     }
 
     // Unreachable in practice (the no-provider case returns an unavailable
@@ -141,10 +180,17 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Send email error:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
-      JSON.stringify({ error: "Failed to send email" }),
+      JSON.stringify({
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send email",
+      }),
       {
-        status: 500,
+        status,
         headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       }
     );

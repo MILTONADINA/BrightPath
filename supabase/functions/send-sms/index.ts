@@ -6,6 +6,14 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  deliveryReplayResponse,
+  DeliveryIdempotencyError,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import {
   PROVIDER_UNAVAILABLE_STATUS,
   unconfiguredDelivery,
 } from "../_shared/unconfigured-delivery.ts";
@@ -191,6 +199,44 @@ serve(async (req: Request) => {
       );
     }
 
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-sms",
+      tenantId: tenant_id,
+      requestKey,
+      payload: { to: formattedPhone, message },
+    });
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-sms",
+        tenant_id,
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    const completedResponse = async (
+      body: Record<string, unknown>,
+      status = 200,
+    ) => {
+      await completeDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-sms",
+        status,
+        body,
+      );
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    };
+
     // Use Africa's Talking if available
     if (africasTalkingApiKey && africasTalkingUsername) {
       const response = await fetch(
@@ -220,18 +266,19 @@ serve(async (req: Request) => {
           recipient.messageId
         );
 
-        return new Response(
-          JSON.stringify({
+        return await completedResponse(
+          {
             success: recipient.status === "Success",
             message_id: recipient.messageId,
             cost: recipient.cost,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
           }
         );
       }
+
+      return await completedResponse(
+        { success: false, error: "SMS provider returned no recipient result" },
+        502,
+      );
     }
 
     // Use Infobip as fallback
@@ -256,14 +303,10 @@ serve(async (req: Request) => {
       const outcome = classifyInfobipResult(response.ok, data);
       await logSms(outcome.logStatus, "infobip", outcome.messageId);
 
-      return new Response(
-        JSON.stringify({
+      return await completedResponse(
+        {
           success: outcome.success,
           message_id: outcome.messageId,
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -271,10 +314,17 @@ serve(async (req: Request) => {
     throw new Error("No SMS provider configured");
   } catch (error) {
     console.error("Send SMS error:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
-      JSON.stringify({ error: "Failed to send SMS" }),
+      JSON.stringify({
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send SMS",
+      }),
       {
-        status: 500,
+        status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );

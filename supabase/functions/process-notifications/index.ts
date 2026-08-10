@@ -187,6 +187,7 @@ serve(async (req: Request) => {
                 subject: title,
                 text: message,
               },
+              headers: { "x-idempotency-key": replayKey },
             })
             .catch(() => {});
         }

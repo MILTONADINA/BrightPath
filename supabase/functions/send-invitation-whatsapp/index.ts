@@ -63,12 +63,14 @@ serve(async (req) => {
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
     const resolvedTenantId = bodyTenantId;
+    const deliveryIdempotencyKey = req.headers.get("x-idempotency-key")?.trim();
 
-    if (!phone || !message || !resolvedTenantId) {
+    if (!phone || !message || !resolvedTenantId || !deliveryIdempotencyKey) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: "Missing required fields: phone, message, tenant_id",
+          error:
+            "Missing required fields: phone, message, tenant_id, x-idempotency-key",
         }),
         {
           status: 400,
@@ -98,6 +100,7 @@ serve(async (req) => {
         },
         headers: {
           Authorization: authHeader,
+          "x-idempotency-key": deliveryIdempotencyKey,
         },
       });
 

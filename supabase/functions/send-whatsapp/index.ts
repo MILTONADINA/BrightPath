@@ -23,6 +23,14 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  deliveryReplayResponse,
+  DeliveryIdempotencyError,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import {
   PROVIDER_UNAVAILABLE_STATUS,
   unconfiguredDelivery,
 } from "../_shared/unconfigured-delivery.ts";
@@ -216,6 +224,38 @@ serve(async (req) => {
       }
     }
 
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-whatsapp",
+      tenantId,
+      requestKey,
+      payload: {
+        recipients: recipients.map(({ phone }) => phone),
+        message,
+        notification_id,
+        media_url,
+        template_name,
+        template_params,
+      },
+    });
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-whatsapp",
+        tenantId,
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     for (const { raw: recipient, phone: formattedPhone } of recipients) {
       // Generate external message ID for tracking
       const externalMessageId = `wa_${tenantId}_${Date.now()}_${
@@ -381,9 +421,16 @@ serve(async (req) => {
       error: errors.length > 0 ? errors.join("; ") : undefined,
       simulation,
     };
-
+    const responseStatus = errors.length === 0 ? 200 : 207;
+    await completeDeliveryReplay(
+      supabase,
+      replayIdentity,
+      "/send-whatsapp",
+      responseStatus,
+      response,
+    );
     return new Response(JSON.stringify(response), {
-      status: errors.length === 0 ? 200 : 207,
+      status: responseStatus,
       headers: {
         ...corsHeaders(req.headers.get("origin")),
         "Content-Type": "application/json",
@@ -391,13 +438,18 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error in send-whatsapp function:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
       JSON.stringify({
         success: false,
-        error: "Failed to send WhatsApp message",
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send WhatsApp message",
       }),
       {
-        status: 500,
+        status,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

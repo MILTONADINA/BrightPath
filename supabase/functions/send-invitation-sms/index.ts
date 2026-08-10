@@ -28,6 +28,19 @@ serve(async (req) => {
       );
     }
     const authHeader = req.headers.get("Authorization")!;
+    const deliveryIdempotencyKey = req.headers.get("x-idempotency-key")?.trim();
+    if (!deliveryIdempotencyKey) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "X-Idempotency-Key is required",
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
 
     const { data } = await req.json();
     const { phone, message, tenant_id, invitation_id } = data;
@@ -61,6 +74,7 @@ serve(async (req) => {
         },
         headers: {
           Authorization: authHeader,
+          "x-idempotency-key": deliveryIdempotencyKey,
         },
       }
     );

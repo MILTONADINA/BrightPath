@@ -185,6 +185,7 @@ const handleProcessFeeReminders = async (req: Request) => {
                   invoice,
                   rule,
                   tenant_id: rule.tenant_id,
+                  idempotency_key: claim.id,
                 }),
               );
             } catch (err) {
@@ -392,6 +393,7 @@ async function sendReminder(
     invoice: InvoiceWithStudent;
     rule: ReminderRule;
     tenant_id: string;
+    idempotency_key: string;
   },
 ): Promise<DeliveryOutcome> {
   const { channel, invoice, rule } = params;
@@ -422,6 +424,7 @@ async function sendReminder(
     if (!phone) return "skipped";
     const result = await supabase.functions.invoke("send-sms", {
       body: { phone_number: phone, message, tenant_id: params.tenant_id },
+      headers: { "x-idempotency-key": params.idempotency_key },
     });
     return deliveryOutcomeFromInvoke(result);
   } else if (channel === "email") {
@@ -435,6 +438,7 @@ async function sendReminder(
         subject: "Fee Reminder",
         text: message,
       },
+      headers: { "x-idempotency-key": params.idempotency_key },
     });
     return deliveryOutcomeFromInvoke(result);
   }

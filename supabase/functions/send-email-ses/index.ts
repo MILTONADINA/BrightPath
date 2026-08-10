@@ -1,8 +1,17 @@
 // supabase/functions/send-email-ses/index.ts
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  deliveryReplayResponse,
+  DeliveryIdempotencyError,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 
 interface EmailRequest {
@@ -97,14 +106,45 @@ serve(async (req) => {
       ReplyToAddresses: body.replyTo ? [body.replyTo] : undefined,
     });
 
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-email-ses",
+      requestKey,
+      payload: { ...body, from: fromEmail, region },
+    });
+    const replayDb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email-ses",
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     // Send email
     const result = await client.send(command);
-
+    const responseBody = {
+      success: true,
+      messageId: result.MessageId,
+    };
+    await completeDeliveryReplay(
+      replayDb,
+      replayIdentity,
+      "/send-email-ses",
+      200,
+      responseBody,
+    );
     return new Response(
-      JSON.stringify({
-        success: true,
-        messageId: result.MessageId,
-      }),
+      JSON.stringify(responseBody),
       {
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         status: 200,
@@ -112,15 +152,19 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("[SES] Error sending email:", error);
-
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
       JSON.stringify({
         success: false,
-        error: "Failed to send email",
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send email",
       }),
       {
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        status: 500,
+        status,
       }
     );
   }

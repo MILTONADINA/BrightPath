@@ -137,6 +137,10 @@ serve(async (req: Request) => {
           }`,
           html: invoiceHtml,
         },
+        headers: {
+          "x-idempotency-key":
+            `subscription-invoice:${tenantId}:${invoiceId}:${email}`,
+        },
       });
       const delivery = classifyInvoiceEmailDelivery(invocation);
 

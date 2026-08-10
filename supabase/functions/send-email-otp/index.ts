@@ -120,6 +120,7 @@ serve(async (req: Request) => {
             html:
               `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
           },
+          headers: { "x-idempotency-key": `email-otp:${otpRowId}` },
         },
       );
 

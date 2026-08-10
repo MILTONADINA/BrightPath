@@ -28,6 +28,16 @@ serve(async (req: Request) => {
         }
       );
     }
+    const deliveryIdempotencyKey = req.headers.get("x-idempotency-key")?.trim();
+    if (!deliveryIdempotencyKey) {
+      return new Response(
+        JSON.stringify({ error: "X-Idempotency-Key is required" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -195,7 +205,8 @@ serve(async (req: Request) => {
       }
 
       result = await supabase.functions.invoke("send-sms", {
-        body: { phone_number: phone, message },
+        body: { phone_number: phone, message, tenant_id: invoice.tenant_id },
+        headers: { "x-idempotency-key": deliveryIdempotencyKey },
       });
     } else if (channel === "email") {
       const email = invoice.student?.profile?.email;
@@ -212,6 +223,7 @@ serve(async (req: Request) => {
           subject: "School Fee Reminder",
           text: message,
         },
+        headers: { "x-idempotency-key": deliveryIdempotencyKey },
       });
     } else if (channel === "whatsapp") {
       const phone = invoice.student?.profile?.phone;
@@ -232,6 +244,7 @@ serve(async (req: Request) => {
       // never delivered. tenant_id is already validated == userTenantId above.
       result = await supabase.functions.invoke("send-whatsapp", {
         body: { tenant_id: invoice.tenant_id, to: phone, message },
+        headers: { "x-idempotency-key": deliveryIdempotencyKey },
       });
     }
 

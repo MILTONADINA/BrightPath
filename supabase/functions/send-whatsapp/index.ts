@@ -20,7 +20,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
   PROVIDER_UNAVAILABLE_STATUS,
@@ -68,7 +68,7 @@ serve(async (req) => {
     // For user callers the tenant is derived from the authenticated identity —
     // never trusted from the body. Trusted service callers (cron) may still pass
     // the tenant they are processing on behalf of.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
@@ -81,19 +81,6 @@ serve(async (req) => {
         },
       );
     }
-    if (auth.kind === "user" && !checkRateLimit(`whatsapp:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Rate limit exceeded" }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     // Initialize service-role Supabase client for config/usage/log queries.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -113,10 +100,8 @@ serve(async (req) => {
     // For user callers, bind the send to the caller's OWN tenant (ignore any
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
-    const tenantId = auth.kind === "user"
-      ? auth.tenantId
-      : (body.tenant_id ?? "");
-    const senderUserId = auth.kind === "user" ? auth.userId : "service";
+    const tenantId = body.tenant_id ?? "";
+    const senderUserId = "service";
 
     if (!tenantId || !to || (!message && !template_name)) {
       return new Response(

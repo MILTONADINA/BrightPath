@@ -14,12 +14,10 @@
 //
 // Hardened to match the rest of the send-* family (send-whatsapp R38-03 /
 // send-invitation-email R46-03 + _shared/send-auth.ts):
-//   1. AUTHENTICATED CALLER — `authorizeSendCaller(req)` verifies a real user
-//      JWT (or the trusted service-role token) and rejects the anon key /
-//      missing / invalid tokens FAIL-CLOSED.
-//   2. TENANT FROM IDENTITY — for a user caller the tenant is derived from the
-//      verified identity (the body tenant_id is ignored — a cross-tenant IDOR);
-//      only the trusted service caller (cron) may pass a body tenant_id.
+//   1. INTERNAL CALLER — `authorizeServiceSendCaller(req)` accepts only the
+//      trusted service-role token; ordinary tenant JWTs cannot relay arbitrary
+//      recipients/content through a paid provider.
+//   2. TENANT CONTEXT — the trusted service caller must provide tenant_id.
 //   3. TENANT-SCOPED WRITE — the `user_invitations` update is scoped by BOTH
 //      `id` AND the resolved `tenant_id`, so the service-role write can only
 //      ever touch a row inside the caller's own tenant.
@@ -31,25 +29,30 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
     // --- Authenticated-caller gate (fail-closed). Rejects missing/invalid
     // tokens and the publicly-shipped anon key. Replaces the pre-fix
     // header-presence-only check. ---
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
         {
           status: auth.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -59,7 +62,7 @@ serve(async (req) => {
     // Bind the tenant to the verified identity for user callers (ignore any
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
-    const resolvedTenantId = auth.kind === "user" ? auth.tenantId : bodyTenantId;
+    const resolvedTenantId = bodyTenantId;
 
     if (!phone || !message || !resolvedTenantId) {
       return new Response(
@@ -69,8 +72,11 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -83,8 +89,8 @@ serve(async (req) => {
     // Authorization so send-whatsapp re-derives/validates the tenant from the
     // same identity (it ignores the body tenant_id for user callers).
     const authHeader = req.headers.get("Authorization")!;
-    const { data: whatsappResult, error: whatsappError } =
-      await supabase.functions.invoke("send-whatsapp", {
+    const { data: whatsappResult, error: whatsappError } = await supabase
+      .functions.invoke("send-whatsapp", {
         body: {
           tenant_id: resolvedTenantId,
           to: phone,
@@ -142,8 +148,11 @@ serve(async (req) => {
       }),
       {
         status: whatsappResult?.success ? 200 : 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send invitation WhatsApp error:", error);
@@ -154,8 +163,11 @@ serve(async (req) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

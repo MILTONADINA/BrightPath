@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -17,7 +17,7 @@ serve(async (req) => {
     // tenant A could POST {invitation_id:<victim>} and flip another tenant's
     // user_invitations delivery-status flags (cross-tenant write / IDOR). The
     // tenant is derived from the verified identity, never trusted from the body.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
@@ -32,11 +32,11 @@ serve(async (req) => {
     const { data } = await req.json();
     const { phone, message, tenant_id, invitation_id } = data;
 
-    if (!phone || !message) {
+    if (!phone || !message || !tenant_id) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: "Missing required fields: phone, message",
+          error: "Missing required fields: phone, message, tenant_id",
         }),
         {
           status: 400,
@@ -83,11 +83,8 @@ serve(async (req) => {
       let readQuery = supabase
         .from("user_invitations")
         .select("metadata")
-        .eq("id", invitation_id);
-
-      if (auth.kind === "user") {
-        readQuery = readQuery.eq("tenant_id", auth.tenantId);
-      }
+        .eq("id", invitation_id)
+        .eq("tenant_id", tenant_id);
 
       const { data: inviteRow, error: readError } = await readQuery.maybeSingle();
       if (readError) {
@@ -103,11 +100,8 @@ serve(async (req) => {
         let updateQuery = supabase
           .from("user_invitations")
           .update({ metadata })
-          .eq("id", invitation_id);
-
-        if (auth.kind === "user") {
-          updateQuery = updateQuery.eq("tenant_id", auth.tenantId);
-        }
+          .eq("id", invitation_id)
+          .eq("tenant_id", tenant_id);
 
         // The Supabase builder is a PromiseLike with no `.catch` (it resolves to
         // { error }, never rejects). Await it and inspect the returned { error }.

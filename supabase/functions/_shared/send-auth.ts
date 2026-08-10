@@ -33,6 +33,50 @@ export type SendAuthResult =
   | { kind: "user"; userId: string; tenantId: string }
   | { kind: "error"; error: string; status: number };
 
+export type ServiceSendAuthResult =
+  | { kind: "service" }
+  | { kind: "error"; error: string; status: number };
+
+/** Authorize raw provider relays; ordinary tenant JWTs are never sufficient. */
+export async function authorizeServiceSendCaller(
+  req: Request,
+): Promise<ServiceSendAuthResult> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
+  }
+
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
+  }
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!serviceKey) {
+    return {
+      kind: "error",
+      error: "Messaging service authorization is unavailable",
+      status: 503,
+    };
+  }
+  if (!timingSafeEqual(token, serviceKey)) {
+    return {
+      kind: "error",
+      error: "Messaging relay requires an internal service caller",
+      status: 403,
+    };
+  }
+  return { kind: "service" };
+}
+
 /**
  * Authorize a caller of a privileged send-* edge function.
  *

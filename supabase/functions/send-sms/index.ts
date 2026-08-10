@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
   PROVIDER_UNAVAILABLE_STATUS,
@@ -32,30 +32,19 @@ serve(async (req: Request) => {
     // header-presence check let any anon-key holder send billable SMS to any
     // number on any tenant (toll-fraud / SMS-bomb). For user callers the tenant
     // is derived from the authenticated identity — never trusted from the body.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(JSON.stringify({ error: auth.error }), {
         status: auth.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
-    if (auth.kind === "user" && !checkRateLimit(`sms:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: SendSMSRequest = await req.json();
     const { phone_number, message } = body;
     // For user callers, bind the log to the caller's OWN tenant (ignore any
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
-    const tenant_id =
-      auth.kind === "user" ? auth.tenantId : body.tenant_id;
+    const tenant_id = body.tenant_id;
 
     if (!phone_number || !message) {
       return new Response(

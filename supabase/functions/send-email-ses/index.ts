@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 
 interface EmailRequest {
   to: string[];
@@ -33,7 +33,7 @@ serve(async (req) => {
     // Below we (a) reject unauthenticated callers via the shared gate,
     // (b) rate-limit user callers, and (c) only honor a caller-supplied `from`
     // for the trusted service-role caller.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
@@ -43,16 +43,6 @@ serve(async (req) => {
         }
       );
     }
-    if (auth.kind === "user" && !checkRateLimit(`email-ses:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: EmailRequest = await req.json();
 
     // Get AWS credentials from environment
@@ -77,8 +67,7 @@ serve(async (req) => {
     // (sender spoofing). Only the trusted service-role caller may override the
     // sender; every other caller is pinned to the server-configured FROM_EMAIL.
     const fromEmail =
-      (auth.kind === "service" && body.from) ||
-      Deno.env.get("FROM_EMAIL") ||
+      body.from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     // Build email parameters

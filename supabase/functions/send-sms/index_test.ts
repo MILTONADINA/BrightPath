@@ -2,9 +2,8 @@
 // PRESENCE — never verifying the JWT — so any anon-key holder (the key is in
 // every web/Flutter bundle) or any low-privilege user could POST
 // {phone_number, message, tenant_id} and trigger billable SMS to any number on
-// any tenant (toll-fraud / SMS-bomb). The fix routes every caller through the
-// shared `authorizeSendCaller` gate and binds the log tenant to the caller's
-// OWN identity (ignoring the body tenant_id for user callers).
+// any tenant (toll-fraud / SMS-bomb). The raw provider relay is now
+// service-role-only and requires explicit tenant context from that service.
 //
 // The behavioral coverage of the gate lives in
 // supabase/functions/_shared/send-auth_test.ts. These static assertions lock
@@ -25,11 +24,11 @@ import {
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
 
-Deno.test("R9-23: send-sms imports + calls the authorizeSendCaller gate", () => {
+Deno.test("R9-23: send-sms wires the service-only gate", () => {
   assert(
     src.includes('from "../_shared/send-auth.ts"') &&
-      src.includes("authorizeSendCaller(req)"),
-    "send-sms must verify the caller via authorizeSendCaller",
+      src.includes("authorizeServiceSendCaller(req)"),
+    "send-sms must require the internal service caller",
   );
 });
 
@@ -42,19 +41,20 @@ Deno.test("R9-23: send-sms no longer treats header presence as auth", () => {
   );
 });
 
-Deno.test("R9-23: send-sms binds the log tenant to the caller, not the body", () => {
+Deno.test("R9-23: send-sms requires tenant context from the trusted service", () => {
   assert(
-    src.includes('auth.kind === "user" ? auth.tenantId'),
-    "user callers must use their OWN tenant, never a body-supplied tenant_id",
+    src.includes("const tenant_id = body.tenant_id") &&
+      src.includes("if (!tenant_id)"),
+    "the service caller must provide tenant context",
   );
 });
 
-Deno.test("R9-23: send-sms rate-limits user callers", () => {
+Deno.test("R9-23: no ordinary-user or per-isolate authorization fallback remains", () => {
   assert(
-    src.includes("checkRateLimit(`sms:${auth.userId}`)"),
-    "user-initiated sends must be rate-limited",
+    !src.includes("authorizeSendCaller(req)") &&
+      !src.includes("checkRateLimit("),
+    "tenant JWTs must not be rescued by an in-memory limiter",
   );
-  assert(src.includes("status: 429"), "rate-limited callers get a 429");
 });
 
 Deno.test("national SMS numbers use the caller tenant's country instead of Kenya", () => {

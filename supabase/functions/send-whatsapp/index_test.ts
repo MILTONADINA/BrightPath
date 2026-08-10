@@ -6,12 +6,8 @@
 // user of any tenant/role could POST {tenant_id:<victim>, to, message} and send
 // WhatsApp on the victim's account (cross-tenant toll-fraud / sender-spoof).
 //
-// The fix routes every caller through the shared `authorizeSendCaller` gate and
-// binds the tenant to the caller's OWN identity (ignoring the body tenant_id for
-// user callers), with a per-user rate limit. Behavioral coverage of the gate
-// lives in supabase/functions/_shared/send-auth_test.ts. These static assertions
-// lock in that send-whatsapp WIRES the gate + derives the tenant from identity
-// (they fail against the pre-fix bare-getUser / body-tenant_id source).
+// The raw provider relay is service-role-only. The trusted business operation
+// must provide tenant context; ordinary user JWTs never reach this code.
 //
 // Run: deno test --allow-read supabase/functions/send-whatsapp/index_test.ts
 import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
@@ -19,11 +15,11 @@ import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
 
-Deno.test("R38-03: send-whatsapp imports + calls the authorizeSendCaller gate", () => {
+Deno.test("R38-03: send-whatsapp wires the service-only gate", () => {
   assert(
     src.includes('from "../_shared/send-auth.ts"') &&
-      src.includes("authorizeSendCaller(req)"),
-    "send-whatsapp must verify the caller via authorizeSendCaller",
+      src.includes("authorizeServiceSendCaller(req)"),
+    "send-whatsapp must require the internal service caller",
   );
 });
 
@@ -44,19 +40,17 @@ Deno.test("R38-03: send-whatsapp no longer authenticates via a bare getUser(toke
   );
 });
 
-Deno.test("R38-03: send-whatsapp binds the tenant to the caller, not the body", () => {
-  // For a user caller the tenant MUST be the caller's own tenant; the body
-  // tenant_id is honored only for the trusted service caller.
+Deno.test("R38-03: trusted service context scopes every provider operation", () => {
   assert(
-    /auth\.kind === "user"\s*\?\s*auth\.tenantId/.test(src),
-    "user callers must use their OWN tenant, never a body-supplied tenant_id",
+    src.includes('const tenantId = body.tenant_id ?? ""'),
+    "the trusted service must supply tenant context",
   );
   // The privileged reads/writes (config load, log row, usage increment) must
   // use the identity-derived tenantId, never the raw body tenant_id.
   assert(
     src.includes('.eq("id", tenantId)') &&
       src.includes("p_tenant_id: tenantId"),
-    "config load + increment_usage must use the identity-derived tenantId",
+    "config load + increment_usage must use the validated tenantId",
   );
   // The body-derived destructure must no longer pull tenant_id straight into
   // the privileged code path (it now comes from `body.tenant_id` only behind
@@ -67,12 +61,12 @@ Deno.test("R38-03: send-whatsapp binds the tenant to the caller, not the body", 
   );
 });
 
-Deno.test("R38-03: send-whatsapp rate-limits user callers", () => {
+Deno.test("R38-03: no ordinary-user or per-isolate authorization fallback remains", () => {
   assert(
-    src.includes("checkRateLimit(`whatsapp:${auth.userId}`)"),
-    "user-initiated sends must be rate-limited",
+    !src.includes("authorizeSendCaller(req)") &&
+      !src.includes("checkRateLimit("),
+    "tenant JWTs must not be rescued by an in-memory limiter",
   );
-  assert(src.includes("status: 429"), "rate-limited callers get a 429");
 });
 
 Deno.test("surfaces a `simulation` flag in the response so consumers can report sim mode", () => {

@@ -1,7 +1,7 @@
 // Edge Function: Send Email
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import {
   PROVIDER_UNAVAILABLE_STATUS,
   unconfiguredDelivery,
@@ -27,23 +27,13 @@ serve(async (req: Request) => {
     // because `from` was caller-controlled, spoof the school's verified sender
     // domain for phishing. Below we (a) reject unauthenticated callers and
     // (b) only honor a caller-supplied `from` for trusted service callers.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(JSON.stringify({ error: auth.error }), {
         status: auth.status,
         headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       });
     }
-    if (auth.kind === "user" && !checkRateLimit(`email:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: SendEmailRequest = await req.json();
     const { to, subject, html, text, from, reply_to } = body;
 
@@ -65,8 +55,7 @@ serve(async (req: Request) => {
     // spoofing). Only the trusted service-role caller may override the sender;
     // every other caller is pinned to the server-configured FROM_EMAIL.
     const fromEmail =
-      (auth.kind === "service" && from) ||
-      Deno.env.get("FROM_EMAIL") ||
+      from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     const recipients = Array.isArray(to) ? to : [to];

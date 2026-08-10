@@ -73,7 +73,7 @@ Deno.test("assignment SELECT references only real lms_assignments columns", () =
   }
   // The creator check must compare against an existing column.
   assert(
-    src.includes("assignment.created_by === user.id"),
+    src.includes("assignment.created_by === caller.userId"),
     "creator check must use the real created_by column",
   );
 });
@@ -107,5 +107,16 @@ Deno.test("submission_files SELECT + download use file_path, not storage_path", 
   assertFalse(
     src.includes("storage_path"),
     "function must not reference the non-existent storage_path column",
+  );
+});
+
+Deno.test("submission downloads use the active-profile caller resolver", () => {
+  assert(
+    src.includes("resolveCallerTenant(req)"),
+    "a bare auth.getUser check lets suspended users keep downloading submissions",
+  );
+  assert(
+    src.includes("assignment.tenant_id !== caller.tenantId"),
+    "service-role assignment reads must reject a caller from another tenant",
   );
 });

@@ -26,6 +26,7 @@
 // identity — never trusted from the request body.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isDisabledProfileStatus } from "./profile-access.ts";
 
 export type SendAuthResult =
   | { kind: "service" }
@@ -90,11 +91,21 @@ export async function authorizeSendCaller(
     supabaseUrl,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-  const { data: profile } = await service
+  const { data: profile, error: profileError } = await service
     .from("profiles")
-    .select("tenant_id")
+    .select("tenant_id, status")
     .eq("id", userData.user.id)
     .maybeSingle();
+  if (profileError) {
+    return {
+      kind: "error",
+      error: "Unable to verify account status",
+      status: 503,
+    };
+  }
+  if (isDisabledProfileStatus(profile?.status)) {
+    return { kind: "error", error: "Account is not active", status: 401 };
+  }
   if (!profile?.tenant_id) {
     return { kind: "error", error: "No tenant for user", status: 403 };
   }

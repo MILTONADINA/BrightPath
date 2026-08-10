@@ -5,33 +5,36 @@ import { encode as base64Encode } from "https://deno.land/std@0.220.0/encoding/b
 import JSZip from "https://esm.sh/jszip@3.10.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    // Get authorization header
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
       return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
+        JSON.stringify({ error: caller.error }),
         {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          status: caller.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
-    // Create Supabase client with user's token
+    // Privileged reads remain safe only because every query below is explicitly
+    // scoped to the active caller identity resolved above.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Parse request body
     const { assignment_id } = await req.json();
@@ -39,19 +42,10 @@ serve(async (req: Request) => {
     if (!assignment_id) {
       return new Response(JSON.stringify({ error: "Missing assignment_id" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
-
-    // Verify user has access to this assignment (is the creator or admin)
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -63,12 +57,19 @@ serve(async (req: Request) => {
       .from("lms_assignments")
       .select("id, title, created_by, tenant_id")
       .eq("id", assignment_id)
-      .single();
+      .eq("tenant_id", caller.tenantId)
+      .maybeSingle();
 
-    if (assignmentError || !assignment) {
+    if (
+      assignmentError || !assignment ||
+      assignment.tenant_id !== caller.tenantId
+    ) {
       return new Response(JSON.stringify({ error: "Assignment not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -76,10 +77,10 @@ serve(async (req: Request) => {
     const { data: userRoles } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user.id)
-      .eq("tenant_id", assignment.tenant_id);
+      .eq("user_id", caller.userId)
+      .eq("tenant_id", caller.tenantId);
 
-    const isCreator = assignment.created_by === user.id;
+    const isCreator = assignment.created_by === caller.userId;
     const isAdmin = userRoles?.some((r) =>
       ["admin", "school_admin", "hod", "principal"].includes(r.role)
     );
@@ -89,8 +90,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Not authorized to download submissions" }),
         {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -112,7 +116,7 @@ serve(async (req: Request) => {
           file_name,
           file_path
         )
-      `
+      `,
       )
       .eq("assignment_id", assignment_id)
       .in("status", ["submitted", "late", "graded", "returned"]);
@@ -122,15 +126,21 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Failed to fetch submissions" }),
         {
           status: 500,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     if (!submissions || submissions.length === 0) {
       return new Response(JSON.stringify({ error: "No submissions found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -173,10 +183,10 @@ serve(async (req: Request) => {
       const files = (submission.files as SubmissionFile[] | null) || [];
       for (const file of files) {
         if (file.file_path) {
-          const { data: fileData, error: downloadError } =
-            await supabase.storage
-              .from("submissions")
-              .download(file.file_path);
+          const { data: fileData, error: downloadError } = await supabase
+            .storage
+            .from("submissions")
+            .download(file.file_path);
 
           if (!downloadError && fileData) {
             const arrayBuffer = await fileData.arrayBuffer();
@@ -199,8 +209,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Error in download-submissions:", error);
@@ -210,8 +223,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

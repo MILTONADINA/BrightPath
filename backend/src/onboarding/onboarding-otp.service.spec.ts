@@ -5,6 +5,7 @@ import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 
 describe('OnboardingOtpService', () => {
+  const actorFor = (email: string, userId = 'user-1') => ({ userId, email });
   let service: OnboardingOtpService;
   let prisma: any;
   let email: { sendEmail: jest.Mock };
@@ -44,7 +45,10 @@ describe('OnboardingOtpService', () => {
   describe('sendOtp', () => {
     it('fails closed for a phone identifier when no onboarding SMS delivery is supported', async () => {
       prisma.verification_codes.create.mockResolvedValue({ id: 'v-phone' });
-      const result = await service.sendOtp('+254712345678');
+      const result = await service.sendOtp(
+        '+254712345678',
+        actorFor('parent@example.com'),
+      );
 
       expect(result).toEqual({
         success: false,
@@ -56,7 +60,10 @@ describe('OnboardingOtpService', () => {
 
     it('creates a verification code and sends an email for email identifiers', async () => {
       prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
-      const result = await service.sendOtp('parent@example.com');
+      const result = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
       expect(result.success).toBe(true);
       expect(result.verificationId).toBe('v1');
       expect(email.sendEmail).toHaveBeenCalledWith(
@@ -74,7 +81,10 @@ describe('OnboardingOtpService', () => {
         error: 'EMAIL_NOT_CONFIGURED',
       });
 
-      const result = await service.sendOtp('parent@example.com');
+      const result = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
 
       expect(result).toEqual({ success: false, error: 'Failed to send OTP' });
       expect(prisma.verification_codes.delete).toHaveBeenCalledWith({
@@ -83,7 +93,10 @@ describe('OnboardingOtpService', () => {
     });
 
     it('does not consume OTP quota for an unsupported phone identifier', async () => {
-      const result = await service.sendOtp('+254712345678');
+      const result = await service.sendOtp(
+        '+254712345678',
+        actorFor('parent@example.com'),
+      );
       expect(result.success).toBe(false);
       expect(rateLimit.check).not.toHaveBeenCalled();
       expect(email.sendEmail).not.toHaveBeenCalled();
@@ -91,7 +104,10 @@ describe('OnboardingOtpService', () => {
 
     it('persists a 6-digit code and 15-minute expiry', async () => {
       prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
-      await service.sendOtp('parent@example.com');
+      await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
       const arg = prisma.verification_codes.create.mock.calls[0][0];
       expect(arg.data.code).toMatch(/^\d{6}$/);
       const diff = new Date(arg.data.expires_at).getTime() - Date.now();
@@ -101,7 +117,10 @@ describe('OnboardingOtpService', () => {
 
     it('returns failure on prisma errors', async () => {
       prisma.verification_codes.create.mockRejectedValue(new Error('db down'));
-      const result = await service.sendOtp('parent@example.com');
+      const result = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
       expect(result.success).toBe(false);
       expect(result.error).toBeDefined();
     });
@@ -109,30 +128,45 @@ describe('OnboardingOtpService', () => {
 
   describe('verifyOtp', () => {
     it('rejects when verification ID not found', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue(null);
-      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      prisma.verification_codes.findFirst.mockResolvedValue(null);
+      const r = await service.verifyOtp(
+        'v1',
+        '123456',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r).toEqual({ success: false, error: 'Invalid verification ID' });
     });
 
-    it('rejects on identifier mismatch', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
-        identifier: 'other@x.com',
-        code: '123456',
-        verified: false,
-        expires_at: new Date(Date.now() + 60_000),
+    it('rejects a submitted identifier that differs from the account email', async () => {
+      const r = await service.verifyOtp(
+        'v1',
+        '123456',
+        'other@x.com',
+        actorFor('a@x.com'),
+      );
+      expect(r).toEqual({
+        success: false,
+        error: 'The email must match the authenticated account.',
       });
-      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
-      expect(r).toEqual({ success: false, error: 'Identifier mismatch' });
+      expect(rateLimit.check).not.toHaveBeenCalled();
+      expect(prisma.verification_codes.findFirst).not.toHaveBeenCalled();
     });
 
     it('treats an already-verified code as success only when the code MATCHES', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
         identifier: 'a@x.com',
         code: '123456',
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
-      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      const r = await service.verifyOtp(
+        'v1',
+        '123456',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r.success).toBe(true);
       expect(prisma.verification_codes.update).not.toHaveBeenCalled();
     });
@@ -140,47 +174,71 @@ describe('OnboardingOtpService', () => {
     // Locking test (OTP replay): an already-verified row must NOT be replayable
     // with an arbitrary code by anyone holding the verificationId.
     it('rejects a WRONG code against an already-verified row (no replay)', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
         identifier: 'a@x.com',
         code: '123456',
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
-      const r = await service.verifyOtp('v1', '999999', 'a@x.com');
+      const r = await service.verifyOtp(
+        'v1',
+        '999999',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r).toEqual({ success: false, error: 'Invalid code' });
       expect(prisma.verification_codes.update).not.toHaveBeenCalled();
     });
 
     it('rejects expired codes', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
         identifier: 'a@x.com',
         code: '123456',
         verified: false,
         expires_at: new Date(Date.now() - 60_000),
       });
-      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      const r = await service.verifyOtp(
+        'v1',
+        '123456',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r).toEqual({ success: false, error: 'Code expired' });
     });
 
     it('rejects on wrong code', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
         identifier: 'a@x.com',
         code: '123456',
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
-      const r = await service.verifyOtp('v1', '000000', 'a@x.com');
+      const r = await service.verifyOtp(
+        'v1',
+        '000000',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r).toEqual({ success: false, error: 'Invalid code' });
     });
 
     it('marks the code verified on a correct match', async () => {
-      prisma.verification_codes.findUnique.mockResolvedValue({
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
         identifier: 'a@x.com',
         code: '123456',
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
-      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      const r = await service.verifyOtp(
+        'v1',
+        '123456',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r.success).toBe(true);
       expect(prisma.verification_codes.update).toHaveBeenCalledWith({
         where: { id: 'v1' },
@@ -223,20 +281,122 @@ describe('OnboardingOtpService', () => {
   });
 
   describe('abuse defenses', () => {
-    it('does not share the secondary send quota across authenticated users behind one NAT', async () => {
-      const sharedIp = '203.0.113.10';
-      let ipAttempts = 0;
-      rateLimit.check.mockImplementation(async (key: string) => {
-        if (key === `otp-send:ip:${sharedIp}`) {
-          ipAttempts += 1;
-          return {
-            allowed: ipAttempts <= 10,
-            current: ipAttempts,
-            remaining: Math.max(0, 10 - ipAttempts),
-          };
-        }
-        return { allowed: true, current: 1, remaining: 9 };
+    it('fails closed when OTP operations have no authenticated account owner', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'anonymous' });
+
+      const sendResult = await service.sendOtp('victim@school.edu');
+      const verifyResult = await service.verifyOtp(
+        'victim-challenge',
+        '123456',
+        'victim@school.edu',
+      );
+
+      expect(sendResult).toEqual({
+        success: false,
+        error: 'Authentication is required to request an onboarding code.',
       });
+      expect(verifyResult).toEqual(sendResult);
+      expect(rateLimit.check).not.toHaveBeenCalled();
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+      expect(prisma.verification_codes.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('does not let one authenticated account request a code for another email', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'attacker' });
+
+      const result = await service.sendOtp('victim@school.edu', {
+        userId: 'attacker-user',
+        email: 'attacker@school.edu',
+      } as any);
+
+      expect(result).toEqual({
+        success: false,
+        error: 'The email must match the authenticated account.',
+      });
+      expect(rateLimit.check).not.toHaveBeenCalled();
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+    });
+
+    it('does not spend a victim challenge attempt for a different account', async () => {
+      prisma.verification_codes.findFirst.mockImplementation(
+        ({ where }: { where: { identifier: string } }) =>
+          where.identifier === 'onboarding-otp:victim-user:victim@school.edu'
+            ? {
+                id: 'victim-challenge',
+                code: '123456',
+                verified: false,
+                expires_at: new Date(Date.now() + 60_000),
+              }
+            : null,
+      );
+
+      const result = await service.verifyOtp(
+        'victim-challenge',
+        '000000',
+        'attacker@school.edu',
+        {
+          userId: 'attacker-user',
+          email: 'attacker@school.edu',
+        } as any,
+      );
+
+      expect(result.success).toBe(false);
+      expect(prisma.verification_codes.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'victim-challenge',
+          identifier: 'onboarding-otp:attacker-user:attacker@school.edu',
+        },
+      });
+      expect(rateLimit.check).toHaveBeenCalledTimes(1);
+      expect(rateLimit.check).toHaveBeenCalledWith(
+        'otp-verify:user:attacker-user',
+        50,
+        900,
+      );
+    });
+
+    it('caps invalid-handle abuse on the caller account before loading a challenge', async () => {
+      rateLimit.check.mockResolvedValueOnce({
+        allowed: false,
+        current: 51,
+        remaining: 0,
+      });
+
+      const result = await service.verifyOtp(
+        'unknown-challenge',
+        '000000',
+        'attacker@school.edu',
+        actorFor('attacker@school.edu', 'attacker-user'),
+      );
+
+      expect(result).toEqual({
+        success: false,
+        error: 'Too many attempts. Please request a new code.',
+      });
+      expect(prisma.verification_codes.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns an owned cooldown challenge before consuming delivery quota', async () => {
+      prisma.verification_codes.findFirst.mockResolvedValueOnce({
+        id: 'existing',
+        created_at: new Date(),
+      });
+      rateLimit.check.mockResolvedValue({
+        allowed: false,
+        current: 4,
+        remaining: 0,
+      });
+
+      const result = await service.sendOtp('victim@school.edu', {
+        userId: 'victim-user',
+        email: 'victim@school.edu',
+      } as any);
+
+      expect(result).toEqual({ success: true, verificationId: 'existing' });
+      expect(rateLimit.check).not.toHaveBeenCalled();
+    });
+
+    it('does not share send quota across authenticated accounts', async () => {
       prisma.verification_codes.create.mockImplementation(
         async ({ data }: { data: { identifier: string } }) => ({
           id: `verification-${data.identifier}`,
@@ -248,8 +408,7 @@ describe('OnboardingOtpService', () => {
         results.push(
           await service.sendOtp(
             `invitee-${index}@school.edu`,
-            sharedIp,
-            `user-${index}`,
+            actorFor(`invitee-${index}@school.edu`, `user-${index}`),
           ),
         );
       }
@@ -257,41 +416,50 @@ describe('OnboardingOtpService', () => {
       expect(results.every(({ success }) => success)).toBe(true);
       expect(rateLimit.check).toHaveBeenCalledWith(
         'otp-send:user:user-11',
-        10,
+        3,
         3600,
       );
       expect(rateLimit.check).not.toHaveBeenCalledWith(
-        `otp-send:ip:${sharedIp}`,
+        expect.stringMatching(/^otp-send:(?:ip|id):/),
         expect.anything(),
         expect.anything(),
       );
     });
 
-    it('rejects sendOtp when the per-identifier rate limit is exceeded', async () => {
+    it('rejects sendOtp when the authenticated-user delivery cap is exceeded', async () => {
       rateLimit.check.mockResolvedValueOnce({
         allowed: false,
         current: 4,
         remaining: 0,
       });
-      const r = await service.sendOtp('parent@example.com', '1.2.3.4');
+      const r = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com', 'parent-user'),
+      );
       expect(r.success).toBe(false);
+      expect(rateLimit.check).toHaveBeenCalledWith(
+        'otp-send:user:parent-user',
+        3,
+        3600,
+      );
       expect(prisma.verification_codes.create).not.toHaveBeenCalled();
       expect(email.sendEmail).not.toHaveBeenCalled();
     });
 
-    it('retains the per-IP rate limit for anonymous callers', async () => {
-      rateLimit.check
-        .mockResolvedValueOnce({ allowed: true, current: 1, remaining: 2 }) // identifier ok
-        .mockResolvedValueOnce({ allowed: false, current: 11, remaining: 0 }); // ip blocked
-      const r = await service.sendOtp('parent@example.com', '9.9.9.9');
-      expect(r.success).toBe(false);
-      expect(rateLimit.check).toHaveBeenNthCalledWith(
-        2,
-        'otp-send:ip:9.9.9.9',
-        10,
-        3600,
+    it('stores account ownership and normalizes email case in the challenge', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+
+      const r = await service.sendOtp(
+        'PARENT@EXAMPLE.COM',
+        actorFor('parent@example.com', 'parent-user'),
       );
-      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+
+      expect(r.success).toBe(true);
+      expect(prisma.verification_codes.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          identifier: 'onboarding-otp:parent-user:parent@example.com',
+        }),
+      });
     });
 
     it('reuses a fresh unverified code within the resend cooldown instead of sending a new one', async () => {
@@ -299,21 +467,40 @@ describe('OnboardingOtpService', () => {
         id: 'existing',
         created_at: new Date(),
       });
-      const r = await service.sendOtp('parent@example.com');
+      const r = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
       expect(r).toEqual({ success: true, verificationId: 'existing' });
       expect(prisma.verification_codes.create).not.toHaveBeenCalled();
       expect(email.sendEmail).not.toHaveBeenCalled();
     });
 
     it('locks out verifyOtp once the per-verificationId attempt cap is hit', async () => {
-      rateLimit.check.mockResolvedValueOnce({
-        allowed: false,
-        current: 6,
-        remaining: 0,
+      rateLimit.check
+        .mockResolvedValueOnce({ allowed: true, current: 1, remaining: 49 })
+        .mockResolvedValueOnce({ allowed: false, current: 6, remaining: 0 });
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
+        identifier: 'onboarding-otp:user-1:a@x.com',
+        code: '123456',
+        verified: false,
+        expires_at: new Date(Date.now() + 60_000),
       });
-      const r = await service.verifyOtp('v1', '000000', 'a@x.com', '1.2.3.4');
+      const r = await service.verifyOtp(
+        'v1',
+        '000000',
+        'a@x.com',
+        actorFor('a@x.com'),
+      );
       expect(r.success).toBe(false);
-      expect(prisma.verification_codes.findUnique).not.toHaveBeenCalled();
+      expect(rateLimit.check).toHaveBeenNthCalledWith(
+        2,
+        'otp-verify:user:user-1:challenge:v1',
+        5,
+        900,
+      );
+      expect(prisma.verification_codes.update).not.toHaveBeenCalled();
     });
   });
 });

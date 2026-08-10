@@ -4,6 +4,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
@@ -139,17 +140,17 @@ export class OnboardingService {
 
   // ── Delegated to OnboardingOtpService ──
 
-  sendOtp(identifier: string, ip?: string, actorUserId?: string) {
-    return this.otpService.sendOtp(identifier, ip, actorUserId);
+  sendOtp(identifier: string, actor?: OnboardingOtpActor) {
+    return this.otpService.sendOtp(identifier, actor);
   }
 
   verifyOtp(
     verificationId: string,
     code: string,
     identifier: string,
-    ip?: string,
+    actor?: OnboardingOtpActor,
   ) {
-    return this.otpService.verifyOtp(verificationId, code, identifier, ip);
+    return this.otpService.verifyOtp(verificationId, code, identifier, actor);
   }
 
   getIncompleteState(userId: string) {

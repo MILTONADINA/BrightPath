@@ -12,6 +12,7 @@ import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('OnboardingService', () => {
+  const otpActor = { userId: 'user-1', email: 'user@school.edu' };
   let service: OnboardingService;
 
   const mockPrismaService = {
@@ -359,7 +360,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.create.mockResolvedValue(mockCode);
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
-      const result = await service.sendOtp('user@school.edu');
+      const result = await service.sendOtp('user@school.edu', otpActor);
 
       expect(result.success).toBe(true);
       expect(result.verificationId).toBe('code-1');
@@ -371,7 +372,7 @@ describe('OnboardingService', () => {
         new Error('DB error'),
       );
 
-      const result = await service.sendOtp('user@school.edu');
+      const result = await service.sendOtp('user@school.edu', otpActor);
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Failed to send OTP');
@@ -381,7 +382,7 @@ describe('OnboardingService', () => {
   describe('verifyOtp', () => {
     it('should return success when code matches and is not expired', async () => {
       const futureDate = new Date(Date.now() + 10 * 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -397,18 +398,20 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(true);
     });
 
     it('should return failure when verification ID does not exist', async () => {
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue(null);
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue(null);
 
       const result = await service.verifyOtp(
         'invalid-id',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -417,7 +420,7 @@ describe('OnboardingService', () => {
 
     it('should return failure when code is expired', async () => {
       const pastDate = new Date(Date.now() - 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -429,6 +432,7 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -437,7 +441,7 @@ describe('OnboardingService', () => {
 
     it('should return failure when code does not match', async () => {
       const futureDate = new Date(Date.now() + 10 * 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -449,6 +453,7 @@ describe('OnboardingService', () => {
         'code-1',
         '999999',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -456,7 +461,7 @@ describe('OnboardingService', () => {
     });
 
     it('should return success immediately for already-verified codes', async () => {
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -468,6 +473,7 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(true);
@@ -590,7 +596,7 @@ describe('OnboardingService', () => {
         id: 'code-2',
       });
 
-      const result = await service.sendOtp('+254700000000');
+      const result = await service.sendOtp('+254700000000', otpActor);
 
       expect(result).toEqual({
         success: false,

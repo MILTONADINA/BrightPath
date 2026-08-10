@@ -6,15 +6,21 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/attendance_dao.dart';
 
 const _validStatuses = {'present', 'absent', 'late', 'excused'};
+const _knownAbsentKey = 'known_absent';
 
 class AttendanceDailySnapshot {
-  final String baseUpdatedAt;
+  /// Null only for an authoritative server response proving no daily record.
+  final String? baseUpdatedAt;
   final Map<String, String> studentStatuses;
 
   const AttendanceDailySnapshot({
-    required this.baseUpdatedAt,
+    required String baseUpdatedAt,
     required this.studentStatuses,
-  });
+  }) : baseUpdatedAt = baseUpdatedAt;
+
+  const AttendanceDailySnapshot.knownAbsent()
+      : baseUpdatedAt = null,
+        studentStatuses = const {};
 
   static AttendanceDailySnapshot? fromRecord(Map<String, dynamic> record) {
     final base = record['updated_at']?.toString() ?? '';
@@ -62,16 +68,23 @@ Future<void> cacheAttendanceSnapshot(
   ]);
 }
 
+/// Persists a successful empty server result. The legacy function name is kept
+/// for callers, but deleting this row would collapse "known absent" into
+/// "unknown" and incorrectly block a teacher's first offline mark.
 Future<void> clearAttendanceSnapshot(
   AttendanceDao dao,
   String tenantId,
   String classId,
   String date,
 ) =>
-    dao.deleteByIdForTenant(
-      _snapshotKey(tenantId, classId, date),
-      tenantId,
-    );
+    dao.upsertFromApi([
+      CachedAttendanceRecordsCompanion(
+        id: Value(_snapshotKey(tenantId, classId, date)),
+        data: Value(jsonEncode(const {_knownAbsentKey: true})),
+        tenantId: Value(tenantId),
+        syncedAt: Value(DateTime.now().toUtc()),
+      ),
+    ]);
 
 Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
   AttendanceDao dao,
@@ -85,9 +98,11 @@ Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
   );
   if (row == null) return null;
   try {
-    return AttendanceDailySnapshot.fromRecord(
-      jsonDecode(row.data) as Map<String, dynamic>,
-    );
+    final record = jsonDecode(row.data) as Map<String, dynamic>;
+    if (record[_knownAbsentKey] == true) {
+      return const AttendanceDailySnapshot.knownAbsent();
+    }
+    return AttendanceDailySnapshot.fromRecord(record);
   } catch (_) {
     return null;
   }

@@ -159,6 +159,36 @@ void main() {
     );
   });
 
+  test('authoritative no-record result permits the first offline marking',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _SwitchableRosterApi();
+
+    final live = await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+    );
+    expect(live.baseUpdatedAt, null);
+    expect(live.studentStatuses, isEmpty);
+
+    api.offline = true;
+    final cached = await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+    );
+
+    expect(cached.students.single.name, 'Amara Okafor');
+    expect(cached.baseUpdatedAt, null);
+    expect(cached.studentStatuses, isEmpty);
+  });
+
   test('roster-only cache refuses an unsafe cold-offline attendance save',
       () async {
     final db = AppDatabase(NativeDatabase.memory());

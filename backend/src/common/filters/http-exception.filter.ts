@@ -68,6 +68,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
           message = (responseObj.message as string) || 'Validation failed';
           validationErrors = { fields: responseObj.errors as string[] };
           code = 'VALIDATION.FAILED';
+        } else if (
+          typeof responseObj.code === 'string' &&
+          responseObj.code.trim() !== ''
+        ) {
+          // Guards and other policy layers attach stable machine-readable
+          // codes (for example MFA_REQUIRED). Preserve that contract instead
+          // of collapsing every structured 403 into the generic FORBIDDEN.
+          code = responseObj.code;
         }
       }
 

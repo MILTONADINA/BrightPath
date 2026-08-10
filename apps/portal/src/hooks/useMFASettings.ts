@@ -41,6 +41,29 @@ export function useMFASettings() {
     onError: (error: Error) => { toast({ title: "Error enabling MFA", description: error.message, variant: "destructive" }); },
   });
 
+  const verifyMFA = useMutation({
+    mutationFn: async (code: string) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+      // The verification endpoint both validates an enrolled factor and stamps
+      // MFA proof onto the current backend session. It is therefore required on
+      // every fresh session, not only during initial factor enrollment.
+      await sessionsApi.enableMFASettings(profile.id, code);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Session verified",
+        description: "Multi-factor verification is complete for this session",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Verification failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const disableMFA = useMutation({
     mutationFn: async () => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
@@ -51,5 +74,12 @@ export function useMFASettings() {
     onError: (error: Error) => { toast({ title: "Error disabling MFA", description: error.message, variant: "destructive" }); },
   });
 
-  return { settings, isLoading, setupMFA: setupMFA.mutate, enableMFA: enableMFA.mutate, disableMFA: disableMFA.mutate };
+  return {
+    settings,
+    isLoading,
+    setupMFA: setupMFA.mutate,
+    enableMFA: enableMFA.mutate,
+    verifyMFA: verifyMFA.mutate,
+    disableMFA: disableMFA.mutate,
+  };
 }

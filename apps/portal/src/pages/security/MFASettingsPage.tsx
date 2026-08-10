@@ -33,7 +33,7 @@ import Box from "@mui/material/Box";
 
 export default function MFASettingsPage() {
 
-  const { settings, isLoading, setupMFA, enableMFA, disableMFA } = useMFASettings();
+  const { settings, isLoading, setupMFA, enableMFA, verifyMFA, disableMFA } = useMFASettings();
   const { isVerifying, pendingAction, requireVerification, handleVerified, handleCancel } = useStepUpVerification();
   const [code, setCode] = useState("");
   // Enrollment secret/QR/backup codes returned by /enable — shown once so the
@@ -54,6 +54,12 @@ export default function MFASettingsPage() {
   const handleEnableMFA = () => {
     if (code.length !== 6) return;
     enableMFA(code);
+    setCode("");
+  };
+
+  const handleVerifySession = () => {
+    if (code.length !== 6) return;
+    verifyMFA(code);
     setCode("");
   };
 
@@ -193,6 +199,20 @@ export default function MFASettingsPage() {
                   fullWidth
                 />
                 <Button onClick={handleEnableMFA} disabled={code.length !== 6}>Enable MFA</Button>
+              </Box>
+            )}
+            {settings.enabled && settings.verified && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
+                <TextField
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  label="Authenticator code"
+                  placeholder="6-digit code"
+                  size="small"
+                  inputProps={{ inputMode: 'numeric', maxLength: 6, 'aria-label': 'session-authenticator-code' }}
+                  fullWidth
+                />
+                <Button onClick={handleVerifySession} disabled={code.length !== 6}>Verify current session</Button>
               </Box>
             )}
             {settings.enabled && (

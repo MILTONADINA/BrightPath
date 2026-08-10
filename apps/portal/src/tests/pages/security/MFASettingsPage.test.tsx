@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mfaFixture = vi.hoisted(() => ({
+  settings: null as null | { enabled: boolean; verified: boolean; method: string },
+  verifyMFA: vi.fn(),
+}));
+
 vi.mock('@/hooks/useMFASettings', () => ({
-  useMFASettings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useMFASettings: () => ({
+    settings: mfaFixture.settings,
+    isLoading: false,
+    setupMFA: vi.fn(),
+    enableMFA: vi.fn(),
+    disableMFA: vi.fn(),
+    verifyMFA: mfaFixture.verifyMFA,
+  })
 }));
 
 vi.mock('@/hooks/useStepUpVerification', () => ({
@@ -38,7 +50,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, sx: _sx, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 import MFASettingsPage from '@/pages/security/MFASettingsPage';
@@ -52,5 +64,23 @@ describe('MFASettingsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<MFASettingsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('lets a user with an existing verified factor prove the current session', () => {
+    mfaFixture.settings = { enabled: true, verified: true, method: 'totp' };
+    const { getByLabelText, getByRole } = wrap(<MFASettingsPage />);
+
+    fireEvent.change(getByLabelText('session-authenticator-code'), { target: { value: '123456' } });
+    fireEvent.click(getByRole('button', { name: 'Verify current session' }));
+
+    expect(mfaFixture.verifyMFA).toHaveBeenCalledTimes(1);
+    expect(mfaFixture.verifyMFA).toHaveBeenCalledWith('123456');
+  });
+
+  it('does not offer a session challenge when MFA is disabled', () => {
+    mfaFixture.settings = { enabled: false, verified: false, method: 'totp' };
+    const { queryByLabelText } = wrap(<MFASettingsPage />);
+
+    expect(queryByLabelText('session-authenticator-code')).toBeNull();
   });
 });

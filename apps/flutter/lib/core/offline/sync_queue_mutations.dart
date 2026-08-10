@@ -14,7 +14,6 @@ class SyncQueueMutations {
     List<SyncOperation> q,
     List<SyncOperation> operations, {
     required int maxQueueSize,
-    required int maxRetries,
   }) {
     final working = [for (final op in q) op.copyWith()];
     for (final operation in operations) {
@@ -22,7 +21,6 @@ class SyncQueueMutations {
         working,
         operation,
         maxQueueSize: maxQueueSize,
-        maxRetries: maxRetries,
       );
     }
     q
@@ -32,13 +30,12 @@ class SyncQueueMutations {
 
   /// Dedup-or-append an operation. An in-place update of an existing pending op
   /// never grows the queue, so it is allowed even when the queue is full;
-  /// otherwise the capacity guard (Finding #23) may evict a TERMINAL op to make
-  /// room, and throws if none can be freed.
+  /// otherwise the capacity guard rejects the new write without discarding any
+  /// unresolved or user-reviewable work.
   static void enqueue(
     List<SyncOperation> q,
     SyncOperation operation, {
     required int maxQueueSize,
-    required int maxRetries,
   }) {
     // A newly queued write inherits only deadlines for backend handlers it can
     // call. Different tables still share generic create/update/delete handlers.
@@ -92,21 +89,12 @@ class SyncQueueMutations {
     final ownerSize =
         q.where((op) => _sameOwnerScope(op, queuedOperation)).length;
     if (ownerSize >= maxQueueSize) {
-      evictOldestTerminal(
-        q,
-        owner: queuedOperation,
-        maxRetries: maxRetries,
+      throw StateError(
+        'Sync queue is full for this account '
+        '($maxQueueSize unresolved operations); '
+        'cannot accept new offline write without dropping recoverable data. '
+        'Reconnect to sync or resolve retained conflicts before saving more.',
       );
-      final remainingOwnerSize =
-          q.where((op) => _sameOwnerScope(op, queuedOperation)).length;
-      if (remainingOwnerSize >= maxQueueSize) {
-        throw StateError(
-          'Sync queue is full for this account '
-          '($maxQueueSize unresolved operations); '
-          'cannot accept new offline write without dropping pending data. '
-          'Reconnect to sync before saving more.',
-        );
-      }
     }
 
     q.add(queuedOperation);
@@ -120,27 +108,4 @@ class SyncQueueMutations {
 
   static bool _sameOwnerScope(SyncOperation a, SyncOperation b) =>
       a.tenantId == b.tenantId && a.userId == b.userId;
-
-  /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
-  /// server-wins-resolved + never otherwise drained, so they are evictable too).
-  static void evictOldestTerminal(
-    List<SyncOperation> q, {
-    required SyncOperation owner,
-    required int maxRetries,
-  }) {
-    var oldestIndex = -1;
-    int? oldestTs;
-    for (var i = 0; i < q.length; i++) {
-      final op = q[i];
-      if (!_sameOwnerScope(op, owner)) continue;
-      final terminal = op.status == SyncStatus.conflicted ||
-          (op.status == SyncStatus.failed && op.retries >= maxRetries);
-      if (!terminal) continue;
-      if (oldestTs == null || op.timestamp < oldestTs) {
-        oldestTs = op.timestamp;
-        oldestIndex = i;
-      }
-    }
-    if (oldestIndex >= 0) q.removeAt(oldestIndex);
-  }
 }

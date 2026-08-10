@@ -12,7 +12,6 @@ extension SyncQueueScopedOps on SyncQueueManager {
         q,
         operation,
         maxQueueSize: SyncQueueManager.maxQueueSize,
-        maxRetries: SyncQueueManager.maxRetries,
       );
       SyncRateLimitMutations.rebaseClockRollback(q, now);
       return SyncQueueStateMutations.claim(q, operation.id, now);
@@ -28,7 +27,6 @@ extension SyncQueueScopedOps on SyncQueueManager {
         q,
         operations,
         maxQueueSize: SyncQueueManager.maxQueueSize,
-        maxRetries: SyncQueueManager.maxRetries,
       ),
     );
   }

@@ -1,14 +1,7 @@
 // test/core/offline/sync_queue_conflict_resolution_test.dart
 //
-// R4-24 regression: conflicted sync ops must NOT accumulate forever against the
-// 500-op cap with no clear path. Two guarantees:
-//   1. The capacity guard now treats conflicted ops as terminal/evictable, so
-//      dead conflicts can never starve the cap and block NEW offline writes.
-//   2. An explicit UI-reachable resolution path exists (conflicted / discard /
-//      requeue) so the user is never stuck with un-purgeable dead slots.
-//
-// Before the fix: a queue full of conflicted ops made enqueue() throw
-// StateError and there was no non-debug way to clear them.
+// Conflicted sync ops remain durable until the user explicitly discards or
+// requeues them. Capacity pressure must never make that choice on their behalf.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -38,29 +31,27 @@ void main() {
     }
   }
 
-  group('R4-24 — conflicted ops are evictable (no cap starvation)', () {
-    test('a full queue of conflicted ops admits a NEW pending write', () async {
-      // Before R4-24 this threw StateError and blocked the new write.
+  group('conflict retention at capacity', () {
+    test('a full queue preserves every conflict until explicit resolution',
+        () async {
       await fillConflicted(SyncQueueManager.maxQueueSize);
       expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
 
-      await manager.enqueue(
-        makeOp(
-          id: 'fresh-pending',
-          entityId: 'fresh',
-          status: SyncStatus.pending,
-          timestamp: 999999,
+      expect(
+        () => manager.enqueue(
+          makeOp(
+            id: 'fresh-pending',
+            entityId: 'fresh',
+            status: SyncStatus.pending,
+            timestamp: 999999,
+          ),
         ),
+        throwsA(isA<StateError>()),
       );
 
-      expect(manager.pendingCount, 1);
-      expect(manager.pending.single.id, 'fresh-pending');
-      // The OLDEST conflicted op was evicted to make room.
-      expect(
-        manager.conflictedCount,
-        SyncQueueManager.maxQueueSize - 1,
-      );
-      expect(manager.all.any((o) => o.id == 'c-0'), isFalse);
+      expect(manager.pendingCount, 0);
+      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
+      expect(manager.all.any((o) => o.id == 'c-0'), isTrue);
     });
   });
 

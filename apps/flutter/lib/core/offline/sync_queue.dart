@@ -106,7 +106,6 @@ class SyncQueueManager extends ChangeNotifier {
         q,
         operation,
         maxQueueSize: maxQueueSize,
-        maxRetries: maxRetries,
       ),
     );
   }

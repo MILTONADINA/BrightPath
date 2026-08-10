@@ -22,6 +22,10 @@ import {
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
 import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
+import {
+  importedStaffDepartment,
+  importedStudentGuardianFields,
+} from "./import-row-fields.ts";
 
 // R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
 // unbounded roster times the edge function out mid-loop and wedges the key.
@@ -558,6 +562,7 @@ async function importStudent(
     gender,
     enrollment_date: isoDate(row.enrollment_date) ?? todayDate(),
     current_status: "active",
+    ...importedStudentGuardianFields(row),
   };
 
   const { error } = await supabase.from("students").insert(studentData);
@@ -685,7 +690,7 @@ async function importStaff(
       generateStaffNumber(),
     employee_type: str(row.employee_type) ?? "permanent",
     designation: str(row.designation) ?? targetRole,
-    department: str(row.department),
+    department: importedStaffDepartment(row),
     date_of_birth: dateOfBirth,
     gender,
     phone,

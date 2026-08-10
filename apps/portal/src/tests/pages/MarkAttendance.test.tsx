@@ -1,8 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const attendanceFixture = vi.hoisted(() => ({
+  classId: undefined as string | undefined,
+  records: [] as any[],
+  enrollments: [] as any[],
+  tableProps: null as any,
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
@@ -10,15 +17,15 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({ classId: attendanceFixture.classId }), useSearchParams: () => [new URLSearchParams('date=2026-08-10'), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAttendance: () => ({ attendanceRecords: attendanceFixture.records, createAttendanceSession: vi.fn(), bulkUpsertAttendance: vi.fn(), isMarking: false, isUpserting: false })
 }));
 
 vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClassEnrollments: () => ({ data: attendanceFixture.enrollments, isLoading: false, error: null })
 }));
 
 // Capture the options MarkAttendance passes into useAttendanceConflicts so we
@@ -66,7 +73,10 @@ vi.mock('@/components/attendance/ConflictResolutionDialog', () => ({
 }));
 
 vi.mock('@/pages/MarkAttendanceTable', () => ({
-  AttendanceTable: (props: any) => <div data-testid="AttendanceTable">{props.children || 'AttendanceTable'}</div>,
+  AttendanceTable: (props: any) => {
+    attendanceFixture.tableProps = props;
+    return <div data-testid="AttendanceTable">{props.children || 'AttendanceTable'}</div>;
+  },
   AttendanceStatsCards: (props: any) => <div data-testid="AttendanceStatsCards">{props.children || 'AttendanceStatsCards'}</div>
 }));
 
@@ -78,6 +88,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MarkAttendance', () => {
+  beforeEach(() => {
+    attendanceFixture.classId = undefined;
+    attendanceFixture.records = [];
+    attendanceFixture.enrollments = [];
+    attendanceFixture.tableProps = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MarkAttendance />);
     expect(container).toBeTruthy();
@@ -96,5 +113,42 @@ describe('MarkAttendance', () => {
     // queueOperation — the old stub swallowed the op and persisted nothing.
     capturedConflictOptions.current.queueOperation({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
     expect(realQueueOperation).toHaveBeenCalledWith({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
+  });
+
+  it('reuses and hydrates a canonical existing class/date attendance record', async () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [{ student_id: 'student-1', class_sections: { name: 'Blue' } }];
+    attendanceFixture.records = [
+      {
+        id: 'wrong-record',
+        class_id: 'another-class',
+        date: '2026-08-10T00:00:00.000Z',
+        attendance_entries: [{ student_id: 'student-1', status: 'present', notes: 'wrong class' }],
+      },
+      {
+        id: 'record-1',
+        class_id: 'class-1',
+        date: '2026-08-10T00:00:00.000Z',
+        attendance_entries: [{
+          id: 'entry-1',
+          attendance_record_id: 'record-1',
+          student_id: 'student-1',
+          status: 'absent',
+          notes: 'medical appointment',
+        }],
+      },
+    ];
+    expect(attendanceFixture.records).toHaveLength(2);
+    expect(attendanceFixture.enrollments).toHaveLength(1);
+
+    wrap(<MarkAttendance />);
+
+    await waitFor(() => {
+      expect(capturedConflictOptions.current.sessionId).toBe('record-1');
+      expect(attendanceFixture.tableProps.attendance['student-1']).toEqual({
+        status: 'absent',
+        remarks: 'medical appointment',
+      });
+    });
   });
 });

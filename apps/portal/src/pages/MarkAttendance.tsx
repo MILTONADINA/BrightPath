@@ -26,7 +26,6 @@ const MarkAttendance = () => {
   const navigate = useNavigate();
 
   const date = searchParams.get("date") || new Date().toISOString().split("T")[0];
-  const sessionType = searchParams.get("type") || "daily";
 
   const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId || "");
   const {
@@ -46,10 +45,11 @@ const MarkAttendance = () => {
   // back online. A no-op stub here silently DISCARDED every offline save while
   // still showing a green "saved offline" toast (R4-01).
   const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const existingSession = existingSessions?.find(
+    (record) => record.class_id === classId && record.date.slice(0, 10) === date,
+  );
 
   const {
-    sessionId,
-    setSessionId,
     conflictDialogOpen,
     setConflictDialogOpen,
     conflictData,
@@ -58,8 +58,7 @@ const MarkAttendance = () => {
   } = useAttendanceConflicts({
     classId,
     date,
-    sessionType,
-    sessionId: undefined,
+    sessionId: existingSession?.id,
     attendance,
     setAttendance,
     existingSessions,
@@ -79,15 +78,9 @@ const MarkAttendance = () => {
   });
 
   useEffect(() => {
-    if (!classId || !existingSessions || existingSessions.length === 0) return;
-    const session = existingSessions.find((s) => s.session_type === sessionType);
-    if (session) setSessionId(session.id);
-  }, [existingSessions, sessionType, classId, setSessionId]);
-
-  useEffect(() => {
     if (!enrollments || !classId) return;
     const initialAttendance: typeof attendance = {};
-    const existingRecords = existingSessions?.find((s) => s.id === sessionId)?.attendance_entries || [];
+    const existingRecords = existingSession?.attendance_entries || [];
 
     enrollments.forEach((enrollment) => {
       const studentId = enrollment.student_id;
@@ -95,14 +88,14 @@ const MarkAttendance = () => {
       if (existingRecord) {
         initialAttendance[studentId] = {
           status: existingRecord.status,
-          remarks: existingRecord.remarks || "",
+          remarks: existingRecord.notes || "",
         };
       } else {
         initialAttendance[studentId] = { status: "present", remarks: "" };
       }
     });
     setAttendance(initialAttendance);
-  }, [enrollments, existingSessions, sessionId, classId]);
+  }, [enrollments, existingSession, classId]);
 
   if (!classId) {
     return (

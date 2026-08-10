@@ -21,14 +21,14 @@ export type AttendanceConflictData = {
 interface UseAttendanceConflictsOptions {
   classId: string | undefined;
   date: string;
-  sessionType: string;
   sessionId: string | undefined;
   attendance: Record<string, { status: string; remarks: string }>;
   setAttendance: (att: Record<string, { status: string; remarks: string }>) => void;
   existingSessions: Array<{
     id: string;
-    session_type: string;
-    attendance_entries?: Array<{ student_id: string; status: string; remarks?: string | null }>;
+    class_id: string;
+    date: string;
+    attendance_entries?: Array<{ student_id: string; status: string; notes?: string | null }>;
   }> | undefined;
   createAttendanceSession: (data: {
     class_id: string;

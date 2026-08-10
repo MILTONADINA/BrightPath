@@ -27,6 +27,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
 import { RecordPaymentForm } from "./RecordPaymentForm";
 import { ReceiptOptions } from "./ReceiptOptions";
+import { formatLocalDate } from "@/lib/local-date";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -96,7 +97,7 @@ export function RecordPaymentDialog({
         payment_method: formData.method as DbPaymentMethod,
         payment_reference: paymentRef,
         status: "completed",
-        payment_date: new Date().toISOString().slice(0, 10),
+        payment_date: formatLocalDate(),
         phone_number: formData.phone_number || null,
       });
 

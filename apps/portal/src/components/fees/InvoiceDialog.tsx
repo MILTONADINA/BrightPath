@@ -27,6 +27,7 @@ import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
 import type { InvoiceItemInput } from "@/hooks/useFees";
 import { useInvoiceCurrency } from "@/hooks/useInvoiceCurrency";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatLocalDate } from "@/lib/local-date";
 
 interface FeeProfile {
   id: string;
@@ -89,7 +90,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       invoice_number: `INV-${Date.now()}`,
       academic_year_id: selectedTerm.academic_year_id,
       term_id: formData.term_id,
-      issue_date: new Date().toISOString().slice(0, 10),
+      issue_date: formatLocalDate(),
       due_date: formData.due_date,
       notes: formData.notes,
       client_request_id: crypto.randomUUID(),

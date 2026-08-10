@@ -81,6 +81,7 @@ describe('CreateInvoiceDialog', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     queryClient.clear();
   });
@@ -194,6 +195,8 @@ describe('CreateInvoiceDialog', () => {
   });
 
   it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
     renderDialog();
     // Select student (first trigger) and term (second trigger).
     fireEvent.mouseDown(screen.getByText('Select student'));
@@ -218,7 +221,7 @@ describe('CreateInvoiceDialog', () => {
       total_amount: 15000,
     });
     expect(payload.invoice_number).toMatch(/^INV-\d+$/);
-    expect(payload.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload.issue_date).toBe('2026-08-10');
     expect(payload.client_request_id).toBeTruthy();
     expect(payload).not.toHaveProperty('description');
     // Currency is display-only here: the backend derives it from the tenant,

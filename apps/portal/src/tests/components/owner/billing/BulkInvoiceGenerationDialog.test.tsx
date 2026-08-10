@@ -1,5 +1,5 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -56,6 +56,10 @@ describe('BulkInvoiceGenerationDialog', () => {
   beforeEach(() => {
     ownerApi.fetchActivePlanInstances.mockReset().mockResolvedValue([]);
     ownerApi.generatePlanInvoice.mockReset().mockResolvedValue({ id: 'inv-new' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('does not render when open is false', () => {
@@ -122,6 +126,33 @@ describe('BulkInvoiceGenerationDialog', () => {
       <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Billing Period')).toBeTruthy();
+  });
+
+  it('submits local calendar-month boundaries without UTC backdating', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-local-date', tenant_id: 'tenant-1', billing_cycle: 'monthly',
+        tenant: { id: 'tenant-1', name: 'Nairobi Academy' },
+        plan_definition: { id: 'pd-1', name: 'Growth', monthly_price: '100', yearly_price: '1000' },
+      },
+    ]);
+
+    const { findByText, findByRole, getByRole } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+    await findByText('Nairobi Academy');
+    fireEvent.click(getByRole('button', { name: /Nairobi Academy/ }));
+    const generateButton = await findByRole('button', { name: 'Generate 1 Invoices' });
+    expect(generateButton).toBeTruthy();
+    fireEvent.click(generateButton);
+
+    await vi.waitFor(() => expect(ownerApi.generatePlanInvoice).toHaveBeenCalledWith({
+      planInstanceId: 'pi-local-date',
+      billingPeriodStart: '2026-08-01',
+      billingPeriodEnd: '2026-08-31',
+    }));
   });
 
   it('renders the canonical tenant, plan, cadence, currency, and price fields', async () => {

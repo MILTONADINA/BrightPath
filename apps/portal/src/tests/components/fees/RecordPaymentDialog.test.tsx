@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -134,6 +134,10 @@ describe('RecordPaymentDialog', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders without crashing when open', () => {
     const { container } = wrap(
       <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />
@@ -187,6 +191,8 @@ describe('RecordPaymentDialog', () => {
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number/payment_date/payment_method, no method/paid_at)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
     wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
     await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
@@ -198,7 +204,7 @@ describe('RecordPaymentDialog', () => {
       status: 'completed',
     });
     expect(payload.receipt_number).toMatch(/^RCP-\d+$/);
-    expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload.payment_date).toBe('2026-08-10');
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');
   });

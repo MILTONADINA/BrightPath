@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { localMonthDateRange } from "@/lib/local-date";
 
 export function BulkInvoiceGenerationDialog({
   open,
@@ -26,10 +27,7 @@ export function BulkInvoiceGenerationDialog({
 }) {
   const queryClient = useQueryClient();
   const [selectedInstances, setSelectedInstances] = useState<string[]>([]);
-  const [_billingPeriod, _setBillingPeriod] = useState({
-    start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
-    end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
-  });
+  const [_billingPeriod, _setBillingPeriod] = useState(() => localMonthDateRange());
 
   // Fetch active plan instances
   const { data: planInstances, isLoading } = useQuery({

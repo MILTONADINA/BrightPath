@@ -17,6 +17,7 @@ import { MAX_IMPORT_ROWS } from "../_shared/batch-limits.ts";
 import {
   buildIdempotencyKey,
   IDEMPOTENCY_TTL_MS,
+  IN_DOUBT_EXPIRES_AT,
   releaseIdempotency,
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
@@ -28,10 +29,11 @@ import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
 // this limit lived here as a local constant. See _shared/batch-limits.ts.
 
 serve(async (req: Request) => {
-  // Kept outside the request try so an exception after reservation can remove
-  // the unfinished key; otherwise the teacher/admin sees a misleading 409
-  // "Import already in progress" on every retry until the 24-hour TTL expires.
+  // A reservation may be released only while no row effect can have happened.
+  // Once the loop can start, response=null means outcome unknown—not safe to
+  // replay—and the claim remains for explicit reconciliation.
   let releaseReservation: (() => Promise<boolean>) | null = null;
+  let reservationCanBeReleased = true;
 
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -229,7 +231,7 @@ serve(async (req: Request) => {
           method: req.method,
           path: new URL(req.url).pathname,
           tenant_id: tenantId,
-          expires_at: new Date(Date.now() + IDEMPOTENCY_TTL_MS).toISOString(),
+          expires_at: IN_DOUBT_EXPIRES_AT,
         },
       );
       if (outcome.status === "cached") {
@@ -244,6 +246,22 @@ serve(async (req: Request) => {
       if (outcome.status === "in_flight") {
         return new Response(
           JSON.stringify({ error: "Import already in progress" }),
+          {
+            status: 409,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      if (outcome.status === "in_doubt") {
+        return new Response(
+          JSON.stringify({
+            error:
+              "A previous import may have committed rows and requires reconciliation before retrying",
+            code: "IMPORT_OUTCOME_IN_DOUBT",
+          }),
           {
             status: 409,
             headers: {
@@ -302,6 +320,10 @@ serve(async (req: Request) => {
         },
       );
     }
+
+    // From this point onward, an exception or runtime kill may follow a
+    // committed row. Never delete the response-null claim automatically.
+    reservationCanBeReleased = false;
 
     // Process based on type
     for (let i = 0; i < data.length; i++) {
@@ -382,18 +404,29 @@ serve(async (req: Request) => {
 
     // Persist the tallied result onto the reserved idempotency row so a later
     // retry with the same key replays it verbatim instead of reprocessing.
-    // Best-effort: a failed store must not fail the (already-committed) import —
-    // the reserved row still blocks a concurrent double-create, and its 24h TTL
-    // reaps it regardless.
+    // A failed store must not make the already-committed batch replayable. Open
+    // claims were reserved with a non-reaping expiry; successful completion
+    // replaces it with the normal 24-hour replay TTL.
     if (scopedKey) {
-      const { error: idemStoreError } = await supabase
+      const { data: storedResponse, error: idemStoreError } = await supabase
         .from("idempotency_keys")
-        .update({ response: responseBody, status_code: 200 })
-        .eq("key", scopedKey);
-      if (idemStoreError) {
+        .update({
+          response: responseBody,
+          status_code: 200,
+          expires_at: new Date(Date.now() + IDEMPOTENCY_TTL_MS).toISOString(),
+        })
+        .eq("key", scopedKey)
+        .eq("tenant_id", tenantId)
+        .is("response", null)
+        .select("key").maybeSingle();
+      if (idemStoreError || !storedResponse) {
         console.warn(
-          `idempotency response store failed: ${idemStoreError.message}`,
+          `idempotency response store failed: ${
+            idemStoreError?.message ?? "reserved row was not updated"
+          }`,
         );
+      } else {
+        releaseReservation = null;
       }
     }
 
@@ -409,7 +442,7 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Import error:", error);
-    if (releaseReservation) {
+    if (releaseReservation && reservationCanBeReleased) {
       try {
         await releaseReservation();
       } catch (releaseError) {

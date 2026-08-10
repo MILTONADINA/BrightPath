@@ -239,7 +239,7 @@ Deno.test("a lookup error after a conflict throws rather than silently proceedin
   );
 });
 
-Deno.test("a stale unfinished reservation is reclaimed and reserved again", async () => {
+Deno.test("a stale response-null reservation is in doubt and is never rerun", async () => {
   const nowMs = Date.parse("2026-07-26T12:00:00.000Z");
   const staleCreatedAt = new Date(
     nowMs - IN_FLIGHT_LEASE_MS - 1,
@@ -274,9 +274,9 @@ Deno.test("a stale unfinished reservation is reclaimed and reserved again", asyn
     nowMs,
   );
 
-  assertEquals(outcome.status, "reserved");
-  assertEquals(insertCalls, 2);
-  assertEquals(deleteCalls, 1);
+  assertEquals(outcome.status, "in_doubt");
+  assertEquals(insertCalls, 1);
+  assertEquals(deleteCalls, 0);
 });
 
 Deno.test("a fresh unfinished reservation remains in_flight", async () => {
@@ -353,16 +353,31 @@ Deno.test("index.ts release DELETE is guarded against completed and replacement 
   );
 });
 
-Deno.test("index.ts releases its unfinished reservation on request failure", () => {
+Deno.test("index.ts releases its unfinished reservation on pre-effect request failure", () => {
   const helperAt = src.indexOf("function deleteInFlightKey(");
   const requestBody = src.slice(0, helperAt);
   const catchAt = requestBody.lastIndexOf("} catch (error) {");
   assert(catchAt >= 0, "request catch path must exist");
   const catchBlock = requestBody.slice(catchAt);
   assert(
-    /if \(releaseReservation\)[\s\S]*?await releaseReservation\(\)/
+    /if \(releaseReservation && reservationCanBeReleased\)[\s\S]*?await releaseReservation\(\)/
       .test(catchBlock),
-    "request catch must release an unfinished reservation before returning 500",
+    "request catch must release only a provably effect-free reservation",
+  );
+});
+
+Deno.test("index.ts never releases a reservation after row effects can begin", () => {
+  const loopAt = src.indexOf("for (let i = 0; i < data.length; i++)");
+  const unsafeAt = src.lastIndexOf("reservationCanBeReleased = false", loopAt);
+  assert(
+    unsafeAt >= 0 && unsafeAt < loopAt,
+    "the reservation must become non-releasable before the first row",
+  );
+  const catchAt = src.lastIndexOf("} catch (error) {");
+  const catchBlock = src.slice(catchAt, catchAt + 900);
+  assertStringIncludes(
+    catchBlock,
+    "releaseReservation && reservationCanBeReleased",
   );
 });
 
@@ -385,6 +400,18 @@ Deno.test("index.ts persists the tallied response onto the reserved key", () => 
   assert(
     /update\(\{\s*response:\s*responseBody/.test(src),
     "index.ts must store responseBody onto the reserved idempotency row",
+  );
+});
+
+Deno.test("open claims outlive cache cleanup and successful completion restores the normal TTL", () => {
+  assertStringIncludes(src, "IN_DOUBT_EXPIRES_AT");
+  assert(
+    /update\(\{[\s\S]*?response:\s*responseBody[\s\S]*?expires_at:/.test(src),
+    "completion must replace the long in-doubt expiry with the normal replay TTL",
+  );
+  assert(
+    /\.select\("key"\)\.maybeSingle\(\)/.test(src),
+    "completion must prove that the response row was actually updated",
   );
 });
 

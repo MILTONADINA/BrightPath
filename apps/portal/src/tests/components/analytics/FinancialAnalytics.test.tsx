@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -102,7 +102,7 @@ describe('FinancialAnalytics', () => {
     // Real, tenant-derived values
     expect(text).toContain('KES 500000'); // total collected
     expect(text).toContain('64.5%');      // collection rate from overview
-    expect(text).toContain('KES 50000');  // outstanding = pending + overdue
+    expect(text).toContain('KES 30000');  // outstanding already includes overdue
     expect(text).toContain('KES 150000'); // paid this month = last month revenue
     expect(text).toContain('9 invoices paid');
     // Period-over-period delta computed from the trend (150k vs 100k => +50%)
@@ -112,6 +112,16 @@ describe('FinancialAnalytics', () => {
     expect(text).not.toContain('87.3%');
     expect(text).not.toContain('KES 620000');
     expect(text).not.toContain('KES 890000');
+  });
+
+  it('does not add the overdue subset to total outstanding a second time', () => {
+    ok();
+    wrap(<FinancialAnalytics />);
+
+    const card = screen.getByText('Outstanding').closest('[data-testid="card"]');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText('KES 30000')).toBeTruthy();
+    expect(within(card as HTMLElement).queryByText('KES 50000')).toBeNull();
   });
 
   it('feeds the trend chart with month-labelled revenue from the API', () => {

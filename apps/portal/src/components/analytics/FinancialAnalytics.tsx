@@ -72,8 +72,9 @@ export function FinancialAnalytics() {
   const collectionRate =
     overview?.overview.collectionRate ?? payments?.collection_rate ?? 0;
   const totalRevenue = payments?.total_collected ?? 0;
-  const outstanding =
-    (payments?.total_pending ?? 0) + (payments?.total_overdue ?? 0);
+  // The backend's total_pending is the complete outstanding set and already
+  // includes overdue invoices; total_overdue is its informational subset.
+  const outstanding = payments?.total_pending ?? 0;
   const lastMonth = trend[trend.length - 1];
   const prevMonth = trend[trend.length - 2];
   const paidThisMonth = lastMonth?.revenue ?? 0;

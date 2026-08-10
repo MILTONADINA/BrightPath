@@ -32,8 +32,8 @@ const parseMonth = (value: string | undefined): string | null => {
 
 export interface SubscriptionAnalyticsResult {
   revenueTrend: MonthlyRevenueTrend[];
-  mrr: number;
-  arr: number;
+  currentMonthCollections: number;
+  totalCollections: number;
   avgInvoice: number;
   collectionRate: number;
   paymentMethods: Array<{ method: string; amount: number }>;
@@ -112,7 +112,9 @@ export function calculateSubscriptionAnalytics(
     invoice_count: invoiceCountByMonth.get(month) ?? 0,
     paid_count: paymentCountByMonth.get(month) ?? 0,
   }));
-  const mrr = fromCents(paymentCentsByMonth.get(monthKey(now)) ?? 0);
+  const currentMonthCollections = fromCents(
+    paymentCentsByMonth.get(monthKey(now)) ?? 0,
+  );
 
   const methodCents = new Map<string, number>();
   for (const payment of completed) {
@@ -125,8 +127,8 @@ export function calculateSubscriptionAnalytics(
 
   return {
     revenueTrend,
-    mrr,
-    arr: mrr * 12,
+    currentMonthCollections,
+    totalCollections: fromCents(collectedCents),
     avgInvoice,
     collectionRate,
     paymentMethods: [...methodCents.entries()].map(([method, amount]) => ({

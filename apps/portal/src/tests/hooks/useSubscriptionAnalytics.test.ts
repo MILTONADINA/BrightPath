@@ -39,16 +39,16 @@ describe('useSubscriptionAnalytics', () => {
   it('returns expected analytics fields', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
     expect(result.current).toHaveProperty('revenueTrend');
-    expect(result.current).toHaveProperty('mrr');
-    expect(result.current).toHaveProperty('arr');
+    expect(result.current).toHaveProperty('currentMonthCollections');
+    expect(result.current).toHaveProperty('totalCollections');
     expect(result.current).toHaveProperty('avgInvoice');
     expect(result.current).toHaveProperty('collectionRate');
     expect(result.current).toHaveProperty('paymentMethods');
   });
 
-  it('arr is defined as a number', () => {
+  it('total collections is defined as a number', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
-    expect(typeof result.current.arr).toBe('number');
+    expect(typeof result.current.totalCollections).toBe('number');
   });
 
   it('exposes error and isLoading so the dashboard can render error/loading states', () => {
@@ -98,8 +98,8 @@ describe('useSubscriptionAnalytics', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.mrr).toBe(150);
-    expect(result.current.arr).toBe(1800);
+    expect(result.current.currentMonthCollections).toBe(150);
+    expect(result.current.totalCollections).toBe(150);
     expect(result.current.avgInvoice).toBe(200);
     expect(result.current.collectionRate).toBe(37.5);
     expect(result.current.currency).toBe('USD');
@@ -110,6 +110,33 @@ describe('useSubscriptionAnalytics', () => {
     expect(financialApi.fetchAvgInvoice).not.toHaveBeenCalled();
     expect(financialApi.fetchCollectionRate).not.toHaveBeenCalled();
     expect(financialApi.fetchMonthlyRevenueTrend).not.toHaveBeenCalled();
+  });
+
+  it('keeps historical cash in total collections without adding it to this month', async () => {
+    const now = new Date();
+    const thisMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
+    ).toISOString();
+    const priorMonth = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 2),
+    ).toISOString();
+    vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([]);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'current-payment', invoice_id: 'current-invoice', tenant_id: 't1',
+        amount: 100, method: 'card', status: 'completed', created_at: thisMonth,
+      },
+      {
+        id: 'prior-payment', invoice_id: 'prior-invoice', tenant_id: 't1',
+        amount: 200, method: 'card', status: 'completed', created_at: priorMonth,
+      },
+    ]);
+
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.currentMonthCollections).toBe(100);
+    expect(result.current.totalCollections).toBe(300);
   });
 
   it('surfaces subscription-ledger errors and clears isLoading', async () => {

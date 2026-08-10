@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -57,5 +57,14 @@ describe('SubscriptionAnalyticsDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<SubscriptionAnalyticsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels receipt-derived values as collections, not recurring revenue', () => {
+    wrap(<SubscriptionAnalyticsDashboard />);
+
+    expect(screen.getByText('Collected This Month')).toBeTruthy();
+    expect(screen.getByText('Total Collected')).toBeTruthy();
+    expect(screen.queryByText('MRR')).toBeNull();
+    expect(screen.queryByText('ARR')).toBeNull();
   });
 });

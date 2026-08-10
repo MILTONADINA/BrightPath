@@ -24,8 +24,8 @@ export function useSubscriptionAnalytics() {
 
   return {
     revenueTrend: analyticsQuery.data?.revenueTrend,
-    mrr: analyticsQuery.data?.mrr,
-    arr: analyticsQuery.data?.arr ?? 0,
+    currentMonthCollections: analyticsQuery.data?.currentMonthCollections,
+    totalCollections: analyticsQuery.data?.totalCollections ?? 0,
     avgInvoice: analyticsQuery.data?.avgInvoice,
     collectionRate: analyticsQuery.data?.collectionRate,
     paymentMethods: analyticsQuery.data?.paymentMethods,

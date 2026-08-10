@@ -358,11 +358,7 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       });
 
       await expect(
-        resolveEntitlementsFallback(
-          makePrisma(findUnique),
-          'tenant-1',
-          logger,
-        ),
+        resolveEntitlementsFallback(makePrisma(findUnique), 'tenant-1', logger),
       ).resolves.toEqual([
         {
           feature_key: 'premium_reports',

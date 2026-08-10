@@ -220,9 +220,9 @@ describe('ClinicVisitsService', () => {
         { student_id: 'stu-1', complaint: 'x' },
         'nurse-7',
       );
-      expect(prisma.clinic_visits.create.mock.calls[0][0].data.attended_by).toBe(
-        'nurse-7',
-      );
+      expect(
+        prisma.clinic_visits.create.mock.calls[0][0].data.attended_by,
+      ).toBe('nurse-7');
     });
 
     it('keeps an explicit attended_by over the caller', async () => {
@@ -232,9 +232,9 @@ describe('ClinicVisitsService', () => {
         { student_id: 'stu-1', complaint: 'x', attended_by: 'nurse-1' },
         'admin-9',
       );
-      expect(prisma.clinic_visits.create.mock.calls[0][0].data.attended_by).toBe(
-        'nurse-1',
-      );
+      expect(
+        prisma.clinic_visits.create.mock.calls[0][0].data.attended_by,
+      ).toBe('nurse-1');
     });
 
     it('still stores null when there is no caller and no attended_by', async () => {

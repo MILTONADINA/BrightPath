@@ -117,9 +117,7 @@ describe('PlatformRevenueBillingService', () => {
         'GROUP BY sp.tenant_id, sp.currency',
       );
       expect(sql.strings.join(' ')).toContain("sp.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain(
-        'FROM subscription_payments sp',
-      );
+      expect(sql.strings.join(' ')).toContain('FROM subscription_payments sp');
     });
 
     it('ranks by CONVERTED revenue, not by the raw cross-currency sum', async () => {

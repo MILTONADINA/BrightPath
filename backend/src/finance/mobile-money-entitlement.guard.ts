@@ -54,8 +54,7 @@ export class MobileMoneyEntitlementGuard implements CanActivate {
         await this.entitlements.getTenantEntitlements(tenantId);
       enabled = entitlements.some(
         (item) =>
-          item.feature_key === MOBILE_MONEY_FEATURE &&
-          item.is_enabled === true,
+          item.feature_key === MOBILE_MONEY_FEATURE && item.is_enabled === true,
       );
     } catch {
       throw new ServiceUnavailableException(

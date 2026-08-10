@@ -299,8 +299,7 @@ describe('StudentsProfileController', () => {
       const handler = StudentsProfileController.prototype.bulkImportStudents;
       const guards =
         (Reflect.getMetadata(GUARDS_METADATA, handler) as
-          | Array<{ name?: string }>
-          | undefined) ?? [];
+          Array<{ name?: string }> | undefined) ?? [];
       expect(guards.map((guard) => guard.name)).toContain(
         'FeatureEntitlementGuard',
       );

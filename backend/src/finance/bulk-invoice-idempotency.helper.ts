@@ -41,7 +41,7 @@ export function bulkInvoiceRequestId(args: {
 }
 
 /** Resolve the immutable key for one logical bulk-billing obligation. */
-export async function resolveBulkInvoiceRequestId(
+export function resolveBulkInvoiceRequestId(
   _prisma: PrismaService,
   args: Omit<
     Parameters<typeof bulkInvoiceRequestId>[0],
@@ -51,7 +51,7 @@ export async function resolveBulkInvoiceRequestId(
   },
 ): Promise<string> {
   const feeStructureIds = args.feeStructures.map(({ id }) => id);
-  return bulkInvoiceRequestId({ ...args, feeStructureIds });
+  return Promise.resolve(bulkInvoiceRequestId({ ...args, feeStructureIds }));
 }
 
 export function isTerminalBulkInvoice(row: unknown): boolean {

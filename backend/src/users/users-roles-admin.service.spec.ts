@@ -108,12 +108,7 @@ describe('UsersRolesAdminService', () => {
         tenant_id: 'tenant-1',
       });
 
-      await service.assignRole(
-        'user-1',
-        'school_admin',
-        'tenant-1',
-        'owner-1',
-      );
+      await service.assignRole('user-1', 'school_admin', 'tenant-1', 'owner-1');
 
       expect(mockPrisma.user_roles.findFirst).toHaveBeenCalledWith({
         where: {
@@ -242,9 +237,7 @@ describe('UsersRolesAdminService', () => {
       );
 
       expect(tx.user_roles.createMany).toHaveBeenCalledWith({
-        data: [
-          { user_id: 'user-1', tenant_id: 'tenant-1', role: 'finance' },
-        ],
+        data: [{ user_id: 'user-1', tenant_id: 'tenant-1', role: 'finance' }],
         skipDuplicates: true,
       });
     });

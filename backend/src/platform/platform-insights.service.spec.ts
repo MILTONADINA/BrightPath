@@ -67,9 +67,7 @@ describe('PlatformInsightsService', () => {
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
       expect(sql.strings.join(' ')).toContain('GROUP BY sp.currency');
       expect(sql.strings.join(' ')).toContain("sp.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain(
-        'FROM subscription_payments sp',
-      );
+      expect(sql.strings.join(' ')).toContain('FROM subscription_payments sp');
     });
 
     it('defaults counts to 0 when stats fields and sum are missing', async () => {

@@ -37,8 +37,7 @@ describe('ExportStudentsController', () => {
   it('is backend-gated by the bulk_operations entitlement', () => {
     const guards =
       (Reflect.getMetadata(GUARDS_METADATA, ExportStudentsController) as
-        | Array<{ name?: string }>
-        | undefined) ?? [];
+        Array<{ name?: string }> | undefined) ?? [];
     expect(guards.map((guard) => guard.name)).toContain(
       'FeatureEntitlementGuard',
     );

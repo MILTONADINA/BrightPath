@@ -38,9 +38,9 @@ describe('MobileMoneyEntitlementGuard', () => {
     'denies unentitled generic %s configuration',
     async (provider) => {
       entitlements.getTenantEntitlements.mockResolvedValue([]);
-      await expect(
-        guard.canActivate(context(provider)),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(guard.canActivate(context(provider))).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     },
   );
 

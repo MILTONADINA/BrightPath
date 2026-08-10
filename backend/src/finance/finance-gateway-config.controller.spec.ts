@@ -40,8 +40,7 @@ describe('FinanceGatewayConfigController', () => {
   it('wires the provider-aware mobile-money guard on generic config routes', () => {
     const guards =
       (Reflect.getMetadata(GUARDS_METADATA, FinanceGatewayConfigController) as
-        | Array<{ name?: string }>
-        | undefined) ?? [];
+        Array<{ name?: string }> | undefined) ?? [];
     expect(guards.map((guard) => guard.name)).toContain(
       'MobileMoneyEntitlementGuard',
     );

@@ -96,9 +96,7 @@ describe('PlatformRevenueFxService', () => {
 
   describe('paymentRevenue', () => {
     it('reads BrightPath subscription receipts, never school-fee collections', async () => {
-      prisma.$queryRaw.mockResolvedValue([
-        { currency: 'USD', revenue: 25 },
-      ]);
+      prisma.$queryRaw.mockResolvedValue([{ currency: 'USD', revenue: 25 }]);
 
       await service.paymentRevenue({ status: 'completed', deleted_at: null });
 

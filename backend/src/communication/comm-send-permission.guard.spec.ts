@@ -261,9 +261,9 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       matrixRow({ requires_approval: true }),
     ]);
 
-    await expect(
-      guard.canActivate(makeContext(baseRequest())),
-    ).rejects.toThrow('requires approval');
+    await expect(guard.canActivate(makeContext(baseRequest()))).rejects.toThrow(
+      'requires approval',
+    );
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 

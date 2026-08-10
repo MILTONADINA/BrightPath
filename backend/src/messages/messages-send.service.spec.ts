@@ -186,7 +186,9 @@ describe('MessagesSendService', () => {
       },
       select: { id: true, path: true },
     });
-    expect(mockPrismaService.conversation_messages.create).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.conversation_messages.create,
+    ).not.toHaveBeenCalled();
   });
 
   const createdMsg = {

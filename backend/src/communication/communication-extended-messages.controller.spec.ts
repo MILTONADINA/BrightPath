@@ -86,12 +86,9 @@ describe('CommunicationExtendedMessagesController', () => {
 
     controller.parentToSchool(dto, req);
 
-    expect(service.parentToSchool).toHaveBeenCalledWith(
-      't-3',
-      'p-3',
-      dto,
-      ['parent'],
-    );
+    expect(service.parentToSchool).toHaveBeenCalledWith('t-3', 'p-3', dto, [
+      'parent',
+    ]);
   });
 
   it('parentToSchool defaults to empty roles when none on request', () => {

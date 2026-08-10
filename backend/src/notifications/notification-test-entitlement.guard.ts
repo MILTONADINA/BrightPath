@@ -29,8 +29,7 @@ export class NotificationTestEntitlementGuard implements CanActivate {
       const entitlements =
         await this.entitlements.getTenantEntitlements(tenantId);
       enabled = entitlements.some(
-        (item) =>
-          item.feature_key === SMS_FEATURE && item.is_enabled === true,
+        (item) => item.feature_key === SMS_FEATURE && item.is_enabled === true,
       );
     } catch {
       throw new ServiceUnavailableException(

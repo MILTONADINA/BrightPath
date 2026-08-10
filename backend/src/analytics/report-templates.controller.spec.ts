@@ -45,8 +45,7 @@ describe('ReportTemplatesController', () => {
   it('is backend-gated by the custom_reports entitlement', () => {
     const guards =
       (Reflect.getMetadata(GUARDS_METADATA, ReportTemplatesController) as
-        | Array<{ name?: string }>
-        | undefined) ?? [];
+        Array<{ name?: string }> | undefined) ?? [];
     expect(guards.map((guard) => guard.name)).toContain(
       'FeatureEntitlementGuard',
     );

@@ -175,5 +175,20 @@ void main() {
       pending.data['_base_updated_at'],
       '2026-07-30T10:00:00.000Z',
     );
+
+    final reopened = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: false,
+    );
+    addTearDown(reopened.dispose);
+    final reopenedNotifier = reopened.read(gradeEntryProvider.notifier);
+    await reopenedNotifier.loadAssessments(_classId);
+    await reopenedNotifier.selectAssessment(_assessmentId);
+
+    final reopenedEntries = reopened.read(gradeEntryProvider).entries;
+    expect(reopenedEntries, isNotEmpty);
+    expect(reopenedEntries.single.marksObtained, 42);
   });
 }

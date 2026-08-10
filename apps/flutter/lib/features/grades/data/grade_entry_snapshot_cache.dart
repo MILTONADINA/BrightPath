@@ -4,9 +4,12 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_service.dart';
-import '../../../core/database/app_database.dart';
+import '../../../core/database/app_database.dart' hide SyncOperation;
 import '../../../core/database/daos/grades_dao.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/sync_operation.dart';
+import '../../../core/offline/sync_service.dart';
+import 'grade_pending_overlay.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_base_versions.dart';
 
@@ -33,13 +36,16 @@ class GradeEntrySnapshotCache {
   final GradesDao _dao;
   final String _tenantId;
   final String _userId;
+  final Iterable<SyncOperation> Function()? _pendingOperations;
 
   const GradeEntrySnapshotCache(
     this._dao, {
     required String tenantId,
     required String userId,
+    Iterable<SyncOperation> Function()? pendingOperations,
   })  : _tenantId = tenantId,
-        _userId = userId;
+        _userId = userId,
+        _pendingOperations = pendingOperations;
 
   String _catalogScope(String classId) =>
       'grade-entry:$_userId:$classId:assessments';
@@ -118,7 +124,8 @@ class GradeEntrySnapshotCache {
     for (final row in rawEntries) {
       if (row is! Map) continue;
       final json = Map<String, dynamic>.from(row);
-      final maxMarks = _asNum(json['max_marks'])?.toDouble() ?? defaultMaxMarks;
+      final maxMarks =
+          gradeEntryNum(json['max_marks'])?.toDouble() ?? defaultMaxMarks;
       entries.add(GradeEntryModel.fromJson(json, maxMarks: maxMarks));
     }
     final sections = <String, String>{};
@@ -133,12 +140,18 @@ class GradeEntrySnapshotCache {
       if (row is! Map || row['updated_at'] is! String) continue;
       bases[item.key.toString()] = GradeBaseRow(
         updatedAt: row['updated_at'] as String,
-        marks: _asNum(row['marks'])?.toDouble(),
+        marks: gradeEntryNum(row['marks'])?.toDouble(),
         remarks: row['remarks'] as String?,
       );
     }
     return GradeEntrySnapshot(
-      entries: entries,
+      entries: overlayPendingGradeEntries(
+        entries: entries,
+        operations: _pendingOperations?.call() ?? const [],
+        tenantId: _tenantId,
+        userId: _userId,
+        assessmentId: assessmentId,
+      ),
       sectionByStudent: sections,
       baseVersions: bases,
     );
@@ -180,10 +193,6 @@ final gradeEntrySnapshotCacheProvider =
     ref.watch(gradesDaoProvider),
     tenantId: tenantId,
     userId: userId,
+    pendingOperations: () => ref.read(syncQueueProvider).all,
   );
 });
-
-num? _asNum(dynamic value) {
-  if (value is num) return value;
-  return value is String ? num.tryParse(value) : null;
-}

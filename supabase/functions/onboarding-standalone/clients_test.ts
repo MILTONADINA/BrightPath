@@ -1,6 +1,4 @@
-import {
-  assertEquals,
-} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { createStandaloneOnboardingClients } from "./clients.ts";
 
 Deno.test("standalone onboarding authenticates with anon+JWT but mutates with a plain service client", () => {
@@ -40,17 +38,17 @@ Deno.test("standalone onboarding authenticates with anon+JWT but mutates with a 
   assertEquals(clients.serviceClient.key, "service-key");
 });
 
-Deno.test("handler authenticates with authClient and performs writes with serviceClient", async () => {
+Deno.test("handler authenticates with anon plus JWT and forwards writes to the canonical backend", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(
-    src.includes("createStandaloneOnboardingClients(") &&
-      src.includes("serviceClient: supabase") &&
-      src.includes("authClient.auth.getUser()"),
+    src.includes("global: { headers: { Authorization: authorization } }") &&
+      src.includes("authClient.auth.getUser()") &&
+      src.includes("dependencies.proxy ?? proxyStandaloneOnboarding"),
     true,
   );
   assertEquals(
-    src.includes("global: { headers: { Authorization: authHeader } }"),
+    src.includes("SUPABASE_SERVICE_ROLE_KEY") || src.includes("serviceClient"),
     false,
-    "the serving entrypoint must not recreate the caller-scoped service client",
+    "the serving entrypoint must own no service-role mutation client",
   );
 });

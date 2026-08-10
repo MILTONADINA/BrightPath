@@ -95,15 +95,16 @@ Deno.test("a resolved tenant-delete error is surfaced instead of silently orphan
   );
 });
 
-Deno.test("profile and role failure branches await the checked rollback", async () => {
+Deno.test("the compatibility handler cannot roll back canonical tenant state", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(
-    src.match(/await rollbackStandaloneOnboarding\(/g)?.length,
-    2,
+    src.match(/rollbackStandaloneOnboarding\(/g)?.length ?? 0,
+    0,
+    "the edge handler must not compensate writes owned by the backend",
   );
   assertEquals(
-    src.includes('await supabase.from("tenants").delete()'),
+    src.includes('.from("tenants")'),
     false,
-    "unchecked inline tenant rollback must not return",
+    "direct tenant mutation must not return",
   );
 });

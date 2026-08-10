@@ -1,234 +1,155 @@
-// Edge Function: Standalone School Onboarding
+// Compatibility edge endpoint for the canonical NestJS onboarding workflow.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { createStandaloneOnboardingClients } from "./clients.ts";
-import { initializeStandaloneEntitlements } from "./entitlement-setup.ts";
-import { buildOnboardingProfileUpdate } from "./profile-payload.ts";
-import { rollbackStandaloneOnboarding } from "./rollback.ts";
+import {
+  OnboardingProxyValidationError,
+  proxyStandaloneOnboarding,
+  type StandaloneOnboardingRequest,
+} from "./canonical-proxy.ts";
 
-interface OnboardingRequest {
-  school_name: string;
-  school_type:
-    | "primary"
-    | "secondary"
-    | "mixed"
-    | "nursery"
-    | "tvet"
-    | "university";
-  country: string;
-  curriculum?: string;
-  admin_email: string;
-  admin_name: string;
-  plan_id?: string;
-  phone?: string;
-  address?: string;
+type AuthResult = {
+  user: { id: string; email?: string | null } | null;
+  error: unknown;
+};
+
+type HandlerDependencies = {
+  getEnv?: (name: string) => string | undefined;
+  authenticate?: (
+    authorization: string,
+    supabaseUrl: string,
+    anonKey: string,
+  ) => Promise<AuthResult>;
+  proxy?: typeof proxyStandaloneOnboarding;
+  signal?: AbortSignal;
+};
+
+const JSON_TYPE = "application/json";
+const SCHOOL_TYPES = new Set([
+  "primary",
+  "secondary",
+  "mixed",
+  "nursery",
+  "tvet",
+  "university",
+]);
+
+function jsonResponse(
+  body: unknown,
+  status: number,
+  origin: string | null,
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders(origin),
+      "Content-Type": JSON_TYPE,
+    },
+  });
 }
 
-serve(async (req: Request) => {
+export async function handleStandaloneOnboarding(
+  req: Request,
+  dependencies: HandlerDependencies = {},
+): Promise<Response> {
+  const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405, origin);
+  }
+
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return jsonResponse({ error: "Missing authorization header" }, 401, origin);
+  }
+
+  const getEnv = dependencies.getEnv ?? Deno.env.get.bind(Deno.env);
+  const supabaseUrl = getEnv("SUPABASE_URL");
+  const supabaseAnonKey = getEnv("SUPABASE_ANON_KEY") ??
+    getEnv("SUPABASE_PUBLISHABLE_KEY");
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error("Standalone onboarding auth is not configured");
+    return jsonResponse({ error: "Onboarding unavailable" }, 503, origin);
+  }
+
+  const authenticate = dependencies.authenticate ??
+    (async (authorization: string, url: string, anonKey: string) => {
+      const authClient = createClient(url, anonKey, {
+        global: { headers: { Authorization: authorization } },
+      });
+      const { data, error } = await authClient.auth.getUser();
+      return { user: data.user, error };
+    });
+  const { user, error: authError } = await authenticate(
+    authHeader,
+    supabaseUrl,
+    supabaseAnonKey,
+  );
+  if (authError || !user?.email) {
+    return jsonResponse({ error: "Unauthorized" }, 401, origin);
+  }
+
+  let body: StandaloneOnboardingRequest;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body" }, 400, origin);
+  }
+
+  if (
+    !body.school_name?.trim() ||
+    !body.country?.trim() ||
+    !body.admin_name?.trim() ||
+    !SCHOOL_TYPES.has(body.school_type)
+  ) {
+    return jsonResponse(
+      { error: "Missing or invalid required fields" },
+      400,
+      origin,
+    );
+  }
+
+  const backendUrl = getEnv("BACKEND_URL");
+  if (!backendUrl) {
+    console.error("Standalone onboarding BACKEND_URL is not configured");
+    return jsonResponse({ error: "Onboarding unavailable" }, 503, origin);
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
-      Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const { authClient, serviceClient: supabase } =
-      createStandaloneOnboardingClients(
-        createClient,
-        supabaseUrl,
-        supabaseAnonKey,
-        supabaseServiceKey,
-        authHeader,
-      );
-
-    // Get authenticated user
-    const {
-      data: { user },
-      error: authError,
-    } = await authClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
-
-    const body: OnboardingRequest = await req.json();
-    const {
-      school_name,
-      school_type,
-      country,
-      curriculum,
-      admin_email,
-      admin_name,
-      plan_id,
-      phone,
-      address,
-    } = body;
-
-    if (!school_name || !school_type || !country || !admin_email) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Re-onboard guard (mirrors onboarding-group's tenant_id pre-check): this
-    // self-service flow overwrites the caller's profile/tenant/role, so a second
-    // run would silently re-tenant an already-onboarded user (and orphan their
-    // first tenant). Reject if the caller already has a tenant OR has completed
-    // onboarding, BEFORE creating a new tenant / mutating identity.
-    const { data: existingProfile } = await supabase
-      .from("profiles")
-      .select("tenant_id, onboarding_complete")
-      .eq("id", user.id)
-      .maybeSingle();
-    const { data: existingRoles } = await supabase
-      .from("user_roles")
-      .select("id")
-      .eq("user_id", user.id)
-      .limit(1);
-    if (
-      existingProfile?.tenant_id ||
-      existingProfile?.onboarding_complete ||
-      (existingRoles && existingRoles.length > 0)
-    ) {
-      return new Response(
-        JSON.stringify({ error: "User is already onboarded" }),
-        {
-          status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Create tenant (school). slug and country_code are NOT NULL with no DB
-    // default, so they MUST be supplied or the insert 500s. slug is UNIQUE, so
-    // append a random suffix to avoid P2002 collisions across same-named schools.
-    const slug = `${school_name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40)}-${crypto.randomUUID().slice(0, 8)}`;
-    const { data: tenant, error: tenantError } = await supabase
-      .from("tenants")
-      .insert({
-        name: school_name,
-        type: "standalone",
-        slug,
-        country_code: country.toUpperCase().slice(0, 2),
-        settings: {
-          school_type,
-          country,
-          curriculum: curriculum || getDefaultCurriculum(country),
-          phone,
-          address,
-        },
-        is_active: true,
-      })
-      .select()
-      .single();
-
-    if (tenantError) {
-      throw new Error(`Failed to create school: ${tenantError.message}`);
-    }
-
-    // Update user profile as admin
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update(buildOnboardingProfileUpdate(tenant.id, admin_name, admin_email))
-      .eq("id", user.id);
-
-    if (profileError) {
-      await rollbackStandaloneOnboarding(supabase, {
-        tenantId: tenant.id,
-        userId: user.id,
-        resetProfile: false,
-      });
-      throw new Error(`Failed to update profile: ${profileError.message}`);
-    }
-
-    // Create user role. R74: supabase-js RESOLVES with {error} (never throws) on
-    // an RLS/constraint/transient failure — an UNCHECKED insert silently returned
-    // success:true, leaving the account STRANDED (tenant+profile committed, zero
-    // roles) and the re-onboard guard (existingProfile.tenant_id set) then blocked
-    // every retry. Check the result and roll back the committed tenant + profile
-    // so the user can re-onboard (mirrors accept-invitation's roleError rollback).
-    const { error: roleError } = await supabase.from("user_roles").insert({
-      user_id: user.id,
-      tenant_id: tenant.id,
-      role: "admin",
-    });
-    if (roleError) {
-      await rollbackStandaloneOnboarding(supabase, {
-        tenantId: tenant.id,
-        userId: user.id,
-        resetProfile: true,
-      });
-      throw new Error(`Failed to assign admin role: ${roleError.message}`);
-    }
-
-    // Default settings and any requested plan are part of onboarding, not
-    // optional logging. The helper checks every resolved supabase-js error and
-    // compensates the identity/tenant bootstrap so the user can safely retry.
-    await initializeStandaloneEntitlements(supabase, {
-      tenantId: tenant.id,
+    const canonical = await (dependencies.proxy ?? proxyStandaloneOnboarding)({
+      backendUrl,
+      authorization: authHeader,
       userId: user.id,
-      planId: plan_id,
+      authenticatedEmail: user.email,
+      request: body,
+      signal: dependencies.signal ?? AbortSignal.timeout(20_000),
     });
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        tenant_id: tenant.id,
-        message: "School created successfully",
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
-    );
+    return new Response(JSON.stringify(canonical.body), {
+      status: canonical.status,
+      headers: {
+        ...corsHeaders(origin),
+        "Content-Type": canonical.contentType,
+      },
+    });
   } catch (error) {
-    console.error("Onboarding error:", error);
-    return new Response(
-      JSON.stringify({ error: "Onboarding failed" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+    if (error instanceof OnboardingProxyValidationError) {
+      return jsonResponse({ error: error.message }, 400, origin);
+    }
+    console.error(
+      "Canonical standalone onboarding unavailable:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return jsonResponse(
+      { error: "Onboarding service unavailable" },
+      502,
+      origin,
     );
   }
-});
+}
 
-function getDefaultCurriculum(country: string): string {
-  const curriculumMap: Record<string, string> = {
-    KE: "CBC",
-    UG: "UNEB",
-    TZ: "NECTA",
-    RW: "REB",
-    NG: "WAEC",
-    GH: "WAEC",
-    ZA: "CAPS",
-    FR: "French",
-    default: "International",
-  };
-  return curriculumMap[country.toUpperCase()] || curriculumMap.default;
+if (import.meta.main) {
+  serve(handleStandaloneOnboarding);
 }

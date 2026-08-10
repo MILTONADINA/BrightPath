@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   LastKnownGoodEntitlements,
+  entitlementSourceVersion,
   lastKnownGoodEntitlements,
   planFeaturesToEntitlements,
   resolveEntitlementsFallback,
@@ -16,6 +17,27 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
 
   const makePrisma = (findUnique: jest.Mock) =>
     ({ tenant_subscription: { findUnique } }) as unknown as PrismaService;
+
+  const sourceVersion = (
+    over: Partial<{
+      plan_id: string;
+      status: string;
+      updated_at: Date;
+      current_period_end: Date | null;
+      plan_catalog: { updated_at: Date; features: unknown };
+    }> = {},
+  ) =>
+    entitlementSourceVersion({
+      plan_id: 'plan-1',
+      status: 'active',
+      updated_at: new Date('2026-08-10T08:00:00.000Z'),
+      current_period_end: null,
+      plan_catalog: {
+        updated_at: new Date('2026-08-01T00:00:00.000Z'),
+        features: { finance: true },
+      },
+      ...over,
+    });
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -133,32 +155,80 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       const value = [
         { feature_key: 'finance', is_enabled: true, limit_value: null },
       ];
-      cache.set('t1', value);
-      expect(cache.get('t1')).toEqual(value);
+      const version = sourceVersion();
+      cache.set('t1', value, version);
+      expect(cache.get('t1', version)).toEqual(value);
 
       const realNow = Date.now();
       jest.spyOn(Date, 'now').mockReturnValue(realNow + 5 * 60 * 1000 + 1_000);
-      expect(cache.get('t1')).toBeNull();
+      expect(cache.get('t1', version)).toBeNull();
       // Entry was evicted, not just hidden.
-      expect(cache.get('t1')).toBeNull();
+      expect(cache.get('t1', version)).toBeNull();
       jest.spyOn(Date, 'now').mockRestore();
     });
 
     it('returns null for an unknown tenant', () => {
-      expect(new LastKnownGoodEntitlements().get('missing')).toBeNull();
+      expect(
+        new LastKnownGoodEntitlements().get('missing', sourceVersion()),
+      ).toBeNull();
     });
 
     it('bounds its size', () => {
       const cache = new LastKnownGoodEntitlements();
       for (let i = 0; i < 10_002; i++) {
-        cache.set(`t${i}`, []);
+        cache.set(`t${i}`, [], sourceVersion());
       }
-      expect(cache.get('t0')).toBeNull();
-      expect(cache.get('t10001')).toEqual([]);
+      expect(cache.get('t0', sourceVersion())).toBeNull();
+      expect(cache.get('t10001', sourceVersion())).toEqual([]);
+    });
+
+    it('does not return an entry for a different source version', () => {
+      const cache = new LastKnownGoodEntitlements();
+      cache.set('t1', [], sourceVersion());
+      expect(
+        cache.get('t1', sourceVersion({ plan_id: 'downgraded-plan' })),
+      ).toBeNull();
     });
   });
 
   describe('resolveEntitlementsFallback', () => {
+    it('does not replay a premium LKG after the live subscription is downgraded', async () => {
+      const premium = [
+        { feature_key: 'premium_reports', is_enabled: true, limit_value: null },
+      ];
+      lastKnownGoodEntitlements.set(
+        'tenant-1',
+        premium,
+        sourceVersion({ plan_id: 'premium-plan' }),
+      );
+      const findUnique = jest.fn().mockResolvedValue({
+        plan_id: 'basic-plan',
+        status: 'active',
+        updated_at: new Date('2026-08-10T09:00:00.000Z'),
+        current_period_end: null,
+        plan_catalog: {
+          updated_at: new Date('2026-08-01T00:00:00.000Z'),
+          features: { premium_reports: false, attendance: true },
+        },
+      });
+
+      const result = await resolveEntitlementsFallback(
+        makePrisma(findUnique),
+        'tenant-1',
+        logger,
+      );
+
+      expect(findUnique).toHaveBeenCalled();
+      expect(result).toEqual([
+        {
+          feature_key: 'premium_reports',
+          is_enabled: false,
+          limit_value: null,
+        },
+        { feature_key: 'attendance', is_enabled: true, limit_value: null },
+      ]);
+    });
+
     it('DENIES (empty set) when there is no subscription row', async () => {
       const findUnique = jest.fn().mockResolvedValue(null);
       const result = await resolveEntitlementsFallback(
@@ -241,25 +311,79 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       );
     });
 
-    it('prefers the last-known-good set over a DB round trip', async () => {
+    it('replays last-known-good add-ons only when the live source version matches', async () => {
       const lkg = [
         { feature_key: 'addon_only', is_enabled: true, limit_value: null },
       ];
-      lastKnownGoodEntitlements.set('tenant-1', lkg);
-      const findUnique = jest.fn();
+      const version = sourceVersion();
+      lastKnownGoodEntitlements.set('tenant-1', lkg, version);
+      const findUnique = jest.fn().mockResolvedValue({
+        plan_id: 'plan-1',
+        status: 'active',
+        updated_at: new Date('2026-08-10T08:00:00.000Z'),
+        current_period_end: null,
+        plan_catalog: {
+          updated_at: new Date('2026-08-01T00:00:00.000Z'),
+          features: { finance: true },
+        },
+      });
       const result = await resolveEntitlementsFallback(
         makePrisma(findUnique),
         'tenant-1',
         logger,
       );
       expect(result).toEqual(lkg);
-      expect(findUnique).not.toHaveBeenCalled();
+      expect(findUnique).toHaveBeenCalledTimes(1);
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.stringContaining('LAST-KNOWN-GOOD'),
+        expect.stringContaining('VERIFIED LAST-KNOWN-GOOD'),
       );
     });
 
+    it('uses updated live plan features when the catalog changed without a timestamp bump', async () => {
+      const lkg = [
+        { feature_key: 'premium_reports', is_enabled: true, limit_value: null },
+      ];
+      lastKnownGoodEntitlements.set('tenant-1', lkg, sourceVersion());
+      const findUnique = jest.fn().mockResolvedValue({
+        plan_id: 'plan-1',
+        status: 'active',
+        updated_at: new Date('2026-08-10T08:00:00.000Z'),
+        current_period_end: null,
+        plan_catalog: {
+          // Deliberately unchanged: the features hash is the backstop when a
+          // catalog writer forgets to bump updated_at.
+          updated_at: new Date('2026-08-01T00:00:00.000Z'),
+          features: { premium_reports: false },
+        },
+      });
+
+      await expect(
+        resolveEntitlementsFallback(
+          makePrisma(findUnique),
+          'tenant-1',
+          logger,
+        ),
+      ).resolves.toEqual([
+        {
+          feature_key: 'premium_reports',
+          is_enabled: false,
+          limit_value: null,
+        },
+      ]);
+    });
+
     it('DENIES and logs when the fallback lookup itself throws', async () => {
+      lastKnownGoodEntitlements.set(
+        'tenant-1',
+        [
+          {
+            feature_key: 'premium_reports',
+            is_enabled: true,
+            limit_value: null,
+          },
+        ],
+        sourceVersion(),
+      );
       const findUnique = jest.fn().mockRejectedValue(new Error('db down'));
       const result = await resolveEntitlementsFallback(
         makePrisma(findUnique),

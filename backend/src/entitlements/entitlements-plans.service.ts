@@ -9,11 +9,11 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
 import {
+  entitlementSourceVersion,
   lastKnownGoodEntitlements,
   resolveEntitlementsFallback,
 } from './entitlements-failclosed.helper';
 import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
-
 @Injectable()
 export class EntitlementsPlansService {
   private readonly logger = new Logger(EntitlementsPlansService.name);
@@ -44,7 +44,32 @@ export class EntitlementsPlansService {
     }
 
     const resolved = data || [];
-    lastKnownGoodEntitlements.set(tenantId, resolved);
+    // Bind the LKG value to the exact live subscription and plan definition.
+    // If this read is unavailable, return the authoritative RPC result but do
+    // not create an unverifiable cache entry that could outlive a downgrade.
+    try {
+      const source = await this.prisma.tenant_subscription.findUnique({
+        where: { tenant_id: tenantId },
+        select: {
+          plan_id: true,
+          status: true,
+          updated_at: true,
+          current_period_end: true,
+          plan_catalog: { select: { features: true, updated_at: true } },
+        },
+      });
+      if (source?.plan_catalog) {
+        lastKnownGoodEntitlements.set(
+          tenantId,
+          resolved,
+          entitlementSourceVersion(source),
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Entitlement source version lookup failed for tenant ${tenantId}; skipping LKG cache: ${String(error)}`,
+      );
+    }
     return resolved;
   }
 

@@ -142,17 +142,26 @@ describe('EntitlementsService', () => {
       ]);
     });
 
-    it('replays the last-known-good set (not an invented one) after a success', async () => {
+    it('replays the last-known-good set after success only when the live source still matches', async () => {
       const real = [
         { feature_key: 'finance', is_enabled: true, limit_value: 10 },
       ];
+      const source = {
+        plan_id: 'plan-1',
+        status: 'active',
+        updated_at: new Date('2026-08-10T08:00:00.000Z'),
+        current_period_end: null,
+        plan_catalog: {
+          updated_at: new Date('2026-08-01T00:00:00.000Z'),
+          features: { finance: 10 },
+        },
+      };
+      const findUnique = jest.fn().mockResolvedValue(source);
+      mockPrismaService.tenant_subscription = { findUnique };
       const okRpc = jest.fn().mockResolvedValue({ data: real, error: null });
       mockSupabaseService.getClient.mockReturnValue({ rpc: okRpc });
       await service.getTenantEntitlements('tenant-lkg');
 
-      mockPrismaService.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue(null),
-      };
       const failRpc = jest
         .fn()
         .mockResolvedValue({ data: null, error: { message: 'blip' } });
@@ -161,9 +170,34 @@ describe('EntitlementsService', () => {
       const result = await service.getTenantEntitlements('tenant-lkg');
 
       expect(result).toEqual(real);
-      expect(
-        mockPrismaService.tenant_subscription.findUnique,
-      ).not.toHaveBeenCalled();
+      expect(findUnique).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns the successful RPC result but does not cache it when its source version cannot be read', async () => {
+      const real = [
+        { feature_key: 'finance', is_enabled: true, limit_value: 10 },
+      ];
+      const findUnique = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('version read down'))
+        .mockRejectedValueOnce(new Error('fallback read down'));
+      mockPrismaService.tenant_subscription = { findUnique };
+      mockSupabaseService.getClient.mockReturnValue({
+        rpc: jest.fn().mockResolvedValueOnce({ data: real, error: null }),
+      });
+
+      await expect(
+        service.getTenantEntitlements('tenant-no-version'),
+      ).resolves.toEqual(real);
+
+      mockSupabaseService.getClient.mockReturnValue({
+        rpc: jest
+          .fn()
+          .mockResolvedValue({ data: null, error: { message: 'rpc blip' } }),
+      });
+      await expect(
+        service.getTenantEntitlements('tenant-no-version'),
+      ).resolves.toEqual([]);
     });
 
     it('should return empty array when RPC returns null data with no error', async () => {

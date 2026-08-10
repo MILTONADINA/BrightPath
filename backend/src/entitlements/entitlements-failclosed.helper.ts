@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Entitlement } from './entitlements.service';
 
@@ -15,10 +16,10 @@ import { Entitlement } from './entitlements.service';
  * Naively failing closed would turn a dependency blip into a total outage for
  * paying customers, so the policy is "resolve, never invent", in this order:
  *
- *  1. LAST-KNOWN-GOOD — the entitlement set the RPC itself returned for THIS
- *     tenant within the last 5 minutes. It is the tenant's real plan, so it can
- *     never over-grant, and it keeps a paying tenant fully working across a
- *     short blip *including* any add-ons the RPC layers on top of the plan row.
+ *  1. VERIFIED LAST-KNOWN-GOOD — the entitlement set the RPC itself returned
+ *     for THIS tenant within the last 5 minutes, but only after the current
+ *     subscription/plan fingerprint is proven unchanged. This preserves RPC-
+ *     layered add-ons without replaying premium grants after a downgrade.
  *  2. PLAN-DERIVED — read the tenant's OWN subscription + plan_catalog.features
  *     over Prisma (the backend's own DB connection: a different dependency from
  *     the RPC). Grants exactly the plan the tenant pays for and nothing more,
@@ -49,6 +50,69 @@ const MAX_PAST_DUE_GRACE_DAYS = 14;
 interface CachedEntitlements {
   value: Entitlement[];
   fetchedAt: number;
+  sourceVersion: EntitlementSourceVersion;
+}
+
+export interface EntitlementSourceVersion {
+  planId: string | null;
+  status: string;
+  subscriptionUpdatedAt: string | null;
+  currentPeriodEnd: string | null;
+  planUpdatedAt: string | null;
+  planFeaturesHash: string;
+}
+
+export interface EntitlementSourceRecord {
+  plan_id: string | null;
+  status: string;
+  updated_at: Date | null;
+  current_period_end: Date | null;
+  plan_catalog: {
+    updated_at: Date | null;
+    features: unknown;
+  } | null;
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(
+      ([a], [b]) => a.localeCompare(b),
+    );
+    return `{${entries
+      .map(([key, nested]) => `${JSON.stringify(key)}:${stableJson(nested)}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+export function entitlementSourceVersion(
+  source: EntitlementSourceRecord,
+): EntitlementSourceVersion {
+  return {
+    planId: source.plan_id,
+    status: source.status,
+    subscriptionUpdatedAt: source.updated_at?.toISOString() ?? null,
+    currentPeriodEnd: source.current_period_end?.toISOString() ?? null,
+    planUpdatedAt: source.plan_catalog?.updated_at?.toISOString() ?? null,
+    planFeaturesHash: createHash('sha256')
+      .update(stableJson(source.plan_catalog?.features ?? null))
+      .digest('hex'),
+  };
+}
+
+function sameSourceVersion(
+  left: EntitlementSourceVersion,
+  right: EntitlementSourceVersion,
+): boolean {
+  return (
+    left.planId === right.planId &&
+    left.status === right.status &&
+    left.subscriptionUpdatedAt === right.subscriptionUpdatedAt &&
+    left.currentPeriodEnd === right.currentPeriodEnd &&
+    left.planUpdatedAt === right.planUpdatedAt &&
+    left.planFeaturesHash === right.planFeaturesHash
+  );
 }
 
 /**
@@ -60,21 +124,33 @@ interface CachedEntitlements {
 export class LastKnownGoodEntitlements {
   private readonly entries = new Map<string, CachedEntitlements>();
 
-  set(tenantId: string, value: Entitlement[]): void {
-    this.entries.set(tenantId, { value, fetchedAt: Date.now() });
+  set(
+    tenantId: string,
+    value: Entitlement[],
+    sourceVersion: EntitlementSourceVersion,
+  ): void {
+    this.entries.set(tenantId, {
+      value,
+      fetchedAt: Date.now(),
+      sourceVersion,
+    });
     if (this.entries.size > MAX_CACHE_ENTRIES) {
       const oldest = this.entries.keys().next().value;
       if (oldest !== undefined) this.entries.delete(oldest);
     }
   }
 
-  get(tenantId: string): Entitlement[] | null {
+  get(
+    tenantId: string,
+    sourceVersion: EntitlementSourceVersion,
+  ): Entitlement[] | null {
     const entry = this.entries.get(tenantId);
     if (!entry) return null;
     if (Date.now() - entry.fetchedAt > LAST_KNOWN_GOOD_TTL_MS) {
       this.entries.delete(tenantId);
       return null;
     }
+    if (!sameSourceVersion(entry.sourceVersion, sourceVersion)) return null;
     return entry.value;
   }
 
@@ -174,21 +250,15 @@ export async function resolveEntitlementsFallback(
   tenantId: string,
   logger: Logger,
 ): Promise<Entitlement[]> {
-  const cached = lastKnownGoodEntitlements.get(tenantId);
-  if (cached) {
-    logger.warn(
-      `Entitlements for tenant ${tenantId}: serving LAST-KNOWN-GOOD set (${cached.length} features) while the entitlement RPC is unavailable.`,
-    );
-    return cached;
-  }
-
   try {
     const subscription = await prisma.tenant_subscription.findUnique({
       where: { tenant_id: tenantId },
       select: {
+        plan_id: true,
         status: true,
+        updated_at: true,
         current_period_end: true,
-        plan_catalog: { select: { features: true } },
+        plan_catalog: { select: { features: true, updated_at: true } },
       },
     });
 
@@ -211,8 +281,26 @@ export async function resolveEntitlementsFallback(
       return [];
     }
 
+    if (!subscription.plan_catalog) {
+      logger.error(
+        `Entitlements DENIED for tenant ${tenantId}: entitlement RPC unavailable and the subscription has no plan relation.`,
+      );
+      return [];
+    }
+
+    const cached = lastKnownGoodEntitlements.get(
+      tenantId,
+      entitlementSourceVersion(subscription),
+    );
+    if (cached) {
+      logger.warn(
+        `Entitlements for tenant ${tenantId}: serving VERIFIED LAST-KNOWN-GOOD set (${cached.length} features) while the entitlement RPC is unavailable.`,
+      );
+      return cached;
+    }
+
     const derived = planFeaturesToEntitlements(
-      subscription.plan_catalog?.features,
+      subscription.plan_catalog.features,
     );
     if (derived.length === 0) {
       logger.error(

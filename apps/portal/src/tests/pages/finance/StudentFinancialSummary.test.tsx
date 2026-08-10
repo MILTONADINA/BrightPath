@@ -7,17 +7,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Mutable summary the useStudentFinancialSummary mock returns, so individual
 // tests can feed a camelCase API response (the real getStudentFinancialSummary
 // shape) and assert the cards render real numbers — R75 field-drift guard.
-const summaryState: { data: unknown } = { data: [] };
+const summaryState: { data: unknown; error: Error | null } = { data: [], error: null };
 
 // Mutable payments the useStudentPayments mock returns, so tests can feed the
 // real wire shape (Payment[] uses `payment_method`) and assert the Method
 // badge renders — field-drift guard for the payments table.
-const paymentsState: { data: unknown } = { data: [] };
+const paymentsState: { data: unknown; error: Error | null } = { data: [], error: null };
 
 // Mutable invoices the useStudentInvoices mock returns, so tests can feed the
 // real wire shape (Invoice[] uses `total_amount`) and assert the Amount cell
 // renders — field-drift guard for the invoices table.
-const invoicesState: { data: unknown } = { data: [] };
+const invoicesState: { data: unknown; error: Error | null } = { data: [], error: null };
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -29,9 +29,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useFinancial', () => ({
-  useStudentFinancialSummary: () => ({ data: summaryState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentInvoices: () => ({ data: invoicesState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentPayments: () => ({ data: paymentsState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentFinancialSummary: () => ({ data: summaryState.data, isLoading: false, error: summaryState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStudentInvoices: () => ({ data: invoicesState.data, isLoading: false, error: invoicesState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStudentPayments: () => ({ data: paymentsState.data, isLoading: false, error: paymentsState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -79,12 +79,46 @@ describe('StudentFinancialSummary', () => {
     summaryState.data = [];
     invoicesState.data = [];
     paymentsState.data = [];
+    summaryState.error = null;
+    invoicesState.error = null;
+    paymentsState.error = null;
   });
 
   it('renders without crashing', () => {
     summaryState.data = [];
     const { container } = wrap(<StudentFinancialSummary />);
     expect(container).toBeTruthy();
+  });
+
+  it.each([
+    ['summary', summaryState],
+    ['invoice history', invoicesState],
+    ['payment history', paymentsState],
+  ])('fails closed when the %s request fails', (label, state) => {
+    state.error = new Error(`${label} unavailable`);
+    const { getByTestId, getByRole, queryByText } = wrap(<StudentFinancialSummary />);
+
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
+
+    expect(getByRole('alert').textContent).toContain(label);
+    expect(queryByText('Total Invoiced')).toBeNull();
+    expect(queryByText('No invoices')).toBeNull();
+    expect(queryByText('No payments')).toBeNull();
+  });
+
+  it('still renders a genuine empty ledger as zero rather than an error', () => {
+    summaryState.data = {
+      totalInvoiced: 0, totalPaid: 0, totalBalance: 0,
+      invoiceCount: 0, paymentCount: 0,
+    };
+    const { getByTestId, getByText, getAllByText, queryByRole } = wrap(<StudentFinancialSummary />);
+
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-empty' } });
+
+    expect(queryByRole('alert')).toBeNull();
+    expect(getByText('Total Invoiced')).toBeTruthy();
+    expect(getAllByText('No invoices')).toHaveLength(1);
+    expect(getAllByText('No payments')).toHaveLength(1);
   });
 
   it('renders real card values from a camelCase API response (R75 field-drift guard)', () => {

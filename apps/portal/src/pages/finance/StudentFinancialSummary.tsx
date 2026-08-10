@@ -10,6 +10,7 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -32,11 +33,16 @@ export default function StudentFinancialSummary() {
 
   const [studentId, setStudentId] = useState("");
   
-  const { data: summary, isLoading: summaryLoading, } = useStudentFinancialSummary(studentId);
-  const { data: invoices, isLoading: invoicesLoading, } = useStudentInvoices(studentId);
-  const { data: payments, isLoading: paymentsLoading, } = useStudentPayments(studentId);
+  const { data: summary, isLoading: summaryLoading, error: summaryError } = useStudentFinancialSummary(studentId);
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useStudentInvoices(studentId);
+  const { data: payments, isLoading: paymentsLoading, error: paymentsError } = useStudentPayments(studentId);
 
   const isLoading = summaryLoading || invoicesLoading || paymentsLoading;
+  const failedReads = [
+    summaryError && "summary",
+    invoicesError && "invoice history",
+    paymentsError && "payment history",
+  ].filter((label): label is string => Boolean(label));
 
   const typedSummary = (summary || { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
   const typedInvoices: Invoice[] = invoices || [];
@@ -68,7 +74,13 @@ export default function StudentFinancialSummary() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
-      {studentId && !isLoading && (
+      {studentId && !isLoading && failedReads.length > 0 && (
+        <Alert severity="error">
+          Unable to load {failedReads.join(", ")}. Financial totals and history are hidden because the ledger is incomplete.
+        </Alert>
+      )}
+
+      {studentId && !isLoading && failedReads.length === 0 && (
         <>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>

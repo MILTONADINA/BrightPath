@@ -40,18 +40,29 @@ export function useBillingDashboard() {
         financialApi.fetchAllSubscriptionInvoices() as Promise<BillingInvoice[]>,
         financialApi.fetchSubscriptionPayments(),
       ]);
+      const now = new Date();
+      const thisMonthStart = startOfMonth(now);
+      const thisMonthEnd = endOfMonth(now);
 
       // A partial Stripe refund leaves the payment completed but reduces its
       // amount to the net capture. Sum those rows per invoice instead of
       // treating the invoice face value as collected revenue.
       const collectedByInvoice = new Map<string, number>();
+      const collectedThisMonthByInvoice = new Map<string, number>();
       for (const payment of subscriptionPayments) {
         if (payment.status !== "completed" || !payment.invoice_id) continue;
+        const amount = toCents(payment.amount);
         collectedByInvoice.set(
           payment.invoice_id,
-          (collectedByInvoice.get(payment.invoice_id) ?? 0) +
-            toCents(payment.amount),
+          (collectedByInvoice.get(payment.invoice_id) ?? 0) + amount,
         );
+        const paidAt = new Date(payment.created_at);
+        if (paidAt >= thisMonthStart && paidAt <= thisMonthEnd) {
+          collectedThisMonthByInvoice.set(
+            payment.invoice_id,
+            (collectedThisMonthByInvoice.get(payment.invoice_id) ?? 0) + amount,
+          );
+        }
       }
 
       const collectedForInvoice = (invoice: BillingInvoice): number => {
@@ -61,10 +72,6 @@ export function useBillingDashboard() {
         // Preserve older paid rows that predate subscription-payment records.
         return invoice.status === "paid" ? toCents(invoice.amount) : 0;
       };
-
-      const now = new Date();
-      const thisMonthStart = startOfMonth(now);
-      const thisMonthEnd = endOfMonth(now);
 
       // The subscription-invoice DTO exposes { amount, status, due_date,
       // paid_date } — NOT total_amount/created_at/paid_amount. Using the wrong
@@ -83,9 +90,14 @@ export function useBillingDashboard() {
         const collected = collectedForInvoice(invoice);
         amounts.totalRevenue += collected;
 
-        const dueDate = new Date(invoice.due_date);
-        if (dueDate >= thisMonthStart && dueDate <= thisMonthEnd) {
-          amounts.thisMonthRevenue += collected;
+        if (collectedByInvoice.has(invoice.id)) {
+          amounts.thisMonthRevenue +=
+            collectedThisMonthByInvoice.get(invoice.id) ?? 0;
+        } else if (invoice.status === "paid" && invoice.paid_date) {
+          const paidAt = new Date(invoice.paid_date);
+          if (paidAt >= thisMonthStart && paidAt <= thisMonthEnd) {
+            amounts.thisMonthRevenue += collected;
+          }
         }
 
         if (

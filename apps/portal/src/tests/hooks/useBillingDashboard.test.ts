@@ -134,6 +134,69 @@ describe('useBillingDashboard', () => {
     expect(financialApi.fetchSubscriptionPayments).toHaveBeenCalledWith();
   });
 
+  it('assigns collected cash to the payment month instead of the invoice due month', async () => {
+    const now = new Date();
+    const thisMonth = new Date(
+      now.getFullYear(), now.getMonth(), 2, 12,
+    ).toISOString();
+    const priorMonth = new Date(
+      now.getFullYear(), now.getMonth() - 1, 2, 12,
+    ).toISOString();
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'paid-now', tenant_id: 't1', amount: 100, currency: 'USD',
+        status: 'partial', due_date: priorMonth,
+      },
+      {
+        id: 'paid-before', tenant_id: 't1', amount: 200, currency: 'USD',
+        status: 'partial', due_date: thisMonth,
+      },
+    ] as any);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
+      {
+        id: 'current-payment', invoice_id: 'paid-now', tenant_id: 't1', amount: 100,
+        method: 'stripe', status: 'completed', created_at: thisMonth,
+      },
+      {
+        id: 'prior-payment', invoice_id: 'paid-before', tenant_id: 't1', amount: 200,
+        method: 'stripe', status: 'completed', created_at: priorMonth,
+      },
+    ]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() => expect(result.current.stats).toBeDefined());
+
+    expect(result.current.stats?.amountsByCurrency).toHaveLength(1);
+    expect(result.current.stats?.amountsByCurrency[0]).toMatchObject({
+      totalRevenue: 300,
+      thisMonthRevenue: 100,
+    });
+  });
+
+  it('uses paid_date for legacy paid invoices without payment rows', async () => {
+    const now = new Date();
+    const thisMonth = new Date(
+      now.getFullYear(), now.getMonth(), 2, 12,
+    ).toISOString();
+    const priorMonth = new Date(
+      now.getFullYear(), now.getMonth() - 1, 2, 12,
+    ).toISOString();
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
+      {
+        id: 'legacy-paid', tenant_id: 't1', amount: 75, currency: 'USD',
+        status: 'paid', due_date: priorMonth, paid_date: thisMonth,
+      },
+    ] as any);
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() => expect(result.current.stats).toBeDefined());
+
+    expect(result.current.stats?.amountsByCurrency).toEqual([{
+      currency: 'USD', totalRevenue: 75, thisMonthRevenue: 75, pendingAmount: 0,
+    }]);
+  });
+
   it('keeps subscription totals separated by invoice currency', async () => {
     const now = new Date().toISOString();
     vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([

@@ -11,6 +11,7 @@ import type {
 } from './types';
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
+import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
 export { fetchStudentStatement } from './student-statement';
 
 
@@ -226,8 +227,8 @@ export async function searchStudentsForFees(
  * Fetch invoices for a student (with terms relation)
  */
 export async function fetchStudentFeeInvoices(studentId: string) {
-  const { data } = await backendApi.get<RawInvoiceWireRow[]>(`/finance/students/${studentId}/invoices`);
-  return mapInvoiceRows(data);
+  const rows = await fetchAllStudentInvoiceRows<RawInvoiceWireRow>(studentId);
+  return mapInvoiceRows(rows);
 }
 
 /**

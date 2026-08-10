@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 
 // ============================================================================
 // STUDENT GRADES CARD (direct DB replacement helpers)
@@ -71,15 +72,14 @@ export async function fetchStudentInvoices(studentId: string): Promise<StudentIn
   // Backend returns raw `invoices` rows with total_amount / amount_paid / balance
   // (Decimal -> JSON string); the portal reads total_amount / paid_amount. Map at
   // the boundary so Paid/balance render real values, not 0 (R25-02 sibling).
-  const { data } = await backendApi.get<
-    Array<Omit<StudentInvoice, 'total_amount' | 'paid_amount' | 'balance'> & {
-      total_amount?: number | string | null;
-      amount_paid?: number | string | null;
-      paid_amount?: number | string | null;
-      balance?: number | string | null;
-    }>
-  >(`/finance/students/${studentId}/invoices`);
-  return (data || []).map(({ amount_paid, ...inv }) => {
+  type RawRow = Omit<StudentInvoice, 'total_amount' | 'paid_amount' | 'balance'> & {
+    total_amount?: number | string | null;
+    amount_paid?: number | string | null;
+    paid_amount?: number | string | null;
+    balance?: number | string | null;
+  };
+  const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
+  return rows.map(({ amount_paid, ...inv }) => {
     const total = Number(inv.total_amount) || 0;
     const paid = Number(amount_paid ?? inv.paid_amount) || 0;
     return {

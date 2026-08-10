@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentPayment } from './dashboard';
 
 // ============================================================================
@@ -107,13 +108,12 @@ export async function fetchStudentInvoices(
   // (Prisma Decimal → JSON string), NOT `paid_amount`. Map to the portal-wide
   // `paid_amount` convention + coerce Decimals to numbers, or the fee view
   // reads undefined → shows KES 0 paid + full balance on already-paid invoices.
-  const { data } = await backendApi.get<
-    Array<Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
-      amount_paid?: number | string | null;
-      total_amount?: number | string | null;
-    }>
-  >(`/finance/students/${studentId}/invoices`);
-  return (data ?? []).map(({ amount_paid, ...row }) => ({
+  type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
+    amount_paid?: number | string | null;
+    total_amount?: number | string | null;
+  };
+  const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
+  return rows.map(({ amount_paid, ...row }) => ({
     ...row,
     total_amount: Number(row.total_amount ?? 0),
     paid_amount: Number(amount_paid ?? 0),

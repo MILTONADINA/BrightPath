@@ -6,6 +6,7 @@
 
 import { backendApi } from '../backendApi';
 import { studentPortalService as core } from './core';
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import {
   mapAnnouncementRow,
   type RawAnnouncementRow,
@@ -98,10 +99,8 @@ Object.assign(core, {
    * bursar.ts mapInvoiceRow) so ChildFees reads real Paid/Balance, not `0`.
    */
   async getChildInvoices(studentId: string, _tenantId: string): Promise<ChildInvoice[]> {
-    const { data } = await backendApi.get<RawChildInvoiceRow[]>(
-      `/finance/students/${studentId}/invoices`,
-    );
-    return (data ?? []).map(({ amount_paid, ...row }) => {
+    const rows = await fetchAllStudentInvoiceRows<RawChildInvoiceRow>(studentId);
+    return rows.map(({ amount_paid, ...row }) => {
       const total = Number(row.total_amount ?? 0);
       const paid = Number(amount_paid ?? 0);
       return {

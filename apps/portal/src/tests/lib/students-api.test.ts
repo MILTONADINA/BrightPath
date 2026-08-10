@@ -614,7 +614,9 @@ describe('Students API', () => {
         data: [{ id: 'inv1', total_amount: 500, amount_paid: 200 }],
       } as never);
       const result = await fetchStudentInvoices('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
+        params: { page: 1, limit: 100 },
+      });
       // amount_paid → paid_amount, Decimals coerced to Number (portal convention).
       expect(result).toEqual([
         { id: 'inv1', total_amount: 500, paid_amount: 200 },

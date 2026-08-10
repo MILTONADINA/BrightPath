@@ -656,6 +656,72 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
+  it('preserves a corrected grade when a response-lost CREATE replays', async () => {
+    const committedAt = new Date('2026-06-02T09:00:00.000Z');
+    const correctedAt = new Date('2026-06-02T09:20:00.000Z');
+    let stored: Record<string, any> | null = null;
+    tx.grades.findFirst.mockImplementation(async () => stored);
+    tx.grades.create.mockImplementation(async ({ data }: any) => {
+      stored = { ...data, updated_at: committedAt };
+      return stored;
+    });
+    tx.grades.update.mockImplementation(async ({ data }: any) => {
+      stored = { ...stored, ...data };
+      return stored;
+    });
+
+    const createPayload = {
+      id: U.id,
+      student_id: U.student,
+      subject_id: U.subject,
+      assessment_id: U.assessment,
+      class_section_id: U.section,
+      term_id: U.term,
+      marks_obtained: 72,
+      max_marks: 100,
+      letter_grade: 'B',
+      points: 3,
+      remarks: 'Original offline entry',
+    };
+    // The first CREATE commits, but the client never receives this response.
+    await service.upsert('grades', createPayload, USER, TENANT, TEACHER);
+
+    // A later teacher correction is now the authoritative server state.
+    stored = {
+      ...stored,
+      marks_obtained: 94,
+      letter_grade: 'A',
+      points: 4,
+      remarks: 'Checked against the marked script',
+      updated_at: correctedAt,
+    };
+    tx.grades.update.mockClear();
+
+    const replay = await service.upsert(
+      'grades',
+      createPayload,
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 94,
+      letter_grade: 'A',
+      points: 4,
+      remarks: 'Checked against the marked script',
+      updated_at: correctedAt,
+    });
+    expect(stored?.updated_at).toBe(correctedAt);
+    expect(tx.grades.update).not.toHaveBeenCalled();
+    expect(replay).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: correctedAt.toISOString(),
+      created: false,
+    });
+  });
+
   it('rejects an id collision with a different immutable grade identity', async () => {
     tx.grades.findFirst.mockResolvedValueOnce(
       existingGrade({ student_id: U.student2, entered_by: USER }),

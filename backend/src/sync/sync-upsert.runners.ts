@@ -245,6 +245,25 @@ export async function upsertGrade(
     };
     if (existing) {
       assertSameGradeIdentity(existing, dto);
+
+      // A payload without a base version is create-shaped. Finding the same
+      // logical grade means its original CREATE already committed, commonly
+      // before the response was lost. Enforce row ownership, then acknowledge
+      // the replay without replacing later teacher corrections. Real offline
+      // edits carry a base version and continue through conflict detection,
+      // verified-grade locking, and UPDATE below.
+      if (!dto._base_updated_at) {
+        await assertSyncGradeMutable(
+          prisma,
+          tenantId,
+          existing.subject_id,
+          existing.entered_by,
+          userId,
+          roles,
+        );
+        return result(existing.id, existing.updated_at, false);
+      }
+
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
       // A LIVE verified/published grade is LOCKED — mirror the online write lock
       // (grades-crud.update / grades-upsert reject a verified target with

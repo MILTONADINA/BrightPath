@@ -12,6 +12,7 @@ const req = {
   user: { sub: 'u-1' },
   userRoles: ['admin'],
   authorizedRoles: ['admin'],
+  headers: { 'x-request-id': 'refund-operation-1' },
 } as unknown as AuthenticatedRequest;
 
 describe('PaymentsGatewayController', () => {
@@ -92,7 +93,28 @@ describe('PaymentsGatewayController', () => {
       amount: 100,
     };
     await controller.stripeRefund(dto, req);
-    expect(service.stripeRefund).toHaveBeenCalledWith('u-1', dto);
+    expect(service.stripeRefund).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      'refund-operation-1',
+    );
+  });
+
+  it('stripeRefund prefers an explicit idempotency key over the trace id', async () => {
+    const dto = { transactionId: 'pay-1', amount: 100 };
+    await controller.stripeRefund(dto, {
+      user: { sub: 'u-1' },
+      headers: {
+        'idempotency-key': 'logical-refund-7',
+        'x-request-id': 'trace-only-9',
+      },
+    } as unknown as AuthenticatedRequest);
+
+    expect(service.stripeRefund).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      'logical-refund-7',
+    );
   });
 
   it('bankInitiate delegates to the bank service with sub and dto', async () => {

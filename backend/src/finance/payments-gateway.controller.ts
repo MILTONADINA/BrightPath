@@ -33,6 +33,20 @@ import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 // Refunds are a staff-only money-movement action — never parent/student.
 const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  return candidate?.trim() || undefined;
+}
+
+function refundOperationId(req: AuthenticatedRequest): string | undefined {
+  const headers = req.headers ?? {};
+  return firstHeader(
+    headers['idempotency-key'] ??
+      headers['x-idempotency-key'] ??
+      headers['x-request-id'],
+  );
+}
+
 /**
  * `/payments/*` alias surface consumed by the portal's PaymentGateway
  * abstraction (StripeGateway / AirtelMoneyGateway). Thin — delegates to the
@@ -90,6 +104,6 @@ export class PaymentsGatewayController {
   @Roles(...REFUND_ROLES)
   @ApiOperation({ summary: 'Refund a Stripe payment' })
   stripeRefund(@Body() dto: StripeRefundDto, @Req() req: AuthenticatedRequest) {
-    return this.service.stripeRefund(req.user.sub, dto);
+    return this.service.stripeRefund(req.user.sub, dto, refundOperationId(req));
   }
 }

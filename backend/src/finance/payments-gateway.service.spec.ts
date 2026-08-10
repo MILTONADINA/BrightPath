@@ -166,11 +166,23 @@ describe('PaymentsGatewayService', () => {
     payment_intent_id: 'pi_123',
     amount: 5000,
   };
+  const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
   const stripeCfg = { is_enabled: true, secret_key: 'sk_test' };
+
+  it('stripeRefund fails closed before Stripe when no operation id is supplied', async () => {
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
 
   it('stripeRefund fails when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: false,
       refund_id: '',
     });
@@ -178,7 +190,9 @@ describe('PaymentsGatewayService', () => {
 
   it('stripeRefund fails when the payment is not found', async () => {
     prisma.payments.findFirst.mockResolvedValue(null);
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: false,
       refund_id: '',
     });
@@ -192,7 +206,9 @@ describe('PaymentsGatewayService', () => {
       currency: 'USD',
     });
     gateways.getForCharge.mockResolvedValue({ is_enabled: false });
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: false,
       refund_id: '',
     });
@@ -205,10 +221,13 @@ describe('PaymentsGatewayService', () => {
       currency: 'USD',
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
-    expect(await service.stripeRefund(U, { transactionId: 'pay-1' })).toEqual({
-      success: false,
-      refund_id: '',
-    });
+    expect(
+      await service.stripeRefund(
+        U,
+        { transactionId: 'pay-1' },
+        REFUND_OPERATION,
+      ),
+    ).toEqual({ success: false, refund_id: '' });
   });
 
   it('stripeRefund fails gracefully when Stripe throws', async () => {
@@ -219,7 +238,9 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockRejectedValue(new Error('stripe down'));
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: false,
       refund_id: '',
     });
@@ -233,7 +254,9 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: {} });
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: false,
       refund_id: '',
     });
@@ -249,7 +272,7 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
-    const res = await service.stripeRefund(U, refundDto);
+    const res = await service.stripeRefund(U, refundDto, REFUND_OPERATION);
     expect(res).toEqual({ success: true, refund_id: 're_1' });
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('payment_intent=pi_123');
@@ -273,11 +296,15 @@ describe('PaymentsGatewayService', () => {
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_ugx' } });
 
-    await service.stripeRefund(U, {
-      transactionId: 'pay-legacy',
-      payment_intent_id: 'pi_ugx',
-      amount: 100,
-    });
+    await service.stripeRefund(
+      U,
+      {
+        transactionId: 'pay-legacy',
+        payment_intent_id: 'pi_ugx',
+        amount: 100,
+      },
+      REFUND_OPERATION,
+    );
 
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('amount=100');
@@ -294,12 +321,14 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
-    await service.stripeRefund(U, refundDto);
+    await service.stripeRefund(U, refundDto, REFUND_OPERATION);
     const opts = mockedAxios.post.mock.calls[0][2] as {
       headers: Record<string, string>;
     };
-    // Keyed by payment id + refunded minor-amount; Stripe dedupes repeats 24h.
-    expect(opts.headers['Idempotency-Key']).toBe('refund_pay-1_500000');
+    // The logical operation is hashed into a bounded, stable Stripe key.
+    expect(opts.headers['Idempotency-Key']).toMatch(
+      /^refund_pay-1_[a-f0-9]{64}$/,
+    );
   });
 
   it('stripeRefund is a safe no-op (never calls Stripe) when the payment is already refunded', async () => {
@@ -312,7 +341,7 @@ describe('PaymentsGatewayService', () => {
       status: 'refunded',
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
-    const res = await service.stripeRefund(U, refundDto);
+    const res = await service.stripeRefund(U, refundDto, REFUND_OPERATION);
     expect(res).toEqual({ success: false, refund_id: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
@@ -328,10 +357,14 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
-    const res = await service.stripeRefund(U, {
-      ...refundDto,
-      amount: 1000,
-    });
+    const res = await service.stripeRefund(
+      U,
+      {
+        ...refundDto,
+        amount: 1000,
+      },
+      REFUND_OPERATION,
+    );
     expect(res).toEqual({ success: true, refund_id: 're_1' });
     expect(prisma.payments.updateMany).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
@@ -345,7 +378,11 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_2' } });
-    await service.stripeRefund(U, { transactionId: 'pay-1' });
+    await service.stripeRefund(
+      U,
+      { transactionId: 'pay-1' },
+      REFUND_OPERATION,
+    );
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).not.toContain('amount=');
   });
@@ -358,7 +395,9 @@ describe('PaymentsGatewayService', () => {
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_3' } });
-    expect(await service.stripeRefund(U, refundDto)).toEqual({
+    expect(
+      await service.stripeRefund(U, refundDto, REFUND_OPERATION),
+    ).toEqual({
       success: true,
       refund_id: 're_3',
     });

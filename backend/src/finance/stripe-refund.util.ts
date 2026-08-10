@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { toStripeMinorUnit } from './finance-gateway-invoice.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 
@@ -16,24 +17,28 @@ export function refundStatusIsReversed(
  * retried, or concurrent refund cannot move money twice. The money-movement
  * guard therefore lives at Stripe; the local ledger CAS (applyRefundToLedger)
  * only prevents a double reversal AFTER the money has already moved. The key is
- * scoped by payment id + refunded minor-amount ('full' when unspecified) so an
- * identical repeat dedupes while a genuinely different partial amount proceeds.
+ * scoped by payment id + a client-minted logical operation id. The same
+ * operation keeps one key across transport retries, while two deliberate
+ * equal-amount partial refunds remain distinct operations. Hash the untrusted
+ * client value to keep the Stripe header bounded and opaque.
  */
 export function buildStripeRefundRequest(
   paymentId: string,
   intentId: string,
   amount: number | null | undefined,
   currency: string | null | undefined,
+  operationId: string,
 ): { body: string; idempotencyKey: string } {
   const params = new URLSearchParams({ payment_intent: intentId });
-  let amountKeyPart = 'full';
   if (amount != null) {
     const minor = toStripeMinorUnit(amount, currency ?? DEFAULT_CURRENCY);
     params.set('amount', String(minor));
-    amountKeyPart = String(minor);
   }
+  const operationDigest = createHash('sha256')
+    .update(operationId)
+    .digest('hex');
   return {
     body: params.toString(),
-    idempotencyKey: `refund_${paymentId}_${amountKeyPart}`,
+    idempotencyKey: `refund_${paymentId}_${operationDigest}`,
   };
 }

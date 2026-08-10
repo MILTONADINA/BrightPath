@@ -138,8 +138,13 @@ export class PaymentsGatewayService {
   async stripeRefund(
     userId: string,
     dto: StripeRefundDto,
+    operationId?: string,
   ): Promise<RefundResult> {
     const fail: RefundResult = { success: false, refund_id: '' };
+    // A caller-supplied logical operation id is the only way to distinguish a
+    // retry from a separate equal-amount partial refund. Fail closed rather
+    // than let either case move the wrong amount of money.
+    if (!operationId?.trim()) return fail;
     const t = await this.tenant(userId);
     if (!t) return fail;
     const pay = await findStripeRefundPayment(this.prisma, t, dto);
@@ -158,6 +163,7 @@ export class PaymentsGatewayService {
         intentId,
         dto.amount,
         pay.currency,
+        operationId,
       );
       const res = await axios.post('https://api.stripe.com/v1/refunds', body, {
         headers: {

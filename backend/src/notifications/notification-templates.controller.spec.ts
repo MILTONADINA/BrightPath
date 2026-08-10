@@ -5,6 +5,8 @@ import { NotificationTemplatesService } from './notification-templates.service';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 
 describe('NotificationTemplatesController', () => {
   let controller: NotificationTemplatesController;
@@ -29,6 +31,8 @@ describe('NotificationTemplatesController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(NotificationTestEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(NotificationTemplatesController);
@@ -98,5 +102,17 @@ describe('NotificationTemplatesController', () => {
     const dto = { channel: 'email' } as never;
     controller.sendTest(user, dto);
     expect(templates.sendTest).toHaveBeenCalledWith('u-5', dto);
+  });
+
+  it('wires a channel-aware entitlement guard onto the test-send route', () => {
+    const guards =
+      (Reflect.getMetadata(
+        GUARDS_METADATA,
+        NotificationTemplatesController.prototype.sendTest,
+      ) as Array<{ name?: string }> | undefined) ?? [];
+
+    expect(guards.map((guard) => guard.name)).toContain(
+      'NotificationTestEntitlementGuard',
+    );
   });
 });

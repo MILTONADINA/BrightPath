@@ -25,6 +25,7 @@ import {
   SendTestNotificationDto,
 } from './dto/notification-templates.dto';
 import { CreateNotificationDto } from './dto/notifications.dto';
+import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 
 const SENDER_ROLES = [
   UserRole.ADMIN,
@@ -87,6 +88,7 @@ export class NotificationTemplatesController {
   }
 
   @Post('test')
+  @UseGuards(NotificationTestEntitlementGuard)
   @SkipRoles() // Any authenticated user can send themselves a test notification
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Send a test notification to the current user' })

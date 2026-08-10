@@ -1,4 +1,8 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { MustChangePasswordGuard } from './must-change-password.guard';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
@@ -81,6 +85,28 @@ describe('MustChangePasswordGuard', () => {
     await expect(
       guard.canActivate(context({ authHeader: 'Bearer x' })),
     ).resolves.toBe(true);
+  });
+
+  it('fails closed when the forced-password policy lookup is unavailable', async () => {
+    prisma.profiles.findUnique.mockRejectedValue(new Error('database down'));
+
+    await expect(
+      guard.canActivate(context({ authHeader: 'Bearer x' })),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('still defers an unauthenticated request to SupabaseGuard without a profile lookup', async () => {
+    (
+      resolver.resolveAuthenticatedUserId as jest.MockedFunction<
+        typeof resolver.resolveAuthenticatedUserId
+      >
+    ).mockReturnValueOnce(null);
+    prisma.profiles.findUnique.mockRejectedValue(new Error('database down'));
+
+    await expect(
+      guard.canActivate(context({ authHeader: 'Bearer invalid' })),
+    ).resolves.toBe(true);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
   it('403s via the req.user fast path when populated', async () => {

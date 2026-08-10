@@ -35,21 +35,17 @@ export interface StripeSettings {
 }
 
 export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
-  try {
-    const { data } = await backendApi.get<MpesaSettings>('/finance/settings/mpesa');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<MpesaSettings | null>(
+    '/finance/settings/mpesa',
+  );
+  return data;
 }
 
 export async function fetchStripeSettings(): Promise<StripeSettings | null> {
-  try {
-    const { data } = await backendApi.get<StripeSettings>('/finance/settings/stripe');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<StripeSettings | null>(
+    '/finance/settings/stripe',
+  );
+  return data;
 }
 
 export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void> {

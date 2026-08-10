@@ -140,10 +140,9 @@ describe('Financial API — Payment Gateway Settings', () => {
     expect(result).toEqual(settings);
   });
 
-  it('fetchMpesaSettings returns null on error', async () => {
+  it('fetchMpesaSettings propagates read failures', async () => {
     mockGet.mockRejectedValue(new Error('fail'));
-    const result = await fetchMpesaSettings();
-    expect(result).toBeNull();
+    await expect(fetchMpesaSettings()).rejects.toThrow('fail');
   });
 
   it('fetchStripeSettings returns settings', async () => {
@@ -152,10 +151,9 @@ describe('Financial API — Payment Gateway Settings', () => {
     expect(result?.publishable_key).toBe('pk_test');
   });
 
-  it('fetchStripeSettings returns null on error', async () => {
+  it('fetchStripeSettings propagates read failures', async () => {
     mockGet.mockRejectedValue(new Error('fail'));
-    const result = await fetchStripeSettings();
-    expect(result).toBeNull();
+    await expect(fetchStripeSettings()).rejects.toThrow('fail');
   });
 
   it('upsertMpesaSettings calls POST', async () => {

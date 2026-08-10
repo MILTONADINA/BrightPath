@@ -810,10 +810,9 @@ describe('Financial API Service', () => {
       expect(result!.consumer_key).toBe('ck');
     });
 
-    it('should return null on error', async () => {
+    it('should propagate an M-Pesa read error', async () => {
       mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchMpesaSettings();
-      expect(result).toBeNull();
+      await expect(fetchMpesaSettings()).rejects.toThrow('Not found');
     });
   });
 
@@ -824,10 +823,9 @@ describe('Financial API Service', () => {
       expect(result!.publishable_key).toBe('pk');
     });
 
-    it('should return null on error', async () => {
+    it('should propagate a Stripe read error', async () => {
       mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchStripeSettings();
-      expect(result).toBeNull();
+      await expect(fetchStripeSettings()).rejects.toThrow('Not found');
     });
   });
 

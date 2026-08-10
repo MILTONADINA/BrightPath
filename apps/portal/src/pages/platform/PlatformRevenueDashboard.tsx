@@ -35,12 +35,12 @@ export default function PlatformRevenueDashboard() {
   const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
 
   // Use hooks instead of inline queries
-  const { data: mrrData, isLoading: mrrLoading } = useMrrData();
-  const { data: monthlyRevenue, isLoading: revenueLoading } = useMonthlyRevenue();
-  const { data: revenueByPlan, isLoading: planLoading } = useRevenueByPlan();
-  const { data: revenueByCountry, isLoading: countryLoading } = useRevenueByCountry();
-  const { data: topTenants, isLoading: tenantsLoading } = useTopPayingTenants();
-  const { data: outstandingData, error, isLoading: outstandingLoading } = useOutstandingInvoices();
+  const { data: mrrData, error: mrrError, isLoading: mrrLoading, refetch: refetchMrr } = useMrrData();
+  const { data: monthlyRevenue, error: revenueError, isLoading: revenueLoading, refetch: refetchRevenue } = useMonthlyRevenue();
+  const { data: revenueByPlan, error: planError, isLoading: planLoading, refetch: refetchPlan } = useRevenueByPlan();
+  const { data: revenueByCountry, error: countryError, isLoading: countryLoading, refetch: refetchCountry } = useRevenueByCountry();
+  const { data: topTenants, error: tenantsError, isLoading: tenantsLoading, refetch: refetchTenants } = useTopPayingTenants();
+  const { data: outstandingData, error: outstandingError, isLoading: outstandingLoading, refetch: refetchOutstanding } = useOutstandingInvoices();
 
   const isLoading = mrrLoading || revenueLoading || planLoading || countryLoading || tenantsLoading || outstandingLoading;
 
@@ -55,13 +55,27 @@ export default function PlatformRevenueDashboard() {
   }
 
 
-  // Error state
-  if (error) {
+  const queryError = mrrError ?? revenueError ?? planError ?? countryError ?? tenantsError ?? outstandingError;
+  const retryAll = () => {
+    void Promise.all([
+      refetchMrr(),
+      refetchRevenue(),
+      refetchPlan(),
+      refetchCountry(),
+      refetchTenants(),
+      refetchOutstanding(),
+    ]);
+  };
+
+  // These datasets describe one financial dashboard. Any missing query makes
+  // zero-valued cards and empty charts indistinguishable from real zeroes.
+  if (queryError) {
     return (
       <ErrorState
-        error={error}
+        error={queryError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={retryAll}
       />
     );
   }

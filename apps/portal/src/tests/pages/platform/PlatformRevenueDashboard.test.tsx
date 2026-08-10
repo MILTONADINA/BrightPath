@@ -24,14 +24,21 @@ const fx = vi.hoisted(() => ({
     { month: '2026-01', revenue: 100000 },
     { month: '2026-02', revenue: 120000 },
   ] as any[],
+  errors: {
+    mrr: null as Error | null,
+    monthly: null as Error | null,
+    plan: null as Error | null,
+    country: null as Error | null,
+    tenants: null as Error | null,
+  },
 }));
 
 vi.mock('@/hooks/usePlatformRevenue', () => ({
-  useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 } }),
-  useMonthlyRevenue: () => ({ data: fx.monthlyRevenue }),
-  useRevenueByPlan: () => ({ data: [] }),
-  useRevenueByCountry: () => ({ data: [] }),
-  useTopPayingTenants: () => ({ data: fx.topTenants }),
+  useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 }, error: fx.errors.mrr, refetch: vi.fn() }),
+  useMonthlyRevenue: () => ({ data: fx.monthlyRevenue, error: fx.errors.monthly, refetch: vi.fn() }),
+  useRevenueByPlan: () => ({ data: [], error: fx.errors.plan, refetch: vi.fn() }),
+  useRevenueByCountry: () => ({ data: [], error: fx.errors.country, refetch: vi.fn() }),
+  useTopPayingTenants: () => ({ data: fx.topTenants, error: fx.errors.tenants, refetch: vi.fn() }),
   useOutstandingInvoices: () => ({
     data: [
       { tenant_id: 't1', tenant_name: 'A', amount: 30000, due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
@@ -39,11 +46,12 @@ vi.mock('@/hooks/usePlatformRevenue', () => ({
       { tenant_id: 't3', tenant_name: 'C', amount: 5000, due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
     ],
     error: null,
+    refetch: vi.fn(),
   }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ error }: any) => <div data-testid="errorstate" data-error-message={error?.message} />
 }));
 
 vi.mock('@/components/DashboardLayout', () => ({
@@ -108,6 +116,10 @@ describe('PlatformRevenueDashboard', () => {
       { month: '2026-01', revenue: 100000 },
       { month: '2026-02', revenue: 120000 },
     ];
+    Object.values(fx.errors).forEach((_error, index) => {
+      const key = Object.keys(fx.errors)[index] as keyof typeof fx.errors;
+      fx.errors[key] = null;
+    });
   });
 
   it('renders without crashing', () => {
@@ -125,6 +137,18 @@ describe('PlatformRevenueDashboard', () => {
     expect(getByText('USD 120,000')).toBeTruthy();
     expect(getByText('USD 1,440,000')).toBeTruthy();
   });
+
+  it.each(['mrr', 'monthly', 'plan', 'country', 'tenants'] as const)(
+    'fails closed when the %s revenue query fails',
+    (query) => {
+      fx.errors[query] = new Error(`${query} unavailable`);
+
+      const { getByTestId, queryByText } = wrap(<PlatformRevenueDashboard />);
+
+      expect(getByTestId('errorstate').getAttribute('data-error-message')).toBe(`${query} unavailable`);
+      expect(queryByText('USD 120,000')).toBeNull();
+    },
+  );
 
   it('labels each top tenant with the currency the ranking was computed in', () => {
     // The column used to hardcode "KES", so a Nigerian school's converted total

@@ -11,6 +11,12 @@ describe('SupabaseStrategy', () => {
       update: jest.fn(),
     },
     tenant_security_settings: { findUnique: jest.fn() },
+    user_sessions: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+    },
   };
 
   beforeEach(async () => {
@@ -29,6 +35,9 @@ describe('SupabaseStrategy', () => {
     jest.clearAllMocks();
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     mockPrisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+    mockPrisma.user_sessions.findMany.mockResolvedValue([]);
+    mockPrisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.user_sessions.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -46,6 +55,25 @@ describe('SupabaseStrategy', () => {
     expect(result.userId).toBe('user-123');
     expect(result.email).toBe('test@example.com');
     expect(result.tenant_id).toBe('tenant-1');
+  });
+
+  it('centrally registers a direct-Supabase client session on first API use', async () => {
+    await strategy.validate({
+      sub: 'user-123',
+      email: 'test@example.com',
+      role: 'authenticated',
+      session_id: 'flutter-session',
+      iat: 1_786_348_801,
+      exp: 1_786_352_401,
+    });
+
+    expect(mockPrisma.user_sessions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        user_id: 'user-123',
+        tenant_id: 'tenant-1',
+        session_token: 'flutter-session',
+      }),
+    });
   });
 
   it('should handle missing email in payload', async () => {

@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   isSessionRevoked,
+  recordUserSession,
   sessionIdFromPayload,
 } from './session-tracking.helper';
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
@@ -157,15 +158,16 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       // Device-session revocation. "Sign out everywhere", the lockout path and
       // staff offboarding all deactivate user_sessions rows; without this check
       // a revoked session's still-valid Bearer token kept working until it
-      // expired, so those controls did nothing. Fail-OPEN on a missing row (no
-      // opinion — sessions predating tracking, and clients that never call the
-      // login hook, must keep working); fail-closed only on a row someone
-      // deliberately revoked.
+      // expired, so those controls did nothing. A per-user logout cutoff also
+      // covers sessions that were never registered by the optional login hook;
+      // a newer JWT remains valid so re-authentication is never trapped.
       if (
         await isSessionRevoked(
           this.prisma,
           userId,
           sessionIdFromPayload(payload),
+          typeof payload.iat === 'number' ? payload.iat : undefined,
+          tenant_id,
         )
       ) {
         this.logger.warn(
@@ -175,6 +177,18 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
           'This session has been signed out. Please sign in again.',
         );
       }
+
+      // Every client eventually crosses this canonical boundary, including
+      // Flutter, OAuth and invitation flows that never call the optional portal
+      // login hook. Best-effort recording must not turn a telemetry outage into
+      // an authentication outage; the revocation check above remains fail-closed.
+      await recordUserSession(this.prisma, this.logger, {
+        userId,
+        tenantId: tenant_id,
+        payload,
+        ip: null,
+        userAgent: null,
+      });
     } catch (error) {
       // Re-throw UnauthorizedException (account locked / suspended / archived)
       if (error instanceof UnauthorizedException) {

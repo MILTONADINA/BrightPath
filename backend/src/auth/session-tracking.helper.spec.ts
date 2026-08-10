@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import {
   isSessionRevoked,
   recordUserSession,
+  revokeAllUserSessions,
   sessionIdFromPayload,
 } from './session-tracking.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +20,8 @@ describe('session tracking', () => {
       updateMany: jest.Mock;
       create: jest.Mock;
       findFirst: jest.Mock;
+      findMany: jest.Mock;
+      update: jest.Mock;
     };
   };
 
@@ -28,6 +31,8 @@ describe('session tracking', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         create: jest.fn().mockResolvedValue({}),
         findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn().mockResolvedValue({}),
       },
     };
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -176,30 +181,31 @@ describe('session tracking', () => {
 
   describe('isSessionRevoked', () => {
     it('reports an explicitly deactivated session as revoked', async () => {
-      prisma.user_sessions.findFirst.mockResolvedValue({
-        is_active: false,
-        ended_at: null,
-      });
+      prisma.user_sessions.findMany.mockResolvedValue([
+        { session_token: 'sess-1', is_active: false, ended_at: null },
+      ]);
       await expect(
         isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
       ).resolves.toBe(true);
     });
 
     it('reports an ended session as revoked', async () => {
-      prisma.user_sessions.findFirst.mockResolvedValue({
-        is_active: true,
-        ended_at: new Date(),
-      });
+      prisma.user_sessions.findMany.mockResolvedValue([
+        {
+          session_token: 'sess-1',
+          is_active: true,
+          ended_at: new Date(),
+        },
+      ]);
       await expect(
         isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
       ).resolves.toBe(true);
     });
 
     it('treats a live session as NOT revoked', async () => {
-      prisma.user_sessions.findFirst.mockResolvedValue({
-        is_active: true,
-        ended_at: null,
-      });
+      prisma.user_sessions.findMany.mockResolvedValue([
+        { session_token: 'sess-1', is_active: true, ended_at: null },
+      ]);
       await expect(
         isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
       ).resolves.toBe(false);
@@ -210,7 +216,7 @@ describe('session tracking', () => {
     // has no row. Treating "no row" as revoked would sign out the entire user
     // base on deploy.
     it('treats a MISSING row as no-opinion, not revoked', async () => {
-      prisma.user_sessions.findFirst.mockResolvedValue(null);
+      prisma.user_sessions.findMany.mockResolvedValue([]);
       await expect(
         isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
       ).resolves.toBe(false);
@@ -220,7 +226,70 @@ describe('session tracking', () => {
       await expect(
         isSessionRevoked(prisma as unknown as PrismaService, 'u-1', null),
       ).resolves.toBe(false);
-      expect(prisma.user_sessions.findFirst).not.toHaveBeenCalled();
+      expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('revokes an untracked token issued before a logout-all cutoff', async () => {
+      prisma.user_sessions.findMany.mockResolvedValue([
+        {
+          session_token: '__brightpath_revoke_all__',
+          is_active: false,
+          ended_at: new Date('2026-08-10T08:00:00.000Z'),
+        },
+      ]);
+
+      await expect(
+        isSessionRevoked(
+          prisma as unknown as PrismaService,
+          'u-1',
+          'never-recorded',
+          1_786_348_799,
+          't-1',
+        ),
+      ).resolves.toBe(true);
+    });
+
+    it('does not revoke a fresh token issued after an older cutoff', async () => {
+      prisma.user_sessions.findMany.mockResolvedValue([
+        {
+          session_token: '__brightpath_revoke_all__',
+          is_active: false,
+          ended_at: new Date('2026-08-10T08:00:00.000Z'),
+        },
+      ]);
+
+      await expect(
+        isSessionRevoked(
+          prisma as unknown as PrismaService,
+          'u-1',
+          'new-session',
+          1_786_348_801,
+          't-1',
+        ),
+      ).resolves.toBe(false);
+    });
+  });
+
+  describe('revokeAllUserSessions', () => {
+    it('persists a cutoff even when no tracked session row exists', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
+
+      const result = await revokeAllUserSessions(
+        prisma as unknown as PrismaService,
+        'u-1',
+        { tenantId: 't-1', now: new Date('2026-08-10T08:00:00.000Z') },
+      );
+
+      expect(result).toEqual({ count: 0 });
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u-1',
+          tenant_id: 't-1',
+          session_token: '__brightpath_revoke_all__',
+          is_active: false,
+          ended_at: new Date('2026-08-10T08:00:00.000Z'),
+        }),
+      });
     });
   });
 });

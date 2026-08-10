@@ -43,6 +43,7 @@ describe('StaffCoreCrudService', () => {
             profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
             user_sessions: {
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+              create: jest.fn().mockResolvedValue({}),
             },
             $executeRaw: jest.fn().mockResolvedValue(0),
             $queryRaw: jest
@@ -168,12 +169,19 @@ describe('StaffCoreCrudService', () => {
       );
       // Live sessions carry a still-valid JWT — end them.
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', is_active: true },
-        data: {
+        where: expect.objectContaining({ user_id: 'user-1', is_active: true }),
+        data: expect.objectContaining({
           is_active: false,
           ended_at: expect.any(Date),
           updated_at: expect.any(Date),
-        },
+        }),
+      });
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'user-1',
+          session_token: '__brightpath_revoke_all__',
+          is_active: false,
+        }),
       });
       // Teaching assignments are DEACTIVATED, never deleted (academic history).
       expect(prisma.subject_assignments.updateMany).toHaveBeenCalledWith({

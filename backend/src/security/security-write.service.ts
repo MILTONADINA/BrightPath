@@ -10,6 +10,7 @@ import {
   tenantForTargetUser as tenantForTarget,
   tenantOf,
 } from './security-user-tenant.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -88,10 +89,7 @@ export class SecurityWriteService {
   /** Terminate ALL of a user's sessions (sign-out-all / revoke-all). */
   async signOutAll(callerId: string, userId: string) {
     const tenantId = await tenantForTarget(this.prisma, callerId, userId);
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, tenant_id: tenantId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return revokeAllUserSessions(this.prisma, userId, { tenantId });
   }
 
   /** Bump last_active_at on a session the caller owns. */

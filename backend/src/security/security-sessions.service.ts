@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { terminateOtherSessions } from './security-session-termination.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
 @Injectable()
 export class SecuritySessionsService {
@@ -95,10 +96,7 @@ export class SecuritySessionsService {
   }
 
   async terminateAllSessions(userId: string) {
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return revokeAllUserSessions(this.prisma, userId);
   }
 
   async fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {

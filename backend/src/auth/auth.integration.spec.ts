@@ -64,6 +64,7 @@ function signTestToken(
       sub: 'user-test-001',
       email: 'test@example.com',
       role: 'authenticated',
+      session_id: 'integration-session-001',
       // Real Supabase access tokens carry aud "authenticated" and an issuer of
       // "<project-url>/auth/v1"; the strategy now enforces both, so fixtures
       // must include them to mirror reality.
@@ -176,6 +177,12 @@ describe('Auth flow integration (contract tests)', () => {
           .mockResolvedValue({ tenant_id: 'tenant-001', status: 'active' }),
         update: jest.fn().mockResolvedValue({}),
       },
+      user_sessions: {
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
     };
 
     // Very high limits — these tests should never hit the rate limit
@@ -208,6 +215,18 @@ describe('Auth flow integration (contract tests)', () => {
     (mockPrisma.profiles as Record<string, jest.Mock>).update.mockResolvedValue(
       {},
     );
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).findMany.mockResolvedValue([]);
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).updateMany.mockResolvedValue({ count: 0 });
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).findFirst.mockResolvedValue(null);
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).create.mockResolvedValue({});
   });
 
   // ── 1. Protected endpoint rejects missing token ──────────────────────────

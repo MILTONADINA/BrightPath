@@ -40,6 +40,7 @@ describe('SecurityService', () => {
               findFirst: jest.fn(),
               update: jest.fn(),
               updateMany: jest.fn(),
+              create: jest.fn(),
             },
             security_audit_events: {
               findMany: jest.fn(),
@@ -84,6 +85,11 @@ describe('SecurityService', () => {
 
     service = module.get<SecurityService>(SecurityService);
     prisma = module.get(PrismaService);
+    prisma.$transaction.mockImplementation((operation: unknown) =>
+      typeof operation === 'function'
+        ? operation(prisma)
+        : Promise.all(operation as Promise<unknown>[]),
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -572,7 +578,7 @@ describe('SecurityService', () => {
 
       expect(result).toEqual({ count: 3 });
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: { user_id: 'u1', is_active: true },
+        where: expect.objectContaining({ user_id: 'u1', is_active: true }),
         data: expect.objectContaining({ is_active: false }),
       });
     });

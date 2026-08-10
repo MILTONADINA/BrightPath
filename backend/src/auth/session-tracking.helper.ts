@@ -2,6 +2,11 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SecurityService } from '../security/security.service';
 
+export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
+
+type SessionStore = Pick<PrismaService, 'user_sessions'> &
+  Partial<Pick<PrismaService, '$transaction'>>;
+
 /**
  * Device-session tracking for `public.user_sessions`.
  *
@@ -114,24 +119,96 @@ export async function recordUserSession(
 /**
  * Has this session been explicitly revoked?
  *
- * FAIL-OPEN ON ABSENCE, fail-closed only on an explicit revocation. A missing
- * row means "no opinion", not "revoked": sessions that predate this tracking,
- * and any client that never calls the login hook, must keep working. Only a row
- * that someone deliberately deactivated — sign-out-everywhere, lockout,
- * offboarding — rejects the token.
+ * An exact terminal row revokes one tracked device. A logout-all sentinel also
+ * revokes an absent/untracked session when its JWT was issued at or before the
+ * cutoff. In the absence of either signal, a missing row remains no-opinion so
+ * pre-existing sessions survive deployment and a newly minted token can sign
+ * in after logout-all.
  */
 export async function isSessionRevoked(
   prisma: PrismaService,
   userId: string,
   sessionId: string | null,
+  issuedAtSeconds?: number,
+  tenantId?: string | null,
 ): Promise<boolean> {
-  if (!sessionId) return false;
-  const row = await prisma.user_sessions.findFirst({
-    where: { user_id: userId, session_token: sessionId },
-    select: { is_active: true, ended_at: true },
+  if (!sessionId && issuedAtSeconds === undefined) return false;
+  const rows = await prisma.user_sessions.findMany({
+    where: {
+      user_id: userId,
+      OR: [
+        ...(sessionId ? [{ session_token: sessionId }] : []),
+        {
+          session_token: ALL_SESSIONS_REVOKED_TOKEN,
+          OR: [
+            { tenant_id: null },
+            ...(tenantId ? [{ tenant_id: tenantId }] : []),
+          ],
+        },
+      ],
+    },
+    select: { session_token: true, is_active: true, ended_at: true },
   });
-  if (!row) return false;
-  return row.is_active === false || row.ended_at !== null;
+  const exact = rows.find((row) => row.session_token === sessionId);
+  if (exact && (exact.is_active === false || exact.ended_at !== null)) {
+    return true;
+  }
+
+  const issuedAtMs =
+    typeof issuedAtSeconds === 'number' && Number.isFinite(issuedAtSeconds)
+      ? issuedAtSeconds * 1000
+      : null;
+  return rows.some((row) => {
+    if (row.session_token !== ALL_SESSIONS_REVOKED_TOKEN || !row.ended_at) {
+      return false;
+    }
+    // A token without iat cannot prove it was minted after logout-all.
+    return issuedAtMs === null || issuedAtMs <= row.ended_at.getTime();
+  });
+}
+
+/**
+ * Revoke both tracked and previously unseen sessions.
+ *
+ * The terminal sentinel is a per-user cutoff. Supabase JWT `iat` lets the
+ * strategy reject any older bearer token while allowing a genuinely new sign
+ * in after the cutoff. When a PrismaService is supplied both writes run in one
+ * transaction; transaction clients reuse their caller's transaction.
+ */
+export async function revokeAllUserSessions(
+  prisma: SessionStore,
+  userId: string,
+  options: { tenantId?: string; now?: Date; transactionClient?: boolean } = {},
+): Promise<{ count: number }> {
+  const now = options.now ?? new Date();
+  const write = async (tx: Pick<PrismaService, 'user_sessions'>) => {
+    const result = await tx.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        ...(options.tenantId ? { tenant_id: options.tenantId } : {}),
+        session_token: { not: ALL_SESSIONS_REVOKED_TOKEN },
+        is_active: true,
+      },
+      data: { is_active: false, ended_at: now, updated_at: now },
+    });
+    await tx.user_sessions.create({
+      data: {
+        user_id: userId,
+        tenant_id: options.tenantId ?? null,
+        session_token: ALL_SESSIONS_REVOKED_TOKEN,
+        expires_at: now,
+        is_active: false,
+        ended_at: now,
+        updated_at: now,
+      },
+    });
+    return result;
+  };
+
+  if (!options.transactionClient && typeof prisma.$transaction === 'function') {
+    return prisma.$transaction((tx) => write(tx));
+  }
+  return write(prisma);
 }
 
 /**

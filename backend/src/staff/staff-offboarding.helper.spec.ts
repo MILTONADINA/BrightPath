@@ -24,7 +24,10 @@ describe('offboardStaff', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user_sessions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockResolvedValue({}),
+      },
       subject_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 4 }),
       },
@@ -76,6 +79,7 @@ describe('offboardStaff', () => {
     expect(prisma.user_roles.deleteMany).toHaveBeenCalledTimes(1);
     expect(prisma.profiles.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.user_sessions.create).toHaveBeenCalledTimes(1);
     expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
   });
 
@@ -122,12 +126,16 @@ describe('offboardStaff', () => {
 
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-      where: { user_id: 'user-1', tenant_id: 't-1', is_active: true },
-      data: {
+      where: expect.objectContaining({
+        user_id: 'user-1',
+        tenant_id: 't-1',
+        is_active: true,
+      }),
+      data: expect.objectContaining({
         is_active: false,
         ended_at: expect.any(Date),
         updated_at: expect.any(Date),
-      },
+      }),
     });
     expect(updateUserById).not.toHaveBeenCalled();
   });

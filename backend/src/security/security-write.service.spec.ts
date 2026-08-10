@@ -22,6 +22,7 @@ describe('SecurityWriteService', () => {
       updateMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      create: jest.fn(),
     },
     login_attempts: { create: jest.fn(), deleteMany: jest.fn() },
     security_audit_events: {
@@ -29,6 +30,10 @@ describe('SecurityWriteService', () => {
       update: jest.fn(),
       create: jest.fn(),
     },
+    $transaction: jest.fn(async (operation: unknown) => {
+      if (typeof operation === 'function') return operation(prisma);
+      return Promise.all(operation as Promise<unknown>[]);
+    }),
   };
 
   const withTenant = () =>
@@ -144,8 +149,23 @@ describe('SecurityWriteService', () => {
       prisma.user_sessions.updateMany.mockResolvedValue({ count: 3 });
       await service.signOutAll('u-1', 'target');
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: { user_id: 'target', tenant_id: 't-1', is_active: true },
-        data: { is_active: false, ended_at: expect.any(Date) },
+        where: expect.objectContaining({
+          user_id: 'target',
+          tenant_id: 't-1',
+          is_active: true,
+        }),
+        data: expect.objectContaining({
+          is_active: false,
+          ended_at: expect.any(Date),
+        }),
+      });
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'target',
+          tenant_id: 't-1',
+          session_token: '__brightpath_revoke_all__',
+          is_active: false,
+        }),
       });
     });
 

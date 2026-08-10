@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -104,13 +105,10 @@ export async function offboardStaff(
       });
     }
 
-    await tx.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        ...(globallyDisabled ? {} : { tenant_id: tenantId }),
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: now, updated_at: now },
+    await revokeAllUserSessions(tx, userId, {
+      ...(globallyDisabled ? {} : { tenantId }),
+      now,
+      transactionClient: true,
     });
     await tx.subject_assignments.updateMany({
       where: {

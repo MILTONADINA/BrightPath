@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveLockoutPolicy } from './lockout-policy.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
 @Injectable()
 export class SecurityLockoutService {
@@ -164,10 +165,7 @@ export class SecurityLockoutService {
   }
 
   private async terminateAllSessions(userId: string) {
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return revokeAllUserSessions(this.prisma, userId);
   }
 
   private async logSecurityEvent(

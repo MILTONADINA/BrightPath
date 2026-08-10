@@ -266,6 +266,37 @@ describe('CreateInvoiceDialog', () => {
     expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
   });
 
+  it('switching to Manual Entry clears profile-derived values and provenance', () => {
+    renderDialog();
+    const feeProfileSelect = screen.getAllByRole('combobox')[2];
+    fireEvent.mouseDown(feeProfileSelect);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Tuition Fee/));
+    expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('Tuition Fee');
+    expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
+
+    fireEvent.mouseDown(screen.getAllByRole('combobox')[2]);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Manual Entry'));
+    expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(null);
+
+    fireEvent.change(screen.getByPlaceholderText('Description (e.g., Tuition Fee)'), {
+      target: { value: 'Custom activity' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Amount (KES)'), { target: { value: '1200' } });
+    fireEvent.mouseDown(screen.getByText('Select student'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/John Doe/));
+    fireEvent.mouseDown(screen.getByText('Term 1'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Term 1 \(Current\)/));
+    fireEvent.change(screen.getByLabelText('Due Date *'), { target: { value: '2026-12-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }));
+
+    expect(mockCreateInvoice).toHaveBeenCalledTimes(1);
+    const item = mockCreateInvoice.mock.calls[0][0].items[0];
+    expect(item.description).toBe('Custom activity');
+    expect(item.amount).toBe(1200);
+    expect(item.fee_profile_id).toBeUndefined();
+  });
+
   it('previews invoice amounts in the authoritative tenant currency', () => {
     mockInvoiceCurrency = 'NGN';
     renderDialog();

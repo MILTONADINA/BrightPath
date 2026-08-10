@@ -201,13 +201,15 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     <Select
                       value={item.fee_profile_id || ""}
                       onValueChange={(value) => {
-                        if (value) {
+                        if (value !== "manual") {
                           applyFeeProfile(index, value);
-                        } else {
-                          updateItem(index, "fee_profile_id", undefined);
-                          updateItem(index, "description", "");
-                          updateItem(index, "amount", 0);
+                          return;
                         }
+                        setItems((prev) => prev.map((current, itemIndex) =>
+                          itemIndex === index
+                            ? { ...current, fee_profile_id: undefined, description: "", amount: 0 }
+                            : current
+                        ));
                       }}
                     >
                       <SelectTrigger>

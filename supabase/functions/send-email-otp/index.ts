@@ -105,12 +105,9 @@ serve(async (req: Request) => {
     const otpRowId = requirePersistedOtp(otpInsertResult);
 
     // Send email. supabase-js `invoke` RESOLVES (does not throw) with a non-null
-    // `error` when the invoked function returns a non-2xx status, and send-email
-    // returns { success: true } on a real (or simulated) send — so a delivered
-    // message is `error == null && data?.success === true`. Anything else is a
-    // genuine dispatch failure we must surface instead of falsely reporting
-    // "OTP sent" (the caller would then wait for a code that never arrives). The
-    // dev simulation branch also returns success:true, so it is not a failure.
+    // `error` when the invoked function returns a non-2xx status. Require an
+    // explicit, non-simulated provider acknowledgement so missing credentials
+    // cannot issue an OTP/cooldown for a message nobody received.
     const { data: sendData, error: sendError } = await supabase.functions
       .invoke(
         "send-email",
@@ -126,7 +123,14 @@ serve(async (req: Request) => {
         },
       );
 
-    if (sendError || !(sendData as { success?: boolean } | null)?.success) {
+    const acknowledgement = sendData as {
+      success?: boolean;
+      simulation?: boolean;
+    } | null;
+    if (
+      sendError || !acknowledgement?.success ||
+      acknowledgement.simulation === true
+    ) {
       // Roll back the orphaned OTP row so a failed send does not consume the
       // recipient's rate-limit budget (id is a confirmed email_otps column).
       const cleaned = await cleanupUndeliveredOtp(async () =>

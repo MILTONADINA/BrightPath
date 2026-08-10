@@ -27,6 +27,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
+import {
   requireGenuineIntent,
   ResumeEmailIntegrityError,
   runReservedResumeDelivery,
@@ -207,18 +211,8 @@ serve(async (req: Request) => {
     const emailHtml = renderResumeEmailHtml(resumeUrl, signup_step);
 
     if (!resendApiKey) {
-      await runReservedResumeDelivery(
-        async () => await cooldownUpdate.select("id"),
-        () => {
-          console.warn("SIMULATED RESUME EMAIL:", {
-            to: normalizedEmail,
-            resumeUrl,
-          });
-          return Promise.resolve();
-        },
-      );
-      return new Response(JSON.stringify({ success: true, simulation: true }), {
-        status: 200,
+      return new Response(JSON.stringify(unconfiguredDelivery("Email")), {
+        status: PROVIDER_UNAVAILABLE_STATUS,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

@@ -22,6 +22,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
@@ -157,10 +161,20 @@ serve(async (req) => {
       Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const apiVersion = "v18.0";
 
-    // No credentials => the loop below logs/simulates instead of delivering.
+    // Missing credentials are nondelivery. Returning 503 makes nested invokes
+    // fail and prevents callers from stamping reminders/invitations as sent.
     const simulation = !(apiKey && phoneNumberId);
     if (simulation) {
-      console.warn("WhatsApp not configured, using simulation mode");
+      return new Response(
+        JSON.stringify(unconfiguredDelivery("WhatsApp")),
+        {
+          status: PROVIDER_UNAVAILABLE_STATUS,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     // Normalize recipients to array
@@ -345,23 +359,6 @@ serve(async (req) => {
               failedWrite.error,
             );
           }
-        }
-      } else {
-        // Simulation mode - mark as sent
-        console.warn(`[SIMULATION] WhatsApp to ${formattedPhone}: ${message}`);
-
-        const simulationWrite = await supabase
-          .from("communication_logs")
-          .update({ status: "sent", sent_at: new Date().toISOString() })
-          .eq("id", deliveryLog?.id)
-          .select("id")
-          .maybeSingle();
-        if (!deliveryLogWriteConfirmed(simulationWrite)) {
-          console.error(
-            "Failed to persist WhatsApp simulation:",
-            simulationWrite.error,
-          );
-          errors.push(`Failed to update delivery tracking for ${recipient}`);
         }
       }
     }

@@ -26,6 +26,16 @@ Deno.test("R97-42: nested success false returns failure", () => {
   );
 });
 
+Deno.test("simulated nested email is not invoice delivery", () => {
+  assertEquals(
+    classifyInvoiceEmailDelivery({
+      data: { success: true, simulation: true },
+      error: null,
+    }),
+    FAILED_RESPONSE,
+  );
+});
+
 Deno.test("R97-42: only explicit nested success confirms delivery", () => {
   assertEquals(
     classifyInvoiceEmailDelivery({

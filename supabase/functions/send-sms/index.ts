@@ -6,6 +6,10 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
+import {
   callingCodeFor,
   formatPhoneNumber,
 } from "../send-whatsapp/phone-format.ts";
@@ -183,21 +187,16 @@ serve(async (req: Request) => {
       );
     }
 
-    if (!africasTalkingApiKey && !infobipApiKey) {
-      // Simulation mode
-      const mockId = `sms_sim_${Date.now()}`;
-      await logSms("simulated", "simulation", mockId);
-
-      console.warn("SIMULATED SMS:", { to: formattedPhone, message });
+    const africasTalkingConfigured = !!(
+      africasTalkingApiKey && africasTalkingUsername
+    );
+    const infobipConfigured = !!(infobipApiKey && infobipBaseUrl);
+    if (!africasTalkingConfigured && !infobipConfigured) {
+      await logSms("failed", "unconfigured");
       return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message_id: mockId,
-          message: "SMS simulated (no API key configured)",
-        }),
+        JSON.stringify(unconfiguredDelivery("SMS")),
         {
-          status: 200,
+          status: PROVIDER_UNAVAILABLE_STATUS,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );

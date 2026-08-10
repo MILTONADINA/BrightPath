@@ -2,6 +2,10 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 
 interface SendEmailRequest {
   to: string | string[];
@@ -68,20 +72,10 @@ serve(async (req: Request) => {
     const recipients = Array.isArray(to) ? to : [to];
 
     if (!resendApiKey && !sendgridApiKey) {
-      // Simulation mode
-      console.warn("SIMULATED EMAIL:", {
-        to: recipients,
-        subject,
-        body: html || text,
-      });
       return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message: "Email simulated",
-        }),
+        JSON.stringify(unconfiguredDelivery("Email")),
         {
-          status: 200,
+          status: PROVIDER_UNAVAILABLE_STATUS,
           headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
         }
       );
@@ -146,7 +140,7 @@ serve(async (req: Request) => {
       });
     }
 
-    // Unreachable in practice (the no-provider case returns in simulation mode
+    // Unreachable in practice (the no-provider case returns an unavailable
     // above), but makes the handler's return type total — `serve` requires every
     // path to resolve to a Response, never undefined.
     return new Response(

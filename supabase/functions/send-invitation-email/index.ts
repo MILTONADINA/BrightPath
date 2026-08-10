@@ -24,6 +24,10 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import { authorizeSendCaller } from "../_shared/send-auth.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 import { generateInvitationEmail, isHttpUrl } from "./email-template.ts";
 import { isInvitationEmailServiceCaller } from "./service-authorization.ts";
 
@@ -79,17 +83,11 @@ serve(async (req: Request) => {
     });
 
     if (!resendApiKey && !sendgridApiKey) {
-      // Simulation mode
-      console.warn("SIMULATED EMAIL:", {
-        to: email,
-        subject: "You're invited!",
-        body: emailHtml,
-      });
-      return jsonResponse(req, 200, {
-        success: true,
-        simulation: true,
-        message: "Email simulated (no API key configured)",
-      });
+      return jsonResponse(
+        req,
+        PROVIDER_UNAVAILABLE_STATUS,
+        unconfiguredDelivery("Email"),
+      );
     }
 
     // Use Resend if available
@@ -140,7 +138,7 @@ serve(async (req: Request) => {
       return jsonResponse(req, 200, { success: true });
     }
 
-    // Unreachable in practice (the no-provider case returns in simulation mode
+    // Unreachable in practice (the no-provider case returns an unavailable
     // above), but makes the handler's return type total — `serve` requires every
     // path to resolve to a Response, never undefined.
     return jsonResponse(req, 500, { error: "No email provider configured" });

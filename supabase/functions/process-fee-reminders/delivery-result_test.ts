@@ -13,9 +13,7 @@
 // failures are "failed"; nothing-attempted is "skipped".
 //
 // Run: deno test supabase/functions/process-fee-reminders/delivery-result_test.ts
-import {
-  assertEquals,
-} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   aggregateInvoiceStatus,
   deliveryOutcomeFromInvoke,
@@ -37,6 +35,16 @@ Deno.test("R5-21: provider success:false is FAILED, not delivered (was counted a
   );
 });
 
+Deno.test("simulated provider acknowledgement is nondelivery", () => {
+  assertEquals(
+    deliveryOutcomeFromInvoke({
+      data: { success: true, simulation: true },
+      error: null,
+    }),
+    "failed",
+  );
+});
+
 Deno.test("R5-21: transport/invoke error is FAILED even with a body", () => {
   assertEquals(
     deliveryOutcomeFromInvoke({
@@ -49,7 +57,10 @@ Deno.test("R5-21: transport/invoke error is FAILED even with a body", () => {
 
 Deno.test("R5-21: invoke error with null data is FAILED", () => {
   assertEquals(
-    deliveryOutcomeFromInvoke({ data: null, error: { name: "FunctionsError" } }),
+    deliveryOutcomeFromInvoke({
+      data: null,
+      error: { name: "FunctionsError" },
+    }),
     "failed",
   );
 });

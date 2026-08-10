@@ -13,7 +13,7 @@
 
 export type InvokeResult = {
   // Whatever `send-sms` / `send-email` returned in its 2xx JSON body.
-  data?: { success?: boolean } | null;
+  data?: { success?: boolean; simulation?: boolean } | null;
   // Non-null when the invoke itself failed (network / non-2xx / thrown).
   error?: unknown;
 };
@@ -31,11 +31,16 @@ export type DeliveryOutcome = "delivered" | "failed" | "skipped";
  * Any transport error, or an explicit `success: false` from the provider,
  * is treated as `failed`. We do NOT optimistically assume success on a
  * missing/garbled body — but a 2xx body that simply omits `success`
- * (older provider shape) is treated as delivered to avoid false negatives,
- * matching the send-sms simulation path which returns `success: true`.
+ * (older provider shape) is treated as delivered to avoid false negatives.
+ * An explicit simulation marker is always nondelivery.
  */
-export function deliveryOutcomeFromInvoke(result: InvokeResult): DeliveryOutcome {
+export function deliveryOutcomeFromInvoke(
+  result: InvokeResult,
+): DeliveryOutcome {
   if (result.error) {
+    return "failed";
+  }
+  if (result.data?.simulation === true) {
     return "failed";
   }
   if (result.data && result.data.success === false) {

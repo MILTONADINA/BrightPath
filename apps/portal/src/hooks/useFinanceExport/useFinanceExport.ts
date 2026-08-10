@@ -176,12 +176,53 @@ export function useFinanceExport() {
         URL.revokeObjectURL(url);
         toast.success("Financial report exported successfully");
       } else {
-        const csvContent = [
-          Object.keys(invoiceData[0] || {}).join(","),
-          ...invoiceData.map((row) =>
-            Object.values(row).map(neutralizeSpreadsheetValue).join(",")
-          ),
-        ].join("\n");
+        const csvRows: unknown[][] = [
+          [
+            "Record Type", "Invoice Number", "Student Name", "Admission Number",
+            "Student Email", "Total Amount", "Paid Amount", "Outstanding",
+            "Status", "Due Date", "Term", "Created At", "Payment Reference",
+            "Amount", "Method", "Paid At",
+          ],
+          ...invoiceData.map((row) => [
+            "Invoice",
+            row["Invoice Number"],
+            row["Student Name"],
+            row["Admission Number"],
+            row["Student Email"],
+            row["Total Amount"],
+            row["Paid Amount"],
+            row.Outstanding,
+            row.Status,
+            row["Due Date"],
+            row.Term,
+            row["Created At"],
+            "",
+            "",
+            "",
+            "",
+          ]),
+          ...paymentData.map((row) => [
+            "Payment",
+            row["Invoice Number"],
+            row["Student Name"],
+            row["Admission Number"],
+            "",
+            "",
+            "",
+            "",
+            row.Status,
+            "",
+            "",
+            "",
+            row["Payment Reference"],
+            row.Amount,
+            row.Method,
+            row["Paid At"],
+          ]),
+        ];
+        const csvContent = csvRows
+          .map((row) => row.map(neutralizeSpreadsheetValue).join(","))
+          .join("\n");
 
         const blob = new Blob([csvContent], {
           type: "text/csv;charset=utf-8;",

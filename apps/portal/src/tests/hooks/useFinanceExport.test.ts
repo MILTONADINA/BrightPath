@@ -132,6 +132,54 @@ describe('useFinanceExport', () => {
     expect(csv).toMatch(/Ada L,A1,ada@example.com,5000,2000,3000/);
   });
 
+  it('CSV export includes typed invoice and payment rows', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        invoice_number: 'INV-PAY', student_name: 'Amina Kamau', admission_number: 'ADM-9',
+        student_email: 'amina@example.com', term_name: 'Term 2', total_amount: 5000,
+        amount_paid: 2500, status: 'partial', due_date: '2026-08-01',
+      },
+    ]);
+    (fetchPaymentsForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        id: 'pay-1', payment_reference: 'PAY-001', amount: 2500,
+        payment_method: 'mpesa', payment_date: '2026-07-15T09:00:00.000Z',
+        status: 'completed', students: {
+          first_name: 'Amina', last_name: 'Kamau', admission_number: 'ADM-9',
+        },
+        invoices: { invoice_number: 'INV-PAY' },
+      },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
+      capturedBlob = blob;
+      return 'blob:csv-payments';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices).toHaveLength(1));
+    await waitFor(() => expect(fetchPaymentsForExport).toHaveBeenCalled());
+    act(() => result.current.setExportFormat('csv'));
+    await act(async () => { await result.current.handleExport(); });
+
+    expect(capturedBlob).toBeDefined();
+    const csv = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsText(capturedBlob!);
+    });
+    const rows = csv.trim().split('\n');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('Record Type');
+    expect(rows[1]).toContain('Invoice');
+    expect(rows[1]).toContain('INV-PAY');
+    expect(rows[2]).toContain('Payment');
+    expect(rows[2]).toContain('PAY-001');
+  });
+
   it('Excel payment rows map the canonical flat payment wire fields', async () => {
     (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       {

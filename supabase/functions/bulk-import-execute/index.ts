@@ -22,6 +22,7 @@ import {
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
 import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
+import { resolveOptionalImportDate } from "../_shared/import-date.ts";
 import {
   importedStaffDepartment,
   importedStudentGuardianFields,
@@ -699,7 +700,11 @@ async function importStaff(
     date_of_birth: dateOfBirth,
     gender,
     phone,
-    hire_date: isoDate(row.hire_date) ?? todayDate(),
+    hire_date: resolveOptionalImportDate(
+      row.hire_date,
+      todayDate(),
+      "hire_date",
+    ),
   });
   if (staffError) {
     console.error("Staff record creation failed:", staffError.message);

@@ -4,6 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { normalizeImportEnvelope } from "../_shared/import-contract.ts";
+import {
+  isMissingImportValue,
+  isStrictIsoDate,
+} from "../_shared/import-date.ts";
 
 interface ValidationError {
   row: number;
@@ -131,6 +135,20 @@ serve(async (req: Request) => {
           field: "date_of_birth",
           message: "Invalid date format (use YYYY-MM-DD)",
           value: row.date_of_birth,
+        });
+        rowValid = false;
+      }
+
+      if (
+        type === "staff" &&
+        !isMissingImportValue(row.hire_date) &&
+        !isStrictIsoDate(row.hire_date)
+      ) {
+        errors.push({
+          row: i + 1,
+          field: "hire_date",
+          message: "Invalid date format (use YYYY-MM-DD)",
+          value: row.hire_date,
         });
         rowValid = false;
       }

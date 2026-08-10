@@ -4,6 +4,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -56,12 +57,30 @@ export async function offboardStaff(
   supabase: SupabaseClient,
   staff: { id: string; user_id: string | null },
   tenantId: string,
+  actorUserId?: string,
 ): Promise<Prisma.BatchPayload> {
   const now = new Date();
   const userId = staff.user_id;
 
   const outcome = await runOffboardingTransaction(prisma, async (tx) => {
     if (userId) {
+      if (actorUserId) {
+        const [actorRoleRows, targetRoles] = await Promise.all([
+          tx.user_roles.findMany({
+            where: { user_id: actorUserId, tenant_id: tenantId },
+            select: { role: true },
+            distinct: ['role'],
+          }),
+          tx.user_roles.groupBy({
+            by: ['role'],
+            where: { user_id: userId, tenant_id: tenantId },
+          }),
+        ]);
+        const actorRoles = actorRoleRows.map(({ role }) => role);
+        for (const { role } of targetRoles) {
+          assertActorCanMutateRole(actorRoles, role);
+        }
+      }
       await assertOwnerRemainsAfterUserRemoval(tx, tenantId, userId);
     }
     // The tombstone stays a pure `deleted_at` stamp so the soft-delete write

@@ -73,6 +73,10 @@ describe('UsersService', () => {
     }).compile();
 
     service = module.get<UsersService>(UsersService);
+    mockPrismaService.$transaction.mockImplementation(
+      (cb: (tx: unknown) => unknown) => cb(mockPrismaService),
+    );
+    mockPrismaService.user_roles.count.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -348,6 +352,101 @@ describe('UsersService', () => {
       expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
       expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(mockPrismaService.user_sessions.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rechecks the role ceiling inside the destructive transaction', async () => {
+      let inTransaction = false;
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'target-1',
+      });
+      mockPrismaService.user_roles.findMany.mockImplementation(
+        ({ where }: { where: { user_id: string } }) =>
+          Promise.resolve(
+            where.user_id === 'admin-1'
+              ? [{ role: 'admin' }]
+              : [{ role: inTransaction ? 'owner' : 'teacher' }],
+          ),
+      );
+      mockPrismaService.user_roles.count.mockResolvedValue(0);
+      mockPrismaService.$transaction.mockImplementation(
+        async (work: (tx: unknown) => Promise<unknown>) => {
+          inTransaction = true;
+          try {
+            return await work(mockPrismaService);
+          } finally {
+            inTransaction = false;
+          }
+        },
+      );
+
+      await expect(
+        service.remove('tenant-1', 'target-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+    });
+
+    it('retries a serialization conflict and reruns authorization', async () => {
+      const conflict = new Prisma.PrismaClientKnownRequestError('conflict', {
+        code: 'P2034',
+        clientVersion: 'test',
+      });
+      let attempts = 0;
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'target-1',
+      });
+      mockPrismaService.user_roles.findMany.mockImplementation(
+        ({ where }: { where: { user_id: string } }) =>
+          Promise.resolve([
+            { role: where.user_id === 'admin-1' ? 'admin' : 'teacher' },
+          ]),
+      );
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'target-1',
+        status: 'archived',
+      });
+      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.$transaction.mockImplementation(
+        async (work: (tx: unknown) => Promise<unknown>) => {
+          attempts += 1;
+          if (attempts === 1) throw conflict;
+          return work(mockPrismaService);
+        },
+      );
+
+      await expect(
+        service.remove('tenant-1', 'target-1', 'admin-1'),
+      ).resolves.toMatchObject({ id: 'target-1', status: 'archived' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$transaction).toHaveBeenLastCalledWith(
+        expect.any(Function),
+        { isolationLevel: 'Serializable' },
+      );
+    });
+
+    it('maps persistent role contention to a retryable conflict', async () => {
+      const conflict = new Prisma.PrismaClientKnownRequestError('conflict', {
+        code: 'P2034',
+        clientVersion: 'test',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'target-1',
+      });
+      mockPrismaService.user_roles.findMany.mockImplementation(
+        ({ where }: { where: { user_id: string } }) =>
+          Promise.resolve([
+            { role: where.user_id === 'admin-1' ? 'admin' : 'teacher' },
+          ]),
+      );
+      mockPrismaService.$transaction.mockRejectedValue(conflict);
+
+      await expect(
+        service.remove('tenant-1', 'target-1', 'admin-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 
     // Was "should delete a profile": the hard delete left the auth user, their

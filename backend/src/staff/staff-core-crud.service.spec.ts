@@ -90,8 +90,39 @@ describe('StaffCoreCrudService', () => {
         by: ['role'],
         where: { user_id: 'principal-user', tenant_id: 't-1' },
       });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'Serializable',
+      });
+      expect(prisma.staff.updateMany).not.toHaveBeenCalled();
       expect(updateUserById).not.toHaveBeenCalled();
+    });
+
+    it('rechecks a concurrently elevated target role inside the transaction', async () => {
+      let inTransaction = false;
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-race',
+        user_id: 'target-user',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      prisma.user_roles.groupBy.mockImplementation(() =>
+        Promise.resolve([{ role: inTransaction ? 'owner' : 'teacher' }]),
+      );
+      prisma.$transaction.mockImplementation(
+        async (work: (tx: unknown) => Promise<unknown>) => {
+          inTransaction = true;
+          try {
+            return await work(prisma);
+          } finally {
+            inTransaction = false;
+          }
+        },
+      );
+
+      await expect(
+        service.remove('staff-race', 't-1', 'admin-user'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.staff.updateMany).not.toHaveBeenCalled();
+      expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 
     it('tombstones the row by setting deleted_at and never hard-deletes', async () => {

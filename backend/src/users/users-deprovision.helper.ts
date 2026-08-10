@@ -1,18 +1,25 @@
+import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
-import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 
+const SERIALIZABLE_ATTEMPTS = 3;
+
 /** Fail closed if the actor cannot revoke every tenant role held by target. */
 export async function assertActorCanDeprovision(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'user_roles'>,
   tenantId: string,
   actorUserId: string,
   targetUserId: string,
 ): Promise<void> {
-  const [actorRoles, targetRoles] = await Promise.all([
-    resolveInviterRoles(prisma, tenantId, actorUserId),
+  const [actorRoleRows, targetRoles] = await Promise.all([
+    prisma.user_roles.findMany({
+      where: { user_id: actorUserId, tenant_id: tenantId },
+      select: { role: true },
+      distinct: ['role'],
+    }),
     prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: this distinct authorization catalogue must
       // include every role before the uncapped tenant-role deletion below.
@@ -24,6 +31,7 @@ export async function assertActorCanDeprovision(
       distinct: ['role'],
     }),
   ]);
+  const actorRoles = actorRoleRows.map(({ role }) => role);
   for (const { role } of targetRoles) {
     assertActorCanMutateRole(actorRoles, role);
   }
@@ -45,33 +53,58 @@ export async function deprovisionProfile(
   prisma: PrismaService,
   tenantId: string,
   id: string,
+  actorUserId: string,
 ) {
-  return prisma.$transaction(async (tx) => {
-    const now = new Date();
-    await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
-    // tenant-scoped: a user may legitimately hold roles in another tenant.
-    await tx.user_roles.deleteMany({
-      where: { user_id: id, tenant_id: tenantId },
-    });
+  let attempts = 0;
+  for (;;) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          const now = new Date();
+          await assertActorCanDeprovision(tx, tenantId, actorUserId, id);
+          await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
+          // tenant-scoped: a user may legitimately hold roles in another tenant.
+          await tx.user_roles.deleteMany({
+            where: { user_id: id, tenant_id: tenantId },
+          });
 
-    // Global identity state may change only after the tenant role removal has
-    // proven that no legitimate grant remains anywhere else.
-    const remainingRoleCount = await tx.user_roles.count({
-      where: { user_id: id },
-    });
-    const globallyDisabled = remainingRoleCount === 0;
-    const profile = globallyDisabled
-      ? await tx.profiles.update({
-          where: { id },
-          data: { status: 'archived', archived_at: now, updated_at: now },
-        })
-      : await tx.profiles.findUnique({ where: { id } });
+          // Global identity state may change only after the tenant role removal has
+          // proven that no legitimate grant remains anywhere else.
+          const remainingRoleCount = await tx.user_roles.count({
+            where: { user_id: id },
+          });
+          const globallyDisabled = remainingRoleCount === 0;
+          const profile = globallyDisabled
+            ? await tx.profiles.update({
+                where: { id },
+                data: {
+                  status: 'archived',
+                  archived_at: now,
+                  updated_at: now,
+                },
+              })
+            : await tx.profiles.findUnique({ where: { id } });
 
-    await revokeAllUserSessions(tx, id, {
-      ...(globallyDisabled ? {} : { tenantId }),
-      now,
-      transactionClient: true,
-    });
-    return profile;
-  });
+          await revokeAllUserSessions(tx, id, {
+            ...(globallyDisabled ? {} : { tenantId }),
+            now,
+            transactionClient: true,
+          });
+          return profile;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      attempts += 1;
+      const retryable =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034';
+      if (!retryable) throw error;
+      if (attempts >= SERIALIZABLE_ATTEMPTS) {
+        throw new ConflictException(
+          'User access changed concurrently; retry the request',
+        );
+      }
+    }
+  }
 }

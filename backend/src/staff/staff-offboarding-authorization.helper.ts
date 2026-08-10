@@ -1,7 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
-import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import { offboardStaff } from './staff-offboarding.helper';
 
 /**
@@ -16,20 +14,7 @@ export async function offboardStaffWithRoleCeiling(
   tenantId: string,
   actorUserId: string,
 ) {
-  const actorRoles = await resolveInviterRoles(prisma, tenantId, actorUserId);
-
-  if (staff.user_id) {
-    // Grouping returns every distinct tenant role without a row cap; a target
-    // can hold the same role in many organizations, which must not crowd a
-    // more-privileged role out of an authorization sample.
-    const targetRoles = await prisma.user_roles.groupBy({
-      by: ['role'],
-      where: { user_id: staff.user_id, tenant_id: tenantId },
-    });
-    for (const { role } of targetRoles) {
-      assertActorCanMutateRole(actorRoles, role);
-    }
-  }
-
-  return offboardStaff(prisma, supabase, staff, tenantId);
+  // The complete ceiling scan belongs inside offboardStaff's serializable
+  // transaction so a concurrent protected-role grant cannot race this check.
+  return offboardStaff(prisma, supabase, staff, tenantId, actorUserId);
 }

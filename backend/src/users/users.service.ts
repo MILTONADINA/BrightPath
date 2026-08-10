@@ -10,10 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
-import {
-  assertActorCanDeprovision,
-  deprovisionProfile,
-} from './users-deprovision.helper';
+import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
 
 /**
@@ -124,11 +121,10 @@ export class UsersService {
 
   async remove(tenantId: string, id: string, actorUserId: string) {
     await this.verifyProfileOwnership(id, tenantId);
-    await assertActorCanDeprovision(this.prisma, tenantId, actorUserId, id);
     // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
     // a hard profile delete left the auth user, their user_roles and their live
     // sessions intact, so a "deleted" user kept authenticating with their roles.
-    return deprovisionProfile(this.prisma, tenantId, id);
+    return deprovisionProfile(this.prisma, tenantId, id, actorUserId);
   }
 
   // ── Delegated to UsersProfileService ──

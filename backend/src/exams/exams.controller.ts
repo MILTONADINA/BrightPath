@@ -68,7 +68,10 @@ export class ExamsController {
     return this.examsService.getTimetable(
       id,
       req.user?.tenant_id ?? '',
-      isExamLearnerOnly(req.userRoles),
+      isExamLearnerOnly(
+        (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
+          req.userRoles,
+      ),
     );
   }
 
@@ -119,7 +122,10 @@ export class ExamsController {
       studentId,
       examSessionId,
       req.user?.tenant_id ?? '',
-      isExamLearnerOnly(req.userRoles),
+      isExamLearnerOnly(
+        (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
+          req.userRoles,
+      ),
     );
   }
 }

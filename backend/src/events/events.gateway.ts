@@ -27,6 +27,7 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseStrategy } from '../auth/supabase.strategy';
 import {
   ApiTags,
   ApiOperation,
@@ -66,6 +67,7 @@ export class EventsGateway {
     private readonly eventsService: EventsService,
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly principalValidator: SupabaseStrategy,
     cache: CacheService,
   ) {
     // Same order as the APP_GUARD registration in app.module.ts, so a caller
@@ -155,6 +157,12 @@ export class EventsGateway {
       throw new UnauthorizedException('Token is not authenticated');
     }
 
+    // Signature verification alone does not establish that this principal may
+    // still use the token. Reuse the canonical REST validator so account
+    // lockout/deprovisioning and per-device/global session revocation cannot be
+    // bypassed through this @Public query-token transport.
+    const principal = await this.principalValidator.validate(payload);
+
     // R78: apply the same global access policies every REST route gets. A
     // principal holding an unrotated temp credential, missing their tenant's
     // mandatory MFA, or belonging to a delinquent tenant is 402/403'd on every
@@ -163,19 +171,7 @@ export class EventsGateway {
     // clean HTTP error response instead of a hanging stream.
     await this.enforceGlobalAccessPolicies(token);
 
-    // Look up tenant_id from profiles
-    let tenantId: string | null = null;
-    try {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { tenant_id: true },
-      });
-      tenantId = profile?.tenant_id ?? null;
-    } catch (error) {
-      this.logger.warn(
-        `Profile lookup failed for SSE user ${userId}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    const tenantId = principal.tenant_id;
 
     if (!tenantId) {
       throw new UnauthorizedException('User has no tenant association');

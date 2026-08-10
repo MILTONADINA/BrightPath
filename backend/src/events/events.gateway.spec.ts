@@ -13,6 +13,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { SupabaseStrategy } from '../auth/supabase.strategy';
 
 jest.mock('jsonwebtoken');
 
@@ -77,12 +78,22 @@ describe('EventsGateway', () => {
     set: jest.fn(),
   };
 
+  const mockPrincipalValidator = {
+    validate: jest.fn(),
+  };
+
   beforeEach(async () => {
     // Reset implementations and queued one-shot values as well as call history.
     // `clearAllMocks` leaves mockResolvedValueOnce/mockRejectedValueOnce queues
     // behind, which lets one stream case determine the next case's outcome.
     jest.resetAllMocks();
     mockCache.isAvailable.mockReturnValue(false);
+    mockPrincipalValidator.validate.mockImplementation(
+      async (payload: Record<string, unknown>) => ({
+        sub: payload.sub,
+        tenant_id: 'tenant-1',
+      }),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EventsGateway],
@@ -91,6 +102,7 @@ describe('EventsGateway', () => {
         { provide: ConfigService, useValue: mockConfigService },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CacheService, useValue: mockCache },
+        { provide: SupabaseStrategy, useValue: mockPrincipalValidator },
       ],
     }).compile();
 
@@ -248,6 +260,54 @@ describe('EventsGateway', () => {
       });
     });
 
+    it.each(['locked account', 'disabled account', 'revoked session'])(
+      'rejects a canonical principal denial for a %s before subscribing',
+      async (reason) => {
+        setConfig();
+        const payload = authedPayload({
+          session_id: 'revoked-session',
+          iat: 1_786_000_000,
+        });
+        (jwt.verify as jest.Mock).mockReturnValue(payload);
+        mockPrincipalValidator.validate.mockRejectedValue(
+          new UnauthorizedException(reason),
+        );
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: 'tenant-1',
+        });
+        mockEventsService.subscribe.mockReturnValue(of());
+
+        await expect(
+          gateway.stream('valid-token', createMockRequest()),
+        ).rejects.toThrow(reason);
+        expect(mockPrincipalValidator.validate).toHaveBeenCalledWith(payload);
+        expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+      },
+    );
+
+    it('opens a compliant stream with the canonical principal tenant', async () => {
+      setConfig();
+      const payload = authedPayload({ session_id: 'active-session' });
+      (jwt.verify as jest.Mock).mockReturnValue(payload);
+      mockPrincipalValidator.validate.mockResolvedValue({
+        sub: 'user-1',
+        tenant_id: 'canonical-tenant',
+      });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'stale-secondary-lookup',
+      });
+      mockEventsService.subscribe.mockReturnValue(of());
+
+      await gateway.stream('valid-token', createMockRequest());
+
+      expect(mockPrincipalValidator.validate).toHaveBeenCalledWith(payload);
+      expect(mockEventsService.subscribe).toHaveBeenCalledWith(
+        expect.any(String),
+        'user-1',
+        'canonical-tenant',
+      );
+    });
+
     it('should throw UnauthorizedException when token has no sub claim', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue({ role: 'authenticated' });
@@ -262,7 +322,10 @@ describe('EventsGateway', () => {
     it('should throw UnauthorizedException when user has no tenant', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrincipalValidator.validate.mockResolvedValue({
+        sub: 'user-1',
+        tenant_id: null,
+      });
 
       const req = createMockRequest();
 
@@ -271,15 +334,19 @@ describe('EventsGateway', () => {
       );
     });
 
-    it('should throw UnauthorizedException when profile lookup fails', async () => {
+    it('should throw UnauthorizedException when canonical principal lookup fails', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
+      mockPrincipalValidator.validate.mockRejectedValue(
+        new UnauthorizedException(
+          'Unable to verify account. Please try again later.',
+        ),
+      );
 
       const req = createMockRequest();
 
       await expect(gateway.stream('valid-token', req)).rejects.toThrow(
-        'User has no tenant association',
+        'Unable to verify account. Please try again later.',
       );
     });
 
@@ -353,12 +420,12 @@ describe('EventsGateway', () => {
       );
     });
 
-    it('should look up profile with correct userId', async () => {
+    it('should validate the canonical principal with the token payload', async () => {
       setConfig();
-      (jwt.verify as jest.Mock).mockReturnValue(
-        authedPayload({ sub: 'specific-user-id' }),
-      );
-      mockPrisma.profiles.findUnique.mockResolvedValue({
+      const payload = authedPayload({ sub: 'specific-user-id' });
+      (jwt.verify as jest.Mock).mockReturnValue(payload);
+      mockPrincipalValidator.validate.mockResolvedValue({
+        sub: 'specific-user-id',
         tenant_id: 'tenant-1',
       });
       mockEventsService.subscribe.mockReturnValue(of());
@@ -366,10 +433,7 @@ describe('EventsGateway', () => {
       const req = createMockRequest();
       await gateway.stream('valid-token', req);
 
-      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
-        where: { id: 'specific-user-id' },
-        select: { tenant_id: true },
-      });
+      expect(mockPrincipalValidator.validate).toHaveBeenCalledWith(payload);
     });
   });
 
@@ -642,9 +706,7 @@ describe('EventsGateway', () => {
     it('stream error non-Error fallback (L97)', async () => {
       setConfig();
       (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
-      (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
-        'string-error',
-      );
+      mockPrincipalValidator.validate.mockRejectedValueOnce('string-error');
       const req = createMockRequest();
       try {
         await gateway.stream('t1', req);

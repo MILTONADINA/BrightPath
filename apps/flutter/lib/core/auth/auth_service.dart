@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -20,10 +22,13 @@ import 'auth_state.dart';
 export 'auth_state.dart' show AuthState, AuthStatus;
 export 'sync_session_fence.dart' show syncUserIdKey, syncTenantIdKey;
 
+part 'auth_session_events.dart';
+
 /// Auth notifier using Riverpod Notifier (v2 pattern)
 class AuthNotifier extends Notifier<AuthState> {
   final FlutterSecureStorage _defaultStorage = appSecureStorage;
   int _hydrationGeneration = 0;
+  Future<void> _authEventTail = Future<void>.value();
 
   /// Overridable only so cold-start tests exercise this notifier without a
   /// platform secure-storage channel.
@@ -58,30 +63,8 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
 
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
-      final session = data.session;
-      if (session != null) {
-        await hydrateSession(session);
-        if (state.status == AuthStatus.authenticated &&
-            state.user?.id == session.user.id) {
-          SentryService.setUser(
-            id: session.user.id,
-            email: session.user.email,
-            tenantId: state.tenantId,
-            roles: state.roles,
-          );
-        }
-      } else {
-        _hydrationGeneration++;
-        await _clearTokens();
-        // R45: cached-READ wipe only — NOT the unsynced queue (F-008 fence).
-        await wipeOfflineData(ref);
-        // R7-04: signedOut() forces user/tenantId to null so the F-008 sync
-        // fence ('sessionUser == null → drain nothing') structurally holds.
-        state = state.signedOut();
-        ref.invalidate(syncStateProvider);
-        SentryService.setUser(); // Clear user context on logout
-      }
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      unawaited(handleAuthSessionEventForTesting(data.session));
     });
   }
 

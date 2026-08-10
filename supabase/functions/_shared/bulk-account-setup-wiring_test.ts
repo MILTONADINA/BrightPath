@@ -86,7 +86,7 @@ Deno.test("parent import cannot increment created without setup delivery and ful
     "parent setup link must be delivered after provisioning and before importParent can return success",
   );
   const rollback = parent.slice(delivery);
-  for (const resource of ["role", "profile"]) {
+  for (const resource of ["guardian", "publicUser", "role", "profile"]) {
     assert(
       new RegExp(`${resource}:\\s*true`).test(rollback),
       `parent setup failure rollback must include ${resource}`,

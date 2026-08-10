@@ -26,6 +26,11 @@ import {
   importedStaffDepartment,
   importedStudentGuardianFields,
 } from "./import-row-fields.ts";
+import {
+  buildGuardianRow,
+  buildStudentGuardianRow,
+  requireParentLinkInput,
+} from "./parent-linking.ts";
 
 // R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
 // unbounded roster times the edge function out mid-loop and wedges the key.
@@ -749,6 +754,23 @@ async function importParent(
   if (!email) throw new Error("email is required");
   const fullName = resolveDisplayName(row);
   if (!fullName) throw new Error("full_name (or first_name) is required");
+  const linkInput = requireParentLinkInput(row);
+
+  // Resolve the child before provisioning any identity. The service-role
+  // client bypasses RLS, so both tenant and soft-delete filters are mandatory.
+  const { data: student, error: studentError } = await supabase
+    .from("students")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("admission_number", linkInput.admissionNumber)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (studentError) throw new Error(studentError.message);
+  if (!student) {
+    throw new Error(
+      `No active student found for admission number ${linkInput.admissionNumber}`,
+    );
+  }
 
   const { data: authUser, error: authError } = await supabase.auth.admin
     .createUser({
@@ -798,6 +820,67 @@ async function importParent(
     throw new Error(roleError.message);
   }
 
+  // guardians.user_id references public.users, not auth.users. Mirror the new
+  // identity before creating the guardian so parent-child queries can join the
+  // authenticated parent through guardians.user_id.
+  const { error: publicUserError } = await supabase.from("users").insert({
+    id: authUser.user.id,
+    tenant_id: tenantId,
+    email,
+    first_name: linkInput.firstName,
+    last_name: linkInput.lastName,
+    status: "active",
+  });
+  if (publicUserError) {
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      role: true,
+      profile: true,
+    });
+    throw new Error(publicUserError.message);
+  }
+
+  const { data: guardian, error: guardianError } = await supabase
+    .from("guardians")
+    .insert(buildGuardianRow(linkInput, {
+      tenantId,
+      userId: authUser.user.id,
+      email,
+    }))
+    .select("id")
+    .single();
+  if (guardianError || !guardian) {
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      guardian: true,
+      publicUser: true,
+      role: true,
+      profile: true,
+    });
+    throw new Error(guardianError?.message ?? "Guardian creation failed");
+  }
+
+  const { error: linkError } = await supabase
+    .from("student_guardians")
+    .insert(buildStudentGuardianRow(linkInput, {
+      tenantId,
+      studentId: student.id,
+      guardianId: guardian.id,
+    }));
+  if (linkError) {
+    await rollbackProvisionedUser(supabase, {
+      userId: authUser.user.id,
+      tenantId,
+      guardian: true,
+      publicUser: true,
+      role: true,
+      profile: true,
+    });
+    throw new Error(linkError.message);
+  }
+
   await deliverAccountSetupOrRollback(
     supabase,
     {
@@ -810,6 +893,8 @@ async function importParent(
       rollbackProvisionedUser(supabase, {
         userId: authUser.user.id,
         tenantId,
+        guardian: true,
+        publicUser: true,
         role: true,
         profile: true,
       }),

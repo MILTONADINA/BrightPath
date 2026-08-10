@@ -208,7 +208,12 @@ function getRequiredFields(type: string): string[] {
     // gender/phone before any insert, so enforce all four here — otherwise
     // validation green-lights a staff batch that execute then rejects wholesale.
     staff: ["full_name", "role", "email", "date_of_birth", "gender", "phone"],
-    parents: ["full_name", "email"],
+    parents: [
+      "full_name",
+      "email",
+      "phone",
+      "student_admission_number",
+    ],
   };
   return fields[type] || [];
 }
@@ -257,6 +262,7 @@ function getValidFields(type: string): string[] {
       "phone",
       "address",
       "student_admission_number",
+      "relationship",
     ],
   };
   return fields[type] || [];

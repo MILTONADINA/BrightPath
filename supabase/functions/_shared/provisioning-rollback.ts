@@ -25,6 +25,7 @@ export interface ProvisionedUserResources {
   tenantId: string;
   student?: boolean;
   staff?: boolean;
+  guardian?: boolean;
   publicUser?: boolean;
   role?: boolean;
   profile?: boolean;
@@ -78,6 +79,12 @@ export async function rollbackProvisionedUser(
     steps.push({
       name: "staff",
       run: () => scopedDelete("staff", "user_id"),
+    });
+  }
+  if (resources.guardian) {
+    steps.push({
+      name: "guardians",
+      run: () => scopedDelete("guardians", "user_id"),
     });
   }
   if (resources.publicUser) {

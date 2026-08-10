@@ -7,6 +7,7 @@ import '../offline/connectivity_monitor.dart';
 import '../offline/sync_queue.dart';
 import '../offline/sync_owner_scope.dart';
 import '../offline/sync_retry_policy.dart';
+import '../offline/sync_replay_scope.dart';
 import '../offline/sync_service.dart'
     show CurrentTenantIdProvider, CurrentUserIdProvider, syncQueueProvider;
 import 'file_upload_http.dart';
@@ -37,6 +38,7 @@ export 'file_upload_reconciler.dart'
 
 part 'file_upload_service_provider.dart';
 part 'file_upload_service_transfer.dart';
+part 'file_upload_service_owner_scope.dart';
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real
 /// 3-step presigned protocol. Injected into [SyncService] (typedef-DI) so the
@@ -108,18 +110,28 @@ class FileUploadService {
       );
     }
     try {
-      final result = await _runQueuedOperation(
-        operation,
-        onProgress: onProgress,
-        preserveDioException: true,
-      );
-      if (reconcileContext != null) {
-        await _reconcile(operation.data, result);
-      }
-      await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-      await _syncQueue.markCompleted(operation.id);
-      return result;
+      return await runInSyncReplayScope(operation, () async {
+        _requireCurrentOwner(operation);
+        final result = await _runQueuedOperation(
+          operation,
+          onProgress: onProgress,
+          preserveDioException: true,
+        );
+        _requireCurrentOwner(operation);
+        if (reconcileContext != null) {
+          await _reconcile(operation.data, result);
+          _requireCurrentOwner(operation);
+        }
+        await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
+        await _syncQueue.markCompleted(operation.id);
+        return result;
+      });
+    } on _FileUploadOwnerChanged catch (error) {
+      await _pauseForOwnerChange(operation, error);
     } on DioException catch (error) {
+      if (!_hasCurrentOwner(operation)) {
+        await _pauseForOwnerChange(operation, const _FileUploadOwnerChanged());
+      }
       final message = _friendlyDioMessage(error);
       if (SyncRetryPolicy.isConnectivityError(error)) {
         await _syncQueue.touchAttempt(operation.id, message);

@@ -117,6 +117,9 @@ describe('ReconciliationService', () => {
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
+          NOT: {
+            metadata: { path: ['needs_review'], equals: true },
+          },
         },
         {
           id: 'pay-failed-unlinked',
@@ -193,6 +196,9 @@ describe('ReconciliationService', () => {
             status: 'completed',
             invoice_id: null,
             deleted_at: null,
+            NOT: {
+              metadata: { path: ['needs_review'], equals: true },
+            },
           },
         }),
       );
@@ -331,6 +337,9 @@ describe('ReconciliationService', () => {
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
+          NOT: {
+            metadata: { path: ['needs_review'], equals: true },
+          },
         },
       });
       // Matching ran on EVERY payment across both pages (650), not just 500.

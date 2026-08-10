@@ -136,29 +136,47 @@ async function quarantineUncreditable(
   entry: ResolvablePayment,
 ): Promise<boolean> {
   const { payment, metadata, retryCount } = entry;
-  // The completion transaction rolled back, so this CAS sees 'pending'. Keep
-  // that status (the DB CHECK has no needs_review state) and quarantine through
-  // metadata; the cleanup scan excludes needs_review rows on later runs.
-  const result = await prisma.$transaction((tx) =>
-    tx.payments.updateMany({
+  // The completion transaction rolled back, so this CAS sees 'pending'. The
+  // provider receipt is nevertheless real cash: make it terminal/completed and
+  // unlink the stale invoice so the unmatched-cash and refund workflows can
+  // consume it. `needs_review` remains metadata because it is not a DB status.
+  const result = await prisma.$transaction(async (tx) => {
+    const linkedInvoice = payment.invoice_id
+      ? await tx.invoices.findFirst({
+          where: {
+            id: payment.invoice_id,
+            tenant_id: payment.tenant_id,
+          },
+          select: { status: true },
+        })
+      : null;
+    return tx.payments.updateMany({
       where: {
         id: payment.id,
         tenant_id: payment.tenant_id,
         status: 'pending',
+        invoice_id: payment.invoice_id,
       },
       data: {
+        status: 'completed',
+        invoice_id: null,
         metadata: {
           ...metadata,
           cleanup_retries: retryCount + 1,
           needs_review: true,
+          provider_confirmed: true,
+          original_invoice_id: payment.invoice_id,
+          linked_invoice_status: linkedInvoice?.status ?? null,
           review_reason: payment.invoice_id
             ? `Provider completed payment but invoice ${payment.invoice_id} could not be credited`
             : 'Provider completed payment could not be applied',
+          resolved_by: 'cleanup_job',
+          resolved_at: new Date().toISOString(),
           reviewed_at: null,
         },
       },
-    }),
-  );
+    });
+  });
   if (result.count > 0) {
     logger.error(
       `Payment ${payment.id} quarantined for review: provider completed but invoice credit failed`,
@@ -166,7 +184,7 @@ async function quarantineUncreditable(
     return true;
   }
   logger.warn(
-    `Payment ${payment.id} quarantine skipped, no longer pending (callback won race)`,
+    `Payment ${payment.id} quarantine skipped, no longer pending or linked to the original invoice (callback won race)`,
   );
   return false;
 }

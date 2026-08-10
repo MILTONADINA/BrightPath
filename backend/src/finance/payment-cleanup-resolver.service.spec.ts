@@ -83,7 +83,11 @@ describe('PaymentCleanupResolverService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            status: 'pending',
+          },
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
@@ -162,9 +166,19 @@ describe('PaymentCleanupResolverService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            status: 'pending',
+            invoice_id: 'inv-1',
+          },
           data: expect.objectContaining({
-            metadata: expect.objectContaining({ needs_review: true }),
+            status: 'completed',
+            invoice_id: null,
+            metadata: expect.objectContaining({
+              needs_review: true,
+              original_invoice_id: 'inv-1',
+            }),
           }),
         }),
       );
@@ -197,8 +211,15 @@ describe('PaymentCleanupResolverService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            status: 'pending',
+            invoice_id: 'inv-1',
+          },
           data: expect.objectContaining({
+            status: 'completed',
+            invoice_id: null,
             metadata: expect.objectContaining({
               needs_review: true,
               provider_status: 'completed',
@@ -271,8 +292,11 @@ describe('PaymentCleanupResolverService', () => {
             id: 'pay-poison',
             tenant_id: 'tenant-poison',
             status: 'pending',
+            invoice_id: 'inv-poison',
           },
           data: expect.objectContaining({
+            status: 'completed',
+            invoice_id: null,
             metadata: expect.objectContaining({ needs_review: true }),
           }),
         }),

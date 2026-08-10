@@ -132,6 +132,7 @@ export class ReconciliationService {
       status: 'completed',
       invoice_id: null,
       deleted_at: null,
+      NOT: { metadata: { path: ['needs_review'], equals: true } },
     };
 
     // True denominator over the FULL completed, unlinked set — never a capped

@@ -16,6 +16,7 @@ export async function assertActorCanDeprovision(
 ): Promise<void> {
   const [actorRoleRows, targetRoles] = await Promise.all([
     prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: distinct roles for one actor in one tenant form a bounded enum set.
       where: { user_id: actorUserId, tenant_id: tenantId },
       select: { role: true },
       distinct: ['role'],

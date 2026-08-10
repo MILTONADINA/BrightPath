@@ -134,6 +134,7 @@ export async function isSessionRevoked(
 ): Promise<boolean> {
   if (!sessionId && issuedAtSeconds === undefined) return false;
   const rows = await prisma.user_sessions.findMany({
+    // prisma-scan-allow-unbounded: one user's exact session token plus logout-all sentinel is bounded.
     where: {
       user_id: userId,
       OR: [

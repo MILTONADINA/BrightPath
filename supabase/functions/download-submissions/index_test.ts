@@ -17,8 +17,14 @@
 // Run: deno test --allow-read supabase/functions/download-submissions/index_test.ts
 import {
   assert,
+  assertEquals,
   assertFalse,
+  assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  requireSubmissionArchiveFile,
+  SubmissionArchiveDownloadError,
+} from "./archive-download.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
@@ -119,4 +125,50 @@ Deno.test("submission downloads use the active-profile caller resolver", () => {
     src.includes("assignment.tenant_id !== caller.tenantId"),
     "service-role assignment reads must reject a caller from another tenant",
   );
+});
+
+Deno.test("submission attachments are read from the canonical uploads bucket", () => {
+  assert(
+    src.includes('.storage\n            .from("uploads")'),
+    "the assignment upload service persists every submission attachment in uploads",
+  );
+  assertFalse(
+    src.includes('.from("submissions")'),
+    "there is no current submission uploader for a submissions bucket",
+  );
+});
+
+Deno.test("a missing attachment aborts before the archive can report HTTP 200", () => {
+  const downloadAt = src.indexOf(".download(file.file_path)");
+  const requireAt = src.indexOf("requireSubmissionArchiveFile(", downloadAt);
+  const zipAt = src.indexOf("zip.generateAsync", downloadAt);
+  const successAt = src.indexOf("status: 200", zipAt);
+  assert(
+    downloadAt >= 0 && requireAt > downloadAt && zipAt > requireAt &&
+      successAt > zipAt,
+    "every storage result must be required before ZIP generation and success",
+  );
+});
+
+Deno.test("successful attachment downloads remain available to the ZIP writer", () => {
+  const blob = { arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) };
+  assertEquals(
+    requireSubmissionArchiveFile({ data: blob, error: null }, "file-1"),
+    blob,
+  );
+});
+
+Deno.test("storage errors and missing blobs both fail the whole archive", () => {
+  for (
+    const result of [
+      { data: null, error: { message: "object not found" } },
+      { data: null, error: null },
+    ]
+  ) {
+    assertThrows(
+      () => requireSubmissionArchiveFile(result, "file-1"),
+      SubmissionArchiveDownloadError,
+      "file-1",
+    );
+  }
 });

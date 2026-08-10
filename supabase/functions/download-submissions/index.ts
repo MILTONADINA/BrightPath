@@ -6,6 +6,10 @@ import JSZip from "https://esm.sh/jszip@3.10.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import {
+  requireSubmissionArchiveFile,
+  SubmissionArchiveDownloadError,
+} from "./archive-download.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -183,15 +187,13 @@ serve(async (req: Request) => {
       const files = (submission.files as SubmissionFile[] | null) || [];
       for (const file of files) {
         if (file.file_path) {
-          const { data: fileData, error: downloadError } = await supabase
+          const download = await supabase
             .storage
-            .from("submissions")
+            .from("uploads")
             .download(file.file_path);
-
-          if (!downloadError && fileData) {
-            const arrayBuffer = await fileData.arrayBuffer();
-            studentFolder!.file(file.file_name, arrayBuffer);
-          }
+          const fileData = requireSubmissionArchiveFile(download, file.id);
+          const arrayBuffer = await fileData.arrayBuffer();
+          studentFolder!.file(file.file_name, arrayBuffer);
         }
       }
     }
@@ -217,12 +219,15 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Error in download-submissions:", error);
+    const incompleteArchive = error instanceof SubmissionArchiveDownloadError;
     return new Response(
       JSON.stringify({
-        error: "Internal server error",
+        error: incompleteArchive
+          ? "Failed to build complete submission archive"
+          : "Internal server error",
       }),
       {
-        status: 500,
+        status: incompleteArchive ? 502 : 500,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

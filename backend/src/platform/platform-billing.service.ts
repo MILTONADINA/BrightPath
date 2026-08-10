@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
+import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
 
 @Injectable()
 export class PlatformBillingService {
@@ -57,32 +58,8 @@ export class PlatformBillingService {
 
   async upsertSubscriptionPlan(plan: UpsertSubscriptionPlanDto) {
     try {
-      const data = {
-        name: plan.name,
-        tier: plan.tier,
-        ...(plan.monthly_price !== undefined
-          ? { monthly_price: plan.monthly_price }
-          : {}),
-        ...(plan.yearly_price !== undefined
-          ? { yearly_price: plan.yearly_price }
-          : {}),
-      };
-
-      if (plan.id) {
-        await this.prisma.plan_definitions.update({
-          where: { id: plan.id },
-          data,
-        });
-      } else {
-        await this.prisma.plan_definitions.create({
-          data: {
-            ...data,
-            monthly_price: plan.monthly_price ?? 0,
-            yearly_price: plan.yearly_price ?? 0,
-          },
-        });
-      }
-      return { success: true };
+      const id = await upsertPlatformPlanAggregate(this.prisma, plan);
+      return { success: true, id };
     } catch (error) {
       this.logger.error(
         'upsertSubscriptionPlan failed',

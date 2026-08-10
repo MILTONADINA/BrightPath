@@ -60,6 +60,12 @@ describe('PlatformService', () => {
             class_sections: { count: jest.fn() },
             plan_definitions: {
               findMany: jest.fn(),
+              findUnique: jest.fn(),
+              create: jest.fn(),
+              update: jest.fn(),
+            },
+            plan_catalog: {
+              findUnique: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
             },
@@ -72,6 +78,7 @@ describe('PlatformService', () => {
               update: jest.fn().mockResolvedValue({ id: 'ss-1' }),
             },
             $queryRaw: jest.fn(),
+            $transaction: jest.fn(),
           },
         },
         {
@@ -87,6 +94,9 @@ describe('PlatformService', () => {
 
     service = module.get<PlatformService>(PlatformService);
     prisma = module.get(PrismaService);
+    prisma.$transaction.mockImplementation((operation: (tx: any) => unknown) =>
+      operation(prisma),
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -128,9 +138,7 @@ describe('PlatformService', () => {
       const sql = prisma.$queryRaw.mock.calls[0][0];
       expect(sql.strings.join(' ')).toContain('GROUP BY sp.currency');
       expect(sql.strings.join(' ')).toContain("sp.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain(
-        'FROM subscription_payments sp',
-      );
+      expect(sql.strings.join(' ')).toContain('FROM subscription_payments sp');
     });
 
     it('should return 0 when no payments exist', async () => {
@@ -625,8 +633,80 @@ describe('PlatformService', () => {
   // upsertSubscriptionPlan
   // =========================================================================
   describe('upsertSubscriptionPlan', () => {
-    it('updates the same plan_definitions catalog returned by getAllPlans', async () => {
+    it('updates the assignable plan_catalog row returned by the GET endpoint', async () => {
+      const catalogId = '11111111-1111-4111-8111-111111111111';
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: catalogId,
+        name: 'pro',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: '22222222-2222-4222-8222-222222222222',
+        tier: 'pro',
+      });
+      prisma.plan_catalog.update.mockResolvedValue({ id: catalogId });
+      prisma.plan_definitions.update.mockResolvedValue({ id: 'definition-id' });
+
+      const result = await service.upsertSubscriptionPlan({
+        id: catalogId,
+        name: 'Professional',
+        tier: 'pro',
+        monthly_price: 50,
+        yearly_price: 500,
+      });
+
+      expect(result).toEqual({ success: true, id: catalogId });
+      expect(prisma.plan_catalog.update).toHaveBeenCalledWith({
+        where: { id: catalogId },
+        data: {
+          display_name: 'Professional',
+          monthly_price_cents: 5000,
+        },
+      });
+    });
+
+    it('creates an assignable plan_catalog row and its pricing projection atomically', async () => {
+      const catalogId = '33333333-3333-4333-8333-333333333333';
+      prisma.plan_catalog.create.mockResolvedValue({ id: catalogId });
+      prisma.plan_definitions.create.mockResolvedValue({ id: 'definition-id' });
+
+      const result = await service.upsertSubscriptionPlan({
+        name: 'Starter',
+        tier: 'starter',
+        monthly_price: 15,
+        yearly_price: 150,
+      });
+
+      expect(result).toEqual({ success: true, id: catalogId });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.plan_catalog.create).toHaveBeenCalledWith({
+        data: {
+          name: 'starter',
+          display_name: 'Starter',
+          monthly_price_cents: 1500,
+        },
+        select: { id: true },
+      });
+      expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Starter',
+          tier: 'starter',
+          monthly_price: 15,
+          yearly_price: 150,
+        },
+      });
+    });
+
+    it('updates the legacy pricing projection alongside the assignable catalog', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        name: 'pro',
+        monthly_price_cents: 5000,
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: 'definition-1',
+        tier: 'pro',
+      });
       prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
 
       const result = await service.upsertSubscriptionPlan({
@@ -638,9 +718,9 @@ describe('PlatformService', () => {
         features: { messaging: true },
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'plan-1' });
       expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
-        where: { id: 'plan-1' },
+        where: { id: 'definition-1' },
         data: {
           name: 'Pro',
           tier: 'pro',
@@ -651,8 +731,9 @@ describe('PlatformService', () => {
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('creates in the same plan_definitions catalog returned by getAllPlans', async () => {
+    it('creates the legacy pricing projection alongside the assignable catalog', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_catalog.create.mockResolvedValue({ id: 'catalog-2' });
       prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-2' });
 
       const result = await service.upsertSubscriptionPlan({
@@ -660,7 +741,7 @@ describe('PlatformService', () => {
         tier: 'basic',
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'catalog-2' });
       expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
         data: {
           name: 'Starter',
@@ -673,6 +754,15 @@ describe('PlatformService', () => {
     });
 
     it('does not zero an omitted annual price during a monthly-only update', async () => {
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        name: 'pro',
+        monthly_price_cents: 5000,
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: 'definition-1',
+        tier: 'pro',
+      });
       prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
 
       await service.upsertSubscriptionPlan({
@@ -683,7 +773,7 @@ describe('PlatformService', () => {
       });
 
       expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
-        where: { id: 'plan-1' },
+        where: { id: 'definition-1' },
         data: {
           name: 'Pro',
           tier: 'pro',
@@ -693,7 +783,7 @@ describe('PlatformService', () => {
     });
 
     it('should return failure when query throws', async () => {
-      prisma.plan_definitions.update.mockRejectedValue(new Error('db down'));
+      prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
 
       const result = await service.upsertSubscriptionPlan({
         id: 'plan-1',
@@ -1439,6 +1529,7 @@ describe('PlatformService', () => {
   // =========================================================================
   describe('upsertSubscriptionPlan — default values', () => {
     it('should use defaults when monthly_price and yearly_price are missing', async () => {
+      prisma.plan_catalog.create.mockResolvedValue({ id: 'catalog-minimal' });
       prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-minimal' });
 
       const result = await service.upsertSubscriptionPlan({
@@ -1446,7 +1537,7 @@ describe('PlatformService', () => {
         tier: 'minimal',
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'catalog-minimal' });
       expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
         data: {
           name: 'Minimal',

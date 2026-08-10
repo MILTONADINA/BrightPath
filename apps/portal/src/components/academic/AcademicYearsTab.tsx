@@ -25,10 +25,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear } from "@/hooks/useAcademicData";
+// prettier-ignore
+import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear, type AcademicYear } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { AcademicYear } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";

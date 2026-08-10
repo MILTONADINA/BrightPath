@@ -55,6 +55,7 @@ interface SelectProps {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   disabled?: boolean;
+  required?: boolean;
   className?: string;
 }
 
@@ -64,6 +65,7 @@ export const Select = ({
   defaultValue,
   onValueChange,
   disabled,
+  required,
   className,
 }: SelectProps) => {
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? "");
@@ -119,7 +121,7 @@ export const Select = ({
 
   return (
     <SelectContext.Provider value={contextValue}>
-      <MuiFormControl fullWidth disabled={disabled} size="small" className={className}>
+      <MuiFormControl fullWidth disabled={disabled} required={required} size="small" className={className}>
         {/* Invisible render pass — collects items and trigger props */}
         <Box sx={{ display: "none" }}>{children}</Box>
 
@@ -129,6 +131,7 @@ export const Select = ({
           labelId={labelId}
           value={currentValue}
           onChange={(e) => handleChange(e.target.value as string)}
+          required={required}
           displayEmpty
           IconComponent={KeyboardArrowDownIcon}
           inputProps={{ "aria-label": ariaLabel }}

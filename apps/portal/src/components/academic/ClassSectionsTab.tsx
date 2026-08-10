@@ -34,6 +34,23 @@ export function ClassSectionsTab() {
   const { gradeLevels } = useGradeLevels();
   const { data: staff } = useStaff();
 
+  const staffOptions = staff?.map((teacher) => {
+    const profileName = teacher.profiles?.full_name?.trim();
+    const userName = [teacher.users?.first_name, teacher.users?.last_name]
+      .filter((name): name is string => Boolean(name))
+      .join(" ")
+      .trim();
+
+    return {
+      id: teacher.id,
+      users: {
+        profiles: {
+          full_name: profileName || userName || teacher.users?.email || teacher.staff_number,
+        },
+      },
+    };
+  });
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
@@ -216,7 +233,7 @@ export function ClassSectionsTab() {
         formData={formData}
         setFormData={setFormData}
         gradeLevels={gradeLevels}
-        staff={staff}
+        staff={staffOptions}
         academicYears={academicYears}
         isCreating={isCreating}
         isUpdating={isUpdating}

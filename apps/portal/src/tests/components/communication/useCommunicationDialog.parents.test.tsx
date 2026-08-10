@@ -22,6 +22,7 @@ const PARENT_NO_ACCOUNT: ParentRecipient = {
 
 const createMutateAsync = vi.fn();
 const addMutateAsync = vi.fn().mockResolvedValue({});
+const sendMutateAsync = vi.fn().mockResolvedValue({ id: 'comm-1' });
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } }),
@@ -30,6 +31,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/useCommunication', () => ({
   useCreateCommunication: () => ({ mutateAsync: createMutateAsync }),
   useAddCommunicationRecipients: () => ({ mutateAsync: addMutateAsync }),
+  useSendCommunication: () => ({ mutateAsync: sendMutateAsync }),
   useStudentsForCommunication: () => ({ data: [] }),
   useParentsForCommunication: () => ({ data: [PARENT_WITH_ACCOUNT, PARENT_NO_ACCOUNT] }),
   useStaffForCommunication: () => ({ data: [] }),
@@ -57,6 +59,8 @@ describe('useCommunicationDialog — parent recipients', () => {
   beforeEach(() => {
     createMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
     addMutateAsync.mockReset().mockResolvedValue({});
+    sendMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
+    options.onOpenChange.mockReset();
   });
 
   it('getFilteredParents hides guardians without a linked account (null recipient_id)', () => {
@@ -87,6 +91,22 @@ describe('useCommunicationDialog — parent recipients', () => {
         { recipient_id: PARENT_WITH_ACCOUNT.recipient_id, recipient_type: 'parent' },
       ],
     });
+    expect(sendMutateAsync).toHaveBeenCalledWith('comm-1');
+    expect(addMutateAsync.mock.invocationCallOrder[0]).toBeLessThan(sendMutateAsync.mock.invocationCallOrder[0]);
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('does not send or close if recipient attachment fails', async () => {
+    addMutateAsync.mockRejectedValueOnce(new Error('recipient write failed'));
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => result.current.handleSelectAll('parents'));
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(sendMutateAsync).not.toHaveBeenCalled();
+    expect(options.onOpenChange).not.toHaveBeenCalled();
   });
 
   it('getRecipientDetails resolves the parent full_name by recipient_id', () => {

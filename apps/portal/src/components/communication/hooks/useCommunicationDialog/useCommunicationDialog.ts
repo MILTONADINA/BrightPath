@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients } from "@/hooks/useCommunication";
+import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, useSendCommunication } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
 import {
@@ -24,6 +24,7 @@ export function useCommunicationDialog({
 }: UseCommunicationDialogOptions) {
   const createMutation = useCreateCommunication();
   const addRecipientsMutation = useAddCommunicationRecipients();
+  const sendMutation = useSendCommunication();
   const { data: students } = useStudentsForCommunication();
   const { data: parents } = useParentsForCommunication();
   const { data: staff } = useStaffForCommunication();
@@ -104,6 +105,7 @@ export function useCommunicationDialog({
         });
       }
 
+      await sendMutation.mutateAsync(result.id);
       onOpenChange(false);
     } catch (error) {
       import('@/lib/production-logger').then(({ prodConsole }) => {
@@ -256,6 +258,7 @@ export function useCommunicationDialog({
     departments,
     createMutation,
     addRecipientsMutation,
+    sendMutation,
     handleSubmit,
     handleRecipientChange,
     handleSelectAll,

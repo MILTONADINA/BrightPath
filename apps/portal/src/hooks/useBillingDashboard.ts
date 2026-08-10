@@ -40,6 +40,12 @@ export function useBillingDashboard() {
         financialApi.fetchAllSubscriptionInvoices() as Promise<BillingInvoice[]>,
         financialApi.fetchSubscriptionPayments(),
       ]);
+      // Both backend list endpoints cap responses at 500 and expose no cursor or
+      // total. A cap-sized response may be truncated, so do not certify partial
+      // financial totals as a complete dashboard.
+      if (allInvoices.length >= 500 || subscriptionPayments.length >= 500) {
+        throw new Error("Billing dashboard requires a complete ledger response");
+      }
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
       const thisMonthEnd = endOfMonth(now);

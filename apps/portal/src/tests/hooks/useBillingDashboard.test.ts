@@ -62,6 +62,52 @@ describe('useBillingDashboard', () => {
     expect((result.current.error as Error).message).toBe('boom');
   });
 
+  it('fails closed when a backend-capped ledger may be truncated', async () => {
+    const invoices = Array.from({ length: 500 }, (_, index) => ({
+      id: `invoice-${index}`,
+      tenant_id: 't1',
+      amount: 1,
+      currency: 'USD',
+      status: 'pending' as const,
+      due_date: new Date().toISOString(),
+    }));
+    expect(invoices).toHaveLength(500);
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce(
+      invoices,
+    );
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect((result.current.error as Error).message).toBe(
+      'Billing dashboard requires a complete ledger response',
+    );
+    expect(result.current.stats).toBeUndefined();
+  });
+
+  it('still computes a complete ledger below the backend cap', async () => {
+    const invoices = Array.from({ length: 499 }, (_, index) => ({
+      id: `invoice-${index}`,
+      tenant_id: 't1',
+      amount: 1,
+      currency: 'USD',
+      status: 'pending' as const,
+      due_date: new Date().toISOString(),
+    }));
+    expect(invoices).toHaveLength(499);
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce(
+      invoices,
+    );
+    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.stats).toBeDefined());
+    expect(result.current.error).toBeNull();
+    expect(result.current.stats?.totalInvoices).toBe(499);
+  });
+
   it('calls the invoice endpoints with the row count / day window only', async () => {
     // Regression: the hook passed (tenant_id, profile_id, 10) / (tenant_id,
     // profile_id, 7, 5). The helpers take only (limit) / (days), so the tenant

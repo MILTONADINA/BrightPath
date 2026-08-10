@@ -105,6 +105,20 @@ class CachedMessages extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Durable clinic history for offline nursing workflows. Medical records are
+/// scoped to both tenant and the authorised account that fetched them so an
+/// account replacement on a shared device cannot inherit another nurse's feed.
+class CachedClinicVisits extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  TextColumn get userId => text()();
+  DateTimeColumn get syncedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {tenantId, userId, id};
+}
+
 // ---------------------------------------------------------------------------
 // Sync queue
 // ---------------------------------------------------------------------------

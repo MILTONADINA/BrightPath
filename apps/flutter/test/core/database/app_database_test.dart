@@ -26,8 +26,8 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion is 2', () {
-      expect(db.schemaVersion, 2);
+    test('schemaVersion is 3', () {
+      expect(db.schemaVersion, 3);
     });
 
     test('opens without throwing', () async {
@@ -38,7 +38,7 @@ void main() {
       expect(count.read<int>('c'), 0);
     });
 
-    test('all seven tables exist after opening', () async {
+    test('all eight tables exist after opening', () async {
       const tables = [
         'cached_students',
         'cached_classes',
@@ -46,6 +46,7 @@ void main() {
         'cached_grades',
         'cached_timetable_slots',
         'cached_messages',
+        'cached_clinic_visits',
         'sync_operations',
       ];
 
@@ -61,6 +62,7 @@ void main() {
     test('DAOs are accessible', () {
       expect(db.attendanceDao, isNotNull);
       expect(db.classesDao, isNotNull);
+      expect(db.clinicVisitsDao, isNotNull);
       expect(db.gradesDao, isNotNull);
       expect(db.messagesDao, isNotNull);
       expect(db.studentsDao, isNotNull);
@@ -102,7 +104,7 @@ void main() {
       expect(rows.first.status, 'pending');
     });
 
-    test('migrates a populated v1 database to v2 without losing rows',
+    test('migrates a populated v1 database to current without losing rows',
         () async {
       await db.close();
       final directory =

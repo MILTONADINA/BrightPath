@@ -54,6 +54,22 @@ class ClinicVisit {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'student_id': studentId,
+        'complaint': complaint,
+        if (visitDate != null) 'visit_date': visitDate,
+        if (visitTime != null) 'visit_time': visitTime,
+        if (diagnosis != null) 'diagnosis': diagnosis,
+        if (treatment != null) 'treatment': treatment,
+        if (temperature != null) 'temperature': temperature,
+        if (status != null) 'status': status,
+        if (attendedBy != null) 'attended_by': attendedBy,
+        if (notes != null) 'notes': notes,
+        if (returnToClass != null) 'return_to_class': returnToClass,
+        if (createdAt != null) 'created_at': createdAt,
+      };
+
   ClinicVisit copyWithLocalSyncStatus(String value) => ClinicVisit(
         id: id,
         studentId: studentId,

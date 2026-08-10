@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
+import 'daos/clinic_visits_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
 import 'daos/students_dao.dart';
@@ -39,11 +40,13 @@ part 'app_database.g.dart';
     CachedGrades,
     CachedTimetableSlots,
     CachedMessages,
+    CachedClinicVisits,
     SyncOperations,
   ],
   daos: [
     AttendanceDao,
     ClassesDao,
+    ClinicVisitsDao,
     GradesDao,
     MessagesDao,
     StudentsDao,
@@ -56,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -74,6 +77,9 @@ class AppDatabase extends _$AppDatabase {
             // preventing one same-tenant user from seeing another user's grades.
             await m.addColumn(cachedStudents, cachedStudents.classId);
             await m.addColumn(cachedGrades, cachedGrades.feedScope);
+          }
+          if (from < 3) {
+            await m.createTable(cachedClinicVisits);
           }
         },
       );

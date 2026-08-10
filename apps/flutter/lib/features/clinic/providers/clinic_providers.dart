@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
 import '../../../core/offline/pending_read_model.dart';
 import '../../../core/offline/sync_service.dart';
 import '../data/clinic_api.dart';
+import '../data/clinic_visit_history_cache.dart';
 import '../data/queued_clinic_visits.dart';
 import '../models/clinic_visit.dart';
 
@@ -13,6 +15,45 @@ import '../models/clinic_visit.dart';
 final clinicApiProvider = Provider<ClinicApi>(
   (ref) => ClinicApi(ref.read(apiClientProvider)),
 );
+
+final clinicVisitHistoryCacheProvider = Provider<ClinicVisitHistoryCache>(
+  (ref) => ClinicVisitHistoryCache(ref.watch(clinicVisitsDaoProvider)),
+);
+
+typedef _ClinicOwner = ({String tenantId, String userId});
+
+_ClinicOwner? _owner(Ref ref) {
+  final auth = ref.watch(authProvider);
+  final tenantId = auth.tenantId;
+  final userId = auth.user?.id;
+  if (tenantId == null || userId == null) return null;
+  return (tenantId: tenantId, userId: userId);
+}
+
+Future<List<ClinicVisit>> _cachedVisits(Ref ref, _ClinicOwner? owner) =>
+    owner == null
+        ? Future.value(const <ClinicVisit>[])
+        : ref.read(clinicVisitHistoryCacheProvider).read(
+              tenantId: owner.tenantId,
+              userId: owner.userId,
+            );
+
+Future<void> _cacheVisits(
+  Ref ref,
+  _ClinicOwner? owner,
+  List<ClinicVisit> visits,
+) async {
+  if (owner == null) return;
+  try {
+    await ref.read(clinicVisitHistoryCacheProvider).store(
+          tenantId: owner.tenantId,
+          userId: owner.userId,
+          visits: visits,
+        );
+  } catch (error) {
+    debugPrint('[Clinic] Failed to cache visit history: $error');
+  }
+}
 
 List<ClinicVisit> _queuedVisits(Ref ref) {
   final auth = ref.read(authProvider);
@@ -29,25 +70,37 @@ List<ClinicVisit> _queuedVisits(Ref ref) {
 /// owner-scoped queued visits; an API error retains those real local records.
 final todayClinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
+  final owner = _owner(ref);
   final queued = visitsForToday(_queuedVisits(ref));
   try {
     final server = await ref.read(clinicApiProvider).fetchTodayVisits();
-    return mergeClinicVisits(server, queued);
+    final merged = mergeClinicVisits(server, queued);
+    await _cacheVisits(ref, owner, merged);
+    return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load today\'s visits: $e');
-    return queued;
+    final cached = visitsForToday(await _cachedVisits(ref, owner));
+    final merged = mergeClinicVisits(cached, queued);
+    await _cacheVisits(ref, owner, merged);
+    return merged;
   }
 });
 
 /// All recent clinic visits with the same queue-backed optimistic read model.
 final clinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
+  final owner = _owner(ref);
   final queued = _queuedVisits(ref);
   try {
     final server = await ref.read(clinicApiProvider).fetchVisits();
-    return mergeClinicVisits(server, queued);
+    final merged = mergeClinicVisits(server, queued);
+    await _cacheVisits(ref, owner, merged);
+    return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load visits: $e');
-    return queued;
+    final cached = await _cachedVisits(ref, owner);
+    final merged = mergeClinicVisits(cached, queued);
+    await _cacheVisits(ref, owner, merged);
+    return merged;
   }
 });

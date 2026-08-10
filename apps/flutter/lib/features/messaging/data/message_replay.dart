@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/offline/sync_queue.dart' show SyncOperation;
+import '../../security/data/security_api.dart';
 import '../providers/messages_providers.dart' show messagesRepositoryProvider;
 import 'message_replay_dispatch.dart';
 
@@ -20,7 +22,12 @@ typedef MessageReplay = Future<void> Function(SyncOperation op);
 MessageReplay buildMessageReplay(Ref ref) {
   return (SyncOperation op) async {
     final repo = ref.read(messagesRepositoryProvider);
-    await replayMessageChannelOperation(repo, op);
+    await replayMessageChannelOperation(
+      repo,
+      op,
+      createIncident: (body) =>
+          SecurityApi(ref.read(apiClientProvider)).createIncident(body),
+    );
   };
 }
 

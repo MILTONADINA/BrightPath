@@ -1,20 +1,30 @@
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_replay_actions.dart';
 import '../repositories/messages_repository.dart';
+
+typedef SecurityIncidentReplay = Future<void> Function(
+  Map<String, dynamic> body,
+);
 
 /// Typed actions sharing the existing `messages` replay channel. SyncService
 /// already routes that channel to the real messaging API instead of the
 /// backend's intentionally rejected generic `/sync/record/messages` endpoint.
-const offlineActionKey = 'offlineAction';
-const createConversationOfflineAction = 'createConversation';
-
-/// Replays either a normal queued chat send or a queued direct-conversation
-/// create. Direct creation is server-deduplicated by its participant set, so a
-/// response lost after commit can safely replay without creating a duplicate.
+/// Replays a chat send, conversation create, or security incident through its
+/// canonical endpoint. Each create carries a server-deduplicated identity.
 Future<void> replayMessageChannelOperation(
   MessagesRepository repository,
-  SyncOperation operation,
-) async {
+  SyncOperation operation, {
+  SecurityIncidentReplay? createIncident,
+}) async {
   final data = operation.data;
+  if (data[offlineActionKey] == createSecurityIncidentOfflineAction) {
+    if (createIncident == null) {
+      throw StateError('Security incident replay is not configured');
+    }
+    final payload = Map<String, dynamic>.from(data)..remove(offlineActionKey);
+    await createIncident(payload);
+    return;
+  }
   if (data[offlineActionKey] == createConversationOfflineAction) {
     final rawParticipants = data['participantIds'];
     if (rawParticipants is! List) {

@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/pending_read_model.dart';
 import '../../../core/offline/sync_service.dart';
+import '../data/queued_security_incidents.dart';
 import '../data/queued_security_rounds.dart';
 import '../data/security_api.dart';
 import '../models/security_incident.dart';
@@ -24,6 +25,17 @@ List<SecurityRound> _queuedRounds(Ref ref) {
     userId: auth.user?.id,
   );
   return queuedSecurityRounds(operations);
+}
+
+List<SecurityIncident> _queuedIncidents(Ref ref) {
+  final auth = ref.read(authProvider);
+  final operations = ownedQueuedCreates(
+    ref.read(syncQueueProvider),
+    table: 'messages',
+    tenantId: auth.tenantId,
+    userId: auth.user?.id,
+  );
+  return queuedSecurityIncidents(operations);
 }
 
 /// Today's patrol rounds for the tenant. Server rows are merged with durable,
@@ -53,13 +65,15 @@ final roundsProvider =
   }
 });
 
-/// Recent security incidents for the tenant. Same graceful-empty contract.
+/// Recent incidents merged with durable, owner-scoped offline reports.
 final incidentsProvider =
     FutureProvider.autoDispose<List<SecurityIncident>>((ref) async {
+  final queued = _queuedIncidents(ref);
   try {
-    return await ref.read(securityApiProvider).fetchIncidents();
+    final server = await ref.read(securityApiProvider).fetchIncidents();
+    return mergeSecurityIncidents(server, queued);
   } catch (e) {
     debugPrint('[Security] Failed to load incidents: $e');
-    return const <SecurityIncident>[];
+    return queued;
   }
 });

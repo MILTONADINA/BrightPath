@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/security/data/security_api.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
@@ -211,6 +212,59 @@ void main() {
       final incidents = await container.read(incidentsProvider.future);
 
       expect(incidents, isEmpty);
+    });
+
+    test('offline read exposes only this guard\'s queued incidents', () async {
+      final api = _FakeApiClient()..shouldThrow = true;
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      SyncOperation incident(String opId, String userId) => SyncOperation(
+            id: opId,
+            type: SyncOperationType.create,
+            table: 'messages',
+            entityId: 'security_incident:$opId',
+            tenantId: 'tenant-1',
+            userId: userId,
+            data: {
+              offlineActionKey: createSecurityIncidentOfflineAction,
+              'id': opId,
+              'incident_type': 'Theft',
+              'severity': 'high',
+              'title': 'Queued $opId',
+            },
+          );
+      await queue.enqueue(incident('owned-incident', 'guard-1'));
+      await queue.enqueue(incident('other-incident', 'guard-2'));
+      await queue.enqueue(
+        SyncOperation(
+          id: 'conversation-op',
+          type: SyncOperationType.create,
+          table: 'messages',
+          entityId: 'direct:teacher-1',
+          tenantId: 'tenant-1',
+          userId: 'guard-1',
+          data: const {
+            offlineActionKey: createConversationOfflineAction,
+            'participantIds': ['teacher-1'],
+          },
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          syncQueueProvider.overrideWithValue(queue),
+          authProvider.overrideWith(_GuardAuth.new),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final incidents = await container.read(incidentsProvider.future);
+
+      expect(incidents.map((incident) => incident.id), ['owned-incident']);
+      expect(incidents.single.localSyncStatus, 'pending');
     });
   });
 }

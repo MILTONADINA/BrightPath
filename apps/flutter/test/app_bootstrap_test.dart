@@ -20,6 +20,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/app_bootstrap.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import 'core/offline/sync_service_test_helpers.dart';
@@ -178,6 +179,34 @@ void main() {
       );
 
       expect(api.calls, ['POST /conversations']);
+    });
+
+    test('startup replay drains an offline security incident', () async {
+      final api = _ConversationApi();
+      final replay = bootstrapMessageReplay(api);
+
+      await replay(
+        SyncOperation(
+          id: 'incident-local-1',
+          type: SyncOperationType.create,
+          table: 'messages',
+          entityId: 'security_incident:incident-1',
+          tenantId: 'tenant-1',
+          userId: 'guard-1',
+          data: const {
+            offlineActionKey: createSecurityIncidentOfflineAction,
+            'id': '018f7777-7777-4777-8777-777777777777',
+            'incident_type': 'Theft',
+            'severity': 'high',
+            'title': 'Stolen bike',
+            'description': 'Bike missing',
+            'location': 'Parking Lot',
+            'occurred_at': '2026-08-10T09:15:00.000Z',
+          },
+        ),
+      );
+
+      expect(api.calls, ['POST /security-ops/incidents']);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
+import '../../features/security/data/security_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/sync_session_fence.dart';
@@ -62,7 +63,11 @@ Future<int> runQueueFlush({
 MessageReplay _backgroundMessageReplay(ApiClient api) {
   final repo = MessagesRepository(api);
   return (op) async {
-    await replayMessageChannelOperation(repo, op);
+    await replayMessageChannelOperation(
+      repo,
+      op,
+      createIncident: SecurityApi(api).createIncident,
+    );
   };
 }
 

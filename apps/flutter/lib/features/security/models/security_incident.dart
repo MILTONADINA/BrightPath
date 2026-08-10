@@ -12,6 +12,7 @@ class SecurityIncident {
   final String? location;
   final String? occurredAt;
   final String? status;
+  final String? localSyncStatus;
 
   const SecurityIncident({
     required this.id,
@@ -22,6 +23,7 @@ class SecurityIncident {
     this.location,
     this.occurredAt,
     this.status,
+    this.localSyncStatus,
   });
 
   factory SecurityIncident.fromJson(Map<String, dynamic> json) {
@@ -36,6 +38,18 @@ class SecurityIncident {
       status: json['status']?.toString(),
     );
   }
+
+  SecurityIncident copyWithLocalSyncStatus(String value) => SecurityIncident(
+        id: id,
+        incidentType: incidentType,
+        severity: severity,
+        title: title,
+        description: description,
+        location: location,
+        occurredAt: occurredAt,
+        status: status,
+        localSyncStatus: value,
+      );
 }
 
 /// Allowed incident severities (matches the backend create DTO).
@@ -61,3 +75,10 @@ String securityIncidentSeverityLabel(String? severity) {
       return severity ?? '';
   }
 }
+
+String securityIncidentLocalSyncLabel(String? status) => switch (status) {
+      'failed' => 'Sync failed',
+      'conflicted' => 'Needs review',
+      String() => 'Pending sync',
+      null => '',
+    };

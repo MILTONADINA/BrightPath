@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/features/messaging/data/conversation_start_service.dart';
-import 'package:brightpath/features/messaging/data/message_replay_dispatch.dart';
 
 void main() {
   late List<SyncOperation> queued;

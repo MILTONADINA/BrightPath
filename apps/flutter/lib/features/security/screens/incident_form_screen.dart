@@ -6,12 +6,11 @@ import 'package:uuid/uuid.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_incident.dart';
 import '../providers/security_providers.dart';
+import 'incident_save_service.dart';
 
 /// New security-incident form. Route: /security/incident/new.
 ///
-/// Incidents are ONLINE-ONLY by design: guards report from areas with signal,
-/// so a failure surfaces an error SnackBar and the entry is NOT silently
-/// dropped (unlike rounds, which queue offline).
+/// Guards can report from no-signal areas; submissions queue durably offline.
 class IncidentFormScreen extends ConsumerStatefulWidget {
   const IncidentFormScreen({super.key});
 
@@ -30,16 +29,9 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
   String _severity = securityIncidentSeverities.first;
   bool _isSaving = false;
 
-  /// R19-06: a STABLE idempotency id for this submission, minted ONCE and reused
-  /// on every re-tap of "Report Incident". Incidents are online-only with no
-  /// offline queue, so a 3G lost-response-after-commit (server commits the row,
-  /// the 2xx never reaches the device) surfaces a failure SnackBar and the guard
-  /// re-taps. Re-sending the SAME id lets the backend upsert dedupe on it
-  /// (CreateIncidentDto.id) instead of inserting a duplicate incident — mirroring
-  /// the patrol-round/clinic-visit stable roundId/visitId held in widget/service
-  /// state. Minting it inside SecurityApi.createIncident (the round-16 layer) gave
-  /// every re-tap a fresh id and defeated dedupe for the only real retry vector.
+  /// Stable across online attempts and offline replay for server idempotency.
   final String _incidentId = const Uuid().v4();
+  String? _occurredAt;
 
   @override
   void dispose() {
@@ -56,21 +48,19 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
     setState(() => _isSaving = true);
     try {
       final action = _actionController.text.trim();
-      await ref.read(securityApiProvider).createIncident(<String, dynamic>{
-        // Stable per-submission id so a re-tap after a lost-response-after-commit
-        // re-sends the SAME id and the backend dedupes instead of double-inserting.
+      final result = await IncidentSaveService(ref).save(<String, dynamic>{
         'id': _incidentId,
         'incident_type': _typeController.text.trim(),
         'severity': _severity,
         'title': _titleController.text.trim(),
         'description': _descriptionController.text.trim(),
         'location': _locationController.text.trim(),
+        'occurred_at': _occurredAt ??= DateTime.now().toUtc().toIso8601String(),
         if (action.isNotEmpty) 'action_taken': action,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Incident reported')),
-      );
+      showIncidentSaveSnackBar(context, result: result);
+      if (!result.success) return;
       ref.invalidate(incidentsProvider);
       if (context.canPop()) {
         context.pop();

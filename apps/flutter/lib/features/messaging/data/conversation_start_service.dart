@@ -3,8 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_retry_policy.dart';
-import 'message_replay_dispatch.dart';
 
 typedef CreateConversationCall = Future<String> Function({
   required List<String> participantIds,

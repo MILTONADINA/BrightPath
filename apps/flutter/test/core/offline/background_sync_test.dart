@@ -10,6 +10,7 @@ import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -143,6 +144,24 @@ SyncOperation _conversationOp() => SyncOperation(
         'offlineAction': 'createConversation',
         'participantIds': ['recipient-1'],
         'type': 'direct',
+      },
+    );
+
+SyncOperation _incidentOp() => SyncOperation(
+      id: 'incident_local_1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'security_incident:incident-1',
+      tenantId: '',
+      data: const {
+        offlineActionKey: createSecurityIncidentOfflineAction,
+        'id': '018f7777-7777-4777-8777-777777777777',
+        'incident_type': 'Theft',
+        'severity': 'high',
+        'title': 'Stolen bike',
+        'description': 'Bike missing',
+        'location': 'Parking Lot',
+        'occurred_at': '2026-08-10T09:15:00.000Z',
       },
     );
 
@@ -314,6 +333,21 @@ void main() {
 
     expect(processed, 1);
     expect(api.posts, contains('/conversations'));
+    expect(queue.all, isEmpty);
+  });
+
+  test('background flush replays an offline security incident', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_incidentOp());
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    expect(processed, 1);
+    expect(api.posts, contains('/security-ops/incidents'));
     expect(queue.all, isEmpty);
   });
 

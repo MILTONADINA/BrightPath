@@ -90,7 +90,7 @@ export async function fetchPaymentMethods(): Promise<PaymentMethod[]> {
 }
 
 export async function addPaymentMethod(
-  method: Omit<PaymentMethod, 'id' | 'created_at'>
+  method: Omit<PaymentMethod, 'id' | 'created_at' | 'tenant_id'> & { tenant_id?: string }
 ): Promise<PaymentMethod> {
   const { data } = await backendApi.post<PaymentMethod>(
     '/organization/billing/payment-methods',

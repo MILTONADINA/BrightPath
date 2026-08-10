@@ -223,5 +223,42 @@ void main() {
       );
       expect(find.text('log'), findsOneWidget);
     });
+
+    testWidgets('rejects checkpoint and notes beyond sync DTO limits',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        ''.padRight(256, 'x'),
+      );
+
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Maximum 255 characters'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Gate');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        ''.padRight(2001, 'x'),
+      );
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Maximum 2000 characters'), findsOneWidget);
+    });
+
+    testWidgets('accepts checkpoint and notes at exact sync DTO limits',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        ''.padRight(255, 'x'),
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        ''.padRight(2000, 'x'),
+      );
+
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isTrue);
+    });
   });
 }

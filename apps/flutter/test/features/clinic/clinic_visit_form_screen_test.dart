@@ -170,7 +170,8 @@ void main() {
     // backend enforces @Min(25) @Max(45); offline the value would 400 forever
     // and silently lose the medical record). Even with the required fields
     // filled, an out-of-range temperature blocks save.
-    testWidgets('rejects an out-of-range temperature even when required '
+    testWidgets(
+        'rejects an out-of-range temperature even when required '
         'fields are valid', (tester) async {
       await _pumpTallForm(tester);
 
@@ -217,6 +218,44 @@ void main() {
 
       expect(find.text('Enter a number (°C)'), findsOneWidget);
       expect(find.text('Log Clinic Visit'), findsOneWidget);
+    });
+
+    testWidgets('rejects clinic text beyond the sync DTO limit',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await selectStudent(tester);
+      final tooLong = ''.padRight(2001, 'x');
+
+      for (final label in ['Complaint *', 'Diagnosis', 'Treatment']) {
+        await tester.enterText(
+          find.widgetWithText(TextFormField, label),
+          tooLong,
+        );
+        final valid = tester.state<FormState>(find.byType(Form)).validate();
+        await tester.pump();
+
+        expect(valid, isFalse, reason: '$label must not create a poison op');
+        expect(find.text('Maximum 2000 characters'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, label),
+          label == 'Complaint *' ? 'Headache' : '',
+        );
+      }
+    });
+
+    testWidgets('accepts clinic text at the exact sync DTO limit',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await selectStudent(tester);
+      final boundary = ''.padRight(2000, 'x');
+      for (final label in ['Complaint *', 'Diagnosis', 'Treatment']) {
+        await tester.enterText(
+          find.widgetWithText(TextFormField, label),
+          boundary,
+        );
+      }
+
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isTrue);
     });
   });
 }

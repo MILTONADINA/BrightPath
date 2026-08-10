@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../core/validation/sync_text_constraints.dart';
 import '../models/grade_entry.dart';
 import 'student_grade_row_parts.dart';
 
@@ -112,6 +114,9 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
                   ),
                   style: theme.textTheme.bodySmall,
                   maxLines: 1,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(syncLongTextMaxLength),
+                  ],
                   onChanged: widget.onRemarksChanged,
                 ),
               ),

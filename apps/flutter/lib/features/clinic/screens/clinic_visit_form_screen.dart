@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/validation/sync_text_constraints.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../data/student_directory_sync.dart';
 import '../data/student_lookup_service.dart';
@@ -111,9 +112,11 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 2,
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Complaint is required'
-                    : null,
+                validator: (v) => validateBoundedSyncText(
+                  v,
+                  maxLength: syncLongTextMaxLength,
+                  requiredMessage: 'Complaint is required',
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -122,6 +125,10 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
                   labelText: 'Diagnosis',
                   border: OutlineInputBorder(),
                 ),
+                validator: (v) => validateBoundedSyncText(
+                  v,
+                  maxLength: syncLongTextMaxLength,
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -129,6 +136,10 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Treatment',
                   border: OutlineInputBorder(),
+                ),
+                validator: (v) => validateBoundedSyncText(
+                  v,
+                  maxLength: syncLongTextMaxLength,
                 ),
               ),
               const SizedBox(height: 16),

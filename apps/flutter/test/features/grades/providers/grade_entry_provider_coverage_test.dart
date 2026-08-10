@@ -66,6 +66,7 @@ class _FakeApiClient extends ApiClient {
   /// Recorded POSTs.
   final List<({String path, dynamic data})> posts = [];
   bool postThrows = false;
+  String? rejectStaleGradeBase;
 
   @override
   Future<Response<T>> get<T>(
@@ -95,6 +96,18 @@ class _FakeApiClient extends ApiClient {
   @override
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add((path: path, data: data));
+    if (path == '/sync/record/grades' &&
+        data is Map &&
+        data['_base_updated_at'] == rejectStaleGradeBase) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response<void>(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 409,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     if (postThrows) {
       // R9-22: GradeSaveService now only falls back to offline on a genuine
       // connectivity drop (a 4xx/5xx badResponse surfaces as a real failure),
@@ -728,6 +741,100 @@ void main() {
       expect(body.single.tenantId, 'tenant-1');
       expect(body.single.studentId, kStu1);
       expect((ctx.queue).pendingCount, 0);
+    });
+
+    test('online save sends only the populated row the teacher changed',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = {
+        'data': [
+          {
+            'student_id': kStu1,
+            'marks_obtained': '70.00',
+            'updated_at': '2026-08-01T10:00:00.000Z',
+          },
+          {
+            'student_id': kStu2,
+            'marks_obtained': '60.00',
+            'updated_at': '2026-08-01T10:00:00.000Z',
+          },
+        ],
+        'meta': {'hasMore': false},
+      };
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+      final loaded = _state(ctx.container).entries;
+      expect(loaded, hasLength(2));
+      expect(loaded.map((entry) => entry.marksObtained), [70, 60]);
+
+      notifier.updateMarks(kStu2, 85);
+      expect(await notifier.saveGrades(), isTrue);
+
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.posts.single.path, '/sync/record/grades');
+      final sent = ctx.api.posts.single.data;
+      expect(sent, isA<Map<String, dynamic>>());
+      expect((sent as Map<String, dynamic>)['student_id'], kStu2);
+      expect(sent['_base_updated_at'], '2026-08-01T10:00:00.000Z');
+      expect(_state(ctx.container).dirtyStudentIds, isEmpty);
+    });
+
+    test('stale expected version preserves the dirty edit and never queues',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      const base = '2026-08-01T10:00:00.000Z';
+      ctx.api.rejectStaleGradeBase = base;
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = {
+        'data': [
+          {
+            'student_id': kStu1,
+            'marks_obtained': '70.00',
+            'updated_at': base,
+          },
+        ],
+        'meta': {'hasMore': false},
+      };
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+      notifier.updateMarks(kStu1, 75);
+
+      expect(await notifier.saveGrades(), isFalse);
+
+      final state = _state(ctx.container);
+      expect(state.dirtyStudentIds, contains(kStu1));
+      expect(state.error, isNotEmpty);
+      expect(ctx.queue.pending, isEmpty);
     });
 
     test(

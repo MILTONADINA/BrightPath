@@ -11,6 +11,7 @@ class GradeEntryState {
   final String? selectedClassId;
   final String? selectedAssessmentId;
   final bool savedOffline;
+  final Set<String> dirtyStudentIds;
 
   const GradeEntryState({
     this.assessments = const [],
@@ -22,6 +23,7 @@ class GradeEntryState {
     this.selectedClassId,
     this.selectedAssessmentId,
     this.savedOffline = false,
+    this.dirtyStudentIds = const {},
   });
 
   GradeEntryState copyWith({
@@ -34,6 +36,7 @@ class GradeEntryState {
     String? selectedClassId,
     String? selectedAssessmentId,
     bool? savedOffline,
+    Set<String>? dirtyStudentIds,
   }) =>
       GradeEntryState(
         assessments: assessments ?? this.assessments,
@@ -45,6 +48,8 @@ class GradeEntryState {
         selectedClassId: selectedClassId ?? this.selectedClassId,
         selectedAssessmentId: selectedAssessmentId ?? this.selectedAssessmentId,
         savedOffline: savedOffline ?? this.savedOffline,
+        dirtyStudentIds: dirtyStudentIds ??
+            (entries != null ? const {} : this.dirtyStudentIds),
       );
 
   /// The currently selected assessment, if any.

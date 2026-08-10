@@ -11,6 +11,7 @@ import 'grade_entry_state.dart';
 import 'grade_generated_api.dart';
 import 'grade_roster_loader.dart';
 import 'grade_save_service.dart';
+import 'grade_versioned_online_save.dart';
 
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
@@ -40,7 +41,10 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
     final index = updated.indexWhere((e) => e.studentId == studentId);
     if (index == -1) return;
     updated[index].updateMarks(marks);
-    state = state.copyWith(entries: List.unmodifiable(updated));
+    state = state.copyWith(
+      entries: List.unmodifiable(updated),
+      dirtyStudentIds: {...state.dirtyStudentIds, studentId},
+    );
   }
 
   /// Update remarks for a specific student.
@@ -49,7 +53,10 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
     final index = updated.indexWhere((e) => e.studentId == studentId);
     if (index == -1) return;
     updated[index].remarks = remarks;
-    state = state.copyWith(entries: List.unmodifiable(updated));
+    state = state.copyWith(
+      entries: List.unmodifiable(updated),
+      dirtyStudentIds: {...state.dirtyStudentIds, studentId},
+    );
   }
 
   /// Save all grade entries via bulk upsert.
@@ -60,26 +67,13 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
     if (state.selectedAssessmentId == null || state.selectedClassId == null) {
       return false;
     }
-    final filledEntries =
-        state.entries.where((e) => e.marksObtained != null).toList();
+    final filledEntries = state.entries
+        .where((entry) =>
+            entry.marksObtained != null &&
+            state.dirtyStudentIds.contains(entry.studentId))
+        .toList();
     if (filledEntries.isEmpty) return false;
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
-    final assessment = state.selectedAssessment;
-    final payload = GradeSaveService.buildPayload(
-      assessmentId: state.selectedAssessmentId!,
-      tenantId: _tenantId,
-      filledEntries: filledEntries,
-      classSectionByStudent: _classSectionByStudent,
-      subjectId: assessment?.subjectId,
-      termId: assessment?.termId,
-    );
-    // F-023: tag each grade with the base version loaded for that student so a
-    // stale offline replay is rejected (409) instead of overwriting newer marks.
-    for (final g in (payload['grades'] as List).cast<Map<String, dynamic>>()) {
-      final base = _baseVersions[g['student_id']];
-      if (base != null) g['base_updated_at'] = base.updatedAt;
-    }
-
     final service = GradeSaveService.withDeps(
       apiPost: generatedGradeApiPost(_api),
       // R7-21: read connectivity LIVE at save time (like the sibling save
@@ -88,22 +82,95 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
       enqueueSync: _enqueue,
       tenantIdProvider: () => _tenantId,
     );
+    final accepted = <String>{};
+    var savedOffline = false;
+    String? errorMessage;
+    if (ref.read(isOnlineProvider)) {
+      final versionedEntries = filledEntries
+          .where((entry) => _baseVersions.containsKey(entry.studentId))
+          .toList();
+      if (versionedEntries.isNotEmpty) {
+        final versioned = await saveVersionedGradesOnline(
+          api: _api,
+          enqueueSync: _enqueue,
+          payload: _payloadFor(versionedEntries),
+          tenantId: _tenantId ?? '',
+          userId: ref.read(authProvider).user?.id ?? '',
+        );
+        accepted.addAll(versioned.acceptedStudentIds);
+        savedOffline = versioned.savedOffline;
+        errorMessage = versioned.errorMessage;
+        if (!versioned.success) {
+          return _finishSave(false, accepted, savedOffline, errorMessage);
+        }
+      }
+      final newEntries = filledEntries
+          .where((entry) => !_baseVersions.containsKey(entry.studentId))
+          .toList();
+      if (newEntries.isNotEmpty) {
+        final result = await service.save(_payloadFor(newEntries));
+        if (result.success) {
+          accepted.addAll(newEntries.map((entry) => entry.studentId));
+          savedOffline = savedOffline || result.savedOffline;
+        } else {
+          errorMessage = result.errorMessage;
+          return _finishSave(false, accepted, savedOffline, errorMessage);
+        }
+      }
+    } else {
+      final result = await service.save(_payloadFor(filledEntries));
+      if (result.success) {
+        accepted.addAll(filledEntries.map((entry) => entry.studentId));
+        savedOffline = result.savedOffline;
+      } else {
+        errorMessage = result.errorMessage;
+        return _finishSave(false, accepted, savedOffline, errorMessage);
+      }
+    }
+    return _finishSave(true, accepted, savedOffline, null);
+  }
 
-    final result = await service.save(payload);
-    if (!ref.mounted) return result.success;
-    if (!result.success) {
+  Map<String, dynamic> _payloadFor(List<GradeEntryModel> entries) {
+    final assessment = state.selectedAssessment;
+    final payload = GradeSaveService.buildPayload(
+      assessmentId: state.selectedAssessmentId!,
+      tenantId: _tenantId,
+      filledEntries: entries,
+      classSectionByStudent: _classSectionByStudent,
+      subjectId: assessment?.subjectId,
+      termId: assessment?.termId,
+    );
+    for (final grade
+        in (payload['grades'] as List).cast<Map<String, dynamic>>()) {
+      final base = _baseVersions[grade['student_id']];
+      if (base != null) grade['base_updated_at'] = base.updatedAt;
+    }
+    return payload;
+  }
+
+  bool _finishSave(
+    bool success,
+    Set<String> accepted,
+    bool savedOffline,
+    String? errorMessage,
+  ) {
+    if (!ref.mounted) return success;
+    final remainingDirty = {...state.dirtyStudentIds}..removeAll(accepted);
+    if (!success) {
       // Surface the service's actionable message (queue-full guidance,
       // missing-FK detail, the backend's rejection) instead of flattening
       // every failure to a generic string.
       state = state.copyWith(
         isSaving: false,
-        error: result.errorMessage ?? 'Failed to save grades',
+        error: errorMessage ?? 'Failed to save grades',
+        dirtyStudentIds: remainingDirty,
       );
       return false;
     }
     state = state.copyWith(
       isSaving: false,
-      savedOffline: result.savedOffline,
+      savedOffline: savedOffline,
+      dirtyStudentIds: remainingDirty,
     );
     return true;
   }

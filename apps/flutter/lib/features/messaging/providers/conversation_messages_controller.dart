@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_history_cache.dart';
@@ -16,6 +15,7 @@ export 'conversation_messages_state.dart' show ConversationMessagesState;
 
 part 'conversation_messages_send.dart';
 part 'conversation_messages_history.dart';
+part 'conversation_messages_load.dart';
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
@@ -35,7 +35,9 @@ class ConversationMessagesController {
 
   final List<void Function()> _listeners = [];
   String? _nextCursor;
-  RealtimeChannel? _realtimeChannel;
+  MessageRealtimeCancel? _cancelRealtime;
+  bool _isBackfilling = false;
+  bool _disposed = false;
   ConversationMessagesController({
     required MessagesRepository repo,
     required this.conversationId,
@@ -45,6 +47,7 @@ class ConversationMessagesController {
     SyncOwnerScope Function()? offlineOwnerScope,
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
+    MessageRealtimeSubscribe? realtimeSubscribe,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
@@ -54,7 +57,11 @@ class ConversationMessagesController {
         _historyWrite = historyWrite,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
-    _realtimeChannel = subscribeMessages(conversationId, _handleRealtimeInsert);
+    _cancelRealtime = (realtimeSubscribe ?? subscribeMessages)(
+      conversationId,
+      _handleRealtimeInsert,
+      _backfillLatest,
+    );
   }
 
   /// Test-only constructor that skips async init and Supabase subscription.
@@ -87,64 +94,10 @@ class ConversationMessagesController {
     }
   }
 
-  Future<void> _loadInitial() async {
-    try {
-      final result = await _repo.listMessages(
-        conversationId: conversationId,
-        limit: 50,
-      );
-      await _persistHistoryBestEffort(result.data);
-      _nextCursor = result.nextCursor;
-      _updateState(
-        _state.copyWith(
-          messages: mergeConversationMessages(
-            result.data.reversed,
-            _state.messages,
-          ),
-          isLoading: false,
-          hasMore: result.hasMore,
-        ),
-      );
-    } catch (e) {
-      final cached =
-          isOfflineDioError(e) ? await _readHistoryBestEffort() : null;
-      final messages = cached?.isAvailable == true
-          ? mergeConversationMessages(cached!.messages, _state.messages)
-          : _state.messages;
-      _updateState(
-        _state.copyWith(
-          messages: messages,
-          isLoading: false,
-          hasMore: cached?.isAvailable == true ? false : _state.hasMore,
-          error: cached?.isAvailable == true && messages.isEmpty ? null : e,
-        ),
-      );
-    }
-  }
+  Future<void> _loadInitial() =>
+      ConversationMessagesLoad(this).loadInitialPage();
 
-  Future<void> loadMore() async {
-    if (_state.isLoadingMore || !_state.hasMore || _nextCursor == null) return;
-    _updateState(_state.copyWith(isLoadingMore: true));
-
-    try {
-      final result = await _repo.listMessages(
-        conversationId: conversationId,
-        after: _nextCursor,
-        limit: 50,
-      );
-      await _persistHistoryBestEffort(result.data);
-      _nextCursor = result.nextCursor;
-      _updateState(
-        _state.copyWith(
-          messages: [...result.data.reversed, ..._state.messages],
-          isLoadingMore: false,
-          hasMore: result.hasMore,
-        ),
-      );
-    } catch (_) {
-      _updateState(_state.copyWith(isLoadingMore: false));
-    }
-  }
+  Future<void> loadMore() => ConversationMessagesLoad(this).loadMorePage();
 
   @visibleForTesting
   void handleRealtimeInsert(Map<String, dynamic> newRecord) =>
@@ -190,7 +143,9 @@ class ConversationMessagesController {
   }
 
   void dispose() {
-    _realtimeChannel?.unsubscribe();
+    _disposed = true;
+    final cancel = _cancelRealtime;
+    if (cancel != null) unawaited(cancel());
     _listeners.clear();
   }
 }

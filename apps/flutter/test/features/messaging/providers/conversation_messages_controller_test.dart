@@ -7,6 +7,7 @@ import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
+import 'package:brightpath/features/messaging/providers/conversation_messages_realtime.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -233,6 +234,84 @@ void main() {
       // guard returns immediately when nextCursor == null.
       await ctrl.loadMore();
       expect(repo.listCalls, isEmpty);
+    });
+
+    test('reconnect backfills a socket gap once and preserves message order',
+        () async {
+      final backfill = Completer<PaginatedMessages>();
+      var page = 0;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) {
+        if (page++ == 0) {
+          return Future.value(
+            PaginatedMessages(data: [_makeMessage('m1')]),
+          );
+        }
+        return backfill.future;
+      };
+      late void Function(Map<String, dynamic>) insert;
+      late void Function() reconnect;
+      var cancelled = false;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        realtimeSubscribe: (conversationId, onInsert, onReconnect) {
+          insert = onInsert;
+          reconnect = onReconnect;
+          return () async => cancelled = true;
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(ctrl.state.messages, isNotEmpty);
+      expect(ctrl.state.messages.single.id, 'm1');
+
+      // M2 committed during the socket gap. M3 arrives after rejoin, while the
+      // newest-page backfill is still pending.
+      reconnect();
+      reconnect();
+      insert({
+        'id': 'm3',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'after reconnect',
+        'created_at': '2026-05-04T00:02:00.000Z',
+      });
+      expect(repo.listCalls, hasLength(2));
+      backfill.complete(
+        PaginatedMessages(
+          data: [
+            _makeMessage('m3'),
+            _makeMessage('m2'),
+            _makeMessage('m1'),
+          ],
+        ),
+      );
+      for (var i = 0;
+          i < 20 && !ctrl.state.messages.any((message) => message.id == 'm2');
+          i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(ctrl.state.messages, isNotEmpty);
+      expect(ctrl.state.messages.map((message) => message.id), [
+        'm1',
+        'm2',
+        'm3',
+      ]);
+      expect(repo.listCalls, hasLength(2));
+
+      ctrl.dispose();
+      await Future<void>.delayed(Duration.zero);
+      expect(cancelled, isTrue);
+      reconnect();
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.listCalls, hasLength(2));
     });
 
     test('sendMessage adds an optimistic message then replaces it on success',

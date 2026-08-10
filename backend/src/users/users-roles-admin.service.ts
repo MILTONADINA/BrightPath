@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { isValidRole, APP_ROLES } from '../auth/app-roles';
+import { normalizeRole, APP_ROLES } from '../auth/app-roles';
 import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import {
   assertActorCanMutateRole,
@@ -49,8 +49,8 @@ export class UsersRolesAdminService {
   }
 
   private assertValidRole(role: string): string {
-    const normalized = role.trim().toLowerCase();
-    if (!isValidRole(normalized)) {
+    const normalized = normalizeRole(role);
+    if (!normalized) {
       throw new BadRequestException(`Invalid role: ${role}`);
     }
     return normalized;
@@ -82,14 +82,14 @@ export class UsersRolesAdminService {
     actorUserId?: string,
   ) {
     const tenant = this.assertTenant(tenantId);
-    const normalized = this.assertValidRole(role);
+    const requestedRole = this.assertValidRole(role);
     await assertRoleTargetInTenant(this.prisma, tenant, userId);
     // R20-05: the actor may not grant a role more privileged than their own.
-    await resolveRoleForMutation(
+    const normalized = await resolveRoleForMutation(
       this.prisma,
       tenant,
       actorUserId ?? '',
-      normalized,
+      requestedRole,
     );
 
     const existing = await this.prisma.user_roles.findFirst({

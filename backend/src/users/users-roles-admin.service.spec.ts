@@ -99,6 +99,38 @@ describe('UsersRolesAdminService', () => {
       });
     });
 
+    it('persists the canonical role when an accepted alias is assigned', async () => {
+      asActorRoles('owner');
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.create.mockResolvedValue({
+        id: 'r-alias',
+        role: 'admin',
+        tenant_id: 'tenant-1',
+      });
+
+      await service.assignRole(
+        'user-1',
+        'school_admin',
+        'tenant-1',
+        'owner-1',
+      );
+
+      expect(mockPrisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'admin',
+        },
+        select: { id: true, role: true, tenant_id: true },
+      });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'admin' }),
+        }),
+      );
+    });
+
     it('is idempotent — returns existing row without creating', async () => {
       asActorRoles('admin');
       mockPrisma.user_roles.findFirst.mockResolvedValue({
@@ -186,6 +218,37 @@ describe('UsersRolesAdminService', () => {
   });
 
   describe('setRoles', () => {
+    it('canonicalizes aliases before diffing and bulk insertion', async () => {
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'owner-1' ? [{ role: 'owner' }] : [],
+        ),
+      );
+      const tx = {
+        user_roles: {
+          deleteMany: jest.fn(),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      mockPrisma.$transaction.mockImplementation(
+        async (cb: (t: typeof tx) => unknown) => cb(tx),
+      );
+
+      await service.setRoles(
+        'user-1',
+        ['finance_officer'],
+        'tenant-1',
+        'owner-1',
+      );
+
+      expect(tx.user_roles.createMany).toHaveBeenCalledWith({
+        data: [
+          { user_id: 'user-1', tenant_id: 'tenant-1', role: 'finance' },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
     it('rejects removal of the sole canonical tenant owner', async () => {
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
       const tx = {

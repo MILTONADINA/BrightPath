@@ -1196,6 +1196,25 @@ describe('FinancialService', () => {
         expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
 
+      it('rejects a non-KES invoice before raising a Daraja prompt', async () => {
+        mockPrismaService.invoices.findFirst.mockResolvedValue({
+          student_id: 'stu-1',
+          total_amount: 10_000,
+          amount_paid: 0,
+          currency: 'NGN',
+          status: 'pending',
+        });
+
+        await expect(
+          service.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 10_000,
+            invoice_id: 'inv-ngn',
+          }),
+        ).rejects.toThrow('KES');
+        expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
+      });
+
       it('throws 403 when a parent is not linked to the invoice student', async () => {
         mockPrismaService.invoices.findFirst.mockResolvedValue({
           student_id: 'stu-other',
@@ -1329,6 +1348,7 @@ describe('FinancialService', () => {
           expect.objectContaining({
             data: expect.objectContaining({
               payment_method: 'mpesa',
+              currency: 'KES',
               status: 'pending',
               payment_reference: 'checkout-456',
               // student_id is derived from the validated invoice, NOT the client.

@@ -188,6 +188,33 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     ).toBeUndefined();
   });
 
+  it('rolls back settlement when a legacy payment currency differs from its invoice', async () => {
+    mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+    const txInvoices = {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'inv-1',
+        status: 'pending',
+        currency: 'NGN',
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
+    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
+      cb({
+        payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        invoices: txInvoices,
+      }),
+    );
+    mockDaraja('0');
+
+    const result = await service.checkMpesaStatus('t1', 'cr-1');
+
+    expect(result.status).toBe('pending');
+    const credit = txInvoices.updateMany.mock.calls.find(
+      (call) => call[0]?.data?.amount_paid,
+    );
+    expect(credit).toBeUndefined();
+  });
+
   it('keeps the payment pending when its linked invoice was written off before a late success', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {

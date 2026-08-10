@@ -2,7 +2,6 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from '../finance/credit-invoice';
-import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 import {
   paymentBelongsToParentChildren,
@@ -12,6 +11,7 @@ import {
   getMpesaAccessToken,
   generateMpesaPassword,
 } from './financial-mpesa-daraja.helper';
+import { assertMpesaInvoiceCanSettle } from './financial-mpesa-settlement.guard';
 
 @Injectable()
 export class FinancialMpesaStatusService {
@@ -141,18 +141,13 @@ export class FinancialMpesaStatusService {
               if (newStatus === 'completed' && payment.invoice_id) {
                 const invoice = await tx.invoices.findFirst({
                   where: { id: payment.invoice_id, tenant_id: tenantId },
-                  select: { id: true, status: true },
+                  select: { id: true, status: true, currency: true },
                 });
-                const terminal =
-                  !!invoice?.status &&
-                  TERMINAL_CREDIT_STATUSES.includes(
-                    String(invoice.status).toLowerCase(),
-                  );
-                if (!invoice || terminal) {
-                  throw new ConflictException(
-                    `Invoice ${payment.invoice_id} cannot receive the completed M-Pesa payment`,
-                  );
-                }
+                assertMpesaInvoiceCanSettle(
+                  invoice,
+                  payment.currency,
+                  payment.invoice_id,
+                );
                 const credited = await creditInvoice(
                   tx,
                   tenantId,

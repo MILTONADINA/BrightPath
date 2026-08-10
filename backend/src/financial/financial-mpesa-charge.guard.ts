@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import {
   resolveChargeContext,
-  isValidChargeAmount,
+  isValidMpesaCharge,
 } from '../finance/finance-gateway-invoice.helper';
 
 export interface ValidatedMpesaCharge {
@@ -48,7 +48,11 @@ export async function validateMpesaCharge(
     throw new NotFoundException('Invoice not found');
   }
 
-  if (!isValidChargeAmount(amount, ctx.balance)) {
+  if (ctx.currency !== 'kes') {
+    throw new BadRequestException('M-Pesa only supports KES invoices');
+  }
+
+  if (!isValidMpesaCharge(amount, ctx)) {
     throw new BadRequestException(
       'Payment amount must be positive and not exceed the invoice balance',
     );

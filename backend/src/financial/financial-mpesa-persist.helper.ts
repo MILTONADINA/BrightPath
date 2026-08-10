@@ -52,6 +52,7 @@ export async function persistPendingMpesaPayment(
         tenant_id: p.tenantId,
         student_id: p.studentId,
         amount: p.amount,
+        currency: 'KES',
         payment_method: 'mpesa',
         payment_date: paymentDate,
         status: 'pending',

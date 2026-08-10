@@ -4,11 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_detail_panels.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+
+class _AttendanceAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        tenantId: 'tenant-1',
+        roles: ['teacher'],
+      );
+}
 
 /// Wraps [child] in a ProviderScope (with fake API + online overrides) and a
 /// MaterialApp/Scaffold so widgets that need a Material context render cleanly.
@@ -17,6 +27,7 @@ Widget _wrap(Widget child, {bool online = true}) {
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      authProvider.overrideWith(_AttendanceAuth.new),
       isOnlineProvider.overrideWithValue(online),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
@@ -81,11 +92,13 @@ void main() {
     testWidgets('renders an AttendanceMarkingBody (no Scaffold of its own)',
         (tester) async {
       await tester.pumpWidget(
-        _wrap(const MarkAttendancePanel(
-          classId: 'cls-1',
-          className: 'Grade 5A',
-          studentCount: 30,
-        ),),
+        _wrap(
+          const MarkAttendancePanel(
+            classId: 'cls-1',
+            className: 'Grade 5A',
+            studentCount: 30,
+          ),
+        ),
       );
       // First frame: marking body shows a loading spinner.
       await tester.pump();
@@ -109,6 +122,7 @@ void main() {
       return ProviderScope(
         overrides: [
           apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+          authProvider.overrideWith(_AttendanceAuth.new),
           isOnlineProvider.overrideWithValue(true),
           syncStateProvider.overrideWithValue(
             const SyncState(pendingCount: 0, failedCount: 0),

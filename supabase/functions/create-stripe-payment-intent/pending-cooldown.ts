@@ -38,8 +38,14 @@ export interface PaymentAttemptLookupResult {
 
 export type StripeIntentRetryDecision =
   | { kind: "proceed" }
+  | { kind: "recover"; paymentIntentId: string }
   | { kind: "blocked"; cooldown: CooldownDecision }
   | { kind: "replay"; response: unknown; statusCode: number };
+
+export interface ExpectedStripePayment {
+  amount: number;
+  currency: string;
+}
 
 export interface CooldownDecision {
   /** True when the caller must abort before creating the PaymentIntent. */
@@ -91,6 +97,7 @@ export function evaluateStripeIntentRetry(
     data: null,
     error: null,
   },
+  expectedPayment?: ExpectedStripePayment,
 ): StripeIntentRetryDecision {
   if (cachedIntent) {
     const paymentIntentId = cachedStripeIntentId(cachedIntent);
@@ -155,6 +162,29 @@ export function evaluateStripeIntentRetry(
           code: "PAYMENT_STATE_MISMATCH",
         },
       },
+    };
+  }
+
+  const rows = Array.isArray(pendingLookup.data) ? pendingLookup.data : [];
+  const soleRow = rows.length === 1 && typeof rows[0] === "object" &&
+      rows[0] !== null
+    ? rows[0] as Record<string, unknown>
+    : null;
+  const pendingAmount = Number(soleRow?.amount);
+  const matchesExpectedPayment = expectedPayment &&
+    Number.isFinite(pendingAmount) &&
+    Math.abs(pendingAmount - expectedPayment.amount) < 0.000001 &&
+    typeof soleRow?.currency === "string" &&
+    soleRow.currency.toLowerCase() === expectedPayment.currency.toLowerCase();
+  if (
+    !pendingLookup.error &&
+    soleRow?.payment_method === "card" &&
+    typeof soleRow.payment_reference === "string" &&
+    matchesExpectedPayment
+  ) {
+    return {
+      kind: "recover",
+      paymentIntentId: soleRow.payment_reference,
     };
   }
 

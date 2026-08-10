@@ -283,11 +283,26 @@ Deno.test("failed PaymentIntent claims no subscription invoice", async () => {
   assertEquals(fake.calls.length, 1);
 });
 
+Deno.test("canceled PaymentIntent releases the pending subscription attempt", async () => {
+  const fake = fakeDb();
+  assertEquals(
+    await reconcileStripeSubscriptionPayment(
+      fake.db,
+      "pi_1",
+      "pending",
+      "cancelled",
+    ),
+    true,
+  );
+  assertEquals(fake.payment.status, "cancelled");
+  assertEquals(fake.invoice.status, "open");
+});
+
 Deno.test("PaymentIntent cases wire through checked subscription settlement", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(
     src.match(/await reconcileStripeSubscriptionPayment\(/g)?.length,
-    3,
-    "succeeded must claim pending/failed and payment_failed must inspect its write",
+    5,
+    "succeeded, payment_failed, and canceled must inspect their subscription writes",
   );
 });

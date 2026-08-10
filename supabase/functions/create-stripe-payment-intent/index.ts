@@ -14,6 +14,7 @@ import {
   releaseStripeIntentReservation,
   reserveStripeIntent,
 } from "./intent-reservation.ts";
+import { evaluateRecoveredStripeIntent } from "./intent-recovery.ts";
 import {
   cachedStripeIntentId,
   evaluateStripeIntentRetry,
@@ -228,6 +229,28 @@ serve(async (req: Request) => {
     // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
     const amountInSmallestUnit = toStripeAmount(amount, currency);
 
+    // Stripe retains an idempotency result for roughly a day. Reusing the same
+    // key after payment_intent.canceled returns that unusable canceled object,
+    // so advance the deterministic generation from the latest locally recorded
+    // cancellation. A read failure must not silently fall back to the old key.
+    const { data: lastCancelledAttempt, error: cancelledAttemptError } =
+      await supabase
+        .from("subscription_payments")
+        .select("payment_reference")
+        .eq("invoice_id", invoice_id)
+        .eq("tenant_id", userTenantId ?? "")
+        .eq("payment_method", "card")
+        .eq("status", "cancelled")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    if (cancelledAttemptError) {
+      throw new Error(
+        cancelledAttemptError.message ??
+          "Canceled Stripe attempt lookup failed",
+      );
+    }
+
     // Claim the exact invoice/outstanding-balance attempt before contacting
     // Stripe. The same key is also sent to Stripe's idempotency layer, so both
     // our database and the provider converge on one live PaymentIntent.
@@ -236,6 +259,7 @@ serve(async (req: Request) => {
       invoiceId: invoice_id,
       amountInMinor: amountInSmallestUnit,
       currency,
+      retryAfterPaymentReference: lastCancelledAttempt?.payment_reference,
     });
     const reservationDeps = {
       insert: async (key: string) => {
@@ -311,7 +335,7 @@ serve(async (req: Request) => {
     // card intent is replayed only when it is the sole pending payment.
     const pendingLookup = await supabase
       .from("subscription_payments")
-      .select("id, payment_reference, payment_method")
+      .select("id, payment_reference, payment_method, amount, currency")
       .eq("invoice_id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .eq("status", "pending")
@@ -320,6 +344,7 @@ serve(async (req: Request) => {
       pendingLookup,
       cachedIntent,
       cachedAttemptLookup,
+      { amount, currency },
     );
     if (retryDecision.kind === "replay") {
       return new Response(JSON.stringify(retryDecision.response), {
@@ -333,6 +358,103 @@ serve(async (req: Request) => {
     if (retryDecision.kind === "blocked") {
       return new Response(JSON.stringify(retryDecision.cooldown.body), {
         status: retryDecision.cooldown.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    if (retryDecision.kind === "recover") {
+      if (!stripeSecretKey) {
+        return new Response(
+          JSON.stringify({
+            error: "Stripe payment provider is not configured.",
+            code: "PROVIDER_NOT_CONFIGURED",
+          }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      const recoveryStripe = new Stripe(stripeSecretKey, {
+        apiVersion: "2023-10-16",
+        httpClient: Stripe.createFetchHttpClient(),
+      });
+      const recoveredIntent = await recoveryStripe.paymentIntents.retrieve(
+        retryDecision.paymentIntentId,
+      );
+      const recovery = evaluateRecoveredStripeIntent(
+        retryDecision.paymentIntentId,
+        recoveredIntent,
+      );
+      if (recovery.kind === "cancelled") {
+        const { data: cancelledRows, error: cancelError } = await supabase
+          .from("subscription_payments")
+          .update({
+            status: "cancelled",
+            processed_at: new Date().toISOString(),
+          })
+          .eq("invoice_id", invoice_id)
+          .eq("tenant_id", userTenantId ?? "")
+          .eq("payment_reference", retryDecision.paymentIntentId)
+          .eq("status", "pending")
+          .select("id");
+        if (cancelError || !cancelledRows?.length) {
+          throw new Error(
+            cancelError?.message ?? "Canceled payment matched no pending row",
+          );
+        }
+        await releaseStripeIntentReservation(reservationDeps, reservationKey);
+        return new Response(
+          JSON.stringify({
+            error:
+              "The prior payment intent was canceled; retry to create a new one",
+            code: "PAYMENT_INTENT_CANCELED_RETRY",
+          }),
+          {
+            status: 409,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      if (recovery.kind === "blocked") {
+        return new Response(
+          JSON.stringify({
+            error: "The prior payment intent could not be recovered",
+            code: recovery.code,
+          }),
+          {
+            status: 409,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      try {
+        await completeStripeIntentReservation(
+          reservationDeps,
+          reservationKey,
+          200,
+          recovery.response,
+        );
+      } catch (completionError) {
+        console.error(
+          "Stripe intent recovery cache completion error:",
+          completionError,
+        );
+      }
+      return new Response(JSON.stringify(recovery.response), {
+        status: 200,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",
@@ -487,12 +609,22 @@ serve(async (req: Request) => {
       payment_intent_id: paymentIntent.id,
       client_secret: paymentIntent.client_secret,
     };
-    await completeStripeIntentReservation(
-      reservationDeps,
-      reservationKey,
-      200,
-      responsePayload,
-    );
+    try {
+      await completeStripeIntentReservation(
+        reservationDeps,
+        reservationKey,
+        200,
+        responsePayload,
+      );
+    } catch (completionError) {
+      // The provider intent and pending ledger row are already durable. Return
+      // their usable secret; a later retry recovers the exact provider object
+      // from that row instead of minting another charge.
+      console.error(
+        "Stripe intent reservation completion error:",
+        completionError,
+      );
+    }
     releaseReservation = null;
     return new Response(
       JSON.stringify(responsePayload),

@@ -1125,6 +1125,51 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         break;
       }
 
+      case "payment_intent.canceled": {
+        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const cancellation = {
+          status: "cancelled",
+          metadata: {
+            stripe_event_id: event.id,
+            cancellation_reason: paymentIntent.cancellation_reason,
+          },
+        };
+        let feeRows = await reconcileFeePayment(
+          supabase,
+          paymentIntent.id,
+          "pending",
+          cancellation,
+        );
+        if (feeRows.length === 0) {
+          feeRows = await reconcileFeePayment(
+            supabase,
+            paymentIntent.id,
+            "failed",
+            cancellation,
+          );
+        }
+        if (
+          feeRows.length === 0 &&
+          !(await feePaymentExists(supabase, paymentIntent.id))
+        ) {
+          const pendingCancelled = await reconcileStripeSubscriptionPayment(
+            supabase,
+            paymentIntent.id,
+            "pending",
+            "cancelled",
+          );
+          if (!pendingCancelled) {
+            await reconcileStripeSubscriptionPayment(
+              supabase,
+              paymentIntent.id,
+              "failed",
+              "cancelled",
+            );
+          }
+        }
+        break;
+      }
+
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
         const intentId = typeof charge.payment_intent === "string"

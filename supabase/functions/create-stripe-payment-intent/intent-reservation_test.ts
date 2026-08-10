@@ -81,6 +81,31 @@ Deno.test("completed attempt replays one client secret and reference", async () 
   });
 });
 
+Deno.test("a canceled provider attempt advances to one stable replacement key", () => {
+  const base = {
+    tenantId: "tenant-1",
+    invoiceId: "invoice-1",
+    amountInMinor: 10_000,
+    currency: "usd",
+  };
+  const first = buildStripeIntentReservationKey(base);
+  const replacement = buildStripeIntentReservationKey({
+    ...base,
+    retryAfterPaymentReference: "pi_canceled",
+  });
+  assert(
+    first !== replacement,
+    "a canceled Stripe idempotency key cannot be reused",
+  );
+  assertEquals(
+    replacement,
+    buildStripeIntentReservationKey({
+      ...base,
+      retryAfterPaymentReference: "pi_canceled",
+    }),
+  );
+});
+
 Deno.test("provider idempotency and database reservation precede Stripe creation", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
@@ -96,5 +121,10 @@ Deno.test("provider idempotency and database reservation precede Stripe creation
   assert(
     source.includes("completeStripeIntentReservation("),
     "the winning client secret must be cached for offline/network retries",
+  );
+  assert(
+    source.includes("Stripe intent reservation completion error:") &&
+      source.includes("evaluateRecoveredStripeIntent"),
+    "cache completion failure must fall back to exact provider recovery",
   );
 });

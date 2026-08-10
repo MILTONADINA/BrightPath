@@ -38,14 +38,19 @@ export function buildStripeIntentReservationKey(input: {
   invoiceId: string;
   amountInMinor: number;
   currency: string;
+  retryAfterPaymentReference?: string;
 }): string {
-  return [
+  const parts = [
     "stripe-subscription-intent",
     input.tenantId,
     input.invoiceId,
     input.amountInMinor,
     input.currency.toLowerCase(),
-  ].join(":");
+  ];
+  if (input.retryAfterPaymentReference) {
+    parts.push("after-cancel", input.retryAfterPaymentReference);
+  }
+  return parts.join(":");
 }
 
 export function buildStripeIntentReservationRow(

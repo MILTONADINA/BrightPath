@@ -179,6 +179,54 @@ Deno.test("no pending row lets the charge proceed", () => {
   assertEquals(decision.body, null);
 });
 
+Deno.test("a sole pending card row recovers its provider intent when the response cache is missing", () => {
+  const decision = evaluateStripeIntentRetry(
+    {
+      data: [{
+        payment_reference: "pi_orphaned_cache",
+        payment_method: "card",
+        amount: "100.00",
+        currency: "USD",
+      }],
+      error: null,
+    },
+    null,
+    undefined,
+    { amount: 100, currency: "usd" },
+  );
+  assertEquals(decision, {
+    kind: "recover",
+    paymentIntentId: "pi_orphaned_cache",
+  });
+});
+
+Deno.test("pending card recovery rejects a stale amount or currency", () => {
+  for (
+    const row of [
+      {
+        payment_reference: "pi_stale",
+        payment_method: "card",
+        amount: "90.00",
+        currency: "USD",
+      },
+      {
+        payment_reference: "pi_stale",
+        payment_method: "card",
+        amount: "100.00",
+        currency: "KES",
+      },
+    ]
+  ) {
+    const decision = evaluateStripeIntentRetry(
+      { data: [row], error: null },
+      null,
+      undefined,
+      { amount: 100, currency: "usd" },
+    );
+    assertEquals(decision.kind, "blocked");
+  }
+});
+
 Deno.test("the lookup FAILS CLOSED — a read error must not be read as 'no pending payment'", () => {
   // supabase-js resolves with { error } instead of throwing; treating that as
   // an empty result would re-open the double-charge exactly when the DB is
@@ -206,7 +254,9 @@ Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIn
     "the guard must run before the live PaymentIntent is created",
   );
   assert(
-    src.includes('.select("id, payment_reference, payment_method")') &&
+    src.includes(
+      '.select("id, payment_reference, payment_method, amount, currency")',
+    ) &&
       src.includes('.eq("status", "pending")') &&
       src.includes(".limit(2)") &&
       !src.includes('.gte("created_at", cooldownCutoffIso())'),

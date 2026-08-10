@@ -140,6 +140,88 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     expect(ok).toBe(true);
   });
 
+  it('rejects a payment snapshot changed after the auto-match strategy read', async () => {
+    const tx = makeTx(
+      {
+        id: 'p1',
+        student_id: 'A',
+        currency: 'KES',
+        amount: 200,
+        status: 'completed',
+        deleted_at: null,
+      },
+      {
+        id: 'inv1',
+        student_id: 'A',
+        currency: 'KES',
+        total_amount: 100,
+        amount_paid: 0,
+        status: 'sent',
+      },
+    ) as {
+      payments: { updateMany: jest.Mock };
+      invoices: { updateMany: jest.Mock };
+    };
+    // The exact CAS models the concurrent correction winning after the stale
+    // strategy read: the old amount no longer matches, so zero rows are claimed.
+    tx.payments.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      applyPaymentToInvoiceRun(tx as never, {
+        ...base,
+        expectedPaymentAmount: 100,
+        expectedPaymentCurrency: 'KES',
+      }),
+    ).resolves.toBe(false);
+    expect(tx.payments.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        amount: 100,
+        currency: 'KES',
+      }),
+      data: { invoice_id: 'inv1' },
+    });
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('still applies only the invoice portion of a stable overpayment snapshot', async () => {
+    const tx = makeTx(
+      {
+        id: 'p1',
+        student_id: 'A',
+        currency: 'KES',
+        amount: 200,
+      },
+      {
+        id: 'inv1',
+        student_id: 'A',
+        currency: 'KES',
+        total_amount: 100,
+        amount_paid: 0,
+        status: 'sent',
+      },
+    ) as {
+      payments: { updateMany: jest.Mock };
+      invoices: { updateMany: jest.Mock };
+    };
+
+    await expect(
+      applyPaymentToInvoiceRun(tx as never, {
+        ...base,
+        amount: 100,
+        expectedPaymentAmount: 200,
+        expectedPaymentCurrency: 'KES',
+      }),
+    ).resolves.toBe(true);
+    expect(tx.payments.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ amount: 200, currency: 'KES' }),
+      data: { invoice_id: 'inv1' },
+    });
+    expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ id: 'inv1', tenant_id: 't1' }),
+      data: { amount_paid: { increment: 100 } },
+    });
+  });
+
   it('throws so the payment claim rolls back when the invoice credit loses a terminal-status race', async () => {
     const tx = makeTx(
       { id: 'p1', student_id: 'A', currency: 'USD', amount: 100 },

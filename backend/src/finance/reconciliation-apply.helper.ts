@@ -21,6 +21,8 @@ export async function applyPaymentToInvoiceRun(
     invoiceId: string;
     amount: number;
     tenantId: string;
+    expectedPaymentAmount?: Prisma.Decimal | number;
+    expectedPaymentCurrency?: string | null;
   },
 ): Promise<boolean> {
   const { paymentId, invoiceId, amount, tenantId } = args;
@@ -34,6 +36,15 @@ export async function applyPaymentToInvoiceRun(
     },
   });
   if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
+
+  const hasExpectedAmount = args.expectedPaymentAmount !== undefined;
+  const expectedAmount = hasExpectedAmount
+    ? args.expectedPaymentAmount!
+    : payment.amount;
+  const hasExpectedCurrency = args.expectedPaymentCurrency !== undefined;
+  const expectedCurrency = hasExpectedCurrency
+    ? args.expectedPaymentCurrency
+    : payment.currency;
 
   const invoiceRecord = await tx.invoices.findFirst({
     where: { id: invoiceId, tenant_id: tenantId },
@@ -90,6 +101,8 @@ export async function applyPaymentToInvoiceRun(
       status: 'completed',
       invoice_id: null,
       deleted_at: null,
+      ...(expectedAmount !== undefined ? { amount: expectedAmount } : {}),
+      ...(expectedCurrency !== undefined ? { currency: expectedCurrency } : {}),
     },
     data: { invoice_id: invoiceId },
   });

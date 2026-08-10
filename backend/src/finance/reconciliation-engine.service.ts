@@ -78,6 +78,7 @@ export class ReconciliationEngineService {
           paymentAmount,
           tenantId,
           tx,
+          { amount: payment.amount, currency: payment.currency },
         );
         if (!applied) {
           return {
@@ -108,7 +109,10 @@ export class ReconciliationEngineService {
 
       // Keep the partial apply in this transaction.
       const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
-        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
+        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx, {
+          amount: payment.amount,
+          currency: payment.currency,
+        });
 
       const partialMatch = await this.matching.tryPartialMatch(
         payment,
@@ -131,6 +135,7 @@ export class ReconciliationEngineService {
           appliedAmount,
           tenantId,
           tx,
+          { amount: payment.amount, currency: payment.currency },
         );
         if (!applied) {
           return {

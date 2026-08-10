@@ -38,8 +38,10 @@ export class ReconciliationService {
       // The scalar invoice_id claim consumes the entire payment row. Lock it so
       // a concurrent correction cannot change the amount after this equality
       // check and strand a residual with no allocation record.
-      const rows = await tx.$queryRaw<Array<{ amount: Prisma.Decimal }>>(
-        Prisma.sql`SELECT amount FROM payments WHERE id = ${paymentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+      const rows = await tx.$queryRaw<
+        Array<{ amount: Prisma.Decimal; currency: string | null }>
+      >(
+        Prisma.sql`SELECT amount, currency FROM payments WHERE id = ${paymentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
       );
       if (!rows[0]) {
         throw new NotFoundException(`Payment ${paymentId} not found`);
@@ -61,6 +63,7 @@ export class ReconciliationService {
         amount,
         tenantId,
         tx,
+        { amount: rows[0].amount, currency: rows[0].currency },
       );
     });
   }

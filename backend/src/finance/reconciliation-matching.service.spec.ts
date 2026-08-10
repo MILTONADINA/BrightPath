@@ -853,6 +853,7 @@ describe('ReconciliationMatchingService', () => {
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
+          amount: 100,
         },
         data: { invoice_id: 'i1' },
       });

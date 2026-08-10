@@ -428,9 +428,56 @@ describe('Financial API Service', () => {
       mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001' }] });
       const result = await fetchStudentsForStatements('school1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/list-for-statements', {
-        params: { school_id: 'school1' },
+        params: { school_id: 'school1', page: 1, limit: 100 },
       });
       expect(result).toEqual([{ id: 's1', admission_number: 'A001' }]);
+    });
+
+    it('loads students beyond the former 2000-row selector cap', async () => {
+      const students = Array.from({ length: 2001 }, (_, index) => ({
+        id: `student-${index + 1}`,
+        admission_number: `ADM-${index + 1}`,
+        profiles: {
+          full_name: `Student ${index + 1}`,
+          email: `student${index + 1}@example.com`,
+          school_id: 'school1',
+        },
+      }));
+      mockGet.mockImplementation(async (
+        _url: string,
+        config?: { params?: { page?: number } },
+      ) => {
+        const page = config?.params?.page;
+        if (page === undefined) {
+          return { data: students.slice(0, 2000), meta: { hasMore: true } };
+        }
+        const start = (page - 1) * 100;
+        return {
+          data: students.slice(start, start + 100),
+          meta: { page, limit: 100, hasMore: start + 100 < students.length },
+        };
+      });
+
+      const result = await fetchStudentsForStatements('school1');
+
+      expect(result).toHaveLength(2001);
+      expect(result.length).toBeGreaterThan(2000);
+      expect(result.at(-1)?.id).toBe('student-2001');
+      expect(mockGet).toHaveBeenCalledTimes(21);
+    });
+
+    it('stops the student selector on an empty page with stale hasMore metadata', async () => {
+      mockGet.mockReset()
+        .mockResolvedValueOnce({
+          data: [{ id: 'student-1', admission_number: 'ADM-1', profiles: {} }],
+          meta: { hasMore: true },
+        })
+        .mockResolvedValueOnce({ data: [], meta: { hasMore: true } });
+
+      const result = await fetchStudentsForStatements('school1');
+
+      expect(result).toHaveLength(1);
+      expect(mockGet).toHaveBeenCalledTimes(2);
     });
   });
 

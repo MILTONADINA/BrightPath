@@ -13,6 +13,7 @@ import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
 import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
 export { fetchStudentStatement } from './student-statement';
+export { fetchStudentsForStatements } from './statement-students';
 
 
 /**
@@ -36,20 +37,6 @@ export async function fetchStudentInvoices(studentId: string) {
 /**
  * Fetch detailed student statement (invoices + payments)
  */
-
-/**
- * Fetch students for statement generation
- */
-export async function fetchStudentsForStatements(schoolId: string) {
-    const { data } = await backendApi.get<{
-        id: string;
-        admission_number: string;
-        profiles: { full_name: string; email: string; school_id: string }
-    }[]>(`/finance/students/list-for-statements`, {
-        params: { school_id: schoolId }
-    });
-    return data;
-}
 
 /**
  * Get financial summary for a student

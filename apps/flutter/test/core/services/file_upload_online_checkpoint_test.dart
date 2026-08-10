@@ -255,6 +255,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
     );
 
     await expectLater(
@@ -287,6 +289,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -343,6 +347,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -383,6 +389,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -422,6 +430,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -465,6 +475,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -498,6 +510,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -527,6 +541,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -567,6 +583,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -615,6 +633,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -652,6 +672,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: _CheckpointProtocol(),
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -701,6 +723,8 @@ void main() {
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       reconcile: (_, __) async => reconcileCalls++,
     );
 

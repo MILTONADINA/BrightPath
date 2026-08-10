@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../auth/auth_service.dart';
 import '../offline/connectivity_monitor.dart';
 import '../offline/sync_queue.dart';
+import '../offline/sync_owner_scope.dart';
 import '../offline/sync_retry_policy.dart';
 import '../offline/sync_service.dart'
     show CurrentTenantIdProvider, CurrentUserIdProvider, syncQueueProvider;

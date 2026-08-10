@@ -75,7 +75,11 @@ void main() {
         () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(queue, () => 'user-42');
+      final enqueue = buildMessageOfflineEnqueue(
+        queue,
+        () => 'user-42',
+        tenantId: () => 'tenant-7',
+      );
 
       await enqueue(
         conversationId: 'conv-1',
@@ -93,6 +97,7 @@ void main() {
       expect(op.entityId, 'cmid-1');
       expect(op.id, 'message_cmid-1');
       expect(op.userId, 'user-42'); // F-008 shared-device fence
+      expect(op.tenantId, 'tenant-7');
       expect(op.data['conversationId'], 'conv-1');
       expect(op.data['content'], 'hi there');
       expect(op.data['clientMessageId'], 'cmid-1');
@@ -101,24 +106,48 @@ void main() {
       expect(op.data['replyToId'], 'parent-1');
     });
 
-    test(
-        'omits null optional fields and stamps an empty user id when signed out',
-        () async {
+    test('rejects enqueue while user ownership is unavailable', () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(queue, () => '');
-
-      await enqueue(
-        conversationId: 'conv-2',
-        content: 'plain',
-        clientMessageId: 'cmid-2',
-        contentType: 'text',
+      final enqueue = buildMessageOfflineEnqueue(
+        queue,
+        () => '',
+        tenantId: () => 'tenant-7',
       );
 
-      final op = queue.pending.single;
-      expect(op.userId, '');
-      expect(op.data.containsKey('attachmentUrl'), isFalse);
-      expect(op.data.containsKey('replyToId'), isFalse);
+      await expectLater(
+        enqueue(
+          conversationId: 'conv-2',
+          content: 'plain',
+          clientMessageId: 'cmid-2',
+          contentType: 'text',
+        ),
+        throwsStateError,
+      );
+
+      expect(queue.pending, isEmpty);
+    });
+
+    test('rejects enqueue while tenant ownership is unavailable', () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      final enqueue = buildMessageOfflineEnqueue(
+        queue,
+        () => 'user-42',
+        tenantId: () => '',
+      );
+
+      await expectLater(
+        enqueue(
+          conversationId: 'conv-2',
+          content: 'plain',
+          clientMessageId: 'cmid-2',
+          contentType: 'text',
+        ),
+        throwsStateError,
+      );
+
+      expect(queue.pending, isEmpty);
     });
   });
 

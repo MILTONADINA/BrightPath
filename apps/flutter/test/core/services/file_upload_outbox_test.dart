@@ -79,6 +79,8 @@ void main() {
       apiClient: _NoNetworkApiClient(),
       isOnline: () => false,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
     );
 
     await expectLater(
@@ -114,6 +116,8 @@ void main() {
       apiClient: _SignedUrlApiClient(),
       isOnline: () => false,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       reconcile: (_, __) async {
         expect(staged.existsSync(), isTrue);
         reconciled = true;
@@ -211,6 +215,8 @@ void main() {
       apiClient: _NoNetworkApiClient(),
       isOnline: () => false,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
     );
 
     await expectLater(

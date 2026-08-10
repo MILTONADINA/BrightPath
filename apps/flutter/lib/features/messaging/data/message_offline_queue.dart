@@ -5,6 +5,7 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/sync_queue.dart'
     show SyncOperation, SyncOperationType, SyncQueueManager;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../../../core/offline/sync_owner_scope.dart';
 import '../models/message_models.dart';
 import 'message_mappers.dart';
 
@@ -102,7 +103,7 @@ bool isOfflineSendError(Object error) {
 MessageOfflineEnqueue buildMessageOfflineEnqueue(
   SyncQueueManager queue,
   String Function() userId, {
-  String Function()? tenantId,
+  required String Function() tenantId,
 }) {
   return ({
     required String conversationId,
@@ -112,14 +113,18 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
     String? attachmentUrl,
     String? replyToId,
   }) async {
+    final owner = SyncOwnerScope.require(
+      tenantId: tenantId(),
+      userId: userId(),
+    );
     await queue.enqueue(
       SyncOperation(
         id: 'message_$clientMessageId',
         type: SyncOperationType.create,
         table: 'messages',
         entityId: clientMessageId,
-        tenantId: tenantId?.call() ?? '',
-        userId: userId(),
+        tenantId: owner.tenantId,
+        userId: owner.userId,
         data: {
           'conversationId': conversationId,
           'content': content,

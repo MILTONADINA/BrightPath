@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../auth/auth_service.dart';
 import '../auth/sync_session_fence.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
@@ -10,7 +11,12 @@ import 'sync_service.dart';
 
 class _BannerDismissedNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return false;
+  }
 
   void dismiss() => state = true;
   void show() => state = false;
@@ -23,7 +29,12 @@ final _bannerDismissedProvider =
 
 class _LastSeenFailedCountNotifier extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return 0;
+  }
 
   void update(int count) => state = count;
 }

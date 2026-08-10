@@ -21,6 +21,12 @@ const COLLECTIBLE_INVOICE_STATUSES = new Set<string>([
   INVOICE_STATUS.OVERDUE,
 ]);
 
+function encodeCsvCell(value: unknown): string {
+  const safeValue = neutralizeSpreadsheetValue(value);
+  const text = safeValue === null || safeValue === undefined ? "" : String(safeValue);
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
 export function useFinanceExport() {
   const { profile } = useAuth();
   const [showExportDialog, setShowExportDialog] = useState(false);
@@ -221,7 +227,7 @@ export function useFinanceExport() {
           ]),
         ];
         const csvContent = csvRows
-          .map((row) => row.map(neutralizeSpreadsheetValue).join(","))
+          .map((row) => row.map(encodeCsvCell).join(","))
           .join("\n");
 
         const blob = new Blob([csvContent], {

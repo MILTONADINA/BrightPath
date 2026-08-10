@@ -129,7 +129,7 @@ describe('useFinanceExport', () => {
     expect(csv).toContain('ada@example.com');
     expect(csv).toContain('Term 1');
     // Paid Amount column reflects amount_paid (2000), not 0; Outstanding = 3000.
-    expect(csv).toMatch(/Ada L,A1,ada@example.com,5000,2000,3000/);
+    expect(csv).toContain('"Ada L","A1","ada@example.com","5000","2000","3000"');
   });
 
   it('CSV export includes typed invoice and payment rows', async () => {
@@ -178,6 +178,46 @@ describe('useFinanceExport', () => {
     expect(rows[1]).toContain('INV-PAY');
     expect(rows[2]).toContain('Payment');
     expect(rows[2]).toContain('PAY-001');
+  });
+
+  it('CSV quotes delimiters and preserves spreadsheet-formula neutralization', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        invoice_number: 'INV-CSV',
+        student_name: 'Kamau, "Amina"\nSenior',
+        admission_number: 'ADM-CSV',
+        student_email: '=HYPERLINK("https://invalid.example")',
+        term_name: 'Term 1',
+        total_amount: 5000,
+        amount_paid: 1000,
+        status: 'partial',
+        due_date: '2026-08-01',
+      },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
+      capturedBlob = blob;
+      return 'blob:csv-escaped';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices).toHaveLength(1));
+    act(() => result.current.setExportFormat('csv'));
+    await act(async () => { await result.current.handleExport(); });
+
+    expect(capturedBlob).toBeDefined();
+    const csv = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsText(capturedBlob!);
+    });
+    expect(csv.length).toBeGreaterThan(0);
+    expect(csv).toContain('"Record Type","Invoice Number"');
+    expect(csv).toContain('"Kamau, ""Amina""\nSenior"');
+    expect(csv).toContain('"\'=HYPERLINK(""https://invalid.example"")"');
   });
 
   it('Excel payment rows map the canonical flat payment wire fields', async () => {

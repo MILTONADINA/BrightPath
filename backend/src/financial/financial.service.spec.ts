@@ -1251,6 +1251,11 @@ describe('FinancialService', () => {
             create: jest.fn().mockResolvedValue({ id: 'pay-live' }),
             findFirst: jest.fn().mockResolvedValue(null),
           },
+          idempotency_keys: {
+            create: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
           invoices: {
             findFirst: jest.fn().mockResolvedValue({
               student_id: 'stu-1',
@@ -1432,6 +1437,25 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
+      it('does not contact Daraja when a concurrent request owns the invoice reservation', async () => {
+        livePrisma.payments.findFirst.mockResolvedValue(null);
+        livePrisma.idempotency_keys.create.mockRejectedValue({ code: 'P2002' });
+        livePrisma.idempotency_keys.updateMany.mockResolvedValue({ count: 0 });
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000,
+            invoice_id: 'inv-1',
+          }),
+        ).rejects.toThrow('already in progress');
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(livePrisma.payments.create).not.toHaveBeenCalled();
+
+        fetchSpy.mockRestore();
+      });
+
       // R12-05: a DB failure persisting the pending row AFTER a live STK push
       // must surface a reconcilable 502 PAYMENT_GATEWAY_ERROR — never a silent
       // 500 or a success — so the orphaned charge can be reconciled rather than
@@ -1479,6 +1503,7 @@ describe('FinancialService', () => {
             invoiceId: 'inv-1',
           }),
         });
+        expect(livePrisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
 
         fetchSpy.mockRestore();
       });
@@ -1499,6 +1524,7 @@ describe('FinancialService', () => {
         ).rejects.toThrow(
           'M-Pesa OAuth token request failed (401): Unauthorized',
         );
+        expect(livePrisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
 
         fetchSpy.mockRestore();
       });

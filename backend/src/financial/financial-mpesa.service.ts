@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -9,7 +10,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
 import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
-import { getMpesaAccessToken } from './financial-mpesa-daraja.helper';
+import {
+  generateMpesaPassword,
+  getMpesaAccessToken,
+} from './financial-mpesa-daraja.helper';
+import {
+  releaseInvoicePaymentAttempt,
+  reserveInvoicePaymentAttempt,
+} from '../finance/pending-payment-idempotency.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -45,18 +53,6 @@ export class FinancialMpesaService {
       this.mpesaConsumerSecret &&
       this.mpesaPasskey
     );
-  }
-
-  private generateMpesaPassword(): { timestamp: string; password: string } {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const timestamp =
-      `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-      `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const password = Buffer.from(
-      `${this.mpesaShortcode}${this.mpesaPasskey}${timestamp}`,
-    ).toString('base64');
-    return { timestamp, password };
   }
 
   async initiateMpesaPayment(
@@ -109,60 +105,72 @@ export class FinancialMpesaService {
       : null;
     if (inFlight) return inFlight;
 
-    const accessToken = await getMpesaAccessToken(
-      this.mpesaBaseUrl,
-      this.mpesaConsumerKey,
-      this.mpesaConsumerSecret,
-    );
-    const { timestamp, password } = this.generateMpesaPassword();
-
-    const stkPayload = {
-      BusinessShortCode: this.mpesaShortcode,
-      Password: password,
-      Timestamp: timestamp,
-      TransactionType: 'CustomerPayBillOnline',
-      Amount: amount,
-      PartyA: phoneNumber,
-      PartyB: this.mpesaShortcode,
-      PhoneNumber: phoneNumber,
-      CallBackURL: this.mpesaCallbackUrl || `${this.mpesaBaseUrl}/callback`,
-      AccountReference: accountReference,
-      TransactionDesc: transactionDesc,
-    };
-
-    const res = await fetch(
-      `${this.mpesaBaseUrl}/mpesa/stkpush/v1/processrequest`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(stkPayload),
-        // Cap a reachable-but-hung Daraja host so it can't pin the serverless
-        // invocation to undici's ~300s default; AbortError propagates as a 5xx.
-        signal: AbortSignal.timeout(15000),
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error(
-        `M-Pesa STK Push request failed (${res.status}): ${await res.text()}`,
-      );
+    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
+      tenantId,
+      invoiceId: invoiceId!,
+      paymentMethod: 'mpesa',
+      nowMs: Date.now(),
+    });
+    if (!reservation) {
+      throw new ConflictException('M-Pesa payment already in progress');
     }
 
-    const stkResponse = (await res.json()) as {
+    let stkResponse: {
       MerchantRequestID: string;
       CheckoutRequestID: string;
       ResponseCode: string;
       ResponseDescription: string;
       CustomerMessage: string;
     };
-
-    if (stkResponse.ResponseCode !== '0') {
-      throw new Error(
-        `M-Pesa STK Push rejected: ${stkResponse.ResponseDescription}`,
+    try {
+      const accessToken = await getMpesaAccessToken(
+        this.mpesaBaseUrl,
+        this.mpesaConsumerKey,
+        this.mpesaConsumerSecret,
       );
+      const { timestamp, password } = generateMpesaPassword(
+        this.mpesaShortcode,
+        this.mpesaPasskey,
+      );
+      const res = await fetch(
+        `${this.mpesaBaseUrl}/mpesa/stkpush/v1/processrequest`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            BusinessShortCode: this.mpesaShortcode,
+            Password: password,
+            Timestamp: timestamp,
+            TransactionType: 'CustomerPayBillOnline',
+            Amount: amount,
+            PartyA: phoneNumber,
+            PartyB: this.mpesaShortcode,
+            PhoneNumber: phoneNumber,
+            CallBackURL:
+              this.mpesaCallbackUrl || `${this.mpesaBaseUrl}/callback`,
+            AccountReference: accountReference,
+            TransactionDesc: transactionDesc,
+          }),
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+      if (!res.ok) {
+        throw new Error(
+          `M-Pesa STK Push request failed (${res.status}): ${await res.text()}`,
+        );
+      }
+      stkResponse = (await res.json()) as typeof stkResponse;
+      if (stkResponse.ResponseCode !== '0') {
+        throw new Error(
+          `M-Pesa STK Push rejected: ${stkResponse.ResponseDescription}`,
+        );
+      }
+    } catch (error) {
+      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
+      throw error;
     }
 
     // R12-05: STK prompt is live; persist the pending row so the webhook can

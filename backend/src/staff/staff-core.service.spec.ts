@@ -89,7 +89,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
       select: { role: true },
-      take: 100,
+      distinct: ['role'],
     });
     expect(inviteUserByEmail).toHaveBeenCalledWith('a@b.c', {
       data: {
@@ -238,7 +238,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
       select: { role: true },
-      take: 100,
+      distinct: ['role'],
     });
     expect(inviteUserByEmail).not.toHaveBeenCalled();
     expect($transaction).not.toHaveBeenCalled();

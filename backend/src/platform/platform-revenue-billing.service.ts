@@ -118,6 +118,6 @@ export class PlatformRevenueBillingService {
 
   /** GET /platform/revenue/outstanding — unpaid invoices rolled up per tenant. */
   async getOutstanding(): Promise<OutstandingData[]> {
-    return getOutstandingSubscriptions(this.prisma);
+    return getOutstandingSubscriptions(this.prisma, this.fx);
   }
 }

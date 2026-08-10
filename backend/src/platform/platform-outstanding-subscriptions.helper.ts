@@ -1,11 +1,20 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { round2, toIso } from './revenue-math.util';
+import {
+  CurrencyBucket,
+  foldRevenueByCurrency,
+} from './platform-revenue-currency.helper';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { toIso } from './revenue-math.util';
 
 export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
   amount: number;
+  currency: string;
+  byCurrency: CurrencyBucket[];
+  mixedCurrency: boolean;
+  unconvertedCurrencies: string[];
   due_date: string;
   days_overdue: number;
   invoice_count: number;
@@ -24,6 +33,7 @@ const DAY_MS = 1000 * 60 * 60 * 24;
 /** Platform receivables come only from BrightPath's tenant subscription ledger. */
 export async function getOutstandingSubscriptions(
   prisma: PrismaService,
+  fxService: PlatformRevenueFxService,
 ): Promise<OutstandingData[]> {
   const invoices = await prisma.subscription_invoices.findMany({
     // prisma-scan-allow-unbounded: platform-wide outstanding-balance report
@@ -66,7 +76,7 @@ export async function getOutstandingSubscriptions(
     string,
     {
       tenant_name: string;
-      amount: number;
+      byCurrency: Map<string, number>;
       earliest_due: Date;
       invoice_count: number;
     }
@@ -82,11 +92,14 @@ export async function getOutstandingSubscriptions(
     if (outstanding <= 0) continue;
     const entry = byTenant.get(invoice.tenant_id) ?? {
       tenant_name: nameByTenant.get(invoice.tenant_id) ?? '',
-      amount: 0,
+      byCurrency: new Map<string, number>(),
       earliest_due: invoice.due_date,
       invoice_count: 0,
     };
-    entry.amount += outstanding;
+    entry.byCurrency.set(
+      currency,
+      (entry.byCurrency.get(currency) ?? 0) + outstanding,
+    );
     entry.invoice_count += 1;
     if (invoice.due_date < entry.earliest_due) {
       entry.earliest_due = invoice.due_date;
@@ -95,15 +108,32 @@ export async function getOutstandingSubscriptions(
   }
 
   const now = Date.now();
-  return Array.from(byTenant.entries()).map(([tenant_id, entry]) => ({
-    tenant_id,
-    tenant_name: entry.tenant_name,
-    amount: round2(entry.amount),
-    due_date: toIso(entry.earliest_due),
-    days_overdue: Math.max(
-      0,
-      Math.floor((now - entry.earliest_due.getTime()) / DAY_MS),
-    ),
-    invoice_count: entry.invoice_count,
-  }));
+  const currencies = Array.from(byTenant.values()).flatMap((entry) =>
+    Array.from(entry.byCurrency.keys()),
+  );
+  const fx = await fxService.rateTable(currencies);
+  return Array.from(byTenant.entries()).map(([tenant_id, entry]) => {
+    const converted = foldRevenueByCurrency(
+      Array.from(entry.byCurrency, ([currency, revenue]) => ({
+        currency,
+        revenue,
+      })),
+      fx,
+    );
+    return {
+      tenant_id,
+      tenant_name: entry.tenant_name,
+      amount: converted.revenue,
+      currency: converted.currency,
+      byCurrency: converted.byCurrency,
+      mixedCurrency: converted.mixedCurrency,
+      unconvertedCurrencies: converted.unconvertedCurrencies,
+      due_date: toIso(entry.earliest_due),
+      days_overdue: Math.max(
+        0,
+        Math.floor((now - entry.earliest_due.getTime()) / DAY_MS),
+      ),
+      invoice_count: entry.invoice_count,
+    };
+  });
 }

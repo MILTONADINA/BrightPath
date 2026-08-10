@@ -27,7 +27,13 @@ describe('PlatformRevenueBillingService', () => {
       subscription_payments: { groupBy: jest.fn().mockResolvedValue([]) },
       country_presets: { findMany: jest.fn() },
     };
-    rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
+    rates = {
+      getRate: jest.fn().mockImplementation(({ from, to }) =>
+        Promise.resolve({
+          rate: from === 'USD' && to === 'KES' ? 1 : null,
+        }),
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -254,6 +260,52 @@ describe('PlatformRevenueBillingService', () => {
   });
 
   describe('getOutstanding', () => {
+    it('converts subscription receivables into the platform reporting currency', async () => {
+      prisma.subscription_invoices.findMany.mockResolvedValue([
+        {
+          id: 'si-usd',
+          tenant_id: 't1',
+          total_amount: 100,
+          currency: 'USD',
+          due_date: new Date(),
+        },
+      ]);
+      rates.getRate.mockImplementation(({ from, to }: Record<string, string>) =>
+        Promise.resolve({ rate: from === 'USD' && to === 'KES' ? 130 : null }),
+      );
+
+      const [result] = await service.getOutstanding();
+
+      expect(result).toMatchObject({
+        amount: 13_000,
+        currency: 'KES',
+        byCurrency: [{ currency: 'USD', revenue: 100 }],
+        unconvertedCurrencies: [],
+      });
+    });
+
+    it('does not treat an unknown subscription currency as KES at parity', async () => {
+      prisma.subscription_invoices.findMany.mockResolvedValue([
+        {
+          id: 'si-ghs',
+          tenant_id: 't1',
+          total_amount: 900_000,
+          currency: 'GHS',
+          due_date: new Date(),
+        },
+      ]);
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const [result] = await service.getOutstanding();
+
+      expect(result).toMatchObject({
+        amount: 0,
+        currency: 'KES',
+        byCurrency: [{ currency: 'GHS', revenue: 900_000 }],
+        unconvertedCurrencies: ['GHS'],
+      });
+    });
+
     it('never reports parent fee invoices as BrightPath receivables', async () => {
       prisma.invoices.findMany.mockResolvedValue([
         {

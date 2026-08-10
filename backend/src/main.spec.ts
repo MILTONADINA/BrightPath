@@ -321,6 +321,13 @@ describe('main.ts bootstrap', () => {
     // F-073: origin is now a function callback, not a static array. Exercise it.
     expect(typeof corsCall.origin).toBe('function');
     expect(corsCall.credentials).toBe(true);
+    expect(corsCall.allowedHeaders).toEqual(
+      expect.arrayContaining([
+        'X-Request-Id',
+        'Idempotency-Key',
+        'X-Idempotency-Key',
+      ]),
+    );
 
     const callOrigin = (origin: string | undefined) => {
       const cb = jest.fn();

@@ -119,6 +119,8 @@ export function configureApp(
         'Accept',
         'X-Requested-With',
         'X-BrightPath-Surface',
+        'X-Request-Id',
+        'Idempotency-Key',
         'X-Idempotency-Key',
       ],
     });

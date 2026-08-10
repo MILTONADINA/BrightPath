@@ -211,10 +211,20 @@ describe('useFinanceExport', () => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
     const summary = workbook.getWorksheet('Summary')!;
+    const invoiceSheet = workbook.getWorksheet('Invoices')!;
+    const invoiceRows = invoiceSheet.getRows(2, 5);
 
     expect(summary.getRow(2).values).toEqual([undefined, 'Total Invoices', 5]);
     expect(summary.getRow(3).values).toEqual([undefined, 'Total Expected', 150]);
     expect(summary.getRow(5).values).toEqual([undefined, 'Total Outstanding', 80]);
+    expect(invoiceRows).toHaveLength(5);
+    expect(invoiceRows?.map((row) => [row.getCell(1).value, row.getCell(7).value])).toEqual([
+      ['PENDING', 80],
+      ['PAID', 0],
+      ['DRAFT', 0],
+      ['CANCELLED', 0],
+      ['REFUNDED', 0],
+    ]);
   });
 });
 

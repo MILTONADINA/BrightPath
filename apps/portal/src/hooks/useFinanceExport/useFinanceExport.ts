@@ -84,7 +84,9 @@ export function useFinanceExport() {
         "Student Email": invoice.student_email || "N/A",
         "Total Amount": invoice.total_amount || 0,
         "Paid Amount": invoice.amount_paid || 0,
-        Outstanding: (invoice.total_amount || 0) - (invoice.amount_paid || 0),
+        Outstanding: COLLECTIBLE_INVOICE_STATUSES.has(invoice.status)
+          ? (invoice.total_amount || 0) - (invoice.amount_paid || 0)
+          : 0,
         Status: invoice.status || "N/A",
         "Due Date": invoice.due_date
           ? new Date(invoice.due_date).toLocaleDateString()

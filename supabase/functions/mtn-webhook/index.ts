@@ -2,7 +2,11 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildMtnPaymentNotification } from "./payment-notification.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
-import { transitionPaymentState } from "../_shared/mobile-money-payment-state.ts";
+import {
+  hasAuthenticatedAmountMismatch,
+  quarantineAuthenticatedAmountMismatch,
+  transitionPaymentState,
+} from "../_shared/mobile-money-payment-state.ts";
 import {
   settleMobileMoneyFeePayment,
   settleMobileMoneySubscriptionPayment,
@@ -80,7 +84,7 @@ const handleMtnWebhook = async (req: Request) => {
     // first and fall back to the subscription table.
 
     // --- Idempotency check (both tables) ---
-    // If this transaction was already processed (completed or failed), return 200 immediately.
+    // If this transaction is already terminal, return 200 immediately.
     const { data: existingPayment, error: existingPaymentError } =
       await supabase
         .from("payments")
@@ -100,7 +104,7 @@ const handleMtnWebhook = async (req: Request) => {
         .from("subscription_payments")
         .select("id, status")
         .eq("payment_reference", referenceId)
-        .in("status", ["completed", "failed"])
+        .in("status", ["completed", "failed", "refund_required"])
         .maybeSingle();
     if (existingSubError) {
       throw new Error(
@@ -157,6 +161,7 @@ const handleMtnWebhook = async (req: Request) => {
         status,
         data.amount,
         data.reason,
+        data.financialTransactionId,
       );
       if (!reconciled) {
         // The transactional settlement RPC failed and PostgreSQL rolled every
@@ -184,48 +189,46 @@ const handleMtnWebhook = async (req: Request) => {
       // --- Amount validation ---
       // Verify the callback amount matches the pending payment amount (within 0.01 tolerance).
       const callbackAmount = data.amount;
-      if (callbackAmount !== undefined && callbackAmount !== null) {
-        if (Math.abs(Number(callbackAmount) - pendingPayment.amount) > 0.01) {
+      if (
+        hasAuthenticatedAmountMismatch(pendingPayment.amount, callbackAmount)
+      ) {
+        console.error(
+          "[MTN Webhook] Amount mismatch! Expected:",
+          pendingPayment.amount,
+          "Received:",
+          callbackAmount,
+          "RefId:",
+          referenceId,
+        );
+        const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
+          table: "payments",
+          paymentId: pendingPayment.id,
+          tenantId: pendingPayment.tenant_id,
+          invoiceId: pendingPayment.invoice_id,
+          provider: "mtn",
+          eventReference: referenceId,
+          providerReference: data.financialTransactionId,
+          expectedAmount: pendingPayment.amount,
+          callbackAmount,
+          existingMetadata: pendingPayment.metadata as
+            | Record<string, unknown>
+            | null,
+        });
+        if (mismatch.state === "retryable-error") {
           console.error(
-            "[MTN Webhook] Amount mismatch! Expected:",
-            pendingPayment.amount,
-            "Received:",
-            callbackAmount,
-            "RefId:",
-            referenceId,
+            "[MTN Webhook] Failed to persist amount mismatch:",
+            mismatch.error,
           );
-          // Mark as failed due to amount mismatch — do not credit the invoice
-          const mismatch = await transitionPaymentState(supabase, {
-            table: "payments",
-            id: pendingPayment.id,
-            tenantId: pendingPayment.tenant_id,
-            fromStatus: "pending",
-            values: {
-              status: "failed",
-              metadata: {
-                ...(pendingPayment.metadata as Record<string, unknown> || {}),
-                error: "Amount mismatch",
-                expected_amount: pendingPayment.amount,
-                callback_amount: callbackAmount,
-              },
-            },
-          });
-          if (mismatch.state === "retryable-error") {
-            console.error(
-              "[MTN Webhook] Failed to persist amount mismatch:",
-              mismatch.error,
-            );
-            return new Response(
-              JSON.stringify({ error: "Amount mismatch update failed" }),
-              { status: 500, headers: JSON_HEADERS },
-            );
-          }
-
-          return new Response(JSON.stringify({ error: "Amount mismatch" }), {
-            status: 200,
-            headers: JSON_HEADERS,
-          });
+          return new Response(
+            JSON.stringify({ error: "Amount mismatch update failed" }),
+            { status: 500, headers: JSON_HEADERS },
+          );
         }
+
+        return new Response(JSON.stringify({ error: "Amount mismatch" }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
       }
 
       // One database transaction claims the payment, credits the invoice, and
@@ -378,36 +381,38 @@ export async function reconcileSubscription(
   status: string,
   callbackAmount: number | string | undefined,
   _reason: string | undefined,
+  providerReference?: string,
 ): Promise<boolean> {
   if (status === "SUCCESSFUL") {
     // Amount validation (defence-in-depth).
-    if (callbackAmount !== undefined && callbackAmount !== null) {
-      if (Math.abs(Number(callbackAmount) - pendingSub.amount) > 0.01) {
+    if (hasAuthenticatedAmountMismatch(pendingSub.amount, callbackAmount)) {
+      console.error(
+        "[MTN Webhook] Subscription amount mismatch! Expected:",
+        pendingSub.amount,
+        "Received:",
+        callbackAmount,
+      );
+      const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
+        table: "subscription_payments",
+        paymentId: pendingSub.id,
+        tenantId: pendingSub.tenant_id,
+        invoiceId: pendingSub.invoice_id,
+        provider: "mtn",
+        eventReference:
+          (pendingSub as { payment_reference?: string }).payment_reference ??
+            pendingSub.id,
+        providerReference,
+        expectedAmount: pendingSub.amount,
+        callbackAmount,
+      });
+      if (mismatch.state === "retryable-error") {
         console.error(
-          "[MTN Webhook] Subscription amount mismatch! Expected:",
-          pendingSub.amount,
-          "Received:",
-          callbackAmount,
+          "[MTN Webhook] Subscription mismatch marker failed:",
+          mismatch.error,
         );
-        const mismatch = await transitionPaymentState(supabase, {
-          table: "subscription_payments",
-          id: pendingSub.id,
-          tenantId: pendingSub.tenant_id,
-          fromStatus: "pending",
-          values: {
-            status: "failed",
-            processed_at: new Date().toISOString(),
-          },
-        });
-        if (mismatch.state === "retryable-error") {
-          console.error(
-            "[MTN Webhook] Subscription mismatch marker failed:",
-            mismatch.error,
-          );
-          return false;
-        }
-        return true;
+        return false;
       }
+      return true;
     }
 
     // Claim the payment and mark its invoice paid in one database transaction.

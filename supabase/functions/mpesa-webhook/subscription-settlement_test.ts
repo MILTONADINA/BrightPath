@@ -217,8 +217,13 @@ Deno.test("handler requests provider retry before its generic accepted ACK", asy
   assertEquals(retryBranch >= 0 && retryBranch < acceptedAck, true);
   assertEquals(
     src.match(/await settleSubscriptionPayment\(/g)?.length,
+    1,
+    "ordinary subscription callbacks must use the checked settlement write",
+  );
+  assertEquals(
+    src.match(/await quarantineAuthenticatedAmountMismatch\(/g)?.length,
     2,
-    "normal and amount-mismatch subscription paths must use checked writes",
+    "captured fee and subscription mismatches must use durable quarantine",
   );
 });
 

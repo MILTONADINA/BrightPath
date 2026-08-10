@@ -25,6 +25,7 @@ type PaymentRow = {
   amount: number;
   payment_reference: string;
   receipt_number?: string;
+  metadata?: Record<string, unknown> | null;
 };
 
 type SubscriptionPaymentRow = PaymentRow;
@@ -397,7 +398,7 @@ Deno.test("subscription ResultCode 0 with valid matching metadata settles atomic
   );
 });
 
-Deno.test("subscription ResultCode 0 requires the provider amount to match stored Decimal", async () => {
+Deno.test("subscription ResultCode 0 quarantines captured cash when the provider amount differs", async () => {
   const fake = fakeSupabase({
     includePayment: false,
     includeSubscription: true,
@@ -409,13 +410,40 @@ Deno.test("subscription ResultCode 0 requires the provider amount to match store
     "196.201.214.200",
   );
 
-  assertEquals(fake.subscriptionPayment.status, "failed");
+  assertEquals(fake.subscriptionPayment.status, "refund_required");
   assertEquals(
     fake.rpcCalls.some((call) =>
       call.fn === "settle_mobile_money_subscription_payment"
     ),
     false,
   );
+  assertEquals(fake.webhookLogs[0].event_type, "authenticated_amount_mismatch");
+  assertEquals(
+    (fake.webhookLogs[0].payload as Record<string, unknown>).provider_reference,
+    "TGP7ABC123",
+  );
+});
+
+Deno.test("fee ResultCode 0 quarantines mismatched captured cash without crediting an invoice", async () => {
+  const fake = fakeSupabase();
+
+  await processCallback(
+    fake.client,
+    callback("mismatched_amount"),
+    "196.201.214.200",
+  );
+
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.payment.invoice_id, null);
+  assertEquals(fake.payment.metadata?.needs_review, true);
+  assertEquals(
+    fake.payment.metadata?.review_reason,
+    "authenticated_amount_mismatch",
+  );
+  assertEquals(fake.payment.metadata?.callback_amount, 999);
+  assertEquals(fake.payment.metadata?.provider_reference, "TGP7ABC123");
+  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.webhookLogs[0].event_type, "authenticated_amount_mismatch");
 });
 
 for (

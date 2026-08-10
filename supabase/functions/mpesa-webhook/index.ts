@@ -2,6 +2,10 @@ import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { timingSafeEqual } from '../_shared/constant-time.ts'
 import {
+    hasAuthenticatedAmountMismatch,
+    quarantineAuthenticatedAmountMismatch,
+} from '../_shared/mobile-money-payment-state.ts'
+import {
     type MobileMoneySettlementClient,
     settleMobileMoneyFeePayment,
     settleMobileMoneySubscriptionPayment,
@@ -126,6 +130,8 @@ export type PendingSubscriptionPayment = {
     id: string
     tenant_id: string
     invoice_id: string | null
+    amount?: number | string | null
+    payment_reference?: string | null
 }
 
 export class RetryableMpesaSettlementError extends Error {}
@@ -683,13 +689,13 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
         // --- Amount validation (defence-in-depth) ----------------------------
         // The callback reports its own amount; never trust it to credit the
         // invoice. Verify it matches the stored pending amount (within 0.01
-        // tolerance) exactly like the MTN/Airtel webhooks. On mismatch, mark
-        // the payment 'failed' and do NOT credit anything.
+        // tolerance) exactly like the MTN/Airtel webhooks. On mismatch,
+        // quarantine the captured cash for review and do NOT credit anything.
         if (
             status === 'completed' &&
             details &&
             details.amount !== undefined && details.amount !== null &&
-            Math.abs(Number(details.amount) - Number(pendingPayment.amount)) > 0.01
+            hasAuthenticatedAmountMismatch(pendingPayment.amount, details.amount)
         ) {
             console.error(
                 '[M-Pesa Webhook] Amount mismatch! Expected:',
@@ -699,17 +705,24 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            const { error: mismatchUpdateError } = await supabase
-                .from('payments')
-                .update({ status: 'failed', updated_at: new Date().toISOString() })
-                .eq('id', pendingPayment.id)
-                .eq('status', 'pending')
-            if (mismatchUpdateError) {
+            const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
+                table: 'payments',
+                paymentId: pendingPayment.id,
+                tenantId: pendingPayment.tenant_id,
+                invoiceId: pendingPayment.invoice_id,
+                provider: 'mpesa',
+                eventReference: CheckoutRequestID,
+                providerReference: details.mpesaReceiptNumber,
+                expectedAmount: pendingPayment.amount,
+                callbackAmount: details.amount,
+                existingMetadata: pendingPayment.metadata,
+            })
+            if (mismatch.state === 'retryable-error') {
                 throw new RetryableMpesaSettlementError(
                     `Failed to mark amount-mismatched payment ${pendingPayment.id}: ${
-                        mismatchUpdateError instanceof Error
-                            ? mismatchUpdateError.message
-                            : String(mismatchUpdateError)
+                        mismatch.error instanceof Error
+                            ? mismatch.error.message
+                            : String(mismatch.error)
                     }`,
                 )
             }
@@ -830,12 +843,12 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
         // Never trust the callback-reported amount to mark the subscription
         // invoice paid. Verify it matches the stored pending amount (within
         // 0.01) exactly like the student-fee branch above and the MTN/Airtel
-        // webhooks. On mismatch, mark the payment 'failed' and credit nothing.
+        // webhooks. On mismatch, queue a refund and credit nothing.
         if (
             status === 'completed' &&
             details &&
             details.amount !== undefined && details.amount !== null &&
-            Math.abs(Number(details.amount) - Number(pendingSub.amount)) > 0.01
+            hasAuthenticatedAmountMismatch(pendingSub.amount, details.amount)
         ) {
             console.error(
                 '[M-Pesa Webhook] Subscription amount mismatch! Expected:',
@@ -845,7 +858,24 @@ export async function processCallback(supabase: any, callback: MpesaCallback, so
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            await settleSubscriptionPayment(supabase, pendingSub, 'failed')
+            const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
+                table: 'subscription_payments',
+                paymentId: pendingSub.id,
+                tenantId: pendingSub.tenant_id,
+                invoiceId: pendingSub.invoice_id,
+                provider: 'mpesa',
+                eventReference: CheckoutRequestID,
+                providerReference: details.mpesaReceiptNumber,
+                expectedAmount: pendingSub.amount,
+                callbackAmount: details.amount,
+            })
+            if (mismatch.state === 'retryable-error') {
+                throw new RetryableMpesaSettlementError(
+                    `Failed to quarantine amount-mismatched subscription payment ${pendingSub.id}: ${
+                        errorText(mismatch.error)
+                    }`,
+                )
+            }
 
             await logCallback(supabase, callback, sourceIP)
             return

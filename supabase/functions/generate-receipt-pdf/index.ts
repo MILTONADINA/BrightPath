@@ -5,6 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isReceiptPrivileged } from "./receipt-authz.ts";
+import {
+  canonicalPaymentDate,
+  directPaymentStudent,
+} from "./receipt-identity.ts";
 
 interface ReceiptRequest {
   payment_id: string;
@@ -75,21 +79,21 @@ serve(async (req: Request) => {
         currency,
         payment_method,
         payment_reference,
+        payment_date,
+        receipt_number,
+        student_id,
         status,
-        created_at,
-        invoice:invoices(
-          student_id,
-          student:students(
-            first_name,
-            last_name,
-            admission_number,
-            profile_id
-          )
+        student:students!inner(
+          first_name,
+          last_name,
+          admission_number,
+          profile_id
         )
       `
       )
       .eq("id", payment_id)
       .eq("tenant_id", tenantId)
+      .eq("student.tenant_id", tenantId)
       .is("deleted_at", null)
       .maybeSingle();
 
@@ -99,24 +103,21 @@ serve(async (req: Request) => {
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const receiptStudent = directPaymentStudent(payment.student);
 
     // Fail-closed ownership gate for non-privileged callers (student/parent).
     // A student may pull only the receipt for THEIR OWN payment
-    // (invoice.student.profile_id === callerUserId); a parent only one for a
+    // (payment.student.profile_id === callerUserId); a parent only one for a
     // child they are verifiably linked to via parent_student_links. Anyone else
     // gets 404 (never leak existence/identity of a cross-account payment).
     if (!callerPrivileged) {
-      const studentRef = (payment.invoice as {
-        student_id?: string;
-        student?: { profile_id?: string } | null;
-      } | null) ?? null;
-      let allowed = studentRef?.student?.profile_id === callerUserId;
-      if (!allowed && studentRef?.student_id) {
+      let allowed = receiptStudent?.profile_id === callerUserId;
+      if (!allowed && payment.student_id) {
         const { data: link } = await supabase
           .from("parent_student_links")
           .select("id")
           .eq("parent_id", callerUserId)
-          .eq("student_id", studentRef.student_id)
+          .eq("student_id", payment.student_id)
           .eq("tenant_id", tenantId)
           .maybeSingle();
         allowed = !!link;
@@ -136,21 +137,10 @@ serve(async (req: Request) => {
       .eq("id", payment.tenant_id)
       .single();
 
-    // PostgREST types the to-one invoice/student embeds as arrays, but they
-    // resolve to objects at runtime (the ownership gate above casts the same
-    // way). Cast once so the receipt fields read the real object shape.
-    const receiptStudent = (payment.invoice as {
-      student?: {
-        first_name?: string;
-        last_name?: string;
-        admission_number?: string;
-      } | null;
-    } | null)?.student;
-
     // Generate receipt HTML (will be converted to PDF by client or separate service)
     const receiptHtml = generateReceiptHtml({
-      receipt_number: `RCP-${payment_id.substring(0, 8).toUpperCase()}`,
-      date: new Date(payment.created_at).toLocaleDateString(),
+      receipt_number: payment.receipt_number,
+      date: canonicalPaymentDate(payment.payment_date),
       school_name: tenant?.name || "School",
       student_name: `${receiptStudent?.first_name || ""} ${
         receiptStudent?.last_name || ""
@@ -170,7 +160,7 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: true,
         receipt_html: receiptHtml,
-        receipt_number: `RCP-${payment_id.substring(0, 8).toUpperCase()}`,
+        receipt_number: payment.receipt_number,
       }),
       {
         status: 200,

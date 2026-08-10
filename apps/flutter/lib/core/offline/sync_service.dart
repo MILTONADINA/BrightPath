@@ -152,6 +152,8 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
+        } on CreateReplayConflict catch (e) {
+          await _queue.markConflicted(op.id, e.message);
         } on FileUploadNonRetryableException catch (e) {
           // R4-44: source file gone — dead-letter (banner shows it), not drop.
           await _queue.markFailed(op.id, e.message, permanent: true);

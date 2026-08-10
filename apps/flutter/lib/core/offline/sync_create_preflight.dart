@@ -3,6 +3,15 @@ import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import 'sync_operation.dart';
 
+class CreateReplayConflict implements Exception {
+  final String message;
+
+  const CreateReplayConflict(this.message);
+
+  @override
+  String toString() => message;
+}
+
 /// Detects a stable-ID attendance create that already committed before its
 /// response was lost. Replaying that stale roster could overwrite a newer edit.
 Future<bool> createReplayAlreadyCommitted(
@@ -20,18 +29,45 @@ Future<bool> createReplayAlreadyCommitted(
         await api.get<Object?>('/attendance/records/${operation.entityId}');
     return _responseMatchesOperation(response.data, operation);
   } on DioException catch (error) {
-    if (error.response?.statusCode == 404) return false;
+    if (error.response?.statusCode == 404) {
+      return _checkAttendanceNaturalKey(api, operation);
+    }
     rethrow;
   }
 }
 
-bool _responseMatchesOperation(Object? body, SyncOperation operation) {
+Future<bool> _checkAttendanceNaturalKey(
+  ApiClient api,
+  SyncOperation operation,
+) async {
+  final classId = operation.data['class_id'];
+  final date = _datePart(operation.data['date']);
+  if (classId is! String || classId.isEmpty || date == null) return false;
+  final response = await api.get<Object?>(
+    '/attendance/records',
+    queryParameters: {'class_id': classId, 'date': date, 'limit': 1},
+  );
+  final record = _unwrapNaturalRecord(response.data);
+  if (record == null) return false;
+  if (_responseMatchesOperation(record, operation, requireId: false)) {
+    return true;
+  }
+  throw const CreateReplayConflict(
+    'Attendance for this class and date changed after the queued save.',
+  );
+}
+
+bool _responseMatchesOperation(
+  Object? body,
+  SyncOperation operation, {
+  bool requireId = true,
+}) {
   final record = _unwrapRecord(body);
   if (record == null) return false;
   final queued = operation.data;
   final serverDate = _datePart(record['date']);
   final queuedDate = _datePart(queued['date']);
-  if (!_sameRequiredString(record['id'], queued['id']) ||
+  if ((requireId && !_sameRequiredString(record['id'], queued['id'])) ||
       !_sameRequiredString(record['class_id'], queued['class_id']) ||
       serverDate == null ||
       serverDate != queuedDate) {
@@ -51,6 +87,19 @@ bool _responseMatchesOperation(Object? body, SyncOperation operation) {
     }
   }
   return true;
+}
+
+Map<dynamic, dynamic>? _unwrapNaturalRecord(Object? body) {
+  Object? current = body;
+  for (var depth = 0; depth < 3; depth++) {
+    if (current is List) {
+      if (current.isEmpty) return null;
+      return current.first is Map ? current.first as Map : null;
+    }
+    if (current is! Map || !current.containsKey('data')) return null;
+    current = current['data'];
+  }
+  return null;
 }
 
 Map<dynamic, dynamic>? _unwrapRecord(Object? body) {

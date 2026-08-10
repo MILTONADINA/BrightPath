@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasAttendanceReportPrivilege } from "./authz.ts";
 
@@ -117,23 +118,25 @@ serve(async (req) => {
     //    entries scoped to this section's class_id and the `date` window via an
     //    inner-embed on the parent record. If the section has no class_id there
     //    can be no attendance, so we short-circuit to an empty result.
-    const { data: attendanceEntries, error: attError } =
-      studentIds.length > 0 && section.class_id
-        ? await supabase
-            .from('attendance_entries')
-            .select(
-              'student_id, status, attendance_records!inner(class_id, date, tenant_id)',
-            )
-            .in('student_id', studentIds)
-            .eq('tenant_id', tenantId)
-            .eq('attendance_records.class_id', section.class_id)
-            .gte('attendance_records.date', startDate)
-            .lte('attendance_records.date', endDate)
-        : { data: [], error: null }
+    const attendanceEntries = studentIds.length > 0 && section.class_id
+      ? await fetchAllPaginatedRows((from, to) =>
+        supabase
+          .from('attendance_entries')
+          .select(
+            'student_id, status, attendance_records!inner(class_id, date, tenant_id)',
+          )
+          .in('student_id', studentIds)
+          .eq('tenant_id', tenantId)
+          .eq('attendance_records.tenant_id', tenantId)
+          .eq('attendance_records.class_id', section.class_id)
+          .gte('attendance_records.date', startDate)
+          .lte('attendance_records.date', endDate)
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+      : []
 
-    if (attError) throw attError
-
-    const records = (attendanceEntries || []) as Array<{
+    const records = attendanceEntries as Array<{
       student_id: string
       status: string
     }>

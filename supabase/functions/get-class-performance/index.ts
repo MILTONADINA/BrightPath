@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
 import { computeClassStats, toScore } from "./class-performance-helpers.ts";
@@ -134,8 +135,9 @@ serve(async (req) => {
     //    a nullable `deleted_at` column (mirrors backend Prisma
     //    `gradesWhereInput.deleted_at: null`); filter it so soft-deleted grades
     //    are excluded from the stats and the returned/exported grade rows.
-    const { data: grades, error: gradesError } = studentIds.length > 0 && targetYearTermIds.length > 0
-      ? await supabase
+    const grades = studentIds.length > 0 && targetYearTermIds.length > 0
+      ? await fetchAllPaginatedRows((from, to) =>
+        supabase
           .from('grades')
           .select('percentage, marks_obtained, student_id, assessment_id')
           .in('student_id', studentIds)
@@ -143,9 +145,10 @@ serve(async (req) => {
           .in('term_id', targetYearTermIds)
           .eq('tenant_id', tenantId)
           .is('deleted_at', null)
-      : { data: [], error: null }
-
-    if (gradesError) throw gradesError
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+      : []
 
     // 4. Get assessment details for the graded assessments (tenant-scoped).
     //    Scope is by `in(assessmentIds)` — assessmentIds derive from the

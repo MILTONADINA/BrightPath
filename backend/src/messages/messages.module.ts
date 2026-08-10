@@ -16,9 +16,10 @@ import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationModule } from '../notifications/notification.module';
+import { FilesModule } from '../files/files.module';
 
 @Module({
-  imports: [PrismaModule, NotificationModule],
+  imports: [PrismaModule, NotificationModule, FilesModule],
   controllers: [
     RealTimeMessagesController,
     MessagesConversationsController,

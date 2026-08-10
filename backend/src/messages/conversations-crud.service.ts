@@ -90,8 +90,6 @@ export class ConversationsCrudService {
       userId,
       tenantId,
     );
-    // R69: compound (created_at desc, id desc) cursor so rows sharing the
-    // boundary timestamp aren't dropped between pages (see message-cursor.helper).
     const beforeTs = before
       ? await this.conversations.getMessageTimestamp(
           before,
@@ -110,8 +108,11 @@ export class ConversationsCrudService {
       take: Math.min(limit, 100),
       include: { users: true },
     });
-    // Oldest-first for rendering, matching the portal's chat view expectations.
-    return rows.reverse().map((m) => this.conversations.toMessageResponse(m));
+    return Promise.all(
+      rows
+        .reverse()
+        .map((m) => this.conversations.toMessageResponse(m, tenantId)),
+    );
   }
 
   sendMessage(
@@ -176,7 +177,7 @@ export class ConversationsCrudService {
       },
       include: { users: true },
     });
-    return this.conversations.toMessageResponse(updated);
+    return this.conversations.toMessageResponse(updated, tenantId);
   }
 
   async deleteMessage(

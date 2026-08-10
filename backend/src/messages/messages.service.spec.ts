@@ -7,6 +7,7 @@ import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
+import { FilesStorageService } from '../files/files-storage.service';
 
 describe('RealTime MessagesService', () => {
   let service: MessagesService;
@@ -36,6 +37,9 @@ describe('RealTime MessagesService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
     },
+    file_records: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
   };
@@ -43,6 +47,10 @@ describe('RealTime MessagesService', () => {
   const mockNotificationService = {
     sendNotification: jest.fn(),
     createNotification: jest.fn(),
+  };
+
+  const mockFilesStorageService = {
+    getSignedDownloadUrl: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -55,6 +63,7 @@ describe('RealTime MessagesService', () => {
         MessagesMarkReadService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationService, useValue: mockNotificationService },
+        { provide: FilesStorageService, useValue: mockFilesStorageService },
       ],
     }).compile();
 

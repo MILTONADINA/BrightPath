@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -11,8 +11,6 @@ import { MessagesConversationsService } from './messages-conversations.service';
 
 @Injectable()
 export class MessagesReadService {
-  private readonly logger = new Logger(MessagesReadService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversationsService: MessagesConversationsService,
@@ -78,38 +76,43 @@ export class MessagesReadService {
       unreadRows.map((r) => [r.conversation_id, r.unread]),
     );
 
-    return conversations.map((conv) => {
-      {
-        const unreadCount = unreadByConversation.get(conv.id) ?? 0;
+    return Promise.all(
+      conversations.map(async (conv) => {
+        {
+          const unreadCount = unreadByConversation.get(conv.id) ?? 0;
 
-        const lastMsg =
-          conv.conversation_messages.length > 0
-            ? this.toMessageResponse(conv.conversation_messages[0])
-            : null;
+          const lastMsg =
+            conv.conversation_messages.length > 0
+              ? await this.toMessageResponse(
+                  conv.conversation_messages[0],
+                  tenantId,
+                )
+              : null;
 
-        return {
-          id: conv.id,
-          type: conv.type || 'direct',
-          title: conv.title,
-          participants: conv.conversation_participants.map(
-            (p): ConversationParticipantDto => ({
-              userId: p.user_id,
-              displayName: undefined,
-              role: p.role || 'member',
-              joinedAt: (
-                p.joined_at ||
-                p.created_at ||
-                new Date()
-              ).toISOString(),
-            }),
-          ),
-          lastMessage: lastMsg,
-          lastMessageAt: conv.last_message_at?.toISOString() || null,
-          unreadCount,
-          createdAt: (conv.created_at || new Date()).toISOString(),
-        };
-      }
-    });
+          return {
+            id: conv.id,
+            type: conv.type || 'direct',
+            title: conv.title,
+            participants: conv.conversation_participants.map(
+              (p): ConversationParticipantDto => ({
+                userId: p.user_id,
+                displayName: undefined,
+                role: p.role || 'member',
+                joinedAt: (
+                  p.joined_at ||
+                  p.created_at ||
+                  new Date()
+                ).toISOString(),
+              }),
+            ),
+            lastMessage: lastMsg,
+            lastMessageAt: conv.last_message_at?.toISOString() || null,
+            unreadCount,
+            createdAt: (conv.created_at || new Date()).toISOString(),
+          };
+        }
+      }),
+    );
   }
 
   async getConversation(
@@ -164,7 +167,7 @@ export class MessagesReadService {
 
     const lastMsg =
       conv.conversation_messages.length > 0
-        ? this.toMessageResponse(conv.conversation_messages[0])
+        ? await this.toMessageResponse(conv.conversation_messages[0], tenantId)
         : null;
 
     return {
@@ -186,9 +189,10 @@ export class MessagesReadService {
     };
   }
 
-  private toMessageResponse(
+  private async toMessageResponse(
     message: Record<string, unknown>,
-  ): MessageResponseDto {
-    return this.conversationsService.toMessageResponse(message);
+    tenantId: string,
+  ): Promise<MessageResponseDto> {
+    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 }

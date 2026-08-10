@@ -1,5 +1,19 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_identity_fetcher.dart';
+import 'package:brightpath/core/auth/auth_compliance_requirement.dart';
+
+DioException _guardError(String code) => DioException(
+      requestOptions: RequestOptions(path: '/auth/roles'),
+      response: Response<dynamic>(
+        requestOptions: RequestOptions(path: '/auth/roles'),
+        statusCode: 403,
+        data: {
+          'error': {'code': code},
+        },
+      ),
+      type: DioExceptionType.badResponse,
+    );
 
 void main() {
   // ---------------------------------------------------------------------------
@@ -114,6 +128,40 @@ void main() {
   // AuthIdentityFetcher.fetch
   // ---------------------------------------------------------------------------
   group('AuthIdentityFetcher.fetch', () {
+    test('surfaces forced-password guard instead of empty authentication',
+        () async {
+      final identity = await AuthIdentityFetcher(
+        (_) async => throw _guardError('FORCE_PASSWORD_CHANGE'),
+      ).fetch();
+
+      expect(
+        identity.complianceRequirement,
+        AuthComplianceRequirement.passwordChange,
+      );
+    });
+
+    test('surfaces mandatory-MFA guard instead of empty authentication',
+        () async {
+      final identity = await AuthIdentityFetcher(
+        (_) async => throw _guardError('MFA_REQUIRED'),
+      ).fetch();
+
+      expect(identity.complianceRequirement, AuthComplianceRequirement.mfa);
+    });
+
+    test('does not turn an unrelated authorization failure into compliance',
+        () async {
+      final identity = await AuthIdentityFetcher(
+        (_) async => throw _guardError('PERMISSION_DENIED'),
+      ).fetch();
+
+      expect(
+        identity.complianceRequirement,
+        AuthComplianceRequirement.none,
+      );
+      expect(identity.roles, isEmpty);
+    });
+
     test('hits both endpoints and combines the results', () async {
       final calls = <String>[];
       final fetcher = AuthIdentityFetcher((path) async {

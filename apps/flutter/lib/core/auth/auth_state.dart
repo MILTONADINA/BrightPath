@@ -1,7 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Auth state
-enum AuthStatus { unknown, authenticated, unauthenticated }
+enum AuthStatus {
+  unknown,
+  authenticated,
+  unauthenticated,
+  passwordChangeRequired,
+  mfaRequired,
+}
 
 class AuthState {
   final AuthStatus status;

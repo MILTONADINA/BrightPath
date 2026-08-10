@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
+import 'package:brightpath/core/router/auth_compliance_routes.dart';
 
 /// app_router.dart tests.
 ///
@@ -96,6 +97,48 @@ void main() {
 
     test('payments restricted to parent and student', () {
       expect(roleGuards['/payments'], unorderedEquals(['parent', 'student']));
+    });
+  });
+
+  group('compliance redirects', () {
+    test('forced-password session can reach only its native change screen', () {
+      const blocked = AuthState(status: AuthStatus.passwordChangeRequired);
+      expect(
+        redirectForAuthState(blocked, '/home'),
+        passwordChangeRequiredRoute,
+      );
+      expect(
+        redirectForAuthState(blocked, passwordChangeRequiredRoute),
+        isNull,
+      );
+      expect(
+        redirectForAuthState(blocked, mfaRequiredRoute),
+        passwordChangeRequiredRoute,
+      );
+    });
+
+    test('mandatory-MFA session can reach only its native challenge screen',
+        () {
+      const blocked = AuthState(status: AuthStatus.mfaRequired);
+      expect(redirectForAuthState(blocked, '/messages'), mfaRequiredRoute);
+      expect(redirectForAuthState(blocked, mfaRequiredRoute), isNull);
+    });
+
+    test('ordinary sessions cannot reopen a stale compliance route', () {
+      expect(
+        redirectForAuthState(
+          const AuthState(status: AuthStatus.authenticated),
+          mfaRequiredRoute,
+        ),
+        '/home',
+      );
+      expect(
+        redirectForAuthState(
+          const AuthState(status: AuthStatus.unauthenticated),
+          passwordChangeRequiredRoute,
+        ),
+        '/login',
+      );
     });
   });
 

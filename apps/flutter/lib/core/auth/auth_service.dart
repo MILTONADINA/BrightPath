@@ -16,6 +16,7 @@ import '../../features/grades/screens/grades_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'app_secure_storage.dart';
+import 'auth_compliance_requirement.dart';
 import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 
@@ -88,13 +89,30 @@ class AuthNotifier extends Notifier<AuthState> {
     if (generation != _hydrationGeneration) return;
     await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
     if (generation != _hydrationGeneration) return;
+    final complianceStatus = switch (identity.complianceRequirement) {
+      AuthComplianceRequirement.passwordChange =>
+        AuthStatus.passwordChangeRequired,
+      AuthComplianceRequirement.mfa => AuthStatus.mfaRequired,
+      AuthComplianceRequirement.none => AuthStatus.authenticated,
+    };
     state = AuthState(
-      status: AuthStatus.authenticated,
+      status: complianceStatus,
       user: session.user,
       roles: identity.roles,
       tenantId: identity.tenantId,
     );
     ref.invalidate(syncStateProvider);
+  }
+
+  /// Re-check the global compliance guards after password rotation or MFA.
+  @visibleForTesting
+  Future<void> refreshIdentityAfterCompliance() async {
+    final session = currentSession;
+    if (session == null) {
+      state = state.signedOut();
+      return;
+    }
+    await hydrateSession(session);
   }
 
   /// Network + parsing logic lives in [AuthIdentityFetcher] for focused tests.

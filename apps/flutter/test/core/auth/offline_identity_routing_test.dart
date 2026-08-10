@@ -27,6 +27,27 @@ class _OfflineApi extends ApiClient {
       );
 }
 
+class _ComplianceGuardApi extends ApiClient {
+  _ComplianceGuardApi(this.code) : super(storage: FakeSecureStorage());
+
+  final String code;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async =>
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 403,
+          data: {'code': code},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+}
+
 class _HydratingAuth extends AuthNotifier {
   final FlutterSecureStorage storage;
 
@@ -368,6 +389,29 @@ void main() {
           .every((state) => state.roles.contains('teacher')),
       isTrue,
     );
+  });
+
+  test('notifier publishes forced-password state instead of authenticated',
+      () async {
+    final storage = FakeSecureStorage();
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          _ComplianceGuardApi('FORCE_PASSWORD_CHANGE'),
+        ),
+        authProvider.overrideWith(() => _HydratingAuth(storage)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(authProvider.notifier)
+        .hydrateSession(_session('user-1'));
+
+    final state = container.read(authProvider);
+    expect(state.status, AuthStatus.passwordChangeRequired);
+    expect(state.roles, isEmpty);
+    expect(redirectForAuthState(state, '/home'), isNotNull);
   });
 
   test('token cleanup removes the current user identity namespace', () async {

@@ -19,6 +19,7 @@ import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
+import 'auth_compliance_routes.dart';
 
 export '../responsive/desktop_shell.dart' show AppShell;
 
@@ -37,6 +38,8 @@ const _roleGuards = <String, List<String>>{
 /// Pure redirect decision shared by the router and offline cold-start tests.
 @visibleForTesting
 String? redirectForAuthState(AuthState authState, String location) {
+  final compliance = redirectForCompliance(authState, location);
+  if (compliance.handled) return compliance.redirect;
   final isHydratingSession =
       authState.status == AuthStatus.unknown && authState.user != null;
   // R89 only needs to retain the deep link when a real session has no roles to
@@ -96,6 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
+      ...authComplianceRoutes,
 
       // Responsive shell: bottom nav on mobile, side rail on tablet/desktop
       ShellRoute(

@@ -148,11 +148,13 @@ void main() {
       expect(afterSwitch.roles, ['security']);
     });
 
-    test('AuthStatus enum has exactly three values', () {
-      expect(AuthStatus.values.length, 3);
+    test('AuthStatus includes both authenticated compliance gates', () {
+      expect(AuthStatus.values.length, 5);
       expect(AuthStatus.values, contains(AuthStatus.unknown));
       expect(AuthStatus.values, contains(AuthStatus.authenticated));
       expect(AuthStatus.values, contains(AuthStatus.unauthenticated));
+      expect(AuthStatus.values, contains(AuthStatus.passwordChangeRequired));
+      expect(AuthStatus.values, contains(AuthStatus.mfaRequired));
     });
   });
 }

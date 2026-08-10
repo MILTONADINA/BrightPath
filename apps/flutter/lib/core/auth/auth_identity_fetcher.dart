@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../offline/offline_error.dart';
+import 'auth_compliance_requirement.dart';
 
 /// One-shot fetch of the user's identity. The two raw response payloads
 /// from `GET /auth/roles` and `GET /users/me/profile`.
@@ -34,8 +35,13 @@ DateTime _utcNow() => DateTime.now().toUtc();
 class AuthIdentity {
   final List<String> roles;
   final String? tenantId;
+  final AuthComplianceRequirement complianceRequirement;
 
-  const AuthIdentity({required this.roles, this.tenantId});
+  const AuthIdentity({
+    required this.roles,
+    this.tenantId,
+    this.complianceRequirement = AuthComplianceRequirement.none,
+  });
 
   static const empty = AuthIdentity(roles: <String>[]);
 }
@@ -97,6 +103,13 @@ class AuthIdentityFetcher {
       return identity;
     } catch (e) {
       debugPrint('[Auth] Failed to fetch roles/profile: $e');
+      final compliance = complianceRequirementFromError(e);
+      if (compliance != null) {
+        return AuthIdentity(
+          roles: const [],
+          complianceRequirement: compliance,
+        );
+      }
       if (isOfflineDioError(e)) {
         final cached = await _readPersisted();
         if (cached != null) {

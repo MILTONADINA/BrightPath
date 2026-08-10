@@ -8,7 +8,7 @@ import {
   resolveChargeContext,
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
-  toStripeMinorUnit,
+  exactStripeChargeAmount,
 } from './finance-gateway-invoice.helper';
 import {
   releaseInvoicePaymentAttempt,
@@ -53,6 +53,8 @@ export class FinanceGatewayStripeService {
     if (!t || !cfg || !cfg.is_enabled) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+    const charge = exactStripeChargeAmount(dto.amount, ctx.currency);
+    if (!charge) return empty;
     // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
     // student (derived, never client-supplied) — otherwise a parent could create
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
@@ -71,7 +73,7 @@ export class FinanceGatewayStripeService {
     const dupRef = await stripeDuplicatePendingPaymentRef(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
-      amount: dto.amount,
+      amount: charge.majorUnit,
       nowMs: Date.now(),
     });
     if (dupRef) {
@@ -101,7 +103,7 @@ export class FinanceGatewayStripeService {
         // Currency-aware smallest-unit conversion: zero-decimal currencies
         // (UGX/RWF/XOF/XAF/… — much of the African market) must NOT be x100,
         // else every charge overcharges 100x.
-        amount: String(toStripeMinorUnit(dto.amount, ctx.currency)),
+        amount: String(charge.minorUnit),
         currency: ctx.currency,
         // snake_case key: the stripe-webhook reads metadata.invoice_id to mark
         // the invoice paid. camelCase 'invoiceId' would silently no-op there.
@@ -152,7 +154,7 @@ export class FinanceGatewayStripeService {
         tenantId: t,
         invoiceId: dto.invoiceId,
         studentId: ctx.studentId,
-        amount: dto.amount,
+        amount: charge.majorUnit,
         reference: paymentIntentId,
         currency: ctx.currency,
       });

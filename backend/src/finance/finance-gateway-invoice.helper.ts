@@ -128,6 +128,30 @@ export function toStripeMinorUnit(
 }
 
 /**
+ * Return one lossless provider/local amount pair, or null when Stripe would
+ * round the requested major-unit value. A rejected value must never reach the
+ * provider or the local pending-payment ledger.
+ */
+export function exactStripeChargeAmount(
+  amount: number,
+  currency: string,
+): { minorUnit: number; majorUnit: number } | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const code = (currency || '').toLowerCase();
+  const scale = STRIPE_ZERO_DECIMAL.has(code)
+    ? 1
+    : STRIPE_THREE_DECIMAL.has(code)
+      ? 1000
+      : 100;
+  const minorUnit = toStripeMinorUnit(amount, code);
+  const majorUnit = minorUnit / scale;
+  if (!Number.isSafeInteger(minorUnit) || Math.abs(majorUnit - amount) > 1e-9) {
+    return null;
+  }
+  return { minorUnit, majorUnit };
+}
+
+/**
  * R16-02: cross-family payment-authorization guard for the parent-reachable
  * gateway initiators (M-Pesa / MTN / Airtel MoMo / Stripe). A tenant-scoped
  * invoice lookup only proves the invoice exists in the caller's tenant — because

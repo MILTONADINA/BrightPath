@@ -1,5 +1,6 @@
 import {
   assertCallerLinkedToInvoiceStudent,
+  exactStripeChargeAmount,
   toStripeMinorUnit,
   isValidChargeAmount,
   resolveChargeContext,
@@ -112,6 +113,24 @@ describe('finance-gateway-invoice.helper', () => {
     it('is case-insensitive and tolerates an empty currency', () => {
       expect(toStripeMinorUnit(10, 'UGX')).toBe(10);
       expect(toStripeMinorUnit(10, '')).toBe(1000);
+    });
+  });
+
+  describe('exactStripeChargeAmount', () => {
+    it('rejects values Stripe would round in zero- or three-decimal currencies', () => {
+      expect(exactStripeChargeAmount(1000.5, 'UGX')).toBeNull();
+      expect(exactStripeChargeAmount(1.234, 'KWD')).toBeNull();
+    });
+
+    it('returns one identical provider/local amount for representable values', () => {
+      expect(exactStripeChargeAmount(1000, 'UGX')).toEqual({
+        minorUnit: 1000,
+        majorUnit: 1000,
+      });
+      expect(exactStripeChargeAmount(9.99, 'KES')).toEqual({
+        minorUnit: 999,
+        majorUnit: 9.99,
+      });
     });
   });
 

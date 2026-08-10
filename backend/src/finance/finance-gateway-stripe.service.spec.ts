@@ -122,6 +122,30 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
   });
 
+  it('rejects a fractional zero-decimal charge before Stripe or local persistence', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 1000.5,
+      amount_paid: 0,
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+
+    await expect(
+      service.createStripeIntent(U, {
+        invoiceId: 'inv-ugx-fraction',
+        amount: 1000.5,
+      }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
   it('does not create a Stripe intent when another gateway holds the invoice reservation', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',

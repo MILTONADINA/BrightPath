@@ -15,6 +15,7 @@ import '../../../helpers/fake_secure_storage.dart';
 /// asserted without a real SyncQueueManager.
 class _RecordingOfflineEnqueue {
   final List<Map<String, Object?>> calls = [];
+  final List<String> acknowledged = [];
 
   MessageOfflineEnqueue get fn => ({
         required SyncOwnerScope owner,
@@ -36,6 +37,9 @@ class _RecordingOfflineEnqueue {
           'ownerTenantId': owner.tenantId,
         });
       };
+
+  MessageOfflineAcknowledge get acknowledge =>
+      (clientMessageId) async => acknowledged.add(clientMessageId);
 }
 
 DioException _connectivityError() => DioException(
@@ -270,6 +274,58 @@ void main() {
       expect(notifications, greaterThanOrEqualTo(2));
     });
 
+    test('durable outbox exists before the online POST can complete', () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      final response = Completer<Message>();
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          response.future;
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'user-1',
+        offlineEnqueue: buildMessageOfflineEnqueue(queue),
+        offlineAcknowledge: buildMessageOfflineAcknowledge(queue),
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+        ),
+      );
+
+      final send = ctrl.sendMessage('survive process death');
+      for (var i = 0; i < 20 && repo.sendCalls.isEmpty; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.sendCalls, isNotEmpty);
+      expect(queue.pending, isNotEmpty);
+      final staged = queue.pending.single;
+      expect(staged.data['content'], 'survive process death');
+      expect(ctrl.state.messages, isNotEmpty);
+      expect(
+        staged.data['clientMessageId'],
+        ctrl.state.messages.single.clientMessageId,
+      );
+
+      response.complete(
+        _makeMessage(
+          'server-1',
+          clientMessageId: staged.data['clientMessageId'] as String,
+        ),
+      );
+      await send;
+
+      expect(queue.all, isEmpty);
+      expect(ctrl.state.messages.single.id, 'server-1');
+    });
+
     test('sendMessage rolls back the optimistic message on repo failure',
         () async {
       final ctrl = ConversationMessagesController.forTesting(
@@ -318,6 +374,7 @@ void main() {
         conversationId: 'conv-1',
         currentUserId: 'user-a',
         offlineEnqueue: buildMessageOfflineEnqueue(queue),
+        offlineAcknowledge: buildMessageOfflineAcknowledge(queue),
         offlineOwnerScope: () => SyncOwnerScope.require(
           tenantId: liveTenantId,
           userId: liveUserId,
@@ -325,7 +382,10 @@ void main() {
       );
 
       final send = ctrl.sendMessage('belongs to A');
-      await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 20 && repo.sendCalls.isEmpty; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(repo.sendCalls, isNotEmpty);
       liveUserId = 'user-b';
       liveTenantId = 'tenant-b';
       response.completeError(_connectivityError());
@@ -345,6 +405,7 @@ void main() {
         conversationId: 'conv-1',
         currentUserId: 'me',
         offlineEnqueue: enqueue.fn,
+        offlineAcknowledge: enqueue.acknowledge,
         offlineOwnerScope: () => SyncOwnerScope.require(
           tenantId: 'tenant-1',
           userId: 'me',
@@ -422,25 +483,25 @@ void main() {
       }) =>
           Future.error(_connectivityError());
 
-      // Enqueue failed, so the send genuinely failed — it must rethrow, NOT
-      // return silently leaving a 'pending' bubble that was never queued.
+      // Enqueue failed, so no apparent send and no network attempt may happen.
       await expectLater(
         ctrl.sendMessage('lost?'),
-        throwsA(isA<DioException>()),
+        throwsStateError,
       );
-      // The ghost bubble is rolled back — nothing that would vanish on restart.
       expect(ctrl.state.messages, isEmpty);
+      expect(repo.sendCalls, isEmpty);
     });
 
     test(
-        'sendMessage on a NON-connectivity DioException (real HTTP error) still '
-        'rolls back and rethrows — does NOT enqueue', () async {
+        'sendMessage on a NON-connectivity DioException removes its staged '
+        'outbox and rolls back', () async {
       final enqueue = _RecordingOfflineEnqueue();
       final ctrl = ConversationMessagesController.forTesting(
         repo: repo,
         conversationId: 'conv-1',
         currentUserId: 'me',
         offlineEnqueue: enqueue.fn,
+        offlineAcknowledge: enqueue.acknowledge,
         offlineOwnerScope: () => SyncOwnerScope.require(
           tenantId: 'tenant-1',
           userId: 'me',
@@ -470,9 +531,15 @@ void main() {
         ctrl.sendMessage('forbidden'),
         throwsA(isA<DioException>()),
       );
-      // Real server error → optimistic removed, nothing queued.
+      // Real server rejection is definitive: the staged entry is acknowledged
+      // instead of being retried forever, and the optimistic bubble is removed.
       expect(ctrl.state.messages, isEmpty);
-      expect(enqueue.calls, isEmpty);
+      expect(enqueue.calls, hasLength(1));
+      expect(enqueue.acknowledged, hasLength(1));
+      expect(
+        enqueue.acknowledged.single,
+        enqueue.calls.single['clientMessageId'],
+      );
     });
 
     test(

@@ -2,7 +2,7 @@ import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/offline/sync_queue.dart'
-    show SyncOperation, SyncOperationType, SyncQueueManager;
+    show SyncOperation, SyncOperationType, SyncQueueManager, SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../../../core/offline/sync_owner_scope.dart';
 import '../models/message_models.dart';
@@ -22,6 +22,10 @@ typedef MessageOfflineEnqueue = Future<void> Function({
   String? attachmentUrl,
   String? replyToId,
 });
+
+typedef MessageOfflineAcknowledge = Future<void> Function(
+  String clientMessageId,
+);
 
 /// Rebuild optimistic bubbles from durable queue entries for one authenticated
 /// conversation. Exact tenant + user + conversation fences prevent a shared
@@ -128,8 +132,18 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
   };
 }
 
+MessageOfflineAcknowledge buildMessageOfflineAcknowledge(
+  SyncQueueManager queue,
+) =>
+    (clientMessageId) => queue.markCompleted('message_$clientMessageId');
+
 /// Provides the [MessageOfflineEnqueue] bound to the live sync queue + session
 /// user, mirroring `fileUploadServiceProvider`'s `currentUserId` stamping.
 final messageOfflineEnqueueProvider = Provider<MessageOfflineEnqueue>((ref) {
   return buildMessageOfflineEnqueue(ref.read(syncQueueProvider));
+});
+
+final messageOfflineAcknowledgeProvider =
+    Provider<MessageOfflineAcknowledge>((ref) {
+  return buildMessageOfflineAcknowledge(ref.read(syncQueueProvider));
 });

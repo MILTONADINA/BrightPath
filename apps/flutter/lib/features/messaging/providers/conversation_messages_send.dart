@@ -1,7 +1,7 @@
 part of 'conversation_messages_controller.dart';
 
 extension ConversationMessagesSend on ConversationMessagesController {
-  Future<void> sendMessage(
+  Future<void> sendDurably(
     String content, {
     String contentType = 'text',
     String? attachmentUrl,
@@ -23,6 +23,20 @@ extension ConversationMessagesSend on ConversationMessagesController {
       clientMessageId: clientMessageId,
       replyToId: replyToId,
     );
+    if (enqueue != null) {
+      // The outbox write is the commit point. A bubble is not rendered and the
+      // network request is not started until the exact idempotent payload is
+      // durable, so process death during POST cannot erase an apparent send.
+      await enqueue(
+        owner: owner!,
+        conversationId: conversationId,
+        content: content,
+        clientMessageId: clientMessageId,
+        contentType: contentType,
+        attachmentUrl: attachmentUrl,
+        replyToId: replyToId,
+      );
+    }
     _updateState(_state.copyWith(messages: [..._state.messages, optimistic]));
 
     try {
@@ -34,6 +48,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         attachmentUrl: attachmentUrl,
         replyToId: replyToId,
       );
+      await _acknowledgeBestEffort(clientMessageId);
       _updateState(
         _state.copyWith(
           messages: _state.messages
@@ -43,21 +58,9 @@ extension ConversationMessagesSend on ConversationMessagesController {
       );
     } catch (error) {
       if (enqueue != null && isOfflineSendError(error)) {
-        try {
-          await enqueue(
-            owner: owner!,
-            conversationId: conversationId,
-            content: content,
-            clientMessageId: clientMessageId,
-            contentType: contentType,
-            attachmentUrl: attachmentUrl,
-            replyToId: replyToId,
-          );
-          return;
-        } catch (_) {
-          // The optimistic message is rolled back below if durability failed.
-        }
+        return;
       }
+      await _acknowledgeBestEffort(clientMessageId);
       _updateState(
         _state.copyWith(
           messages: _state.messages
@@ -66,6 +69,16 @@ extension ConversationMessagesSend on ConversationMessagesController {
         ),
       );
       rethrow;
+    }
+  }
+
+  Future<void> _acknowledgeBestEffort(String clientMessageId) async {
+    try {
+      await _offlineAcknowledge?.call(clientMessageId);
+    } catch (error) {
+      // The POST is idempotent by clientMessageId. Retaining the outbox entry
+      // after an acknowledgement-storage failure safely replays the same send.
+      debugPrint('[Messages] Could not acknowledge outbox entry: $error');
     }
   }
 }

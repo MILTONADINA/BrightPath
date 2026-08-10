@@ -82,6 +82,7 @@ final conversationMessagesProvider =
       // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
+      offlineAcknowledge: ref.read(messageOfflineAcknowledgeProvider),
       offlineOwnerScope: () {
         final owner = ref.read(authProvider);
         return SyncOwnerScope.require(

@@ -18,6 +18,7 @@ class ConversationMessagesController {
   /// Queues an offline send so the typed message is retried, not dropped.
   /// Null → legacy remove+rethrow on any error (offline-unwired tests).
   final MessageOfflineEnqueue? _offlineEnqueue;
+  final MessageOfflineAcknowledge? _offlineAcknowledge;
   final SyncOwnerScope Function()? _offlineOwnerScope;
   final String conversationId;
   final String currentUserId;
@@ -33,10 +34,12 @@ class ConversationMessagesController {
     required this.conversationId,
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
+    MessageOfflineAcknowledge? offlineAcknowledge,
     SyncOwnerScope Function()? offlineOwnerScope,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
+        _offlineAcknowledge = offlineAcknowledge,
         _offlineOwnerScope = offlineOwnerScope,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
@@ -50,10 +53,12 @@ class ConversationMessagesController {
     required this.conversationId,
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
+    MessageOfflineAcknowledge? offlineAcknowledge,
     SyncOwnerScope Function()? offlineOwnerScope,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
+        _offlineAcknowledge = offlineAcknowledge,
         _offlineOwnerScope = offlineOwnerScope,
         _state = ConversationMessagesState(messages: queuedMessages);
 
@@ -120,6 +125,19 @@ class ConversationMessagesController {
     final next = applyRealtimeInsert(_state.messages, newRecord, currentUserId);
     if (next != null) _updateState(_state.copyWith(messages: next));
   }
+
+  Future<void> sendMessage(
+    String content, {
+    String contentType = 'text',
+    String? attachmentUrl,
+    String? replyToId,
+  }) =>
+      ConversationMessagesSend(this).sendDurably(
+        content,
+        contentType: contentType,
+        attachmentUrl: attachmentUrl,
+        replyToId: replyToId,
+      );
 
   Future<void> markAsRead() async {
     if (_state.messages.isEmpty) return;

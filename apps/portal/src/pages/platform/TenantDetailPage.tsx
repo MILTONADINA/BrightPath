@@ -114,7 +114,7 @@ export default function TenantDetailPage() {
       <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
         <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.3 }} />
         <Box component="p">Tenant not found</Box>
-        <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/platform/tenants")}>
+        <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/platform-admin/tenants")}>
           Back to Tenants
         </Button>
       </Box>
@@ -127,7 +127,7 @@ export default function TenantDetailPage() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <PageHeader title={tenant.name} description="Tenant details and platform actions" />
-        <Button variant="ghost" onClick={() => navigate("/platform/tenants")}>
+        <Button variant="ghost" onClick={() => navigate("/platform-admin/tenants")}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} /> Back
         </Button>
       </Box>

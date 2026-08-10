@@ -93,18 +93,18 @@ export default function PlatformDashboard() {
       id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "Active" ? (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=suspend`)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`)}>
               Suspend
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=reactivate`)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=reactivate`)}>
               Reactivate
             </Button>
           )}
@@ -169,7 +169,7 @@ export default function PlatformDashboard() {
               <CardTitle>Tenant Management</CardTitle>
               <CardDescription>Manage all tenants on the platform</CardDescription>
             </Box>
-            <Button onClick={() => navigate("/platform/tenants")}>
+            <Button onClick={() => navigate("/platform-admin/tenants")}>
               View All Tenants <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </Box>
@@ -236,7 +236,7 @@ export default function PlatformDashboard() {
                   {paymentIssues.tenants.slice(0, 3).map((tenant) => (
                     <Box key={tenant.tenant_id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       <span>{tenant.tenants?.name || "Unknown"}</span>
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${tenant.tenant_id}?action=suspend`)}>Suspend</Button>
+                      <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${tenant.tenant_id}?action=suspend`)}>Suspend</Button>
                     </Box>
                   ))}
                 </Box>

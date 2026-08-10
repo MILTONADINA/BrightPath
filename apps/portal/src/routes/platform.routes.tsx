@@ -55,7 +55,6 @@ const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/Subscript
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
-const TenantsManager = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "TenantsManager");
 const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/PrincipalTransferPage"), "PrincipalTransferPage");
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
@@ -65,8 +64,8 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
+  rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/maintenance", MaintenanceMode),
-  rbacRoute("/platform/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
@@ -117,7 +116,6 @@ export const platformRoutes: RouteObject[] = [
   // /platform/* routes
   rbacRoute("/platform/plans", SubscriptionPlans),
   rbacRoute("/platform/system-health", SystemHealthDashboard),
-  rbacRoute("/platform/tenants", TenantsManager),
   rbacRoute("/platform/pricing", PricingTiersPage),
   rbacRoute("/platform/subscription-plans", SubscriptionPlansManager),
   rbacRoute("/platform/principal-transfer", PrincipalTransferPage),

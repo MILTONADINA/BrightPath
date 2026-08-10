@@ -40,6 +40,7 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/platform-admin')).toBe(true);
       expect(result.current.canAccessRoute('/platform-admin/dashboard')).toBe(true);
       expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
+      expect(result.current.canAccessRoute('/platform-admin/tenants/tenant-1')).toBe(true);
     });
 
     // R45: a tenant-scoped `admin` must NOT reach the platform-superadmin console

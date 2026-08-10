@@ -44,7 +44,16 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/shared/DataTable', () => ({
-  DataTable: ({ children, ...props }: any) => <div data-testid="datatable" {...props}>{children}</div>
+  DataTable: ({ columns, data }: any) => {
+    const actions = columns.find((column: { id?: string }) => column.id === 'actions');
+    return (
+      <div data-testid="datatable">
+        {data.map((row: { id: string }) => (
+          <React.Fragment key={row.id}>{actions?.cell({ row: { original: row } })}</React.Fragment>
+        ))}
+      </div>
+    );
+  }
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -101,6 +110,47 @@ describe('PlatformDashboard', () => {
     fireEvent.click(screen.getByText(/View All Payment Issues/i));
     expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/subscriptions');
     expect(mockNavigate).not.toHaveBeenCalledWith('/platform-admin/revenue?filter=issues');
+  });
+
+  it('routes tenant list and active-tenant actions through the admitted platform-admin hierarchy', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      tenantsList: [{
+        id: 'tenant-1', name: 'Acme School', type: 'School', subscription_plan: 'Gold',
+        student_count: 120, status: 'Active', created_date: '2026-01-01',
+      }],
+    };
+    wrap(<PlatformDashboard />);
+
+    fireEvent.click(screen.getByText(/View All Tenants/i));
+    fireEvent.click(screen.getByLabelText('View Acme School'));
+    fireEvent.click(screen.getByLabelText('Manage Acme School'));
+    fireEvent.click(screen.getByText('Suspend'));
+
+    expect(mockNavigate.mock.calls).toEqual(expect.arrayContaining([
+      ['/platform-admin/tenants'],
+      ['/platform-admin/tenants/tenant-1'],
+      ['/platform-admin/tenants/tenant-1?action=impersonate'],
+      ['/platform-admin/tenants/tenant-1?action=suspend'],
+    ]));
+  });
+
+  it('routes reactivation and payment-issue suspension to admitted tenant details', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      tenantsList: [{
+        id: 'tenant-2', name: 'Beta School', type: 'School', subscription_plan: 'Free',
+        student_count: 20, status: 'Suspended', created_date: '2026-02-01',
+      }],
+      paymentIssues: { count: 1, tenants: [{ tenant_id: 'tenant-3', tenants: { name: 'Gamma School' } }] },
+    };
+    wrap(<PlatformDashboard />);
+
+    fireEvent.click(screen.getByText('Reactivate'));
+    fireEvent.click(screen.getByText('Suspend'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/tenants/tenant-2?action=reactivate');
+    expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/tenants/tenant-3?action=suspend');
   });
 
   it('formats the revenue tile in the currency the backend reports', async () => {

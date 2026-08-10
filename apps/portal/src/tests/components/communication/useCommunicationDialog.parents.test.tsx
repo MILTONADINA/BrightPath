@@ -41,6 +41,7 @@ const STAFF_NO_ACCOUNT = {
 const createMutateAsync = vi.fn();
 const addMutateAsync = vi.fn().mockResolvedValue({});
 const sendMutateAsync = vi.fn().mockResolvedValue({ id: 'comm-1' });
+const toastMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } }),
@@ -65,6 +66,7 @@ vi.mock('@/lib/api/communication', () => ({
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn() },
 }));
+vi.mock('@/hooks/useToast', () => ({ toast: toastMock }));
 
 import { useCommunicationDialog } from '@/components/communication/hooks/useCommunicationDialog';
 
@@ -78,6 +80,7 @@ describe('useCommunicationDialog — parent recipients', () => {
     createMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
     addMutateAsync.mockReset().mockResolvedValue({});
     sendMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
+    toastMock.mockReset();
     options.onOpenChange.mockReset();
   });
 
@@ -125,6 +128,48 @@ describe('useCommunicationDialog — parent recipients', () => {
 
     expect(sendMutateAsync).not.toHaveBeenCalled();
     expect(options.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('rejects more than 100 recipients before creating an orphan draft', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => {
+      Array.from({ length: 101 }, (_, index) => `recipient-${index}`).forEach((id) => {
+        result.current.handleRecipientChange('students', id, true);
+      });
+    });
+    expect(result.current.formData.recipients.students).toHaveLength(101);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(createMutateAsync).not.toHaveBeenCalled();
+    expect(addMutateAsync).not.toHaveBeenCalled();
+    expect(sendMutateAsync).not.toHaveBeenCalled();
+    expect(options.onOpenChange).not.toHaveBeenCalled();
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  it('still accepts the backend maximum of exactly 100 recipients', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => {
+      Array.from({ length: 100 }, (_, index) => `recipient-${index}`).forEach((id) => {
+        result.current.handleRecipientChange('students', id, true);
+      });
+    });
+    expect(result.current.formData.recipients.students).toHaveLength(100);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(createMutateAsync).toHaveBeenCalledTimes(1);
+    expect(addMutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      recipients: expect.any(Array),
+    }));
+    expect(addMutateAsync.mock.calls[0][0].recipients).toHaveLength(100);
+    expect(sendMutateAsync).toHaveBeenCalledWith('comm-1');
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('getRecipientDetails resolves the parent full_name by recipient_id', () => {

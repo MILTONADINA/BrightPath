@@ -7,6 +7,7 @@ import {
   fetchDepartmentStaffIds,
   RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE,
 } from "@/lib/api/communication";
+import { toast } from "@/hooks/useToast";
 import type {
   StudentRecipient,
   ParentRecipient,
@@ -14,6 +15,8 @@ import type {
   CommunicationFormData,
   UseCommunicationDialogOptions,
 } from "./types";
+
+const MAX_RECIPIENTS_PER_COMMUNICATION = 100;
 
 export function useCommunicationDialog({
   open,
@@ -85,19 +88,26 @@ export function useCommunicationDialog({
       return;
     }
 
+    const allRecipients = [
+      ...formData.recipients.students.map(id => ({ recipient_id: id, recipient_type: "student" as const })),
+      ...formData.recipients.parents.map(id => ({ recipient_id: id, recipient_type: "parent" as const })),
+      ...formData.recipients.staff.map(id => ({ recipient_id: id, recipient_type: "staff" as const })),
+    ];
+    if (allRecipients.length > MAX_RECIPIENTS_PER_COMMUNICATION) {
+      toast({
+        title: "Too many recipients",
+        description: `Select no more than ${MAX_RECIPIENTS_PER_COMMUNICATION} recipients per communication.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const result = await createMutation.mutateAsync({
         type: formData.type,
         subject: formData.subject,
         body: formData.body,
       });
-
-      const allRecipients = [
-        ...formData.recipients.students.map(id => ({ recipient_id: id, recipient_type: "student" as const })),
-        ...formData.recipients.parents.map(id => ({ recipient_id: id, recipient_type: "parent" as const })),
-        ...formData.recipients.staff.map(id => ({ recipient_id: id, recipient_type: "staff" as const })),
-      ];
-
       if (allRecipients.length > 0) {
         await addRecipientsMutation.mutateAsync({
           communicationId: result.id,

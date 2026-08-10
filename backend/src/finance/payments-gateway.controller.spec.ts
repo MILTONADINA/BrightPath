@@ -5,6 +5,8 @@ import { FinanceBankService } from './finance-bank.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 const req = {
   user: { sub: 'u-1' },
@@ -39,11 +41,24 @@ describe('PaymentsGatewayController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(PaymentsGatewayController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('gates the legacy Airtel initiation alias', () => {
+    const guards =
+      (Reflect.getMetadata(
+        GUARDS_METADATA,
+        PaymentsGatewayController.prototype.airtel,
+      ) as Array<{ name?: string }> | undefined) ?? [];
+    expect(guards.map((guard) => guard.name)).toContain(
+      'MobileMoneyEntitlementGuard',
+    );
+  });
 
   it('byReference delegates with sub, reference and authorizedRoles', async () => {
     await controller.byReference('pi_123', req);

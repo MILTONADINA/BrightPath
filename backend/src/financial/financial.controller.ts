@@ -28,7 +28,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { IsPositiveMoney } from './financial-money.decorator';
-
+import { RequireMobileMoney } from '../finance/mobile-money-entitlement.guard';
 // ---- DTOs ----
 export class RecordPaymentDto {
   // Optional: a payment may be posted against an invoice (student_id is then
@@ -117,6 +117,7 @@ export class FinancialController {
   // ============================================================================
 
   @Post('mpesa/stk-push')
+  @RequireMobileMoney()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Initiate M-Pesa STK push payment' })
   @Roles('admin', 'bursar', 'parent')

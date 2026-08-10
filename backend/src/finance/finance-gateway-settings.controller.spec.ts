@@ -5,6 +5,8 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { FinanceGatewaysService } from './finance-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -34,11 +36,26 @@ describe('FinanceGatewaySettingsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewaySettingsController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('gates every explicit M-Pesa settings route', () => {
+    for (const method of ['getMpesa', 'setMpesa', 'testMpesa'] as const) {
+      const guards =
+        (Reflect.getMetadata(
+          GUARDS_METADATA,
+          FinanceGatewaySettingsController.prototype[method],
+        ) as Array<{ name?: string }> | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'MobileMoneyEntitlementGuard',
+      );
+    }
+  });
 
   it('mpesa get/set/test delegate with the gateway key', async () => {
     await controller.getMpesa(req);

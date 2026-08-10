@@ -27,6 +27,7 @@ import { ToggleGatewayDto } from './dto/toggle-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 
@@ -45,6 +46,7 @@ export class FinanceGatewaySettingsController {
   }
 
   @Get('settings/mpesa')
+  @RequireMobileMoney()
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get M-Pesa gateway settings' })
   getMpesa(@Req() req: Request) {
@@ -52,6 +54,7 @@ export class FinanceGatewaySettingsController {
   }
 
   @Post('settings/mpesa')
+  @RequireMobileMoney()
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Upsert M-Pesa gateway settings' })
   setMpesa(@Req() req: Request, @Body() dto: MpesaSettingsDto) {
@@ -59,6 +62,7 @@ export class FinanceGatewaySettingsController {
   }
 
   @Post('settings/mpesa/test')
+  @RequireMobileMoney()
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
   @HttpCode(HttpStatus.OK)
   @Roles(...ADMIN_FIN)

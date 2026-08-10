@@ -9,6 +9,8 @@ import { BankTransferService } from './bank-transfer.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 
 const req = {
   user: { sub: 'u-1' },
@@ -61,11 +63,32 @@ describe('FinanceGatewayPaymentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewayPaymentsController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('gates every mobile-money route while leaving Stripe and bank routes alone', () => {
+    const guardNames = (method: keyof FinanceGatewayPaymentsController) => {
+      const guards =
+        (Reflect.getMetadata(
+          GUARDS_METADATA,
+          FinanceGatewayPaymentsController.prototype[method],
+        ) as Array<{ name?: string }> | undefined) ?? [];
+      return guards.map((guard) => guard.name);
+    };
+
+    for (const method of ['mpesa', 'mpesaStatus', 'mtn', 'airtel'] as const) {
+      expect(guardNames(method)).toContain('MobileMoneyEntitlementGuard');
+    }
+    expect(guardNames('stripe')).not.toContain('MobileMoneyEntitlementGuard');
+    expect(guardNames('bankTransferRecord')).not.toContain(
+      'MobileMoneyEntitlementGuard',
+    );
+  });
 
   it('mpesa delegates with a numeric stamp', async () => {
     const dto = { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 };

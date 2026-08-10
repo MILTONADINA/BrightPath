@@ -87,9 +87,11 @@ import { FinancePaymentGatewaysController } from './finance-payment-gateways.con
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { FinanceFeeReminderTriggerController } from './finance-fee-reminder-trigger.controller';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 
 @Module({
-  imports: [PrismaModule, CommonModule],
+  imports: [PrismaModule, CommonModule, EntitlementsModule],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
@@ -183,6 +185,7 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     PaymentProviderQueryService,
     BillingRateLimitService,
     CronSecretGuard,
+    MobileMoneyEntitlementGuard,
   ],
   exports: [
     FeeStructuresService,

@@ -5,6 +5,8 @@ import { FinanceGatewayConfigController } from './finance-gateway-config.control
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -27,11 +29,23 @@ describe('FinanceGatewayConfigController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewayConfigController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('wires the provider-aware mobile-money guard on generic config routes', () => {
+    const guards =
+      (Reflect.getMetadata(GUARDS_METADATA, FinanceGatewayConfigController) as
+        | Array<{ name?: string }>
+        | undefined) ?? [];
+    expect(guards.map((guard) => guard.name)).toContain(
+      'MobileMoneyEntitlementGuard',
+    );
+  });
 
   it('GET delegates to the service with the normalized provider', async () => {
     await controller.getGateway(req, 'Stripe');

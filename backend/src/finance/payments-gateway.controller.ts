@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
@@ -65,6 +66,7 @@ export class PaymentsGatewayController {
   }
 
   @Post('airtel/initiate')
+  @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {

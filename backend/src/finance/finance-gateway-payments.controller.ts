@@ -28,6 +28,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -46,6 +47,7 @@ export class FinanceGatewayPaymentsController {
   }
 
   @Post('mpesa/initiate')
+  @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an M-Pesa STK push' })
   mpesa(@Req() req: AuthenticatedRequest, @Body() dto: MpesaInitiateDto) {
@@ -58,6 +60,7 @@ export class FinanceGatewayPaymentsController {
   }
 
   @Get('mpesa/status/:checkoutRequestId')
+  @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Poll the status of an M-Pesa STK push' })
   @ApiParam({ name: 'checkoutRequestId' })
@@ -84,6 +87,7 @@ export class FinanceGatewayPaymentsController {
   }
 
   @Post('payments/mtn/initiate')
+  @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an MTN MoMo payment' })
   mtn(@Req() req: AuthenticatedRequest, @Body() dto: MobileMoneyInitiateDto) {
@@ -96,6 +100,7 @@ export class FinanceGatewayPaymentsController {
   }
 
   @Post('payments/airtel/initiate')
+  @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(

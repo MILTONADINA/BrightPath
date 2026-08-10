@@ -20,6 +20,7 @@ import { GatewayConfigDto } from './dto/gateway-config.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 
@@ -46,7 +47,7 @@ const GATEWAY_PROVIDERS = [
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/settings/gateways')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, MobileMoneyEntitlementGuard)
 export class FinanceGatewayConfigController {
   constructor(private readonly gateways: FinanceGatewaySettingsService) {}
 

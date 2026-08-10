@@ -5,6 +5,8 @@ import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 describe('FinancialController', () => {
   let controller: FinancialController;
@@ -36,6 +38,8 @@ describe('FinancialController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);
@@ -115,6 +119,17 @@ describe('FinancialController', () => {
   });
 
   describe('initiateMpesaPayment', () => {
+    it('gates the legacy M-Pesa initiation route', () => {
+      const guards =
+        (Reflect.getMetadata(
+          GUARDS_METADATA,
+          FinancialController.prototype.initiateMpesaPayment,
+        ) as Array<{ name?: string }> | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'MobileMoneyEntitlementGuard',
+      );
+    });
+
     it('should initiate M-Pesa STK push', async () => {
       mockFinancialService.initiateMpesaPayment = jest
         .fn()

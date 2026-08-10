@@ -122,6 +122,8 @@ type TableCall = {
 
 function fakeDb(opts: {
   paymentRow?: Record<string, unknown> | null;
+  coverageRows?: Array<{ amount: string | number; currency: string | null }>;
+  invoiceRow?: Record<string, unknown> | null;
   readError?: { message: string } | null;
   paymentUpdateMatches?: boolean;
   paymentUpdateError?: { message: string } | null;
@@ -155,6 +157,17 @@ function fakeDb(opts: {
         },
         maybeSingle() {
           push();
+          if (call.table === "subscription_invoices") {
+            return Promise.resolve({
+              data: opts.invoiceRow === null ? null : opts.invoiceRow ?? {
+                id: "inv-1",
+                total_amount: "500.00",
+                currency: opts.paymentRow?.currency ?? "USD",
+                paid_at: "2026-08-01T00:00:00.000Z",
+              },
+              error: null,
+            });
+          }
           const rowStatus = opts.paymentRow?.status ?? "completed";
           const statusMatches = call.filters.status === undefined ||
             call.filters.status === rowStatus;
@@ -170,7 +183,21 @@ function fakeDb(opts: {
         then(resolve: any, reject: any) {
           push();
           let result: { data: unknown; error: unknown };
-          if (call.table === "subscription_invoices") {
+          if (call.op === "select") {
+            const booking = calls.find((entry) =>
+              entry.table === "subscription_payments" && entry.op === "update"
+            );
+            const defaultCoverage = booking?.values?.status === "refunded"
+              ? []
+              : [{
+                amount: booking?.values?.amount ?? opts.paymentRow?.amount ?? 0,
+                currency: String(opts.paymentRow?.currency ?? "USD"),
+              }];
+            result = {
+              data: opts.coverageRows ?? defaultCoverage,
+              error: null,
+            };
+          } else if (call.table === "subscription_invoices") {
             result = {
               data: opts.invoiceError ? null : [{ id: "inv-1" }],
               error: opts.invoiceError ?? null,
@@ -211,6 +238,7 @@ const ROW = {
   amount: "500.00", // NUMERIC arrives as a string — must be coerced
   invoice_id: "inv-1",
   status: "completed",
+  currency: "USD",
 };
 
 Deno.test("PARTIAL refund: reduces amount by the refunded delta, row stays 'completed', invoice -> 'partial'", async () => {
@@ -224,7 +252,7 @@ Deno.test("PARTIAL refund: reduces amount by the refunded delta, row stays 'comp
     currency: "usd",
   });
 
-  assertEquals(calls.length, 3);
+  assertEquals(calls.length, 5);
   // 1. read the completed row for this intent
   assertEquals(calls[0].table, "subscription_payments");
   assertEquals(calls[0].op, "select");
@@ -242,11 +270,12 @@ Deno.test("PARTIAL refund: reduces amount by the refunded delta, row stays 'comp
   assertEquals(calls[1].filters.id, "sp-1");
   assertEquals(calls[1].filters.status, "completed");
   assertEquals(calls[1].filters.amount, 500); // optimistic-concurrency guard
-  // 3. invoice reopens as partially paid — NOT 'refunded'
-  assertEquals(calls[2].table, "subscription_invoices");
-  assertEquals(calls[2].values?.status, "partial");
-  assertEquals(calls[2].values?.paid_at, null);
-  assertEquals(calls[2].filters.id, "inv-1");
+  // 3-5. invoice + all remaining completed payments are read before the
+  // aggregate lifecycle write.
+  assertEquals(calls[4].table, "subscription_invoices");
+  assertEquals(calls[4].values?.status, "partial");
+  assertEquals(calls[4].values?.paid_at, null);
+  assertEquals(calls[4].filters.id, "inv-1");
 });
 
 Deno.test("FULL refund: payment -> 'refunded' (terminal), invoice -> 'refunded'", async () => {
@@ -259,10 +288,28 @@ Deno.test("FULL refund: payment -> 'refunded' (terminal), invoice -> 'refunded'"
     currency: "usd",
   });
 
-  assertEquals(calls.length, 3);
+  assertEquals(calls.length, 5);
   assertEquals(calls[1].values?.status, "refunded");
-  assertEquals(calls[2].values?.status, "refunded");
-  assertEquals(calls[2].values?.paid_at, null);
+  assertEquals(calls[4].values?.status, "refunded");
+  assertEquals(calls[4].values?.paid_at, null);
+});
+
+Deno.test("FULL refund of one top-up preserves another payment's coverage", async () => {
+  const { db, calls } = fakeDb({
+    paymentRow: { ...ROW, amount: "100.00" },
+    coverageRows: [{ amount: "400.00", currency: "USD" }],
+  });
+
+  await applySubscriptionRefund(db, "pi_topup", {
+    amount_refunded: 10_000,
+    amount_captured: 10_000,
+    amount: 10_000,
+    currency: "usd",
+  });
+
+  assertEquals(calls[1].values?.status, "refunded");
+  assertEquals(calls[4].values?.status, "partial");
+  assertEquals(calls[4].values?.paid_at, null);
 });
 
 Deno.test("refund_required cash books provider refunds without changing the terminal invoice", async () => {
@@ -306,7 +353,13 @@ Deno.test("zero-decimal currency (UGX): the minor amount IS the major amount", a
   // 50,000 UGX captured, 20,000 UGX refunded. A flat /100 would book a 200
   // refund (amount -> 49,800) — 100x under-recorded.
   const { db, calls } = fakeDb({
-    paymentRow: { ...ROW, amount: 50_000 },
+    paymentRow: { ...ROW, amount: 50_000, currency: "UGX" },
+    invoiceRow: {
+      id: "inv-1",
+      total_amount: 50_000,
+      currency: "UGX",
+      paid_at: "2026-08-01T00:00:00.000Z",
+    },
   });
 
   await applySubscriptionRefund(db, "pi_ugx", {
@@ -365,9 +418,9 @@ Deno.test("invoice-write failure REVERTS the payment booking and throws (no sile
     "subscription_invoices refund-flip failed",
   );
 
-  // read, booking write, invoice write, REVERT write
-  assertEquals(calls.length, 4);
-  const revert = calls[3];
+  // read, booking, invoice read, coverage read, invoice write, REVERT write
+  assertEquals(calls.length, 6);
+  const revert = calls[5];
   assertEquals(revert.table, "subscription_payments");
   assertEquals(revert.op, "update");
   assertEquals(revert.values?.amount, 500); // restored to the pre-event net
@@ -453,5 +506,14 @@ Deno.test("charge.refunded wires the subscription fallback through checked booki
   assert(
     refundCase.includes("await applySubscriptionRefund("),
     "the serving handler must use the retrying subscription refund helper",
+  );
+});
+
+Deno.test("invoice refund status is recomputed from all remaining subscription payments", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assert(
+    src.includes("recomputeSubscriptionInvoiceAfterRefund") &&
+      src.includes("deriveSubscriptionInvoiceRefundStatus"),
+    "one fully refunded top-up must not copy its terminal status onto a multi-payment invoice",
   );
 });

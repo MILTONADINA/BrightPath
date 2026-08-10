@@ -8,6 +8,12 @@ import {
   settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
 import { fromStripeAmount } from "../_shared/stripe-amount.ts";
+import {
+  deriveSubscriptionInvoiceRefundStatus,
+  recomputeSubscriptionInvoiceAfterRefund,
+} from "./subscription-refund-coverage.ts";
+
+export { deriveSubscriptionInvoiceRefundStatus };
 
 // CORS configuration - allowed origins
 const allowedOrigins = [
@@ -401,17 +407,9 @@ export async function applySubscriptionRefund(
 
   const invoiceId = (row as SubscriptionPaymentRow).invoice_id;
   if (!invoiceId) return;
-  const { data: invoiceRows, error: invoiceError } = await db
-    .from("subscription_invoices")
-    .update(
-      fullyRefunded
-        ? { status: "refunded", paid_at: null }
-        : { status: "partial", paid_at: null },
-    )
-    .eq("id", invoiceId)
-    .eq("tenant_id", tenantId)
-    .select("id");
-  if (invoiceError || !invoiceRows || invoiceRows.length === 0) {
+  try {
+    await recomputeSubscriptionInvoiceAfterRefund(db, invoiceId, tenantId);
+  } catch (invoiceError) {
     // Revert the payment booking so Stripe's retry re-books BOTH writes.
     const rollback = fullyRefunded
       ? db
@@ -444,8 +442,9 @@ export async function applySubscriptionRefund(
     }
     throw new Error(
       `subscription_invoices refund-flip failed for invoice ${invoiceId}: ${
-        (invoiceError as { message?: string } | null)?.message ??
-          "invoice matched no row"
+        invoiceError instanceof Error
+          ? invoiceError.message
+          : String(invoiceError)
       }`,
     );
   }

@@ -5,7 +5,6 @@ import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 import {
   type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
-  settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
 import { fromStripeAmount } from "../_shared/stripe-amount.ts";
 import {
@@ -194,12 +193,54 @@ export async function requireMatchedRollback(
   }
 }
 
+type ClaimedSubscriptionPayment = {
+  id: string;
+  tenant_id: string;
+  invoice_id: string | null;
+  amount: number | string | null;
+  currency: string | null;
+};
+
+type SubscriptionInvoiceSettlementRow = {
+  id: string;
+  status: string | null;
+  total_amount: number | string | null;
+  currency: string | null;
+};
+
+const TERMINAL_SUBSCRIPTION_INVOICE_STATUSES = new Set([
+  "paid",
+  "cancelled",
+  "void",
+  "refunded",
+]);
+
 /**
- * Reconcile a Stripe owner-subscription status change. Completed captures use
- * the provider-neutral transactional RPC so the payment claim, invoice lock,
- * terminal-invoice decision, and paid transition commit together. Non-success
- * statuses change only the payment row. A retryable failed intent is re-armed
- * to pending before the same atomic success path claims it.
+ * Parse a Decimal(15,2) value without passing through floating-point math.
+ * PostgREST normally returns PostgreSQL Decimal as a string, but accepting a
+ * finite number keeps test doubles and legacy responses fail-safe too.
+ */
+function decimalToMinorUnits(value: unknown, context: string): bigint {
+  if (
+    (typeof value !== "string" && typeof value !== "number") ||
+    (typeof value === "number" && !Number.isFinite(value))
+  ) {
+    throw new Error(`${context} is not a valid monetary amount`);
+  }
+  const text = String(value).trim();
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) {
+    throw new Error(`${context} is not a valid Decimal(15,2) amount`);
+  }
+  return BigInt(match[1]) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"));
+}
+
+/**
+ * Reconcile a Stripe owner-subscription status change. A successful capture is
+ * claimed once, then the invoice status is recomputed from every COMPLETED
+ * payment linked to it. Non-success statuses change only the payment row. A
+ * retryable failed intent is re-armed to pending before the success path claims
+ * it.
  */
 export async function reconcileStripeSubscriptionPayment(
   db: SubscriptionSettlementDb,
@@ -210,27 +251,34 @@ export async function reconcileStripeSubscriptionPayment(
   const processedAt = new Date().toISOString();
 
   if (status === "completed") {
-    let candidate: { id: string; tenant_id: string } | null = null;
-    if (fromStatus === "pending") {
-      const { data, error } = await db
-        .from("subscription_payments")
-        .select("id, tenant_id")
-        .eq("payment_reference", paymentRef)
-        .eq("status", "pending")
-        .maybeSingle();
-      if (error) {
-        throw new Error(
-          `subscription_payments completed lookup failed for ${paymentRef}: ${
-            (error as { message?: string })?.message ?? "unknown"
-          }`,
-        );
-      }
-      candidate = data as { id: string; tenant_id: string } | null;
-    } else if (fromStatus === "failed") {
+    const { data: candidateData, error: candidateError } = await db
+      .from("subscription_payments")
+      .select("id, tenant_id")
+      .eq("payment_reference", paymentRef)
+      .eq("status", fromStatus)
+      .maybeSingle();
+    if (candidateError) {
+      throw new Error(
+        `subscription_payments completed lookup failed for ${paymentRef}: ${
+          (candidateError as { message?: string })?.message ?? "unknown"
+        }`,
+      );
+    }
+    let candidate = candidateData as {
+      id: string;
+      tenant_id: string | null;
+    } | null;
+    if (!candidate) return false;
+    if (!candidate.tenant_id) {
+      throw new Error(`subscription payment ${paymentRef} has no tenant`);
+    }
+
+    if (fromStatus === "failed") {
       const { data, error } = await db
         .from("subscription_payments")
         .update({ status: "pending", processed_at: null })
-        .eq("payment_reference", paymentRef)
+        .eq("id", candidate.id)
+        .eq("tenant_id", candidate.tenant_id)
         .eq("status", "failed")
         .select("id, tenant_id");
       if (error) {
@@ -242,28 +290,152 @@ export async function reconcileStripeSubscriptionPayment(
       }
       candidate = (data?.[0] ?? null) as {
         id: string;
-        tenant_id: string;
+        tenant_id: string | null;
       } | null;
+      if (!candidate) return false;
     }
 
-    if (!candidate) return false;
-    const settlement = await settleMobileMoneySubscriptionPayment(db, {
-      paymentId: candidate.id,
-      tenantId: candidate.tenant_id,
-      processedAt,
-    });
-    if (settlement.state === "retryable-error") {
-      const detail = settlement.error instanceof Error
-        ? settlement.error.message
-        : typeof settlement.error === "object" && settlement.error !== null &&
-            "message" in settlement.error
-        ? String(settlement.error.message)
-        : String(settlement.error);
+    const { data: claimedRows, error: claimError } = await db
+      .from("subscription_payments")
+      .update({
+        status: "completed",
+        processed_at: processedAt,
+        updated_at: processedAt,
+      })
+      .eq("id", candidate.id)
+      .eq("tenant_id", candidate.tenant_id)
+      .eq("status", "pending")
+      .select("id, tenant_id, invoice_id, amount, currency");
+    if (claimError) {
       throw new Error(
-        `subscription payment atomic settlement failed for ${paymentRef}: ${detail}`,
+        `subscription payment claim failed for ${paymentRef}: ${
+          (claimError as { message?: string })?.message ?? "unknown"
+        }`,
       );
     }
-    return settlement.state === "settled";
+    const claimed = claimedRows?.[0] as
+      | ClaimedSubscriptionPayment
+      | undefined;
+    if (!claimed) return false;
+    if (!claimed.invoice_id) return true;
+
+    try {
+      const { data: invoiceData, error: invoiceError } = await db
+        .from("subscription_invoices")
+        .select("id, status, total_amount, currency")
+        .eq("id", claimed.invoice_id)
+        .eq("tenant_id", claimed.tenant_id)
+        .maybeSingle();
+      if (invoiceError || !invoiceData) {
+        throw new Error(
+          `subscription invoice read failed for ${claimed.invoice_id}: ${
+            (invoiceError as { message?: string } | null)?.message ??
+              "linked invoice was missing"
+          }`,
+        );
+      }
+      const invoice = invoiceData as SubscriptionInvoiceSettlementRow;
+      const invoiceStatus = (invoice.status ?? "").toLowerCase();
+
+      if (TERMINAL_SUBSCRIPTION_INVOICE_STATUSES.has(invoiceStatus)) {
+        const { data: quarantined, error: quarantineError } = await db
+          .from("subscription_payments")
+          .update({ status: "refund_required", updated_at: processedAt })
+          .eq("id", claimed.id)
+          .eq("tenant_id", claimed.tenant_id)
+          .eq("status", "completed")
+          .select("id");
+        if (quarantineError || !quarantined || quarantined.length === 0) {
+          throw new Error(
+            `late subscription payment quarantine failed for ${paymentRef}: ${
+              (quarantineError as { message?: string } | null)?.message ??
+                "write matched no row"
+            }`,
+          );
+        }
+        return true;
+      }
+
+      const { data: completedRows, error: completedError } = await db
+        .from("subscription_payments")
+        .select("amount, currency")
+        .eq("invoice_id", claimed.invoice_id)
+        .eq("tenant_id", claimed.tenant_id)
+        .eq("status", "completed");
+      if (completedError) {
+        throw new Error(
+          `completed subscription payment read failed for ${claimed.invoice_id}: ${
+            (completedError as { message?: string })?.message ?? "unknown"
+          }`,
+        );
+      }
+
+      const invoiceCurrency = String(invoice.currency ?? "USD").toUpperCase();
+      let completedMinorUnits = 0n;
+      for (const row of completedRows ?? []) {
+        const paymentCurrency = String(row.currency ?? "USD").toUpperCase();
+        if (paymentCurrency !== invoiceCurrency) {
+          throw new Error(
+            `completed ${paymentCurrency} payment cannot settle ${invoiceCurrency} invoice ${claimed.invoice_id}`,
+          );
+        }
+        completedMinorUnits += decimalToMinorUnits(
+          row.amount,
+          `subscription payment amount for invoice ${claimed.invoice_id}`,
+        );
+      }
+      const invoiceTotalMinorUnits = decimalToMinorUnits(
+        invoice.total_amount,
+        `subscription invoice total ${claimed.invoice_id}`,
+      );
+      const covered = completedMinorUnits >= invoiceTotalMinorUnits;
+
+      // Residual race: these reads and the write are separate PostgREST
+      // transactions. A concurrent payment/refund can change COMPLETED coverage
+      // after the sum but before this update. Closing that window requires an
+      // owner-gated PostgreSQL RPC that locks and recomputes the invoice.
+      let invoiceUpdate = db
+        .from("subscription_invoices")
+        .update({
+          status: covered ? "paid" : "partial",
+          paid_at: covered ? processedAt : null,
+          updated_at: processedAt,
+        })
+        .eq("id", claimed.invoice_id)
+        .eq("tenant_id", claimed.tenant_id);
+      invoiceUpdate = invoice.status === null
+        ? invoiceUpdate.is("status", null)
+        : invoiceUpdate.eq("status", invoice.status);
+      const { data: updatedInvoices, error: invoiceWriteError } =
+        await invoiceUpdate.select("id");
+      if (
+        invoiceWriteError || !updatedInvoices || updatedInvoices.length === 0
+      ) {
+        throw new Error(
+          `subscription invoice coverage update failed for ${claimed.invoice_id}: ${
+            (invoiceWriteError as { message?: string } | null)?.message ??
+              "write matched no row"
+          }`,
+        );
+      }
+      return true;
+    } catch (error) {
+      await requireMatchedRollback(
+        db
+          .from("subscription_payments")
+          .update({
+            status: "pending",
+            processed_at: null,
+            updated_at: processedAt,
+          })
+          .eq("id", claimed.id)
+          .eq("tenant_id", claimed.tenant_id)
+          .eq("status", "completed")
+          .select("id"),
+        `subscription payment settlement rollback failed for ${paymentRef}`,
+      );
+      throw error;
+    }
   }
 
   const { data: subRows, error: subPaymentError } = await db

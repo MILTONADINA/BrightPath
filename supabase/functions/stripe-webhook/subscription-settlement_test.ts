@@ -1,8 +1,8 @@
 // Stripe owner-subscription settlement must inspect Supabase's resolved
-// `{ error }` result. A swallowed atomic-settlement failure leaves a real
-// charge pending, and the next initiation sums only completed rows, so it can
-// charge again. Terminal invoices must remain terminal and classify late cash
-// as refund_required.
+// `{ error }` results and derive invoice status from COMPLETED money only. A
+// swallowed settlement failure leaves a real charge pending, and the next
+// initiation sums only completed rows, so it can charge again. Terminal
+// invoices must remain terminal and classify late cash as refund_required.
 import {
   assertEquals,
   assertRejects,
@@ -15,28 +15,77 @@ type UpdateCall = {
   filters: Array<[string, unknown]>;
 };
 
+type TestPayment = {
+  id: string;
+  tenant_id: string;
+  invoice_id: string;
+  amount: string;
+  currency: string | null;
+  payment_reference: string;
+  status: string;
+  processed_at: string | null;
+  updated_at?: string;
+};
+
+type TestInvoice = {
+  id: string;
+  tenant_id: string;
+  status: string | null;
+  total_amount: string;
+  currency: string | null;
+  paid_at: string | null;
+  updated_at?: string;
+};
+
 function fakeDb(
   options: {
     claimError?: { message: string };
     claimMatches?: boolean;
     invoiceError?: { message: string };
-    invalidRpcOutcome?: boolean;
+    coverageError?: { message: string };
+    invoiceWriteError?: { message: string };
     invoiceStatus?: string;
+    invoiceTotal?: string;
+    paymentAmount?: string;
+    earlierPayments?: Array<{
+      amount: string;
+      status: string;
+      currency?: string | null;
+    }>;
   } = {},
 ) {
-  const payment = {
+  const payment: TestPayment = {
     id: "sp-1",
     tenant_id: "11111111-1111-1111-1111-111111111111",
     invoice_id: "22222222-2222-2222-2222-222222222222",
-    amount: "500.00",
+    amount: options.paymentAmount ?? "500.00",
+    currency: "USD",
     payment_reference: "pi_1",
     status: "pending",
-    processed_at: null as string | null,
+    processed_at: null,
   };
-  const invoice = {
+  const earlierPayments: TestPayment[] = (options.earlierPayments ?? []).map(
+    (earlier, index) => ({
+      id: `sp-earlier-${index + 1}`,
+      tenant_id: payment.tenant_id,
+      invoice_id: payment.invoice_id,
+      amount: earlier.amount,
+      currency: earlier.currency ?? "USD",
+      payment_reference: `pi_earlier_${index + 1}`,
+      status: earlier.status,
+      processed_at: earlier.status === "completed"
+        ? "2026-08-10T00:00:00.000Z"
+        : null,
+    }),
+  );
+  const payments = [payment, ...earlierPayments];
+  const invoice: TestInvoice = {
     id: payment.invoice_id,
     tenant_id: payment.tenant_id,
     status: options.invoiceStatus ?? "open",
+    total_amount: options.invoiceTotal ?? "500.00",
+    currency: "USD",
+    paid_at: null,
   };
   const calls: UpdateCall[] = [];
   const rpcCalls: Array<{
@@ -44,36 +93,69 @@ function fakeDb(
     args: Record<string, unknown>;
   }> = [];
 
-  const matchesPayment = (filters: Array<[string, unknown]>) =>
-    options.claimMatches !== false && filters.every(
-      ([column, value]) =>
-        (payment as unknown as Record<string, unknown>)[column] === value,
-    );
+  const matches = (
+    row: Record<string, unknown>,
+    filters: Array<[string, unknown]>,
+  ) => filters.every(([column, value]) => row[column] === value);
+
+  const rowsFor = (table: string): Array<Record<string, unknown>> => {
+    if (table === "subscription_payments") {
+      return payments as unknown as Array<Record<string, unknown>>;
+    }
+    if (table === "subscription_invoices") {
+      return [invoice as unknown as Record<string, unknown>];
+    }
+    throw new Error(`Unexpected table: ${table}`);
+  };
 
   const db = {
     from(table: string) {
-      if (table !== "subscription_payments") {
-        throw new Error(`Unexpected table: ${table}`);
-      }
+      rowsFor(table);
       return {
-        select(_columns: string) {
+        select(columns: string) {
           const filters: Array<[string, unknown]> = [];
+          const result = () => {
+            if (
+              table === "subscription_payments" &&
+              columns === "id, tenant_id" && options.claimError
+            ) {
+              return { data: null, error: options.claimError };
+            }
+            if (
+              table === "subscription_payments" &&
+              columns === "amount, currency" && options.coverageError
+            ) {
+              return { data: null, error: options.coverageError };
+            }
+            if (
+              table === "subscription_invoices" && options.invoiceError
+            ) {
+              return { data: null, error: options.invoiceError };
+            }
+            let rows = rowsFor(table).filter((row) => matches(row, filters));
+            if (
+              table === "subscription_payments" &&
+              columns === "id, tenant_id" && options.claimMatches === false
+            ) {
+              rows = [];
+            }
+            return { data: rows.map((row) => ({ ...row })), error: null };
+          };
           const query = {
             eq(column: string, value: unknown) {
               filters.push([column, value]);
               return query;
             },
             maybeSingle() {
-              if (options.claimError) {
-                return Promise.resolve({
-                  data: null,
-                  error: options.claimError,
-                });
-              }
+              const selected = result();
               return Promise.resolve({
-                data: matchesPayment(filters) ? { ...payment } : null,
-                error: null,
+                data: selected.data?.[0] ?? null,
+                error: selected.error,
               });
+            },
+            // deno-lint-ignore no-explicit-any
+            then(resolve: any, reject: any) {
+              return Promise.resolve(result()).then(resolve, reject);
             },
           };
           return query;
@@ -86,26 +168,28 @@ function fakeDb(
               call.filters.push([column, value]);
               return query;
             },
-            select(_columns: string) {
+            is(column: string, value: unknown) {
+              call.filters.push([column, value]);
               return query;
             },
-            // deno-lint-ignore no-explicit-any
-            then(resolve: any, reject: any) {
-              if (options.claimError) {
+            select(_columns: string) {
+              if (
+                table === "subscription_invoices" &&
+                options.invoiceWriteError
+              ) {
                 return Promise.resolve({
                   data: null,
-                  error: options.claimError,
-                }).then(
-                  resolve,
-                  reject,
-                );
+                  error: options.invoiceWriteError,
+                });
               }
-              const matches = matchesPayment(call.filters);
-              if (matches) Object.assign(payment, values);
+              const matched = rowsFor(table).filter((row) =>
+                matches(row, call.filters)
+              );
+              for (const row of matched) Object.assign(row, values);
               return Promise.resolve({
-                data: matches ? [{ ...payment }] : [],
+                data: matched.map((row) => ({ ...row })),
                 error: null,
-              }).then(resolve, reject);
+              });
             },
           };
           return query;
@@ -114,33 +198,20 @@ function fakeDb(
     },
     rpc(functionName: string, args: Record<string, unknown>) {
       rpcCalls.push({ functionName, args });
-      if (options.invoiceError) {
-        return Promise.resolve({ data: null, error: options.invoiceError });
-      }
-      if (options.invalidRpcOutcome) {
-        return Promise.resolve({ data: null, error: null });
-      }
-      if (
-        functionName !== "settle_mobile_money_subscription_payment" ||
-        args.p_payment_id !== payment.id ||
-        args.p_tenant_id !== payment.tenant_id ||
-        payment.status !== "pending"
-      ) {
-        return Promise.resolve({ data: "unchanged", error: null });
-      }
-
-      payment.status = "completed";
-      payment.processed_at = String(args.p_processed_at);
-      if (["paid", "cancelled", "void", "refunded"].includes(invoice.status)) {
-        payment.status = "refund_required";
-      } else {
-        invoice.status = "paid";
-      }
-      return Promise.resolve({ data: "settled", error: null });
+      throw new Error(
+        `Unexpected subscription settlement RPC: ${functionName}`,
+      );
     },
   };
 
-  return { db, payment, invoice, calls, rpcCalls };
+  return {
+    db,
+    payment,
+    invoice,
+    earlierPayments,
+    calls,
+    rpcCalls,
+  };
 }
 
 Deno.test("successful capture claims the payment and marks its tenant invoice paid", async () => {
@@ -156,13 +227,50 @@ Deno.test("successful capture claims the payment and marks its tenant invoice pa
   );
   assertEquals(fake.payment.status, "completed");
   assertEquals(fake.invoice.status, "paid");
-  assertEquals(fake.calls.length, 0);
+  assertEquals(fake.calls.length, 2);
+  assertEquals(fake.calls[0].values.status, "completed");
+  assertEquals(fake.calls[1].values.status, "paid");
+  assertEquals(fake.rpcCalls.length, 0);
+});
+
+Deno.test("a later capture leaves the invoice partial while an earlier charge is pending", async () => {
+  const fake = fakeDb({
+    invoiceTotal: "1000.00",
+    earlierPayments: [{ amount: "500.00", status: "pending" }],
+  });
+
   assertEquals(
-    fake.rpcCalls[0].functionName,
-    "settle_mobile_money_subscription_payment",
+    await reconcileStripeSubscriptionPayment(
+      fake.db,
+      "pi_1",
+      "pending",
+      "completed",
+    ),
+    true,
   );
-  assertEquals(fake.rpcCalls[0].args.p_payment_id, fake.payment.id);
-  assertEquals(fake.rpcCalls[0].args.p_tenant_id, fake.payment.tenant_id);
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.earlierPayments[0].status, "pending");
+  assertEquals(fake.invoice.status, "partial");
+});
+
+Deno.test("completed payments across captures settle the full invoice", async () => {
+  const fake = fakeDb({
+    invoiceTotal: "1000.00",
+    earlierPayments: [{ amount: "500.00", status: "completed" }],
+  });
+
+  assertEquals(
+    await reconcileStripeSubscriptionPayment(
+      fake.db,
+      "pi_1",
+      "pending",
+      "completed",
+    ),
+    true,
+  );
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.earlierPayments[0].status, "completed");
+  assertEquals(fake.invoice.status, "paid");
 });
 
 Deno.test("late successful capture preserves a terminal invoice for refund", async () => {
@@ -193,13 +301,15 @@ Deno.test("retryable failed capture re-arms before terminal-aware settlement", a
     ),
     true,
   );
-  assertEquals(fake.calls.length, 1);
+  assertEquals(fake.calls.length, 3);
   assertEquals(fake.calls[0].values.status, "pending");
+  assertEquals(fake.calls[1].values.status, "completed");
+  assertEquals(fake.calls[2].values.status, "refund_required");
   assertEquals(fake.payment.status, "refund_required");
   assertEquals(fake.invoice.status, "refunded");
 });
 
-Deno.test("resolved pending-lookup { error } throws before atomic settlement", async () => {
+Deno.test("resolved pending-lookup { error } throws before the payment claim", async () => {
   const fake = fakeDb({ claimError: { message: "database unavailable" } });
   await assertRejects(
     () =>
@@ -231,7 +341,7 @@ Deno.test("missing pending payment is an idempotent no-op", async () => {
   assertEquals(fake.calls.length, 0);
 });
 
-Deno.test("atomic invoice settlement failure leaves the payment pending", async () => {
+Deno.test("invoice coverage read failure rolls the claimed payment back", async () => {
   const fake = fakeDb({ invoiceError: { message: "invoice unavailable" } });
   await assertRejects(
     () =>
@@ -242,16 +352,54 @@ Deno.test("atomic invoice settlement failure leaves the payment pending", async 
         "completed",
       ),
     Error,
-    "subscription payment atomic settlement failed",
+    "subscription invoice read failed",
   );
   assertEquals(fake.payment.status, "pending");
   assertEquals(fake.payment.processed_at, null);
-  assertEquals(fake.calls.length, 0);
+  assertEquals(fake.calls.length, 2);
+  assertEquals(fake.calls[0].values.status, "completed");
+  assertEquals(fake.calls[1].values.status, "pending");
 });
 
-Deno.test("invalid atomic settlement outcome is surfaced", async () => {
+Deno.test("completed-payment read failure rolls the claimed payment back", async () => {
+  const fake = fakeDb({ coverageError: { message: "coverage unavailable" } });
+  await assertRejects(
+    () =>
+      reconcileStripeSubscriptionPayment(
+        fake.db,
+        "pi_1",
+        "pending",
+        "completed",
+      ),
+    Error,
+    "completed subscription payment read failed",
+  );
+  assertEquals(fake.payment.status, "pending");
+  assertEquals(fake.invoice.status, "open");
+  assertEquals(fake.calls.at(-1)?.values.status, "pending");
+});
+
+Deno.test("invoice coverage write failure rolls the claimed payment back", async () => {
+  const fake = fakeDb({ invoiceWriteError: { message: "write unavailable" } });
+  await assertRejects(
+    () =>
+      reconcileStripeSubscriptionPayment(
+        fake.db,
+        "pi_1",
+        "pending",
+        "completed",
+      ),
+    Error,
+    "subscription invoice coverage update failed",
+  );
+  assertEquals(fake.payment.status, "pending");
+  assertEquals(fake.invoice.status, "open");
+  assertEquals(fake.calls.at(-1)?.values.status, "pending");
+});
+
+Deno.test("invalid Decimal payment data fails closed and restores pending", async () => {
   const fake = fakeDb({
-    invalidRpcOutcome: true,
+    paymentAmount: "500.001",
   });
   await assertRejects(
     () =>
@@ -262,9 +410,11 @@ Deno.test("invalid atomic settlement outcome is surfaced", async () => {
         "completed",
       ),
     Error,
-    "invalid outcome",
+    "valid Decimal(15,2)",
   );
   assertEquals(fake.payment.status, "pending");
+  assertEquals(fake.invoice.status, "open");
+  assertEquals(fake.calls.at(-1)?.values.status, "pending");
 });
 
 Deno.test("failed PaymentIntent claims no subscription invoice", async () => {

@@ -24,6 +24,7 @@ type SubscriptionPayment = {
   id: string;
   tenant_id: string;
   amount: string;
+  currency: string | null;
   invoice_id: string;
   payment_reference: string;
   status: string;
@@ -60,6 +61,8 @@ function fakeSettlementDb(options: {
         id: options.subscription.invoice_id,
         tenant_id: options.subscription.tenant_id,
         status: "open",
+        total_amount: options.subscription.amount,
+        currency: options.subscription.currency,
         paid_at: null as string | null,
       }
       : null,
@@ -83,6 +86,10 @@ function fakeSettlementDb(options: {
           const filters: Filter[] = [];
           const query = {
             eq(column: string, value: unknown) {
+              filters.push([column, value]);
+              return query;
+            },
+            is(column: string, value: unknown) {
               filters.push([column, value]);
               return query;
             },
@@ -132,6 +139,14 @@ function fakeSettlementDb(options: {
                 error: null,
               });
             },
+            // deno-lint-ignore no-explicit-any
+            then(resolve: any, reject: any) {
+              const row = rowFor(table);
+              return Promise.resolve({
+                data: row && matches(row, filters) ? [{ ...row }] : [],
+                error: null,
+              }).then(resolve, reject);
+            },
           };
           return query;
         },
@@ -176,32 +191,6 @@ function fakeSettlementDb(options: {
         return Promise.resolve({ data: "settled", error: null });
       }
 
-      if (fn === "settle_mobile_money_subscription_payment") {
-        const payment = state.subscription;
-        const invoice = state.subscriptionInvoice;
-        if (
-          !payment || payment.status !== "pending" ||
-          args.p_payment_id !== payment.id ||
-          args.p_tenant_id !== payment.tenant_id
-        ) {
-          return Promise.resolve({ data: "unchanged", error: null });
-        }
-        state.subscriptionClaims += 1;
-        payment.status = "completed";
-        payment.processed_at = String(args.p_processed_at);
-        if (invoice) {
-          if (
-            ["paid", "cancelled", "void", "refunded"].includes(invoice.status)
-          ) {
-            payment.status = "refund_required";
-          } else {
-            invoice.status = "paid";
-            state.subscriptionInvoiceWrites += 1;
-          }
-        }
-        return Promise.resolve({ data: "settled", error: null });
-      }
-
       assertEquals(fn, "credit_invoice_amount_paid");
       state.invoiceCredits += 1;
       return Promise.resolve({
@@ -228,6 +217,7 @@ const subscriptionPayment = (): SubscriptionPayment => ({
   id: "sub-1",
   tenant_id: "11111111-1111-1111-1111-111111111111",
   amount: "500.00",
+  currency: "USD",
   invoice_id: "33333333-3333-3333-3333-333333333333",
   payment_reference: "pi_subscription",
   status: "pending",

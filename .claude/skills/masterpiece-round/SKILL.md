@@ -162,6 +162,54 @@ empirically verified — never assumed. One invocation = one round.
   (`git show HEAD:<file>` swap) — a locking test that never failed proves
   nothing.
 
+### Phase 3b — the FIX-INJECTS-DEFECTS controls (R101; non-optional)
+
+R101 measured the loop's real blocker: R100 landed ~150 fixes and an
+independent angle then found **12 regressions caused by those fixes** — while
+the fixing agents' own self-review found ~0. A fixer cannot certify its own
+blast radius. The four repeating shapes, and the control that kills each:
+
+1. **Guard over-reach** (5 of 12) — the new condition blocks a LEGITIMATE path.
+   Real cases: a replay guard turned "Keep my changes" into a silent no-op;
+   relay hardening broke the live portal SMS/WhatsApp reminder; a revoked-session
+   fix signed valid users out on a backend outage.
+   → **PRESERVATION TESTS.** Enumerate the legitimate paths through the code you
+   guarded and add a PASSING test for each. Then MUTATION-PROVE THEM: make the
+   guard maximally strict (`if (true) return;`). If a preservation test still
+   passes under an over-strict guard, it asserts nothing.
+
+2. **Incomplete guard** — a variant still reaches the bug. Real case: comparing
+   a selection *id* after an await cannot tell THIS load from an OLDER load for
+   the SAME id (tap A→B→A), so the stale response still won. The primitive was
+   wrong, not the placement — a monotonic token was needed.
+   → Ask what OTHER sequence reaches the same line.
+
+3. **Inverse-case blindness** — the fix creates the opposite bug. Real cases:
+   append-only caches added for offline reads **resurrected soft-deleted**
+   clinic visits and messages.
+   → Standing invariant: **an authoritative empty/absent response beats cache.**
+   Any cache/merge/append change MUST test delete/absent/empty.
+
+4. **Durability shifted, not gained** — real case: a durable outbox that DELETED
+   the entry on a transient 500.
+   → Any retry/durability fix must test each failure class separately
+   (connectivity · 4xx · 5xx · timeout) and state the intended behaviour per class.
+
+**MUTATION IN BOTH DIRECTIONS is the rule, not just the under-fix direction:**
+  (a) revert the fix → the regression test MUST fail;
+  (b) make the fix maximally aggressive → a preservation test MUST fail.
+
+**VERIFY AT THE LAYER THE USER HITS.** R100 "fixed" five portal truncations by
+making the CLIENT loop pages — correct code, imported and called — but the
+BACKEND never paginated (`take: 2000`, no skip/page, no `meta.hasMore`), so the
+loop broke after page 1 and every cap remained. Imports being wired is NOT
+evidence of behaviour. A cross-surface fix is not a fix until proven end-to-end
+against the real server/route. The CTO refuted this finding on an import check
+and was wrong; only reading the service proved it.
+
+**ADVERSARIAL REVIEW IS EXTERNAL.** The agent that wrote the fix never certifies
+it. Run a separate regression-hunter over the fix diff before the round closes.
+
 ## Phase 4 — Central verify (never trust agents' green claims)
 
 Invoke the `docker-verify` skill and follow it exactly. Key laws it encodes:

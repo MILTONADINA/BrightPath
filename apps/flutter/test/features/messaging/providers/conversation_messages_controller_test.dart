@@ -323,6 +323,141 @@ void main() {
       expect(repo.listCalls, hasLength(2));
     });
 
+    test(
+        '[R101-4 regression] reconnect pages until a gap larger than 50 '
+        'reaches the held anchor', () async {
+      var request = 0;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        request++;
+        if (request == 1) {
+          return PaginatedMessages(data: [_makeMessage('m000')]);
+        }
+        if (after == null) {
+          return PaginatedMessages(
+            data: [
+              for (var i = 52; i >= 3; i--)
+                _makeMessage(
+                  'm${i.toString().padLeft(3, '0')}',
+                  content: 'gap-message-$i',
+                ),
+            ],
+            nextCursor: 'cursor-after-m003',
+            hasMore: true,
+          );
+        }
+        expect(after, 'cursor-after-m003');
+        return PaginatedMessages(
+          data: [
+            _makeMessage('m002', content: 'gap-message-2'),
+            _makeMessage('m001', content: 'gap-message-1'),
+            _makeMessage('m000', content: 'held-anchor'),
+          ],
+          nextCursor: 'must-not-fetch-older-history',
+          hasMore: true,
+        );
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      reconnect();
+      for (var i = 0; i < 50 && ctrl.state.messages.length != 53; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(3));
+      expect(repo.listCalls.map((call) => call.after),
+          [null, null, 'cursor-after-m003']);
+      expect(ctrl.state.messages, hasLength(53));
+      expect(
+        ctrl.state.messages.map((message) => message.id),
+        [for (var i = 0; i <= 52; i++) 'm${i.toString().padLeft(3, '0')}'],
+      );
+      expect(
+        ctrl.state.messages
+            .singleWhere((message) => message.id == 'm002')
+            .content,
+        'gap-message-2',
+      );
+      expect(
+          repo.listCalls
+              .any((call) => call.after == 'must-not-fetch-older-history'),
+          isFalse);
+      ctrl.dispose();
+    });
+
+    test('[R101-4 preservation] reconnect stops on an anchor in page one',
+        () async {
+      var request = 0;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        request++;
+        if (request == 1) {
+          return PaginatedMessages(data: [_makeMessage('m000')]);
+        }
+        if (request == 2) {
+          return PaginatedMessages(
+            data: [
+              _makeMessage('m002', content: 'newest'),
+              _makeMessage('m001', content: 'missed'),
+              _makeMessage('m000', content: 'held-anchor'),
+            ],
+            nextCursor: 'older-than-held-anchor',
+            hasMore: true,
+          );
+        }
+        return PaginatedMessages(data: [_makeMessage('overreach-row')]);
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      reconnect();
+      for (var i = 0; i < 20 && ctrl.state.messages.length != 3; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(2));
+      expect(ctrl.state.messages, hasLength(3));
+      expect(ctrl.state.messages.map((message) => message.id), [
+        'm000',
+        'm001',
+        'm002',
+      ]);
+      expect(ctrl.state.messages[1].content, 'missed');
+      expect(
+          ctrl.state.messages.any((message) => message.id == 'overreach-row'),
+          isFalse);
+      ctrl.dispose();
+    });
+
     test('sendMessage adds an optimistic message then replaces it on success',
         () async {
       final ctrl = ConversationMessagesController.forTesting(

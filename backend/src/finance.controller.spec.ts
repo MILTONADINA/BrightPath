@@ -499,9 +499,12 @@ describe('FinanceController', () => {
     // ledger over the owing set) so it can never diverge from the statement view.
     it('delegates to getStatement and maps totalOutstanding → balance', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [{ total_amount: 1000 }, { total_amount: 500 }],
-        payments: [{ amount: 800 }, { amount: 200, status: 'pending' }],
-        summary: { totalInvoiced: 1500, totalPaid: 800, totalOutstanding: 700 },
+        data: {
+          invoices: [{ total_amount: 1000 }, { total_amount: 500 }],
+          payments: [{ amount: 800 }, { amount: 200, status: 'pending' }],
+          summary: { totalInvoiced: 1500, totalPaid: 800, totalOutstanding: 700 },
+        },
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
       });
 
       const result = await controller.getStudentFinancialSummary(
@@ -527,9 +530,12 @@ describe('FinanceController', () => {
     // (the old payment-completed-sum wrongly showed 0 owed).
     it('reflects the ledger balance after a refund (re-owing, not zero)', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [],
-        payments: [{ amount: 1000, status: 'completed' }],
-        summary: { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 },
+        data: {
+          invoices: [],
+          payments: [{ amount: 1000, status: 'completed' }],
+          summary: { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 },
+        },
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
       });
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -540,14 +546,17 @@ describe('FinanceController', () => {
 
     it('surfaces the statement display lists verbatim', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [{ id: 'i1' }],
-        payments: [
-          { amount: 300, status: 'completed' },
-          { amount: 500, status: 'pending' },
-          { amount: 200, status: 'failed' },
-          { amount: 100, status: 'refunded' },
-        ],
-        summary: { totalInvoiced: 1000, totalPaid: 300, totalOutstanding: 700 },
+        data: {
+          invoices: [{ id: 'i1' }],
+          payments: [
+            { amount: 300, status: 'completed' },
+            { amount: 500, status: 'pending' },
+            { amount: 200, status: 'failed' },
+            { amount: 100, status: 'refunded' },
+          ],
+          summary: { totalInvoiced: 1000, totalPaid: 300, totalOutstanding: 700 },
+        },
+        meta: { total: 4, page: 1, limit: 100, hasMore: false },
       });
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -839,9 +848,12 @@ describe('FinanceController', () => {
   describe('getStudentFinancialSummary — zero amounts', () => {
     it('should handle an empty statement', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [],
-        payments: [],
-        summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+        data: {
+          invoices: [],
+          payments: [],
+          summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+        },
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
       });
 
       const result = await controller.getStudentFinancialSummary(
@@ -1456,9 +1468,12 @@ describe('FinanceController', () => {
   describe('branch coverage — getStudentFinancialSummary', () => {
     it('should map the statement summary correctly', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [{ total_amount: '100' }, { total_amount: '200' }],
-        payments: [{ amount: '50' }],
-        summary: { totalInvoiced: 300, totalPaid: 50, totalOutstanding: 250 },
+        data: {
+          invoices: [{ total_amount: '100' }, { total_amount: '200' }],
+          payments: [{ amount: '50' }],
+          summary: { totalInvoiced: 300, totalPaid: 50, totalOutstanding: 250 },
+        },
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
       });
 
       const result = await controller.getStudentFinancialSummary(
@@ -1473,9 +1488,12 @@ describe('FinanceController', () => {
 
     it('should handle a zero statement', async () => {
       mockStudentsService.getStatement.mockResolvedValue({
-        invoices: [{ total_amount: null }],
-        payments: [{ amount: null }],
-        summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+        data: {
+          invoices: [{ total_amount: null }],
+          payments: [{ amount: null }],
+          summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+        },
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
       });
 
       const result = await controller.getStudentFinancialSummary(
@@ -2370,10 +2388,16 @@ describe('FinanceController', () => {
   describe('finance read-cluster endpoints', () => {
     it('getStudentInvoices delegates to invoiceService.findAll', async () => {
       mockInvoiceService.findAll.mockResolvedValue([{ id: 'inv-1' }]);
-      const res = await controller.getStudentInvoices(mockReq, 'stu-1');
+      const res = await controller.getStudentInvoices(mockReq, 'stu-1', {
+        page: 2,
+        limit: 37,
+      });
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
         'user-1',
         'stu-1',
+        undefined,
+        undefined,
+        { page: 2, limit: 37 },
       );
       expect(res).toEqual([{ id: 'inv-1' }]);
     });

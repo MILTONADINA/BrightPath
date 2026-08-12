@@ -19,20 +19,53 @@ export class PlatformAuditJobsService {
     });
   }
 
-  async getSecurityAuditLogs(limit = 100) {
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 500);
+  async getSecurityAuditLogs(page = 1, limit = 100) {
+    const safePage = Math.min(Math.max(1, Number(page) || 1), 100000);
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
+    const skip = (safePage - 1) * safeLimit;
     try {
-      return await this.prisma
-        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
+      const [data, totals] = await Promise.all([
+        this.prisma.$queryRaw<unknown[]>`
+          SELECT * FROM audit_logs
+          ORDER BY created_at DESC, id DESC
+          LIMIT ${safeLimit} OFFSET ${skip}
+        `,
+        this.prisma.$queryRaw<Array<{ total: bigint }>>`
+          SELECT COUNT(*) AS total FROM audit_logs
+        `,
+      ]);
+      const total = Number(totals[0]?.total ?? 0);
+      return {
+        data,
+        meta: {
+          total,
+          page: safePage,
+          limit: safeLimit,
+          hasMore: safePage * safeLimit < total,
+        },
+      };
     } catch (error) {
       this.logger.error(
         'getSecurityAuditLogs raw query failed, falling back to ORM',
         (error as Error)?.message || error,
       );
-      return this.prisma.audit_log_entries.findMany({
-        take: safeLimit,
-        orderBy: { created_at: 'desc' },
-      });
+      const [data, total] = await Promise.all([
+        this.prisma.audit_log_entries.findMany({
+          skip,
+          take: safeLimit,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+        this.prisma.audit_log_entries.count(),
+      ]);
+      return {
+        data,
+        meta: {
+          total,
+          page: safePage,
+          limit: safeLimit,
+          hasMore: safePage * safeLimit < total,
+        },
+      };
     }
   }
 

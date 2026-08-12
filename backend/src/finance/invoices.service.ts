@@ -4,13 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 
-export interface InvoiceItemDto {
-  description: string;
-  amount: number;
-  fee_profile_id?: string;
-  quantity?: number;
-  unit_price?: number;
-}
+export type { InvoiceItemDto } from './dto/create-invoice.dto';
 
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { InvoicesQueryService } from './invoices-query.service';
@@ -156,8 +150,15 @@ export class InvoicesService {
     studentId?: string,
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
+    pagination?: { page: number; limit: number },
   ) {
-    return this.queryService.findAll(userId, studentId, status, filters);
+    return this.queryService.findAll(
+      userId,
+      studentId,
+      status,
+      filters,
+      pagination,
+    );
   }
 
   findOne(userId: string, id: string) {

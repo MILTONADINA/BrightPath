@@ -65,9 +65,15 @@ describe('PlatformTenantsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('getTenants returns the service result', async () => {
-    platform.getTenants.mockResolvedValue([{ id: 'tenant-1' }]);
-    expect(await controller.getTenants()).toEqual([{ id: 'tenant-1' }]);
-    expect(platform.getTenants).toHaveBeenCalledTimes(1);
+    const response = {
+      data: [{ id: 'tenant-1' }],
+      meta: { total: 1, page: 2, limit: 40, hasMore: false },
+    };
+    platform.getTenants.mockResolvedValue(response);
+    expect(await controller.getTenants({ page: 2, limit: 40 } as any)).toEqual(
+      response,
+    );
+    expect(platform.getTenants).toHaveBeenCalledWith(2, 40, undefined);
   });
 
   it('getTenantAnalyticsComparison delegates to the analytics service', async () => {
@@ -199,6 +205,6 @@ describe('PlatformTenantsController', () => {
 
   it('propagates service rejections', async () => {
     platform.getTenants.mockRejectedValue(new Error('db down'));
-    await expect(controller.getTenants()).rejects.toThrow('db down');
+    await expect(controller.getTenants({} as any)).rejects.toThrow('db down');
   });
 });

@@ -10,6 +10,8 @@ describe('PlatformTenantsService create/delete', () => {
   let prisma: {
     tenants: {
       findUnique: jest.Mock;
+      findMany: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       delete: jest.Mock;
     };
@@ -19,6 +21,8 @@ describe('PlatformTenantsService create/delete', () => {
     prisma = {
       tenants: {
         findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         delete: jest.fn(),
       },
@@ -90,6 +94,57 @@ describe('PlatformTenantsService create/delete', () => {
       where: { id: 'd-1' },
     });
     expect(res).toEqual({ success: true, id: 'd-1' });
+  });
+
+  it('paginates tenants and signals a multi-page first result', async () => {
+    const rows = Array.from({ length: 100 }, (_, index) => ({
+      id: `t-${index + 1}`,
+    }));
+    prisma.tenants.findMany.mockResolvedValue(rows);
+    prisma.tenants.count.mockResolvedValue(250);
+
+    const result = await service.getTenants(1, 100);
+
+    expect(result.data).toHaveLength(100);
+    expect(result.meta).toEqual({
+      total: 250,
+      page: 1,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(prisma.tenants.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100, where: {} }),
+    );
+  });
+
+  it('honours an explicit limit and search on an empty last page', async () => {
+    prisma.tenants.count.mockResolvedValue(40);
+
+    const result = await service.getTenants(2, 37, 'academy');
+
+    expect(result.data).toEqual([]);
+    expect(result.meta).toEqual({
+      total: 40,
+      page: 2,
+      limit: 37,
+      hasMore: false,
+    });
+    expect(prisma.tenants.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 37,
+        take: 37,
+        where: { name: { contains: 'academy', mode: 'insensitive' } },
+      }),
+    );
+  });
+
+  it('preserves a single-page tenant result', async () => {
+    prisma.tenants.findMany.mockResolvedValue([{ id: 'only' }]);
+    prisma.tenants.count.mockResolvedValue(1);
+    await expect(service.getTenants(1, 100)).resolves.toEqual({
+      data: [{ id: 'only' }],
+      meta: { total: 1, page: 1, limit: 100, hasMore: false },
+    });
   });
 
   describe('upsertTenantSubscription cache invalidation', () => {

@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import type { AuditLogEntry, Tenant } from './types';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
 
 // ============================================================================
 // TENANT DIRECTORY
@@ -74,8 +75,8 @@ export async function fetchTenantPrincipal(tenantId: string): Promise<TenantPrin
 // ============================================================================
 
 export async function fetchTenantsWithPlans(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-  return data.map((tenant) => ({
+  const tenants = await fetchAllPlatformTenantRows<Tenant>();
+  return tenants.map((tenant) => ({
     ...tenant,
     plan: tenant.subscription_tier ?? tenant.plan,
   }));

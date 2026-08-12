@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
 
 // API KEYS
 // ============================================================================
@@ -205,10 +206,7 @@ export async function fetchPlatformMetrics(): Promise<PlatformMetrics> {
 export async function fetchPlatformTenantsList(
   searchQuery?: string
 ): Promise<TenantRow[]> {
-  const { data } = await backendApi.get<TenantRow[]>('/platform/tenants', {
-    params: searchQuery ? { search: searchQuery } : undefined,
-  });
-  return data;
+  return fetchAllPlatformTenantRows<TenantRow>(searchQuery);
 }
 
 export async function fetchPaymentIssues(): Promise<PaymentIssuesData[]> {

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
 import type { RateLimitConfig } from './types';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
 
@@ -132,8 +133,7 @@ export async function fetchTenantDirectoryList(): Promise<TenantDirectoryItem[]>
   // Canonical list route is GET /platform/tenants; '/platform/tenants/list'
   // matched the :id param route (id="list") and ParseUUIDPipe 400'd it, so the
   // whole directory failed to load.
-  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants');
-  return data;
+  return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
 export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> {

@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { prodConsole } from "@/lib/production-logger";
-import { fetchAllRows } from "@/lib/api/pagination";
+import { fetchAllPlatformTenantRows } from "@/lib/api/platform/tenant-pages";
 
 export type Tenant = {
   id: string;
@@ -45,11 +45,7 @@ export function useTenants() {
     queryFn: async () => {
       // Use backend API for tenant management (platform admin only)
       try {
-        const list = await fetchAllRows<PlatformTenantProjection>((page) =>
-          backendApi.get<PlatformTenantProjection[]>('/platform/tenants', {
-            params: { page, limit: 100 },
-          })
-        );
+        const list = await fetchAllPlatformTenantRows<PlatformTenantProjection>();
         return list.map((tenant) => ({
           ...tenant,
           subdomain: tenant.domain,

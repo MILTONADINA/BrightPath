@@ -81,7 +81,12 @@ describe('api/student-portal - studentPortalService', () => {
 
   it('getStudentInvoices calls GET /finance/students/:id/invoices', async () => {
     const invoices = [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 3000, status: 'partial', due_date: '2026-03-01', created_at: '2026-01-01', description: null, terms: null, academic_years: null }];
-    mockGet.mockResolvedValue({ data: invoices });
+    mockGet.mockResolvedValue({
+      data: {
+        data: invoices,
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await studentPortalService.getStudentInvoices('s1', 't1');
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
       params: { page: 1, limit: 100 },
@@ -90,7 +95,12 @@ describe('api/student-portal - studentPortalService', () => {
   });
 
   it('getChildInvoices calls GET /finance/students/:id/invoices', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
+    });
     await studentPortalService.getChildInvoices('s1', 't1');
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
       params: { page: 1, limit: 100 },
@@ -98,42 +108,52 @@ describe('api/student-portal - studentPortalService', () => {
   });
 
   it('loads more than 100 invoices for the student fee history', async () => {
-    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+    const rows = Array.from({ length: 250 }, (_, index) => ({
       id: `invoice-${index + 1}`,
       total_amount: '1000',
       amount_paid: '0',
     }));
     mockGet
-      .mockResolvedValueOnce({ data: firstPage, meta: { hasMore: true } })
       .mockResolvedValueOnce({
-        data: [{ id: 'invoice-101', total_amount: '1000', amount_paid: '0' }],
-        meta: { hasMore: false },
+        data: { data: rows.slice(0, 100), meta: { hasMore: true } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: rows.slice(100, 200), meta: { hasMore: true } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: rows.slice(200), meta: { hasMore: false } },
       });
 
     const invoices = await studentPortalService.getStudentInvoices('s1', 't1');
 
-    expect(invoices).toHaveLength(101);
+    expect(invoices).toHaveLength(250);
     expect(invoices.length).toBeGreaterThan(100);
+    expect(invoices.at(-1)?.id).toBe('invoice-250');
   });
 
   it('loads more than 100 invoices for the parent fee history', async () => {
-    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+    const rows = Array.from({ length: 250 }, (_, index) => ({
       id: `invoice-${index + 1}`,
       total_amount: '1000',
       amount_paid: '0',
       balance: '1000',
     }));
     mockGet
-      .mockResolvedValueOnce({ data: firstPage, meta: { hasMore: true } })
       .mockResolvedValueOnce({
-        data: [{ id: 'invoice-101', total_amount: '1000', amount_paid: '0', balance: '1000' }],
-        meta: { hasMore: false },
+        data: { data: rows.slice(0, 100), meta: { hasMore: true } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: rows.slice(100, 200), meta: { hasMore: true } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: rows.slice(200), meta: { hasMore: false } },
       });
 
     const invoices = await studentPortalService.getChildInvoices('s1', 't1');
 
-    expect(invoices).toHaveLength(101);
+    expect(invoices).toHaveLength(250);
     expect(invoices.length).toBeGreaterThan(100);
+    expect(invoices.at(-1)?.id).toBe('invoice-250');
   });
 
   it('getChildInvoices maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {

@@ -131,11 +131,38 @@ describe('Platform API', () => {
   // ============================================================================
 
   describe('fetchTenants', () => {
-    it('should get all tenants', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+    it('preserves a single tenant page', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 't1' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const res = await fetchTenants();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { page: 1, limit: 100 },
+      });
       expect(res).toEqual([{ id: 't1' }]);
+    });
+
+    it('returns all 250 tenants across three distinct backend pages', async () => {
+      const tenants = Array.from({ length: 250 }, (_, index) => ({ id: `t${index + 1}` }));
+      mockGet.mockImplementation(async (_url: string, config: { params: { page: number } }) => {
+        const start = (config.params.page - 1) * 100;
+        return {
+          data: {
+            data: tenants.slice(start, start + 100),
+            meta: { hasMore: start + 100 < tenants.length },
+          },
+        };
+      });
+
+      const result = await fetchTenants();
+
+      expect(result).toHaveLength(250);
+      expect(result.length).toBeGreaterThan(100);
+      expect(result.at(-1)?.id).toBe('t250');
+      expect(mockGet).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -235,7 +262,12 @@ describe('Platform API', () => {
 
   describe('fetchSecurityAuditLogs', () => {
     it('should get security audit logs', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 50, hasMore: false },
+        },
+      });
       await fetchSecurityAuditLogs(50);
       expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/security', {
         params: { page: 1, limit: 50 },
@@ -243,26 +275,39 @@ describe('Platform API', () => {
     });
 
     it('loads all audit rows used by client-side search and export', async () => {
-      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      const logs = Array.from({ length: 250 }, (_, index) => ({
         id: `audit-${index + 1}`,
       }));
       mockGet
         .mockResolvedValueOnce({
-          data: firstPage,
-          meta: { page: 1, limit: 100, hasMore: true },
+          data: {
+            data: logs.slice(0, 100),
+            meta: { page: 1, limit: 100, hasMore: true },
+          },
         })
         .mockResolvedValueOnce({
-          data: [{ id: 'audit-101' }],
-          meta: { page: 2, limit: 100, hasMore: false },
+          data: {
+            data: logs.slice(100, 200),
+            meta: { page: 2, limit: 100, hasMore: true },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: logs.slice(200),
+            meta: { page: 3, limit: 100, hasMore: false },
+          },
         });
 
-      const logs = await fetchSecurityAuditLogs();
+      const result = await fetchSecurityAuditLogs();
 
-      expect(logs).toHaveLength(101);
-      expect(logs.length).toBeGreaterThan(100);
-      expect(logs.at(-1)).toEqual({ id: 'audit-101' });
+      expect(result).toHaveLength(250);
+      expect(result.length).toBeGreaterThan(100);
+      expect(result.at(-1)).toEqual({ id: 'audit-250' });
       expect(mockGet).toHaveBeenNthCalledWith(2, '/platform/audit-logs/security', {
         params: { page: 2, limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(3, '/platform/audit-logs/security', {
+        params: { page: 3, limit: 100 },
       });
     });
   });
@@ -467,19 +512,29 @@ describe('Platform API', () => {
 
   describe('fetchPlatformTenantsList', () => {
     it('should get tenants with search', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 't1' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const res = await fetchPlatformTenantsList('test');
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { search: 'test' },
+        params: { page: 1, limit: 100, search: 'test' },
       });
       expect(res).toEqual([{ id: 't1' }]);
     });
 
     it('should get tenants without search', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        },
+      });
       await fetchPlatformTenantsList();
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: undefined,
+        params: { page: 1, limit: 100 },
       });
     });
   });
@@ -745,9 +800,16 @@ describe('Platform API', () => {
 
   describe('fetchTenantDirectoryList', () => {
     it('should get directory list', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        },
+      });
       await fetchTenantDirectoryList();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { page: 1, limit: 100 },
+      });
     });
   });
 
@@ -1006,14 +1068,24 @@ describe('Platform API', () => {
 
   describe('fetchTenantsWithPlans', () => {
     it('should get tenants with plans', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        },
+      });
       await fetchTenantsWithPlans();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { page: 1, limit: 100 },
+      });
     });
 
     it('maps canonical subscription_tier onto the bulk-operations plan field', async () => {
       mockGet.mockResolvedValue({
-        data: [{ id: 't1', name: 'Tenant One', subscription_tier: 'professional' }],
+        data: {
+          data: [{ id: 't1', name: 'Tenant One', subscription_tier: 'professional' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
       });
 
       const tenants = await fetchTenantsWithPlans();

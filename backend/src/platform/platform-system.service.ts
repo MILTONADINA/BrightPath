@@ -22,8 +22,8 @@ export class PlatformSystemService {
   getAuditLogs(limit?: number) {
     return this.auditJobs.getAuditLogs(limit);
   }
-  getSecurityAuditLogs(limit?: number) {
-    return this.auditJobs.getSecurityAuditLogs(limit);
+  getSecurityAuditLogs(page?: number, limit?: number) {
+    return this.auditJobs.getSecurityAuditLogs(page, limit);
   }
 
   // ===== SCHEDULED JOBS =====

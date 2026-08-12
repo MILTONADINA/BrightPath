@@ -183,12 +183,16 @@ describe('PlatformService', () => {
     it('should return all tenants ordered by name', async () => {
       const mockTenants = [{ id: 't1', name: 'Alpha School' }];
       prisma.tenants.findMany.mockResolvedValue(mockTenants);
+      prisma.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenants();
 
-      expect(result).toEqual(mockTenants);
+      expect(result).toEqual({
+        data: mockTenants,
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
       expect(prisma.tenants.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { name: 'asc' } }),
+        expect.objectContaining({ orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
       );
     });
   });
@@ -215,11 +219,16 @@ describe('PlatformService', () => {
       const mockLogs = [
         { id: 'log-1', action: 'login', created_at: new Date() },
       ];
-      prisma.$queryRaw.mockResolvedValue(mockLogs);
+      prisma.$queryRaw
+        .mockResolvedValueOnce(mockLogs)
+        .mockResolvedValueOnce([{ total: 1n }]);
 
-      const result = await service.getSecurityAuditLogs(50);
+      const result = await service.getSecurityAuditLogs(1, 50);
 
-      expect(result).toEqual(mockLogs);
+      expect(result).toEqual({
+        data: mockLogs,
+        meta: { total: 1, page: 1, limit: 50, hasMore: false },
+      });
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
@@ -228,32 +237,32 @@ describe('PlatformService', () => {
       // Add audit_log_entries mock
       prisma.audit_log_entries = {
         findMany: jest.fn().mockResolvedValue([{ id: 'fallback-1' }]),
+        count: jest.fn().mockResolvedValue(1),
       };
 
-      const result = await service.getSecurityAuditLogs(50);
+      const result = await service.getSecurityAuditLogs(1, 50);
 
-      expect(result).toEqual([{ id: 'fallback-1' }]);
+      expect(result.data).toEqual([{ id: 'fallback-1' }]);
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 50,
-          orderBy: { created_at: 'desc' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
     });
 
-    it('should clamp limit to maximum 500', async () => {
+    it('should clamp limit to maximum 100', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await service.getSecurityAuditLogs(9999);
+      await service.getSecurityAuditLogs(1, 9999);
 
-      // The safe limit should be 500 (clamped)
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
     it('should default to 100 when NaN provided', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await service.getSecurityAuditLogs(NaN as any);
+      await service.getSecurityAuditLogs(1, NaN as any);
 
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });

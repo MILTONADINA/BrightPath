@@ -78,13 +78,13 @@ describe('PlatformAdminController', () => {
     });
 
     it('getSecurityAuditLogs forwards limit', async () => {
-      await controller.getSecurityAuditLogs(25);
-      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(25);
+      await controller.getSecurityAuditLogs({ page: 3, limit: 25 });
+      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(3, 25);
     });
 
-    it('getSecurityAuditLogs uses default limit 100 when not provided', async () => {
-      await controller.getSecurityAuditLogs();
-      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(100);
+    it('getSecurityAuditLogs uses pagination defaults when not provided', async () => {
+      await controller.getSecurityAuditLogs({});
+      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(1, 100);
     });
   });
 

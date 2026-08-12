@@ -20,6 +20,10 @@ import { InvoicesService } from './invoices.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  FinancePaginationQueryDto,
+  FinanceStudentPaginationQueryDto,
+} from './dto/finance-student-pagination-query.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -52,8 +56,15 @@ export class FinanceStudentsController {
   @Get('students/list-for-statements')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Students with contact details for statements' })
-  listForStatements(@Req() req: Request) {
-    return this.students.listForStatements(this.sub(req));
+  listForStatements(
+    @Req() req: Request,
+    @Query() query: FinanceStudentPaginationQueryDto,
+  ) {
+    return this.students.listForStatements(
+      this.sub(req),
+      query.page ?? 1,
+      query.limit ?? 100,
+    );
   }
 
   @Get('students/search')
@@ -83,8 +94,14 @@ export class FinanceStudentsController {
   statement(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: FinancePaginationQueryDto,
   ) {
-    return this.students.getStatement(this.sub(req), studentId);
+    return this.students.getStatement(
+      this.sub(req),
+      studentId,
+      query.page ?? 1,
+      query.limit ?? 100,
+    );
   }
 
   @Get('invoices/:id/tenant')

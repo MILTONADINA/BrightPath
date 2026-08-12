@@ -11,6 +11,7 @@ import {
   HttpStatus,
   UseGuards,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -27,6 +28,7 @@ import {
   UpdateTenantDto,
   UpsertSubscriptionPlanDto,
 } from './dto/update-tenant.dto';
+import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -43,11 +45,14 @@ export class PlatformTenantsController {
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenants() {
-    return this.platformService.getTenants();
+  async getTenants(@Query() query: PlatformTenantsQueryDto) {
+    return this.platformService.getTenants(
+      query.page ?? 1,
+      query.limit ?? 100,
+      query.search,
+    );
   }
 
-  // These static sub-paths MUST precede @Get('tenants/:id') (ParseUUIDPipe 400s literals).
   @Get('tenants/analytics-comparison')
   @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
   @Roles(UserRole.PLATFORM_ADMIN)
@@ -112,7 +117,6 @@ export class PlatformTenantsController {
   async getAllPlans() {
     return this.platformService.getAllPlans();
   }
-  // Assignable plan_catalog rows (valid FK ids) — @Get('plans') templates P2003.
   @Get('subscription-plans')
   @ApiOperation({ summary: 'Get assignable subscription plans (plan_catalog)' })
   @Roles(UserRole.PLATFORM_ADMIN)
@@ -130,9 +134,7 @@ export class PlatformTenantsController {
   @Get('tenants/:tenantId/subscription')
   @ApiOperation({ summary: 'Get subscription for a tenant' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenantSubscription(
-    @Param('tenantId', ParseUUIDPipe) tenantId: string,
-  ) {
+  async getTenantSubscription(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
     return this.platformService.getTenantSubscription(tenantId);
   }
 

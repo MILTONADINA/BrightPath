@@ -13,6 +13,7 @@ import type {
 } from './types';
 import { PlanTemplate } from "@/types/common";
 import { fetchAllRows } from '../pagination';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
 
 // Dashboard
 export async function fetchPlatformStats(): Promise<PlatformStats> {
@@ -22,8 +23,7 @@ export async function fetchPlatformStats(): Promise<PlatformStats> {
 
 // Tenant Management
 export async function fetchTenants(): Promise<Tenant[]> {
-    const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-    return data;
+    return fetchAllPlatformTenantRows<Tenant>();
 }
 
 export async function fetchTenantById(id: string): Promise<Tenant | null> {

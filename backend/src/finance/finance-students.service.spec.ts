@@ -9,28 +9,34 @@ describe('FinanceStudentsService', () => {
   let service: FinanceStudentsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    students: { findMany: jest.Mock };
+    students: { findMany: jest.Mock; count: jest.Mock };
     invoices: {
       findFirst: jest.Mock;
       findMany: jest.Mock;
+      count: jest.Mock;
       aggregate: jest.Mock;
     };
-    payments: { findMany: jest.Mock; aggregate: jest.Mock };
+    payments: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      students: { findMany: jest.fn().mockResolvedValue([]) },
+      students: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
       invoices: {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         aggregate: jest
           .fn()
           .mockResolvedValue({ _sum: { total_amount: 0, amount_paid: 0 } }),
       },
       payments: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
     };
@@ -76,10 +82,62 @@ describe('FinanceStudentsService', () => {
   it('listForStatements includes email + school_id', async () => {
     prisma.students.findMany.mockResolvedValueOnce([stu()]);
     const res = await service.listForStatements(U);
-    expect(res[0].profiles).toEqual({
+    expect(res.data[0].profiles).toEqual({
       full_name: 'Ada L',
       email: 'a@x.com',
       school_id: 'sc-1',
+    });
+  });
+
+  it('listForStatements returns an authoritative first-page cursor past the old cap', async () => {
+    prisma.students.findMany.mockResolvedValueOnce([stu()]);
+    prisma.students.count.mockResolvedValueOnce(2050);
+
+    const res = await service.listForStatements(U, 1, 100);
+
+    expect(res.data).toHaveLength(1);
+    expect(res.meta).toEqual({
+      total: 2050,
+      page: 1,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(prisma.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 }),
+    );
+  });
+
+  it('listForStatements honours an explicit limit and preserves empty pages', async () => {
+    prisma.students.count.mockResolvedValueOnce(40);
+    const page = await service.listForStatements(U, 2, 37);
+    expect(page.data).toEqual([]);
+    expect(page.meta).toEqual({
+      total: 40,
+      page: 2,
+      limit: 37,
+      hasMore: false,
+    });
+    expect(prisma.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 37, take: 37 }),
+    );
+  });
+
+  it('listForStatements preserves a single-page result', async () => {
+    prisma.students.findMany.mockResolvedValueOnce([stu()]);
+    prisma.students.count.mockResolvedValueOnce(1);
+    await expect(service.listForStatements(U, 1, 100)).resolves.toEqual({
+      data: [
+        {
+          id: 's-1',
+          admission_number: 'A1',
+          profiles: {
+            full_name: 'Ada L',
+            email: 'a@x.com',
+            school_id: 'sc-1',
+          },
+        },
+      ],
+      meta: { total: 1, page: 1, limit: 100, hasMore: false },
     });
   });
 
@@ -140,7 +198,7 @@ describe('FinanceStudentsService', () => {
       { amount: 9999, status: 'pending' },
     ]);
     const res = await service.getStatement(U, 's-1');
-    expect(res.summary).toEqual({
+    expect(res.data.summary).toEqual({
       totalInvoiced: 15000,
       totalPaid: 4000,
       totalOutstanding: 11000,
@@ -178,7 +236,7 @@ describe('FinanceStudentsService', () => {
         where: { tenant_id: T, student_id: 's-1', deleted_at: null },
       }),
     );
-    expect(res.summary).toEqual({
+    expect(res.data.summary).toEqual({
       totalInvoiced: 250000,
       totalPaid: 100000,
       totalOutstanding: 150000,
@@ -200,7 +258,7 @@ describe('FinanceStudentsService', () => {
     const res = await service.getStatement(U, 's-1');
     // totalPaid must NOT sum the payment rows (that would show 0 owed).
     expect(prisma.payments.aggregate).not.toHaveBeenCalled();
-    expect(res.summary).toEqual({
+    expect(res.data.summary).toEqual({
       totalInvoiced: 10000,
       totalPaid: 6000,
       totalOutstanding: 4000,
@@ -214,8 +272,8 @@ describe('FinanceStudentsService', () => {
     });
     prisma.payments.findMany.mockResolvedValueOnce([]);
     const res = await service.getStatement(U, 's-1');
-    expect(res.summary.totalPaid).toBe(0);
-    expect(res.summary.totalOutstanding).toBe(8000);
+    expect(res.data.summary.totalPaid).toBe(0);
+    expect(res.data.summary.totalOutstanding).toBe(8000);
   });
 
   it('getStatement treats a null invoiced aggregate as zero invoiced', async () => {
@@ -225,17 +283,54 @@ describe('FinanceStudentsService', () => {
     });
     prisma.payments.findMany.mockResolvedValueOnce([]);
     const res = await service.getStatement(U, 's-1');
-    expect(res.summary.totalInvoiced).toBe(0);
-    expect(res.summary.totalOutstanding).toBe(0);
+    expect(res.data.summary.totalInvoiced).toBe(0);
+    expect(res.data.summary.totalOutstanding).toBe(0);
+  });
+
+  it('getStatement paginates both ledgers and reports hasMore from the longer one', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([{ id: 'invoice-100' }]);
+    prisma.payments.findMany.mockResolvedValueOnce([{ id: 'payment-100' }]);
+    prisma.invoices.count.mockResolvedValueOnce(250);
+    prisma.payments.count.mockResolvedValueOnce(40);
+
+    const res = await service.getStatement(U, 's-1', 1, 100);
+
+    expect(res.meta).toEqual({
+      total: 250,
+      page: 1,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(res.data.invoices).toEqual([{ id: 'invoice-100' }]);
+    expect(prisma.invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 }),
+    );
+    expect(prisma.payments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 }),
+    );
+  });
+
+  it('getStatement honours a caller limit on an empty last page', async () => {
+    prisma.invoices.count.mockResolvedValueOnce(37);
+    prisma.payments.count.mockResolvedValueOnce(0);
+    const res = await service.getStatement(U, 's-1', 2, 25);
+    expect(res.data.invoices).toEqual([]);
+    expect(res.data.payments).toEqual([]);
+    expect(res.meta).toEqual({ total: 37, page: 2, limit: 25, hasMore: false });
+    expect(prisma.invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 25, take: 25 }),
+    );
   });
 
   it('every method degrades safely without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.listBasic(U)).toEqual([]);
-    expect(await service.listForStatements(U)).toEqual([]);
+    expect((await service.listForStatements(U)).data).toEqual([]);
     expect(await service.search(U, 'x')).toEqual([]);
     expect(await service.getInvoiceTenant(U, 'i')).toEqual({ tenant_id: null });
     expect(await service.getInvoiceStudentProfile(U, 'i')).toBeNull();
-    expect((await service.getStatement(U, 's')).summary.totalInvoiced).toBe(0);
+    expect(
+      (await service.getStatement(U, 's')).data.summary.totalInvoiced,
+    ).toBe(0);
   });
 });

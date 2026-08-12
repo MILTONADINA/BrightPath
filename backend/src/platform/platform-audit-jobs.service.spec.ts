@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('PlatformAuditJobsService', () => {
   let service: PlatformAuditJobsService;
   let prisma: {
-    audit_log_entries: { findMany: jest.Mock };
+    audit_log_entries: { findMany: jest.Mock; count: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -16,7 +16,7 @@ describe('PlatformAuditJobsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      audit_log_entries: { findMany: jest.fn() },
+      audit_log_entries: { findMany: jest.fn(), count: jest.fn() },
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn(),
     };
@@ -84,28 +84,71 @@ describe('PlatformAuditJobsService', () => {
   });
 
   describe('getSecurityAuditLogs', () => {
-    it('returns the raw query result on success', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ id: 'a-1' }]);
-      const res = await service.getSecurityAuditLogs(50);
-      expect(res).toEqual([{ id: 'a-1' }]);
+    it('returns a multi-page raw query envelope on success', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ id: 'a-1' }])
+        .mockResolvedValueOnce([{ total: 250n }]);
+      const res = await service.getSecurityAuditLogs(1, 100);
+      expect(res).toEqual({
+        data: [{ id: 'a-1' }],
+        meta: { total: 250, page: 1, limit: 100, hasMore: true },
+      });
       expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
 
     it('falls back to the ORM when the raw query throws', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
       prisma.audit_log_entries.findMany.mockResolvedValue([{ id: 'orm-1' }]);
+      prisma.audit_log_entries.count.mockResolvedValue(1);
       const res = await service.getSecurityAuditLogs();
-      expect(res).toEqual([{ id: 'orm-1' }]);
+      expect(res).toEqual({
+        data: [{ id: 'orm-1' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
+        skip: 0,
         take: 100,
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       });
     });
 
     it('logs the non-Error rejection branch (error?.message ?? error)', async () => {
       prisma.$queryRaw.mockRejectedValue('boom-string');
       prisma.audit_log_entries.findMany.mockResolvedValue([]);
-      await expect(service.getSecurityAuditLogs()).resolves.toEqual([]);
+      prisma.audit_log_entries.count.mockResolvedValue(0);
+      await expect(service.getSecurityAuditLogs()).resolves.toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      });
+    });
+
+    it('honours an explicit caller limit on an empty final page', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
+      prisma.audit_log_entries.findMany.mockResolvedValue([]);
+      prisma.audit_log_entries.count.mockResolvedValue(40);
+
+      const res = await service.getSecurityAuditLogs(2, 37);
+
+      expect(res.meta).toEqual({
+        total: 40,
+        page: 2,
+        limit: 37,
+        hasMore: false,
+      });
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 37, take: 37 }),
+      );
+    });
+
+    it('preserves a single-page raw audit result', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ id: 'only-audit' }])
+        .mockResolvedValueOnce([{ total: 1n }]);
+
+      await expect(service.getSecurityAuditLogs(1, 100)).resolves.toEqual({
+        data: [{ id: 'only-audit' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
     });
   });
 

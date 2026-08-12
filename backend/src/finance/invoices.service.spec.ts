@@ -700,6 +700,88 @@ describe('InvoicesService', () => {
 
       expect(result).toEqual([]);
     });
+
+    it('returns hasMore on page one when a student has multiple invoice pages', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const rows = Array.from({ length: 100 }, (_, index) => ({
+        id: `inv-${index + 1}`,
+      }));
+      mockPrismaService.invoices.findMany.mockResolvedValue(rows);
+      mockPrismaService.invoices.count.mockResolvedValue(250);
+
+      const result = await service.findAll(
+        userId,
+        'stu-1',
+        undefined,
+        undefined,
+        { page: 1, limit: 100 },
+      );
+
+      expect(result).toEqual({
+        data: rows,
+        meta: { total: 250, page: 1, limit: 100, hasMore: true },
+      });
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 100 }),
+      );
+    });
+
+    it('honours an explicit page limit and preserves an empty final page', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.count.mockResolvedValue(40);
+
+      const result = await service.findAll(
+        userId,
+        'stu-1',
+        undefined,
+        undefined,
+        { page: 2, limit: 37 },
+      );
+
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 40, page: 2, limit: 37, hasMore: false },
+      });
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 37, take: 37 }),
+      );
+    });
+
+    it('preserves a single-page paginated invoice result', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
+      mockPrismaService.invoices.count.mockResolvedValue(1);
+
+      await expect(
+        service.findAll(userId, 'stu-1', undefined, undefined, {
+          page: 1,
+          limit: 100,
+        }),
+      ).resolves.toEqual({
+        data: [{ id: 'inv-1' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
+    });
+
+    it('returns an empty pagination envelope when the user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
+      await expect(
+        service.findAll(userId, 'stu-1', undefined, undefined, {
+          page: 1,
+          limit: 100,
+        }),
+      ).resolves.toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      });
+    });
   });
 
   // ====================================================================

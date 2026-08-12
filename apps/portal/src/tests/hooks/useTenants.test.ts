@@ -20,6 +20,12 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: mockBackendGet,
+  },
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: authState.profile,
@@ -56,7 +62,12 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 
 describe('useTenants', () => {
   beforeEach(() => {
-    mockBackendGet.mockReset().mockResolvedValue({ data: [] });
+    mockBackendGet.mockReset().mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
+    });
     mockBackendDelete.mockReset().mockResolvedValue({});
     mockRequirePermission.mockReset().mockResolvedValue(undefined);
     mockLogAuditEvent.mockReset().mockResolvedValue(undefined);
@@ -104,14 +115,17 @@ describe('useTenants', () => {
 
   it('maps the platform tenant projection to the fields consumed by tenant management', async () => {
     mockBackendGet.mockResolvedValueOnce({
-      data: [{
-        id: 'tenant-1',
-        name: 'Bright Academy',
-        domain: 'bright.example.org',
-        status: 'active',
-        subscription_tier: 'gold',
-        created_at: '2026-01-01T00:00:00.000Z',
-      }],
+      data: {
+        data: [{
+          id: 'tenant-1',
+          name: 'Bright Academy',
+          domain: 'bright.example.org',
+          status: 'active',
+          subscription_tier: 'gold',
+          created_at: '2026-01-01T00:00:00.000Z',
+        }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
 
     const { result } = renderHook(() => useTenants(), { wrapper });
@@ -130,7 +144,7 @@ describe('useTenants', () => {
   });
 
   it('loads every tenant page instead of stopping at the first 100 rows', async () => {
-    const tenants = Array.from({ length: 101 }, (_, index) => ({
+    const tenants = Array.from({ length: 250 }, (_, index) => ({
       id: `tenant-${index + 1}`,
       name: `Tenant ${index + 1}`,
       domain: null,
@@ -140,23 +154,37 @@ describe('useTenants', () => {
     }));
     mockBackendGet
       .mockResolvedValueOnce({
-        data: tenants.slice(0, 100),
-        meta: { page: 1, limit: 100, hasMore: true },
+        data: {
+          data: tenants.slice(0, 100),
+          meta: { page: 1, limit: 100, hasMore: true },
+        },
       })
       .mockResolvedValueOnce({
-        data: tenants.slice(100),
-        meta: { page: 2, limit: 100, hasMore: false },
+        data: {
+          data: tenants.slice(100, 200),
+          meta: { page: 2, limit: 100, hasMore: true },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: tenants.slice(200),
+          meta: { page: 3, limit: 100, hasMore: false },
+        },
       });
 
     const { result } = renderHook(() => useTenants(), { wrapper });
 
-    await waitFor(() => expect(result.current.tenants).toHaveLength(101));
+    await waitFor(() => expect(result.current.tenants).toHaveLength(250));
     expect(result.current.tenants!.length).toBeGreaterThan(100);
+    expect(result.current.tenants!.at(-1)?.id).toBe('tenant-250');
     expect(mockBackendGet).toHaveBeenNthCalledWith(1, '/platform/tenants', {
       params: { page: 1, limit: 100 },
     });
     expect(mockBackendGet).toHaveBeenNthCalledWith(2, '/platform/tenants', {
       params: { page: 2, limit: 100 },
+    });
+    expect(mockBackendGet).toHaveBeenNthCalledWith(3, '/platform/tenants', {
+      params: { page: 3, limit: 100 },
     });
   });
 

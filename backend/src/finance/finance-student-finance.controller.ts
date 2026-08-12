@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  Query,
   UseGuards,
   Request,
   ParseUUIDPipe,
@@ -20,6 +21,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
+import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -51,7 +53,7 @@ export class FinanceStudentFinanceController {
     // showed 0 owed after a manual refund (which decrements amount_paid but
     // leaves the payment 'completed') and inflated debt with cancelled/draft
     // invoices — contradicting getStatement for the same student.
-    const stmt = await this.studentsService.getStatement(
+    const { data: stmt } = await this.studentsService.getStatement(
       req.user.sub,
       studentId,
     );
@@ -79,8 +81,18 @@ export class FinanceStudentFinanceController {
   getStudentInvoices(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: FinancePaginationQueryDto,
   ) {
-    return this.invoiceService.findAll(req.user.sub, studentId);
+    return this.invoiceService.findAll(
+      req.user.sub,
+      studentId,
+      undefined,
+      undefined,
+      {
+        page: query.page ?? 1,
+        limit: query.limit ?? 100,
+      },
+    );
   }
 
   @Get('students/:studentId/invoices/unpaid')

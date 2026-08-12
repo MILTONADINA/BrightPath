@@ -21,6 +21,7 @@ import {
   UpdateSupportTicketDto,
   UpdateScheduledJobDto,
 } from './dto/update-tenant.dto';
+import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -61,8 +62,11 @@ export class PlatformAdminController {
   @Get('audit-logs/security')
   @ApiOperation({ summary: 'Get security audit logs' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getSecurityAuditLogs(@Query('limit') limit = 100) {
-    return this.platformService.getSecurityAuditLogs(limit);
+  async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
+    return this.platformService.getSecurityAuditLogs(
+      query.page ?? 1,
+      query.limit ?? 100,
+    );
   }
 
   @Get('scheduled-jobs')

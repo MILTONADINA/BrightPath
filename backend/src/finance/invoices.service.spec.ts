@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { NotFoundException } from '@nestjs/common';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -701,12 +702,13 @@ describe('InvoicesService', () => {
       expect(result).toEqual([]);
     });
 
-    it('returns hasMore on page one when a student has multiple invoice pages', async () => {
+    it('returns a cursor on page one when a student has multiple invoice pages', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      const rows = Array.from({ length: 100 }, (_, index) => ({
+      const rows = Array.from({ length: 101 }, (_, index) => ({
         id: `inv-${index + 1}`,
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
       }));
       mockPrismaService.invoices.findMany.mockResolvedValue(rows);
       mockPrismaService.invoices.count.mockResolvedValue(250);
@@ -716,39 +718,59 @@ describe('InvoicesService', () => {
         'stu-1',
         undefined,
         undefined,
-        { page: 1, limit: 100 },
+        { limit: 100 },
       );
 
       expect(result).toEqual({
-        data: rows,
-        meta: { total: 250, page: 1, limit: 100, hasMore: true },
+        data: rows.slice(0, 100),
+        meta: {
+          total: 250,
+          limit: 100,
+          hasMore: true,
+          nextCursor: expect.any(String),
+        },
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 0, take: 100 }),
+        expect.objectContaining({
+          take: 101,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
       );
     });
 
-    it('honours an explicit page limit and preserves an empty final page', async () => {
+    it('honours an explicit limit and preserves an empty cursor page', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
       mockPrismaService.invoices.count.mockResolvedValue(40);
+      const after = encodeCreatedAtCursor({
+        id: 'inv-37',
+        created_at: new Date('2026-01-02T00:00:00.000Z'),
+      });
 
       const result = await service.findAll(
         userId,
         'stu-1',
         undefined,
         undefined,
-        { page: 2, limit: 37 },
+        { after, limit: 37 },
       );
 
       expect(result).toEqual({
         data: [],
-        meta: { total: 40, page: 2, limit: 37, hasMore: false },
+        meta: {
+          total: 40,
+          limit: 37,
+          hasMore: false,
+          nextCursor: null,
+        },
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 37, take: 37 }),
+        expect.objectContaining({
+          take: 38,
+          where: expect.objectContaining({ AND: expect.any(Array) }),
+        }),
       );
     });
 
@@ -761,12 +783,11 @@ describe('InvoicesService', () => {
 
       await expect(
         service.findAll(userId, 'stu-1', undefined, undefined, {
-          page: 1,
           limit: 100,
         }),
       ).resolves.toEqual({
         data: [{ id: 'inv-1' }],
-        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
     });
 
@@ -774,14 +795,76 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
       await expect(
         service.findAll(userId, 'stu-1', undefined, undefined, {
-          page: 1,
           limit: 100,
         }),
       ).resolves.toEqual({
         data: [],
-        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
       });
     });
+
+    it.each([
+      [
+        'insertion',
+        (rows: Array<{ id: string; created_at: Date }>) => [
+          {
+            id: 'inserted-before',
+            created_at: new Date('2026-02-01T00:00:00Z'),
+          },
+          ...rows,
+        ],
+      ],
+      [
+        'deletion',
+        (rows: Array<{ id: string; created_at: Date }>) => rows.slice(1),
+      ],
+    ])(
+      'does not duplicate or skip unchanged invoices after a live %s between cursor reads',
+      async (_label, mutate) => {
+        mockPrismaService.profiles.findUnique.mockResolvedValue(
+          profileWithTenant,
+        );
+        const expected = ['invoice-a', 'invoice-b', 'invoice-c', 'invoice-d'];
+        let liveRows = expected.map((id, index) => ({
+          id,
+          created_at: new Date(Date.UTC(2026, 0, 4 - index)),
+        }));
+        mockPrismaService.invoices.findMany.mockImplementation(
+          async (args: any) => {
+            const cursorFilter = args.where.AND?.[1]?.OR;
+            const boundary = cursorFilter?.[0]?.created_at?.lt as
+              Date | undefined;
+            const eligible = boundary
+              ? liveRows.filter((row) => row.created_at < boundary)
+              : liveRows;
+            return eligible.slice(0, args.take);
+          },
+        );
+        mockPrismaService.invoices.count.mockImplementation(
+          async () => liveRows.length,
+        );
+
+        const first = await service.findAll(
+          userId,
+          'stu-1',
+          undefined,
+          undefined,
+          { limit: 2 },
+        );
+        liveRows = mutate(liveRows);
+        const second = await service.findAll(
+          userId,
+          'stu-1',
+          undefined,
+          undefined,
+          { limit: 2, after: first.meta.nextCursor! },
+        );
+        const assembled = [...first.data, ...second.data].map((row) => row.id);
+
+        expect(assembled).toHaveLength(expected.length);
+        expect(assembled).toEqual(expected);
+      },
+    );
   });
 
   // ====================================================================

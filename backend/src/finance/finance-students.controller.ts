@@ -62,8 +62,8 @@ export class FinanceStudentsController {
   ) {
     return this.students.listForStatements(
       this.sub(req),
-      query.page ?? 1,
       query.limit ?? 100,
+      query.after,
     );
   }
 
@@ -99,7 +99,6 @@ export class FinanceStudentsController {
     return this.students.getStatement(
       this.sub(req),
       studentId,
-      query.page ?? 1,
       query.limit ?? 100,
     );
   }

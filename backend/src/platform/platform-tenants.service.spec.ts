@@ -3,6 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('PlatformTenantsService create/delete', () => {
   let service: PlatformTenantsService;
@@ -96,44 +97,49 @@ describe('PlatformTenantsService create/delete', () => {
     expect(res).toEqual({ success: true, id: 'd-1' });
   });
 
-  it('paginates tenants and signals a multi-page first result', async () => {
-    const rows = Array.from({ length: 100 }, (_, index) => ({
+  it('cursor-paginates tenants and signals a multi-page first result', async () => {
+    const rows = Array.from({ length: 101 }, (_, index) => ({
       id: `t-${index + 1}`,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
     }));
     prisma.tenants.findMany.mockResolvedValue(rows);
     prisma.tenants.count.mockResolvedValue(250);
 
-    const result = await service.getTenants(1, 100);
+    const result = await service.getTenants(100);
 
     expect(result.data).toHaveLength(100);
-    expect(result.meta).toEqual({
+    expect(result.data.at(-1)?.id).toBe('t-100');
+    expect(result.meta).toMatchObject({
       total: 250,
-      page: 1,
       limit: 100,
       hasMore: true,
     });
+    expect(result.meta.nextCursor).toEqual(expect.any(String));
     expect(prisma.tenants.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: 100, where: {} }),
+      expect.objectContaining({ take: 101, where: {} }),
     );
   });
 
-  it('honours an explicit limit and search on an empty last page', async () => {
+  it('honours an explicit limit, search, and cursor on an empty page', async () => {
     prisma.tenants.count.mockResolvedValue(40);
+    const after = encodeCreatedAtCursor({
+      id: 't-37',
+      created_at: new Date('2026-01-02T00:00:00.000Z'),
+    });
 
-    const result = await service.getTenants(2, 37, 'academy');
+    const result = await service.getTenants(37, 'academy', after);
 
     expect(result.data).toEqual([]);
     expect(result.meta).toEqual({
       total: 40,
-      page: 2,
       limit: 37,
       hasMore: false,
+      nextCursor: null,
     });
     expect(prisma.tenants.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        skip: 37,
-        take: 37,
-        where: { name: { contains: 'academy', mode: 'insensitive' } },
+        take: 38,
+        where: expect.objectContaining({ AND: expect.any(Array) }),
       }),
     );
   });
@@ -141,9 +147,9 @@ describe('PlatformTenantsService create/delete', () => {
   it('preserves a single-page tenant result', async () => {
     prisma.tenants.findMany.mockResolvedValue([{ id: 'only' }]);
     prisma.tenants.count.mockResolvedValue(1);
-    await expect(service.getTenants(1, 100)).resolves.toEqual({
+    await expect(service.getTenants()).resolves.toEqual({
       data: [{ id: 'only' }],
-      meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
     });
   });
 

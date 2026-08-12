@@ -43,9 +43,9 @@ export class PlatformTenantsController {
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenants(@Query() query: PlatformTenantsQueryDto) {
     return this.platformService.getTenants(
-      query.page ?? 1,
       query.limit ?? 100,
       query.search,
+      query.after,
     );
   }
 

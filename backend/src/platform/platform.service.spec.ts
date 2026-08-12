@@ -180,7 +180,7 @@ describe('PlatformService', () => {
   });
 
   describe('getTenants', () => {
-    it('should return all tenants ordered by name', async () => {
+    it('should return all tenants ordered by the stable creation tuple', async () => {
       const mockTenants = [{ id: 't1', name: 'Alpha School' }];
       prisma.tenants.findMany.mockResolvedValue(mockTenants);
       prisma.tenants.count.mockResolvedValue(1);
@@ -189,10 +189,12 @@ describe('PlatformService', () => {
 
       expect(result).toEqual({
         data: mockTenants,
-        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
       expect(prisma.tenants.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+        expect.objectContaining({
+          orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        }),
       );
     });
   });
@@ -223,11 +225,11 @@ describe('PlatformService', () => {
         .mockResolvedValueOnce(mockLogs)
         .mockResolvedValueOnce([{ total: 1n }]);
 
-      const result = await service.getSecurityAuditLogs(1, 50);
+      const result = await service.getSecurityAuditLogs(50);
 
       expect(result).toEqual({
         data: mockLogs,
-        meta: { total: 1, page: 1, limit: 50, hasMore: false },
+        meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
       });
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
@@ -240,13 +242,16 @@ describe('PlatformService', () => {
         count: jest.fn().mockResolvedValue(1),
       };
 
-      const result = await service.getSecurityAuditLogs(1, 50);
+      const result = await service.getSecurityAuditLogs(50);
 
       expect(result.data).toEqual([{ id: 'fallback-1' }]);
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          take: 50,
-          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          take: 51,
+          orderBy: [
+            { created_at: { sort: 'desc', nulls: 'last' } },
+            { id: 'desc' },
+          ],
         }),
       );
     });
@@ -254,7 +259,7 @@ describe('PlatformService', () => {
     it('should clamp limit to maximum 100', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await service.getSecurityAuditLogs(1, 9999);
+      await service.getSecurityAuditLogs(9999);
 
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
@@ -262,7 +267,7 @@ describe('PlatformService', () => {
     it('should default to 100 when NaN provided', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await service.getSecurityAuditLogs(1, NaN as any);
+      await service.getSecurityAuditLogs(NaN as any);
 
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });

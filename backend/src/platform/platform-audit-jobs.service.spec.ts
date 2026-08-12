@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('PlatformAuditJobsService', () => {
   let service: PlatformAuditJobsService;
@@ -84,14 +85,27 @@ describe('PlatformAuditJobsService', () => {
   });
 
   describe('getSecurityAuditLogs', () => {
-    it('returns a multi-page raw query envelope on success', async () => {
+    it('returns a bounded raw cursor page on success', async () => {
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'a-1' }])
-        .mockResolvedValueOnce([{ total: 250n }]);
-      const res = await service.getSecurityAuditLogs(1, 100);
+        .mockResolvedValueOnce([
+          { id: 'a-1', created_at: createdAt },
+          { id: 'a-2', created_at: createdAt },
+          { id: 'a-3', created_at: createdAt },
+        ])
+        .mockResolvedValueOnce([{ total: 4n }]);
+      const res = await service.getSecurityAuditLogs(2);
       expect(res).toEqual({
-        data: [{ id: 'a-1' }],
-        meta: { total: 250, page: 1, limit: 100, hasMore: true },
+        data: [
+          { id: 'a-1', created_at: createdAt },
+          { id: 'a-2', created_at: createdAt },
+        ],
+        meta: {
+          total: 4,
+          limit: 2,
+          hasMore: true,
+          nextCursor: expect.any(String),
+        },
       });
       expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
@@ -103,12 +117,15 @@ describe('PlatformAuditJobsService', () => {
       const res = await service.getSecurityAuditLogs();
       expect(res).toEqual({
         data: [{ id: 'orm-1' }],
-        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
-        skip: 0,
-        take: 100,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        where: {},
+        take: 101,
+        orderBy: [
+          { created_at: { sort: 'desc', nulls: 'last' } },
+          { id: 'desc' },
+        ],
       });
     });
 
@@ -118,36 +135,44 @@ describe('PlatformAuditJobsService', () => {
       prisma.audit_log_entries.count.mockResolvedValue(0);
       await expect(service.getSecurityAuditLogs()).resolves.toEqual({
         data: [],
-        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
       });
     });
 
-    it('honours an explicit caller limit on an empty final page', async () => {
+    it('honours an explicit caller limit and cursor on an empty final page', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
       prisma.audit_log_entries.findMany.mockResolvedValue([]);
       prisma.audit_log_entries.count.mockResolvedValue(40);
+      const after = encodeCreatedAtCursor({
+        id: 'audit-37',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      });
 
-      const res = await service.getSecurityAuditLogs(2, 37);
+      const res = await service.getSecurityAuditLogs(37, after);
 
       expect(res.meta).toEqual({
         total: 40,
-        page: 2,
         limit: 37,
         hasMore: false,
+        nextCursor: null,
       });
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 37, take: 37 }),
+        expect.objectContaining({
+          take: 38,
+          where: expect.objectContaining({ OR: expect.any(Array) }),
+        }),
       );
     });
 
     it('preserves a single-page raw audit result', async () => {
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'only-audit' }])
+        .mockResolvedValueOnce([{ id: 'only-audit', created_at: createdAt }])
         .mockResolvedValueOnce([{ total: 1n }]);
 
-      await expect(service.getSecurityAuditLogs(1, 100)).resolves.toEqual({
-        data: [{ id: 'only-audit' }],
-        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      await expect(service.getSecurityAuditLogs(100)).resolves.toEqual({
+        data: [{ id: 'only-audit', created_at: createdAt }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
     });
   });

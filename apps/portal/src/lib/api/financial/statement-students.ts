@@ -11,9 +11,9 @@ export interface StatementStudent {
 export function fetchStudentsForStatements(
   schoolId: string,
 ): Promise<StatementStudent[]> {
-  return fetchAllRows<StatementStudent>((page) =>
+  return fetchAllRows<StatementStudent>((after) =>
     backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {
-      params: { school_id: schoolId, page, limit: 100 },
+      params: { school_id: schoolId, limit: 100, ...(after ? { after } : {}) },
     })
   );
 }

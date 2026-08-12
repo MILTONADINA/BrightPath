@@ -208,7 +208,7 @@ describe('Financial API Extended', () => {
       });
       const result = await fetchStudentFeeInvoices('s1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       // Keeping the raw name here proves the student-fee screen cannot regress
       // to showing a 50,000 face value when only 10,000 remains payable.

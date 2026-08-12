@@ -231,7 +231,7 @@ describe('api/students', () => {
     mockGet.mockResolvedValue({ data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 10000, paid_amount: 0, status: 'unpaid', due_date: '2026-02-01', created_at: '2026-01-01' }] });
     const result = await fetchStudentInvoices('s1');
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
-      params: { page: 1, limit: 100 },
+      params: { limit: 100 },
     });
     expect(result[0].invoice_number).toBe('INV-001');
   });

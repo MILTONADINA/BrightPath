@@ -67,13 +67,17 @@ describe('PlatformTenantsController', () => {
   it('getTenants returns the service result', async () => {
     const response = {
       data: [{ id: 'tenant-1' }],
-      meta: { total: 1, page: 2, limit: 40, hasMore: false },
+      meta: { total: 1, limit: 40, hasMore: false, nextCursor: null },
     };
     platform.getTenants.mockResolvedValue(response);
-    expect(await controller.getTenants({ page: 2, limit: 40 } as any)).toEqual(
-      response,
+    expect(
+      await controller.getTenants({ after: 'tenant-cursor', limit: 40 } as any),
+    ).toEqual(response);
+    expect(platform.getTenants).toHaveBeenCalledWith(
+      40,
+      undefined,
+      'tenant-cursor',
     );
-    expect(platform.getTenants).toHaveBeenCalledWith(2, 40, undefined);
   });
 
   it('getTenantAnalyticsComparison delegates to the analytics service', async () => {

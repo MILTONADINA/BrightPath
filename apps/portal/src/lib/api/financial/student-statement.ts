@@ -4,7 +4,7 @@ import {
   mapInvoiceRows,
   type RawInvoiceWireRow,
 } from './invoice-row-mapper';
-import { fetchAllPages } from '../pagination';
+import { unwrapPage } from '../pagination';
 
 interface StudentStatementPage {
   invoices: RawInvoiceWireRow[];
@@ -30,20 +30,16 @@ interface StudentStatementPage {
  * paid. See invoice-row-mapper.ts.
  */
 export async function fetchStudentStatement(studentId: string) {
-  const pages = await fetchAllPages<StudentStatementPage>(
-    (page) => backendApi.get<StudentStatementPage>(
+  const { data: snapshot } = unwrapPage(
+    await backendApi.get<StudentStatementPage>(
       `/finance/students/${studentId}/statement`,
-      { params: { page, limit: 100 } },
+      { params: { limit: 100 } },
     ),
-    ({ invoices, payments }) => invoices.length === 0 && payments.length === 0,
   );
-  const first = pages[0];
-  const invoices = pages.flatMap((page) => page.invoices);
-  const payments = pages.flatMap((page) => page.payments);
   return {
-    invoices: mapInvoiceRows(invoices),
-    payments,
-    summary: first?.summary ?? {
+    invoices: mapInvoiceRows(snapshot?.invoices ?? []),
+    payments: snapshot?.payments ?? [],
+    summary: snapshot?.summary ?? {
       totalInvoiced: 0,
       totalPaid: 0,
       totalOutstanding: 0,

@@ -4,13 +4,13 @@ import { PrismaService } from '../prisma/prisma.service';
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
 
-export async function getStudentStatementPage(
+export async function getStudentStatementSnapshot(
   prisma: PrismaService,
   tenantId: string | null,
   studentId: string,
-  page: number,
   limit: number,
 ) {
+  const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
   const empty = {
     invoices: [] as unknown[],
     payments: [] as unknown[],
@@ -19,7 +19,12 @@ export async function getStudentStatementPage(
   if (!tenantId) {
     return {
       data: empty,
-      meta: { total: 0, page, limit, hasMore: false },
+      meta: {
+        total: 0,
+        limit: safeLimit,
+        hasMore: false,
+        nextCursor: null,
+      },
     };
   }
 
@@ -37,43 +42,64 @@ export async function getStudentStatementPage(
     ...invoiceWhere,
     status: { notIn: NON_OWING_STATUSES },
   };
-  const skip = (page - 1) * limit;
-  const [invoices, payments, invoiceTotal, paymentTotal, ledgerAgg] =
-    await Promise.all([
-      prisma.invoices.findMany({
-        where: invoiceWhere,
-        skip,
-        take: limit,
-        orderBy: [{ issue_date: 'desc' }, { id: 'desc' }],
-      }),
-      prisma.payments.findMany({
-        where: paymentWhere,
-        skip,
-        take: limit,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      }),
-      prisma.invoices.count({ where: invoiceWhere }),
-      prisma.payments.count({ where: paymentWhere }),
-      // Totals remain an unbounded aggregate over the owing invoice ledger.
-      prisma.invoices.aggregate({
-        where: owingWhere,
-        _sum: { total_amount: true, amount_paid: true },
-      }),
-    ]);
-  const totalInvoiced = Number(ledgerAgg._sum.total_amount ?? 0);
-  const totalPaid = Number(ledgerAgg._sum.amount_paid ?? 0);
-  const total = Math.max(invoiceTotal, paymentTotal);
-
-  return {
-    data: {
-      invoices,
-      payments,
-      summary: {
-        totalInvoiced,
-        totalPaid,
-        totalOutstanding: totalInvoiced - totalPaid,
-      },
+  return prisma.$transaction(
+    async (tx) => {
+      const [invoices, payments, ledgerAgg] = await Promise.all([
+        loadAllRows(safeLimit, (after) =>
+          tx.invoices.findMany({
+            where: invoiceWhere,
+            take: safeLimit,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+          }),
+        ),
+        loadAllRows(safeLimit, (after) =>
+          tx.payments.findMany({
+            where: paymentWhere,
+            take: safeLimit,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+          }),
+        ),
+        tx.invoices.aggregate({
+          where: owingWhere,
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+      ]);
+      const totalInvoiced = Number(ledgerAgg._sum.total_amount ?? 0);
+      const totalPaid = Number(ledgerAgg._sum.amount_paid ?? 0);
+      return {
+        data: {
+          invoices,
+          payments,
+          summary: {
+            totalInvoiced,
+            totalPaid,
+            totalOutstanding: totalInvoiced - totalPaid,
+          },
+        },
+        meta: {
+          total: Math.max(invoices.length, payments.length),
+          limit: safeLimit,
+          hasMore: false,
+          nextCursor: null,
+        },
+      };
     },
-    meta: { total, page, limit, hasMore: page * limit < total },
-  };
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}
+
+async function loadAllRows<T extends { id: string }>(
+  limit: number,
+  fetchPage: (after?: string) => Promise<T[]>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const page = await fetchPage(after);
+    rows.push(...page);
+    if (page.length < limit) return rows;
+    after = page[page.length - 1].id;
+  }
 }

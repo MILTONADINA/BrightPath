@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
 
 @Injectable()
 export class PlatformAuditJobsService {
@@ -19,54 +20,8 @@ export class PlatformAuditJobsService {
     });
   }
 
-  async getSecurityAuditLogs(page = 1, limit = 100) {
-    const safePage = Math.min(Math.max(1, Number(page) || 1), 100000);
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
-    const skip = (safePage - 1) * safeLimit;
-    try {
-      const [data, totals] = await Promise.all([
-        this.prisma.$queryRaw<unknown[]>`
-          SELECT * FROM audit_logs
-          ORDER BY created_at DESC, id DESC
-          LIMIT ${safeLimit} OFFSET ${skip}
-        `,
-        this.prisma.$queryRaw<Array<{ total: bigint }>>`
-          SELECT COUNT(*) AS total FROM audit_logs
-        `,
-      ]);
-      const total = Number(totals[0]?.total ?? 0);
-      return {
-        data,
-        meta: {
-          total,
-          page: safePage,
-          limit: safeLimit,
-          hasMore: safePage * safeLimit < total,
-        },
-      };
-    } catch (error) {
-      this.logger.error(
-        'getSecurityAuditLogs raw query failed, falling back to ORM',
-        (error as Error)?.message || error,
-      );
-      const [data, total] = await Promise.all([
-        this.prisma.audit_log_entries.findMany({
-          skip,
-          take: safeLimit,
-          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        }),
-        this.prisma.audit_log_entries.count(),
-      ]);
-      return {
-        data,
-        meta: {
-          total,
-          page: safePage,
-          limit: safeLimit,
-          hasMore: safePage * safeLimit < total,
-        },
-      };
-    }
+  async getSecurityAuditLogs(limit = 100, after?: string) {
+    return listSecurityAuditPage(this.prisma, this.logger, limit, after);
   }
 
   // ===== SCHEDULED JOBS =====

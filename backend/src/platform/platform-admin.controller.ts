@@ -64,8 +64,8 @@ export class PlatformAdminController {
   @Roles(UserRole.PLATFORM_ADMIN)
   async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
     return this.platformService.getSecurityAuditLogs(
-      query.page ?? 1,
       query.limit ?? 100,
+      query.after,
     );
   }
 

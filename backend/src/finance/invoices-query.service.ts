@@ -3,6 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { buildInvoiceListWhere } from './invoice-list-where.helper';
 import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
+import {
+  createdAtCursorFilter,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 
 /** InvoicesQueryService — read-side methods (findAll/findOne/findRecent/findUnpaid/getStats) split from InvoicesService. */
 @Injectable()
@@ -14,7 +19,7 @@ export class InvoicesQueryService {
     studentId?: string,
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
-    pagination?: { page: number; limit: number },
+    pagination?: { limit: number; after?: string },
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -22,18 +27,26 @@ export class InvoicesQueryService {
     });
     if (!user?.tenant_id) {
       if (!pagination) return [];
-      const { page, limit } = pagination;
-      return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+      const { limit } = pagination;
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
     }
     const where = buildInvoiceListWhere(user.tenant_id, {
       studentId,
       status,
       ...filters,
     });
-    const data = await this.prisma.invoices.findMany({
-      where,
-      skip: pagination ? (pagination.page - 1) * pagination.limit : 0,
-      take: pagination?.limit ?? 100,
+    const cursor = decodeCreatedAtCursor(pagination?.after);
+    const cursorFilter = createdAtCursorFilter(cursor, 'desc');
+    const pageWhere = cursor ? { AND: [where, cursorFilter] } : where;
+    const limit = pagination
+      ? Math.min(Math.max(1, Number(pagination.limit) || 100), 100)
+      : 100;
+    const rows = await this.prisma.invoices.findMany({
+      where: pageWhere,
+      take: pagination ? limit + 1 : limit,
       include: {
         students: {
           select: {
@@ -48,15 +61,11 @@ export class InvoicesQueryService {
         academic_years: { select: { name: true } },
         invoiceItems: true,
       },
-      orderBy: [{ issue_date: 'desc' }, { id: 'desc' }],
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     });
-    if (!pagination) return data;
+    if (!pagination) return rows;
     const total = await this.prisma.invoices.count({ where });
-    const { page, limit } = pagination;
-    return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+    return toCursorPage(rows, limit, total);
   }
 
   async findOne(userId: string, id: string) {

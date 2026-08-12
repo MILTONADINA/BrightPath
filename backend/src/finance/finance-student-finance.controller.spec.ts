@@ -22,14 +22,17 @@ describe('FinanceStudentFinanceController pagination', () => {
     );
   });
 
-  it('forwards the validated page and limit to the paginated invoice query', () => {
-    controller.getStudentInvoices(request, 'student-1', { page: 3, limit: 37 });
+  it('forwards the validated cursor and limit to the invoice query', () => {
+    controller.getStudentInvoices(request, 'student-1', {
+      after: 'invoice-cursor',
+      limit: 37,
+    });
     expect(invoices.findAll).toHaveBeenCalledWith(
       'user-1',
       'student-1',
       undefined,
       undefined,
-      { page: 3, limit: 37 },
+      { after: 'invoice-cursor', limit: 37 },
     );
   });
 
@@ -40,7 +43,7 @@ describe('FinanceStudentFinanceController pagination', () => {
         payments: [],
         summary: { totalInvoiced: 100, totalPaid: 25, totalOutstanding: 75 },
       },
-      meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
     });
 
     await expect(

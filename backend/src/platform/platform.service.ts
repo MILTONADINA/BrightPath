@@ -37,8 +37,8 @@ export class PlatformService {
   }
 
   // Tenants
-  getTenants(page?: number, limit?: number, search?: string) {
-    return this.tenants.getTenants(page, limit, search);
+  getTenants(limit?: number, search?: string, after?: string) {
+    return this.tenants.getTenants(limit, search, after);
   }
   getTenantById(id: string) {
     return this.tenants.getTenantById(id);
@@ -102,8 +102,8 @@ export class PlatformService {
   getAuditLogs(limit?: number) {
     return this.system.getAuditLogs(limit);
   }
-  getSecurityAuditLogs(page?: number, limit?: number) {
-    return this.system.getSecurityAuditLogs(page, limit);
+  getSecurityAuditLogs(limit?: number, after?: string) {
+    return this.system.getSecurityAuditLogs(limit, after);
   }
   getScheduledJobs() {
     return this.system.getScheduledJobs();

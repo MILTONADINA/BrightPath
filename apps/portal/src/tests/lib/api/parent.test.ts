@@ -396,7 +396,7 @@ describe('Parent API', () => {
       const result = await fetchChildInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       expect(result[0].total_amount).toBe(10000);
       expect(result[0].paid_amount).toBe(4000);
@@ -565,7 +565,7 @@ describe('Parent API', () => {
       const result = await fetchStudentInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       expect(result[0].total_amount).toBe(10000);
       expect(result[0].paid_amount).toBe(4000);

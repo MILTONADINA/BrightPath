@@ -1,6 +1,7 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import { buildReactivationUpdateData } from './subscription-period.util';
 
 interface CreateTenantInput {
@@ -63,33 +64,8 @@ export class PlatformTenantsService {
     return { success: true, id };
   }
 
-  async getTenants(page = 1, limit = 100, search?: string) {
-    const where = search
-      ? { name: { contains: search, mode: 'insensitive' as const } }
-      : {};
-    const [data, total] = await Promise.all([
-      this.prisma.tenants.findMany({
-        where,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          domain: true,
-          status: true,
-          subscription_tier: true,
-          created_at: true,
-          features: true,
-          settings: true,
-        },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.tenants.count({ where }),
-    ]);
-    return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+  async getTenants(limit = 100, search?: string, after?: string) {
+    return listPlatformTenantsPage(this.prisma, limit, search, after);
   }
 
   async getTenantById(id: string) {

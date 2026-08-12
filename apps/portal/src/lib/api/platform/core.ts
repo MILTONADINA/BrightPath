@@ -97,9 +97,9 @@ export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry
 }
 
 export async function fetchSecurityAuditLogs(pageSize = 100): Promise<AuditLogEntry[]> {
-    return fetchAllRows<AuditLogEntry>((page) =>
+    return fetchAllRows<AuditLogEntry>((after) =>
         backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
-            params: { page, limit: pageSize }
+            params: { limit: pageSize, ...(after ? { after } : {}) }
         })
     );
 }

@@ -68,7 +68,7 @@ describe('api/contractOverrides', () => {
     });
     const result = await fetchTenantsForAdmin();
     expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-      params: { page: 1, limit: 100 },
+      params: { limit: 100 },
     });
     expect(result).toHaveLength(2);
     expect(result[0].name).toBe('School A');

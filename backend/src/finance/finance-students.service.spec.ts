@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceStudentsService } from './finance-students.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -17,6 +19,7 @@ describe('FinanceStudentsService', () => {
       aggregate: jest.Mock;
     };
     payments: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock };
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -39,7 +42,11 @@ describe('FinanceStudentsService', () => {
         count: jest.fn().mockResolvedValue(0),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (operation: (tx: unknown) => unknown) => operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceStudentsService,
@@ -56,6 +63,7 @@ describe('FinanceStudentsService', () => {
     admission_number: 'A1',
     first_name: 'Ada',
     last_name: 'Lovelace',
+    created_at: new Date('2026-01-01T00:00:00.000Z'),
     profiles: {
       id: 'p-1',
       full_name: 'Ada L',
@@ -90,42 +98,53 @@ describe('FinanceStudentsService', () => {
   });
 
   it('listForStatements returns an authoritative first-page cursor past the old cap', async () => {
-    prisma.students.findMany.mockResolvedValueOnce([stu()]);
+    const rows = Array.from({ length: 101 }, (_, index) =>
+      stu({ id: `s-${index + 1}` }),
+    );
+    prisma.students.findMany.mockResolvedValueOnce(rows);
     prisma.students.count.mockResolvedValueOnce(2050);
 
-    const res = await service.listForStatements(U, 1, 100);
+    const res = await service.listForStatements(U, 100);
 
-    expect(res.data).toHaveLength(1);
-    expect(res.meta).toEqual({
-      total: 2050,
-      page: 1,
-      limit: 100,
-      hasMore: true,
-    });
+    expect(res.data).toHaveLength(100);
+    expect(res.data[0].id).toBe('s-1');
+    expect(res.data.at(-1)?.id).toBe('s-100');
+    expect(res.meta).toMatchObject({ total: 2050, limit: 100, hasMore: true });
+    expect(res.meta.nextCursor).toEqual(expect.any(String));
     expect(prisma.students.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: 100 }),
+      expect.objectContaining({
+        take: 101,
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      }),
     );
   });
 
-  it('listForStatements honours an explicit limit and preserves empty pages', async () => {
+  it('listForStatements honours an explicit limit and cursor on an empty page', async () => {
     prisma.students.count.mockResolvedValueOnce(40);
-    const page = await service.listForStatements(U, 2, 37);
+    const after = encodeCreatedAtCursor({
+      id: 's-37',
+      created_at: new Date('2026-01-02T00:00:00.000Z'),
+    });
+    const page = await service.listForStatements(U, 37, after);
     expect(page.data).toEqual([]);
     expect(page.meta).toEqual({
       total: 40,
-      page: 2,
       limit: 37,
       hasMore: false,
+      nextCursor: null,
     });
     expect(prisma.students.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 37, take: 37 }),
+      expect.objectContaining({
+        take: 38,
+        where: expect.objectContaining({ AND: expect.any(Array) }),
+      }),
     );
   });
 
   it('listForStatements preserves a single-page result', async () => {
     prisma.students.findMany.mockResolvedValueOnce([stu()]);
     prisma.students.count.mockResolvedValueOnce(1);
-    await expect(service.listForStatements(U, 1, 100)).resolves.toEqual({
+    await expect(service.listForStatements(U, 100)).resolves.toEqual({
       data: [
         {
           id: 's-1',
@@ -137,7 +156,7 @@ describe('FinanceStudentsService', () => {
           },
         },
       ],
-      meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
     });
   });
 
@@ -183,8 +202,7 @@ describe('FinanceStudentsService', () => {
   });
 
   it('getStatement sums invoiced/paid/outstanding from the unbounded aggregates', async () => {
-    // The display list is take:100-capped, so totalInvoiced is taken from the
-    // unbounded invoices aggregate (R62), not the raw display-row sum.
+    // Rows and totals are both unbounded within the same repeatable-read snapshot.
     prisma.invoices.findMany.mockResolvedValueOnce([
       { total_amount: 10000 },
       { total_amount: 5000 },
@@ -205,10 +223,9 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('getStatement totalInvoiced is unbounded — the take:100 display cap cannot truncate it (R62)', async () => {
-    // Display array holds only the 100 most-recent rows (here, two summing 9000),
-    // but the student has >100 lifetime invoices totalling 250000. totalInvoiced
-    // MUST follow the aggregate, not the capped array, so the balance is correct.
+  it('getStatement totalInvoiced follows the owing-status ledger aggregate (R62)', async () => {
+    // The aggregate remains authoritative for owing statuses and cannot be
+    // replaced with a capped display-array sum.
     prisma.invoices.findMany.mockResolvedValueOnce([
       { total_amount: 6000 },
       { total_amount: 3000 },
@@ -287,38 +304,73 @@ describe('FinanceStudentsService', () => {
     expect(res.data.summary.totalOutstanding).toBe(0);
   });
 
-  it('getStatement paginates both ledgers and reports hasMore from the longer one', async () => {
-    prisma.invoices.findMany.mockResolvedValueOnce([{ id: 'invoice-100' }]);
-    prisma.payments.findMany.mockResolvedValueOnce([{ id: 'payment-100' }]);
-    prisma.invoices.count.mockResolvedValueOnce(250);
-    prisma.payments.count.mockResolvedValueOnce(40);
-
-    const res = await service.getStatement(U, 's-1', 1, 100);
-
-    expect(res.meta).toEqual({
-      total: 250,
-      page: 1,
-      limit: 100,
-      hasMore: true,
+  it('getStatement returns every internally batched row from one repeatable-read snapshot', async () => {
+    prisma.invoices.findMany
+      .mockResolvedValueOnce([
+        { id: 'invoice-a', total_amount: 700, amount_paid: 200 },
+        { id: 'invoice-b', total_amount: 500, amount_paid: 100 },
+      ])
+      .mockResolvedValueOnce([
+        { id: 'invoice-c', total_amount: 300, amount_paid: 50 },
+      ]);
+    prisma.payments.findMany
+      .mockResolvedValueOnce([{ id: 'payment-a' }, { id: 'payment-b' }])
+      .mockResolvedValueOnce([]);
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: 1500, amount_paid: 350 },
     });
-    expect(res.data.invoices).toEqual([{ id: 'invoice-100' }]);
-    expect(prisma.invoices.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: 100 }),
+
+    const res = await service.getStatement(U, 's-1', 2);
+
+    expect(res.data.invoices.map((row) => row.id)).toEqual([
+      'invoice-a',
+      'invoice-b',
+      'invoice-c',
+    ]);
+    expect(res.data.payments.map((row) => row.id)).toEqual([
+      'payment-a',
+      'payment-b',
+    ]);
+    expect(res.data.invoices).toHaveLength(3);
+    expect(res.data.summary).toEqual({
+      totalInvoiced: 1500,
+      totalPaid: 350,
+      totalOutstanding: 1150,
+    });
+    expect(
+      res.data.invoices.reduce((sum, row) => sum + Number(row.total_amount), 0),
+    ).toBe(res.data.summary.totalInvoiced);
+    expect(res.meta).toEqual({
+      total: 3,
+      limit: 2,
+      hasMore: false,
+      nextCursor: null,
+    });
+    expect(prisma.invoices.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        cursor: { id: 'invoice-b' },
+        skip: 1,
+        take: 2,
+      }),
     );
-    expect(prisma.payments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: 100 }),
-    );
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
   });
 
-  it('getStatement honours a caller limit on an empty last page', async () => {
-    prisma.invoices.count.mockResolvedValueOnce(37);
-    prisma.payments.count.mockResolvedValueOnce(0);
-    const res = await service.getStatement(U, 's-1', 2, 25);
+  it('getStatement preserves an empty snapshot and explicit batch limit', async () => {
+    const res = await service.getStatement(U, 's-1', 25);
     expect(res.data.invoices).toEqual([]);
     expect(res.data.payments).toEqual([]);
-    expect(res.meta).toEqual({ total: 37, page: 2, limit: 25, hasMore: false });
+    expect(res.meta).toEqual({
+      total: 0,
+      limit: 25,
+      hasMore: false,
+      nextCursor: null,
+    });
     expect(prisma.invoices.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 25, take: 25 }),
+      expect.objectContaining({ take: 25 }),
     );
   });
 

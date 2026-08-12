@@ -89,8 +89,8 @@ export class FinanceStudentFinanceController {
       undefined,
       undefined,
       {
-        page: query.page ?? 1,
         limit: query.limit ?? 100,
+        after: query.after,
       },
     );
   }

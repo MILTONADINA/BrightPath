@@ -89,7 +89,7 @@ describe('api/student-portal - studentPortalService', () => {
     });
     const result = await studentPortalService.getStudentInvoices('s1', 't1');
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
-      params: { page: 1, limit: 100 },
+      params: { limit: 100 },
     });
     expect(result[0].invoice_number).toBe('INV-001');
   });
@@ -103,7 +103,7 @@ describe('api/student-portal - studentPortalService', () => {
     });
     await studentPortalService.getChildInvoices('s1', 't1');
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
-      params: { page: 1, limit: 100 },
+      params: { limit: 100 },
     });
   });
 
@@ -115,10 +115,16 @@ describe('api/student-portal - studentPortalService', () => {
     }));
     mockGet
       .mockResolvedValueOnce({
-        data: { data: rows.slice(0, 100), meta: { hasMore: true } },
+        data: {
+          data: rows.slice(0, 100),
+          meta: { hasMore: true, nextCursor: 'invoice-100' },
+        },
       })
       .mockResolvedValueOnce({
-        data: { data: rows.slice(100, 200), meta: { hasMore: true } },
+        data: {
+          data: rows.slice(100, 200),
+          meta: { hasMore: true, nextCursor: 'invoice-200' },
+        },
       })
       .mockResolvedValueOnce({
         data: { data: rows.slice(200), meta: { hasMore: false } },
@@ -140,10 +146,16 @@ describe('api/student-portal - studentPortalService', () => {
     }));
     mockGet
       .mockResolvedValueOnce({
-        data: { data: rows.slice(0, 100), meta: { hasMore: true } },
+        data: {
+          data: rows.slice(0, 100),
+          meta: { hasMore: true, nextCursor: 'invoice-100' },
+        },
       })
       .mockResolvedValueOnce({
-        data: { data: rows.slice(100, 200), meta: { hasMore: true } },
+        data: {
+          data: rows.slice(100, 200),
+          meta: { hasMore: true, nextCursor: 'invoice-200' },
+        },
       })
       .mockResolvedValueOnce({
         data: { data: rows.slice(200), meta: { hasMore: false } },

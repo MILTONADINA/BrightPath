@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { getStudentStatementPage } from './finance-student-statement.helper';
+import { getStudentStatementSnapshot } from './finance-student-statement.helper';
+import { listStatementStudentsPage } from './finance-student-pagination.helper';
 
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
@@ -45,42 +46,14 @@ export class FinanceStudentsService {
   }
 
   /** Students with contact details for statement generation. */
-  async listForStatements(userId: string, page = 1, limit = 100) {
+  async listForStatements(userId: string, limit = 100, after?: string) {
     const t = await this.tenant(userId);
     if (!t)
-      return { data: [], meta: { total: 0, page, limit, hasMore: false } };
-    const where = { tenant_id: t, deleted_at: null };
-    const [rows, total] = await Promise.all([
-      this.prisma.students.findMany({
-        where,
-        select: {
-          id: true,
-          admission_number: true,
-          first_name: true,
-          last_name: true,
-          profiles: {
-            select: { full_name: true, email: true, school_id: true },
-          },
-        },
-        orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.students.count({ where }),
-    ]);
-    const data = rows.map((r) => ({
-      id: r.id,
-      admission_number: r.admission_number,
-      profiles: {
-        full_name: r.profiles?.full_name ?? `${r.first_name} ${r.last_name}`,
-        email: r.profiles?.email ?? '',
-        school_id: r.profiles?.school_id ?? null,
-      },
-    }));
-    return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
+    return listStatementStudentsPage(this.prisma, t, limit, after);
   }
 
   /** Search students by name / admission number for fee lookup. */
@@ -145,12 +118,11 @@ export class FinanceStudentsService {
   }
 
   /** Per-student statement: invoices + payments + collected/outstanding summary. */
-  async getStatement(userId: string, studentId: string, page = 1, limit = 100) {
-    return getStudentStatementPage(
+  async getStatement(userId: string, studentId: string, limit = 100) {
+    return getStudentStatementSnapshot(
       this.prisma,
       await this.tenant(userId),
       studentId,
-      page,
       limit,
     );
   }

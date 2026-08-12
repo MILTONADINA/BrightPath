@@ -156,19 +156,19 @@ describe('useTenants', () => {
       .mockResolvedValueOnce({
         data: {
           data: tenants.slice(0, 100),
-          meta: { page: 1, limit: 100, hasMore: true },
+          meta: { limit: 100, hasMore: true, nextCursor: 'tenant-100' },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: tenants.slice(100, 200),
-          meta: { page: 2, limit: 100, hasMore: true },
+          meta: { limit: 100, hasMore: true, nextCursor: 'tenant-200' },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: tenants.slice(200),
-          meta: { page: 3, limit: 100, hasMore: false },
+          meta: { limit: 100, hasMore: false, nextCursor: null },
         },
       });
 
@@ -178,13 +178,13 @@ describe('useTenants', () => {
     expect(result.current.tenants!.length).toBeGreaterThan(100);
     expect(result.current.tenants!.at(-1)?.id).toBe('tenant-250');
     expect(mockBackendGet).toHaveBeenNthCalledWith(1, '/platform/tenants', {
-      params: { page: 1, limit: 100 },
+      params: { limit: 100 },
     });
     expect(mockBackendGet).toHaveBeenNthCalledWith(2, '/platform/tenants', {
-      params: { page: 2, limit: 100 },
+      params: { limit: 100, after: 'tenant-100' },
     });
     expect(mockBackendGet).toHaveBeenNthCalledWith(3, '/platform/tenants', {
-      params: { page: 3, limit: 100 },
+      params: { limit: 100, after: 'tenant-200' },
     });
   });
 

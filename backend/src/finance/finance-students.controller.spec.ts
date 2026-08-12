@@ -48,10 +48,14 @@ describe('FinanceStudentsController', () => {
     await controller.listBasic(req('u-1'));
     expect(students.listBasic).toHaveBeenCalledWith('u-1');
     await controller.listForStatements(req('u-1'), {
-      page: 3,
       limit: 40,
+      after: 'student-cursor',
     } as any);
-    expect(students.listForStatements).toHaveBeenCalledWith('u-1', 3, 40);
+    expect(students.listForStatements).toHaveBeenCalledWith(
+      'u-1',
+      40,
+      'student-cursor',
+    );
   });
 
   it('search parses limit (defaults to 10 on NaN/absent)', async () => {
@@ -65,10 +69,9 @@ describe('FinanceStudentsController', () => {
 
   it('statement / invoiceTenant / invoiceStudentProfile delegate', async () => {
     await controller.statement(req('u-1'), 's-1', {
-      page: 2,
       limit: 30,
     } as any);
-    expect(students.getStatement).toHaveBeenCalledWith('u-1', 's-1', 2, 30);
+    expect(students.getStatement).toHaveBeenCalledWith('u-1', 's-1', 30);
     await controller.invoiceTenant(req('u-1'), 'inv-1');
     expect(students.getInvoiceTenant).toHaveBeenCalledWith('u-1', 'inv-1');
     await controller.invoiceStudentProfile(req('u-1'), 'inv-1');

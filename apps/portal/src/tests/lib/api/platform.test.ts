@@ -140,19 +140,29 @@ describe('Platform API', () => {
       });
       const res = await fetchTenants();
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       expect(res).toEqual([{ id: 't1' }]);
     });
 
     it('returns all 250 tenants across three distinct backend pages', async () => {
       const tenants = Array.from({ length: 250 }, (_, index) => ({ id: `t${index + 1}` }));
-      mockGet.mockImplementation(async (_url: string, config: { params: { page: number } }) => {
-        const start = (config.params.page - 1) * 100;
+      mockGet.mockImplementation(async (
+        _url: string,
+        config: { params: { after?: string } },
+      ) => {
+        const start = config.params.after
+          ? tenants.findIndex((tenant) => tenant.id === config.params.after) + 1
+          : 0;
+        const data = tenants.slice(start, start + 100);
+        const hasMore = start + data.length < tenants.length;
         return {
           data: {
-            data: tenants.slice(start, start + 100),
-            meta: { hasMore: start + 100 < tenants.length },
+            data,
+            meta: {
+              hasMore,
+              nextCursor: hasMore ? data.at(-1)?.id : null,
+            },
           },
         };
       });
@@ -270,7 +280,7 @@ describe('Platform API', () => {
       });
       await fetchSecurityAuditLogs(50);
       expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/security', {
-        params: { page: 1, limit: 50 },
+        params: { limit: 50 },
       });
     });
 
@@ -282,19 +292,19 @@ describe('Platform API', () => {
         .mockResolvedValueOnce({
           data: {
             data: logs.slice(0, 100),
-            meta: { page: 1, limit: 100, hasMore: true },
+            meta: { limit: 100, hasMore: true, nextCursor: 'audit-100' },
           },
         })
         .mockResolvedValueOnce({
           data: {
             data: logs.slice(100, 200),
-            meta: { page: 2, limit: 100, hasMore: true },
+            meta: { limit: 100, hasMore: true, nextCursor: 'audit-200' },
           },
         })
         .mockResolvedValueOnce({
           data: {
             data: logs.slice(200),
-            meta: { page: 3, limit: 100, hasMore: false },
+            meta: { limit: 100, hasMore: false, nextCursor: null },
           },
         });
 
@@ -304,10 +314,10 @@ describe('Platform API', () => {
       expect(result.length).toBeGreaterThan(100);
       expect(result.at(-1)).toEqual({ id: 'audit-250' });
       expect(mockGet).toHaveBeenNthCalledWith(2, '/platform/audit-logs/security', {
-        params: { page: 2, limit: 100 },
+        params: { limit: 100, after: 'audit-100' },
       });
       expect(mockGet).toHaveBeenNthCalledWith(3, '/platform/audit-logs/security', {
-        params: { page: 3, limit: 100 },
+        params: { limit: 100, after: 'audit-200' },
       });
     });
   });
@@ -520,7 +530,7 @@ describe('Platform API', () => {
       });
       const res = await fetchPlatformTenantsList('test');
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { page: 1, limit: 100, search: 'test' },
+        params: { limit: 100, search: 'test' },
       });
       expect(res).toEqual([{ id: 't1' }]);
     });
@@ -534,7 +544,7 @@ describe('Platform API', () => {
       });
       await fetchPlatformTenantsList();
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
     });
   });
@@ -808,7 +818,7 @@ describe('Platform API', () => {
       });
       await fetchTenantDirectoryList();
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
     });
   });
@@ -1076,7 +1086,7 @@ describe('Platform API', () => {
       });
       await fetchTenantsWithPlans();
       expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
     });
 

@@ -365,7 +365,7 @@ describe('Financial API Service', () => {
       });
       const result = await fetchStudentStatement('s1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/statement', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       expect(result).toEqual(mockData);
     });
@@ -388,29 +388,12 @@ describe('Financial API Service', () => {
         totalPaid: 125000,
         totalOutstanding: 125000,
       };
-      mockGet
-        .mockResolvedValueOnce({
-          data: {
-            data: { invoices: invoices.slice(0, 100), payments: payments.slice(0, 100), summary },
-            meta: { page: 1, limit: 100, hasMore: true },
-          },
-        })
-        .mockResolvedValueOnce({
-          data: {
-            data: {
-              invoices: invoices.slice(100, 200),
-              payments: payments.slice(100, 200),
-              summary,
-            },
-            meta: { page: 2, limit: 100, hasMore: true },
-          },
-        })
-        .mockResolvedValueOnce({
-          data: {
-            data: { invoices: invoices.slice(200), payments: payments.slice(200), summary },
-            meta: { page: 3, limit: 100, hasMore: false },
-          },
-        });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: { invoices, payments, summary },
+          meta: { total: 250, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
 
       const result = await fetchStudentStatement('s1');
 
@@ -423,28 +406,24 @@ describe('Financial API Service', () => {
         .toBe(result.summary.totalInvoiced);
       expect(result.invoices.reduce((sum, row) => sum + row.paid_amount, 0))
         .toBe(result.summary.totalPaid);
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
 
-    it('stops a statement walk on an empty page with stale hasMore metadata', async () => {
-      const summary = { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 };
-      mockGet
-        .mockResolvedValueOnce({
-          data: {
-            data: { invoices: [{ id: 'invoice-1', total_amount: '1000' }], payments: [], summary },
-            meta: { hasMore: true },
-          },
-        })
-        .mockResolvedValueOnce({
-          data: {
-            data: { invoices: [], payments: [], summary },
-            meta: { hasMore: true },
-          },
-        });
+    it('preserves an empty statement snapshot', async () => {
+      const summary = { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 };
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: { invoices: [], payments: [], summary },
+          meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
 
       const result = await fetchStudentStatement('s1');
 
-      expect(result.invoices).toHaveLength(1);
-      expect(mockGet).toHaveBeenCalledTimes(2);
+      expect(result.invoices).toEqual([]);
+      expect(result.payments).toEqual([]);
+      expect(result.summary).toEqual(summary);
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -458,7 +437,7 @@ describe('Financial API Service', () => {
       });
       const result = await fetchStudentsForStatements('school1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/list-for-statements', {
-        params: { school_id: 'school1', page: 1, limit: 100 },
+        params: { school_id: 'school1', limit: 100 },
       });
       expect(result).toEqual([{ id: 's1', admission_number: 'A001' }]);
     });
@@ -475,15 +454,22 @@ describe('Financial API Service', () => {
       }));
       mockGet.mockImplementation(async (
         _url: string,
-        config?: { params?: { page?: number } },
+        config?: { params?: { after?: string } },
       ) => {
-        const page = config?.params?.page;
-        if (page === undefined) throw new Error('missing pagination query');
-        const start = (page - 1) * 100;
+        const after = config?.params?.after;
+        const start = after
+          ? students.findIndex((student) => student.id === after) + 1
+          : 0;
+        const data = students.slice(start, start + 100);
+        const hasMore = start + data.length < students.length;
         return {
           data: {
-            data: students.slice(start, start + 100),
-            meta: { page, limit: 100, hasMore: start + 100 < students.length },
+            data,
+            meta: {
+              limit: 100,
+              hasMore,
+              nextCursor: hasMore ? data.at(-1)?.id : null,
+            },
           },
         };
       });
@@ -501,7 +487,7 @@ describe('Financial API Service', () => {
         .mockResolvedValueOnce({
           data: {
             data: [{ id: 'student-1', admission_number: 'ADM-1', profiles: {} }],
-            meta: { hasMore: true },
+            meta: { hasMore: true, nextCursor: 'student-1' },
           },
         })
         .mockResolvedValueOnce({

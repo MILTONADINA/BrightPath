@@ -615,7 +615,7 @@ describe('Students API', () => {
       } as never);
       const result = await fetchStudentInvoices('s1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
-        params: { page: 1, limit: 100 },
+        params: { limit: 100 },
       });
       // amount_paid → paid_amount, Decimals coerced to Number (portal convention).
       expect(result).toEqual([

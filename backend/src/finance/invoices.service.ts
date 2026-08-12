@@ -150,7 +150,7 @@ export class InvoicesService {
     studentId?: string,
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
-    pagination?: { page: number; limit: number },
+    pagination?: { limit: number; after?: string },
   ) {
     return this.queryService.findAll(
       userId,

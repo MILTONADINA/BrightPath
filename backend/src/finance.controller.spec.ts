@@ -2401,7 +2401,7 @@ describe('FinanceController', () => {
     it('getStudentInvoices delegates to invoiceService.findAll', async () => {
       mockInvoiceService.findAll.mockResolvedValue([{ id: 'inv-1' }]);
       const res = await controller.getStudentInvoices(mockReq, 'stu-1', {
-        page: 2,
+        after: 'invoice-cursor',
         limit: 37,
       });
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
@@ -2409,7 +2409,7 @@ describe('FinanceController', () => {
         'stu-1',
         undefined,
         undefined,
-        { page: 2, limit: 37 },
+        { after: 'invoice-cursor', limit: 37 },
       );
       expect(res).toEqual([{ id: 'inv-1' }]);
     });

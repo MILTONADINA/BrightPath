@@ -4,10 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
-import {
-  SyncGradeClientIntent,
-  SyncPushGradeDto,
-} from './dto/sync-push-grade.dto';
+import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import {
   assertNoConflict,
   assertOwnedInTenant,
@@ -17,6 +14,7 @@ import {
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
+import { isStrictGradeReplay } from './sync-grade-revival';
 
 export interface SyncUpsertResult {
   success: true;
@@ -251,22 +249,16 @@ export async function upsertGrade(
     if (existing) {
       assertSameGradeIdentity(existing, dto);
 
-      // Intent is positive, never inferred from an absent base. Old/no-intent
-      // payloads remain strict replay no-ops, including tombstones. `create`
-      // only proves a fresh write when it finds a deleted slot; on a live row it
-      // can itself be a response-lost create replay and must remain a no-op.
-      const intentionalOverwrite =
-        dto._client_intent === SyncGradeClientIntent.Overwrite;
-      const intentionalRevival =
-        existing.deleted_at != null &&
-        dto._client_intent === SyncGradeClientIntent.Create;
-      const tombstoneReplay =
-        existing.deleted_at != null &&
-        !intentionalOverwrite &&
-        !intentionalRevival;
-      const noBaseReplay =
-        !dto._base_updated_at && !intentionalOverwrite && !intentionalRevival;
-      if (tombstoneReplay || noBaseReplay) {
+      // Intent is positive, never inferred from an absent base. Tombstone
+      // revival also requires the queued operation to be at least as new as the
+      // deletion; an older response-lost create replay remains a strict no-op.
+      const strictReplay = isStrictGradeReplay({
+        deletedAt: existing.deleted_at,
+        intent: dto._client_intent,
+        clientCreatedAt: dto._client_created_at,
+        baseUpdatedAt: dto._base_updated_at,
+      });
+      if (strictReplay) {
         // A base-bearing tombstone edit still gets ordinary 409 detection, but
         // even a non-stale replay cannot resurrect without positive intent.
         assertNoConflict(existing.updated_at, dto._base_updated_at, existing);

@@ -99,6 +99,15 @@ export class SyncPushGradeDto {
   @IsEnum(SyncGradeClientIntent)
   _client_intent?: SyncGradeClientIntent;
 
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'UTC creation time of the queued client operation; used to order create intent against a grade tombstone',
+  })
+  @IsOptional()
+  @IsISO8601()
+  _client_created_at?: string;
+
   @ApiPropertyOptional({ maxLength: 50 })
   @IsOptional()
   @IsString()

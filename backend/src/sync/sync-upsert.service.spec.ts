@@ -16,6 +16,7 @@ const U = {
 const TENANT = 'tenant-1';
 const USER = 'user-1';
 const PAST = '2026-06-01T00:00:00.000Z';
+const CLIENT_CREATED_AT = '2026-06-05T00:00:00.000Z';
 
 // Per-table sync-write roles mirroring each online CREATE @Roles set. Behavioral
 // tests pass the matching role so the per-table UPSERT_ROLE_MAP gate (mirrored
@@ -43,6 +44,7 @@ const gradeRaw = () => ({
   marks_obtained: 85,
   max_marks: 100,
   _base_updated_at: PAST,
+  _client_created_at: CLIENT_CREATED_AT,
 });
 const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   id: U.id,
@@ -213,6 +215,20 @@ describe('SyncUpsertService', () => {
       service.upsert(
         'grades',
         { ...gradeRaw(), _client_intent: 'force' },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('rejects a non-ISO grade client creation timestamp', async () => {
+    await expect(
+      service.upsert(
+        'grades',
+        { ...gradeRaw(), _client_created_at: 'not-a-date' },
         USER,
         TENANT,
         TEACHER,
@@ -1086,6 +1102,111 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('keeps a later grade tombstone authoritative when a response-lost create replays', async () => {
+    const committedAt = new Date('2026-06-04T08:00:00.000Z');
+    const deletedAt = new Date('2026-06-04T09:00:00.000Z');
+    let stored: Record<string, any> | null = null;
+    tx.grades.findFirst.mockImplementation(async () => stored);
+    tx.grades.create.mockImplementation(async ({ data }: any) => {
+      stored = { ...data, deleted_at: null, updated_at: committedAt };
+      return stored;
+    });
+    tx.grades.update.mockImplementation(async ({ data }: any) => {
+      stored = { ...stored, ...data };
+      return stored;
+    });
+    const responseLostCreate = {
+      ...gradeRaw(),
+      marks_obtained: 33,
+      letter_grade: 'E',
+      remarks: 'STALE-REPLAY-MUST-NOT-RESURRECT',
+      _base_updated_at: undefined,
+      _client_intent: 'create',
+      _client_created_at: committedAt.toISOString(),
+    };
+
+    // The initial write commits, but its response never reaches the device.
+    await service.upsert('grades', responseLostCreate, USER, TENANT, TEACHER);
+
+    // A later correction and deletion are now the authoritative server state.
+    stored = {
+      ...stored,
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'DELETED-IS-LATER-STATE',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    };
+    tx.grades.update.mockClear();
+
+    // The queued operation drains later and replays its original data verbatim.
+    const replay = await service.upsert(
+      'grades',
+      responseLostCreate,
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'DELETED-IS-LATER-STATE',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    expect(replay).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: deletedAt.toISOString(),
+      created: false,
+    });
+  });
+
+  it('does not revive a tombstone for a legacy create intent without creation time', async () => {
+    const deletedAt = new Date('2026-06-04T09:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    tx.grades.findFirst.mockResolvedValue(stored);
+    const { _client_created_at: omitted, ...legacyPayload } = gradeRaw();
+    expect(omitted).toBe(CLIENT_CREATED_AT);
+
+    const replay = await service.upsert(
+      'grades',
+      {
+        ...legacyPayload,
+        marks_obtained: 33,
+        letter_grade: 'E',
+        remarks: 'LEGACY-STALE-CREATE-MUST-NOT-WIN',
+        _base_updated_at: undefined,
+        _client_intent: 'create',
+      },
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    expect(replay).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: deletedAt.toISOString(),
+      created: false,
+    });
   });
 
   it('does not let a stale no-intent replay resurrect a soft-deleted grade', async () => {

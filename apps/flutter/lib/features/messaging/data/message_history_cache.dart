@@ -8,6 +8,9 @@ import '../models/message_models.dart';
 
 typedef MessageHistoryRead = Future<CachedConversationHistory> Function();
 typedef MessageHistoryWrite = Future<void> Function(Iterable<Message> messages);
+typedef MessageHistoryReplace = Future<void> Function(
+  Iterable<Message> messages,
+);
 
 class CachedConversationHistory {
   const CachedConversationHistory({
@@ -66,6 +69,7 @@ class MessageHistoryCache {
     required String userId,
     required String conversationId,
     required Iterable<Message> messages,
+    bool replace = false,
   }) async {
     final prefix = _scopePrefix(tenantId, userId, conversationId);
     final syncedAt = DateTime.now().toUtc();
@@ -88,7 +92,11 @@ class MessageHistoryCache {
         ),
       );
     }
-    await _dao.upsertFromApi(records);
+    if (replace) {
+      await _dao.replaceHistoryScope(tenantId, prefix, records);
+    } else {
+      await _dao.upsertFromApi(records);
+    }
   }
 }
 

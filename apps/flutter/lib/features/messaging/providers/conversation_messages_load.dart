@@ -7,7 +7,7 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         conversationId: conversationId,
         limit: 50,
       );
-      await _persistHistoryBestEffort(result.data);
+      await _replaceHistoryBestEffort(result.data);
       if (_disposed) return;
       _nextCursor = result.nextCursor;
       _updateState(

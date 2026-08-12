@@ -282,6 +282,79 @@ void main() {
     expect(offlineController.state.messages.single.id, 'server-message-1');
   });
 
+  test(
+      '[R101-6 regression] an authoritative empty refresh prevents deleted '
+      'messages from returning offline', () async {
+    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    await queue.init();
+    final api = _OfflineMessagesApiClient()
+      ..messages = [
+        {
+          'id': 'deleted-server-message',
+          'conversationId': 'conversation-1',
+          'sender': {'id': 'teacher-2'},
+          'content': 'deleted remotely',
+          'createdAt': '2026-08-10T08:00:00.000Z',
+        },
+      ];
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        authProvider.overrideWith(_MessagingAuth.new),
+        syncQueueProvider.overrideWithValue(queue),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final populated = container.listen(
+      conversationMessagesProvider('conversation-1'),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    await _waitUntilLoaded(populated.read());
+    expect(populated.read().state.messages, hasLength(1));
+    expect(populated.read().state.messages.single.id, 'deleted-server-message');
+    populated.close();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    api.messages = const [];
+    final refreshed = container.listen(
+      conversationMessagesProvider('conversation-1'),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    await _waitUntilLoaded(refreshed.read());
+    expect(refreshed.read().state.messages, isEmpty);
+    expect(refreshed.read().state.messages.length, 0);
+    refreshed.close();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    api.failReads = true;
+    final offline = container.listen(
+      conversationMessagesProvider('conversation-1'),
+      (_, __) {},
+      fireImmediately: true,
+    );
+    addTearDown(offline.close);
+    await _waitUntilLoaded(offline.read());
+
+    expect(offline.read().state.messages, isEmpty);
+    expect(offline.read().state.messages.length, 0);
+    expect(
+      offline
+          .read()
+          .state
+          .messages
+          .any((message) => message.id == 'deleted-server-message'),
+      isFalse,
+    );
+  });
+
   test('a real HTTP rejection never serves cached conversation history',
       () async {
     final queue = SyncQueueManager(storage: FakeSecureStorage());

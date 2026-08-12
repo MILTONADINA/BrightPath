@@ -10,6 +10,19 @@ extension ConversationMessagesHistory on ConversationMessagesController {
     }
   }
 
+  Future<void> _replaceHistoryBestEffort(Iterable<Message> messages) async {
+    try {
+      final replace = _historyReplace;
+      if (replace != null) {
+        await replace(messages);
+      } else {
+        await _historyWrite?.call(messages);
+      }
+    } catch (error) {
+      debugPrint('[Messages] Could not replace conversation history: $error');
+    }
+  }
+
   Future<CachedConversationHistory?> _readHistoryBestEffort() async {
     try {
       return await _historyRead?.call();

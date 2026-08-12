@@ -27,6 +27,7 @@ class ConversationMessagesController {
   final SyncOwnerScope Function()? _offlineOwnerScope;
   final MessageHistoryRead? _historyRead;
   final MessageHistoryWrite? _historyWrite;
+  final MessageHistoryReplace? _historyReplace;
   final String conversationId;
   final String currentUserId;
 
@@ -47,6 +48,7 @@ class ConversationMessagesController {
     SyncOwnerScope Function()? offlineOwnerScope,
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
+    MessageHistoryReplace? historyReplace,
     MessageRealtimeSubscribe? realtimeSubscribe,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
@@ -55,6 +57,7 @@ class ConversationMessagesController {
         _offlineOwnerScope = offlineOwnerScope,
         _historyRead = historyRead,
         _historyWrite = historyWrite,
+        _historyReplace = historyReplace,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
     _cancelRealtime = (realtimeSubscribe ?? subscribeMessages)(
@@ -75,6 +78,7 @@ class ConversationMessagesController {
     SyncOwnerScope Function()? offlineOwnerScope,
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
+    MessageHistoryReplace? historyReplace,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
@@ -82,6 +86,7 @@ class ConversationMessagesController {
         _offlineOwnerScope = offlineOwnerScope,
         _historyRead = historyRead,
         _historyWrite = historyWrite,
+        _historyReplace = historyReplace,
         _state = ConversationMessagesState(messages: queuedMessages);
 
   void addListener(void Function() listener) => _listeners.add(listener);

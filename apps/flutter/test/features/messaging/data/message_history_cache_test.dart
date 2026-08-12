@@ -4,11 +4,16 @@ import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Message _message(String id, String conversationId) => Message(
+Message _message(
+  String id,
+  String conversationId, {
+  String content = 'cached message',
+}) =>
+    Message(
       id: id,
       conversationId: conversationId,
       sender: const MessageSender(id: 'sender-1'),
-      content: 'cached message',
+      content: content,
       createdAt: DateTime.utc(2026, 8, 10),
     );
 
@@ -68,5 +73,114 @@ void main() {
     expect(empty.messages, isEmpty);
     expect(empty.cachedAt, isNotNull);
     expect(empty.isAvailable, isTrue);
+  });
+
+  test('[R101-6 regression] replacement prunes messages absent from refresh',
+      () async {
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message('deleted-message', 'conversation-a', content: 'must vanish'),
+        _message('retained-message', 'conversation-a', content: 'old payload'),
+      ],
+    );
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message(
+          'retained-message',
+          'conversation-a',
+          content: 'authoritative update',
+        ),
+        _message('new-message', 'conversation-a', content: 'new row'),
+      ],
+      replace: true,
+    );
+
+    final refreshed = await cache.read(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+    );
+    expect(refreshed.messages, hasLength(2));
+    expect(refreshed.messages.map((message) => message.id).toSet(), {
+      'retained-message',
+      'new-message',
+    });
+    expect(
+      refreshed.messages
+          .singleWhere((message) => message.id == 'retained-message')
+          .content,
+      'authoritative update',
+    );
+    expect(
+      refreshed.messages.any((message) => message.id == 'deleted-message'),
+      isFalse,
+    );
+  });
+
+  test('[R101-6 regression] authoritative empty replacement clears messages',
+      () async {
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [_message('deleted-message', 'conversation-a')],
+    );
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: const [],
+      replace: true,
+    );
+
+    final refreshed = await cache.read(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+    );
+    expect(refreshed.messages, isEmpty);
+    expect(refreshed.messages.length, 0);
+    expect(refreshed.isAvailable, isTrue);
+  });
+
+  test('[R101-6 preservation] offline read serves tagged appended history',
+      () async {
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message('offline-a', 'conversation-a', content: 'cached alpha'),
+      ],
+    );
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message('offline-b', 'conversation-a', content: 'cached beta'),
+      ],
+    );
+
+    final offline = await cache.read(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+    );
+    expect(offline.messages, hasLength(2));
+    expect(offline.messages.map((message) => message.id), [
+      'offline-a',
+      'offline-b',
+    ]);
+    expect(offline.messages.map((message) => message.content), [
+      'cached alpha',
+      'cached beta',
+    ]);
   });
 }

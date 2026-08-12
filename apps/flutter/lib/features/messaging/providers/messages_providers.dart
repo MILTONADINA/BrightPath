@@ -112,6 +112,15 @@ final conversationMessagesProvider =
                 conversationId: conversationId,
                 messages: messages,
               ),
+      historyReplace: historyCache == null
+          ? null
+          : (messages) => historyCache.store(
+                tenantId: tenantId!,
+                userId: userId!,
+                conversationId: conversationId,
+                messages: messages,
+                replace: true,
+              ),
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,
         tenantId: authState.tenantId ?? '',

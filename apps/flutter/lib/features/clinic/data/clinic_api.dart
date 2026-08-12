@@ -1,5 +1,5 @@
 import '../../../core/api/api_client.dart';
-import '../models/clinic_visit.dart';
+import 'clinic_visit_page.dart';
 
 /// Typed read access to the clinic-visits endpoints. All business data flows
 /// through the NestJS backend (never Supabase directly).
@@ -8,41 +8,36 @@ class ClinicApi {
 
   const ClinicApi(this._api);
 
-  /// Fetches clinic visits for the tenant, optionally filtered by date range
-  /// and/or student. Parses both the `{ data: [...] }` envelope and a bare
-  /// list, matching how the other features handle either shape. Neither shape
-  /// reports whether the backend's fixed 100-row cap was hit, so callers must
-  /// treat every non-empty result as partial. Safe non-empty pruning requires
-  /// the backend to add explicit `meta.hasMore` or `meta.total` completeness.
-  Future<List<ClinicVisit>> fetchVisits({
+  /// Fetches one bounded clinic page. Legacy bare lists remain readable but
+  /// carry no authority, so the cache contract will never prune from them.
+  Future<ClinicVisitPage> fetchVisits({
     String? startDate,
     String? endDate,
     String? studentId,
+    int page = 1,
+    int limit = 100,
   }) async {
     final query = <String, dynamic>{
       if (studentId != null) 'studentId': studentId,
       if (startDate != null) 'startDate': startDate,
       if (endDate != null) 'endDate': endDate,
+      'page': page,
+      'limit': limit,
     };
     final response = await _api.get<dynamic>(
       '/clinic-visits',
-      queryParameters: query.isEmpty ? null : query,
+      queryParameters: query,
     );
-    final data = response.data;
-    final list = data is List
-        ? data
-        : (data is Map && data['data'] is List
-            ? data['data'] as List
-            : <dynamic>[]);
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(ClinicVisit.fromJson)
-        .toList();
+    return ClinicVisitPage.fromBody(
+      response.data,
+      requestedPage: page,
+      requestedLimit: limit,
+    );
   }
 
   /// Fetches today's clinic visits (startDate = today, local date).
-  Future<List<ClinicVisit>> fetchTodayVisits() {
+  Future<ClinicVisitPage> fetchTodayVisits({int page = 1, int limit = 100}) {
     final today = DateTime.now().toIso8601String().split('T')[0];
-    return fetchVisits(startDate: today);
+    return fetchVisits(startDate: today, page: page, limit: limit);
   }
 }

@@ -37,6 +37,7 @@ describe('ClinicVisitsService', () => {
   let prisma: {
     clinic_visits: {
       create: jest.Mock;
+      count: jest.Mock;
       findMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
@@ -51,6 +52,7 @@ describe('ClinicVisitsService', () => {
     prisma = {
       clinic_visits: {
         create: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn(),
         findFirst: jest.fn(),
         update: jest.fn(),
@@ -306,13 +308,82 @@ describe('ClinicVisitsService', () => {
   });
 
   describe('findAll', () => {
+    it('[R101 regression] reports when the newest page caps a larger tenant history', async () => {
+      prisma.clinic_visits.findMany.mockResolvedValue([
+        ...Array.from({ length: 99 }, (_, index) =>
+          dbRow({ id: `newest-${index}`, complaint: `page-one-${index}` }),
+        ),
+        dbRow({ id: 'page-one-boundary', complaint: 'tagged row 100' }),
+      ]);
+      prisma.clinic_visits.count.mockResolvedValue(101);
+
+      const result = (await service.findAll(TENANT)) as unknown as {
+        data: ReturnType<typeof dbRow>[];
+        meta: {
+          total: number;
+          page: number;
+          limit: number;
+          hasMore: boolean;
+        };
+      };
+
+      expect(result.data).toHaveLength(100);
+      expect(result.data[99].complaint).toBe('tagged row 100');
+      expect(result.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(result.meta.total).toBeGreaterThan(result.meta.limit);
+    });
+
     it('scopes by tenant only when no filters', async () => {
       prisma.clinic_visits.findMany.mockResolvedValue([dbRow()]);
+      prisma.clinic_visits.count.mockResolvedValue(1);
       const res = await service.findAll(TENANT);
       const arg = prisma.clinic_visits.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: TENANT, deleted_at: null });
+      expect(arg.skip).toBe(0);
       expect(arg.take).toBe(100);
-      expect(res).toHaveLength(1);
+      expect(res.data).toHaveLength(1);
+      expect(res.data[0].complaint).toBe('Headache');
+      expect(res.meta).toEqual({
+        total: 1,
+        page: 1,
+        limit: 100,
+        hasMore: false,
+      });
+      expect(prisma.clinic_visits.count).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, deleted_at: null },
+      });
+    });
+
+    it('applies real skip/take and stable ordering on a later page', async () => {
+      prisma.clinic_visits.findMany.mockResolvedValue([
+        dbRow({ id: 'page-two-tag', complaint: 'beyond page one' }),
+      ]);
+      prisma.clinic_visits.count.mockResolvedValue(101);
+
+      const res = await service.findAll(TENANT, { page: 2, limit: 100 });
+      const arg = prisma.clinic_visits.findMany.mock.calls[0][0];
+
+      expect(arg.where).toEqual({ tenant_id: TENANT, deleted_at: null });
+      expect(arg.skip).toBe(100);
+      expect(arg.take).toBe(100);
+      expect(arg.orderBy).toEqual([
+        { visit_date: 'desc' },
+        { visit_time: 'desc' },
+        { id: 'desc' },
+      ]);
+      expect(res.data).toHaveLength(1);
+      expect(res.data[0].complaint).toBe('beyond page one');
+      expect(res.meta).toEqual({
+        total: 101,
+        page: 2,
+        limit: 100,
+        hasMore: false,
+      });
     });
 
     it('applies studentId, attendedBy and date-range filters', async () => {
@@ -347,12 +418,27 @@ describe('ClinicVisitsService', () => {
   describe('findByStudent', () => {
     it('scopes by tenant and student', async () => {
       prisma.clinic_visits.findMany.mockResolvedValue([dbRow()]);
-      await service.findByStudent(TENANT, 'stu-1');
+      prisma.clinic_visits.count.mockResolvedValue(1);
+      const res = await service.findByStudent(TENANT, 'stu-1', {
+        page: 2,
+        limit: 25,
+      });
       expect(prisma.clinic_visits.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         student_id: 'stu-1',
         deleted_at: null,
       });
+      expect(prisma.clinic_visits.findMany.mock.calls[0][0].skip).toBe(25);
+      expect(prisma.clinic_visits.findMany.mock.calls[0][0].take).toBe(25);
+      expect(prisma.clinic_visits.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: TENANT,
+          student_id: 'stu-1',
+          deleted_at: null,
+        },
+      });
+      expect(res.data).toHaveLength(1);
+      expect(res.data[0].id).toBe('cv-1');
     });
   });
 

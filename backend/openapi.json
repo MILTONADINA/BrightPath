@@ -19134,10 +19134,33 @@
         "operationId": "ClinicVisitsController_findAll",
         "parameters": [
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
             "name": "studentId",
             "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -19146,7 +19169,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "2026-06-01",
+              "example": "2026-08-12",
               "type": "string"
             }
           },
@@ -19155,7 +19178,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "2026-06-30",
+              "example": "2026-08-12",
               "type": "string"
             }
           },
@@ -19164,13 +19187,21 @@
             "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of clinic visits"
+            "description": "Paginated list of clinic visits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicVisitPageResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -19233,11 +19264,40 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Student clinic history"
+            "description": "Paginated student clinic history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicVisitPageResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -60870,6 +60930,56 @@
         "required": [
           "student_id",
           "complaint"
+        ]
+      },
+      "ClinicVisitPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "ClinicVisitPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ClinicVisitPageMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
         ]
       },
       "UpdateClinicVisitDto": {

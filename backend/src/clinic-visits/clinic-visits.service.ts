@@ -9,15 +9,11 @@ import {
   assertStudentInTenant,
 } from '../counseling/counseling.helpers';
 import { upsertClinicVisitById } from './clinic-visits.helpers';
-
-export interface ClinicVisitFilters {
-  studentId?: string;
-  startDate?: string;
-  endDate?: string;
-  attendedBy?: string;
-}
-
-type Row = Prisma.clinic_visitsGetPayload<Record<string, never>>;
+import {
+  ClinicVisitFilters,
+  clinicVisitResponse,
+  listClinicVisits,
+} from './clinic-visits-list.helper';
 
 /**
  * Clinic (infirmary) visit records. Every query is scoped by tenant_id (the
@@ -28,18 +24,6 @@ type Row = Prisma.clinic_visitsGetPayload<Record<string, never>>;
 @Injectable()
 export class ClinicVisitsService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private static toResponse(row: Row) {
-    return {
-      ...row,
-      visit_date: row.visit_date?.toISOString().slice(0, 10) ?? null,
-      visit_time: row.visit_time?.toISOString().slice(11, 19) ?? null,
-      temperature: row.temperature == null ? null : Number(row.temperature),
-      weight: row.weight == null ? null : Number(row.weight),
-      created_at: row.created_at?.toISOString() ?? null,
-      updated_at: row.updated_at?.toISOString() ?? null,
-    };
-  }
 
   private static parseTime(t?: string): Date | undefined {
     if (!t) return undefined;
@@ -86,44 +70,25 @@ export class ClinicVisitsService {
         dto.id,
         data,
       );
-      if (existing) return ClinicVisitsService.toResponse(existing);
+      if (existing) return clinicVisitResponse(existing);
     }
     const row = await this.prisma.clinic_visits.create({ data });
-    return ClinicVisitsService.toResponse(row);
+    return clinicVisitResponse(row);
   }
 
   async findAll(tenantId: string, filters: ClinicVisitFilters = {}) {
-    const where: Prisma.clinic_visitsWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-    };
-    if (filters.studentId) where.student_id = filters.studentId;
-    if (filters.attendedBy) where.attended_by = filters.attendedBy;
-    if (filters.startDate || filters.endDate) {
-      where.visit_date = {
-        ...(filters.startDate
-          ? { gte: new Date(`${filters.startDate}T00:00:00Z`) }
-          : {}),
-        ...(filters.endDate
-          ? { lte: new Date(`${filters.endDate}T00:00:00Z`) }
-          : {}),
-      };
-    }
-    const rows = await this.prisma.clinic_visits.findMany({
-      where,
-      orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }],
-      take: 100,
-    });
-    return rows.map((r) => ClinicVisitsService.toResponse(r));
+    return listClinicVisits(this.prisma, tenantId, filters);
   }
 
-  async findByStudent(tenantId: string, studentId: string) {
-    const rows = await this.prisma.clinic_visits.findMany({
-      where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
-      orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }],
-      take: 100,
+  async findByStudent(
+    tenantId: string,
+    studentId: string,
+    pagination: Pick<ClinicVisitFilters, 'page' | 'limit'> = {},
+  ) {
+    return listClinicVisits(this.prisma, tenantId, {
+      studentId,
+      ...pagination,
     });
-    return rows.map((r) => ClinicVisitsService.toResponse(r));
   }
 
   async update(tenantId: string, id: string, dto: UpdateClinicVisitDto) {
@@ -148,7 +113,7 @@ export class ClinicVisitsService {
       data.visit_time = ClinicVisitsService.parseTime(dto.visit_time);
 
     const row = await this.prisma.clinic_visits.update({ where: { id }, data });
-    return ClinicVisitsService.toResponse(row);
+    return clinicVisitResponse(row);
   }
 
   async remove(tenantId: string, id: string) {

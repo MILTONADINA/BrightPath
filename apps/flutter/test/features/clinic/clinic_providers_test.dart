@@ -96,6 +96,7 @@ void main() {
       final client = CannedGetApiClient()
         ..responseData = <String, dynamic>{
           'data': [_visitJson],
+          'meta': {'total': 1, 'page': 1, 'limit': 100, 'hasMore': false},
         };
       final container = _container(client);
       container.listen(todayClinicVisitsProvider, (_, __) {});
@@ -107,7 +108,11 @@ void main() {
       expect(visits.single.complaint, 'Headache');
       // fetchTodayVisits filtered by today's local date.
       final today = DateTime.now().toIso8601String().split('T')[0];
-      expect(client.getCalls.single.query, {'startDate': today});
+      expect(client.getCalls.single.query, {
+        'startDate': today,
+        'page': 1,
+        'limit': 100,
+      });
     });
 
     test('resolves to an empty list when the API errors', () async {
@@ -129,7 +134,10 @@ void main() {
   group('clinicVisitsProvider', () {
     test('resolves parsed visits on success (no date filter)', () async {
       final client = CannedGetApiClient()
-        ..responseData = [_visitJson]; // bare-list shape
+        ..responseData = <String, dynamic>{
+          'data': [_visitJson],
+          'meta': {'total': 1, 'page': 1, 'limit': 100, 'hasMore': false},
+        };
       final container = _container(client);
       container.listen(clinicVisitsProvider, (_, __) {});
 
@@ -137,7 +145,7 @@ void main() {
 
       expect(visits, hasLength(1));
       expect(visits.single.status, 'observation');
-      expect(client.getCalls.single.query, isNull);
+      expect(client.getCalls.single.query, {'page': 1, 'limit': 100});
     });
 
     test('resolves to an empty list when the API errors', () async {

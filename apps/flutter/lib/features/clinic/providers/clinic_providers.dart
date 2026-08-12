@@ -9,6 +9,7 @@ import '../../../core/offline/pending_read_model.dart';
 import '../../../core/offline/sync_service.dart';
 import '../data/clinic_api.dart';
 import '../data/clinic_visit_history_cache.dart';
+import '../data/clinic_visit_paged_loader.dart';
 import '../data/queued_clinic_visits.dart';
 import '../models/clinic_visit.dart';
 
@@ -43,6 +44,7 @@ Future<void> _cacheVisits(
   Ref ref,
   _ClinicOwner? owner,
   List<ClinicVisit> visits, {
+  required bool requestSucceeded,
   required bool responseIsPartialOrCapped,
   required CacheKeyRange<ClinicVisit> coveredRange,
   required CacheLoadToken loadToken,
@@ -53,7 +55,7 @@ Future<void> _cacheVisits(
           tenantId: owner.tenantId,
           userId: owner.userId,
           visits: visits,
-          requestSucceeded: true,
+          requestSucceeded: requestSucceeded,
           responseIsPartialOrCapped: responseIsPartialOrCapped,
           coveredRange: coveredRange,
           loadToken: loadToken,
@@ -86,18 +88,20 @@ final todayClinicVisitsProvider =
   ref.onDispose(token.invalidate);
   final queued = visitsForToday(_queuedVisits(ref));
   try {
-    final server =
-        await ref.read(clinicApiProvider).fetchVisits(startDate: today);
-    final merged = mergeClinicVisits(server, queued);
-    await _cacheVisits(
-      ref,
-      owner,
-      merged,
-      // Date filtering does not remove the backend's fixed 100-row cap.
-      responseIsPartialOrCapped: server.isNotEmpty,
-      coveredRange: (visit) => visit.visitDate == today,
-      loadToken: token,
+    final server = await loadClinicVisitPages(
+      api: ref.read(clinicApiProvider),
+      startDate: today,
+      applyRows: (rows, {required responseIsPartialOrCapped}) => _cacheVisits(
+        ref,
+        owner,
+        mergeClinicVisits(rows, queued),
+        requestSucceeded: true,
+        responseIsPartialOrCapped: responseIsPartialOrCapped,
+        coveredRange: (visit) => visit.visitDate == today,
+        loadToken: token,
+      ),
     );
+    final merged = mergeClinicVisits(server, queued);
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load today\'s visits: $e');
@@ -107,10 +111,22 @@ final todayClinicVisitsProvider =
       ref,
       owner,
       queued,
+      requestSucceeded: false,
       responseIsPartialOrCapped: true,
       coveredRange: (visit) => visit.visitDate == today,
       loadToken: token,
     );
+    if (queued.isNotEmpty) {
+      await _cacheVisits(
+        ref,
+        owner,
+        queued,
+        requestSucceeded: true,
+        responseIsPartialOrCapped: true,
+        coveredRange: (visit) => visit.visitDate == today,
+        loadToken: token,
+      );
+    }
     return merged;
   }
 });
@@ -125,19 +141,19 @@ final clinicVisitsProvider =
   ref.onDispose(token.invalidate);
   final queued = _queuedVisits(ref);
   try {
-    final server = await ref.read(clinicApiProvider).fetchVisits();
-    final merged = mergeClinicVisits(server, queued);
-    await _cacheVisits(
-      ref,
-      owner,
-      merged,
-      // The current backend returns at most its newest 100 rows and exposes no
-      // `meta.hasMore`/`meta.total`; non-empty results cannot prove completeness.
-      // Empty success is still authoritative for I1.
-      responseIsPartialOrCapped: server.isNotEmpty,
-      coveredRange: entireCacheScope,
-      loadToken: token,
+    final server = await loadClinicVisitPages(
+      api: ref.read(clinicApiProvider),
+      applyRows: (rows, {required responseIsPartialOrCapped}) => _cacheVisits(
+        ref,
+        owner,
+        mergeClinicVisits(rows, queued),
+        requestSucceeded: true,
+        responseIsPartialOrCapped: responseIsPartialOrCapped,
+        coveredRange: entireCacheScope,
+        loadToken: token,
+      ),
     );
+    final merged = mergeClinicVisits(server, queued);
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load visits: $e');
@@ -147,10 +163,22 @@ final clinicVisitsProvider =
       ref,
       owner,
       queued,
+      requestSucceeded: false,
       responseIsPartialOrCapped: true,
       coveredRange: entireCacheScope,
       loadToken: token,
     );
+    if (queued.isNotEmpty) {
+      await _cacheVisits(
+        ref,
+        owner,
+        queued,
+        requestSucceeded: true,
+        responseIsPartialOrCapped: true,
+        coveredRange: entireCacheScope,
+        loadToken: token,
+      );
+    }
     return merged;
   }
 });

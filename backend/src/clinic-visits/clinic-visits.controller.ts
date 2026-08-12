@@ -10,7 +10,6 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,15 +18,25 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
+import {
+  ClinicVisitPageResponseDto,
+  ClinicVisitPaginationQueryDto,
+  ListClinicVisitsQueryDto,
+} from './dto/list-clinic-visits-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
+import {
+  auditClinicRead,
+  clinicTenantOrThrow,
+} from './clinic-visits-controller.helper';
 
 const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 
@@ -41,55 +50,26 @@ export class ClinicVisitsController {
     private readonly auditService: AuditService,
   ) {}
 
-  private tenantOrThrow(req: Request): string {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Missing tenant context');
-    return tenantId;
-  }
-
-  // R70: AWAITED clinic-PII access trail (fire-and-forget is dropped on serverless).
-  private auditRead(req: Request, scope: string, studentId?: string) {
-    return this.auditService.logAwait({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
-      action: 'READ',
-      resourceType: 'ClinicVisit',
-      resourceId: studentId,
-      changes: { scope },
-    });
-  }
-
   @Post()
   @Roles(...CLINIC_ROLES)
   @ApiOperation({ summary: 'Log a clinic visit' })
   @ApiResponse({ status: 201, description: 'Clinic visit created' })
   create(@Body() dto: CreateClinicVisitDto, @Req() req: Request) {
-    return this.service.create(this.tenantOrThrow(req), dto, req.user?.sub);
+    return this.service.create(clinicTenantOrThrow(req), dto, req.user?.sub);
   }
 
   @Get()
   @Roles(...CLINIC_ROLES)
   @ApiOperation({ summary: 'List clinic visits for the tenant (filterable)' })
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({ name: 'startDate', required: false, example: '2026-06-01' })
-  @ApiQuery({ name: 'endDate', required: false, example: '2026-06-30' })
-  @ApiQuery({ name: 'attendedBy', required: false })
-  @ApiResponse({ status: 200, description: 'List of clinic visits' })
-  async findAll(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('attendedBy') attendedBy?: string,
-  ) {
-    const tenantId = this.tenantOrThrow(req);
-    await this.auditRead(req, 'tenant-list');
-    return this.service.findAll(tenantId, {
-      studentId,
-      startDate,
-      endDate,
-      attendedBy,
-    });
+  @ApiOkResponse({
+    description: 'Paginated list of clinic visits',
+    type: ClinicVisitPageResponseDto,
+  })
+  async findAll(@Req() req: Request, @Query() query: ListClinicVisitsQueryDto) {
+    const tenantId = clinicTenantOrThrow(req);
+    await auditClinicRead(this.auditService, req, 'tenant-list');
+    const result = await this.service.findAll(tenantId, query);
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('statistics')
@@ -104,7 +84,7 @@ export class ClinicVisitsController {
     @Query('endDate') endDate?: string,
   ) {
     return this.service.getStatistics(
-      this.tenantOrThrow(req),
+      clinicTenantOrThrow(req),
       startDate,
       endDate,
     );
@@ -114,14 +94,19 @@ export class ClinicVisitsController {
   @Roles(...CLINIC_ROLES)
   @ApiOperation({ summary: "A student's clinic-visit history" })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
-  @ApiResponse({ status: 200, description: 'Student clinic history' })
+  @ApiOkResponse({
+    description: 'Paginated student clinic history',
+    type: ClinicVisitPageResponseDto,
+  })
   async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
+    @Query() query: ClinicVisitPaginationQueryDto,
   ) {
-    const tenantId = this.tenantOrThrow(req);
-    await this.auditRead(req, 'student-history', studentId);
-    return this.service.findByStudent(tenantId, studentId);
+    const tenantId = clinicTenantOrThrow(req);
+    await auditClinicRead(this.auditService, req, 'student-history', studentId);
+    const result = await this.service.findByStudent(tenantId, studentId, query);
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Patch(':id')
@@ -135,7 +120,7 @@ export class ClinicVisitsController {
     @Body() dto: UpdateClinicVisitDto,
     @Req() req: Request,
   ) {
-    return this.service.update(this.tenantOrThrow(req), id, dto);
+    return this.service.update(clinicTenantOrThrow(req), id, dto);
   }
 
   @Delete(':id')
@@ -145,6 +130,6 @@ export class ClinicVisitsController {
   @ApiResponse({ status: 200, description: 'Clinic visit deleted' })
   @ApiResponse({ status: 404, description: 'Not found' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.service.remove(this.tenantOrThrow(req), id);
+    return this.service.remove(clinicTenantOrThrow(req), id);
   }
 }

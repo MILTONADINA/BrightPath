@@ -1,8 +1,8 @@
 // test/features/clinic/clinic_api_test.dart
 //
 // Unit tests for ClinicApi against a fake ApiClient with canned get()
-// responses: envelope vs bare-list parsing, query-parameter passthrough,
-// fetchTodayVisits startDate, and error rethrow.
+// responses: paginated-envelope authority, legacy-list safety, query-parameter
+// passthrough, fetchTodayVisits startDate, and error rethrow.
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,17 +29,24 @@ void main() {
               'complaint': 'Fever',
             },
           ],
+          'meta': {'total': 2, 'page': 1, 'limit': 100, 'hasMore': false},
         };
       final api = ClinicApi(client);
 
-      final visits = await api.fetchVisits();
+      final page = await api.fetchVisits();
 
-      expect(visits, hasLength(2));
-      expect(visits.first.id, 'v1');
-      expect(visits.first.studentId, 's1');
-      expect(visits.first.complaint, 'Headache');
-      expect(visits.first.temperature, 37.2);
-      expect(visits.last.id, 'v2');
+      expect(page.data, hasLength(2));
+      expect(page.data.first.id, 'v1');
+      expect(page.data.first.studentId, 's1');
+      expect(page.data.first.complaint, 'Headache');
+      expect(page.data.first.temperature, 37.2);
+      expect(page.data.last.id, 'v2');
+      expect(page.total, 2);
+      expect(page.page, 1);
+      expect(page.limit, 100);
+      expect(page.hasMore, isFalse);
+      expect(page.hasAuthoritativeMetadata, isTrue);
+      expect(page.completesSnapshot(2), isTrue);
       expect(client.getCalls.single.path, '/clinic-visits');
     });
 
@@ -50,13 +57,15 @@ void main() {
         ];
       final api = ClinicApi(client);
 
-      final visits = await api.fetchVisits();
+      final page = await api.fetchVisits();
 
-      expect(visits, hasLength(1));
-      expect(visits.single.complaint, 'Cut');
+      expect(page.data, hasLength(1));
+      expect(page.data.single.complaint, 'Cut');
+      expect(page.hasAuthoritativeMetadata, isFalse);
+      expect(page.completesSnapshot(1), isFalse);
     });
 
-    test('skips non-map entries inside the list', () async {
+    test('rejects non-map entries so corrupt pages can never prune', () async {
       final client = CannedGetApiClient()
         ..responseData = [
           <String, dynamic>{'id': 'v1', 'student_id': 's1', 'complaint': 'Cut'},
@@ -66,60 +75,93 @@ void main() {
         ];
       final api = ClinicApi(client);
 
-      final visits = await api.fetchVisits();
-
-      expect(visits, hasLength(1));
-      expect(visits.single.id, 'v1');
+      expect(api.fetchVisits(), throwsA(isA<FormatException>()));
     });
 
-    test('returns empty for a map without a data list', () async {
+    test('rejects a map without a data list', () async {
       final client = CannedGetApiClient()
         ..responseData = <String, dynamic>{'message': 'ok'};
       final api = ClinicApi(client);
 
-      expect(await api.fetchVisits(), isEmpty);
+      expect(api.fetchVisits(), throwsA(isA<FormatException>()));
     });
 
-    test('returns empty for a scalar/unknown body', () async {
+    test('rejects a scalar/unknown body', () async {
       final client = CannedGetApiClient()..responseData = 'not json we expect';
       final api = ClinicApi(client);
 
-      expect(await api.fetchVisits(), isEmpty);
+      expect(api.fetchVisits(), throwsA(isA<FormatException>()));
     });
 
-    test('returns empty for a null body', () async {
+    test('rejects a null body', () async {
       final client = CannedGetApiClient()..responseData = null;
       final api = ClinicApi(client);
 
-      expect(await api.fetchVisits(), isEmpty);
+      expect(api.fetchVisits(), throwsA(isA<FormatException>()));
+    });
+
+    test('treats inconsistent metadata as partial instead of pruning',
+        () async {
+      final client = CannedGetApiClient()
+        ..responseData = <String, dynamic>{
+          'data': [
+            <String, dynamic>{
+              'id': 'v1',
+              'student_id': 's1',
+              'complaint': 'Cut',
+            },
+          ],
+          'meta': {'total': 101, 'page': 1, 'limit': 100, 'hasMore': false},
+        };
+      final api = ClinicApi(client);
+
+      final page = await api.fetchVisits();
+
+      expect(page.data, hasLength(1));
+      expect(page.hasMore, isFalse);
+      expect(page.hasAuthoritativeMetadata, isFalse);
+      expect(page.completesSnapshot(1), isFalse);
     });
   });
 
   group('ClinicApi.fetchVisits — query parameters', () {
-    test('sends null queryParameters when no filters are given', () async {
-      final client = CannedGetApiClient()..responseData = <dynamic>[];
+    test('always sends an explicit bounded page when no filters are given',
+        () async {
+      final client = CannedGetApiClient()
+        ..responseData = <String, dynamic>{
+          'data': <dynamic>[],
+          'meta': {'total': 0, 'page': 1, 'limit': 100, 'hasMore': false},
+        };
       final api = ClinicApi(client);
 
       await api.fetchVisits();
 
       expect(client.getCalls.single.path, '/clinic-visits');
-      expect(client.getCalls.single.query, isNull);
+      expect(client.getCalls.single.query, {'page': 1, 'limit': 100});
     });
 
-    test('passes startDate, endDate and studentId through', () async {
-      final client = CannedGetApiClient()..responseData = <dynamic>[];
+    test('passes filters and requested pagination through', () async {
+      final client = CannedGetApiClient()
+        ..responseData = <String, dynamic>{
+          'data': <dynamic>[],
+          'meta': {'total': 0, 'page': 3, 'limit': 25, 'hasMore': false},
+        };
       final api = ClinicApi(client);
 
       await api.fetchVisits(
         startDate: '2026-06-01',
         endDate: '2026-06-10',
         studentId: 'stu-9',
+        page: 3,
+        limit: 25,
       );
 
       expect(client.getCalls.single.query, {
         'studentId': 'stu-9',
         'startDate': '2026-06-01',
         'endDate': '2026-06-10',
+        'page': 3,
+        'limit': 25,
       });
     });
   });
@@ -132,15 +174,21 @@ void main() {
           'data': [
             <String, dynamic>{'id': 'v1', 'student_id': 's1', 'complaint': 'X'},
           ],
+          'meta': {'total': 1, 'page': 1, 'limit': 100, 'hasMore': false},
         };
       final api = ClinicApi(client);
 
-      final visits = await api.fetchTodayVisits();
+      final page = await api.fetchTodayVisits();
 
       final today = DateTime.now().toIso8601String().split('T')[0];
-      expect(visits, hasLength(1));
+      expect(page.data, hasLength(1));
+      expect(page.data.single.id, 'v1');
       expect(client.getCalls.single.path, '/clinic-visits');
-      expect(client.getCalls.single.query, {'startDate': today});
+      expect(client.getCalls.single.query, {
+        'startDate': today,
+        'page': 1,
+        'limit': 100,
+      });
     });
   });
 

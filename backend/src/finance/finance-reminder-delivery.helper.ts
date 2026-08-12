@@ -1,15 +1,17 @@
+import { randomUUID } from 'crypto';
+import { NotFoundException } from '@nestjs/common';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import * as nodemailer from 'nodemailer';
+import { PrismaService } from '../prisma/prisma.service';
+import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
  *
- * `sent`    — the provider accepted the message (only the email channel, which
- *             this backend delivers itself, can report this).
- * `queued`  — logged, but THIS backend did not itself perform/confirm delivery
- *             (sms / whatsapp / in_app are delivered by the portal's edge
- *             functions before the log call; the backend cannot claim a real
- *             provider success for them, so it must not stamp 'sent').
- * `failed`  — a delivery the backend owns (email) could not be performed.
+ * `sent`    — SMTP or the trusted phone relay confirmed provider acceptance.
+ * `queued`  — accepted for a channel delivered elsewhere (`sms`, `whatsapp`,
+ *             or `in_app`) when no trusted relay was supplied here.
+ * `failed`  — an attempted local or relayed delivery could not be performed.
  */
 export type ReminderDeliveryOutcome = {
   status: 'sent' | 'queued' | 'failed';
@@ -19,9 +21,14 @@ export type ReminderDeliveryOutcome = {
 export interface ReminderPayload {
   channel: string;
   emails?: string[];
+  phones?: string[];
+  tenantId?: string;
   subject?: string;
   message?: string;
+  relay?: Pick<SupabaseClient, 'functions'>;
 }
+
+type ReminderContacts = { emails: string[]; phones: string[] };
 
 /**
  * R16-06: perform the ACTUAL fee-reminder delivery and report a truthful outcome.
@@ -31,20 +38,23 @@ export interface ReminderPayload {
  * delivery that lied to the bursar's success toast AND inflated the reminder
  * delivery-rate dashboard (FinanceFeeRemindersService.stats counts 'sent').
  *
- * For the email channel (the only one this backend delivers) we send via SMTP,
- * mirroring FinanceEmailService.sendReceiptEmail: it degrades gracefully to a
- * 'failed' outcome (NOT a fabricated success) when no provider is configured or
- * there are no recipients, and only reports 'sent' after nodemailer accepts the
- * message. For sms / whatsapp / in_app the backend does not perform the send, so
- * it returns 'queued' rather than claiming a provider success it cannot verify.
+ * Email is sent via SMTP. SMS and WhatsApp use their service-role-only edge
+ * relays from this trusted backend; no browser JWT or client-selected recipient
+ * reaches those arbitrary-content provider endpoints.
  */
 export async function deliverInvoiceReminder(
   payload: ReminderPayload,
 ): Promise<ReminderDeliveryOutcome> {
-  if (payload.channel !== 'email') {
-    // The backend is not the provider for these channels — log honestly as
-    // queued instead of fabricating a 'sent' it never performed/confirmed.
+  if (payload.channel === 'in_app') {
     return { status: 'queued' };
+  }
+
+  if (payload.channel === 'sms' || payload.channel === 'whatsapp') {
+    // Preserve the delivery helper's existing contract for callers that only
+    // record phone reminders: this backend cannot claim a provider send unless
+    // a trusted service-role relay was explicitly supplied.
+    if (!payload.relay) return { status: 'queued' };
+    return deliverPhoneReminder(payload);
   }
 
   const recipients = (payload.emails ?? []).filter((e) => !!e);
@@ -85,4 +95,222 @@ export async function deliverInvoiceReminder(
       message: (err as Error)?.message ?? 'Reminder delivery failed',
     };
   }
+}
+
+async function deliverPhoneReminder(
+  payload: ReminderPayload,
+): Promise<ReminderDeliveryOutcome> {
+  const phones = unique(payload.phones ?? []);
+  if (phones.length === 0) {
+    return { status: 'failed', message: 'No phone number available' };
+  }
+  if (!payload.relay || !payload.tenantId) {
+    return { status: 'failed', message: 'Messaging provider not configured' };
+  }
+
+  const message = payload.message ?? 'You have an outstanding fee invoice.';
+  const bodies =
+    payload.channel === 'sms'
+      ? phones.map((phone) => ({
+          functionName: 'send-sms',
+          body: { phone_number: phone, message, tenant_id: payload.tenantId },
+        }))
+      : [
+          {
+            functionName: 'send-whatsapp',
+            body: { to: phones, message, tenant_id: payload.tenantId },
+          },
+        ];
+  const attempts = await Promise.all(
+    bodies.map(async ({ functionName, body }) => {
+      try {
+        const result = await payload.relay!.functions.invoke(functionName, {
+          body,
+          headers: {
+            'x-idempotency-key': `invoice-reminder:${payload.tenantId}:${payload.channel}:${randomUUID()}`,
+          },
+        });
+        return result.error == null && relayAccepted(result.data);
+      } catch {
+        return false;
+      }
+    }),
+  );
+  const delivered = attempts.filter(Boolean).length;
+  if (delivered === 0) {
+    return { status: 'failed', message: 'Failed to send reminder' };
+  }
+  return {
+    status: 'sent',
+    ...(delivered < attempts.length
+      ? { message: `${delivered} of ${attempts.length} reminders sent` }
+      : {}),
+  };
+}
+
+function relayAccepted(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { success?: unknown }).success === true
+  );
+}
+
+function unique(values: Array<string | null | undefined>): string[] {
+  return Array.from(
+    new Set(
+      values
+        .map((value) => value?.trim())
+        .filter((value): value is string => !!value),
+    ),
+  );
+}
+
+/** Resolve invoice recipients exclusively from tenant-scoped server data. */
+export async function resolveInvoiceReminderContacts(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+): Promise<{ contacts: ReminderContacts; studentName: string }> {
+  const [student, links] = await Promise.all([
+    prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      select: {
+        first_name: true,
+        last_name: true,
+        profile_id: true,
+        guardian_phone: true,
+        guardian_email: true,
+      },
+    }),
+    prisma.student_guardians.findMany({
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        guardians: { is: { tenant_id: tenantId } },
+      },
+      select: {
+        guardians: {
+          select: {
+            user_id: true,
+            phone_primary: true,
+            email: true,
+            sms_opt_in: true,
+            email_opt_in: true,
+          },
+        },
+      },
+    }),
+  ]);
+  if (!student) throw new NotFoundException('Invoice not found');
+
+  const profileIds = unique([
+    student.profile_id,
+    ...links.map((link) => link.guardians.user_id),
+  ]);
+  const profiles = profileIds.length
+    ? await prisma.profiles.findMany({
+        where: { id: { in: profileIds }, tenant_id: tenantId },
+        select: { id: true, phone: true, email: true },
+      })
+    : [];
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const studentProfile = student.profile_id
+    ? profileById.get(student.profile_id)
+    : undefined;
+  const directPhones = unique([studentProfile?.phone]);
+  const directEmails = unique([studentProfile?.email]);
+  const guardianPhones: Array<string | null | undefined> = [
+    student.guardian_phone,
+  ];
+  const guardianEmails: Array<string | null | undefined> = [
+    student.guardian_email,
+  ];
+  for (const { guardians: guardian } of links) {
+    const linkedProfile = guardian.user_id
+      ? profileById.get(guardian.user_id)
+      : undefined;
+    if (guardian.sms_opt_in) {
+      guardianPhones.push(guardian.phone_primary, linkedProfile?.phone);
+    }
+    if (guardian.email_opt_in) {
+      guardianEmails.push(guardian.email, linkedProfile?.email);
+    }
+  }
+  return {
+    contacts: {
+      // Guardian contacts are fallbacks. A student profile that already has a
+      // channel address must behave exactly as before and receive one reminder,
+      // rather than unexpectedly fanning out to every linked guardian.
+      phones: directPhones.length > 0 ? directPhones : unique(guardianPhones),
+      emails: directEmails.length > 0 ? directEmails : unique(guardianEmails),
+    },
+    studentName: `${student.first_name} ${student.last_name}`.trim(),
+  };
+}
+
+export async function sendResolvedInvoiceReminder(
+  prisma: PrismaService,
+  relay: Pick<SupabaseClient, 'functions'>,
+  tenantId: string,
+  invoiceId: string,
+  dto: SendInvoiceReminderDto,
+) {
+  const invoice = await prisma.invoices.findFirst({
+    where: {
+      id: invoiceId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      students: { tenant_id: tenantId, deleted_at: null },
+    },
+    select: {
+      id: true,
+      student_id: true,
+      invoice_number: true,
+      balance: true,
+      currency: true,
+    },
+  });
+  if (!invoice) throw new NotFoundException('Invoice not found');
+  const { contacts, studentName } = await resolveInvoiceReminderContacts(
+    prisma,
+    tenantId,
+    invoice.student_id,
+  );
+  const channel = dto.channel ?? 'email';
+  const log = await prisma.fee_reminder_logs.create({
+    data: {
+      tenant_id: tenantId,
+      invoice_id: invoiceId,
+      student_id: invoice.student_id,
+      channel,
+      status: 'queued',
+      sent_at: null,
+    },
+  });
+  const outcome = await deliverInvoiceReminder({
+    channel,
+    emails: contacts.emails,
+    phones: contacts.phones,
+    tenantId,
+    relay,
+    subject: dto.subject ?? `Reminder: Invoice ${invoice.invoice_number}`,
+    message:
+      dto.message ??
+      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${String(invoice.balance ?? 0)}.`,
+  });
+  await prisma.fee_reminder_logs.update({
+    where: { id: log.id, tenant_id: tenantId },
+    data: {
+      status: outcome.status,
+      sent_at: outcome.status === 'sent' ? new Date() : null,
+      updated_at: new Date(),
+    },
+  });
+  return {
+    success: outcome.status !== 'failed',
+    log_id: log.id,
+    status: outcome.status,
+    ...(outcome.message ? { message: outcome.message } : {}),
+  };
 }

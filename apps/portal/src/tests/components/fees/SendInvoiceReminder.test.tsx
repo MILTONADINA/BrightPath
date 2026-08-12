@@ -10,11 +10,21 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => true }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => true,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
 }));
 
 const mockToast = vi.fn();
@@ -23,15 +33,23 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn().mockResolvedValue({
-    success: true,
-    channel: 'sms',
-    message: 'tagged-provider-accepted',
-  }),
+  invokeEdgeFunction: vi.fn(),
+}));
+
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    post: vi.fn().mockResolvedValue({
+      data: {
+        success: true,
+        status: 'sent',
+        message: 'tagged-provider-accepted',
+      },
+    }),
+  },
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -41,7 +59,9 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, variant }: any) => (
-    <button onClick={onClick} disabled={disabled} data-variant={variant}>{children}</button>
+    <button onClick={onClick} disabled={disabled} data-variant={variant}>
+      {children}
+    </button>
   ),
 }));
 
@@ -59,9 +79,7 @@ vi.mock('@/components/ui/radio-group', () => ({
       {children}
     </fieldset>
   ),
-  RadioGroupItem: ({ value, id }: any) => (
-    <input type="radio" value={value} id={id} />
-  ),
+  RadioGroupItem: ({ value, id }: any) => <input type="radio" value={value} id={id} />,
 }));
 
 vi.mock('@mui/material', () => ({
@@ -72,10 +90,15 @@ vi.mock('@mui/material', () => ({
   CircularProgress: () => <span data-testid="spinner" />,
 }));
 
-vi.mock('@mui/icons-material/Mail', () => ({ default: () => <span data-testid="mail-icon" /> }));
+vi.mock('@mui/icons-material/Mail', () => ({
+  default: () => <span data-testid="mail-icon" />,
+}));
 
 import { SendInvoiceReminder } from '@/components/fees/SendInvoiceReminder';
 import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
+import { backendApi } from '@/lib/backend-api';
+
+const backendPost = vi.mocked(backendApi.post);
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -102,6 +125,13 @@ const openAndSubmit = (channelLabel?: 'WhatsApp' | 'Email') => {
 describe('SendInvoiceReminder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    backendPost.mockResolvedValue({
+      data: {
+        success: true,
+        status: 'sent',
+        message: 'tagged-provider-accepted',
+      },
+    });
   });
 
   it('renders without crashing', () => {
@@ -182,21 +212,16 @@ describe('SendInvoiceReminder', () => {
     openAndSubmit();
 
     await waitFor(() => {
-      expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
+      expect(backendPost).toHaveBeenCalledTimes(1);
     });
-    expect(invokeEdgeFunction).toHaveBeenCalledWith(
-      'send-payment-reminder',
-      {
-        invoice_id: 'inv-1',
-        channel: 'sms',
-      },
+    expect(backendPost).toHaveBeenCalledWith(
+      '/finance/invoices/inv-1/send-reminder',
+      { channel: 'sms' },
       {
         headers: {
-          'x-idempotency-key': expect.stringMatching(
-            /^invoice-reminder:inv-1:sms:[0-9a-f-]+$/,
-          ),
+          'x-idempotency-key': expect.stringMatching(/^invoice-reminder:inv-1:sms:[0-9a-f-]+$/),
         },
-      },
+      }
     );
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
@@ -210,19 +235,19 @@ describe('SendInvoiceReminder', () => {
     openAndSubmit('WhatsApp');
 
     await waitFor(() => {
-      expect(invokeEdgeFunction).toHaveBeenCalledWith(
-        'send-payment-reminder',
-        expect.objectContaining({ invoice_id: 'inv-1', channel: 'whatsapp' }),
+      expect(backendPost).toHaveBeenCalledWith(
+        '/finance/invoices/inv-1/send-reminder',
+        { channel: 'whatsapp' },
         {
           headers: {
             'x-idempotency-key': expect.stringMatching(
-              /^invoice-reminder:inv-1:whatsapp:[0-9a-f-]+$/,
+              /^invoice-reminder:inv-1:whatsapp:[0-9a-f-]+$/
             ),
           },
-        },
+        }
       );
     });
-    expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
+    expect(backendPost).toHaveBeenCalledTimes(1);
   });
 
   it('routes email through the business endpoint instead of a client recipient relay', async () => {
@@ -230,41 +255,39 @@ describe('SendInvoiceReminder', () => {
     openAndSubmit('Email');
 
     await waitFor(() => {
-      expect(invokeEdgeFunction).toHaveBeenCalledWith(
-        'send-payment-reminder',
-        expect.objectContaining({ invoice_id: 'inv-1', channel: 'email' }),
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            'x-idempotency-key': expect.stringMatching(
-              /^invoice-reminder:inv-1:email:[0-9a-f-]+$/,
-            ),
-          }),
-        }),
+      expect(backendPost).toHaveBeenCalledWith(
+        '/finance/invoices/inv-1/send-reminder',
+        { channel: 'email' },
+        {
+          headers: {
+            'x-idempotency-key': expect.stringMatching(/^invoice-reminder:inv-1:email:[0-9a-f-]+$/),
+          },
+        }
       );
     });
-    expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
+    expect(backendPost).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ['SMS', undefined],
     ['WhatsApp', 'WhatsApp' as const],
-  ])('never invokes a raw provider relay for %s', async (_name, label) => {
+  ])('ordinary tenant UI never invokes a raw provider relay for %s', async (_name, label) => {
     wrap(<SendInvoiceReminder {...defaultProps} />);
     openAndSubmit(label);
 
-    await waitFor(() => expect(invokeEdgeFunction).toHaveBeenCalledTimes(1));
-    expect(
-      vi.mocked(invokeEdgeFunction).mock.calls.map(([functionName]) => functionName),
-    ).toEqual(['send-payment-reminder']);
-    expect(vi.mocked(invokeEdgeFunction).mock.calls[0][1]).not.toHaveProperty(
-      'tenant_id',
-    );
+    await waitFor(() => expect(backendPost).toHaveBeenCalledTimes(1));
+    expect(invokeEdgeFunction).not.toHaveBeenCalled();
+    expect(backendPost.mock.calls.map(([path]) => path)).toEqual([
+      '/finance/invoices/inv-1/send-reminder',
+    ]);
   });
 
   it('shows the tagged provider failure and never fabricates a success toast', async () => {
-    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({
-      success: false,
-      message: 'tagged-provider-rejected-recipient',
+    backendPost.mockResolvedValueOnce({
+      data: {
+        success: false,
+        message: 'tagged-provider-rejected-recipient',
+      },
     });
     wrap(<SendInvoiceReminder {...defaultProps} />);
     openAndSubmit();
@@ -277,9 +300,7 @@ describe('SendInvoiceReminder', () => {
       });
     });
     expect(mockToast).toHaveBeenCalledTimes(1);
-    expect(mockToast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Reminder sent' }),
-    );
+    expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Reminder sent' }));
     expect(screen.getByTestId('dialog')).toBeInTheDocument();
   });
 });

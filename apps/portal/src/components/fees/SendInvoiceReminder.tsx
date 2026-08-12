@@ -4,10 +4,10 @@
  * Matches specification: "Send Reminder" button on invoice detail page
  */
 
-import { useState } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
-import MailIcon from "@mui/icons-material/Mail";
-import { Button } from "@/components/ui/button";
+import { useState } from 'react';
+import CircularProgress from '@mui/material/CircularProgress';
+import MailIcon from '@mui/icons-material/Mail';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -15,13 +15,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useToast } from "@/hooks/useToast";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
-import { useQueryClient } from "@tanstack/react-query";
-import { Box } from "@mui/material";
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/hooks/useToast';
+import { backendApi } from '@/lib/backend-api';
+import { useQueryClient } from '@tanstack/react-query';
+import { Box } from '@mui/material';
 
 interface SendInvoiceReminderProps {
   invoiceId: string;
@@ -36,7 +36,7 @@ export function SendInvoiceReminder({
   balance,
 }: SendInvoiceReminderProps) {
   const [open, setOpen] = useState(false);
-  const [channel, setChannel] = useState<"sms" | "whatsapp" | "email">("sms");
+  const [channel, setChannel] = useState<'sms' | 'whatsapp' | 'email'>('sms');
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -44,40 +44,37 @@ export function SendInvoiceReminder({
   const handleSend = async () => {
     setIsSending(true);
     try {
-      const outcome = await invokeEdgeFunction<{
+      const { data: outcome } = await backendApi.post<{
         success: boolean;
         message?: string;
       }>(
-        "send-payment-reminder",
-        {
-          invoice_id: invoiceId,
-          channel,
-        },
+        `/finance/invoices/${invoiceId}/send-reminder`,
+        { channel },
         {
           headers: {
-            "x-idempotency-key": `invoice-reminder:${invoiceId}:${channel}:${crypto.randomUUID()}`,
+            'x-idempotency-key': `invoice-reminder:${invoiceId}:${channel}:${crypto.randomUUID()}`,
           },
-        },
+        }
       );
       if (!outcome?.success) {
-        throw new Error(outcome?.message || "Failed to send reminder");
+        throw new Error(outcome?.message || 'Failed to send reminder');
       }
 
-      queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
 
       toast({
-        title: "Reminder sent",
+        title: 'Reminder sent',
         description: `Invoice reminder delivered via ${channel.toUpperCase()}.`,
       });
 
       setOpen(false);
     } catch (error: unknown) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Failed to send reminder:", error);
+      const { prodConsole } = await import('@/lib/production-logger');
+      prodConsole.error('Failed to send reminder:', error);
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to send reminder",
-        variant: "destructive",
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to send reminder',
+        variant: 'destructive',
       });
     } finally {
       setIsSending(false);
@@ -96,7 +93,8 @@ export function SendInvoiceReminder({
           <DialogHeader>
             <DialogTitle>Send Invoice Reminder</DialogTitle>
             <DialogDescription>
-              Send a reminder notification for invoice {invoiceNumber} (Balance: {balance.toLocaleString()} KES)
+              Send a reminder notification for invoice {invoiceNumber} (Balance:{' '}
+              {balance.toLocaleString()} KES)
             </DialogDescription>
           </DialogHeader>
 
@@ -104,18 +102,39 @@ export function SendInvoiceReminder({
             <Label>Send reminder via:</Label>
             <RadioGroup
               value={channel}
-              onValueChange={(v) => setChannel(v as "sms" | "whatsapp" | "email")}
+              onValueChange={(v) => setChannel(v as 'sms' | 'whatsapp' | 'email')}
               sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexDirection: 'row',
+                  gap: 1,
+                }}
+              >
                 <RadioGroupItem value="sms" id="sms" />
                 <Label htmlFor="sms">SMS</Label>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexDirection: 'row',
+                  gap: 1,
+                }}
+              >
                 <RadioGroupItem value="whatsapp" id="whatsapp" />
                 <Label htmlFor="whatsapp">WhatsApp</Label>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexDirection: 'row',
+                  gap: 1,
+                }}
+              >
                 <RadioGroupItem value="email" id="email" />
                 <Label htmlFor="email">Email</Label>
               </Box>

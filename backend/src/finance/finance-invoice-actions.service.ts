@@ -5,12 +5,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { emitReceiptAudit } from './receipt-audit.util';
-import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
+import { sendResolvedInvoiceReminder } from './finance-reminder-delivery.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
 import { completeReceipt } from './receipt-completion.helper';
 
@@ -25,6 +26,7 @@ export class FinanceInvoiceActionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly supabase: SupabaseService,
   ) {}
 
   private async tenant(userId: string): Promise<string | null> {
@@ -78,12 +80,10 @@ export class FinanceInvoiceActionsService {
    * fabricated success that lied to the bursar's toast and inflated the reminder
    * delivery-rate dashboard (FinanceFeeRemindersService.stats counts 'sent').
    *
-   * Now we (1) write the log as 'queued' first, (2) actually attempt delivery via
-   * deliverInvoiceReminder (email sent over SMTP here; sms/whatsapp/in_app stay
-   * 'queued' because this backend is not their provider), then (3) flip the log
-   * to the real outcome ('sent' only on a real provider success, else 'failed').
-   * The response surfaces real failures (success:false) so non-delivery is not
-   * hidden. Mirrors the process-fee-reminders / notification-delivery pattern.
+   * Now we (1) write the log as 'queued' first, (2) resolve contacts only from
+   * tenant-scoped server data, (3) attempt email locally or phone delivery via
+   * the service-role-only relay, then (4) flip the log to the real outcome.
+   * 'sent' requires provider acceptance; failures stay visible to the caller.
    */
   async sendReminder(
     userId: string,
@@ -92,45 +92,13 @@ export class FinanceInvoiceActionsService {
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const invoice = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
-      select: { id: true, student_id: true },
-    });
-    if (!invoice) throw new NotFoundException('Invoice not found');
-    const channel = dto.channel ?? 'email';
-    // Phase 1: record the attempt as queued BEFORE the provider call — never
-    // pre-stamp 'sent'.
-    const log = await this.prisma.fee_reminder_logs.create({
-      data: {
-        tenant_id: t,
-        invoice_id: invoiceId,
-        student_id: invoice.student_id,
-        channel,
-        status: 'queued',
-        sent_at: null,
-      },
-    });
-    // Phase 2: perform the real delivery and flip the log to the true outcome.
-    const outcome = await deliverInvoiceReminder({
-      channel,
-      emails: dto.emails,
-      subject: dto.subject,
-      message: dto.message,
-    });
-    await this.prisma.fee_reminder_logs.update({
-      where: { id: log.id },
-      data: {
-        status: outcome.status,
-        sent_at: outcome.status === 'sent' ? new Date() : null,
-        updated_at: new Date(),
-      },
-    });
-    return {
-      success: outcome.status !== 'failed',
-      log_id: log.id,
-      status: outcome.status,
-      ...(outcome.message ? { message: outcome.message } : {}),
-    };
+    return sendResolvedInvoiceReminder(
+      this.prisma,
+      this.supabase.getClient(),
+      t,
+      invoiceId,
+      dto,
+    );
   }
 
   /**

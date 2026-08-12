@@ -7,6 +7,7 @@ import {
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SupabaseService } from '../supabase/supabase.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -14,8 +15,11 @@ const T = 'tenant-1';
 describe('FinanceInvoiceActionsService', () => {
   let service: FinanceInvoiceActionsService;
   let audit: { log: jest.Mock };
+  let relayInvoke: jest.Mock;
   let prisma: {
-    profiles: { findUnique: jest.Mock };
+    profiles: { findUnique: jest.Mock; findMany: jest.Mock };
+    students: { findFirst: jest.Mock };
+    student_guardians: { findMany: jest.Mock };
     invoices: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
@@ -32,12 +36,29 @@ describe('FinanceInvoiceActionsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          profile_id: null,
+          guardian_phone: '+254700000001',
+          guardian_email: null,
+        }),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
       invoices: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'inv-1', student_id: 's-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv-1',
+          student_id: 's-1',
+          invoice_number: 'INV-1',
+          balance: '100.00',
+          currency: 'KES',
+        }),
         update: jest.fn().mockResolvedValue({}),
       },
       fee_reminder_logs: {
@@ -57,11 +78,21 @@ describe('FinanceInvoiceActionsService', () => {
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     audit = { log: jest.fn() };
+    relayInvoke = jest.fn().mockResolvedValue({
+      data: { success: true, tag: 'provider-accepted' },
+      error: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceInvoiceActionsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
+        {
+          provide: SupabaseService,
+          useValue: {
+            getClient: () => ({ functions: { invoke: relayInvoke } }),
+          },
+        },
       ],
     }).compile();
     service = module.get(FinanceInvoiceActionsService);
@@ -159,22 +190,124 @@ describe('FinanceInvoiceActionsService', () => {
     );
   });
 
-  it('sendReminder logs to fee_reminder_logs for the invoice', async () => {
-    // sms is delivered by the portal edge function, not this backend, so the
-    // backend records it as 'queued' (logged, provider success it cannot itself
-    // confirm) — NEVER a fabricated 'sent'.
+  it('sendReminder resolves a guardian-only phone and records confirmed SMS delivery', async () => {
     const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
     expect(res).toMatchObject({
       success: true,
       log_id: 'log-1',
-      status: 'queued',
+      status: 'sent',
     });
     expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
       { tenant_id: T, invoice_id: 'inv-1', student_id: 's-1', channel: 'sms' },
     );
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-sms',
+      expect.objectContaining({
+        body: {
+          phone_number: '+254700000001',
+          message:
+            'Reminder: Invoice INV-1 for Ada Lovelace has an outstanding balance of KES 100.00.',
+          tenant_id: T,
+        },
+      }),
+    );
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     await expect(service.sendReminder(U, 'inv-x', {})).rejects.toThrow(
       NotFoundException,
+    );
+  });
+
+  it('preserves the direct student phone as the sole SMS recipient', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Direct',
+      last_name: 'Student',
+      profile_id: 'profile-student',
+      guardian_phone: '+254700000099',
+      guardian_email: 'fallback@example.test',
+    });
+    prisma.student_guardians.findMany.mockResolvedValueOnce([
+      {
+        guardians: {
+          user_id: 'profile-guardian',
+          phone_primary: '+254700000098',
+          email: 'linked@example.test',
+          sms_opt_in: true,
+          email_opt_in: true,
+        },
+      },
+    ]);
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      {
+        id: 'profile-student',
+        phone: '+254700000001',
+        email: 'student@example.test',
+      },
+      {
+        id: 'profile-guardian',
+        phone: '+254700000097',
+        email: 'profile-guardian@example.test',
+      },
+    ]);
+
+    const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
+
+    expect(res).toMatchObject({ success: true, status: 'sent' });
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-sms',
+      expect.objectContaining({
+        body: expect.objectContaining({
+          phone_number: '+254700000001',
+          tenant_id: T,
+        }),
+      }),
+    );
+  });
+
+  it('delivers WhatsApp to a linked guardian profile when no direct contact exists', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Linked',
+      last_name: 'Guardian',
+      profile_id: null,
+      guardian_phone: null,
+      guardian_email: null,
+    });
+    prisma.student_guardians.findMany.mockResolvedValueOnce([
+      {
+        guardians: {
+          user_id: 'profile-linked-guardian',
+          phone_primary: ' ',
+          email: null,
+          sms_opt_in: true,
+          email_opt_in: true,
+        },
+      },
+    ]);
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      {
+        id: 'profile-linked-guardian',
+        phone: '+254733333333',
+        email: 'linked-profile@example.test',
+      },
+    ]);
+
+    const res = await service.sendReminder(U, 'inv-1', {
+      channel: 'whatsapp',
+    });
+
+    expect(res).toMatchObject({ success: true, status: 'sent' });
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-whatsapp',
+      expect.objectContaining({
+        body: {
+          to: ['+254733333333'],
+          message:
+            'Reminder: Invoice INV-1 for Linked Guardian has an outstanding balance of KES 100.00.',
+          tenant_id: T,
+        },
+      }),
     );
   });
 
@@ -212,21 +345,49 @@ describe('FinanceInvoiceActionsService', () => {
     const res = await service.sendReminder(U, 'inv-1', { channel: 'email' });
     expect(res.success).toBe(false);
     expect(res.status).toBe('failed');
-    expect(res.message).toBeDefined();
+    expect(res.message).toContain('recipient');
+    expect(relayInvoke).not.toHaveBeenCalled();
     // The log row was flipped to the real outcome (failed), with no sent_at.
     expect(prisma.fee_reminder_logs.update).toHaveBeenCalledWith({
-      where: { id: 'log-1' },
-      data: expect.objectContaining({ status: 'failed', sent_at: null }),
+      where: { id: 'log-1', tenant_id: T },
+      data: expect.objectContaining({
+        status: 'failed',
+        sent_at: null,
+        updated_at: expect.any(Date),
+      }),
     });
     if (prev !== undefined) process.env.SMTP_HOST = prev;
+  });
+
+  it('does not let a client-supplied email fabricate a server-resolved recipient', async () => {
+    const res = await service.sendReminder(U, 'inv-1', {
+      channel: 'email',
+      emails: ['fabricated-recipient@example.test'],
+    });
+
+    expect(res).toMatchObject({
+      success: false,
+      status: 'failed',
+      message: expect.stringContaining('recipient'),
+    });
+    expect(prisma.fee_reminder_logs.update.mock.calls[0][0].data).toMatchObject(
+      { status: 'failed', sent_at: null },
+    );
+    expect(relayInvoke).not.toHaveBeenCalled();
   });
 
   it('R16-06: an email reminder that has recipients but no provider also fails (stats never counts it as sent)', async () => {
     const prev = process.env.SMTP_HOST;
     delete process.env.SMTP_HOST;
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      profile_id: null,
+      guardian_phone: null,
+      guardian_email: 'parent@example.com',
+    });
     const res = await service.sendReminder(U, 'inv-1', {
       channel: 'email',
-      emails: ['parent@example.com'],
       subject: 'Reminder',
       message: 'Pay up',
     });

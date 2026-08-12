@@ -1,5 +1,8 @@
 import * as nodemailer from 'nodemailer';
-import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
+import {
+  deliverInvoiceReminder,
+  resolveInvoiceReminderContacts,
+} from './finance-reminder-delivery.helper';
 
 jest.mock('nodemailer');
 const mockedNodemailer = nodemailer as jest.Mocked<typeof nodemailer>;
@@ -108,5 +111,195 @@ describe('deliverInvoiceReminder (R16-06)', () => {
     expect(mockedNodemailer.createTransport).toHaveBeenCalledWith(
       expect.objectContaining({ port: 587, secure: false, auth: undefined }),
     );
+  });
+});
+
+describe('resolveInvoiceReminderContacts', () => {
+  const tenantId = 'tenant-tagged';
+  const studentId = 'student-tagged';
+
+  function contactPrisma(
+    student: Record<string, unknown>,
+    links: Array<Record<string, unknown>> = [],
+    profiles: Array<Record<string, unknown>> = [],
+  ) {
+    return {
+      students: { findFirst: jest.fn().mockResolvedValue(student) },
+      student_guardians: { findMany: jest.fn().mockResolvedValue(links) },
+      profiles: { findMany: jest.fn().mockResolvedValue(profiles) },
+    };
+  }
+
+  it('preserves direct student contacts without fanning out to guardian fallbacks', async () => {
+    const prisma = contactPrisma(
+      {
+        first_name: 'Direct',
+        last_name: 'Student',
+        profile_id: 'profile-student',
+        guardian_phone: '+254700000099',
+        guardian_email: 'fallback@example.test',
+      },
+      [
+        {
+          guardians: {
+            user_id: 'profile-guardian',
+            phone_primary: '+254700000098',
+            email: 'linked@example.test',
+            sms_opt_in: true,
+            email_opt_in: true,
+          },
+        },
+      ],
+      [
+        {
+          id: 'profile-student',
+          phone: '+254700000001',
+          email: 'student@example.test',
+        },
+        {
+          id: 'profile-guardian',
+          phone: '+254700000097',
+          email: 'profile-guardian@example.test',
+        },
+      ],
+    );
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result).toEqual({
+      studentName: 'Direct Student',
+      contacts: {
+        phones: ['+254700000001'],
+        emails: ['student@example.test'],
+      },
+    });
+    expect(result.contacts.phones).toHaveLength(1);
+    expect(result.contacts.emails).toHaveLength(1);
+    expect(prisma.students.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      }),
+    );
+    expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          student_id: studentId,
+          tenant_id: tenantId,
+          guardians: { is: { tenant_id: tenantId } },
+        },
+      }),
+    );
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['profile-student', 'profile-guardian'] },
+        tenant_id: tenantId,
+      },
+      select: { id: true, phone: true, email: true },
+    });
+  });
+
+  it('uses denormalized guardian contacts when the student has no direct profile contact', async () => {
+    const prisma = contactPrisma({
+      first_name: 'Guardian',
+      last_name: 'Only',
+      profile_id: null,
+      guardian_phone: '  +254711111111  ',
+      guardian_email: ' guardian@example.test ',
+    });
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts).toEqual({
+      phones: ['+254711111111'],
+      emails: ['guardian@example.test'],
+    });
+    expect(result.contacts.phones).toHaveLength(1);
+    expect(result.contacts.emails).toHaveLength(1);
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('uses a linked guardian profile and excludes opted-out guardian records', async () => {
+    const prisma = contactPrisma(
+      {
+        first_name: 'Linked',
+        last_name: 'Guardian',
+        profile_id: null,
+        guardian_phone: null,
+        guardian_email: null,
+      },
+      [
+        {
+          guardians: {
+            user_id: 'profile-linked-guardian',
+            phone_primary: ' ',
+            email: null,
+            sms_opt_in: true,
+            email_opt_in: true,
+          },
+        },
+        {
+          guardians: {
+            user_id: 'profile-opted-out',
+            phone_primary: '+254722222222',
+            email: 'opted-out@example.test',
+            sms_opt_in: false,
+            email_opt_in: false,
+          },
+        },
+      ],
+      [
+        {
+          id: 'profile-linked-guardian',
+          phone: '+254733333333',
+          email: 'linked-profile@example.test',
+        },
+        {
+          id: 'profile-opted-out',
+          phone: '+254744444444',
+          email: 'also-opted-out@example.test',
+        },
+      ],
+    );
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts).toEqual({
+      phones: ['+254733333333'],
+      emails: ['linked-profile@example.test'],
+    });
+    expect(result.contacts.phones).toHaveLength(1);
+    expect(result.contacts.emails).toHaveLength(1);
+  });
+
+  it('returns explicit empty recipient sets when no contact exists anywhere', async () => {
+    const prisma = contactPrisma({
+      first_name: 'No',
+      last_name: 'Recipient',
+      profile_id: null,
+      guardian_phone: null,
+      guardian_email: null,
+    });
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts).toEqual({ phones: [], emails: [] });
+    expect(result.contacts.phones).toHaveLength(0);
+    expect(result.contacts.emails).toHaveLength(0);
   });
 });

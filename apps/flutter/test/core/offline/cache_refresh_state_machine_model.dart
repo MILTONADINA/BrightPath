@@ -261,6 +261,9 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
             .toIso8601String()
             .split('T')
             .first;
+        await seedClinicCache(database, [
+          clinicVisit('yesterday', date: yesterday),
+        ]);
         final broad = broadContainer.read(clinicVisitsProvider.future);
         trace.add(const CacheOperation(
           CacheOperationKind.beginLoad,
@@ -281,6 +284,14 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
           'todayClinic:success:complete',
         ));
         await narrow;
+        final afterNarrow = await readClinicCache(todayContainer);
+        trace.add(const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'todayClinic:covered-range',
+        ));
+        if (!afterNarrow.any((visit) => visit.id == 'yesterday')) {
+          _fail('P2', seed, trace, 'today refresh pruned other-day history');
+        }
         broadClient.response.complete(clinicEnvelope([
           clinicVisit('today', date: today),
           clinicVisit('yesterday', date: yesterday),

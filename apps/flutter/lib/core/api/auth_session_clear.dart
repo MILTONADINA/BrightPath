@@ -8,9 +8,8 @@ import '../auth/sync_session_fence.dart';
 /// Extracted from AuthInterceptor so both terminal paths share one
 /// implementation (the interceptor is at its 200-line budget):
 ///   * refresh is impossible — the refresh token is expired or revoked;
-///   * refresh SUCCEEDED but the retried request was rejected again, meaning
-///     the identity itself is revoked (archived/suspended/disabled profile)
-///     rather than the token being stale.
+///   * refresh SUCCEEDED and the retried response explicitly identifies the
+///     identity as revoked, locked, suspended, archived, or disabled.
 ///
 /// Clearing matters beyond the token. This app is offline-first, so a revoked
 /// user who stays "signed in" locally keeps their roles and their cached

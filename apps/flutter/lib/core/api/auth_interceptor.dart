@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_replay_scope.dart';
+import 'auth_retry_identity_signal.dart';
 import 'auth_session_clear.dart';
 
 // ---------------------------------------------------------------------------
@@ -74,15 +75,10 @@ class AuthInterceptor extends Interceptor {
           final retryResponse = await _dio.fetch<dynamic>(err.requestOptions);
           return handler.resolve(retryResponse);
         } on DioException catch (retryErr) {
-          // A FRESH token rejected again is terminal: the identity is revoked
-          // (archived/suspended/disabled profile), not the token. Previously
-          // this fell through silently, leaving a revoked user "signed in" with
-          // their roles and cached roster/grade/clinic data still readable.
-          //
-          // Only a 401 is terminal. A connectivity failure must NOT sign anyone
-          // out — this app is offline-first, and dropping the session on a lost
-          // 3G request would destroy the workflows it exists to support.
-          if (retryErr.response?.statusCode == 401) {
+          // A bare 401 is ambiguous: the backend also emits it when database
+          // access prevents profile/session verification. Destroy local auth
+          // only when the response explicitly identifies revocation/lockout.
+          if (isConfirmedIdentityRevocation(retryErr.response)) {
             await clearLocalAuthSession(_storage);
           }
         } catch (_) {

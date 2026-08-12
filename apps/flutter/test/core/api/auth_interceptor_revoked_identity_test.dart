@@ -5,24 +5,24 @@
 // retried request is rejected AGAIN, the failure was swallowed by a bare
 // `catch (_)` and nothing was cleared.
 //
-// That is exactly the archived/suspended/disabled-profile case: Supabase still
-// mints a valid token because it knows nothing about the app-level revocation,
-// so refresh succeeds and the backend rejects the retry. The user stayed
-// "signed in" locally, keeping their roles and their cached roster, grade,
-// timetable and clinic data readable — this app is offline-first, so that
-// cached data is the real exposure, not the dead token.
+// A fresh-token 401 is not sufficient evidence on its own: the backend also
+// returns 401 when its profile/session verification database access is down.
+// Explicit revocation/lockout bodies clear the session; bare and verification-
+// outage 401s preserve it so valid offline work is not interrupted.
 //
 // The fix must NOT over-reach: `catch (_)` also caught connectivity failures,
 // and signing a teacher out because one 3G request dropped would destroy the
 // offline workflows the product exists for. Only a 401 on the retry is
 // terminal.
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/auth_interceptor.dart';
+import 'package:brightpath/core/auth/sync_session_fence.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -39,10 +39,15 @@ class _RefreshingInterceptor extends AuthInterceptor {
 /// keeps the real Dio pipeline — and therefore the real exception shape —
 /// intact, rather than stubbing `fetch` and inventing one.
 class _FailingAdapter implements HttpClientAdapter {
-  _FailingAdapter({this.statusCode, this.connectionError = false});
+  _FailingAdapter({
+    this.statusCode,
+    this.connectionError = false,
+    this.responseData,
+  });
 
   final int? statusCode;
   final bool connectionError;
+  final Object? responseData;
   int fetchCount = 0;
 
   @override
@@ -62,7 +67,9 @@ class _FailingAdapter implements HttpClientAdapter {
       );
     }
     return ResponseBody.fromBytes(
-      Uint8List(0),
+      Uint8List.fromList(
+        responseData == null ? const [] : utf8.encode(jsonEncode(responseData)),
+      ),
       statusCode!,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -113,13 +120,26 @@ Future<FakeSecureStorage> _seeded() async {
   final storage = FakeSecureStorage();
   await storage.write(key: 'access_token', value: 'stale');
   await storage.write(key: 'refresh_token', value: 'refresh');
+  await storage.write(key: syncUserIdKey, value: 'teacher-1');
+  await storage.write(key: syncTenantIdKey, value: 'tenant-1');
   return storage;
 }
 
 void main() {
-  test('a retry rejected with 401 clears the revoked local session', () async {
+  test('[R101-2 preservation] explicit disabled-account 401 clears auth',
+      () async {
     final storage = await _seeded();
-    final adapter = _FailingAdapter(statusCode: 401);
+    final adapter = _FailingAdapter(
+      statusCode: 401,
+      responseData: const {
+        'success': false,
+        'error': {
+          'code': 'UNAUTHORIZED',
+          'message':
+              'Account is not active. Please contact your administrator.',
+        },
+      },
+    );
     final interceptor = _RefreshingInterceptor(storage, _dioWith(adapter));
     final handler = _SpyErrorHandler();
 
@@ -131,6 +151,48 @@ void main() {
     // their cached tenant data still reachable.
     expect(await storage.read(key: 'access_token'), isNull);
     expect(await storage.read(key: 'refresh_token'), isNull);
+    expect(await storage.read(key: syncUserIdKey), isNull);
+    expect(await storage.read(key: syncTenantIdKey), isNull);
+  });
+
+  test('[R101-2 regression] verification-outage 401 preserves auth and fence',
+      () async {
+    final storage = await _seeded();
+    final adapter = _FailingAdapter(
+      statusCode: 401,
+      responseData: const {
+        'success': false,
+        'error': {
+          'code': 'UNAUTHORIZED',
+          'message': 'Unable to verify account. Please try again later.',
+        },
+      },
+    );
+    final interceptor = _RefreshingInterceptor(storage, _dioWith(adapter));
+
+    interceptor.onError(_unauthorized(), _SpyErrorHandler());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(adapter.fetchCount, 1);
+    expect(await storage.read(key: 'access_token'), 'stale');
+    expect(await storage.read(key: 'refresh_token'), 'refresh');
+    expect(await storage.read(key: syncUserIdKey), 'teacher-1');
+    expect(await storage.read(key: syncTenantIdKey), 'tenant-1');
+  });
+
+  test('[R101-2 preservation] a bare retried 401 is not revocation evidence',
+      () async {
+    final storage = await _seeded();
+    final adapter = _FailingAdapter(statusCode: 401);
+    final interceptor = _RefreshingInterceptor(storage, _dioWith(adapter));
+
+    interceptor.onError(_unauthorized(), _SpyErrorHandler());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(adapter.fetchCount, 1);
+    expect(await storage.read(key: 'access_token'), 'stale');
+    expect(await storage.read(key: 'refresh_token'), 'refresh');
+    expect(await storage.read(key: syncUserIdKey), 'teacher-1');
   });
 
   test('a retry lost to CONNECTIVITY keeps the session intact', () async {

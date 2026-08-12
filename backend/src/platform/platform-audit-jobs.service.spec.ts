@@ -159,7 +159,9 @@ describe('PlatformAuditJobsService', () => {
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 38,
-          where: expect.objectContaining({ OR: expect.any(Array) }),
+          where: {},
+          cursor: { id: 'audit-37' },
+          skip: 1,
         }),
       );
     });

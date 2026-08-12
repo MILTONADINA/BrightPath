@@ -139,7 +139,9 @@ describe('PlatformTenantsService create/delete', () => {
     expect(prisma.tenants.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         take: 38,
-        where: expect.objectContaining({ AND: expect.any(Array) }),
+        where: { name: { contains: 'academy', mode: 'insensitive' } },
+        cursor: { id: 't-37' },
+        skip: 1,
       }),
     );
   });

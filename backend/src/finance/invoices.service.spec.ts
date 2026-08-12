@@ -769,7 +769,8 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 38,
-          where: expect.objectContaining({ AND: expect.any(Array) }),
+          cursor: { id: 'inv-37' },
+          skip: 1,
         }),
       );
     });
@@ -831,12 +832,14 @@ describe('InvoicesService', () => {
         }));
         mockPrismaService.invoices.findMany.mockImplementation(
           async (args: any) => {
-            const cursorFilter = args.where.AND?.[1]?.OR;
-            const boundary = cursorFilter?.[0]?.created_at?.lt as
-              Date | undefined;
-            const eligible = boundary
-              ? liveRows.filter((row) => row.created_at < boundary)
-              : liveRows;
+            const boundaryIndex = args.cursor
+              ? liveRows.findIndex(
+                  (row) => row.id === (args.cursor as { id: string }).id,
+                )
+              : -1;
+            const eligible = liveRows.slice(
+              boundaryIndex >= 0 ? boundaryIndex + args.skip : 0,
+            );
             return eligible.slice(0, args.take);
           },
         );
@@ -863,6 +866,13 @@ describe('InvoicesService', () => {
 
         expect(assembled).toHaveLength(expected.length);
         expect(assembled).toEqual(expected);
+        expect(mockPrismaService.invoices.findMany).toHaveBeenNthCalledWith(
+          2,
+          expect.objectContaining({
+            cursor: { id: 'invoice-b' },
+            skip: 1,
+          }),
+        );
       },
     );
   });

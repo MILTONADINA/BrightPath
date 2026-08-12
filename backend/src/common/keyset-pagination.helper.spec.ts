@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import {
-  createdAtCursorFilter,
+  createdAtCursorArgs,
   decodeCreatedAtCursor,
   encodeCreatedAtCursor,
   toCursorPage,
@@ -9,33 +9,25 @@ import {
 describe('stable keyset pagination helpers', () => {
   const timestamp = new Date('2026-01-02T03:04:05.000Z');
 
-  it('round-trips date, string, and null cursor timestamps', () => {
+  it('round-trips only unique row identity and accepts legacy v1 cursors by id', () => {
     const dateCursor = encodeCreatedAtCursor({
       id: 'row-date',
       created_at: timestamp,
     });
-    const stringCursor = encodeCreatedAtCursor({
-      id: 'row-string',
-      created_at: timestamp.toISOString(),
-    });
-    const nullCursor = encodeCreatedAtCursor({
-      id: 'row-null',
-      created_at: null,
-    });
+    const legacyCursor = Buffer.from(
+      JSON.stringify({
+        version: 1,
+        createdAt: '2026-01-02T03:04:05.123Z',
+        id: 'row-legacy',
+      }),
+    ).toString('base64url');
 
     expect(decodeCreatedAtCursor()).toBeNull();
-    expect(decodeCreatedAtCursor(dateCursor)).toEqual({
-      id: 'row-date',
-      createdAt: timestamp,
-    });
-    expect(decodeCreatedAtCursor(stringCursor)).toEqual({
-      id: 'row-string',
-      createdAt: timestamp,
-    });
-    expect(decodeCreatedAtCursor(nullCursor)).toEqual({
-      id: 'row-null',
-      createdAt: null,
-    });
+    expect(decodeCreatedAtCursor(dateCursor)).toEqual({ id: 'row-date' });
+    expect(decodeCreatedAtCursor(legacyCursor)).toEqual({ id: 'row-legacy' });
+    expect(
+      JSON.parse(Buffer.from(dateCursor, 'base64url').toString('utf8')),
+    ).toEqual({ version: 2, id: 'row-date' });
   });
 
   it.each([
@@ -57,36 +49,74 @@ describe('stable keyset pagination helpers', () => {
     expect(() => decodeCreatedAtCursor(cursor)).toThrow(BadRequestException);
   });
 
-  it('builds strict tuple filters in both directions', () => {
-    const cursor = { createdAt: timestamp, id: 'row-b' };
-    expect(createdAtCursorFilter(null, 'asc')).toEqual({});
-    expect(createdAtCursorFilter(cursor, 'asc')).toEqual({
-      OR: [
-        { created_at: { gt: timestamp } },
-        { created_at: timestamp, id: { gt: 'row-b' } },
-      ],
-    });
-    expect(createdAtCursorFilter(cursor, 'desc', true)).toEqual({
-      OR: [
-        { created_at: { lt: timestamp } },
-        { created_at: timestamp, id: { lt: 'row-b' } },
-        { created_at: null },
-      ],
+  it('asks the database to resolve the exact boundary and skips only that row', () => {
+    expect(createdAtCursorArgs(null)).toEqual({});
+    expect(createdAtCursorArgs({ id: 'row-b' })).toEqual({
+      cursor: { id: 'row-b' },
+      skip: 1,
     });
   });
 
-  it('handles nullable boundaries explicitly', () => {
-    const cursor = { createdAt: null, id: 'row-b' };
-    expect(createdAtCursorFilter(cursor, 'desc', true)).toEqual({
-      created_at: null,
-      id: { lt: 'row-b' },
+  it('returns tagged rows sharing a microsecond timestamp exactly once across a page boundary', () => {
+    const rawRows = [
+      ['row-a', 'shared-123456-a'],
+      ['row-b', 'shared-123456-b'],
+      ['row-c', 'shared-123456-c'],
+      ['row-d', 'later-123457'],
+      ['row-e', 'latest-123458'],
+    ].map(([id, tag], index) => ({
+      id,
+      tag,
+      rawCreatedAt:
+        index < 3
+          ? '2026-01-02T03:04:05.123456Z'
+          : `2026-01-02T03:04:05.12345${index + 3}Z`,
+    }));
+    const seen: string[] = [];
+    let after: string | null = null;
+
+    do {
+      const cursor = decodeCreatedAtCursor(after ?? undefined);
+      const args = createdAtCursorArgs(cursor);
+      const boundaryIndex = args.cursor
+        ? rawRows.findIndex((row) => row.id === args.cursor.id) + args.skip
+        : 0;
+      const prismaRows = rawRows
+        .slice(boundaryIndex, boundaryIndex + 3)
+        .map((row) => ({
+          id: row.id,
+          tag: row.tag,
+          // This faithfully models Prisma's lossy timestamptz(6) -> Date value.
+          created_at: new Date(row.rawCreatedAt),
+        }));
+      const page = toCursorPage(prismaRows, 2, rawRows.length);
+      expect(page.data).toHaveLength(Math.min(2, rawRows.length - seen.length));
+      seen.push(...page.data.map((row) => row.tag));
+      after = page.meta.nextCursor;
+    } while (after);
+
+    expect(seen).toHaveLength(5);
+    expect(seen).toEqual([
+      'shared-123456-a',
+      'shared-123456-b',
+      'shared-123456-c',
+      'later-123457',
+      'latest-123458',
+    ]);
+    expect(
+      Object.fromEntries(
+        seen.map((tag) => [tag, seen.filter((value) => value === tag).length]),
+      ),
+    ).toEqual({
+      'shared-123456-a': 1,
+      'shared-123456-b': 1,
+      'shared-123456-c': 1,
+      'later-123457': 1,
+      'latest-123458': 1,
     });
-    expect(() => createdAtCursorFilter(cursor, 'desc')).toThrow(
-      BadRequestException,
-    );
   });
 
-  it('returns exact tagged content and only emits a cursor when another row exists', () => {
+  it('preserves exact page content and emits a cursor only when another row exists', () => {
     const rows = ['a', 'b', 'c'].map((id) => ({
       id,
       created_at: timestamp,
@@ -95,10 +125,7 @@ describe('stable keyset pagination helpers', () => {
     expect(page.data).toHaveLength(2);
     expect(page.data.map((row) => row.id)).toEqual(['a', 'b']);
     expect(page.meta).toMatchObject({ total: 3, limit: 2, hasMore: true });
-    expect(decodeCreatedAtCursor(page.meta.nextCursor!)).toEqual({
-      id: 'b',
-      createdAt: timestamp,
-    });
+    expect(decodeCreatedAtCursor(page.meta.nextCursor!)).toEqual({ id: 'b' });
 
     expect(toCursorPage(rows.slice(0, 1), 2, 1)).toEqual({
       data: [rows[0]],

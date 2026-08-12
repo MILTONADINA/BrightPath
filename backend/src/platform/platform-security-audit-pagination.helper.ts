@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  createdAtCursorFilter,
+  createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
@@ -23,18 +23,32 @@ export async function listSecurityAuditPage(
   const take = safeLimit + 1;
   try {
     const cursorSql = cursor
-      ? cursor.createdAt
-        ? Prisma.sql`WHERE (
-            created_at < ${cursor.createdAt}
-            OR (created_at = ${cursor.createdAt} AND id < CAST(${cursor.id} AS uuid))
-          )`
-        : Prisma.sql`WHERE false`
+      ? Prisma.sql`WHERE EXISTS (
+          SELECT 1
+          FROM audit_logs AS cursor_row
+          WHERE cursor_row.id = CAST(${cursor.id} AS uuid)
+            AND (
+              (
+                cursor_row.created_at IS NULL
+                AND audit_logs.created_at IS NULL
+                AND audit_logs.id < cursor_row.id
+              )
+              OR (
+                cursor_row.created_at IS NOT NULL
+                AND (
+                  audit_logs.created_at IS NULL
+                  OR (audit_logs.created_at, audit_logs.id)
+                    < (cursor_row.created_at, cursor_row.id)
+                )
+              )
+            )
+        )`
       : Prisma.empty;
     const [rows, totals] = await Promise.all([
       prisma.$queryRaw<AuditCursorRow[]>(Prisma.sql`
         SELECT * FROM audit_logs
         ${cursorSql}
-        ORDER BY created_at DESC, id DESC
+        ORDER BY created_at DESC NULLS LAST, id DESC
         LIMIT ${take}
       `),
       prisma.$queryRaw<Array<{ total: bigint }>>`
@@ -47,10 +61,10 @@ export async function listSecurityAuditPage(
       'getSecurityAuditLogs raw query failed, falling back to ORM',
       (error as Error)?.message || error,
     );
-    const cursorFilter = createdAtCursorFilter(cursor, 'desc', true);
     const [rows, total] = await Promise.all([
       prisma.audit_log_entries.findMany({
-        where: cursorFilter,
+        where: {},
+        ...createdAtCursorArgs(cursor),
         take,
         orderBy: [
           { created_at: { sort: 'desc', nulls: 'last' } },

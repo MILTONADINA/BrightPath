@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import {
-  createdAtCursorFilter,
+  createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
@@ -18,13 +18,10 @@ export async function listStatementStudentsPage(
     deleted_at: null,
   };
   const cursor = decodeCreatedAtCursor(after);
-  const cursorFilter = createdAtCursorFilter(cursor, 'asc');
-  const where: Prisma.studentsWhereInput = cursor
-    ? { AND: [baseWhere, cursorFilter] }
-    : baseWhere;
   const [rows, total] = await Promise.all([
     prisma.students.findMany({
-      where,
+      where: baseWhere,
+      ...createdAtCursorArgs(cursor),
       select: {
         id: true,
         admission_number: true,

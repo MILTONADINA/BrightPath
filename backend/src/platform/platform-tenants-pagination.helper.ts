@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import {
-  createdAtCursorFilter,
+  createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
@@ -17,13 +17,10 @@ export async function listPlatformTenantsPage(
     ? { name: { contains: search, mode: 'insensitive' } }
     : {};
   const cursor = decodeCreatedAtCursor(after);
-  const cursorFilter = createdAtCursorFilter(cursor, 'asc');
-  const where: Prisma.tenantsWhereInput = cursor
-    ? { AND: [baseWhere, cursorFilter] }
-    : baseWhere;
   const [rows, total] = await Promise.all([
     prisma.tenants.findMany({
-      where,
+      where: baseWhere,
+      ...createdAtCursorArgs(cursor),
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       select: {
         id: true,

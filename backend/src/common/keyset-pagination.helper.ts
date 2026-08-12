@@ -1,25 +1,21 @@
 import { BadRequestException } from '@nestjs/common';
 
 export interface CreatedAtCursor {
-  createdAt: Date | null;
   id: string;
 }
 
-type CursorDirection = 'asc' | 'desc';
 type CursorRow = { id: string; created_at: Date | string | null };
 
 const INVALID_CURSOR = 'Invalid pagination cursor';
 
 export function encodeCreatedAtCursor(row: CursorRow): string {
-  const createdAt =
-    row.created_at === null
-      ? null
-      : row.created_at instanceof Date
-        ? row.created_at.toISOString()
-        : new Date(row.created_at).toISOString();
-  return Buffer.from(
-    JSON.stringify({ version: 1, createdAt, id: row.id }),
-  ).toString('base64url');
+  // Prisma materialises PostgreSQL timestamptz(6) as a JavaScript Date, which
+  // has only millisecond precision. Serialising created_at here would therefore
+  // move a microsecond boundary. Keep only the unique row identity; Prisma (or
+  // the raw SQL caller) resolves the exact boundary timestamp inside Postgres.
+  return Buffer.from(JSON.stringify({ version: 2, id: row.id })).toString(
+    'base64url',
+  );
 }
 
 export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
@@ -33,42 +29,32 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
       createdAt?: unknown;
       id?: unknown;
     };
-    if (
-      parsed.version !== 1 ||
-      typeof parsed.id !== 'string' ||
-      parsed.id.length === 0 ||
-      (parsed.createdAt !== null && typeof parsed.createdAt !== 'string')
-    ) {
+    if (typeof parsed.id !== 'string' || parsed.id.length === 0) {
       throw new Error(INVALID_CURSOR);
     }
-    const createdAt =
-      parsed.createdAt === null ? null : new Date(parsed.createdAt);
-    if (createdAt && Number.isNaN(createdAt.getTime())) {
+
+    // Version 1 cursors are accepted during rollout, but their truncated
+    // timestamp is deliberately ignored. The unique id lets the database
+    // recover the original timestamptz(6) value without precision loss.
+    if (parsed.version === 1) {
+      if (
+        parsed.createdAt !== null &&
+        (typeof parsed.createdAt !== 'string' ||
+          Number.isNaN(new Date(parsed.createdAt).getTime()))
+      ) {
+        throw new Error(INVALID_CURSOR);
+      }
+    } else if (parsed.version !== 2 || parsed.createdAt !== undefined) {
       throw new Error(INVALID_CURSOR);
     }
-    return { createdAt, id: parsed.id };
+    return { id: parsed.id };
   } catch {
     throw new BadRequestException(INVALID_CURSOR);
   }
 }
 
-export function createdAtCursorFilter(
-  cursor: CreatedAtCursor | null,
-  direction: CursorDirection,
-  nullable = false,
-): Record<string, unknown> {
-  if (!cursor) return {};
-  const comparison = direction === 'desc' ? 'lt' : 'gt';
-  if (cursor.createdAt === null) {
-    if (!nullable) throw new BadRequestException(INVALID_CURSOR);
-    return { created_at: null, id: { [comparison]: cursor.id } };
-  }
-  const clauses: Record<string, unknown>[] = [
-    { created_at: { [comparison]: cursor.createdAt } },
-    { created_at: cursor.createdAt, id: { [comparison]: cursor.id } },
-  ];
-  if (nullable && direction === 'desc') clauses.push({ created_at: null });
-  return { OR: clauses };
+export function createdAtCursorArgs(cursor: CreatedAtCursor | null) {
+  return cursor ? { cursor: { id: cursor.id }, skip: 1 } : {};
 }
 
 export function toCursorPage<T extends CursorRow>(

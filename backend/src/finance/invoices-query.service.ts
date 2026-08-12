@@ -4,7 +4,7 @@ import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { buildInvoiceListWhere } from './invoice-list-where.helper';
 import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
 import {
-  createdAtCursorFilter,
+  createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
@@ -39,13 +39,12 @@ export class InvoicesQueryService {
       ...filters,
     });
     const cursor = decodeCreatedAtCursor(pagination?.after);
-    const cursorFilter = createdAtCursorFilter(cursor, 'desc');
-    const pageWhere = cursor ? { AND: [where, cursorFilter] } : where;
     const limit = pagination
       ? Math.min(Math.max(1, Number(pagination.limit) || 100), 100)
       : 100;
     const rows = await this.prisma.invoices.findMany({
-      where: pageWhere,
+      where,
+      ...createdAtCursorArgs(cursor),
       take: pagination ? limit + 1 : limit,
       include: {
         students: {

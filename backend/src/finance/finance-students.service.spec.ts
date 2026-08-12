@@ -136,7 +136,9 @@ describe('FinanceStudentsService', () => {
     expect(prisma.students.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         take: 38,
-        where: expect.objectContaining({ AND: expect.any(Array) }),
+        where: { tenant_id: T, deleted_at: null },
+        cursor: { id: 's-37' },
+        skip: 1,
       }),
     );
   });

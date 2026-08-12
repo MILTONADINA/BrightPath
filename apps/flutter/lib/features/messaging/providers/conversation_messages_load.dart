@@ -41,9 +41,7 @@ extension ConversationMessagesLoad on ConversationMessagesController {
           ? mergeConversationMessages(cached!.messages, _state.messages)
           : _state.messages;
       if (cached?.isAvailable == true) {
-        _contiguousHistoryIds.addAll(
-          cached!.messages.map((message) => message.id),
-        );
+        _restoreConservativeHistoryAnchor(cached!.messages);
       }
       _updateState(
         _state.copyWith(
@@ -56,6 +54,20 @@ extension ConversationMessagesLoad on ConversationMessagesController {
       _finishHistoryLoad(token);
       if (identical(_initialLoadToken, token)) _initialLoadToken = null;
     }
+  }
+
+  void _restoreConservativeHistoryAnchor(Iterable<Message> cached) {
+    Message? oldest;
+    for (final message in cached) {
+      if (message.id.startsWith('pending_')) continue;
+      if (oldest == null ||
+          message.createdAt.isBefore(oldest.createdAt) ||
+          (message.createdAt == oldest.createdAt &&
+              message.id.compareTo(oldest.id) < 0)) {
+        oldest = message;
+      }
+    }
+    if (oldest != null) _contiguousHistoryIds.add(oldest.id);
   }
 
   Future<void> loadMorePage() async {

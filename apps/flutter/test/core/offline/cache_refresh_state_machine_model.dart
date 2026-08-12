@@ -262,7 +262,7 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
             .split('T')
             .first;
         await seedClinicCache(database, [
-          clinicVisit('yesterday', date: yesterday),
+          clinicVisit('yesterday', date: yesterday, payload: 'stale'),
         ]);
         final broad = broadContainer.read(clinicVisitsProvider.future);
         trace.add(const CacheOperation(
@@ -293,8 +293,12 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
           _fail('P2', seed, trace, 'today refresh pruned other-day history');
         }
         broadClient.response.complete(clinicEnvelope([
-          clinicVisit('today', date: today),
-          clinicVisit('yesterday', date: yesterday),
+          clinicVisit('today', date: today, payload: 'broad-fresh-today'),
+          clinicVisit(
+            'yesterday',
+            date: yesterday,
+            payload: 'broad-fresh-yesterday',
+          ),
         ]));
         trace.add(const CacheOperation(
           CacheOperationKind.completeLoad,
@@ -307,12 +311,14 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
           'allClinicHistory',
         ));
         // P4 guards D2: a different logical scope cannot supersede this load.
-        if (visible.length == 2 && offline.length != 2) {
+        final visibleById = {for (final visit in visible) visit.id: visit};
+        final offlineById = {for (final visit in offline) visit.id: visit};
+        if (!_sameClinicMap(offlineById, visibleById)) {
           _fail(
             'P4',
             seed,
             trace,
-            'broad response was visible but ${offline.length} rows persisted',
+            'broad visible payloads did not reach durable cache',
           );
         }
         // P2 also guards the round-B regression: narrow coverage cannot prune

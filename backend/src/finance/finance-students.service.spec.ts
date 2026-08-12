@@ -306,34 +306,45 @@ describe('FinanceStudentsService', () => {
     expect(res.data.summary.totalOutstanding).toBe(0);
   });
 
-  it('getStatement returns every internally batched row from one repeatable-read snapshot', async () => {
-    prisma.invoices.findMany
-      .mockResolvedValueOnce([
-        { id: 'invoice-a', total_amount: 700, amount_paid: 200 },
-        { id: 'invoice-b', total_amount: 500, amount_paid: 100 },
-      ])
-      .mockResolvedValueOnce([
-        { id: 'invoice-c', total_amount: 300, amount_paid: 50 },
-      ]);
-    prisma.payments.findMany
-      .mockResolvedValueOnce([{ id: 'payment-a' }, { id: 'payment-b' }])
-      .mockResolvedValueOnce([]);
+  it('getStatement uses server-sized batches when client limit=1 and keeps one repeatable-read snapshot', async () => {
+    const invoiceRows = Array.from({ length: 501 }, (_, index) => ({
+      id: `invoice-${String(index + 1).padStart(3, '0')}`,
+      tag: `tagged-invoice-${index + 1}`,
+      total_amount: index === 500 ? 1000 : 1,
+      amount_paid: index === 500 ? 350 : 0,
+    }));
+    const paymentRows = [
+      { id: 'payment-001', tag: 'tagged-payment-a' },
+      { id: 'payment-002', tag: 'tagged-payment-b' },
+    ];
+    const pageFrom = <T extends { id: string }>(rows: T[], args: any) => {
+      const start = args.cursor
+        ? rows.findIndex((row) => row.id === args.cursor.id) + args.skip
+        : 0;
+      return rows.slice(start, start + args.take);
+    };
+    prisma.invoices.findMany.mockImplementation((args) =>
+      Promise.resolve(pageFrom(invoiceRows, args)),
+    );
+    prisma.payments.findMany.mockImplementation((args) =>
+      Promise.resolve(pageFrom(paymentRows, args)),
+    );
     prisma.invoices.aggregate.mockResolvedValueOnce({
       _sum: { total_amount: 1500, amount_paid: 350 },
     });
 
-    const res = await service.getStatement(U, 's-1', 2);
+    const res = await service.getStatement(U, 's-1', 1);
 
-    expect(res.data.invoices.map((row) => row.id)).toEqual([
-      'invoice-a',
-      'invoice-b',
-      'invoice-c',
+    expect(res.data.invoices).toHaveLength(501);
+    expect(res.data.invoices.map((row) => row.tag)).toEqual(
+      invoiceRows.map((row) => row.tag),
+    );
+    expect(new Set(res.data.invoices.map((row) => row.id)).size).toBe(501);
+    expect(res.data.payments).toHaveLength(2);
+    expect(res.data.payments.map((row) => row.tag)).toEqual([
+      'tagged-payment-a',
+      'tagged-payment-b',
     ]);
-    expect(res.data.payments.map((row) => row.id)).toEqual([
-      'payment-a',
-      'payment-b',
-    ]);
-    expect(res.data.invoices).toHaveLength(3);
     expect(res.data.summary).toEqual({
       totalInvoiced: 1500,
       totalPaid: 350,
@@ -343,25 +354,32 @@ describe('FinanceStudentsService', () => {
       res.data.invoices.reduce((sum, row) => sum + Number(row.total_amount), 0),
     ).toBe(res.data.summary.totalInvoiced);
     expect(res.meta).toEqual({
-      total: 3,
-      limit: 2,
+      total: 501,
+      limit: 1,
       hasMore: false,
       nextCursor: null,
     });
+    expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.payments.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.invoices.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ take: 500 }),
+    );
     expect(prisma.invoices.findMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        cursor: { id: 'invoice-b' },
+        cursor: { id: 'invoice-500' },
         skip: 1,
-        take: 2,
+        take: 500,
       }),
     );
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 30_000,
     });
   });
 
-  it('getStatement preserves an empty snapshot and explicit batch limit', async () => {
+  it('getStatement preserves an empty snapshot and the explicit client limit', async () => {
     const res = await service.getStatement(U, 's-1', 25);
     expect(res.data.invoices).toEqual([]);
     expect(res.data.payments).toEqual([]);
@@ -372,7 +390,7 @@ describe('FinanceStudentsService', () => {
       nextCursor: null,
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 25 }),
+      expect.objectContaining({ take: 500 }),
     );
   });
 

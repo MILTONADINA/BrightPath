@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
+const STATEMENT_INTERNAL_BATCH_SIZE = 500;
+const STATEMENT_TRANSACTION_TIMEOUT_MS = 30_000;
 
 export async function getStudentStatementSnapshot(
   prisma: PrismaService,
@@ -45,18 +47,18 @@ export async function getStudentStatementSnapshot(
   return prisma.$transaction(
     async (tx) => {
       const [invoices, payments, ledgerAgg] = await Promise.all([
-        loadAllRows(safeLimit, (after) =>
+        loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
           tx.invoices.findMany({
             where: invoiceWhere,
-            take: safeLimit,
+            take: STATEMENT_INTERNAL_BATCH_SIZE,
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
             ...(after ? { cursor: { id: after }, skip: 1 } : {}),
           }),
         ),
-        loadAllRows(safeLimit, (after) =>
+        loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
           tx.payments.findMany({
             where: paymentWhere,
-            take: safeLimit,
+            take: STATEMENT_INTERNAL_BATCH_SIZE,
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
             ...(after ? { cursor: { id: after }, skip: 1 } : {}),
           }),
@@ -86,7 +88,13 @@ export async function getStudentStatementSnapshot(
         },
       };
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      // The complete row sets and ledger aggregate must share one snapshot.
+      // Allow that bounded, internally batched read to outlive Prisma's 5s
+      // default without letting a client-selected page size amplify round trips.
+      timeout: STATEMENT_TRANSACTION_TIMEOUT_MS,
+    },
   );
 }
 

@@ -58,7 +58,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         ),
       );
     } catch (error) {
-      if (enqueue != null && isOfflineSendError(error)) {
+      if (enqueue != null && isRetryableSendError(error)) {
         return;
       }
       await _acknowledgeBestEffort(clientMessageId);

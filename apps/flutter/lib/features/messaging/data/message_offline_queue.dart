@@ -100,6 +100,19 @@ bool isOfflineSendError(Object error) {
   }
 }
 
+/// True when a durable send should remain queued because the server has not
+/// made a definitive client-data rejection. Connectivity failures, request
+/// timeout, throttling, and server failures are replayable; ordinary 4xx
+/// validation/authorization responses retain the existing discard path.
+bool isRetryableSendError(Object error) {
+  if (isOfflineSendError(error)) return true;
+  if (error is! DioException) return false;
+  final status = error.response?.statusCode;
+  return status == 408 ||
+      status == 429 ||
+      (status != null && status >= 500 && status <= 599);
+}
+
 /// Build an enqueue that requires the immutable owner captured at send start.
 MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
   return ({

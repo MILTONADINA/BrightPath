@@ -49,6 +49,15 @@ DioException _connectivityError() => DioException(
       message: 'no internet',
     );
 
+DioException _httpError(int statusCode) => DioException(
+      requestOptions: RequestOptions(path: '/messages'),
+      type: DioExceptionType.badResponse,
+      response: Response<dynamic>(
+        statusCode: statusCode,
+        requestOptions: RequestOptions(path: '/messages'),
+      ),
+    );
+
 /// Minimal fake repository — exposes per-method futures and recorded calls
 /// so we can drive every branch of [ConversationMessagesController] without
 /// any HTTP or Supabase dependency.
@@ -526,6 +535,47 @@ void main() {
       expect(op['clientMessageId'], ctrl.state.messages.single.clientMessageId);
     });
 
+    for (final statusCode in const [408, 429, 500, 502, 503]) {
+      test(
+          '[R101-3 regression] retryable HTTP $statusCode retains the exact '
+          'outbox entry and bubble', () async {
+        final enqueue = _RecordingOfflineEnqueue();
+        final ctrl = ConversationMessagesController.forTesting(
+          repo: repo,
+          conversationId: 'conv-1',
+          currentUserId: 'me',
+          offlineEnqueue: enqueue.fn,
+          offlineAcknowledge: enqueue.acknowledge,
+          offlineOwnerScope: () => SyncOwnerScope.require(
+            tenantId: 'tenant-1',
+            userId: 'me',
+          ),
+        );
+        repo.onSendMessage = ({
+          required String conversationId,
+          required String content,
+          required String clientMessageId,
+          String contentType = 'text',
+          String? attachmentUrl,
+          String? replyToId,
+        }) =>
+            Future.error(_httpError(statusCode));
+
+        final content = 'retain-after-$statusCode';
+        await ctrl.sendMessage(content);
+
+        expect(enqueue.calls, hasLength(1));
+        expect(enqueue.acknowledged, isEmpty);
+        expect(enqueue.calls.single['content'], content);
+        expect(ctrl.state.messages, hasLength(1));
+        expect(ctrl.state.messages.single.content, content);
+        expect(
+          ctrl.state.messages.single.clientMessageId,
+          enqueue.calls.single['clientMessageId'],
+        );
+      });
+    }
+
     test(
         'sendMessage OFFLINE where the enqueue THROWS removes the ghost bubble '
         'and rethrows — no un-synced pending message is left behind', () async {
@@ -572,8 +622,8 @@ void main() {
     });
 
     test(
-        'sendMessage on a NON-connectivity DioException removes its staged '
-        'outbox and rolls back', () async {
+        '[R101-3 preservation] definitive 403 removes its staged outbox and '
+        'rolls back', () async {
       final enqueue = _RecordingOfflineEnqueue();
       final ctrl = ConversationMessagesController.forTesting(
         repo: repo,
@@ -595,16 +645,7 @@ void main() {
         String? attachmentUrl,
         String? replyToId,
       }) =>
-          Future.error(
-            DioException(
-              requestOptions: RequestOptions(path: '/messages'),
-              type: DioExceptionType.badResponse,
-              response: Response<dynamic>(
-                statusCode: 403,
-                requestOptions: RequestOptions(path: '/messages'),
-              ),
-            ),
-          );
+          Future.error(_httpError(403));
 
       await expectLater(
         ctrl.sendMessage('forbidden'),

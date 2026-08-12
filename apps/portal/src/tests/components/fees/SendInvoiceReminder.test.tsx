@@ -22,21 +22,12 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
-vi.mock('@/lib/backend-api', () => ({
-  backendApi: {
-    get: vi.fn((url: string) =>
-      url === '/guardians'
-        ? Promise.resolve({ data: [] })
-        : Promise.resolve({
-            data: { profiles: { id: 'p1', full_name: 'Test', phone: '+254700000000' } },
-          })
-    ),
-    post: vi.fn().mockResolvedValue({ data: {} }),
-  },
-}));
-
 vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn().mockResolvedValue({}),
+  invokeEdgeFunction: vi.fn().mockResolvedValue({
+    success: true,
+    channel: 'sms',
+    message: 'tagged-provider-accepted',
+  }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -60,9 +51,13 @@ vi.mock('@/components/ui/label', () => ({
 
 vi.mock('@/components/ui/radio-group', () => ({
   RadioGroup: ({ children, value, onValueChange }: any) => (
-    <div data-testid="radio-group" data-value={value}>
+    <fieldset
+      data-testid="radio-group"
+      data-value={value}
+      onChange={(event: any) => onValueChange(event.target.value)}
+    >
       {children}
-    </div>
+    </fieldset>
   ),
   RadioGroupItem: ({ value, id }: any) => (
     <input type="radio" value={value} id={id} />
@@ -81,7 +76,6 @@ vi.mock('@mui/icons-material/Mail', () => ({ default: () => <span data-testid="m
 
 import { SendInvoiceReminder } from '@/components/fees/SendInvoiceReminder';
 import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
-import { backendApi } from '@/lib/backend-api';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -97,6 +91,12 @@ const defaultProps = {
   studentId: 'stu-1',
   invoiceNumber: 'INV-2024-001',
   balance: 5000,
+};
+
+const openAndSubmit = (channelLabel?: 'WhatsApp' | 'Email') => {
+  fireEvent.click(screen.getByText('Send Reminder'));
+  if (channelLabel) fireEvent.click(screen.getByLabelText(channelLabel));
+  fireEvent.click(screen.getAllByText('Send Reminder').slice(-1)[0]);
 };
 
 describe('SendInvoiceReminder', () => {
@@ -177,40 +177,109 @@ describe('SendInvoiceReminder', () => {
     expect(screen.getByTestId('radio-group')).toBeInTheDocument();
   });
 
-  it('invokes send-sms with singular phone_number per recipient (not a `to` array)', async () => {
+  it('routes an SMS reminder through the tenant-scoped payment-reminder business endpoint', async () => {
     wrap(<SendInvoiceReminder {...defaultProps} />);
-    // open dialog (trigger button) then submit (dialog footer button) — default channel is SMS
-    const buttons = screen.getAllByText('Send Reminder');
-    fireEvent.click(buttons[0]);
-    fireEvent.click(screen.getAllByText('Send Reminder').slice(-1)[0]);
+    openAndSubmit();
 
     await waitFor(() => {
-      expect(invokeEdgeFunction).toHaveBeenCalledWith('send-sms', {
-        phone_number: '+254700000000',
-        message: expect.stringContaining('INV-2024-001'),
-      });
+      expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
     });
-    // must NOT use the wrong `to` array field that the edge function rejects with 400
-    expect(invokeEdgeFunction).not.toHaveBeenCalledWith(
-      'send-sms',
-      expect.objectContaining({ to: expect.anything() })
+    expect(invokeEdgeFunction).toHaveBeenCalledWith(
+      'send-payment-reminder',
+      {
+        invoice_id: 'inv-1',
+        channel: 'sms',
+      },
+      {
+        headers: {
+          'x-idempotency-key': expect.stringMatching(
+            /^invoice-reminder:inv-1:sms:[0-9a-f-]+$/,
+          ),
+        },
+      },
+    );
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith({
+      title: 'Reminder sent',
+      description: 'Invoice reminder delivered via SMS.',
+    });
+  });
+
+  it('routes WhatsApp through the same business endpoint with invoice context', async () => {
+    wrap(<SendInvoiceReminder {...defaultProps} />);
+    openAndSubmit('WhatsApp');
+
+    await waitFor(() => {
+      expect(invokeEdgeFunction).toHaveBeenCalledWith(
+        'send-payment-reminder',
+        expect.objectContaining({ invoice_id: 'inv-1', channel: 'whatsapp' }),
+        {
+          headers: {
+            'x-idempotency-key': expect.stringMatching(
+              /^invoice-reminder:inv-1:whatsapp:[0-9a-f-]+$/,
+            ),
+          },
+        },
+      );
+    });
+    expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes email through the business endpoint instead of a client recipient relay', async () => {
+    wrap(<SendInvoiceReminder {...defaultProps} />);
+    openAndSubmit('Email');
+
+    await waitFor(() => {
+      expect(invokeEdgeFunction).toHaveBeenCalledWith(
+        'send-payment-reminder',
+        expect.objectContaining({ invoice_id: 'inv-1', channel: 'email' }),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            'x-idempotency-key': expect.stringMatching(
+              /^invoice-reminder:inv-1:email:[0-9a-f-]+$/,
+            ),
+          }),
+        }),
+      );
+    });
+    expect(invokeEdgeFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['SMS', undefined],
+    ['WhatsApp', 'WhatsApp' as const],
+  ])('never invokes a raw provider relay for %s', async (_name, label) => {
+    wrap(<SendInvoiceReminder {...defaultProps} />);
+    openAndSubmit(label);
+
+    await waitFor(() => expect(invokeEdgeFunction).toHaveBeenCalledTimes(1));
+    expect(
+      vi.mocked(invokeEdgeFunction).mock.calls.map(([functionName]) => functionName),
+    ).toEqual(['send-payment-reminder']);
+    expect(vi.mocked(invokeEdgeFunction).mock.calls[0][1]).not.toHaveProperty(
+      'tenant_id',
     );
   });
 
-  it('SMS success path still records invoice reminder metadata and toasts success', async () => {
+  it('shows the tagged provider failure and never fabricates a success toast', async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({
+      success: false,
+      message: 'tagged-provider-rejected-recipient',
+    });
     wrap(<SendInvoiceReminder {...defaultProps} />);
-    const buttons = screen.getAllByText('Send Reminder');
-    fireEvent.click(buttons[0]);
-    fireEvent.click(screen.getAllByText('Send Reminder').slice(-1)[0]);
+    openAndSubmit();
 
     await waitFor(() => {
-      expect(backendApi.post).toHaveBeenCalledWith(
-        '/finance/invoices/inv-1/send-reminder',
-        expect.objectContaining({ channel: 'sms' })
-      );
+      expect(mockToast).toHaveBeenCalledWith({
+        title: 'Error',
+        description: 'tagged-provider-rejected-recipient',
+        variant: 'destructive',
+      });
     });
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Reminder sent' })
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Reminder sent' }),
     );
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
   });
 });

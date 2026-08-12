@@ -30,6 +30,7 @@ describe('UsersService', () => {
     },
     user_roles: {
       findMany: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
@@ -77,6 +78,7 @@ describe('UsersService', () => {
       (cb: (tx: unknown) => unknown) => cb(mockPrismaService),
     );
     mockPrismaService.user_roles.count.mockResolvedValue(0);
+    mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -475,6 +477,11 @@ describe('UsersService', () => {
       expect(updateArg.where).toEqual({ id: 'u1' });
       expect(updateArg.data.status).toBe('archived');
       expect(updateArg.data.archived_at).toBeInstanceOf(Date);
+      expect(updateArg.data.updated_at).toBe(updateArg.data.archived_at);
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.user_roles.count).toHaveBeenCalledWith({
+        where: { user_id: 'u1' },
+      });
       // tenant-scoped: roles in other tenants must survive
       expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
         where: { user_id: 'u1', tenant_id: 'tenant-1' },
@@ -495,9 +502,25 @@ describe('UsersService', () => {
         .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        tenant_id: 'tenant-2',
+        organization_id: 'org-2',
+      });
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'u1',
+        status: 'active',
+        tenant_id: 'tenant-2',
+        organization_id: 'org-2',
+        school_id: 'org-2',
+      });
+      // Characterize the pre-fix branch too: merely returning the unchanged
+      // profile leaves authentication pinned to the tenant just removed.
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         id: 'u1',
         status: 'active',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        school_id: 'org-1',
       });
       mockPrismaService.user_sessions.updateMany.mockResolvedValue({
         count: 1,
@@ -505,8 +528,28 @@ describe('UsersService', () => {
 
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
-      expect(result).toMatchObject({ id: 'u1', status: 'active' });
-      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'u1',
+        status: 'active',
+        tenant_id: 'tenant-2',
+        organization_id: 'org-2',
+        school_id: 'org-2',
+      });
+      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: { not: null } },
+        select: { tenant_id: true, organization_id: true },
+        orderBy: { id: 'asc' },
+      });
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: {
+          tenant_id: 'tenant-2',
+          organization_id: 'org-2',
+          school_id: 'org-2',
+          updated_at: expect.any(Date),
+        },
+      });
       expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
         where: expect.objectContaining({
           user_id: 'u1',
@@ -522,6 +565,51 @@ describe('UsersService', () => {
           session_token: '__brightpath_revoke_all__',
         }),
       });
+    });
+
+    it('keeps a global-only identity active but clears the departed tenant context', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'global-u1',
+      });
+      mockPrismaService.user_roles.findMany
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }]);
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'global-u1',
+        status: 'active',
+        tenant_id: null,
+        organization_id: null,
+        school_id: null,
+      });
+      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.remove('tenant-1', 'global-u1', 'admin-1');
+
+      expect(result).toEqual({
+        id: 'global-u1',
+        status: 'active',
+        tenant_id: null,
+        organization_id: null,
+        school_id: null,
+      });
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
+        where: { id: 'global-u1' },
+        data: {
+          tenant_id: null,
+          organization_id: null,
+          school_id: null,
+          updated_at: expect.any(Date),
+        },
+      });
+      expect(
+        mockPrismaService.profiles.update.mock.calls[0][0].data,
+      ).not.toHaveProperty('status');
     });
 
     it('should throw NotFoundException for non-existent profile', async () => {

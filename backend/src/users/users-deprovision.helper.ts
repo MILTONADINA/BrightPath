@@ -71,9 +71,16 @@ export async function deprovisionProfile(
 
           // Global identity state may change only after the tenant role removal has
           // proven that no legitimate grant remains anywhere else.
-          const remainingRoleCount = await tx.user_roles.count({
-            where: { user_id: id },
-          });
+          const [remainingRoleCount, survivingMembership] = await Promise.all([
+            tx.user_roles.count({ where: { user_id: id } }),
+            tx.user_roles.findFirst({
+              where: { user_id: id, tenant_id: { not: null } },
+              select: { tenant_id: true, organization_id: true },
+              // A shared identity has one active profile context. Pick a stable
+              // surviving membership so every request resolves the same tenant.
+              orderBy: { id: 'asc' },
+            }),
+          ]);
           const globallyDisabled = remainingRoleCount === 0;
           const profile = globallyDisabled
             ? await tx.profiles.update({
@@ -84,7 +91,19 @@ export async function deprovisionProfile(
                   updated_at: now,
                 },
               })
-            : await tx.profiles.findUnique({ where: { id } });
+            : await tx.profiles.update({
+                where: { id },
+                data: {
+                  // SupabaseStrategy resolves every protected request through
+                  // profiles.tenant_id. Leaving the departed tenant here strands
+                  // a valid cross-tenant membership. A global-only survivor
+                  // intentionally receives a null tenant context.
+                  tenant_id: survivingMembership?.tenant_id ?? null,
+                  organization_id: survivingMembership?.organization_id ?? null,
+                  school_id: survivingMembership?.organization_id ?? null,
+                  updated_at: now,
+                },
+              });
 
           await revokeAllUserSessions(tx, id, {
             ...(globallyDisabled ? {} : { tenantId }),

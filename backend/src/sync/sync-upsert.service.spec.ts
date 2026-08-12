@@ -790,6 +790,95 @@ describe('SyncUpsertService', () => {
   // soft-deleted rows — filtering `deleted_at: null` would miss the tombstone,
   // fall through to create, and hit P2002 (→ 500 → the offline mark self-evicts
   // and is silently lost). A replay over a tombstone must update it instead.
+  it('revives a tombstone when a fresh no-base client id hits only by natural key', async () => {
+    const deletedAt = new Date('2026-05-15T00:00:00.000Z');
+    tx.grades.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(
+      existingGrade({
+        id: 'natural-key-tombstone',
+        entered_by: USER,
+        marks_obtained: 41,
+        letter_grade: 'D',
+        remarks: 'deleted-slot-old-value',
+        deleted_at: deletedAt,
+      }),
+    );
+    const freshPayload = {
+      ...gradeRaw(),
+      id: U.student2,
+      marks_obtained: 91,
+      letter_grade: 'A',
+      remarks: 'fresh-offline-revival',
+      _base_updated_at: undefined,
+    };
+
+    const res = await service.upsert(
+      'grades',
+      freshPayload,
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(res).toMatchObject({
+      success: true,
+      id: 'natural-key-tombstone',
+      created: false,
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+    expect(tx.grades.update).toHaveBeenCalledTimes(1);
+    expect(tx.grades.update).toHaveBeenCalledWith({
+      where: { id: 'natural-key-tombstone' },
+      data: expect.objectContaining({
+        marks_obtained: 91,
+        letter_grade: 'A',
+        remarks: 'fresh-offline-revival',
+        deleted_at: null,
+        updated_at: expect.any(Date),
+      }),
+    });
+  });
+
+  it('keeps a live natural-key collision unchanged when a no-base create has a different id', async () => {
+    const correctedAt = new Date('2026-06-03T12:30:00.000Z');
+    tx.grades.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(
+      existingGrade({
+        id: 'live-natural-key-grade',
+        entered_by: USER,
+        marks_obtained: 96,
+        letter_grade: 'A',
+        remarks: 'authoritative-live-correction',
+        deleted_at: null,
+        updated_at: correctedAt,
+      }),
+    );
+
+    const res = await service.upsert(
+      'grades',
+      {
+        ...gradeRaw(),
+        id: U.student2,
+        marks_obtained: 55,
+        letter_grade: 'C',
+        remarks: 'stale-competing-create',
+        _base_updated_at: undefined,
+      },
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(res).toEqual({
+      success: true,
+      id: 'live-natural-key-grade',
+      server_updated_at: correctedAt.toISOString(),
+      created: false,
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
   it('revives a soft-deleted grade tombstone on replay instead of colliding on the unique index', async () => {
     // Natural-key dedup (the second lookup) returns the soft-deleted row.
     tx.grades.findFirst

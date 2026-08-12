@@ -205,12 +205,15 @@ export async function upsertGrade(
     // soft-deleted tombstone still occupies the slot. Filtering tombstones out
     // would make both lookups miss them and fall through to `create`, hitting
     // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
-    // the tombstone and updating it (the `data` below never clears deleted_at,
-    // so the soft-delete still wins) mirrors the clinic/grades-upsert hardening.
+    // the tombstone lets a genuinely fresh natural-key create revive it without
+    // colliding on the unique index. A same-ID tombstone can still be a delayed
+    // replay of the deleted create, so it remains a strict no-op unless the
+    // client supplies an explicit base version.
+    const existingById = await tx.grades.findFirst({
+      where: { id: dto.id, tenant_id: tenantId },
+    });
     const existing =
-      (await tx.grades.findFirst({
-        where: { id: dto.id, tenant_id: tenantId },
-      })) ??
+      existingById ??
       (await tx.grades.findFirst({
         where: {
           tenant_id: tenantId,
@@ -246,13 +249,15 @@ export async function upsertGrade(
     if (existing) {
       assertSameGradeIdentity(existing, dto);
 
-      // A payload without a base version is create-shaped. Finding the same
-      // logical grade means its original CREATE already committed, commonly
-      // before the response was lost. Enforce row ownership, then acknowledge
-      // the replay without replacing later teacher corrections. Real offline
-      // edits carry a base version and continue through conflict detection,
-      // verified-grade locking, and UPDATE below.
-      if (!dto._base_updated_at) {
+      // A no-base payload is replay-shaped unless it MISSED its client ID and
+      // found a deleted slot only by natural key. That mismatch proves this is a
+      // fresh create intent, not a response-lost replay of the tombstoned row,
+      // so it may continue to the resurrection update below. Same-ID replays and
+      // live natural-key collisions stay strict no-ops: overwriting either could
+      // replace a later correction with stale create data.
+      const freshNaturalKeyRevival =
+        existingById === null && existing.deleted_at != null;
+      if (!dto._base_updated_at && !freshNaturalKeyRevival) {
         await assertSyncGradeMutable(
           prisma,
           tenantId,

@@ -70,7 +70,7 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
       students: parseAttendanceStudents(rows),
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.
-      baseUpdatedAt: snapshot?.baseUpdatedAt,
+      baseUpdatedAt: snapshot?.baseUpdatedAt ?? attendanceAbsentCreateFence,
       studentStatuses: snapshot?.studentStatuses ?? const {},
     );
   } on Object catch (error) {

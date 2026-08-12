@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -264,7 +265,9 @@ void main() {
       final entries = (queue.calls.single.data['entries'] as List)
           .cast<Map<String, dynamic>>();
       expect(
-          entries.firstWhere((e) => e['student_id'] == kS2)['status'], 'late');
+        entries.firstWhere((e) => e['student_id'] == kS2)['status'],
+        'late',
+      );
       expect(
         entries.firstWhere((e) => e['student_id'] == kS3)['status'],
         'excused',
@@ -272,6 +275,40 @@ void main() {
       expect(
         queue.calls.single.data['_base_updated_at'],
         '2026-07-31T08:00:00.000Z',
+      );
+    });
+
+    test(
+        '[R101-1 preservation] known-absent create fence is queued while '
+        'first offline marks remain saveable', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save(
+        classId: 'class-1',
+        students: _students,
+        attendance: const {kS1: 'present', kS2: 'absent', kS3: 'late'},
+        baseUpdatedAt: attendanceAbsentCreateFence,
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(queue.calls, hasLength(1));
+      expect(
+        queue.calls.single.data['_base_updated_at'],
+        attendanceAbsentCreateFence,
+      );
+      final entries = (queue.calls.single.data['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(entries, hasLength(3));
+      expect(
+        entries.firstWhere((entry) => entry['student_id'] == kS1)['status'],
+        'present',
+      );
+      expect(
+        entries.firstWhere((entry) => entry['student_id'] == kS3)['status'],
+        'late',
       );
     });
 

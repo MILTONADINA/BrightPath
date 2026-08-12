@@ -7,19 +7,23 @@ import '../../../core/database/daos/attendance_dao.dart';
 
 const _validStatuses = {'present', 'absent', 'late', 'excused'};
 const _knownAbsentKey = 'known_absent';
+const attendanceAbsentCreateFence = '1970-01-01T00:00:00.000Z';
 
 class AttendanceDailySnapshot {
-  /// Null only for an authoritative server response proving no daily record.
-  final String? baseUpdatedAt;
+  /// Server row version, or [attendanceAbsentCreateFence] after an
+  /// authoritative empty response. The sentinel is older than every real row:
+  /// if another device creates the class/day before replay, the backend's
+  /// atomic version check returns 409 instead of overwriting that device.
+  final String baseUpdatedAt;
   final Map<String, String> studentStatuses;
 
   const AttendanceDailySnapshot({
-    required String baseUpdatedAt,
+    required this.baseUpdatedAt,
     required this.studentStatuses,
-  }) : baseUpdatedAt = baseUpdatedAt;
+  });
 
   const AttendanceDailySnapshot.knownAbsent()
-      : baseUpdatedAt = null,
+      : baseUpdatedAt = attendanceAbsentCreateFence,
         studentStatuses = const {};
 
   static AttendanceDailySnapshot? fromRecord(Map<String, dynamic> record) {
@@ -76,15 +80,21 @@ Future<void> clearAttendanceSnapshot(
   String tenantId,
   String classId,
   String date,
-) =>
-    dao.upsertFromApi([
-      CachedAttendanceRecordsCompanion(
-        id: Value(_snapshotKey(tenantId, classId, date)),
-        data: Value(jsonEncode(const {_knownAbsentKey: true})),
-        tenantId: Value(tenantId),
-        syncedAt: Value(DateTime.now().toUtc()),
+) {
+  return dao.upsertFromApi([
+    CachedAttendanceRecordsCompanion(
+      id: Value(_snapshotKey(tenantId, classId, date)),
+      data: Value(
+        jsonEncode(const {
+          _knownAbsentKey: true,
+          'create_fence': attendanceAbsentCreateFence,
+        }),
       ),
-    ]);
+      tenantId: Value(tenantId),
+      syncedAt: Value(DateTime.now().toUtc()),
+    ),
+  ]);
+}
 
 Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
   AttendanceDao dao,
@@ -100,6 +110,7 @@ Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
   try {
     final record = jsonDecode(row.data) as Map<String, dynamic>;
     if (record[_knownAbsentKey] == true) {
+      if (record['create_fence'] != attendanceAbsentCreateFence) return null;
       return const AttendanceDailySnapshot.knownAbsent();
     }
     return AttendanceDailySnapshot.fromRecord(record);

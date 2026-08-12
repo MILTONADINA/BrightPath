@@ -172,7 +172,7 @@ void main() {
       tenantId: 'tenant-1',
       classId: 'class-1',
     );
-    expect(live.baseUpdatedAt, null);
+    expect(live.baseUpdatedAt, attendanceAbsentCreateFence);
     expect(live.studentStatuses, isEmpty);
 
     api.offline = true;
@@ -185,7 +185,7 @@ void main() {
     );
 
     expect(cached.students.single.name, 'Amara Okafor');
-    expect(cached.baseUpdatedAt, null);
+    expect(cached.baseUpdatedAt, attendanceAbsentCreateFence);
     expect(cached.studentStatuses, isEmpty);
   });
 

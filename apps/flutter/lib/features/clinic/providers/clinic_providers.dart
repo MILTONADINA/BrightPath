@@ -32,16 +32,19 @@ _ClinicOwner? _owner(Ref ref) {
   return (tenantId: tenantId, userId: userId);
 }
 
-Future<List<ClinicVisit>> _cachedVisits(Ref ref, _ClinicOwner? owner) =>
+Future<List<ClinicVisit>> _cachedVisits(
+  ClinicVisitHistoryCache cache,
+  _ClinicOwner? owner,
+) =>
     owner == null
         ? Future.value(const <ClinicVisit>[])
-        : ref.read(clinicVisitHistoryCacheProvider).read(
-              tenantId: owner.tenantId,
-              userId: owner.userId,
-            );
+        : cache.read(
+            tenantId: owner.tenantId,
+            userId: owner.userId,
+          );
 
 Future<void> _cacheVisits(
-  Ref ref,
+  ClinicVisitHistoryCache cache,
   _ClinicOwner? owner,
   List<ClinicVisit> visits, {
   required bool requestSucceeded,
@@ -51,15 +54,15 @@ Future<void> _cacheVisits(
 }) async {
   if (owner == null) return;
   try {
-    await ref.read(clinicVisitHistoryCacheProvider).applyServerRefresh(
-          tenantId: owner.tenantId,
-          userId: owner.userId,
-          visits: visits,
-          requestSucceeded: requestSucceeded,
-          responseIsPartialOrCapped: responseIsPartialOrCapped,
-          coveredRange: coveredRange,
-          loadToken: loadToken,
-        );
+    await cache.applyServerRefresh(
+      tenantId: owner.tenantId,
+      userId: owner.userId,
+      visits: visits,
+      requestSucceeded: requestSucceeded,
+      responseIsPartialOrCapped: responseIsPartialOrCapped,
+      coveredRange: coveredRange,
+      loadToken: loadToken,
+    );
   } catch (error) {
     debugPrint('[Clinic] Failed to cache visit history: $error');
   }
@@ -82,43 +85,41 @@ final todayClinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
   final owner = _owner(ref);
   final today = DateTime.now().toIso8601String().split('T')[0];
+  final api = ref.read(clinicApiProvider);
+  final cache = ref.read(clinicVisitHistoryCacheProvider);
+  final keepAlive = ref.keepAlive();
   final token = beginScopedCacheLoad(
-    'clinic:${owner?.tenantId}:${owner?.userId}',
+    'clinic:${owner?.tenantId}:${owner?.userId}:today:$today',
   );
   ref.onDispose(token.invalidate);
   final queued = visitsForToday(_queuedVisits(ref));
   try {
     final server = await loadClinicVisitPages(
-      api: ref.read(clinicApiProvider),
+      api: api,
       startDate: today,
-      applyRows: (rows, {required responseIsPartialOrCapped}) => _cacheVisits(
-        ref,
-        owner,
-        mergeClinicVisits(rows, queued),
-        requestSucceeded: true,
-        responseIsPartialOrCapped: responseIsPartialOrCapped,
-        coveredRange: (visit) => visit.visitDate == today,
-        loadToken: token,
-      ),
+      applyRows: (rows, {required responseIsPartialOrCapped}) async {
+        if (!ref.mounted) return;
+        await _cacheVisits(
+          cache,
+          owner,
+          mergeClinicVisits(rows, queued),
+          requestSucceeded: true,
+          responseIsPartialOrCapped: responseIsPartialOrCapped,
+          coveredRange: (visit) => visit.visitDate == today,
+          loadToken: token,
+        );
+      },
     );
     final merged = mergeClinicVisits(server, queued);
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load today\'s visits: $e');
-    final cached = visitsForToday(await _cachedVisits(ref, owner));
+    if (!ref.mounted) return queued;
+    final cached = visitsForToday(await _cachedVisits(cache, owner));
     final merged = mergeClinicVisits(cached, queued);
-    await _cacheVisits(
-      ref,
-      owner,
-      queued,
-      requestSucceeded: false,
-      responseIsPartialOrCapped: true,
-      coveredRange: (visit) => visit.visitDate == today,
-      loadToken: token,
-    );
-    if (queued.isNotEmpty) {
+    if (ref.mounted && queued.isNotEmpty) {
       await _cacheVisits(
-        ref,
+        cache,
         owner,
         queued,
         requestSucceeded: true,
@@ -128,6 +129,8 @@ final todayClinicVisitsProvider =
       );
     }
     return merged;
+  } finally {
+    keepAlive.close();
   }
 });
 
@@ -135,42 +138,40 @@ final todayClinicVisitsProvider =
 final clinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
   final owner = _owner(ref);
+  final api = ref.read(clinicApiProvider);
+  final cache = ref.read(clinicVisitHistoryCacheProvider);
+  final keepAlive = ref.keepAlive();
   final token = beginScopedCacheLoad(
-    'clinic:${owner?.tenantId}:${owner?.userId}',
+    'clinic:${owner?.tenantId}:${owner?.userId}:all',
   );
   ref.onDispose(token.invalidate);
   final queued = _queuedVisits(ref);
   try {
     final server = await loadClinicVisitPages(
-      api: ref.read(clinicApiProvider),
-      applyRows: (rows, {required responseIsPartialOrCapped}) => _cacheVisits(
-        ref,
-        owner,
-        mergeClinicVisits(rows, queued),
-        requestSucceeded: true,
-        responseIsPartialOrCapped: responseIsPartialOrCapped,
-        coveredRange: entireCacheScope,
-        loadToken: token,
-      ),
+      api: api,
+      applyRows: (rows, {required responseIsPartialOrCapped}) async {
+        if (!ref.mounted) return;
+        await _cacheVisits(
+          cache,
+          owner,
+          mergeClinicVisits(rows, queued),
+          requestSucceeded: true,
+          responseIsPartialOrCapped: responseIsPartialOrCapped,
+          coveredRange: entireCacheScope,
+          loadToken: token,
+        );
+      },
     );
     final merged = mergeClinicVisits(server, queued);
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load visits: $e');
-    final cached = await _cachedVisits(ref, owner);
+    if (!ref.mounted) return queued;
+    final cached = await _cachedVisits(cache, owner);
     final merged = mergeClinicVisits(cached, queued);
-    await _cacheVisits(
-      ref,
-      owner,
-      queued,
-      requestSucceeded: false,
-      responseIsPartialOrCapped: true,
-      coveredRange: entireCacheScope,
-      loadToken: token,
-    );
-    if (queued.isNotEmpty) {
+    if (ref.mounted && queued.isNotEmpty) {
       await _cacheVisits(
-        ref,
+        cache,
         owner,
         queued,
         requestSucceeded: true,
@@ -180,5 +181,7 @@ final clinicVisitsProvider =
       );
     }
     return merged;
+  } finally {
+    keepAlive.close();
   }
 });

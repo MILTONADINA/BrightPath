@@ -1,0 +1,29 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'cache_refresh_state_machine_model.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('seeded real-caller cache state machine', () {
+    test('D1/P1 complete clinic refresh prunes a soft deletion', () async {
+      await proveD1(1101);
+    });
+
+    test('D2/P2/P4 clinic logical scopes do not collide', () async {
+      await proveD2(2202);
+    });
+
+    test('D3/P5 additive realtime writes preserve an in-flight load', () async {
+      await proveD3(3303);
+    });
+
+    test('D4/P6 restored outliers cannot terminate bridge backfill', () async {
+      await proveD4(4404);
+    });
+
+    test('P1-P8 hold for 200 sequences of 32 generated operations', () async {
+      await runRandomStateMachineBudget();
+    }, timeout: const Timeout(Duration(seconds: 55)));
+  });
+}

@@ -1,0 +1,1307 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/cache_refresh_contract.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
+import 'package:brightpath/features/clinic/data/clinic_visit_history_cache.dart';
+import 'package:brightpath/features/clinic/models/clinic_visit.dart';
+import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
+import 'package:brightpath/features/messaging/data/message_history_cache.dart';
+import 'package:brightpath/features/messaging/models/message_models.dart';
+import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
+import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+
+import '../../helpers/fake_secure_storage.dart';
+import 'sync_service_test_helpers.dart';
+
+const stateMachineTenant = 'state-machine-tenant';
+const stateMachineUser = 'state-machine-user';
+const stateMachineConversation = 'state-machine-conversation';
+
+enum CacheOperationKind {
+  serverInsert,
+  serverSoftDelete,
+  serverHardTruncateToCap,
+  beginLoad,
+  completeLoad,
+  disposeLoad,
+  realtimeInsert,
+  sendMessage,
+  goOffline,
+  goOnline,
+  readOfflineView,
+  appRestart,
+}
+
+class CacheOperation {
+  const CacheOperation(this.kind, this.detail);
+
+  final CacheOperationKind kind;
+  final String detail;
+
+  @override
+  String toString() => '${kind.name}($detail)';
+}
+
+class CachePropertyFailure implements Exception {
+  const CachePropertyFailure({
+    required this.property,
+    required this.seed,
+    required this.operations,
+    required this.details,
+  });
+
+  final String property;
+  final int seed;
+  final List<CacheOperation> operations;
+  final String details;
+
+  @override
+  String toString() => 'seed=$seed property=$property details=$details\n'
+      'operations=${operations.join(' -> ')}';
+}
+
+Never _fail(
+  String property,
+  int seed,
+  List<CacheOperation> operations,
+  String details,
+) {
+  throw CachePropertyFailure(
+    property: property,
+    seed: seed,
+    operations: List.unmodifiable(operations),
+    details: details,
+  );
+}
+
+Future<void> runPropertyTrace(
+  int seed,
+  Future<void> Function(List<CacheOperation> trace) body,
+) async {
+  final trace = <CacheOperation>[];
+  try {
+    await body(trace);
+  } on CachePropertyFailure catch (failure) {
+    // ignore: avoid_print
+    print('CACHE_STATE_MACHINE_COUNTEREXAMPLE\n$failure');
+    rethrow;
+  }
+}
+
+class _NurseAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        user: User(
+          id: stateMachineUser,
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-08-13T00:00:00Z',
+        ),
+        roles: ['nurse'],
+        tenantId: stateMachineTenant,
+      );
+}
+
+class ControlledClinicClient extends ApiClient {
+  ControlledClinicClient() : super(storage: FakeSecureStorage());
+
+  final Completer<dynamic> response = Completer<dynamic>();
+  final Completer<void> requested = Completer<void>();
+  Map<String, dynamic>? query;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    query = queryParameters;
+    if (!requested.isCompleted) requested.complete();
+    final body = await response.future;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: body as T?,
+    );
+  }
+}
+
+Map<String, dynamic> clinicEnvelope(List<ClinicVisit> rows) => {
+      'success': true,
+      'data': rows.map((visit) => visit.toJson()).toList(),
+      'meta': {
+        'total': rows.length,
+        'page': 1,
+        'limit': 100,
+        'hasMore': false,
+      },
+    };
+
+ClinicVisit clinicVisit(
+  String id, {
+  required String date,
+  String payload = 'payload',
+}) =>
+    ClinicVisit(
+      id: id,
+      studentId: 'student-$id',
+      complaint: payload,
+      visitDate: date,
+      visitTime: '09:00:00',
+      createdAt: '${date}T09:00:00.000Z',
+    );
+
+ProviderContainer clinicContainer(
+  ControlledClinicClient client,
+  AppDatabase database,
+) =>
+    ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(client),
+        clinicVisitsDaoProvider.overrideWithValue(database.clinicVisitsDao),
+        syncQueueProvider.overrideWithValue(
+          SyncQueueManager(
+            storage: FakeSecureStorage(),
+            lock: InMemorySyncQueueLock(),
+          ),
+        ),
+        authProvider.overrideWith(_NurseAuth.new),
+      ],
+    );
+
+Future<void> seedClinicCache(
+  AppDatabase database,
+  Iterable<ClinicVisit> visits,
+) =>
+    database.clinicVisitsDao.upsertAll([
+      for (final visit in visits)
+        CachedClinicVisitsCompanion.insert(
+          id: visit.id,
+          data: jsonEncode(visit.toJson()),
+          tenantId: stateMachineTenant,
+          userId: stateMachineUser,
+          syncedAt: DateTime.utc(2026, 8, 13),
+        ),
+    ]);
+
+Future<List<ClinicVisit>> readClinicCache(ProviderContainer container) =>
+    container.read(clinicVisitHistoryCacheProvider).read(
+          tenantId: stateMachineTenant,
+          userId: stateMachineUser,
+        );
+
+Future<void> proveD1(int seed) => runPropertyTrace(seed, (trace) async {
+      final database = AppDatabase(NativeDatabase.memory());
+      final client = ControlledClinicClient();
+      final container = clinicContainer(client, database);
+      try {
+        final today = DateTime.now().toIso8601String().split('T').first;
+        await seedClinicCache(database, [
+          clinicVisit('deleted', date: today),
+          clinicVisit('retained', date: today, payload: 'stale'),
+        ]);
+        trace.add(const CacheOperation(
+          CacheOperationKind.serverSoftDelete,
+          'clinic:deleted',
+        ));
+        final load = container.read(todayClinicVisitsProvider.future);
+        trace.add(const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'todayClinic',
+        ));
+        await client.requested.future;
+        client.response.complete(clinicEnvelope([
+          clinicVisit('retained', date: today, payload: 'fresh'),
+        ]));
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'todayClinic:success:complete',
+        ));
+        await load;
+        final offline = await readClinicCache(container);
+        trace.add(const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'todayClinic',
+        ));
+        // P1 guards D1: a successful complete refresh cannot leave a
+        // server-deleted row readable offline.
+        if (offline.any((visit) => visit.id == 'deleted')) {
+          _fail('P1', seed, trace, 'deleted clinic visit survived');
+        }
+      } finally {
+        container.dispose();
+        await database.close();
+      }
+    });
+
+Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
+      final database = AppDatabase(NativeDatabase.memory());
+      final broadClient = ControlledClinicClient();
+      final todayClient = ControlledClinicClient();
+      final broadContainer = clinicContainer(broadClient, database);
+      final todayContainer = clinicContainer(todayClient, database);
+      try {
+        final today = DateTime.now().toIso8601String().split('T').first;
+        final yesterday = DateTime.now()
+            .subtract(const Duration(days: 1))
+            .toIso8601String()
+            .split('T')
+            .first;
+        final broad = broadContainer.read(clinicVisitsProvider.future);
+        trace.add(const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'allClinicHistory',
+        ));
+        await broadClient.requested.future;
+        final narrow = todayContainer.read(todayClinicVisitsProvider.future);
+        trace.add(const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'todayClinic',
+        ));
+        await todayClient.requested.future;
+        todayClient.response.complete(clinicEnvelope([
+          clinicVisit('today', date: today),
+        ]));
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'todayClinic:success:complete',
+        ));
+        await narrow;
+        broadClient.response.complete(clinicEnvelope([
+          clinicVisit('today', date: today),
+          clinicVisit('yesterday', date: yesterday),
+        ]));
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'allClinicHistory:success:complete',
+        ));
+        final visible = await broad;
+        final offline = await readClinicCache(broadContainer);
+        trace.add(const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'allClinicHistory',
+        ));
+        // P4 guards D2: a different logical scope cannot supersede this load.
+        if (visible.length == 2 && offline.length != 2) {
+          _fail(
+            'P4',
+            seed,
+            trace,
+            'broad response was visible but ${offline.length} rows persisted',
+          );
+        }
+        // P2 also guards the round-B regression: narrow coverage cannot prune
+        // a still-valid row outside that response.
+        if (!offline.any((visit) => visit.id == 'yesterday')) {
+          _fail('P2', seed, trace, 'other-day clinic row was lost');
+        }
+      } finally {
+        broadContainer.dispose();
+        todayContainer.dispose();
+        await database.close();
+      }
+    });
+
+Message message(String id, int ordinal, {String? clientMessageId}) => Message(
+      id: id,
+      conversationId: stateMachineConversation,
+      sender: const MessageSender(id: 'other-user'),
+      content: 'payload-$id',
+      clientMessageId: clientMessageId,
+      createdAt: DateTime.utc(2026, 8, 13).add(Duration(minutes: ordinal)),
+    );
+
+Map<String, dynamic> realtimeRecord(Message row) => {
+      'id': row.id,
+      'conversation_id': row.conversationId,
+      'sender_id': row.sender.id,
+      'content': row.content,
+      'created_at': row.createdAt.toIso8601String(),
+      if (row.clientMessageId != null) 'client_message_id': row.clientMessageId,
+    };
+
+class MemoryMessageHistory {
+  final Map<String, Message> rows = {};
+  bool available = false;
+  int writes = 0;
+
+  Future<CachedConversationHistory> read() async => CachedConversationHistory(
+        messages: rows.values.toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+        cachedAt: available ? DateTime.utc(2026, 8, 13) : null,
+      );
+
+  Future<void> upsert(Iterable<Message> messages) async {
+    available = true;
+    writes++;
+    for (final row in messages) {
+      rows[row.id] = row;
+    }
+  }
+
+  Future<void> replace(Iterable<Message> messages) async {
+    available = true;
+    writes++;
+    rows
+      ..clear()
+      ..addEntries(messages.map((row) => MapEntry(row.id, row)));
+  }
+}
+
+class ControlledMessagesRepository implements MessagesRepository {
+  final List<Completer<PaginatedMessages>> pending = [];
+  final List<({String? after, int limit})> listCalls = [];
+  bool offline = false;
+  List<Message> serverRows = [];
+
+  @override
+  Future<PaginatedMessages> listMessages({
+    required String conversationId,
+    String? after,
+    int limit = 50,
+  }) {
+    listCalls.add((after: after, limit: limit));
+    if (offline) return Future.error(connectivityError());
+    final completer = Completer<PaginatedMessages>();
+    pending.add(completer);
+    return completer.future;
+  }
+
+  @override
+  Future<Message> sendMessage({
+    required String conversationId,
+    required String content,
+    required String clientMessageId,
+    String contentType = 'text',
+    String? attachmentUrl,
+    String? replyToId,
+  }) async {
+    final sent = message('sent-${serverRows.length}', serverRows.length,
+        clientMessageId: clientMessageId);
+    serverRows.add(sent);
+    return sent;
+  }
+
+  @override
+  Future<void> markAsRead({
+    required String conversationId,
+    required String lastReadMessageId,
+  }) async {}
+
+  @override
+  Future<List<Conversation>> listConversations() =>
+      Future.error(UnsupportedError('not used by state machine'));
+
+  @override
+  Future<Conversation> getConversation(String conversationId) =>
+      Future.error(UnsupportedError('not used by state machine'));
+
+  @override
+  Future<List<MessageRecipient>> availableRecipients() =>
+      Future.error(UnsupportedError('not used by state machine'));
+
+  @override
+  Future<String> createConversation({
+    required List<String> participantIds,
+    String type = 'direct',
+    String? name,
+  }) =>
+      Future.error(UnsupportedError('not used by state machine'));
+}
+
+DioException connectivityError() => DioException(
+      requestOptions: RequestOptions(path: '/messages'),
+      type: DioExceptionType.connectionError,
+    );
+
+Future<void> drainEvents([int count = 30]) async {
+  for (var i = 0; i < count; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
+      final repository = ControlledMessagesRepository();
+      final history = MemoryMessageHistory();
+      final controller = ConversationMessagesController.forTesting(
+        repo: repository,
+        conversationId: stateMachineConversation,
+        currentUserId: stateMachineUser,
+        historyRead: history.read,
+        historyWrite: history.upsert,
+        historyReplace: history.replace,
+      );
+      final initial = controller.loadInitialPage();
+      trace.add(const CacheOperation(
+        CacheOperationKind.beginLoad,
+        'initialMessages',
+      ));
+      await drainEvents(2);
+      final live = message('live', 2);
+      controller.handleRealtimeInsert(realtimeRecord(live));
+      trace.add(const CacheOperation(
+        CacheOperationKind.realtimeInsert,
+        'messages:live',
+      ));
+      await drainEvents();
+      repository.pending.single.complete(
+        PaginatedMessages(data: [live, message('history', 1)]),
+      );
+      trace.add(const CacheOperation(
+        CacheOperationKind.completeLoad,
+        'initialMessages:success:complete',
+      ));
+      await initial;
+      trace.add(const CacheOperation(
+        CacheOperationKind.appRestart,
+        'messages',
+      ));
+      controller.dispose();
+      final offline = (await history.read()).messages;
+      trace.add(const CacheOperation(
+        CacheOperationKind.readOfflineView,
+        'messages',
+      ));
+      // P5 guards D3: an additive row must not invalidate the in-flight full
+      // refresh that establishes durable conversation history.
+      if (!offline.any((row) => row.id == 'history')) {
+        _fail('P5', seed, trace, 'full history never reached durable cache');
+      }
+      // P7: process restart exposes the last authoritative complete response.
+      if (offline.map((row) => row.id).toSet().length != 2) {
+        _fail('P7', seed, trace, 'restart restored ${offline.length} rows');
+      }
+    });
+
+Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
+      final history = MemoryMessageHistory();
+      final seedRepository = ControlledMessagesRepository();
+      final seedController = ConversationMessagesController.forTesting(
+        repo: seedRepository,
+        conversationId: stateMachineConversation,
+        currentUserId: stateMachineUser,
+        historyRead: history.read,
+        historyWrite: history.upsert,
+        historyReplace: history.replace,
+      );
+      final initial = seedController.loadInitialPage();
+      trace.add(const CacheOperation(
+        CacheOperationKind.beginLoad,
+        'initialMessages:m000',
+      ));
+      await drainEvents(2);
+      seedRepository.pending.single.complete(
+        PaginatedMessages(data: [message('m000', 0)]),
+      );
+      trace.add(const CacheOperation(
+        CacheOperationKind.completeLoad,
+        'initialMessages:success:complete',
+      ));
+      await initial;
+      final outlier = message('m102', 102);
+      seedController.handleRealtimeInsert(realtimeRecord(outlier));
+      trace.add(const CacheOperation(
+        CacheOperationKind.realtimeInsert,
+        'messages:m102',
+      ));
+      await drainEvents();
+      seedController.dispose();
+      trace.add(const CacheOperation(
+        CacheOperationKind.appRestart,
+        'messages',
+      ));
+
+      final repository = ControlledMessagesRepository()..offline = true;
+      late void Function() reconnect;
+      final controller = ConversationMessagesController(
+        repo: repository,
+        conversationId: stateMachineConversation,
+        currentUserId: stateMachineUser,
+        historyRead: history.read,
+        historyWrite: history.upsert,
+        historyReplace: history.replace,
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      trace.add(const CacheOperation(CacheOperationKind.goOffline, 'messages'));
+      await drainEvents();
+      trace.add(const CacheOperation(
+        CacheOperationKind.readOfflineView,
+        'messages:m000,m102',
+      ));
+      repository.offline = false;
+      trace.add(const CacheOperation(CacheOperationKind.goOnline, 'messages'));
+      reconnect();
+      trace.add(const CacheOperation(
+        CacheOperationKind.beginLoad,
+        'backfillMessages',
+      ));
+      await drainEvents(2);
+      repository.pending.removeAt(0).complete(
+            PaginatedMessages(
+              data: [
+                message('m102', 102),
+                for (var i = 101; i >= 53; i--)
+                  message('m${i.toString().padLeft(3, '0')}', i),
+              ],
+              nextCursor: 'bridge',
+              hasMore: true,
+            ),
+          );
+      trace.add(const CacheOperation(
+        CacheOperationKind.completeLoad,
+        'backfillMessages:newest-page:capped',
+      ));
+      await drainEvents();
+      if (repository.pending.isNotEmpty) {
+        repository.pending.removeAt(0).complete(
+              PaginatedMessages(
+                data: [
+                  for (var i = 52; i >= 0; i--)
+                    message('m${i.toString().padLeft(3, '0')}', i),
+                ],
+              ),
+            );
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'backfillMessages:bridge:complete',
+        ));
+      }
+      await drainEvents();
+      final cachedIds = history.rows.keys.toSet();
+      controller.dispose();
+      trace.add(const CacheOperation(
+        CacheOperationKind.readOfflineView,
+        'messages:after-backfill',
+      ));
+      // P6 guards D4: terminating backfill must leave no gap inside the
+      // server's contiguous m000..m102 range.
+      final missing = [
+        for (var i = 0; i <= 102; i++)
+          if (!cachedIds.contains('m${i.toString().padLeft(3, '0')}')) i,
+      ];
+      if (missing.isNotEmpty) {
+        _fail(
+          'P6',
+          seed,
+          trace,
+          'backfill terminated with ${missing.length} missing rows',
+        );
+      }
+      // P8: the trace has a hard request budget; looping or cursor cycling is
+      // a failure even when every returned row deduplicates.
+      if (repository.listCalls.length > 3) {
+        _fail('P8', seed, trace, 'unbounded backfill request count');
+      }
+    });
+
+enum _GeneratedLoadKind {
+  todayClinic,
+  allClinicHistory,
+  initialMessages,
+  backfillMessages,
+  attendanceSnapshot,
+}
+
+class _ServerRow<T> {
+  _ServerRow(this.value);
+
+  T value;
+  bool deleted = false;
+}
+
+class _ClinicLoad {
+  _ClinicLoad({
+    required this.kind,
+    required this.scope,
+    required this.generation,
+    required this.client,
+    required this.container,
+    required this.future,
+  });
+
+  final _GeneratedLoadKind kind;
+  final String scope;
+  final int generation;
+  final ControlledClinicClient client;
+  final ProviderContainer container;
+  final Future<List<ClinicVisit>> future;
+  bool disposed = false;
+  bool? willSucceed;
+  bool? willReportPartial;
+}
+
+class _MessageLoad {
+  _MessageLoad({
+    required this.kind,
+    required this.generation,
+    required this.completer,
+    required this.future,
+  });
+
+  final _GeneratedLoadKind kind;
+  final int generation;
+  final Completer<PaginatedMessages> completer;
+  final Future<void> future;
+  bool disposed = false;
+  bool? willSucceed;
+  bool? willReportPartial;
+}
+
+class _AttendanceLoad {
+  _AttendanceLoad(this.generation, this.token);
+
+  final int generation;
+  final CacheLoadToken token;
+  bool disposed = false;
+  bool? willSucceed;
+  bool? willReportPartial;
+}
+
+/// Stateful oracle used by the random budget. The server maps retain tombstones,
+/// the Drift/message stores are the durable implementation state, and the load
+/// records retain logical scope, monotonic generation, and completion semantics.
+class CacheRefreshStateMachine {
+  CacheRefreshStateMachine._(this.seed, this.random, this.database)
+      : clinicCache = ClinicVisitHistoryCache(database.clinicVisitsDao),
+        messageController = _newMessageController(
+          ControlledMessagesRepository(),
+          MemoryMessageHistory(),
+        ) {
+    messageRepository = ControlledMessagesRepository();
+    messageHistory = MemoryMessageHistory();
+    messageController.dispose();
+    messageController =
+        _newMessageController(messageRepository, messageHistory);
+  }
+
+  static Future<CacheRefreshStateMachine> create(int seed) async =>
+      CacheRefreshStateMachine._(
+        seed,
+        Random(seed),
+        AppDatabase(NativeDatabase.memory()),
+      );
+
+  final int seed;
+  final Random random;
+  final AppDatabase database;
+  final ClinicVisitHistoryCache clinicCache;
+  final List<CacheOperation> trace = [];
+  final Map<String, _ServerRow<ClinicVisit>> clinicServer = {};
+  final Map<String, ClinicVisit> expectedClinicCache = {};
+  final Map<String, _ServerRow<Message>> messageServer = {};
+  final Map<String, Message> expectedMessageCache = {};
+  final List<_ClinicLoad> clinicLoads = [];
+  final List<_MessageLoad> messageLoads = [];
+  final List<_AttendanceLoad> attendanceLoads = [];
+  final Map<String, int> logicalGeneration = {};
+  late ControlledMessagesRepository messageRepository;
+  late MemoryMessageHistory messageHistory;
+  late ConversationMessagesController messageController;
+  AttendanceDailySnapshot? attendanceServer;
+  AttendanceDailySnapshot? expectedAttendanceCache;
+  int _nextGeneration = 0;
+  int _nextClinicId = 0;
+  int _nextMessageId = 0;
+  int _nextAttendanceVersion = 0;
+  bool _online = true;
+  bool _forceCap = false;
+
+  static ConversationMessagesController _newMessageController(
+    ControlledMessagesRepository repository,
+    MemoryMessageHistory history,
+  ) =>
+      ConversationMessagesController.forTesting(
+        repo: repository,
+        conversationId: stateMachineConversation,
+        currentUserId: stateMachineUser,
+        historyRead: history.read,
+        historyWrite: history.upsert,
+        historyReplace: history.replace,
+      );
+
+  Future<void> run(int steps) async {
+    for (var step = 0; step < steps; step++) {
+      await _step();
+      await _assertAfterEveryStep();
+    }
+  }
+
+  Future<void> close() async {
+    final pendingClinicFutures = <Future<void>>[];
+    for (final load in clinicLoads) {
+      load.disposed = true;
+      load.container.dispose();
+      if (!load.client.response.isCompleted) {
+        load.client.response.completeError(connectivityError());
+      }
+      pendingClinicFutures.add(load.future.then<void>((_) {}, onError: (_) {}));
+    }
+    final pendingMessageFutures = <Future<void>>[];
+    for (final load in messageLoads) {
+      if (!load.completer.isCompleted) {
+        load.completer.completeError(connectivityError());
+      }
+      pendingMessageFutures
+          .add(load.future.then<void>((_) {}, onError: (_) {}));
+    }
+    for (final load in attendanceLoads) {
+      load.token.invalidate();
+    }
+    messageController.dispose();
+    await Future.wait([...pendingClinicFutures, ...pendingMessageFutures]);
+    await drainEvents(5);
+    await database.close();
+  }
+
+  Future<void> _step() async {
+    switch (random.nextInt(CacheOperationKind.values.length)) {
+      case 0:
+        _serverInsert();
+      case 1:
+        _serverSoftDelete();
+      case 2:
+        _forceCap = true;
+        _record(CacheOperationKind.serverHardTruncateToCap, 'next response');
+      case 3:
+        await _beginRandomLoad();
+      case 4:
+        await _completeRandomLoad();
+      case 5:
+        _disposeRandomLoad();
+      case 6:
+        await _realtimeInsert();
+      case 7:
+        await _sendMessage();
+      case 8:
+        _online = false;
+        messageRepository.offline = true;
+        _record(CacheOperationKind.goOffline, 'all surfaces');
+      case 9:
+        _online = true;
+        messageRepository.offline = false;
+        _record(CacheOperationKind.goOnline, 'all surfaces');
+      case 10:
+        _record(CacheOperationKind.readOfflineView, 'all durable scopes');
+      case 11:
+        _appRestart();
+    }
+  }
+
+  void _serverInsert() {
+    switch (random.nextInt(3)) {
+      case 0:
+        final id = 'c${_nextClinicId++}';
+        final date = random.nextBool() ? _today : _yesterday;
+        clinicServer[id] = _ServerRow(
+          clinicVisit(id, date: date, payload: 'v${trace.length}'),
+        );
+        _record(CacheOperationKind.serverInsert, 'clinic:$id:$date');
+      case 1:
+        final id = 'm${(_nextMessageId++).toString().padLeft(3, '0')}';
+        messageServer[id] = _ServerRow(message(id, _nextMessageId));
+        _record(CacheOperationKind.serverInsert, 'messages:$id');
+      case 2:
+        attendanceServer = AttendanceDailySnapshot(
+          baseUpdatedAt: '2026-08-13T00:${_nextAttendanceVersion++}:00.000Z',
+          studentStatuses: {'student': random.nextBool() ? 'present' : 'late'},
+        );
+        _record(CacheOperationKind.serverInsert, 'attendance:snapshot');
+    }
+  }
+
+  void _serverSoftDelete() {
+    final liveClinic =
+        clinicServer.values.where((row) => !row.deleted).toList();
+    final liveMessages =
+        messageServer.values.where((row) => !row.deleted).toList();
+    final surface = random.nextInt(3);
+    if (surface == 0 && liveClinic.isNotEmpty) {
+      final row = liveClinic[random.nextInt(liveClinic.length)];
+      row.deleted = true;
+      _record(CacheOperationKind.serverSoftDelete, 'clinic:${row.value.id}');
+    } else if (surface == 1 && liveMessages.isNotEmpty) {
+      final row = liveMessages[random.nextInt(liveMessages.length)];
+      row.deleted = true;
+      _record(CacheOperationKind.serverSoftDelete, 'messages:${row.value.id}');
+    } else {
+      attendanceServer = null;
+      _record(CacheOperationKind.serverSoftDelete, 'attendance:snapshot');
+    }
+  }
+
+  Future<void> _beginRandomLoad() async {
+    final kind = _GeneratedLoadKind.values[random.nextInt(5)];
+    switch (kind) {
+      case _GeneratedLoadKind.todayClinic:
+      case _GeneratedLoadKind.allClinicHistory:
+        await _beginClinicLoad(kind);
+      case _GeneratedLoadKind.initialMessages:
+        await _beginMessageLoad(kind);
+      case _GeneratedLoadKind.backfillMessages:
+        // The fixed D4 seed drives the private reconnect caller. Random traces
+        // still model its token class through a second initial-history load.
+        await _beginMessageLoad(kind);
+      case _GeneratedLoadKind.attendanceSnapshot:
+        _beginAttendanceLoad();
+    }
+  }
+
+  Future<void> _beginClinicLoad(_GeneratedLoadKind kind) async {
+    if (clinicLoads.length >= 3) {
+      _record(CacheOperationKind.beginLoad, '${kind.name}:budget-skip');
+      return;
+    }
+    final client = ControlledClinicClient();
+    final container = clinicContainer(client, database);
+    final future = kind == _GeneratedLoadKind.todayClinic
+        ? container.read(todayClinicVisitsProvider.future)
+        : container.read(clinicVisitsProvider.future);
+    final scope = kind == _GeneratedLoadKind.todayClinic
+        ? 'clinic:today:$_today'
+        : 'clinic:all';
+    final generation = ++_nextGeneration;
+    logicalGeneration[scope] = generation;
+    clinicLoads.add(
+      _ClinicLoad(
+        kind: kind,
+        scope: scope,
+        generation: generation,
+        client: client,
+        container: container,
+        future: future,
+      ),
+    );
+    await client.requested.future;
+    _record(CacheOperationKind.beginLoad, kind.name);
+  }
+
+  Future<void> _beginMessageLoad(_GeneratedLoadKind kind) async {
+    if (messageLoads.length >= 3 || !_online) {
+      _record(CacheOperationKind.beginLoad, '${kind.name}:budget-skip');
+      return;
+    }
+    final before = messageRepository.pending.length;
+    final future = messageController.loadInitialPage();
+    await drainEvents(2);
+    if (messageRepository.pending.length == before) {
+      _record(CacheOperationKind.beginLoad, '${kind.name}:no-request');
+      return;
+    }
+    final generation = ++_nextGeneration;
+    logicalGeneration['messages:history'] = generation;
+    messageLoads.add(
+      _MessageLoad(
+        kind: kind,
+        generation: generation,
+        completer: messageRepository.pending.last,
+        future: future,
+      ),
+    );
+    _record(CacheOperationKind.beginLoad, kind.name);
+  }
+
+  void _beginAttendanceLoad() {
+    if (attendanceLoads.length >= 3) {
+      _record(
+        CacheOperationKind.beginLoad,
+        '${_GeneratedLoadKind.attendanceSnapshot.name}:budget-skip',
+      );
+      return;
+    }
+    final generation = ++_nextGeneration;
+    logicalGeneration['attendance'] = generation;
+    attendanceLoads.add(
+      _AttendanceLoad(
+        generation,
+        beginScopedCacheLoad('attendance:$stateMachineTenant:class:date'),
+      ),
+    );
+    _record(
+      CacheOperationKind.beginLoad,
+      _GeneratedLoadKind.attendanceSnapshot.name,
+    );
+  }
+
+  Future<void> _completeRandomLoad() async {
+    final available = <Object>[
+      ...clinicLoads.where((load) => load.willSucceed == null),
+      ...messageLoads.where((load) => load.willSucceed == null),
+      ...attendanceLoads.where((load) => load.willSucceed == null),
+    ];
+    if (available.isEmpty) {
+      _record(CacheOperationKind.completeLoad, 'none');
+      return;
+    }
+    final load = available[random.nextInt(available.length)];
+    final succeeds = _online && random.nextInt(5) != 0;
+    final partial = succeeds && (_forceCap || random.nextInt(4) == 0);
+    _forceCap = false;
+    if (load is _ClinicLoad) {
+      await _completeClinic(load, succeeds, partial);
+    } else if (load is _MessageLoad) {
+      await _completeMessages(load, succeeds, partial);
+    } else {
+      await _completeAttendance(load as _AttendanceLoad, succeeds);
+    }
+  }
+
+  Future<void> _completeClinic(
+    _ClinicLoad load,
+    bool succeeds,
+    bool partial,
+  ) async {
+    load.willSucceed = succeeds;
+    load.willReportPartial = partial;
+    final before = Map<String, ClinicVisit>.of(expectedClinicCache);
+    final rows = clinicServer.values
+        .where((row) => !row.deleted)
+        .map((row) => row.value)
+        .where(
+          (visit) =>
+              load.kind != _GeneratedLoadKind.todayClinic ||
+              visit.visitDate == _today,
+        )
+        .toList();
+    if (succeeds) {
+      load.client.response.complete(
+        partial
+            ? rows.take(3).map((row) => row.toJson()).toList()
+            : clinicEnvelope(rows),
+      );
+    } else {
+      load.client.response.completeError(connectivityError());
+    }
+    try {
+      await load.future;
+    } catch (_) {
+      if (!load.disposed) rethrow;
+    }
+    final ownsScope =
+        !load.disposed && logicalGeneration[load.scope] == load.generation;
+    if (succeeds && ownsScope) {
+      final incoming = partial ? rows.take(3) : rows;
+      if (!partial) {
+        expectedClinicCache.removeWhere(
+          (_, visit) =>
+              load.kind == _GeneratedLoadKind.allClinicHistory ||
+              visit.visitDate == _today,
+        );
+      }
+      for (final row in incoming) {
+        expectedClinicCache[row.id] = row;
+      }
+    }
+    if (!succeeds && !_sameClinicMap(before, expectedClinicCache)) {
+      _fail('P3', seed, trace, 'failed clinic request mutated model cache');
+    }
+    load.container.dispose();
+    _record(
+      CacheOperationKind.completeLoad,
+      '${load.kind.name}:${succeeds ? 'success' : 'failure'}:'
+      '${partial ? 'capped' : 'complete'}',
+    );
+  }
+
+  Future<void> _completeMessages(
+    _MessageLoad load,
+    bool succeeds,
+    bool partial,
+  ) async {
+    load.willSucceed = succeeds;
+    load.willReportPartial = partial;
+    final before = Map<String, Message>.of(expectedMessageCache);
+    final rows = messageServer.values
+        .where((row) => !row.deleted)
+        .map((row) => row.value)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (succeeds) {
+      load.completer.complete(
+        PaginatedMessages(
+          data: partial ? rows.take(3).toList() : rows,
+          nextCursor: partial ? 'bounded-next' : null,
+          hasMore: partial,
+        ),
+      );
+    } else {
+      load.completer.completeError(connectivityError());
+    }
+    await load.future;
+    final ownsScope = !load.disposed &&
+        logicalGeneration['messages:history'] == load.generation;
+    if (succeeds && ownsScope) {
+      final incoming = partial ? rows.take(3) : rows;
+      if (!partial) expectedMessageCache.clear();
+      for (final row in incoming) {
+        expectedMessageCache[row.id] = row;
+      }
+    }
+    if (!succeeds && !_sameMessageMap(before, expectedMessageCache)) {
+      _fail('P3', seed, trace, 'failed message request mutated model cache');
+    }
+    _record(
+      CacheOperationKind.completeLoad,
+      '${load.kind.name}:${succeeds ? 'success' : 'failure'}:'
+      '${partial ? 'capped' : 'complete'}',
+    );
+  }
+
+  Future<void> _completeAttendance(
+    _AttendanceLoad load,
+    bool succeeds,
+  ) async {
+    load.willSucceed = succeeds;
+    load.willReportPartial = false;
+    final before = expectedAttendanceCache;
+    await applyAttendanceSnapshotResponse(
+      dao: database.attendanceDao,
+      tenantId: stateMachineTenant,
+      classId: 'class',
+      date: 'date',
+      requestSucceeded: succeeds,
+      serverSnapshot: attendanceServer,
+      loadToken: load.token,
+    );
+    final ownsScope =
+        !load.disposed && logicalGeneration['attendance'] == load.generation;
+    if (succeeds && ownsScope) {
+      expectedAttendanceCache =
+          attendanceServer ?? const AttendanceDailySnapshot.knownAbsent();
+    }
+    if (!succeeds && !_sameAttendance(before, expectedAttendanceCache)) {
+      _fail('P3', seed, trace, 'failed attendance request mutated cache');
+    }
+    load.token.invalidate();
+    _record(
+      CacheOperationKind.completeLoad,
+      'attendanceSnapshot:${succeeds ? 'success' : 'failure'}:complete',
+    );
+  }
+
+  void _disposeRandomLoad() {
+    final live = <Object>[
+      ...clinicLoads
+          .where((load) => load.willSucceed == null && !load.disposed),
+      ...messageLoads
+          .where((load) => load.willSucceed == null && !load.disposed),
+      ...attendanceLoads.where(
+        (load) => load.willSucceed == null && !load.disposed,
+      ),
+    ];
+    if (live.isEmpty) {
+      _record(CacheOperationKind.disposeLoad, 'none');
+      return;
+    }
+    final load = live[random.nextInt(live.length)];
+    if (load is _ClinicLoad) {
+      load.disposed = true;
+      load.container.dispose();
+      if (logicalGeneration[load.scope] == load.generation) {
+        logicalGeneration.remove(load.scope);
+      }
+      _record(CacheOperationKind.disposeLoad, load.kind.name);
+    } else if (load is _MessageLoad) {
+      _disposeMessageController();
+      _record(CacheOperationKind.disposeLoad, load.kind.name);
+    } else {
+      final attendance = load as _AttendanceLoad;
+      attendance.disposed = true;
+      attendance.token.invalidate();
+      if (logicalGeneration['attendance'] == attendance.generation) {
+        logicalGeneration.remove('attendance');
+      }
+      _record(CacheOperationKind.disposeLoad, 'attendanceSnapshot');
+    }
+  }
+
+  Future<void> _realtimeInsert() async {
+    final id = 'm${(_nextMessageId++).toString().padLeft(3, '0')}';
+    final row = message(id, _nextMessageId);
+    messageServer[id] = _ServerRow(row);
+    final activeGeneration = logicalGeneration['messages:history'];
+    messageController.handleRealtimeInsert(realtimeRecord(row));
+    await drainEvents(5);
+    expectedMessageCache[id] = row;
+    _record(CacheOperationKind.realtimeInsert, 'messages:$id');
+    // P5 guards D3: additive writes do not claim the full/backfill token.
+    if (logicalGeneration['messages:history'] != activeGeneration) {
+      _fail('P5', seed, trace, 'model additive write invalidated load');
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    final activeGeneration = logicalGeneration['messages:history'];
+    await messageController.sendMessage('generated-${trace.length}');
+    final row = messageRepository.serverRows.last;
+    messageServer[row.id] = _ServerRow(row);
+    expectedMessageCache[row.id] = row;
+    _record(CacheOperationKind.sendMessage, 'messages:${row.id}');
+    // P5 also covers the HTTP send's one-row additive persistence.
+    if (logicalGeneration['messages:history'] != activeGeneration) {
+      _fail('P5', seed, trace, 'model send invalidated history load');
+    }
+  }
+
+  void _appRestart() {
+    for (final load in clinicLoads.where((load) => !load.disposed)) {
+      load.disposed = true;
+      load.container.dispose();
+    }
+    logicalGeneration.removeWhere((scope, _) => scope.startsWith('clinic:'));
+    _disposeMessageController();
+    for (final load in attendanceLoads.where((load) => !load.disposed)) {
+      load.disposed = true;
+      load.token.invalidate();
+    }
+    logicalGeneration.remove('attendance');
+    _record(CacheOperationKind.appRestart, 'drop volatile state');
+  }
+
+  void _disposeMessageController() {
+    messageController.dispose();
+    for (final load in messageLoads.where((load) => !load.disposed)) {
+      load.disposed = true;
+    }
+    logicalGeneration.remove('messages:history');
+    messageController =
+        _newMessageController(messageRepository, messageHistory);
+  }
+
+  Future<void> _assertAfterEveryStep() async {
+    final actualClinic = {
+      for (final row in await clinicCache.read(
+        tenantId: stateMachineTenant,
+        userId: stateMachineUser,
+      ))
+        row.id: row,
+    };
+    final actualMessages = Map<String, Message>.of(messageHistory.rows);
+    final actualAttendance = await readCachedAttendanceSnapshot(
+      database.attendanceDao,
+      stateMachineTenant,
+      'class',
+      'date',
+    );
+
+    // P1 (D1): exact reconciliation after complete refresh excludes every
+    // tombstoned server row in the refresh's covered scope.
+    // P2 (round-B/D2): the same equality retains valid uncovered/partial rows.
+    // P3: failure paths are checked against their pre-completion snapshots.
+    // P4 (D2/D3): expected generations are per logical scope, so only a newer
+    // same-scope load may make a completion disappear.
+    // P5 (D3): realtime/send additions update rows without changing that model
+    // generation; the next full completion exposes an implementation collision.
+    if (!_sameClinicMap(actualClinic, expectedClinicCache)) {
+      _fail(
+        'P1/P2/P4',
+        seed,
+        trace,
+        'clinic actual=${actualClinic.keys} expected=${expectedClinicCache.keys}',
+      );
+    }
+    if (!_sameMessageMap(actualMessages, expectedMessageCache)) {
+      _fail(
+        'P1/P2/P4/P5',
+        seed,
+        trace,
+        'messages actual=${actualMessages.keys} '
+            'expected=${expectedMessageCache.keys}',
+      );
+    }
+    if (!_sameAttendance(actualAttendance, expectedAttendanceCache)) {
+      _fail(
+        'P1/P3/P4',
+        seed,
+        trace,
+        'attendance durable state diverged from model',
+      );
+    }
+
+    // P6 (D4) is asserted by the real reconnect trace in [proveD4].
+    // P7: because all expected state is durable-only, equality after every
+    // appRestart/readOfflineView proves volatile state adds nothing on restore.
+    // P8: every generated sequence and each caller request is bounded.
+    if (trace.length > 32 || messageRepository.listCalls.length > 32) {
+      _fail('P8', seed, trace, 'operation/request budget exceeded');
+    }
+  }
+
+  void _record(CacheOperationKind kind, String detail) {
+    trace.add(CacheOperation(kind, detail));
+  }
+
+  String get _today => DateTime.now().toIso8601String().split('T').first;
+
+  String get _yesterday => DateTime.now()
+      .subtract(const Duration(days: 1))
+      .toIso8601String()
+      .split('T')
+      .first;
+}
+
+bool _sameClinicMap(
+  Map<String, ClinicVisit> left,
+  Map<String, ClinicVisit> right,
+) =>
+    left.length == right.length &&
+    left.entries.every(
+      (entry) => right[entry.key]?.complaint == entry.value.complaint,
+    );
+
+bool _sameMessageMap(
+  Map<String, Message> left,
+  Map<String, Message> right,
+) =>
+    left.length == right.length &&
+    left.entries.every(
+      (entry) => right[entry.key]?.content == entry.value.content,
+    );
+
+bool _sameAttendance(
+  AttendanceDailySnapshot? left,
+  AttendanceDailySnapshot? right,
+) =>
+    left?.baseUpdatedAt == right?.baseUpdatedAt &&
+    _sameStringMap(left?.studentStatuses, right?.studentStatuses);
+
+bool _sameStringMap(Map<String, String>? left, Map<String, String>? right) {
+  if (left == null || right == null) return left == right;
+  return left.length == right.length &&
+      left.entries.every((entry) => right[entry.key] == entry.value);
+}
+
+Future<void> runRandomStateMachineBudget({
+  int sequences = 200,
+  int operations = 32,
+}) async {
+  for (var index = 0; index < sequences; index++) {
+    final seed = 900000 + index;
+    final machine = await CacheRefreshStateMachine.create(seed);
+    try {
+      await machine.run(operations);
+    } on CachePropertyFailure catch (failure) {
+      // ignore: avoid_print
+      print('CACHE_STATE_MACHINE_COUNTEREXAMPLE\n$failure');
+      rethrow;
+    } finally {
+      await machine.close();
+    }
+  }
+}

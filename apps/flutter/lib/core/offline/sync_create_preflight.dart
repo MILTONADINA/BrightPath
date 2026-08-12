@@ -27,7 +27,21 @@ Future<bool> createReplayAlreadyCommitted(
   try {
     final response =
         await api.get<Object?>('/attendance/records/${operation.entityId}');
-    return _responseMatchesOperation(response.data, operation);
+    if (_unwrapRecord(response.data) == null) return false;
+    if (_responseMatchesOperation(response.data, operation)) return true;
+
+    // A create-shaped payload has no server base version. If its deterministic
+    // class/day id now resolves to different marks, another device may have
+    // created the record after this device cached "known absent". Sending the
+    // payload would make the backend's opt-in conflict check a last-write-win
+    // overwrite. Preserve it as a conflict instead. A genuine edit carries a
+    // base version and may continue to the backend's timestamp comparison.
+    if (!operation.data.containsKey('_base_updated_at')) {
+      throw const CreateReplayConflict(
+        'Attendance for this class and date was created after the queued save.',
+      );
+    }
+    return false;
   } on DioException catch (error) {
     if (error.response?.statusCode == 404) {
       return _checkAttendanceNaturalKey(api, operation);

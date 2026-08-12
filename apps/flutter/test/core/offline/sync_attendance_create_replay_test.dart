@@ -111,8 +111,9 @@ void main() {
     expect(queue.all, isEmpty);
   });
 
-  test('later offline attendance correction is not mistaken for the old save',
-      () async {
+  test(
+      '[R101-1 regression] a differing stable-id create conflicts instead of '
+      'overwriting another device', () async {
     final api = _AttendanceLookupApi({
       'data': {
         'id': 'record-1',
@@ -144,12 +145,58 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(await SyncService(api: api, queue: queue).processQueue(), 0);
 
+    expect(api.calls, ['GET /attendance/records/record-1']);
+    expect(queue.all, hasLength(1));
+    expect(queue.all.single.status, SyncStatus.conflicted);
+    final retainedEntries =
+        (queue.all.single.data['entries'] as List).cast<Map>();
+    expect(retainedEntries, hasLength(1));
+    expect(retainedEntries.single['student_id'], 'student-1');
+    expect(retainedEntries.single['status'], 'absent');
+  });
+
+  test('[R101-1 preservation] a versioned offline correction reaches backend',
+      () async {
+    final api = _AttendanceLookupApi({
+      'data': {
+        'id': 'record-1',
+        'class_id': 'class-1',
+        'date': '2026-07-31T00:00:00.000Z',
+        'status': 'submitted',
+        'updated_at': '2026-07-31T08:00:00.000Z',
+        'attendance_entries': [
+          {'student_id': 'student-1', 'status': 'present'},
+        ],
+      },
+    });
+    final operation = SyncOperation(
+      id: 'queue-operation-versioned-edit',
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      entityId: 'record-1',
+      data: const {
+        'id': 'record-1',
+        'class_id': 'class-1',
+        'date': '2026-07-31',
+        'status': 'submitted',
+        '_base_updated_at': '2026-07-31T08:00:00.000Z',
+        'entries': <Map<String, String>>[
+          {'student_id': 'student-1', 'status': 'absent'},
+        ],
+      },
+      tenantId: 'tenant-1',
+      userId: 'teacher-1',
+    );
+    final queue = await makeQueue([operation]);
+
+    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
     expect(api.calls, [
       'GET /attendance/records/record-1',
       'POST /sync/record/attendance_records',
     ]);
+    expect(queue.all, isEmpty);
   });
 
   test('attendance create proceeds when the stable record is still absent',

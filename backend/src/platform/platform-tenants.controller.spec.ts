@@ -178,30 +178,8 @@ describe('PlatformTenantsController', () => {
     expect(await controller.getAllPlans()).toEqual([{ id: 'plan-1' }]);
   });
 
-  it('upsertSubscriptionPlan forwards plan body', () => {
-    platform.upsertSubscriptionPlan.mockReturnValue({ id: 'plan-1' });
-    const result = controller.upsertSubscriptionPlan({ name: 'Pro' } as any);
-    expect(platform.upsertSubscriptionPlan).toHaveBeenCalledWith({
-      name: 'Pro',
-    });
-    expect(result).toEqual({ id: 'plan-1' });
-  });
-
-  it('getTenantSubscription forwards tenantId', async () => {
-    platform.getTenantSubscription.mockResolvedValue({ plan: 'pro' });
-    const result = await controller.getTenantSubscription('tenant-1');
-    expect(platform.getTenantSubscription).toHaveBeenCalledWith('tenant-1');
-    expect(result).toEqual({ plan: 'pro' });
-  });
-
-  it('upsertTenantSubscription forwards tenantId and dto unchanged', async () => {
-    const dto = { plan_id: 'plan-1', billing_cycle: 'annual' } as any;
-    await controller.upsertTenantSubscription('tenant-1', dto);
-    expect(platform.upsertTenantSubscription).toHaveBeenCalledWith(
-      'tenant-1',
-      dto,
-    );
-  });
+  // The three subscription cases moved to platform-subscriptions.controller
+  // .spec.ts with their endpoints (R101 controller-cap split).
 
   it('propagates service rejections', async () => {
     platform.getTenants.mockRejectedValue(new Error('db down'));

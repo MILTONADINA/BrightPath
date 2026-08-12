@@ -502,7 +502,11 @@ describe('FinanceController', () => {
         data: {
           invoices: [{ total_amount: 1000 }, { total_amount: 500 }],
           payments: [{ amount: 800 }, { amount: 200, status: 'pending' }],
-          summary: { totalInvoiced: 1500, totalPaid: 800, totalOutstanding: 700 },
+          summary: {
+            totalInvoiced: 1500,
+            totalPaid: 800,
+            totalOutstanding: 700,
+          },
         },
         meta: { total: 2, page: 1, limit: 100, hasMore: false },
       });
@@ -533,7 +537,11 @@ describe('FinanceController', () => {
         data: {
           invoices: [],
           payments: [{ amount: 1000, status: 'completed' }],
-          summary: { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 },
+          summary: {
+            totalInvoiced: 1000,
+            totalPaid: 0,
+            totalOutstanding: 1000,
+          },
         },
         meta: { total: 1, page: 1, limit: 100, hasMore: false },
       });
@@ -554,7 +562,11 @@ describe('FinanceController', () => {
             { amount: 200, status: 'failed' },
             { amount: 100, status: 'refunded' },
           ],
-          summary: { totalInvoiced: 1000, totalPaid: 300, totalOutstanding: 700 },
+          summary: {
+            totalInvoiced: 1000,
+            totalPaid: 300,
+            totalOutstanding: 700,
+          },
         },
         meta: { total: 4, page: 1, limit: 100, hasMore: false },
       });

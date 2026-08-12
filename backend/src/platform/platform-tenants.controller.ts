@@ -22,12 +22,8 @@ import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.serv
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { UpsertTenantSubscriptionDto } from './dto/upsert-tenant-subscription.dto';
 import { CreateTenantDto } from './dto/create-tenant.dto';
-import {
-  UpdateTenantDto,
-  UpsertSubscriptionPlanDto,
-} from './dto/update-tenant.dto';
+import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
 
 @ApiTags('Platform Admin')
@@ -122,29 +118,5 @@ export class PlatformTenantsController {
   @Roles(UserRole.PLATFORM_ADMIN)
   getSubscriptionPlans() {
     return this.tenantAnalyticsService.getSubscriptionPlanCatalog();
-  }
-
-  @Post('subscription-plans')
-  @ApiOperation({ summary: 'Create or update a subscription plan' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(plan);
-  }
-
-  @Get('tenants/:tenantId/subscription')
-  @ApiOperation({ summary: 'Get subscription for a tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenantSubscription(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
-    return this.platformService.getTenantSubscription(tenantId);
-  }
-
-  @Post('tenants/:tenantId/subscription')
-  @ApiOperation({ summary: 'Create or update tenant subscription' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async upsertTenantSubscription(
-    @Param('tenantId', ParseUUIDPipe) tenantId: string,
-    @Body() dto: UpsertTenantSubscriptionDto,
-  ) {
-    return this.platformService.upsertTenantSubscription(tenantId, dto);
   }
 }

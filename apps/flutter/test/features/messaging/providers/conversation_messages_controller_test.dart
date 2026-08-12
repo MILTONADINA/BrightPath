@@ -232,6 +232,79 @@ void main() {
       expect(ctrl.state.isLoading, isTrue);
     });
 
+    test(
+        '[R101-6 preservation] an incomplete initial page appends without '
+        'pruning older cache', () async {
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async =>
+          PaginatedMessages(
+            data: [
+              _makeMessage('newest-2', content: 'newest beta'),
+              _makeMessage('newest-1', content: 'newest alpha'),
+            ],
+            nextCursor: 'older-page',
+            hasMore: true,
+          );
+      final appended = <List<Message>>[];
+      final replaced = <List<Message>>[];
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyWrite: (messages) async => appended.add(messages.toList()),
+        historyReplace: (messages) async => replaced.add(messages.toList()),
+        realtimeSubscribe: (_, __, ___) => () async {},
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(appended, hasLength(1));
+      expect(appended.single, hasLength(2));
+      expect(appended.single.map((message) => message.id), [
+        'newest-2',
+        'newest-1',
+      ]);
+      expect(appended.single.map((message) => message.content), [
+        'newest beta',
+        'newest alpha',
+      ]);
+      expect(replaced, isEmpty);
+      ctrl.dispose();
+    });
+
+    test('[R101-6 regression] a complete empty initial page replaces cache',
+        () async {
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async =>
+          const PaginatedMessages(data: [], hasMore: false);
+      final appended = <List<Message>>[];
+      final replaced = <List<Message>>[];
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyWrite: (messages) async => appended.add(messages.toList()),
+        historyReplace: (messages) async => replaced.add(messages.toList()),
+        realtimeSubscribe: (_, __, ___) => () async {},
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(appended, isEmpty);
+      expect(replaced, hasLength(1));
+      expect(replaced.single, isEmpty);
+      expect(replaced.single.length, 0);
+      ctrl.dispose();
+    });
+
     test('loadMore is a no-op when isLoadingMore is already true', () async {
       final ctrl = ConversationMessagesController.forTesting(
         repo: repo,

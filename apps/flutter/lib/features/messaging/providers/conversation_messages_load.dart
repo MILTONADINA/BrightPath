@@ -7,7 +7,15 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         conversationId: conversationId,
         limit: 50,
       );
-      await _replaceHistoryBestEffort(result.data);
+      if (result.hasMore) {
+        // This is only the newest window, not an authoritative whole-thread
+        // snapshot. Keep older cached pages for offline scrolling.
+        await _persistHistoryBestEffort(result.data);
+      } else {
+        // The server returned the complete conversation scope (including the
+        // empty case), so rows absent from it are authoritative deletions.
+        await _replaceHistoryBestEffort(result.data);
+      }
       if (_disposed) return;
       _nextCursor = result.nextCursor;
       _updateState(

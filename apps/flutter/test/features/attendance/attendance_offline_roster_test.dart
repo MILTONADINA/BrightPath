@@ -3,6 +3,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/cache_refresh_contract.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_cache.dart';
@@ -187,6 +188,177 @@ void main() {
     expect(cached.students.single.name, 'Amara Okafor');
     expect(cached.baseUpdatedAt, attendanceAbsentCreateFence);
     expect(cached.studentStatuses, isEmpty);
+  });
+
+  test('[R101 cache I5] pre-upgrade known-absent marker remains readable',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    await cacheAttendanceRoster(
+      db.studentsDao,
+      'tenant-1',
+      'class-1',
+      const [
+        {
+          'id': 'aaaaaaaa-1111-4111-8111-111111111111',
+          'first_name': 'Legacy',
+          'last_name': 'Marker',
+        },
+      ],
+    );
+    await db.attendanceDao.upsertFromApi([
+      CachedAttendanceRecordsCompanion(
+        id: Value('daily:tenant-1:class-1:$today'),
+        data: const Value('{"known_absent":true}'),
+        tenantId: const Value('tenant-1'),
+        syncedAt: Value(DateTime.utc(2026, 8, 11)),
+      ),
+    ]);
+
+    final migrated = await readCachedAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      today,
+    );
+
+    expect(migrated, isA<AttendanceDailySnapshot>());
+    expect(migrated!.baseUpdatedAt, attendanceAbsentCreateFence);
+    expect(migrated.studentStatuses, isEmpty);
+    expect(migrated.studentStatuses.length, 0);
+
+    final offline = await loadAttendanceRoster(
+      api: _OfflineApi(),
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+    );
+    expect(offline.students, hasLength(1));
+    expect(offline.students.single.name, 'Legacy Marker');
+    expect(offline.baseUpdatedAt, attendanceAbsentCreateFence);
+    expect(offline.studentStatuses, isEmpty);
+  });
+
+  test('[R101 cache I5 preservation] invalid legacy fence stays unavailable',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    const date = '2026-08-12';
+    await db.attendanceDao.upsertFromApi([
+      CachedAttendanceRecordsCompanion(
+        id: const Value('daily:tenant-1:class-1:$date'),
+        data: const Value(
+          '{"known_absent":true,"create_fence":"invalid-fence"}',
+        ),
+        tenantId: const Value('tenant-1'),
+        syncedAt: Value(DateTime.utc(2026, 8, 11)),
+      ),
+    ]);
+
+    final rejected = await readCachedAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      date,
+    );
+
+    expect(rejected, null);
+    final stored = await db.attendanceDao.getAllForTenant('tenant-1');
+    expect(stored, hasLength(1));
+    expect(stored.single.data, contains('invalid-fence'));
+  });
+
+  test('[R101 cache I1] failed attendance refresh preserves cached content',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    const date = '2026-08-12';
+    await cacheAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      date,
+      const AttendanceDailySnapshot(
+        baseUpdatedAt: '2026-08-12T07:00:00.000Z',
+        studentStatuses: {
+          'cached-student': 'present',
+        },
+      ),
+    );
+
+    final outcome = await applyAttendanceSnapshotResponse(
+      dao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+      date: date,
+      requestSucceeded: false,
+      serverSnapshot: const AttendanceDailySnapshot(
+        baseUpdatedAt: '2026-08-12T08:00:00.000Z',
+        studentStatuses: {'untrusted-student': 'absent'},
+      ),
+      loadToken: beginScopedCacheLoad(
+        'attendance:tenant-1:class-1:$date',
+      ),
+    );
+    final cached = await readCachedAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      date,
+    );
+
+    expect(outcome, CacheApplyOutcome.ignoredFailedRequest);
+    expect(cached, isA<AttendanceDailySnapshot>());
+    expect(cached!.studentStatuses, hasLength(1));
+    expect(cached.studentStatuses, {'cached-student': 'present'});
+    expect(cached.baseUpdatedAt, '2026-08-12T07:00:00.000Z');
+  });
+
+  test('[R101 cache I4] superseded attendance load cannot overwrite cache',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    const date = '2026-08-12';
+    await cacheAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      date,
+      const AttendanceDailySnapshot(
+        baseUpdatedAt: '2026-08-12T09:00:00.000Z',
+        studentStatuses: {'new-owner-student': 'late'},
+      ),
+    );
+    final stale = beginScopedCacheLoad(
+      'attendance:tenant-1:class-1:$date',
+    );
+    beginScopedCacheLoad('attendance:tenant-1:class-1:$date');
+
+    final outcome = await applyAttendanceSnapshotResponse(
+      dao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+      date: date,
+      requestSucceeded: true,
+      serverSnapshot: const AttendanceDailySnapshot(
+        baseUpdatedAt: '2026-08-12T06:00:00.000Z',
+        studentStatuses: {'stale-student': 'absent'},
+      ),
+      loadToken: stale,
+    );
+    final cached = await readCachedAttendanceSnapshot(
+      db.attendanceDao,
+      'tenant-1',
+      'class-1',
+      date,
+    );
+
+    expect(outcome, CacheApplyOutcome.ignoredStaleLoad);
+    expect(cached!.studentStatuses, hasLength(1));
+    expect(cached.studentStatuses, {'new-owner-student': 'late'});
+    expect(cached.baseUpdatedAt, '2026-08-12T09:00:00.000Z');
   });
 
   test('roster-only cache refuses an unsafe cold-offline attendance save',

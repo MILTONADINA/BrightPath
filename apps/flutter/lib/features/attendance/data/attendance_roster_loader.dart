@@ -2,6 +2,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import '../screens/attendance_base_version.dart';
@@ -34,6 +35,9 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   required String classId,
 }) async {
   final date = DateTime.now().toIso8601String().split('T')[0];
+  final cacheToken = tenantId == null
+      ? null
+      : beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
   try {
     // Roster via GET /students?class_id= (like the grades roster). The old
     // GET /enrollments/class/:id expects a class_sections.id but got a
@@ -47,24 +51,23 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     // students list loader.
     final rows = await _loadRosterPages(api, classId);
     final snapshot = await fetchAttendanceSnapshot(api, classId);
-    if (tenantId != null) {
-      await cacheAttendanceRoster(dao, tenantId, classId, rows);
-      if (snapshot == null) {
-        await clearAttendanceSnapshot(
-          attendanceDao,
-          tenantId,
-          classId,
-          date,
-        );
-      } else {
-        await cacheAttendanceSnapshot(
-          attendanceDao,
-          tenantId,
-          classId,
-          date,
-          snapshot,
-        );
-      }
+    if (tenantId != null && cacheToken!.isCurrent) {
+      await cacheAttendanceRoster(
+        dao,
+        tenantId,
+        classId,
+        rows,
+        loadToken: cacheToken,
+      );
+      await applyAttendanceSnapshotResponse(
+        dao: attendanceDao,
+        tenantId: tenantId,
+        classId: classId,
+        date: date,
+        requestSucceeded: true,
+        serverSnapshot: snapshot,
+        loadToken: cacheToken,
+      );
     }
     return AttendanceRosterLoad(
       students: parseAttendanceStudents(rows),
@@ -97,6 +100,8 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
       }
     }
     rethrow;
+  } finally {
+    cacheToken?.invalidate();
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
+import 'package:brightpath/features/messaging/data/message_history_cache.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
@@ -188,6 +189,7 @@ Message _makeMessage(
   String? clientMessageId,
   String content = 'hi',
   String senderId = 'u1',
+  DateTime? createdAt,
 }) {
   return Message(
     id: id,
@@ -195,7 +197,7 @@ Message _makeMessage(
     sender: MessageSender(id: senderId),
     content: content,
     clientMessageId: clientMessageId,
-    createdAt: DateTime(2026, 5, 4),
+    createdAt: createdAt ?? DateTime(2026, 5, 4),
   );
 }
 
@@ -532,6 +534,309 @@ void main() {
         isFalse,
       );
       ctrl.dispose();
+    });
+
+    test('[R101 cache I6] reconnect stops at newest contiguous overlap',
+        () async {
+      var request = 0;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        request++;
+        if (request == 1) {
+          return PaginatedMessages(data: [_makeMessage('known-newest')]);
+        }
+        if (request == 2) {
+          return PaginatedMessages(
+            data: [
+              _makeMessage('missed-2', content: 'gap beta'),
+              _makeMessage('missed-1', content: 'gap alpha'),
+              _makeMessage('known-newest', content: 'first overlap'),
+            ],
+            nextCursor: 'must-not-page-to-oldest',
+            hasMore: true,
+          );
+        }
+        return PaginatedMessages(
+          data: [_makeMessage('wasted-download', content: 'overreach')],
+        );
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        queuedMessages: [
+          _makeMessage(
+            'known-oldest',
+            createdAt: DateTime(2026, 5, 3),
+          ),
+        ],
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      reconnect();
+      for (var i = 0;
+          i < 20 &&
+              !ctrl.state.messages.any((message) => message.id == 'missed-2');
+          i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(2));
+      expect(repo.listCalls.map((call) => call.after), [null, null]);
+      expect(ctrl.state.messages, hasLength(4));
+      expect(ctrl.state.messages.map((message) => message.id).toSet(), {
+        'known-oldest',
+        'known-newest',
+        'missed-1',
+        'missed-2',
+      });
+      expect(
+        ctrl.state.messages.any((message) => message.id == 'wasted-download'),
+        isFalse,
+      );
+      ctrl.dispose();
+    });
+
+    test('[R101 cache I6] realtime outlier does not fake contiguous overlap',
+        () async {
+      var request = 0;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        request++;
+        if (request == 1) {
+          return PaginatedMessages(data: [_makeMessage('m000')]);
+        }
+        if (after == null) {
+          return PaginatedMessages(
+            data: [
+              _makeMessage('m102', content: 'realtime outlier'),
+              for (var i = 101; i >= 53; i--)
+                _makeMessage('m${i.toString().padLeft(3, '0')}'),
+            ],
+            nextCursor: 'bridge-to-contiguous-history',
+            hasMore: true,
+          );
+        }
+        expect(after, 'bridge-to-contiguous-history');
+        return PaginatedMessages(
+          data: [
+            for (var i = 52; i >= 0; i--)
+              _makeMessage('m${i.toString().padLeft(3, '0')}'),
+          ],
+        );
+      };
+      late void Function(Map<String, dynamic>) insert;
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        realtimeSubscribe: (_, onInsert, onReconnect) {
+          insert = onInsert;
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      insert({
+        'id': 'm102',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'realtime outlier',
+        'created_at': '2026-05-04T00:02:00.000Z',
+      });
+
+      reconnect();
+      for (var i = 0; i < 50 && ctrl.state.messages.length != 103; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(3));
+      expect(repo.listCalls.map((call) => call.after), [
+        null,
+        null,
+        'bridge-to-contiguous-history',
+      ]);
+      expect(ctrl.state.messages, hasLength(103));
+      expect(ctrl.state.messages.first.id, 'm000');
+      expect(ctrl.state.messages.last.id, 'm102');
+      expect(
+        ctrl.state.messages.singleWhere((message) => message.id == 'm052').id,
+        'm052',
+      );
+      ctrl.dispose();
+    });
+
+    test('[R101 cache I3] terminal page reconciles the full loaded range',
+        () async {
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        if (after == null) {
+          return PaginatedMessages(
+            data: [
+              _makeMessage('newest-2', content: 'page one beta'),
+              _makeMessage('newest-1', content: 'page one alpha'),
+            ],
+            nextCursor: 'page-two',
+            hasMore: true,
+          );
+        }
+        return PaginatedMessages(
+          data: [_makeMessage('retained-old', content: 'terminal survivor')],
+        );
+      };
+      final appended = <List<Message>>[];
+      final replaced = <List<Message>>[];
+      final installed = <Message>[
+        _makeMessage('deleted-page-two', content: 'must disappear'),
+        _makeMessage('retained-old', content: 'stale cached payload'),
+      ];
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyRead: () async => CachedConversationHistory(
+          messages: installed.toList(),
+          cachedAt: DateTime.utc(2026, 8, 11),
+        ),
+        historyWrite: (messages) async {
+          final rows = messages.toList();
+          appended.add(rows);
+          final byId = {for (final message in installed) message.id: message};
+          for (final message in rows) {
+            byId[message.id] = message;
+          }
+          installed
+            ..clear()
+            ..addAll(byId.values);
+        },
+        historyReplace: (messages) async {
+          final rows = messages.toList();
+          replaced.add(rows);
+          installed
+            ..clear()
+            ..addAll(rows);
+        },
+        realtimeSubscribe: (_, __, ___) => () async {},
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await ctrl.loadMore();
+
+      expect(appended, hasLength(1));
+      expect(appended.single.map((message) => message.id), [
+        'newest-2',
+        'newest-1',
+      ]);
+      expect(replaced, hasLength(1));
+      expect(replaced.single, hasLength(3));
+      expect(replaced.single.map((message) => message.id).toSet(), {
+        'newest-2',
+        'newest-1',
+        'retained-old',
+      });
+      expect(
+        replaced.single
+            .singleWhere((message) => message.id == 'retained-old')
+            .content,
+        'terminal survivor',
+      );
+      expect(installed, hasLength(3));
+      expect(installed.map((message) => message.id).toSet(), {
+        'newest-2',
+        'newest-1',
+        'retained-old',
+      });
+      expect(
+        installed.any((message) => message.id == 'deleted-page-two'),
+        isFalse,
+      );
+      ctrl.dispose();
+    });
+
+    test('[R101 cache I4] disposed older initial load cannot replace cache',
+        () async {
+      final olderRepo = _FakeMessagesRepository();
+      final newerRepo = _FakeMessagesRepository();
+      final olderResponse = Completer<PaginatedMessages>();
+      olderRepo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) =>
+          olderResponse.future;
+      newerRepo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async =>
+          PaginatedMessages(
+            data: [_makeMessage('new-owner-row', content: 'must survive')],
+          );
+      final installed = <Message>[];
+      Future<void> replace(Iterable<Message> messages) async {
+        installed
+          ..clear()
+          ..addAll(messages);
+      }
+
+      final older = ConversationMessagesController(
+        repo: olderRepo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyReplace: replace,
+        realtimeSubscribe: (_, __, ___) => () async {},
+      );
+      older.dispose();
+      final newer = ConversationMessagesController(
+        repo: newerRepo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyReplace: replace,
+        realtimeSubscribe: (_, __, ___) => () async {},
+      );
+      for (var i = 0; i < 20 && newer.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(installed, hasLength(1));
+      expect(installed.single.id, 'new-owner-row');
+
+      olderResponse.complete(
+        PaginatedMessages(
+          data: [_makeMessage('stale-disposed-row', content: 'must not land')],
+        ),
+      );
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(installed, hasLength(1));
+      expect(installed.single.id, 'new-owner-row');
+      expect(installed.single.content, 'must survive');
+      expect(
+        installed.any((message) => message.id == 'stale-disposed-row'),
+        isFalse,
+      );
+      newer.dispose();
     });
 
     test('sendMessage adds an optimistic message then replaces it on success',

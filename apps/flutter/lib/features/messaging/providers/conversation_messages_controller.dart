@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_history_cache.dart';
@@ -39,6 +40,10 @@ class ConversationMessagesController {
   MessageRealtimeCancel? _cancelRealtime;
   bool _isBackfilling = false;
   bool _disposed = false;
+  CacheLoadToken? _initialLoadToken;
+  final List<Message> _fullRefreshRows = [];
+  final Set<CacheLoadToken> _activeCacheLoads = {};
+  final Set<String> _contiguousHistoryIds = {};
   ConversationMessagesController({
     required MessagesRepository repo,
     required this.conversationId,
@@ -102,6 +107,19 @@ class ConversationMessagesController {
   Future<void> _loadInitial() =>
       ConversationMessagesLoad(this).loadInitialPage();
 
+  CacheLoadToken _beginHistoryLoad() {
+    final token = beginScopedCacheLoad(
+      'messages:$currentUserId:$conversationId',
+    );
+    _activeCacheLoads.add(token);
+    return token;
+  }
+
+  void _finishHistoryLoad(CacheLoadToken token) {
+    _activeCacheLoads.remove(token);
+    token.invalidate();
+  }
+
   Future<void> loadMore() => ConversationMessagesLoad(this).loadMorePage();
 
   @visibleForTesting
@@ -149,6 +167,10 @@ class ConversationMessagesController {
 
   void dispose() {
     _disposed = true;
+    for (final token in _activeCacheLoads) {
+      token.invalidate();
+    }
+    _activeCacheLoads.clear();
     final cancel = _cancelRealtime;
     if (cancel != null) unawaited(cancel());
     _listeners.clear();

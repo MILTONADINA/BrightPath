@@ -10,7 +10,10 @@ class ClinicApi {
 
   /// Fetches clinic visits for the tenant, optionally filtered by date range
   /// and/or student. Parses both the `{ data: [...] }` envelope and a bare
-  /// list, matching how the other features handle either shape.
+  /// list, matching how the other features handle either shape. Neither shape
+  /// reports whether the backend's fixed 100-row cap was hit, so callers must
+  /// treat every non-empty result as partial. Safe non-empty pruning requires
+  /// the backend to add explicit `meta.hasMore` or `meta.total` completeness.
   Future<List<ClinicVisit>> fetchVisits({
     String? startDate,
     String? endDate,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/pending_read_model.dart';
 import '../../../core/offline/sync_service.dart';
 import '../data/clinic_api.dart';
@@ -42,15 +43,20 @@ Future<void> _cacheVisits(
   Ref ref,
   _ClinicOwner? owner,
   List<ClinicVisit> visits, {
-  String? replaceVisitDate,
+  required bool responseIsPartialOrCapped,
+  required CacheKeyRange<ClinicVisit> coveredRange,
+  required CacheLoadToken loadToken,
 }) async {
   if (owner == null) return;
   try {
-    await ref.read(clinicVisitHistoryCacheProvider).store(
+    await ref.read(clinicVisitHistoryCacheProvider).applyServerRefresh(
           tenantId: owner.tenantId,
           userId: owner.userId,
           visits: visits,
-          replaceVisitDate: replaceVisitDate,
+          requestSucceeded: true,
+          responseIsPartialOrCapped: responseIsPartialOrCapped,
+          coveredRange: coveredRange,
+          loadToken: loadToken,
         );
   } catch (error) {
     debugPrint('[Clinic] Failed to cache visit history: $error');
@@ -74,18 +80,37 @@ final todayClinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
   final owner = _owner(ref);
   final today = DateTime.now().toIso8601String().split('T')[0];
+  final token = beginScopedCacheLoad(
+    'clinic:${owner?.tenantId}:${owner?.userId}',
+  );
+  ref.onDispose(token.invalidate);
   final queued = visitsForToday(_queuedVisits(ref));
   try {
     final server =
         await ref.read(clinicApiProvider).fetchVisits(startDate: today);
     final merged = mergeClinicVisits(server, queued);
-    await _cacheVisits(ref, owner, merged, replaceVisitDate: today);
+    await _cacheVisits(
+      ref,
+      owner,
+      merged,
+      // Date filtering does not remove the backend's fixed 100-row cap.
+      responseIsPartialOrCapped: server.isNotEmpty,
+      coveredRange: (visit) => visit.visitDate == today,
+      loadToken: token,
+    );
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load today\'s visits: $e');
     final cached = visitsForToday(await _cachedVisits(ref, owner));
     final merged = mergeClinicVisits(cached, queued);
-    await _cacheVisits(ref, owner, merged, replaceVisitDate: today);
+    await _cacheVisits(
+      ref,
+      owner,
+      queued,
+      responseIsPartialOrCapped: true,
+      coveredRange: (visit) => visit.visitDate == today,
+      loadToken: token,
+    );
     return merged;
   }
 });
@@ -94,17 +119,38 @@ final todayClinicVisitsProvider =
 final clinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
   final owner = _owner(ref);
+  final token = beginScopedCacheLoad(
+    'clinic:${owner?.tenantId}:${owner?.userId}',
+  );
+  ref.onDispose(token.invalidate);
   final queued = _queuedVisits(ref);
   try {
     final server = await ref.read(clinicApiProvider).fetchVisits();
     final merged = mergeClinicVisits(server, queued);
-    await _cacheVisits(ref, owner, merged);
+    await _cacheVisits(
+      ref,
+      owner,
+      merged,
+      // The current backend returns at most its newest 100 rows and exposes no
+      // `meta.hasMore`/`meta.total`; non-empty results cannot prove completeness.
+      // Empty success is still authoritative for I1.
+      responseIsPartialOrCapped: server.isNotEmpty,
+      coveredRange: entireCacheScope,
+      loadToken: token,
+    );
     return merged;
   } catch (e) {
     debugPrint('[Clinic] Failed to load visits: $e');
     final cached = await _cachedVisits(ref, owner);
     final merged = mergeClinicVisits(cached, queued);
-    await _cacheVisits(ref, owner, merged);
+    await _cacheVisits(
+      ref,
+      owner,
+      queued,
+      responseIsPartialOrCapped: true,
+      coveredRange: entireCacheScope,
+      loadToken: token,
+    );
     return merged;
   }
 });

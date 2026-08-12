@@ -4,9 +4,13 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/attendance_dao.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
+
+part 'attendance_snapshot_persistence.dart';
 
 const _validStatuses = {'present', 'absent', 'late', 'excused'};
 const _knownAbsentKey = 'known_absent';
+const _snapshotFormatVersion = 1;
 const attendanceAbsentCreateFence = '1970-01-01T00:00:00.000Z';
 
 class AttendanceDailySnapshot {
@@ -55,21 +59,20 @@ Future<void> cacheAttendanceSnapshot(
   String date,
   AttendanceDailySnapshot snapshot,
 ) async {
-  final record = <String, dynamic>{
-    'updated_at': snapshot.baseUpdatedAt,
-    'attendance_entries': [
-      for (final entry in snapshot.studentStatuses.entries)
-        {'student_id': entry.key, 'status': entry.value},
-    ],
-  };
-  await dao.upsertFromApi([
-    CachedAttendanceRecordsCompanion(
-      id: Value(_snapshotKey(tenantId, classId, date)),
-      data: Value(jsonEncode(record)),
-      tenantId: Value(tenantId),
-      syncedAt: Value(DateTime.now().toUtc()),
-    ),
-  ]);
+  final token = beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
+  try {
+    await applyAttendanceSnapshotResponse(
+      dao: dao,
+      tenantId: tenantId,
+      classId: classId,
+      date: date,
+      requestSucceeded: true,
+      serverSnapshot: snapshot,
+      loadToken: token,
+    );
+  } finally {
+    token.invalidate();
+  }
 }
 
 /// Persists a successful empty server result. The legacy function name is kept
@@ -80,20 +83,65 @@ Future<void> clearAttendanceSnapshot(
   String tenantId,
   String classId,
   String date,
-) {
-  return dao.upsertFromApi([
-    CachedAttendanceRecordsCompanion(
-      id: Value(_snapshotKey(tenantId, classId, date)),
-      data: Value(
-        jsonEncode(const {
-          _knownAbsentKey: true,
-          'create_fence': attendanceAbsentCreateFence,
-        }),
-      ),
-      tenantId: Value(tenantId),
-      syncedAt: Value(DateTime.now().toUtc()),
+) async {
+  final token = beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
+  try {
+    await applyAttendanceSnapshotResponse(
+      dao: dao,
+      tenantId: tenantId,
+      classId: classId,
+      date: date,
+      requestSucceeded: true,
+      serverSnapshot: null,
+      loadToken: token,
+    );
+  } finally {
+    token.invalidate();
+  }
+}
+
+Future<CacheApplyOutcome> applyAttendanceSnapshotResponse({
+  required AttendanceDao dao,
+  required String tenantId,
+  required String classId,
+  required String date,
+  required bool requestSucceeded,
+  required AttendanceDailySnapshot? serverSnapshot,
+  required CacheLoadToken loadToken,
+}) {
+  final snapshot =
+      serverSnapshot ?? const AttendanceDailySnapshot.knownAbsent();
+  return applyAuthoritativeSnapshot<AttendanceDailySnapshot>(
+    requestSucceeded: requestSucceeded,
+    responseIsPartialOrCapped: false,
+    serverRows: [snapshot],
+    keyOf: (_) => _snapshotKey(tenantId, classId, date),
+    coveredRange: entireCacheScope,
+    loadToken: loadToken,
+    readCached: () async {
+      final cached = await readCachedAttendanceSnapshot(
+        dao,
+        tenantId,
+        classId,
+        date,
+      );
+      return cached == null ? const [] : [cached];
+    },
+    upsertRows: (rows) => _writeSnapshot(
+      dao,
+      tenantId,
+      classId,
+      date,
+      rows.single,
     ),
-  ]);
+    replaceRows: (rows) => _writeSnapshot(
+      dao,
+      tenantId,
+      classId,
+      date,
+      rows.single,
+    ),
+  );
 }
 
 Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
@@ -108,7 +156,14 @@ Future<AttendanceDailySnapshot?> readCachedAttendanceSnapshot(
   );
   if (row == null) return null;
   try {
-    final record = jsonDecode(row.data) as Map<String, dynamic>;
+    final decoded = jsonDecode(row.data);
+    if (decoded is! Map) return null;
+    final record = decodeVersionedCachePayload(
+      record: Map<String, dynamic>.from(decoded),
+      currentVersion: _snapshotFormatVersion,
+      migrateLegacy: _migrateLegacySnapshot,
+    );
+    if (record == null) return null;
     if (record[_knownAbsentKey] == true) {
       if (record['create_fence'] != attendanceAbsentCreateFence) return null;
       return const AttendanceDailySnapshot.knownAbsent();

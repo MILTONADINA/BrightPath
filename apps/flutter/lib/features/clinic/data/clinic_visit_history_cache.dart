@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/clinic_visits_dao.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 import '../models/clinic_visit.dart';
 
 /// Durable, owner-scoped read model for committed and locally queued visits.
@@ -12,38 +13,61 @@ class ClinicVisitHistoryCache {
 
   const ClinicVisitHistoryCache(this._dao);
 
-  Future<void> store({
+  Future<CacheApplyOutcome> applyServerRefresh({
     required String tenantId,
     required String userId,
     required Iterable<ClinicVisit> visits,
-    String? replaceVisitDate,
-  }) async {
-    final snapshot = <String, ClinicVisit>{};
-    if (replaceVisitDate != null) {
-      for (final cached in await read(tenantId: tenantId, userId: userId)) {
-        if (cached.id.isNotEmpty && cached.visitDate != replaceVisitDate) {
-          snapshot[cached.id] = cached;
-        }
-      }
-    }
-    for (final visit in visits) {
-      if (visit.id.isNotEmpty) snapshot[visit.id] = visit;
-    }
+    required bool requestSucceeded,
+    required bool responseIsPartialOrCapped,
+    required CacheKeyRange<ClinicVisit> coveredRange,
+    required CacheLoadToken loadToken,
+  }) =>
+      applyAuthoritativeSnapshot<ClinicVisit>(
+        requestSucceeded: requestSucceeded,
+        responseIsPartialOrCapped: responseIsPartialOrCapped,
+        serverRows: visits,
+        keyOf: (visit) => visit.id,
+        coveredRange: coveredRange,
+        loadToken: loadToken,
+        readCached: () => read(tenantId: tenantId, userId: userId),
+        upsertRows: (rows) => _upsert(tenantId, userId, rows),
+        replaceRows: (rows) => _replace(tenantId, userId, rows),
+      );
+
+  Future<void> _upsert(
+    String tenantId,
+    String userId,
+    List<ClinicVisit> visits,
+  ) {
     final syncedAt = DateTime.now().toUtc();
-    await _dao.replaceForOwner(
-      tenantId,
-      userId,
-      [
-        for (final visit in snapshot.values)
-          CachedClinicVisitsCompanion(
-            id: Value(visit.id),
-            data: Value(jsonEncode(visit.toJson())),
-            tenantId: Value(tenantId),
-            userId: Value(userId),
-            syncedAt: Value(syncedAt),
-          ),
-      ],
-    );
+    return _dao.upsertAll([
+      for (final visit in visits)
+        CachedClinicVisitsCompanion(
+          id: Value(visit.id),
+          data: Value(jsonEncode(visit.toJson())),
+          tenantId: Value(tenantId),
+          userId: Value(userId),
+          syncedAt: Value(syncedAt),
+        ),
+    ]);
+  }
+
+  Future<void> _replace(
+    String tenantId,
+    String userId,
+    List<ClinicVisit> visits,
+  ) {
+    final syncedAt = DateTime.now().toUtc();
+    return _dao.replaceForOwner(tenantId, userId, [
+      for (final visit in visits)
+        CachedClinicVisitsCompanion(
+          id: Value(visit.id),
+          data: Value(jsonEncode(visit.toJson())),
+          tenantId: Value(tenantId),
+          userId: Value(userId),
+          syncedAt: Value(syncedAt),
+        ),
+    ]);
   }
 
   Future<List<ClinicVisit>> read({

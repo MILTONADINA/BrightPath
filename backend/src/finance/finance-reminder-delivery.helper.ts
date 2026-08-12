@@ -29,6 +29,8 @@ export interface ReminderPayload {
 }
 
 type ReminderContacts = { emails: string[]; phones: string[] };
+const MAX_REMINDER_GUARDIANS = 25;
+const MAX_REMINDER_PROFILES = MAX_REMINDER_GUARDIANS + 1;
 
 /**
  * R16-06: perform the ACTUAL fee-reminder delivery and report a truthful outcome.
@@ -200,6 +202,7 @@ export async function resolveInvoiceReminderContacts(
           },
         },
       },
+      take: MAX_REMINDER_GUARDIANS,
     }),
   ]);
   if (!student) throw new NotFoundException('Invoice not found');
@@ -212,6 +215,7 @@ export async function resolveInvoiceReminderContacts(
     ? await prisma.profiles.findMany({
         where: { id: { in: profileIds }, tenant_id: tenantId },
         select: { id: true, phone: true, email: true },
+        take: MAX_REMINDER_PROFILES,
       })
     : [];
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));

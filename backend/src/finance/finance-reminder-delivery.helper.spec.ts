@@ -191,6 +191,7 @@ describe('resolveInvoiceReminderContacts', () => {
           tenant_id: tenantId,
           guardians: { is: { tenant_id: tenantId } },
         },
+        take: 25,
       }),
     );
     expect(prisma.profiles.findMany).toHaveBeenCalledWith({
@@ -199,6 +200,7 @@ describe('resolveInvoiceReminderContacts', () => {
         tenant_id: tenantId,
       },
       select: { id: true, phone: true, email: true },
+      take: 26,
     });
   });
 

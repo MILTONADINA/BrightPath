@@ -53,7 +53,9 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
   }
 }
 
-export function createdAtCursorArgs(cursor: CreatedAtCursor | null) {
+export function createdAtCursorArgs(
+  cursor: CreatedAtCursor | null,
+): { cursor?: { id: string }; skip?: number } {
   return cursor ? { cursor: { id: cursor.id }, skip: 1 } : {};
 }
 

@@ -16,11 +16,25 @@ class ClinicVisitHistoryCache {
     required String tenantId,
     required String userId,
     required Iterable<ClinicVisit> visits,
+    String? replaceVisitDate,
   }) async {
+    final snapshot = <String, ClinicVisit>{};
+    if (replaceVisitDate != null) {
+      for (final cached in await read(tenantId: tenantId, userId: userId)) {
+        if (cached.id.isNotEmpty && cached.visitDate != replaceVisitDate) {
+          snapshot[cached.id] = cached;
+        }
+      }
+    }
+    for (final visit in visits) {
+      if (visit.id.isNotEmpty) snapshot[visit.id] = visit;
+    }
     final syncedAt = DateTime.now().toUtc();
-    await _dao.upsertAll([
-      for (final visit in visits)
-        if (visit.id.isNotEmpty)
+    await _dao.replaceForOwner(
+      tenantId,
+      userId,
+      [
+        for (final visit in snapshot.values)
           CachedClinicVisitsCompanion(
             id: Value(visit.id),
             data: Value(jsonEncode(visit.toJson())),
@@ -28,7 +42,8 @@ class ClinicVisitHistoryCache {
             userId: Value(userId),
             syncedAt: Value(syncedAt),
           ),
-    ]);
+      ],
+    );
   }
 
   Future<List<ClinicVisit>> read({

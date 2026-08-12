@@ -28,4 +28,22 @@ class ClinicVisitsDao extends DatabaseAccessor<AppDatabase>
       batch.insertAllOnConflictUpdate(cachedClinicVisits, visits);
     });
   }
+
+  /// Atomically installs one account's authoritative clinic snapshot. Rows
+  /// absent from a successful refresh were deleted or left the query scope and
+  /// must not survive as offline medical history.
+  Future<void> replaceForOwner(
+    String tenantId,
+    String userId,
+    List<CachedClinicVisitsCompanion> visits,
+  ) =>
+      transaction(() async {
+        await (delete(cachedClinicVisits)
+              ..where(
+                (row) =>
+                    row.tenantId.equals(tenantId) & row.userId.equals(userId),
+              ))
+            .go();
+        await upsertAll(visits);
+      });
 }

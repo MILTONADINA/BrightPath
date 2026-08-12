@@ -33,15 +33,14 @@ extension ConversationMessagesHistory on ConversationMessagesController {
   }
 
   Future<void> _persistHistoryBestEffort(Iterable<Message> messages) async {
-    final token = _beginHistoryLoad();
     try {
-      await _applyHistoryBestEffort(
-        messages: messages,
-        responseIsPartialOrCapped: true,
-        loadToken: token,
-      );
-    } finally {
-      _finishHistoryLoad(token);
+      // Realtime and send confirmations are additive facts, not snapshots.
+      // They must not claim the full-history scope and supersede an in-flight
+      // initial/backfill load that still owns authoritative reconciliation.
+      await _historyWrite?.call(messages);
+    } catch (error) {
+      // A cache-disk failure must not hide a committed message.
+      debugPrint('[Messages] Could not persist conversation history: $error');
     }
   }
 

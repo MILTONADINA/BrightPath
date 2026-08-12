@@ -16,7 +16,7 @@ import 'sync_operation.dart';
 ///   grades → SyncPushGradeDto:
 ///     { id, student_id, subject_id, assessment_id, class_section_id, term_id,
 ///       marks_obtained, max_marks, letter_grade?, points?, remarks?,
-///       _base_updated_at?, _version? }
+///       _base_updated_at?, _version?, _client_intent? }
 ///
 /// The keys these builders emit are asserted against the DTO contract by
 /// `test/core/offline/sync_payloads_contract_test.dart` so the contract can't
@@ -130,6 +130,7 @@ class SyncPayloads {
         if (letterGrade != null) 'letter_grade': letterGrade,
         if (remarks != null) 'remarks': remarks,
         if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
+        if (baseUpdatedAt == null) '_client_intent': 'create',
       },
     );
   }

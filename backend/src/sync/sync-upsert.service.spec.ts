@@ -208,6 +208,20 @@ describe('SyncUpsertService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('rejects an unsupported grade client intent', async () => {
+    await expect(
+      service.upsert(
+        'grades',
+        { ...gradeRaw(), _client_intent: 'force' },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
   // ---- cross-tenant guard ----
   it('blocks an attendance write when the class is not in the tenant', async () => {
     prisma.classes.findFirst.mockResolvedValue(null);
@@ -444,6 +458,39 @@ describe('SyncUpsertService', () => {
     }
   });
 
+  it('keeps normal 409 detection for a grade payload with a base and no intent', async () => {
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 97,
+      remarks: 'SERVER-NEWER-GRADE',
+      deleted_at: null,
+      updated_at: new Date('2026-06-03T00:00:00.000Z'),
+    });
+    tx.grades.findFirst.mockResolvedValue(stored);
+
+    await expect(
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 44,
+          remarks: 'STALE-BASE-MUST-NOT-WIN',
+          _base_updated_at: '2026-06-01T00:00:00.000Z',
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(stored).toMatchObject({
+      marks_obtained: 97,
+      remarks: 'SERVER-NEWER-GRADE',
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
   // ---- grade validation (marks vs SERVER-authoritative assessment max) ----
   it('rejects a grade where marks_obtained > the assessment max_marks', async () => {
     await expect(
@@ -550,8 +597,7 @@ describe('SyncUpsertService', () => {
     });
   });
 
-  it('R15: blocks a sync grade UPDATE on a LIVE verified/published grade (GRADE_LOCKED, mirrors online)', async () => {
-    const { DomainException } = require('../common/errors/domain.exception');
+  it("keeps a LIVE verified grade locked with intent='overwrite'", async () => {
     prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' }); // assigned
     tx.grades.findFirst.mockResolvedValue(
       existingGrade({
@@ -562,9 +608,22 @@ describe('SyncUpsertService', () => {
       }),
     );
     await expect(
-      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
-    ).rejects.toBeInstanceOf(DomainException);
-    expect(tx.grades.update).not.toHaveBeenCalled();
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 99,
+          remarks: 'OVERWRITE-MUST-NOT-BYPASS-GRADE-LOCK',
+          _base_updated_at: undefined,
+          _client_intent: 'overwrite',
+        },
+        USER,
+        TENANT,
+        ['teacher'],
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });
 
   it('lets a privileged role (admin) bypass the teaching-assignment check', async () => {
@@ -713,8 +772,143 @@ describe('SyncUpsertService', () => {
       updated_at: correctedAt,
     });
     expect(stored?.updated_at).toBe(correctedAt);
-    expect(tx.grades.update).not.toHaveBeenCalled();
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(3);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(1);
     expect(replay).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: correctedAt.toISOString(),
+      created: false,
+    });
+  });
+
+  it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
+    const storedAt = new Date('2026-06-02T10:00:00.000Z');
+    let stored: Record<string, any> = existingGrade({
+      entered_by: USER,
+      marks_obtained: 61,
+      letter_grade: 'C',
+      remarks: 'SERVER-CORRECTION-WOULD-WIN-WITHOUT-INTENT',
+      deleted_at: null,
+      updated_at: storedAt,
+    });
+    tx.grades.findFirst.mockImplementation(async () => stored);
+    tx.grades.update.mockImplementation(async ({ data }: any) => {
+      stored = { ...stored, ...data };
+      return stored;
+    });
+
+    const result = await service.upsert(
+      'grades',
+      {
+        ...gradeRaw(),
+        marks_obtained: 93,
+        letter_grade: 'A',
+        remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+        _base_updated_at: undefined,
+        _client_intent: 'overwrite',
+      },
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 93,
+      letter_grade: 'A',
+      remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+      deleted_at: null,
+    });
+    expect(tx.grades.update).toHaveBeenCalledTimes(1);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+    expect(result).toMatchObject({ success: true, id: U.id, created: false });
+  });
+
+  it('revives the same deterministic grade id only for fresh create intent', async () => {
+    const deletedAt = new Date('2026-06-02T11:00:00.000Z');
+    let stored: Record<string, any> = existingGrade({
+      entered_by: USER,
+      marks_obtained: 38,
+      letter_grade: 'E',
+      remarks: 'DELETED-TOMBSTONE-OLD-CONTENT',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    tx.grades.findFirst.mockImplementation(async () => stored);
+    tx.grades.update.mockImplementation(async ({ data }: any) => {
+      stored = { ...stored, ...data };
+      return stored;
+    });
+
+    const result = await service.upsert(
+      'grades',
+      {
+        ...gradeRaw(),
+        marks_obtained: 88,
+        letter_grade: 'A',
+        remarks: 'FRESH-OFFLINE-CREATE-REVIVES',
+        _base_updated_at: undefined,
+        _client_intent: 'create',
+      },
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 88,
+      letter_grade: 'A',
+      remarks: 'FRESH-OFFLINE-CREATE-REVIVES',
+      deleted_at: null,
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
+    expect(tx.grades.update).toHaveBeenCalledTimes(1);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+    expect(result).toMatchObject({ success: true, id: U.id, created: false });
+  });
+
+  it('keeps an old queued grade payload with neither sentinel a strict no-op', async () => {
+    const correctedAt = new Date('2026-06-02T12:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 95,
+      letter_grade: 'A',
+      remarks: 'AUTHORITATIVE-AFTER-DEVICE-UPGRADE',
+      deleted_at: null,
+      updated_at: correctedAt,
+    });
+    tx.grades.findFirst.mockResolvedValue(stored);
+
+    const result = await service.upsert(
+      'grades',
+      {
+        id: U.id,
+        student_id: U.student,
+        subject_id: U.subject,
+        assessment_id: U.assessment,
+        class_section_id: U.section,
+        term_id: U.term,
+        marks_obtained: 52,
+        max_marks: 100,
+        letter_grade: 'C',
+        remarks: 'OLD-QUEUE-STALE-CONTENT',
+      },
+      USER,
+      TENANT,
+      TEACHER,
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 95,
+      letter_grade: 'A',
+      remarks: 'AUTHORITATIVE-AFTER-DEVICE-UPGRADE',
+      updated_at: correctedAt,
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+    expect(result).toEqual({
       success: true,
       id: U.id,
       server_updated_at: correctedAt.toISOString(),
@@ -742,7 +936,7 @@ describe('SyncUpsertService', () => {
   // ASSIGNED to (class_section, subject) — so the assignment gate passes —
   // still may NOT overwrite a grade a co-teacher entered for the SAME
   // class/subject; the online PATCH 403s via entered_by ownership.
-  it('rejects a grade UPDATE by an assigned-but-non-owning teacher (entered_by IDOR)', async () => {
+  it("does not let intent='overwrite' bypass grade mutability authorization", async () => {
     // Assigned (assignment gate passes), but the existing row was entered by
     // a different teacher.
     prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
@@ -752,9 +946,22 @@ describe('SyncUpsertService', () => {
       }),
     );
     await expect(
-      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 98,
+          remarks: 'UNAUTHORIZED-OVERWRITE-MUST-NOT-WIN',
+          _base_updated_at: undefined,
+          _client_intent: 'overwrite',
+        },
+        USER,
+        TENANT,
+        ['teacher'],
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(tx.grades.update).not.toHaveBeenCalled();
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });
 
   it('allows a grade UPDATE by the teacher who entered it (owner)', async () => {
@@ -789,7 +996,8 @@ describe('SyncUpsertService', () => {
   // tombstone still occupies the slot. The dedup lookups must therefore see
   // soft-deleted rows — filtering `deleted_at: null` would miss the tombstone,
   // fall through to create, and hit P2002 (→ 500 → the offline mark self-evicts
-  // and is silently lost). A replay over a tombstone must update it instead.
+  // and is silently lost). Positive create intent revives that occupied slot;
+  // an absent intent remains a replay and must leave the deletion authoritative.
   it('revives a tombstone when a fresh no-base client id hits only by natural key', async () => {
     const deletedAt = new Date('2026-05-15T00:00:00.000Z');
     tx.grades.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(
@@ -809,6 +1017,7 @@ describe('SyncUpsertService', () => {
       letter_grade: 'A',
       remarks: 'fresh-offline-revival',
       _base_updated_at: undefined,
+      _client_intent: 'create',
     };
 
     const res = await service.upsert(
@@ -879,28 +1088,48 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });
 
-  it('revives a soft-deleted grade tombstone on replay instead of colliding on the unique index', async () => {
-    // Natural-key dedup (the second lookup) returns the soft-deleted row.
-    tx.grades.findFirst
-      .mockResolvedValueOnce(null) // id lookup: this replay uses a fresh client id
-      .mockResolvedValueOnce(
-        existingGrade({
-          id: 'tombstone-grade-id',
-          deleted_at: new Date('2026-05-15T00:00:00Z'),
-        }),
-      );
-    const res = await service.upsert('grades', gradeRaw(), USER, TENANT);
-    expect(res.created).toBe(false);
-    // Updates the tombstone — never creates a duplicate that would hit P2002.
-    expect(tx.grades.create).not.toHaveBeenCalled();
-    expect(tx.grades.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'tombstone-grade-id' } }),
+  it('does not let a stale no-intent replay resurrect a soft-deleted grade', async () => {
+    const deletedAt = new Date('2026-06-04T09:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'TOMBSTONE-DELETION-IS-LATER-STATE',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    tx.grades.findFirst.mockResolvedValue(stored);
+
+    const res = await service.upsert(
+      'grades',
+      {
+        ...gradeRaw(),
+        marks_obtained: 33,
+        letter_grade: 'E',
+        remarks: 'STALE-REPLAY-MUST-NOT-RESURRECT',
+        _base_updated_at: undefined,
+      },
+      USER,
+      TENANT,
+      TEACHER,
     );
-    // R23: the update RESURRECTS the tombstone (deleted_at:null) so an offline
-    // re-entry over a soft-deleted slot is not silently lost (the client would
-    // otherwise ack the op while the mark stayed hidden). Mirrors online upsert.
-    const updateData = tx.grades.update.mock.calls[0][0].data;
-    expect(updateData.deleted_at).toBeNull();
+
+    expect(stored).toMatchObject({
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'TOMBSTONE-DELETION-IS-LATER-STATE',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
+    });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+    expect(res).toEqual({
+      success: true,
+      id: U.id,
+      server_updated_at: deletedAt.toISOString(),
+      created: false,
+    });
   });
 
   it('dedup lookups do NOT filter out soft-deleted rows (tombstone visible)', async () => {

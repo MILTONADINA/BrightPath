@@ -116,9 +116,8 @@ void main() {
     // backend (assertNoConflict) re-compares it against the still-newer server
     // `updated_at` and returns ANOTHER 409 — an infinite conflict loop where
     // the user's edit is never persisted. The fix strips the optimistic-
-    // concurrency sentinels so the replay is an unconditional client-wins write
-    // (assertNoConflict short-circuits when no base is supplied) while keeping
-    // every user field.
+    // concurrency sentinels and adds positive overwrite intent so the replay is
+    // an explicit client-wins write while keeping every user field.
     test(
         'a kept-mine requeue drops _base_updated_at/_version so a replay would '
         'NOT re-conflict, but keeps the user field values', () async {
@@ -141,10 +140,11 @@ void main() {
       await manager.requeueConflicted();
 
       final op = manager.pending.single;
-      // Base version sentinels are gone -> backend assertNoConflict returns
-      // early (client write wins) -> the replay SYNCS instead of re-conflicting.
+      // Base sentinels are gone and positive intent selects the backend's
+      // overwrite branch, so the replay syncs instead of re-conflicting.
       expect(op.data.containsKey('_base_updated_at'), isFalse);
       expect(op.data.containsKey('_version'), isFalse);
+      expect(op.data['_client_intent'], 'overwrite');
       // The user's field values are preserved verbatim (last-write-wins).
       expect(op.data['id'], 'student-7');
       expect(op.data['mark'], 91);
@@ -177,6 +177,10 @@ void main() {
       expect(original.containsKey('_base_updated_at'), isTrue);
       expect(
         manager.pending.single.data.containsKey('_base_updated_at'),
+        isFalse,
+      );
+      expect(
+        manager.pending.single.data.containsKey('_client_intent'),
         isFalse,
       );
     });

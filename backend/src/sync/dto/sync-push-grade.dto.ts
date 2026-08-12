@@ -7,9 +7,15 @@ import {
   IsString,
   IsOptional,
   IsISO8601,
+  IsEnum,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export enum SyncGradeClientIntent {
+  Overwrite = 'overwrite',
+  Create = 'create',
+}
 
 /**
  * Field-whitelisted sync-push payload for `grades`. tenant_id, entered_by,
@@ -83,6 +89,15 @@ export class SyncPushGradeDto {
   @IsOptional()
   @IsISO8601()
   _base_updated_at?: string;
+
+  @ApiPropertyOptional({
+    enum: SyncGradeClientIntent,
+    description:
+      'Explicit client write intent; omitted payloads retain strict replay semantics',
+  })
+  @IsOptional()
+  @IsEnum(SyncGradeClientIntent)
+  _client_intent?: SyncGradeClientIntent;
 
   @ApiPropertyOptional({ maxLength: 50 })
   @IsOptional()

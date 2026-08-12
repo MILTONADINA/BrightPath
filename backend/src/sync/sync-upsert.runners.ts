@@ -4,7 +4,10 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
-import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
+import {
+  SyncGradeClientIntent,
+  SyncPushGradeDto,
+} from './dto/sync-push-grade.dto';
 import {
   assertNoConflict,
   assertOwnedInTenant,
@@ -205,10 +208,9 @@ export async function upsertGrade(
     // soft-deleted tombstone still occupies the slot. Filtering tombstones out
     // would make both lookups miss them and fall through to `create`, hitting
     // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
-    // the tombstone lets a genuinely fresh natural-key create revive it without
-    // colliding on the unique index. A same-ID tombstone can still be a delayed
-    // replay of the deleted create, so it remains a strict no-op unless the
-    // client supplies an explicit base version.
+    // the tombstone lets an explicit `create` intent revive the occupied slot
+    // without colliding on the unique index. With no intent, both same-ID and
+    // natural-key tombstone hits remain strict replay no-ops.
     const existingById = await tx.grades.findFirst({
       where: { id: dto.id, tenant_id: tenantId },
     });
@@ -249,15 +251,25 @@ export async function upsertGrade(
     if (existing) {
       assertSameGradeIdentity(existing, dto);
 
-      // A no-base payload is replay-shaped unless it MISSED its client ID and
-      // found a deleted slot only by natural key. That mismatch proves this is a
-      // fresh create intent, not a response-lost replay of the tombstoned row,
-      // so it may continue to the resurrection update below. Same-ID replays and
-      // live natural-key collisions stay strict no-ops: overwriting either could
-      // replace a later correction with stale create data.
-      const freshNaturalKeyRevival =
-        existingById === null && existing.deleted_at != null;
-      if (!dto._base_updated_at && !freshNaturalKeyRevival) {
+      // Intent is positive, never inferred from an absent base. Old/no-intent
+      // payloads remain strict replay no-ops, including tombstones. `create`
+      // only proves a fresh write when it finds a deleted slot; on a live row it
+      // can itself be a response-lost create replay and must remain a no-op.
+      const intentionalOverwrite =
+        dto._client_intent === SyncGradeClientIntent.Overwrite;
+      const intentionalRevival =
+        existing.deleted_at != null &&
+        dto._client_intent === SyncGradeClientIntent.Create;
+      const tombstoneReplay =
+        existing.deleted_at != null &&
+        !intentionalOverwrite &&
+        !intentionalRevival;
+      const noBaseReplay =
+        !dto._base_updated_at && !intentionalOverwrite && !intentionalRevival;
+      if (tombstoneReplay || noBaseReplay) {
+        // A base-bearing tombstone edit still gets ordinary 409 detection, but
+        // even a non-stale replay cannot resurrect without positive intent.
+        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
         await assertSyncGradeMutable(
           prisma,
           tenantId,
@@ -274,7 +286,7 @@ export async function upsertGrade(
       // (grades-crud.update / grades-upsert reject a verified target with
       // GRADE_LOCKED). Without this the sync route silently rewrites a published
       // transcript mark (verified_by/verified_at persist). A soft-deleted
-      // tombstone (deleted_at set) is exempt — updating it keeps it deleted.
+      // tombstone is exempt only after explicit intent admits its revival.
       if (existing.verified_at && !existing.deleted_at)
         throw new DomainException(
           ErrorCode.GRADE_LOCKED,
@@ -296,10 +308,9 @@ export async function upsertGrade(
       );
       const u = await tx.grades.update({
         where: { id: existing.id },
-        // Resurrect a soft-deleted tombstone (deleted_at:null) — mirror the
-        // online GradesUpsertService. Without it, an offline re-entry over a
-        // deleted slot updates a hidden row and the mark is silently lost (the
-        // client acks the op). No-op on a live grade.
+        // Explicit create/overwrite intent resurrects a soft-deleted tombstone
+        // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
+        // tombstone replays returned above and never reach this update.
         //
         // Only touch `points` when the payload EXPLICITLY carries it — an
         // offline edit that omits points (the common case) must preserve the

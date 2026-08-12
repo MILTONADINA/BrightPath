@@ -12,7 +12,8 @@
 //   grades → SyncPushGradeDto
 //     required: id, student_id, subject_id, assessment_id, class_section_id,
 //               term_id, marks_obtained, max_marks
-//     optional: letter_grade, points, remarks, _base_updated_at, _version
+//     optional: letter_grade, points, remarks, _base_updated_at, _version,
+//               _client_intent
 //
 // If the Flutter producers ever drift from these field sets the replay 400s and
 // the offline write is permanently lost. These tests assert the produced keys
@@ -52,6 +53,7 @@ const _gradeAllowed = {
   'remarks',
   '_base_updated_at',
   '_version',
+  '_client_intent',
 };
 const _gradeRequired = {
   'id',
@@ -320,6 +322,7 @@ void main() {
       expect(op.data['max_marks'], 100);
       expect(op.data['letter_grade'], 'B');
       expect(op.data['remarks'], 'good');
+      expect(op.data['_client_intent'], 'create');
     });
 
     test('optional fields omitted when null', () {
@@ -336,6 +339,23 @@ void main() {
       expect(minimal.data.containsKey('letter_grade'), isFalse);
       expect(minimal.data.containsKey('remarks'), isFalse);
       expect(minimal.data.containsKey('_base_updated_at'), isFalse);
+      expect(minimal.data['_client_intent'], 'create');
+    });
+
+    test('an edit with a server base does not claim fresh-create intent', () {
+      final edit = SyncPayloads.gradeOp(
+        studentId: 's1',
+        subjectId: 'subj-1',
+        assessmentId: 'assess-1',
+        classSectionId: 'sec-1',
+        termId: 'term-1',
+        marksObtained: 75,
+        maxMarks: 100,
+        tenantId: 'tenant-1',
+        baseUpdatedAt: '2026-06-01T00:00:00.000Z',
+      );
+      expect(edit.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
+      expect(edit.data.containsKey('_client_intent'), isFalse);
     });
 
     test('stable id deterministic per (assessment,student,term)', () {

@@ -70,5 +70,6 @@ class ClinicVisitHistoryCache {
 DateTime _sortInstant(ClinicVisit visit) =>
     DateTime.tryParse(visit.createdAt ?? '') ??
     DateTime.tryParse(
-        '${visit.visitDate ?? ''}T${visit.visitTime ?? '00:00'}') ??
+      '${visit.visitDate ?? ''}T${visit.visitTime ?? '00:00'}',
+    ) ??
     DateTime.fromMillisecondsSinceEpoch(0);

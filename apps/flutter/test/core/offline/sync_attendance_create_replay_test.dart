@@ -151,7 +151,7 @@ void main() {
     expect(queue.all, hasLength(1));
     expect(queue.all.single.status, SyncStatus.conflicted);
     final retainedEntries =
-        (queue.all.single.data['entries'] as List).cast<Map>();
+        (queue.all.single.data['entries'] as List).cast<Map<String, dynamic>>();
     expect(retainedEntries, hasLength(1));
     expect(retainedEntries.single['student_id'], 'student-1');
     expect(retainedEntries.single['status'], 'absent');

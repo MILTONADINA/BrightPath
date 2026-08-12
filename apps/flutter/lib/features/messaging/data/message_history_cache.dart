@@ -38,7 +38,7 @@ class MessageHistoryCache {
     required String conversationId,
   }) async {
     final prefix = _scopePrefix(tenantId, userId, conversationId);
-    final markerId = '${prefix}#synced';
+    final markerId = '$prefix#synced';
     final records = await _dao.getAllForTenant(tenantId);
     final messages = <Message>[];
     DateTime? cachedAt;
@@ -75,7 +75,7 @@ class MessageHistoryCache {
     final syncedAt = DateTime.now().toUtc();
     final records = <CachedMessagesCompanion>[
       CachedMessagesCompanion(
-        id: Value('${prefix}#synced'),
+        id: Value('$prefix#synced'),
         data: const Value('{"_brightpath_message_sync":true}'),
         tenantId: Value(tenantId),
         syncedAt: Value(syncedAt),

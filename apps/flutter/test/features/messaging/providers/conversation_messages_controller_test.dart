@@ -7,7 +7,6 @@ import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
-import 'package:brightpath/features/messaging/providers/conversation_messages_realtime.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -380,8 +379,10 @@ void main() {
       }
 
       expect(repo.listCalls, hasLength(3));
-      expect(repo.listCalls.map((call) => call.after),
-          [null, null, 'cursor-after-m003']);
+      expect(
+        repo.listCalls.map((call) => call.after),
+        [null, null, 'cursor-after-m003'],
+      );
       expect(ctrl.state.messages, hasLength(53));
       expect(
         ctrl.state.messages.map((message) => message.id),
@@ -394,9 +395,10 @@ void main() {
         'gap-message-2',
       );
       expect(
-          repo.listCalls
-              .any((call) => call.after == 'must-not-fetch-older-history'),
-          isFalse);
+        repo.listCalls
+            .any((call) => call.after == 'must-not-fetch-older-history'),
+        isFalse,
+      );
       ctrl.dispose();
     });
 
@@ -453,8 +455,9 @@ void main() {
       ]);
       expect(ctrl.state.messages[1].content, 'missed');
       expect(
-          ctrl.state.messages.any((message) => message.id == 'overreach-row'),
-          isFalse);
+        ctrl.state.messages.any((message) => message.id == 'overreach-row'),
+        isFalse,
+      );
       ctrl.dispose();
     });
 

@@ -39,8 +39,11 @@ Future<List<ClinicVisit>> _cachedVisits(Ref ref, _ClinicOwner? owner) =>
             );
 
 Future<void> _cacheVisits(
-    Ref ref, _ClinicOwner? owner, List<ClinicVisit> visits,
-    {String? replaceVisitDate}) async {
+  Ref ref,
+  _ClinicOwner? owner,
+  List<ClinicVisit> visits, {
+  String? replaceVisitDate,
+}) async {
   if (owner == null) return;
   try {
     await ref.read(clinicVisitHistoryCacheProvider).store(

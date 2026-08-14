@@ -39,6 +39,7 @@ class SyncQueueStateMutations {
     q[i]
       ..status = SyncStatus.syncing
       ..leaseAcquiredAt = now
+      ..connectivityRetryNotBeforeAt = null
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
       ..rateLimitObservedAt = null;
@@ -78,6 +79,7 @@ class SyncQueueStateMutations {
       ..retries = permanent ? maxRetries : op.retries + 1
       ..lastError = error
       ..lastAttemptAt = now
+      ..connectivityRetryNotBeforeAt = null
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
       ..rateLimitObservedAt = null
@@ -113,6 +115,7 @@ class SyncQueueStateMutations {
     op.data.addAll(dataPatch);
     op
       ..status = SyncStatus.conflicted
+      ..connectivityRetryNotBeforeAt = null
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
       ..rateLimitObservedAt = null
@@ -133,6 +136,7 @@ class SyncQueueStateMutations {
     op
       ..leaseAcquiredAt = null
       ..lastAttemptAt = now
+      ..connectivityRetryNotBeforeAt = null
       ..retryNotBeforeAt = null
       ..rateLimitBucket = null
       ..rateLimitObservedAt = null
@@ -159,6 +163,7 @@ class SyncQueueStateMutations {
         ..status = SyncStatus.pending
         ..retries = 0
         ..lastAttemptAt = null
+        ..connectivityRetryNotBeforeAt = null
         ..retryNotBeforeAt = null
         ..rateLimitBucket = null
         ..rateLimitObservedAt = null

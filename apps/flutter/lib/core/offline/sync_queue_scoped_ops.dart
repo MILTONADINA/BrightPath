@@ -67,6 +67,24 @@ extension SyncQueueScopedOps on SyncQueueManager {
         ),
       );
 
+  /// Pause after an unreachable-server failure without charging the operation's
+  /// permanent-failure retry budget.
+  Future<void> deferConnectivity(
+    String id,
+    int retryNotBeforeAt,
+    int observedAt,
+    String note,
+  ) =>
+      _mutate(
+        (q) => SyncConnectivityMutations.defer(
+          q,
+          id,
+          retryNotBeforeAt,
+          observedAt,
+          note,
+        ),
+      );
+
   /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
   /// banner's "Tap to retry". Returns the count.
   Future<int> requeueFailed({String? userId, String? tenantId}) => _mutate(

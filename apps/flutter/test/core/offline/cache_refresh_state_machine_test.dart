@@ -31,6 +31,15 @@ void main() {
       await proveD6(6606);
     });
 
+    test('D7/P11 endpoint throttles do not cross replay handlers', () async {
+      await proveD7(7707);
+    });
+
+    test('D8/P12 connectivity backoff bounds requests and preserves replay',
+        () async {
+      await proveD8(8808);
+    });
+
     test('P1-P9 hold for 200 sequences of 32 generated operations', () async {
       await runRandomStateMachineBudget();
     }, timeout: const Timeout(Duration(seconds: 55)));

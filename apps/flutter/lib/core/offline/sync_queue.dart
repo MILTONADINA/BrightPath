@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/app_secure_storage.dart';
+import 'sync_connectivity_mutations.dart';
 import 'sync_operation.dart';
 import 'sync_queue_conflict_mutations.dart';
 import 'sync_queue_lock.dart';

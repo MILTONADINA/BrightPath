@@ -8,6 +8,7 @@ import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/cache_refresh_contract.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_pending_overlay.dart';
@@ -24,7 +25,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState, Headers;
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
@@ -979,6 +980,168 @@ Future<void> proveD6(int seed) => runPropertyTrace(seed, (trace) async {
           seed,
           trace,
           'anchored partial attendance did not replay exactly once',
+        );
+      }
+    });
+
+Future<void> proveD7(int seed) => runPropertyTrace(seed, (trace) async {
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      final chat = makeOp(id: 'state-chat', table: 'messages').copyWith(
+        tenantId: stateMachineTenant,
+        userId: stateMachineUser,
+        data: const {
+          'conversationId': stateMachineConversation,
+          'content': 'routine update',
+          'clientMessageId': 'state-chat',
+        },
+      );
+      final incident = makeOp(id: 'state-incident', table: 'messages').copyWith(
+        tenantId: stateMachineTenant,
+        userId: stateMachineUser,
+        data: const {
+          offlineActionKey: createSecurityIncidentOfflineAction,
+          'id': 'state-incident',
+          'description': 'perimeter breach',
+        },
+      );
+      await queue.enqueue(chat);
+      await queue.enqueue(incident);
+      trace.add(const CacheOperation(
+        CacheOperationKind.serverInsert,
+        'queue:chat+security-incident',
+      ));
+      var chatRequests = 0;
+      var incidentRequests = 0;
+      Future<void> replay(SyncOperation operation) async {
+        if (operation.data[offlineActionKey] ==
+            createSecurityIncidentOfflineAction) {
+          incidentRequests++;
+          return;
+        }
+        chatRequests++;
+        final request = RequestOptions(method: 'POST', path: '/messages');
+        throw DioException(
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: 429,
+            headers: Headers.fromMap({
+              'retry-after-long': ['86400'],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+
+      final service = SyncService(
+        api: RecordingApiClient(),
+        queue: queue,
+        currentTenantId: () => stateMachineTenant,
+        currentUserId: () => stateMachineUser,
+        allowLegacyUnownedOperations: false,
+        messageReplay: replay,
+      );
+      await service.processQueue();
+      trace.add(const CacheOperation(
+        CacheOperationKind.completeLoad,
+        'queue:chat-rate-limited',
+      ));
+      await service.processQueue();
+      trace.add(const CacheOperation(
+        CacheOperationKind.goOnline,
+        'queue:security-incident-replay',
+      ));
+      if (chatRequests != 1 ||
+          incidentRequests != 1 ||
+          queue.all.length != 1 ||
+          queue.all.single.id != chat.id) {
+        _fail(
+          'P11',
+          seed,
+          trace,
+          'chat quota crossed handler boundary: chat=$chatRequests '
+              'incident=$incidentRequests retained=${queue.all.map((op) => op.id)}',
+        );
+      }
+    });
+
+class _StateMachineConnectivityApi extends ApiClient {
+  _StateMachineConnectivityApi() : super(storage: FakeSecureStorage());
+
+  bool offline = true;
+  int requests = 0;
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    requests++;
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+Future<void> proveD8(int seed) => runPropertyTrace(seed, (trace) async {
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      for (var index = 0; index < 3; index++) {
+        await queue.enqueue(
+          makeOp(id: 'network-$index').copyWith(
+            tenantId: stateMachineTenant,
+            userId: stateMachineUser,
+          ),
+        );
+      }
+      final api = _StateMachineConnectivityApi();
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        currentTenantId: () => stateMachineTenant,
+        currentUserId: () => stateMachineUser,
+        allowLegacyUnownedOperations: false,
+      );
+      trace.add(const CacheOperation(CacheOperationKind.goOffline, 'queue'));
+      await service.processQueue();
+      await service.processQueue();
+      trace.add(CacheOperation(
+        CacheOperationKind.completeLoad,
+        'queue:offline-requests=${api.requests}',
+      ));
+      if (api.requests != 1 ||
+          queue.all.length != 3 ||
+          queue.all.any((operation) => operation.retries != 0)) {
+        _fail(
+          'P12',
+          seed,
+          trace,
+          'connectivity drain spun or charged writes: requests=${api.requests} '
+              'retries=${queue.all.map((operation) => operation.retries)}',
+        );
+      }
+
+      api.offline = false;
+      trace.add(const CacheOperation(CacheOperationKind.goOnline, 'queue'));
+      final processed = await service.processQueue(connectivityRestored: true);
+      if (processed != 3 || api.requests != 4 || queue.all.isNotEmpty) {
+        _fail(
+          'P12',
+          seed,
+          trace,
+          'reconnect did not replay exactly once: processed=$processed '
+              'requests=${api.requests} retained=${queue.all.length}',
         );
       }
     });

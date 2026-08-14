@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'sync_operation.dart';
+import 'sync_replay_actions.dart';
 
 /// Stable client representation of Nest throttler handler buckets.
 ///
@@ -16,6 +17,8 @@ class SyncRateLimitBuckets {
   static const attendanceRecordRead = 'attendance:record-read';
   static const clinicCreate = 'clinic-visits:create';
   static const messageSend = 'messages:send';
+  static const conversationCreate = 'conversations:create';
+  static const securityIncidentCreate = 'security-incidents:create';
   static const fileReserve = 'files:upload-url';
   static const fileConfirm = 'files:confirm';
   static const fileRead = 'files:read';
@@ -39,6 +42,10 @@ class SyncRateLimitBuckets {
     }
     if (method == 'POST' && path == '/clinic-visits') return clinicCreate;
     if (method == 'POST' && path == '/messages') return messageSend;
+    if (method == 'POST' && path == '/conversations') return conversationCreate;
+    if (method == 'POST' && path == '/security-ops/incidents') {
+      return securityIncidentCreate;
+    }
     if (method == 'POST' && path == '/files/upload-url') return fileReserve;
     if (method == 'POST' && path == '/files/confirm') return fileConfirm;
     if (method == 'GET' && _fileItemPath.hasMatch(path)) return fileRead;
@@ -53,6 +60,13 @@ class SyncRateLimitBuckets {
   /// operation-local because they are not a BrightPath authenticated quota.
   static Set<String> possibleFor(SyncOperation operation) {
     final possible = <String>{_operationOnly(operation)};
+    final offlineAction = operation.data[offlineActionKey];
+    if (offlineAction == createSecurityIncidentOfflineAction) {
+      return possible..add(securityIncidentCreate);
+    }
+    if (offlineAction == createConversationOfflineAction) {
+      return possible..add(conversationCreate);
+    }
     if (operation.table == 'messages') return possible..add(messageSend);
     if (operation.table == 'file_uploads') {
       if (operation.data['confirmedFileId'] is! String) {

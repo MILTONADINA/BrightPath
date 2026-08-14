@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_retry_policy.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -166,6 +167,48 @@ void main() {
       expect(
         SyncRateLimitBuckets.possibleFor(reservedBeforePut),
         contains(SyncRateLimitBuckets.fileReserve),
+      );
+    });
+
+    test('custom message-channel actions use their actual endpoint buckets',
+        () {
+      final incident = makeOp(id: 'incident', table: 'messages').copyWith(
+        data: const {
+          offlineActionKey: createSecurityIncidentOfflineAction,
+        },
+      );
+      final conversation =
+          makeOp(id: 'conversation', table: 'messages').copyWith(
+        data: const {
+          offlineActionKey: createConversationOfflineAction,
+        },
+      );
+
+      expect(
+        SyncRateLimitBuckets.possibleFor(incident),
+        contains(SyncRateLimitBuckets.securityIncidentCreate),
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(incident),
+        isNot(contains(SyncRateLimitBuckets.messageSend)),
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(conversation),
+        contains(SyncRateLimitBuckets.conversationCreate),
+      );
+      expect(
+        SyncRateLimitBuckets.failedFor(
+          failure('POST', '/api/v1/security-ops/incidents'),
+          incident,
+        ),
+        SyncRateLimitBuckets.securityIncidentCreate,
+      );
+      expect(
+        SyncRateLimitBuckets.failedFor(
+          failure('POST', '/conversations'),
+          conversation,
+        ),
+        SyncRateLimitBuckets.conversationCreate,
       );
     });
   });
@@ -356,6 +399,162 @@ void main() {
       expect(
         queue.all.map((op) => op.id).toSet(),
         {'message-1', 'message-2'},
+      );
+    });
+
+    test('a chat quota does not delay a queued security incident', () async {
+      final api = RecordingApiClient();
+      final chat = makeOp(id: 'chat', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Hello',
+          'clientMessageId': 'chat',
+        },
+      );
+      final incident = makeOp(id: 'incident', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          offlineActionKey: createSecurityIncidentOfflineAction,
+          'id': 'incident-1',
+          'description': 'Gate breach',
+        },
+      );
+      final queue = await makeQueue([chat, incident]);
+      var chatRequests = 0;
+      var incidentRequests = 0;
+      Future<void> replay(SyncOperation operation) async {
+        if (operation.data[offlineActionKey] ==
+            createSecurityIncidentOfflineAction) {
+          incidentRequests++;
+          return;
+        }
+        chatRequests++;
+        final request = RequestOptions(method: 'POST', path: '/messages');
+        throw DioException(
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: 429,
+            headers: Headers.fromMap({
+              'retry-after-long': ['86400'],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-a',
+        currentTenantId: () => 'tenant-1',
+        messageReplay: replay,
+      );
+      await service.processQueue();
+      await queue.enqueue(
+        incident.copyWith(
+          id: 'incident-after',
+          entityId: 'entity-incident-after',
+          data: const {
+            offlineActionKey: createSecurityIncidentOfflineAction,
+            'id': 'incident-2',
+            'description': 'Fence cut',
+          },
+        ),
+      );
+      expect(
+        queue.all
+            .singleWhere((operation) => operation.id == 'incident-after')
+            .retryNotBeforeAt,
+        isNull,
+      );
+      await service.processQueue();
+
+      expect(chatRequests, 1, reason: 'the chat must honor Retry-After');
+      expect(incidentRequests, 2,
+          reason: 'both safety reports are independent');
+      expect(queue.all.map((operation) => operation.id), ['chat']);
+    });
+
+    test('a security quota still backs off the same incident handler',
+        () async {
+      final api = RecordingApiClient();
+      SyncOperation incident(String id) =>
+          makeOp(id: id, table: 'messages').copyWith(
+            userId: 'user-a',
+            data: {
+              offlineActionKey: createSecurityIncidentOfflineAction,
+              'id': id,
+            },
+          );
+      final chat = makeOp(id: 'chat', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Hello',
+          'clientMessageId': 'chat',
+        },
+      );
+      final queue = await makeQueue([
+        incident('incident-1'),
+        incident('incident-2'),
+        chat,
+      ]);
+      var incidentRequests = 0;
+      var chatRequests = 0;
+      Future<void> replay(SyncOperation operation) async {
+        if (operation.data[offlineActionKey] !=
+            createSecurityIncidentOfflineAction) {
+          chatRequests++;
+          return;
+        }
+        incidentRequests++;
+        final request = RequestOptions(
+          method: 'POST',
+          path: '/security-ops/incidents',
+        );
+        throw DioException(
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: 429,
+            headers: Headers.fromMap({
+              'retry-after': ['60'],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-a',
+        currentTenantId: () => 'tenant-1',
+        messageReplay: replay,
+      );
+      await service.processQueue();
+      await service.processQueue();
+
+      final incidents = queue.all.where(
+        (operation) =>
+            operation.data[offlineActionKey] ==
+            createSecurityIncidentOfflineAction,
+      );
+      expect(incidentRequests, 1);
+      expect(chatRequests, 1, reason: 'chat uses a different handler');
+      expect(
+        incidents.map((operation) => operation.retryNotBeforeAt).toSet(),
+        hasLength(1),
+      );
+      expect(
+        incidents.every(
+          (operation) =>
+              operation.rateLimitBucket ==
+              SyncRateLimitBuckets.securityIncidentCreate,
+        ),
+        isTrue,
       );
     });
 

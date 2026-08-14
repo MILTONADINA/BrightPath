@@ -1,11 +1,15 @@
 import 'dart:io' show HttpDate, SocketException;
 import 'package:dio/dio.dart';
 
+import 'sync_operation.dart';
+
 /// Retry/backoff policy for the offline sync drain. Extracted from SyncService
 /// so the service stays under the file-size budget and the policy is unit-
 /// testable in isolation.
 class SyncRetryPolicy {
   const SyncRetryPolicy._();
+
+  static const connectivityBackoff = Duration(seconds: 30);
 
   /// Exponential backoff delay in milliseconds.
   /// Attempt 0: immediate, 1: 30s, 2: 2min, 3: 10min, 4+: 30min cap.
@@ -70,5 +74,14 @@ class SyncRetryPolicy {
       default:
         return false;
     }
+  }
+
+  /// A corrected backward wall clock must release a short connectivity delay,
+  /// not wedge the queue behind a now-implausible future timestamp.
+  static bool connectivityBackoffActive(SyncOperation operation, int now) {
+    final deadline = operation.connectivityRetryNotBeforeAt;
+    if (deadline == null || deadline <= now) return false;
+    final observedAt = operation.lastAttemptAt;
+    return observedAt == null || observedAt <= now;
   }
 }

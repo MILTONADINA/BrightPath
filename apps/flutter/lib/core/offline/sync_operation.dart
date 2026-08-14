@@ -40,6 +40,11 @@ class SyncOperation {
   /// attempt; falls back to [timestamp] when computing the next retry window.
   int? lastAttemptAt;
 
+  /// Earliest replay after a connectivity-class failure. This is separate from
+  /// [retries] because an unreachable server must never exhaust the permanent
+  /// failure budget, and separate from the endpoint-scoped HTTP 429 deadline.
+  int? connectivityRetryNotBeforeAt;
+
   /// Earliest wall-clock ms when this operation may be retried after an HTTP
   /// 429. Persisted so app restarts/background isolates honor Retry-After
   /// without consuming the operation's permanent failure budget.
@@ -72,6 +77,7 @@ class SyncOperation {
     this.superseded = false,
     this.lastError,
     this.lastAttemptAt,
+    this.connectivityRetryNotBeforeAt,
     this.retryNotBeforeAt,
     this.rateLimitBucket,
     this.rateLimitObservedAt,
@@ -94,6 +100,7 @@ class SyncOperation {
     String? userId,
     String? lastError,
     int? lastAttemptAt,
+    int? connectivityRetryNotBeforeAt,
     int? retryNotBeforeAt,
     String? rateLimitBucket,
     int? rateLimitObservedAt,
@@ -113,6 +120,8 @@ class SyncOperation {
       superseded: superseded ?? this.superseded,
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+      connectivityRetryNotBeforeAt:
+          connectivityRetryNotBeforeAt ?? this.connectivityRetryNotBeforeAt,
       retryNotBeforeAt: retryNotBeforeAt ?? this.retryNotBeforeAt,
       rateLimitBucket: rateLimitBucket ?? this.rateLimitBucket,
       rateLimitObservedAt: rateLimitObservedAt ?? this.rateLimitObservedAt,
@@ -136,6 +145,7 @@ class SyncOperation {
         'userId': userId,
         'lastError': lastError,
         'lastAttemptAt': lastAttemptAt,
+        'connectivityRetryNotBeforeAt': connectivityRetryNotBeforeAt,
         'retryNotBeforeAt': retryNotBeforeAt,
         'rateLimitBucket': rateLimitBucket,
         'rateLimitObservedAt': rateLimitObservedAt,
@@ -166,6 +176,8 @@ class SyncOperation {
       superseded: (json['superseded'] as bool?) ?? false,
       lastError: json['lastError'] as String?,
       lastAttemptAt: json['lastAttemptAt'] as int?,
+      connectivityRetryNotBeforeAt:
+          json['connectivityRetryNotBeforeAt'] as int?,
       // Pre-bucket/pre-anchor builds cannot safely scope or rebase the stored
       // absolute timestamp. Release it for one server-enforced probe; any
       // active quota immediately recreates a complete, scoped tuple.

@@ -78,7 +78,7 @@ class SyncService {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
         debugPrint('[SyncService] Connectivity restored — immediate sync');
-        await processQueue();
+        await processQueue(connectivityRestored: true);
       }
       _wasOffline = !isOnline;
     });
@@ -91,8 +91,10 @@ class SyncService {
     _connectivitySub = null;
   }
 
-  /// Process all due pending operations (subject to backoff + user fencing).
-  Future<int> processQueue({bool force = false}) async {
+  Future<int> processQueue({
+    bool force = false,
+    bool connectivityRestored = false,
+  }) async {
     if (_isSyncing) return 0;
     _isSyncing = true;
     int processed = 0;
@@ -121,14 +123,16 @@ class SyncService {
                 (op.tenantId.isNotEmpty && op.tenantId != sessionTenant))) {
           continue;
         }
-        // F-007: backoff anchored to the LAST ATTEMPT, not creation time, so a
-        // long-offline op isn't deemed "due" the instant it's created.
+        // F-007: anchor backoff to the last attempt, not creation time.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
         final recordedAnchor = op.lastAttemptAt ?? op.timestamp;
         // A corrected device clock must not wedge the mutation until a bogus
         // future wall-clock value catches up. Treat future anchors as due now.
         final anchor = recordedAnchor > now ? now - backoffMs : recordedAnchor;
         if ((op.retryNotBeforeAt ?? 0) > now) continue;
+        if (!force &&
+            !connectivityRestored &&
+            SyncRetryPolicy.connectivityBackoffActive(op, now)) break;
         if (!force && op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.

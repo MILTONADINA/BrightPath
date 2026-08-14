@@ -68,10 +68,18 @@ Future<bool> handleSyncDioFailure(
     return false;
   }
   if (SyncRetryPolicy.isConnectivityError(error)) {
-    // The request never reached the server, so re-anchor without consuming a
-    // permanent retry. A superseded op is dropped on the next drain.
-    await queue.touchAttempt(op.id, 'offline: ${error.type.name}');
-    return false;
+    // The request never reached the server. Pause the shared-network drain but
+    // do not consume the operation's permanent-failure budget.
+    final observedAt = DateTime.now();
+    await queue.deferConnectivity(
+      op.id,
+      observedAt
+          .add(SyncRetryPolicy.connectivityBackoff)
+          .millisecondsSinceEpoch,
+      observedAt.millisecondsSinceEpoch,
+      'offline: ${error.type.name}',
+    );
+    return true;
   }
   await queue.markFailed(op.id, error.toString());
   return false;

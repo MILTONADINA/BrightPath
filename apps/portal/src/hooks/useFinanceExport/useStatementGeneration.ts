@@ -63,14 +63,16 @@ export function useStatementGeneration() {
       }.html`;
       document.body.appendChild(link);
       link.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
 
       const printWindow = window.open(url, "_blank");
       if (printWindow) {
         printWindow.onload = () => {
           printWindow.print();
+          window.URL.revokeObjectURL(url);
         };
+      } else {
+        window.URL.revokeObjectURL(url);
       }
 
       toast.success(

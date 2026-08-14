@@ -2,7 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fetchInvoicesForExport, fetchPaymentsForExport } from '@/lib/api/financial';
+import {
+  fetchInvoicesForExport,
+  fetchPaymentsForExport,
+  fetchStudentsForStatements,
+  fetchStudentStatement,
+} from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchInvoicesForExport: vi.fn().mockResolvedValue([]),
@@ -337,5 +342,109 @@ describe('useStatementGeneration', () => {
   it('showStatementDialog defaults to false', () => {
     const { result } = renderHook(() => useStatementGeneration(), { wrapper });
     expect(result.current.showStatementDialog).toBe(false);
+  });
+
+  it('opens the live statement URL before revoking it and preserves the HTML download', async () => {
+    (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { id: 'student-print', full_name: 'Print Student', admission_number: 'ADM-PRINT' },
+    ]);
+    (fetchStudentStatement as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      invoices: [{ id: 'invoice-print', invoice_number: 'INV-PRINT', total_amount: 750 }],
+      payments: [{ id: 'payment-print', invoice_id: 'invoice-print', amount: 250 }],
+      summary: { totalInvoiced: 750, totalPaid: 250, totalOutstanding: 500 },
+    });
+    const events: string[] = [];
+    let statementBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
+      events.push('create');
+      statementBlob = blob as Blob;
+      return 'blob:statement-print';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url: string) => {
+      events.push(`revoke:${url}`);
+    });
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      events.push('download');
+      downloads.push(`${this.download}|${this.href}`);
+    });
+    const printWindow = {
+      onload: null as null | (() => void),
+      print: vi.fn(() => events.push('print')),
+    };
+    vi.spyOn(window, 'open').mockImplementation((url?: string | URL, target?: string) => {
+      events.push(`open:${String(url)}:${target}`);
+      return printWindow as unknown as Window;
+    });
+
+    const { result } = renderHook(() => useStatementGeneration(), { wrapper });
+    await waitFor(() => expect(result.current.students).toHaveLength(1));
+    act(() => result.current.setSelectedStudent('student-print'));
+    await waitFor(() => expect(result.current.statementData?.payments).toHaveLength(1));
+
+    await act(async () => result.current.handleGenerateStatementPDF());
+
+    expect(statementBlob?.type).toBe('text/html');
+    expect(statementBlob?.size).toBeGreaterThan(100);
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0]).toContain('statement_ADM-PRINT_');
+    expect(downloads[0]).toContain('|blob:statement-print');
+    expect(events).toEqual([
+      'create',
+      'download',
+      'open:blob:statement-print:_blank',
+    ]);
+    expect(printWindow.print).not.toHaveBeenCalled();
+    expect(document.querySelector('a[download^="statement_ADM-PRINT_"]')).toBeNull();
+
+    printWindow.onload?.();
+
+    expect(printWindow.print).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([
+      'create',
+      'download',
+      'open:blob:statement-print:_blank',
+      'print',
+      'revoke:blob:statement-print',
+    ]);
+  });
+
+  it('preserves the download and revokes the URL when the print popup is blocked', async () => {
+    (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { id: 'student-download', full_name: 'Download Student', admission_number: 'ADM-DOWNLOAD' },
+    ]);
+    (fetchStudentStatement as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      invoices: [], payments: [],
+      summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+    });
+    const events: string[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+      events.push('create');
+      return 'blob:statement-download';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url: string) => {
+      events.push(`revoke:${url}`);
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      events.push('download');
+    });
+    vi.spyOn(window, 'open').mockImplementation((url?: string | URL, target?: string) => {
+      events.push(`open:${String(url)}:${target}`);
+      return null;
+    });
+
+    const { result } = renderHook(() => useStatementGeneration(), { wrapper });
+    await waitFor(() => expect(result.current.students).toHaveLength(1));
+    act(() => result.current.setSelectedStudent('student-download'));
+    await waitFor(() => expect(result.current.statementData?.summary.totalOutstanding).toBe(0));
+
+    await act(async () => result.current.handleGenerateStatementPDF());
+
+    expect(events).toEqual([
+      'create',
+      'download',
+      'open:blob:statement-download:_blank',
+      'revoke:blob:statement-download',
+    ]);
   });
 });

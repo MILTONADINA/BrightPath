@@ -27,7 +27,7 @@ export class TvetAssessmentsController {
   ) {}
 
   @Post('assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Create a competency assessment' })
   async createAssessment(
     @Body() dto: CreateCompetencyAssessmentDto,
@@ -35,14 +35,12 @@ export class TvetAssessmentsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // assessor_id FKs staff.id, not the auth user id (req.user.sub).
     // prettier-ignore
     const assessorId = await requireAssessorStaffId(this.prisma, req.user?.sub ?? '', tenantId);
-    return this.tvetService.createCompetencyAssessment({
-      ...dto,
-      tenant_id: tenantId,
-      assessor_id: assessorId,
-    });
+    // prettier-ignore
+    const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
+    // prettier-ignore
+    return this.tvetService.createCompetencyAssessment({ ...dto, tenant_id: tenantId, assessor_id: assessorId }, roles?.includes(UserRole.INSTRUCTOR) ? { userId: assessorId, roles } : undefined);
   }
 
   @Get('assessments')
@@ -60,7 +58,7 @@ export class TvetAssessmentsController {
   }
 
   @Patch('assessments/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Update a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   async updateAssessment(
@@ -71,7 +69,9 @@ export class TvetAssessmentsController {
     // prettier-ignore
     const staffId = await resolveAssessorStaffId(this.prisma, req.user?.sub ?? '', req.user?.tenant_id ?? '');
     // prettier-ignore
-    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: staffId ?? req.user?.sub ?? '', roles: req.userRoles });
+    const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
+    // prettier-ignore
+    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: staffId ?? req.user?.sub ?? '', roles });
   }
 
   @Delete('assessments/:id')

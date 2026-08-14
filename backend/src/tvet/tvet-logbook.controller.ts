@@ -97,9 +97,8 @@ export class TvetLogbookController {
     );
   }
 
-  // ========== INSTRUCTOR ==========
   @Get('instructor/units')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Get units assigned to the current instructor' })
   getInstructorUnits(@Req() req: Request) {
     return this.industry.getInstructorAssignedUnits(
@@ -109,7 +108,7 @@ export class TvetLogbookController {
   }
 
   @Get('instructor/pending-assessments')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Get pending assessment count for instructor' })
   getPendingAssessmentsCount(@Req() req: Request) {
     return this.industry.getPendingAssessmentsCount(
@@ -119,7 +118,7 @@ export class TvetLogbookController {
   }
 
   @Get('instructor/trainee-count')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Get trainee count for instructor' })
   getInstructorTraineeCount(@Req() req: Request) {
     return this.industry.getInstructorTraineeCount(
@@ -129,9 +128,22 @@ export class TvetLogbookController {
   }
 
   @Get('logbooks/pending-count')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
+  )
   @ApiOperation({ summary: 'Get count of logbooks pending approval' })
   getPendingLogbooksCount(@Req() req: Request) {
-    return this.industry.getPendingLogbooksCount(req.user?.tenant_id ?? '');
+    const authorized = (req as Request & { authorizedRoles?: string[] })
+      .authorizedRoles;
+    const instructorOnly =
+      authorized?.includes(UserRole.INSTRUCTOR) &&
+      !authorized.some((role) => role !== UserRole.INSTRUCTOR);
+    return this.industry.getPendingLogbooksCount(
+      req.user?.tenant_id ?? '',
+      instructorOnly ? (req.user?.sub ?? '') : undefined,
+    );
   }
 }

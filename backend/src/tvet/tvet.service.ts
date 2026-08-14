@@ -54,8 +54,9 @@ export class TvetService {
   // ---- COMPETENCY ASSESSMENTS ----
   createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
+    caller?: CompetencyAssessmentCaller,
   ) {
-    return this.assessments.createCompetencyAssessment(data);
+    return this.assessments.createCompetencyAssessment(data, caller);
   }
   findCompetencyAssessments(
     tenantId: string,

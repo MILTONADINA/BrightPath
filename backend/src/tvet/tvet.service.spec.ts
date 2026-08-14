@@ -76,6 +76,9 @@ describe('TvetService', () => {
     student_program_enrollments: {
       findFirst: jest.fn(),
     },
+    tvet_unit_instructor_assignments: {
+      findFirst: jest.fn(),
+    },
     staff: {
       count: jest.fn(),
     },
@@ -399,10 +402,13 @@ describe('TvetService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.competency_units.findFirst.mockResolvedValue({
         id: 'cu1',
+        program_id: 'program-1',
       });
       mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
         {
           id: 'en1',
+          student_id: 's1',
+          program_id: 'program-1',
         },
       );
       // No prior duplicate by default so the create path runs (idempotency).
@@ -501,7 +507,7 @@ describe('TvetService', () => {
       expect(mockPrismaService.competency_units.findFirst).toHaveBeenCalledWith(
         {
           where: { id: 'cu1', tenant_id: 't1' },
-          select: { id: true },
+          select: { id: true, program_id: true },
         },
       );
       expect(
@@ -523,7 +529,7 @@ describe('TvetService', () => {
         mockPrismaService.student_program_enrollments.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'en1', tenant_id: 't1' },
-        select: { id: true },
+        select: { id: true, student_id: true, program_id: true },
       });
       expect(
         mockPrismaService.competency_assessments.create,
@@ -575,6 +581,70 @@ describe('TvetService', () => {
       expect(dedupArgs.where.assessment_date).toBeInstanceOf(Date);
       expect(
         mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('lets an instructor create a tagged assessment for their assigned trainee', async () => {
+      seedOwnedFks();
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        { id: 'assignment-tagged-own' },
+      );
+      mockPrismaService.competency_assessments.create.mockResolvedValue({
+        id: 'assessment-tagged-assigned-trainee',
+      });
+
+      const result = await service.createCompetencyAssessment(
+        validInput as any,
+        { userId: 'a1', roles: ['instructor'] },
+      );
+
+      expect(result).toEqual({ id: 'assessment-tagged-assigned-trainee' });
+      expect(
+        mockPrismaService.tvet_unit_instructor_assignments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          competency_unit_id: 'cu1',
+          instructor_id: 'a1',
+          is_active: true,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('forbids an instructor creating an assessment outside their assignment', async () => {
+      seedOwnedFks();
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any, {
+          userId: 'a1',
+          roles: ['instructor'],
+        }),
+      ).rejects.toThrow(
+        'You can only assess trainees in your assigned competency units',
+      );
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('preserves teacher create access without a TVET assignment row', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_assessments.create.mockResolvedValue({
+        id: 'assessment-tagged-existing-teacher',
+      });
+
+      const result = await service.createCompetencyAssessment(
+        validInput as any,
+        { userId: 'a1', roles: ['teacher'] },
+      );
+
+      expect(result).toEqual({ id: 'assessment-tagged-existing-teacher' });
+      expect(
+        mockPrismaService.tvet_unit_instructor_assignments.findFirst,
       ).not.toHaveBeenCalled();
     });
   });
@@ -745,6 +815,71 @@ describe('TvetService', () => {
       expect(
         mockPrismaService.competency_assessments.update,
       ).toHaveBeenCalled();
+    });
+
+    it('lets an instructor update their own assessment while the unit assignment is active', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'assessment-tagged-own',
+        tenant_id: 't1',
+        unit_id: 'unit-tagged-own',
+        assessor_id: 'staff-tagged-own',
+      });
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        { id: 'assignment-tagged-active' },
+      );
+      mockPrismaService.competency_assessments.update.mockResolvedValue({
+        id: 'assessment-tagged-own',
+        feedback: 'tagged-update',
+      });
+
+      const result = await service.updateCompetencyAssessment(
+        'assessment-tagged-own',
+        { feedback: 'tagged-update' } as any,
+        't1',
+        { userId: 'staff-tagged-own', roles: ['instructor'] },
+      );
+
+      expect(result).toEqual({
+        id: 'assessment-tagged-own',
+        feedback: 'tagged-update',
+      });
+      expect(
+        mockPrismaService.tvet_unit_instructor_assignments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          competency_unit_id: 'unit-tagged-own',
+          instructor_id: 'staff-tagged-own',
+          is_active: true,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('forbids an instructor updating their own old assessment after assignment removal', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'assessment-tagged-former-assignment',
+        tenant_id: 't1',
+        unit_id: 'unit-tagged-other',
+        assessor_id: 'staff-tagged-own',
+      });
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.updateCompetencyAssessment(
+          'assessment-tagged-former-assignment',
+          { feedback: 'must-not-persist' } as any,
+          't1',
+          { userId: 'staff-tagged-own', roles: ['instructor'] },
+        ),
+      ).rejects.toThrow(
+        'You can only assess trainees in your assigned competency units',
+      );
+      expect(
+        mockPrismaService.competency_assessments.update,
+      ).not.toHaveBeenCalled();
     });
   });
 

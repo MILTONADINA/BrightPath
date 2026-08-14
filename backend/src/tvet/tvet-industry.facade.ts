@@ -117,8 +117,8 @@ export class TvetIndustryFacade {
   getInstructorTraineeCount(tenantId: string, assessorId: string) {
     return this.stats.getInstructorTraineeCount(tenantId, assessorId);
   }
-  getPendingLogbooksCount(tenantId: string) {
-    return this.stats.getPendingLogbooksCount(tenantId);
+  getPendingLogbooksCount(tenantId: string, userId?: string) {
+    return this.stats.getPendingLogbooksCount(tenantId, userId);
   }
   getCompetencyPassRates(tenantId: string) {
     return this.stats.getCompetencyPassRates(tenantId);

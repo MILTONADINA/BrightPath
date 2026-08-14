@@ -5,14 +5,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import {
-  assertStudentInTenant,
-  toDateOnly,
-} from '../counseling/counseling.helpers';
+import { toDateOnly } from '../counseling/counseling.helpers';
 // prettier-ignore
 import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE, queryCompetencyProgressCounts } from './tvet-assessments.helpers';
 // prettier-ignore
 import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import {
+  assertCompetencyAssessmentTarget,
+  assertInstructorAssignedToUnit,
+} from './tvet-instructor-scope.helper';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -20,24 +21,13 @@ export class TvetAssessmentsService {
 
   async createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
+    caller?: CompetencyAssessmentCaller,
   ) {
     // R13-01: student_id, unit_id and enrollment_id are client-supplied FKs.
     // The DB role bypasses RLS and each FK only requires the row to exist in
     // SOME tenant, so without these guards a tenant-A assessor could reference
     // tenant-B's rows (stamped tenant A) and the includes below leak them.
-    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    const unit = await this.prisma.competency_units.findFirst({
-      where: { id: data.unit_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!unit)
-      throw new NotFoundException(`Competency unit ${data.unit_id} not found`);
-    const enrollment = await this.prisma.student_program_enrollments.findFirst({
-      where: { id: data.enrollment_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!enrollment)
-      throw new NotFoundException(`Enrollment ${data.enrollment_id} not found`);
+    await assertCompetencyAssessmentTarget(this.prisma, data, caller);
     const overallResult =
       data.theory_result === 'competent' &&
       data.practical_result === 'competent'
@@ -104,6 +94,12 @@ export class TvetAssessmentsService {
     // Object-level auth: a plain teacher may only edit a result they assessed;
     // privileged roles bypass. Prevents a peer overriding another's grade.
     assertCallerCanMutateCompetencyAssessment(existing, caller);
+    await assertInstructorAssignedToUnit(
+      this.prisma,
+      tenantId,
+      existing.unit_id,
+      caller,
+    );
     let overallResult: string | undefined = undefined;
     if (data.theory_result || data.practical_result) {
       const theoryResult =

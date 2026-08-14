@@ -230,6 +230,7 @@ describe('TvetController', () => {
           tenant_id: 'tenant-1',
           assessor_id: 'staff-1',
         }),
+        undefined,
       );
     });
 
@@ -606,6 +607,7 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(mockReq());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
+        undefined,
       );
     });
   });
@@ -801,6 +803,7 @@ describe('TvetController', () => {
       });
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1', assessor_id: 'staff-1' }),
+        undefined,
       );
     });
 
@@ -1031,6 +1034,7 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(reqNoTenant());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         '',
+        undefined,
       );
     });
 
@@ -1106,6 +1110,7 @@ describe('TvetController', () => {
           tenant_id: 'tenant-1',
           assessor_id: 'staff-1',
         }),
+        undefined,
       );
     });
 
@@ -1399,6 +1404,7 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(mockReq());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
+        undefined,
       );
     });
 

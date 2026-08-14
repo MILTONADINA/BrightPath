@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  countInstructorPendingLogbooks,
+  countInstructorTrainees,
+  findInstructorAssignedUnits,
+} from './tvet-instructor-scope.helper';
 
 @Injectable()
 export class TvetStatsService {
@@ -115,19 +120,7 @@ export class TvetStatsService {
   async getInstructorAssignedUnits(tenantId: string, userId: string) {
     const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
     if (!assessorId) return [];
-    const assessments = await this.prisma.competency_assessments.findMany({
-      where: { tenant_id: tenantId, assessor_id: assessorId },
-      select: { unit_id: true },
-      distinct: ['unit_id'],
-      take: 200,
-    });
-    const unitIds = assessments.map((a) => a.unit_id);
-    if (unitIds.length === 0) return [];
-    return this.prisma.competency_units.findMany({
-      where: { id: { in: unitIds } },
-      include: { programs: true },
-      take: 200,
-    });
+    return findInstructorAssignedUnits(this.prisma, tenantId, assessorId);
   }
   async getPendingAssessmentsCount(tenantId: string, userId: string) {
     const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
@@ -143,13 +136,18 @@ export class TvetStatsService {
   async getInstructorTraineeCount(tenantId: string, userId: string) {
     const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
     if (!assessorId) return 0;
-    const result = await this.prisma.competency_assessments.groupBy({
-      by: ['student_id'],
-      where: { tenant_id: tenantId, assessor_id: assessorId },
-    });
-    return result.length;
+    return countInstructorTrainees(this.prisma, tenantId, assessorId);
   }
-  async getPendingLogbooksCount(tenantId: string) {
+  async getPendingLogbooksCount(tenantId: string, userId?: string) {
+    if (userId) {
+      const instructorId = await this.resolveAssessorStaffId(tenantId, userId);
+      if (!instructorId) return 0;
+      return countInstructorPendingLogbooks(
+        this.prisma,
+        tenantId,
+        instructorId,
+      );
+    }
     return this.prisma.attachment_logbooks.count({
       where: { tenant_id: tenantId, supervisor_comments: null },
     });

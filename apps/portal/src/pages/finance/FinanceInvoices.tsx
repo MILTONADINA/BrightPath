@@ -21,7 +21,12 @@ const FinanceInvoices = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: students } = useStudents();
+  const {
+    data: students,
+    isLoading: isLoadingStudents,
+    error: studentsError,
+    refetch: refetchStudents,
+  } = useStudents();
 
   // Deep-link support for finance quick actions / contextual drill-downs:
   //   ?action=create   -> auto-open the create-invoice dialog (empty-state CTA,
@@ -135,11 +140,41 @@ const FinanceInvoices = () => {
                   <CardDescription>Bill by class, program, or term</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  {studentsError ? (
+                    <Box
+                      role="alert"
+                      sx={{ borderRadius: 1, bgcolor: 'error.light', p: 1.5, mb: 1.5 }}
+                    >
+                      <Box component="p" sx={{ fontSize: '0.875rem', mb: 1 }}>
+                        Student data is unavailable for Bulk Billing.
+                      </Box>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => { void refetchStudents(); }}
+                      >
+                        Retry student data
+                      </Button>
+                    </Box>
+                  ) : isLoadingStudents ? (
+                    <Box role="status" sx={{ fontSize: '0.875rem', mb: 1.5 }}>
+                      Loading students for bulk billing...
+                    </Box>
+                  ) : students?.length === 0 ? (
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
+                      No students available for bulk billing.
+                    </Box>
+                  ) : null}
                   <Button
                     variant="outline"
                     sx={{ width: '100%' }}
                     onClick={() => setBulkDialogOpen(true)}
-                    disabled={!students || students.length === 0}
+                    disabled={
+                      isLoadingStudents ||
+                      Boolean(studentsError) ||
+                      !students ||
+                      students.length === 0
+                    }
                   >
                     Bulk Billing
                   </Button>
@@ -157,7 +192,7 @@ const FinanceInvoices = () => {
       />
 
       {/* Bulk Invoice Dialog */}
-      {students && (
+      {students && !studentsError && !isLoadingStudents && (
         <BulkInvoiceDialog
           open={bulkDialogOpen}
           onOpenChange={setBulkDialogOpen}

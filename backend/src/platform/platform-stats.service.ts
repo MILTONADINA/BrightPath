@@ -25,7 +25,8 @@ export class PlatformStatsService {
    * Fast approximate row count via pg_class.reltuples. An exact COUNT(*) on
    * platform-wide tables (profiles/students/staff) does a full scan and times
    * out at scale; the planner-maintained estimate is instant and accurate
-   * enough for a platform dashboard. Falls back to 0 on any error.
+   * enough for a platform dashboard. Query failures propagate so an
+   * unavailable estimate cannot be published as a real zero.
    */
   private async approxCount(table: string): Promise<number> {
     try {
@@ -37,7 +38,7 @@ export class PlatformStatsService {
       this.logger.warn(
         `approxCount(${table}) failed: ${(error as Error)?.message || String(error)}`,
       );
-      return 0;
+      throw error;
     }
   }
 

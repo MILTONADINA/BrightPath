@@ -2,6 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 
 export interface CreatedAtCursor {
   id: string;
+  /** Version 3 cursors point at the first row not returned to the client. */
+  inclusive?: true;
 }
 
 type CursorRow = { id: string; created_at: Date | string | null };
@@ -18,6 +20,12 @@ export function encodeCreatedAtCursor(row: CursorRow): string {
   );
 }
 
+function encodeFirstUnseenCursor(row: CursorRow): string {
+  return Buffer.from(
+    JSON.stringify({ version: 3, id: row.id, position: 'at' }),
+  ).toString('base64url');
+}
+
 export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
   if (!after) return null;
   if (after.length > 2048) throw new BadRequestException(INVALID_CURSOR);
@@ -28,6 +36,7 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
       version?: unknown;
       createdAt?: unknown;
       id?: unknown;
+      position?: unknown;
     };
     if (typeof parsed.id !== 'string' || parsed.id.length === 0) {
       throw new Error(INVALID_CURSOR);
@@ -38,13 +47,24 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
     // recover the original timestamptz(6) value without precision loss.
     if (parsed.version === 1) {
       if (
-        parsed.createdAt !== null &&
-        (typeof parsed.createdAt !== 'string' ||
-          Number.isNaN(new Date(parsed.createdAt).getTime()))
+        parsed.position !== undefined ||
+        (parsed.createdAt !== null &&
+          (typeof parsed.createdAt !== 'string' ||
+            Number.isNaN(new Date(parsed.createdAt).getTime())))
       ) {
         throw new Error(INVALID_CURSOR);
       }
-    } else if (parsed.version !== 2 || parsed.createdAt !== undefined) {
+    } else if (parsed.version === 2) {
+      if (parsed.createdAt !== undefined || parsed.position !== undefined) {
+        throw new Error(INVALID_CURSOR);
+      }
+    } else if (
+      parsed.version === 3 &&
+      parsed.createdAt === undefined &&
+      parsed.position === 'at'
+    ) {
+      return { id: parsed.id, inclusive: true };
+    } else {
       throw new Error(INVALID_CURSOR);
     }
     return { id: parsed.id };
@@ -57,7 +77,9 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
   cursor?: { id: string };
   skip?: number;
 } {
-  return cursor ? { cursor: { id: cursor.id }, skip: 1 } : {};
+  return cursor
+    ? { cursor: { id: cursor.id }, skip: cursor.inclusive ? 0 : 1 }
+    : {};
 }
 
 export function toCursorPage<T extends CursorRow>(
@@ -67,14 +89,17 @@ export function toCursorPage<T extends CursorRow>(
 ) {
   const hasMore = rows.length > limit;
   const data = hasMore ? rows.slice(0, limit) : rows;
-  const boundary = data.at(-1);
+  const firstUnseen = hasMore ? rows[limit] : undefined;
   return {
     data,
     meta: {
       total,
       limit,
       hasMore,
-      nextCursor: hasMore && boundary ? encodeCreatedAtCursor(boundary) : null,
+      // The cursor is the first unreturned row, so a concurrent deletion of
+      // the last returned row cannot invalidate the continuation. Prisma
+      // still resolves the exact timestamptz(6) ordering from this live row.
+      nextCursor: firstUnseen ? encodeFirstUnseenCursor(firstUnseen) : null,
     },
   };
 }

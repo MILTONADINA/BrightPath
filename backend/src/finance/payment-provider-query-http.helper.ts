@@ -117,7 +117,7 @@ export async function queryMtnWithConfig(
   const apiKey = text(config, 'api_key');
   const environment =
     text(config, 'target_environment', 'environment') ?? 'sandbox';
-  if (!subscriptionKey) return 'unknown';
+  if (!subscriptionKey && !collectionUrl) return 'unknown';
 
   const providerBase =
     environment === 'production'
@@ -125,7 +125,7 @@ export async function queryMtnWithConfig(
       : 'https://sandbox.momodeveloper.mtn.com';
   let accessToken: string | null = null;
 
-  if (apiUser && apiKey) {
+  if (apiUser && apiKey && subscriptionKey) {
     // MTN MoMo does not accept the API key as a status-query bearer. Match the
     // canonical initiate-mtn-payment flow: exchange API user/key via Basic auth
     // at /collection/token/, then attach the returned OAuth access token.
@@ -157,7 +157,9 @@ export async function queryMtnWithConfig(
   const response = await fetch(statusUrl(requestToPayUrl, referenceId), {
     headers: {
       Authorization: `Bearer ${accessToken}`,
-      'Ocp-Apim-Subscription-Key': subscriptionKey,
+      ...(subscriptionKey
+        ? { 'Ocp-Apim-Subscription-Key': subscriptionKey }
+        : {}),
       'X-Target-Environment': environment,
     },
     signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),

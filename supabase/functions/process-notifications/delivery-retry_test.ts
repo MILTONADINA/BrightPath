@@ -246,3 +246,30 @@ Deno.test("failed email is not persisted/counted/cached; replay retries once and
   assertEquals(fake.successfulDeliveryCount(), 1);
   assertEquals(fake.notificationRows.length, 1);
 });
+
+Deno.test("deterministically invalid notifications are cached without side effects", async () => {
+  const fake = fakeSupabase();
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const body = JSON.stringify({ notifications: [null] });
+
+  const first = await handleProcessNotifications(
+    await signedRequest(timestamp, body),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(first.status, 207);
+  assertEquals(await first.json(), {
+    success: false,
+    processed: 0,
+    failed: 1,
+    errors: ["notification at index 0 must be an object"],
+  });
+
+  const cached = await handleProcessNotifications(
+    await signedRequest(timestamp, body),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(cached.status, 207);
+  assertEquals(fake.deliveryCalls.length, 0);
+  assertEquals(fake.notificationRows.length, 0);
+  assertEquals(fake.replayRows.size, 1);
+});

@@ -160,7 +160,16 @@ export const handleProcessNotifications = async (
     // Validate the full batch before any side effect. Deterministically invalid
     // entries remain cacheable failures; valid entries can still be processed.
     for (let index = 0; index < notifications.length; index++) {
-      const notification = notifications[index] as Record<string, unknown>;
+      const candidate = notifications[index];
+      if (
+        !candidate || typeof candidate !== "object" ||
+        Array.isArray(candidate)
+      ) {
+        results.failed++;
+        results.errors.push(`notification at index ${index} must be an object`);
+        continue;
+      }
+      const notification = candidate as Record<string, unknown>;
       const missing = missingRequiredField(notification);
       const missingEmail = notification.email === true &&
           (typeof notification.email_address !== "string" ||
@@ -185,7 +194,7 @@ export const handleProcessNotifications = async (
 
     // Deliver before persisting. If a later operation fails, send-email's own
     // per-item idempotency key makes a replay safe while this request claim is
-    // released so the failed work can genuinely retry.
+    // recorded as retryable so the failed work can genuinely retry.
     let retryableError: string | null = null;
     for (const item of deliverable) {
       if (item.notification.email !== true) continue;

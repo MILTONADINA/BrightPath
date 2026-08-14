@@ -30,6 +30,7 @@ import {
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Box } from "@mui/material";
 
 export function PaymentHistoryView() {
@@ -37,7 +38,14 @@ export function PaymentHistoryView() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data: history = [], isLoading } = usePaymentHistory({ 
+  const {
+    data: history = [],
+    isLoading,
+    isError,
+    isSuccess,
+    error,
+    refetch,
+  } = usePaymentHistory({
     method: filterMethod, 
     status: filterStatus 
   });
@@ -103,7 +111,12 @@ export function PaymentHistoryView() {
             <CardTitle>Payment History</CardTitle>
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
-          <Button onClick={exportToCSV} variant="outline" size="sm">
+          <Button
+            onClick={exportToCSV}
+            variant="outline"
+            size="sm"
+            disabled={!isSuccess || isError || isLoading}
+          >
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Export CSV
           </Button>
@@ -153,6 +166,14 @@ export function PaymentHistoryView() {
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress size={24} />
           </Box>
+        ) : isError ? (
+          <ErrorState
+            error={error}
+            title="Payment history unavailable"
+            message="The ledger could not be loaded. Retry before viewing or exporting payments."
+            retry={() => { void refetch(); }}
+            retryLabel="Retry payment history"
+          />
         ) : (
           <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
             <Table>
@@ -201,7 +222,7 @@ export function PaymentHistoryView() {
           </Box>
         )}
 
-        {!isLoading && filteredHistory.length > 0 && (
+        {!isLoading && !isError && filteredHistory.length > 0 && (
           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Showing {filteredHistory.length} of {history.length} transactions
           </Box>

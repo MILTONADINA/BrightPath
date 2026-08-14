@@ -16,6 +16,11 @@ const summary = {
   totalOutstanding: 3000,
 };
 
+function paymentTableBody(html: string): string {
+  const paymentSection = html.split('<h3>Payment History</h3>')[1] ?? '';
+  return paymentSection.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '';
+}
+
 describe('buildStatementHTML — XSS escaping', () => {
   const student = {
     id: 'stu-xss',
@@ -82,14 +87,43 @@ describe('buildStatementHTML — XSS escaping', () => {
 
   it('escapes payment reference, related invoice number, method and status', () => {
     const html = buildStatementHTML(student, statementData);
-    expect(html).not.toContain('<iframe src=javascript:alert(4)>');
-    expect(html).toContain('&lt;iframe src=javascript:alert(4)&gt;');
-    expect(html).not.toContain('<a href=x>INV</a>');
-    expect(html).toContain('&lt;a href=x&gt;INV&lt;/a&gt;');
-    expect(html).not.toContain("<img src=y onerror=alert('m')>");
-    expect(html).toContain('&lt;img src=y onerror=alert(&#39;m&#39;)&gt;');
-    expect(html).not.toContain('<span>done</span>');
-    expect(html).toContain('&lt;span&gt;done&lt;/span&gt;');
+    const paymentRows = paymentTableBody(html);
+    expect(paymentRows.match(/<tr>/g)).toHaveLength(1);
+    expect(paymentRows).not.toContain('<iframe src=javascript:alert(4)>');
+    expect(paymentRows).toContain('&lt;iframe src=javascript:alert(4)&gt;');
+    expect(paymentRows).not.toContain('<a href=x>INV</a>');
+    expect(paymentRows).toContain('&lt;a href=x&gt;INV&lt;/a&gt;');
+    expect(paymentRows).not.toContain("<img src=y onerror=alert('m')>");
+    expect(paymentRows).toContain('&lt;img src=y onerror=alert(&#39;m&#39;)&gt;');
+    expect(paymentRows).not.toContain('<span>done</span>');
+    expect(paymentRows).toContain('&lt;span&gt;done&lt;/span&gt;');
+    expect(paymentRows).toContain(new Date('2025-01-15').toLocaleDateString());
+  });
+
+  it('maps canonical flat payment fields to invoice, method, and date cells', () => {
+    const html = buildStatementHTML(
+      { id: 'stu-canonical', admission_number: 'CAN-1', profiles: { full_name: 'Canonical Student' } },
+      {
+        invoices: [{
+          id: 'invoice-canonical', invoice_number: 'INV-CANONICAL', total_amount: 9000,
+          paid_amount: 4000, currency: 'KES', status: 'partial',
+        }],
+        payments: [{
+          id: 'payment-canonical', invoice_id: 'invoice-canonical',
+          payment_reference: 'PAY-CANONICAL', amount: 4000, currency: 'KES',
+          payment_method: 'mpesa', payment_date: '2026-08-11', status: 'completed',
+        }],
+        summary: { totalInvoiced: 9000, totalPaid: 4000, totalOutstanding: 5000 },
+      },
+    );
+    const paymentRows = paymentTableBody(html);
+
+    expect(paymentRows.match(/<tr>/g)).toHaveLength(1);
+    expect(paymentRows).toContain('<td>PAY-CANONICAL</td>');
+    expect(paymentRows).toContain('<td>INV-CANONICAL</td>');
+    expect(paymentRows).toContain('<td>mpesa</td>');
+    expect(paymentRows).toContain(`<td>${new Date('2026-08-11').toLocaleDateString()}</td>`);
+    expect(paymentRows).not.toContain('N/A');
   });
 
   it('does not escape numeric/formatted summary values', () => {

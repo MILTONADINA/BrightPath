@@ -23,7 +23,12 @@ export interface StatementData {
 }
 
 type StatementInvoice = InvoiceWithStudentRelations & { currency?: string | null };
-type StatementPayment = PaymentWithInvoiceRelations & { currency?: string | null };
+type StatementPayment = PaymentWithInvoiceRelations & {
+  currency?: string | null;
+  invoice_id?: string | null;
+  payment_method?: string | null;
+  payment_date?: string | null;
+};
 const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
 
 /**
@@ -45,6 +50,9 @@ export function buildStatementHTML(
   const email = escapeHtml(student.profiles?.email || "N/A");
   const invoices = statementData.invoices as StatementInvoice[];
   const payments = statementData.payments as StatementPayment[];
+  const invoiceNumbersById = new Map(
+    invoices.map((invoice) => [invoice.id, invoice.invoice_number] as const),
+  );
   const owingInvoices = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
   const hasCompleteLedger = feeLedgerMatchesSummary(
     owingInvoices,
@@ -74,18 +82,20 @@ export function buildStatementHTML(
 
   const paymentRows = payments
     .map((payment) => {
+      const invoiceNumber = payment.invoices?.invoice_number
+        ?? (payment.invoice_id ? invoiceNumbersById.get(payment.invoice_id) : undefined);
+      const paymentMethod = payment.payment_method ?? payment.method;
+      const paymentDate = payment.payment_date ?? payment.paid_at;
       return `
                     <tr>
                       <td>${escapeHtml(payment.payment_reference || "N/A")}</td>
-                      <td>${escapeHtml(
-                        payment.invoices?.invoice_number || "N/A"
-                      )}</td>
+                      <td>${escapeHtml(invoiceNumber || "N/A")}</td>
                       <td class="amount">${formatStoredFeeMoney(payment.amount, payment.currency)}</td>
-                      <td>${escapeHtml(payment.method || "N/A")}</td>
+                      <td>${escapeHtml(paymentMethod || "N/A")}</td>
                       <td>${escapeHtml(payment.status || "N/A")}</td>
                       <td>${
-                        payment.paid_at
-                          ? new Date(payment.paid_at).toLocaleDateString()
+                        paymentDate
+                          ? new Date(paymentDate).toLocaleDateString()
                           : "N/A"
                       }</td>
                     </tr>

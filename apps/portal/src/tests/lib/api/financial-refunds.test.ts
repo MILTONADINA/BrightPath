@@ -23,6 +23,7 @@ import {
   refundPayment,
   approveRefund,
   rejectRefund,
+  processApprovedRefund,
   fetchOverduePayments,
   getPaymentStats,
   fetchTenantPayments,
@@ -104,6 +105,13 @@ describe('api/financial/refunds', () => {
   it('rejectRefund posts to the reject route', async () => {
     await rejectRefund('ref1');
     expect(mockPost).toHaveBeenCalledWith('/finance/refunds/ref1/reject', {});
+  });
+
+  it('processApprovedRefund posts to the accounting transition route', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'ref-approved', status: 'processed', amount: '731.25' } });
+    const result = await processApprovedRefund('ref-approved');
+    expect(mockPost).toHaveBeenCalledWith('/finance/refunds/ref-approved/process', {});
+    expect(result).toEqual({ id: 'ref-approved', status: 'processed', amount: '731.25' });
   });
 
   it('fetchOverduePayments hits the overdue-fees endpoint', async () => {

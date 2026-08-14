@@ -17,6 +17,7 @@ vi.mock('@/lib/api/financial', () => ({
   fetchRefunds: vi.fn().mockResolvedValue([{ id: 'ref1' }]),
   approveRefund: vi.fn().mockResolvedValue(undefined),
   rejectRefund: vi.fn().mockResolvedValue(undefined),
+  processApprovedRefund: vi.fn().mockResolvedValue({ id: 'ref1', status: 'processed', amount: '731.25' }),
   fetchTenantPayments: vi.fn().mockResolvedValue([{ id: 'tp1' }]),
   fetchPaymentHistory: vi.fn().mockResolvedValue([{ id: 'pay3' }]),
 }));
@@ -60,6 +61,7 @@ import {
   useRefunds,
   useApproveRefund,
   useRejectRefund,
+  useProcessRefund,
   useTenantPayments,
   usePaymentHistory,
 } from '@/hooks/queries/usePayments';
@@ -212,6 +214,26 @@ describe('usePayments hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(financialApi.rejectRefund).toHaveBeenCalledWith('ref1');
+    });
+  });
+
+  describe('useProcessRefund', () => {
+    it('processes one approved refund and invalidates every changed ledger', async () => {
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result } = renderHook(() => useProcessRefund(), { wrapper });
+      await act(async () => {
+        result.current.mutate('ref1');
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(financialApi.processApprovedRefund).toHaveBeenCalledTimes(1);
+      expect(financialApi.processApprovedRefund).toHaveBeenCalledWith('ref1');
+      expect(invalidate.mock.calls.map(([arg]) => arg)).toEqual([
+        { queryKey: ['refunds'] },
+        { queryKey: ['payments'] },
+        { queryKey: ['invoices'] },
+        { queryKey: ['credit-notes'] },
+      ]);
     });
   });
 

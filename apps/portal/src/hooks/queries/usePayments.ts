@@ -152,6 +152,37 @@ export function useRejectRefund() {
     });
 }
 
+export function useProcessRefund() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (refundId: string) => {
+            if (!profile?.id || !profile.tenant_id) throw new Error("Not authenticated");
+            const result = await financialApi.processApprovedRefund(refundId);
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "refund.processed",
+                entityType: "refund",
+                entityId: refundId,
+                details: { processed: true },
+            });
+            return result;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['credit-notes'] });
+            toast.success('Refund processed');
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || 'Failed to process refund');
+        },
+    });
+}
+
 // ============================================================================
 // TENANT PAYMENTS
 // ============================================================================

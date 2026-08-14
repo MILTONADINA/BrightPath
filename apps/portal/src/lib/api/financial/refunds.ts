@@ -167,6 +167,15 @@ export async function rejectRefund(refundId: string): Promise<unknown> {
   return data;
 }
 
+/** Execute the accounting transition for an approved refund. */
+export async function processApprovedRefund(refundId: string): Promise<unknown> {
+  const { data } = await backendApi.post(
+    `/finance/refunds/${refundId}/process`,
+    {},
+  );
+  return data;
+}
+
 // ---------------------------------------------------------------------------
 // Overdue payments / stats / history / tenant payments
 // ---------------------------------------------------------------------------

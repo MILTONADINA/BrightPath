@@ -4,13 +4,20 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const auth = vi.hoisted(() => ({ roles: [] as string[] }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: auth.roles,
+    hasRole: (role: string) => auth.roles.includes(role),
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -28,6 +35,7 @@ vi.mock('@/hooks/queries/usePayments', () => ({
   useRefunds: vi.fn(() => ({ data: undefined, isLoading: false })),
   useApproveRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useRejectRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useProcessRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -60,7 +68,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { RefundsManager } from '@/components/payments/RefundsManager';
-import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+import { useRefunds, useApproveRefund, useRejectRefund, useProcessRefund } from '@/hooks/queries/usePayments';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -164,6 +172,34 @@ describe('RefundsManager', () => {
     wrap(<RefundsManager />);
     expect(screen.queryByText('Approve')).toBeNull();
     expect(screen.queryByText('Reject')).toBeNull();
+    expect(screen.queryByText('Process')).toBeNull();
+  });
+
+  it('lets an admin execute the approved refund accounting transition exactly once', () => {
+    const mockMutate = vi.fn();
+    auth.roles = ['admin'];
+    vi.mocked(useProcessRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('KES 3000.00')).toBeTruthy();
+    screen.getByRole('button', { name: 'Process' }).click();
+    expect(mockMutate).toHaveBeenCalledTimes(1);
+    expect(mockMutate).toHaveBeenCalledWith('ref-2');
+    auth.roles = [];
+  });
+
+  it('preserves pending approval actions without exposing Process early', () => {
+    auth.roles = ['admin'];
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('KES 5000.00')).toBeTruthy();
+    expect(screen.getAllByRole('button').filter((button) =>
+      ['Approve', 'Reject'].includes(button.textContent ?? ''),
+    )).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Process' })).toBeNull();
+    auth.roles = [];
   });
 
   it('calls approveRefund.mutate when Approve is clicked', () => {

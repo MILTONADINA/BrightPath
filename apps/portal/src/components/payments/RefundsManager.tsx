@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+import { useRefunds, useApproveRefund, useRejectRefund, useProcessRefund } from '@/hooks/queries/usePayments';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/contexts/AuthContext';
 import { Box } from "@mui/material";
 
 const REFUNDS_PAGE_SIZE = 25;
@@ -24,6 +25,9 @@ export function RefundsManager() {
     });
     const approveMutation = useApproveRefund();
     const rejectMutation = useRejectRefund();
+    const processMutation = useProcessRefund();
+    const { hasRole } = useAuth();
+    const canProcessRefund = hasRole('admin') || hasRole('finance');
 
     const approveRefund = {
         mutate: (id: string) => approveMutation.mutate(id),
@@ -40,6 +44,7 @@ export function RefundsManager() {
             pending: { variant: 'secondary', icon: AccessTimeIcon, label: 'Pending' },
             approved: { variant: 'default', icon: CheckCircleIcon, label: 'Approved' },
             processing: { variant: 'default', icon: AccessTimeIcon, label: 'Processing' },
+            processed: { variant: 'default', icon: CheckCircleIcon, label: 'Processed' },
             completed: { variant: 'default', icon: CheckCircleIcon, label: 'Completed' },
             rejected: { variant: 'destructive', icon: CancelIcon, label: 'Rejected' },
         };
@@ -115,6 +120,17 @@ export function RefundsManager() {
                                                             Reject
                                                         </Button>
                                                     </Box>
+                                                )}
+                                                {refund.status === 'approved' && canProcessRefund && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="default"
+                                                        onClick={() => processMutation.mutate(refund.id)}
+                                                        disabled={processMutation.isPending}
+                                                    >
+                                                        <AttachMoneyIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
+                                                        Process
+                                                    </Button>
                                                 )}
                                             </TableCell>
                                         </TableRow>

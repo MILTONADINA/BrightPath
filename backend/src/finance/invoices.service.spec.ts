@@ -20,6 +20,10 @@ describe('InvoicesService', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      callback(mockPrismaService),
+    ),
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn() },
     invoices: {

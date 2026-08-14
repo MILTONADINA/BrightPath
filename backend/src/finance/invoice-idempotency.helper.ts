@@ -15,11 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
  *      by its PK — create() stamps `id` with that key, so a replay collides on the PK.
  *   2. Otherwise fall back to the natural key — an existing OUTSTANDING invoice for
  *      the same student + total + due date — so a keyless double-submit still dedupes.
- *      RESIDUAL RACE: two truly-concurrent keyless submits can both pass this read
- *      before either insert commits; the keyed path closes that window, and the
- *      proposed partial @@unique([tenant_id, student_id, due_date, total_amount])
- *      WHERE deleted_at IS NULL index would make even the keyless path durable. We
- *      do NOT add that index here (read-only on schema — migration proposed).
+ *      The caller holds the same transaction-scoped canonical-obligation lock
+ *      used by /financial, so truly-concurrent keyless submits cannot both miss.
  *
  * Mirrors financial/invoice-create.helper.ts:findExistingInvoice (R71-03).
  */

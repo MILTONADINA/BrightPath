@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { updateInvoiceWithPaidCas } from './invoice-update.helper';
-import {
-  buildInvoiceCreateData,
-  findExistingInvoice,
-} from './invoice-create.helper';
-import { createInvoiceWithNumberRetry } from './invoice-number.helper';
+import { createFinancialInvoiceSerialized } from './invoice-create.helper';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 // prettier-ignore
 import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
@@ -82,21 +78,12 @@ export class FinancialFeesService {
     userId: string,
     data: Record<string, unknown>,
   ) {
-    // R71-03: idempotency before create (fresh invoice_number each call) — tenant-scoped
-    // dedup avoids doubling billed balance on retry/double-click/offline-replay.
-    const existing = await findExistingInvoice(this.prisma, tenantId, data);
-    if (existing) return existing;
-    const createData = await buildInvoiceCreateData(
+    return createFinancialInvoiceSerialized(
       this.prisma,
       tenantId,
       userId,
       data,
     );
-    // R21-02: bounded P2002 regenerate-retry on invoice_number (mirrors the
-    // receipt-number pattern) so a rare collision retries instead of 500ing.
-    return createInvoiceWithNumberRetry(this.prisma.invoices, createData, {
-      include: { invoiceItems: true },
-    });
   }
 
   async findAllInvoices(

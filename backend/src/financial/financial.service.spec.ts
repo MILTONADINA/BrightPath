@@ -20,6 +20,10 @@ describe('FinancialService', () => {
   const originalFetch = global.fetch;
 
   const mockPrismaService = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      callback(mockPrismaService),
+    ),
     invoices: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

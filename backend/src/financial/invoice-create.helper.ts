@@ -2,10 +2,14 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import { generateInvoiceNumber } from './invoice-number.helper';
+import {
+  createInvoiceWithNumberRetry,
+  generateInvoiceNumber,
+} from './invoice-number.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
 import { resolveTenantCurrency } from './financial-currency.helper';
+import { lockInvoiceCreate } from '../finance/invoice-create-lock.helper';
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -119,6 +123,50 @@ export async function buildInvoiceCreateData(
   };
 }
 
+/** Build, serialize on the natural obligation key, re-check, then insert. */
+export async function createFinancialInvoiceSerialized(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  data: Record<string, unknown>,
+) {
+  const createData = await buildInvoiceCreateData(
+    prisma,
+    tenantId,
+    userId,
+    data,
+  );
+  return prisma.$transaction(async (tx) => {
+    const amount = Number(data.amount);
+    await lockInvoiceCreate(tx, {
+      tenantId,
+      clientRequestId: data.client_request_id as string | undefined,
+      studentId: data.student_id as string,
+      academicYearId: createData.academic_year_id as string,
+      dueDate: createData.due_date as Date,
+      totalAmount: amount,
+      lines: [
+        {
+          description: (data.description as string) || 'Invoice',
+          feeStructureId: (data.fee_structure_id as string | undefined) ?? null,
+          amount,
+          quantity: 1,
+          unitPrice: amount,
+        },
+      ],
+    });
+    const existing = await findExistingInvoice(
+      tx as unknown as PrismaService,
+      tenantId,
+      data,
+    );
+    if (existing) return existing;
+    return createInvoiceWithNumberRetry(tx.invoices, createData, {
+      include: { invoiceItems: true },
+    });
+  });
+}
+
 /**
  * R71-03: idempotency lookup for POST /financial/invoices — the create() path
  * mints a fresh `invoice_number: INV-${randomUUID()}` on every call, so the
@@ -134,9 +182,8 @@ export async function buildInvoiceCreateData(
  *     double-submit still dedupes without suppressing a distinct equal-value
  *     fee. RESIDUAL RACE: two truly-concurrent keyless submits can both pass
  *     this read before either insert commits; the keyed path closes that
- *     window. A durable keyless constraint would need a request fingerprint on
- *     invoices because PostgreSQL cannot include the child invoice_items row
- *     in an invoices unique key. We deliberately do NOT add schema here.
+ *     window. The caller now holds a transaction-scoped advisory lock on this
+ *     complete natural identity, so concurrent keyless reads cannot both miss.
  */
 const INVOICE_CREATE_DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10-min idempotency window
 

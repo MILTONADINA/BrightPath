@@ -109,10 +109,10 @@ export function usePrincipalDashboard() {
     feeStats && feeStats.totalInvoiced > 0
       ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
       : 0;
-  const pendingCount =
-    (pendingApprovals?.assessments || 0) +
-    (pendingApprovals?.expenses || 0) +
-    (pendingApprovals?.leaveRequests || 0);
+  const pendingCount = approvalsError ? null :
+    (pendingApprovals?.assessments ?? 0) +
+    (pendingApprovals?.expenses ?? 0) +
+    (pendingApprovals?.leaveRequests ?? 0);
 
   return {
     isLoading,
@@ -123,12 +123,15 @@ export function usePrincipalDashboard() {
     attendanceStats,
     feeCollectionRate,
     pendingCount,
+    approvalsError,
     assessments,
     recentCommunications,
     communicationsError,
     upcomingEvents,
     eventsError,
     systemAlerts,
+    alertsError,
     overdueFees,
+    overdueFeesError,
   };
 }

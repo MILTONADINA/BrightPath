@@ -26,7 +26,7 @@ interface PrincipalStatsGridProps {
   attendanceRate: number;
   attendancePresent: number;
   attendanceAbsent: number;
-  pendingCount: number;
+  pendingCount: number | null;
   onNavigate: (path: string) => void;
 }
 
@@ -97,12 +97,15 @@ export function PrincipalStatsGrid({
           <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingCount}</Box>
-          {pendingCount > 0 && (
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingCount ?? "Unavailable"}</Box>
+          {pendingCount !== null && pendingCount > 0 && (
             <Badge variant="destructive" sx={{ mt: 1 }}>Needs attention</Badge>
           )}
           {pendingCount === 0 && (
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>All clear</Box>
+          )}
+          {pendingCount === null && (
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>Unable to load</Box>
           )}
         </CardContent>
       </Card>

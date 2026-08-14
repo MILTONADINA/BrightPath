@@ -10,37 +10,40 @@ export const principalPortalService = {
       const { data } = await backendApi.get<{ assessments: number; expenses: number; leaveRequests: number }>(`/principal/approvals/counts`, { params: { schoolId } });
       return data;
     } catch {
-      let assessments = 0, expenses = 0, leaveRequests = 0;
-      try { const { data } = await backendApi.get<{ count: number }>('/principal/approvals/assessments/count', { params: { schoolId } }); assessments = data?.count || 0; } catch { /* */ }
-      try { const { data } = await backendApi.get<{ count: number }>('/principal/approvals/expenses/count', { params: { schoolId, status: 'pending' } }); expenses = data?.count || 0; } catch { /* */ }
-      try { const { data } = await backendApi.get<{ count: number }>('/principal/approvals/leave-requests/count', { params: { schoolId, status: 'pending' } }); leaveRequests = data?.count || 0; } catch { /* */ }
-      return { assessments, expenses, leaveRequests };
+      const [assessments, expenses, leaveRequests] = await Promise.all([
+        backendApi.get<{ count: number }>('/principal/approvals/assessments/count', { params: { schoolId } }),
+        backendApi.get<{ count: number }>('/principal/approvals/expenses/count', { params: { schoolId, status: 'pending' } }),
+        backendApi.get<{ count: number }>('/principal/approvals/leave-requests/count', { params: { schoolId, status: 'pending' } }),
+      ]);
+      return {
+        assessments: assessments.data?.count ?? 0,
+        expenses: expenses.data?.count ?? 0,
+        leaveRequests: leaveRequests.data?.count ?? 0,
+      };
     }
   },
 
   async getRecentCommunications(_tenantId: string, limit = 5): Promise<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]> {
     // tenant_id is derived server-side from the JWT. `sort` is not whitelisted by
     // the notifications DTO (forbidNonWhitelisted → 400), so only `limit` is sent.
-    try { const { data } = await backendApi.get<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]>('/notifications', { params: { limit } }); return data || []; } catch { return []; }
+    const { data } = await backendApi.get<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]>('/notifications', { params: { limit } }); return data ?? [];
   },
 
   async getUpcomingEvents(_schoolId: string, limit = 3): Promise<{ id: string; title: string; start_date: string; end_date: string; event_type: string | null }[]> {
     // Dedicated upcoming-events route (tenant-scoped from JWT). The generic
     // /calendar/events list rejects schoolId/fromDate/limit/sort (forbidNonWhitelisted → 400).
-    try {
-      const { data } = await backendApi.get<Array<{ id: string; title: string; startDate: string; endDate: string; type: string | null }>>('/calendar/events/upcoming', { params: { limit } });
-      return (data || []).map((e) => ({ id: e.id, title: e.title, start_date: e.startDate, end_date: e.endDate, event_type: e.type }));
-    } catch { return []; }
+    const { data } = await backendApi.get<Array<{ id: string; title: string; startDate: string; endDate: string; type: string | null }>>('/calendar/events/upcoming', { params: { limit } });
+    return (data ?? []).map((e) => ({ id: e.id, title: e.title, start_date: e.startDate, end_date: e.endDate, event_type: e.type }));
   },
 
   async getSystemAlerts(_tenantId: string): Promise<{ type: string; message: string; action?: string }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    try { const { data } = await backendApi.get<{ type: string; message: string; action?: string }[]>('/principal/system-alerts'); return data || []; } catch { return []; }
+    const { data } = await backendApi.get<{ type: string; message: string; action?: string }[]>('/principal/system-alerts'); return data ?? [];
   },
 
   async getOverdueFees(_tenantId: string): Promise<{ count: number; total: number }> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    try { const { data } = await backendApi.get<{ count: number; total: number }>('/finance/overdue-fees'); return data || { count: 0, total: 0 }; } catch { return { count: 0, total: 0 }; }
+    const { data } = await backendApi.get<{ count: number; total: number }>('/finance/overdue-fees'); return data ?? { count: 0, total: 0 };
   },
 
   async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {

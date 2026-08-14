@@ -99,6 +99,15 @@ describe('PrincipalStatsGrid', () => {
     expect(screen.getByText('All clear')).toBeTruthy();
   });
 
+  it('shows pending actions as unavailable rather than all clear when the count failed', () => {
+    wrap(<PrincipalStatsGrid {...defaultProps} pendingCount={null} />);
+
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load')).toBeInTheDocument();
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
+
   it('calls onNavigate with /students when student card clicked', () => {
     const onNavigate = vi.fn();
     wrap(<PrincipalStatsGrid {...defaultProps} onNavigate={onNavigate} />);

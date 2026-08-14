@@ -1,9 +1,16 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 let staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+const principalService = vi.hoisted(() => ({
+  getPendingApprovals: vi.fn(),
+  getRecentCommunications: vi.fn(),
+  getUpcomingEvents: vi.fn(),
+  getSystemAlerts: vi.fn(),
+  getOverdueFees: vi.fn(),
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -53,13 +60,7 @@ vi.mock('@/hooks/useGrades', () => ({
 }));
 
 vi.mock('@/lib/api/principal-portal', () => ({
-  principalPortalService: {
-    getPendingApprovals: vi.fn().mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 }),
-    getRecentCommunications: vi.fn().mockResolvedValue([]),
-    getUpcomingEvents: vi.fn().mockResolvedValue([]),
-    getSystemAlerts: vi.fn().mockResolvedValue([]),
-    getOverdueFees: vi.fn().mockResolvedValue({ count: 5, total: 2500 }),
-  },
+  principalPortalService: principalService,
 }));
 
 import { usePrincipalDashboard } from '@/hooks/usePrincipalDashboard';
@@ -72,6 +73,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 describe('usePrincipalDashboard', () => {
   beforeEach(() => {
     staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+    principalService.getPendingApprovals.mockReset().mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 });
+    principalService.getRecentCommunications.mockReset().mockResolvedValue([]);
+    principalService.getUpcomingEvents.mockReset().mockResolvedValue([]);
+    principalService.getSystemAlerts.mockReset().mockResolvedValue([]);
+    principalService.getOverdueFees.mockReset().mockResolvedValue({ count: 5, total: 2500 });
   });
 
   it('returns all expected fields', () => {
@@ -128,5 +134,31 @@ describe('usePrincipalDashboard', () => {
   it('criticalError is null when no errors present', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current.criticalError).toBeFalsy();
+  });
+
+  it('marks approval counts unavailable instead of reporting zero during an outage', async () => {
+    const outage = new Error('approval counts unavailable');
+    principalService.getPendingApprovals.mockRejectedValue(outage);
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.approvalsError).toBe(outage));
+    expect(result.current.pendingCount).toBeNull();
+  });
+
+  it('exposes alert and overdue-fee failures while preserving successful empty communications and events', async () => {
+    const alertOutage = new Error('alerts unavailable');
+    const feeOutage = new Error('overdue fees unavailable');
+    principalService.getSystemAlerts.mockRejectedValue(alertOutage);
+    principalService.getOverdueFees.mockRejectedValue(feeOutage);
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.alertsError).toBe(alertOutage));
+    await waitFor(() => expect(result.current.overdueFeesError).toBe(feeOutage));
+    expect(result.current.systemAlerts).toBeUndefined();
+    expect(result.current.overdueFees).toBeUndefined();
+    expect(result.current.recentCommunications).toEqual([]);
+    expect(result.current.upcomingEvents).toEqual([]);
   });
 });

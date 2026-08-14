@@ -51,7 +51,9 @@ export default function PrincipalDashboard() {
     upcomingEvents,
     eventsError,
     systemAlerts,
+    alertsError,
     overdueFees,
+    overdueFeesError,
   } = usePrincipalDashboard();
 
   if (isLoading) {
@@ -164,6 +166,9 @@ export default function PrincipalDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            {alertsError || overdueFeesError ? (
+              <ErrorState error={alertsError || overdueFeesError} title="Alerts unavailable" message="Unable to verify system alerts and overdue fees." />
+            ) : (<>
             {systemAlerts && systemAlerts.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {systemAlerts.map((alert, idx) => (
@@ -203,6 +208,7 @@ export default function PrincipalDashboard() {
                 <p>No alerts at this time</p>
               </Box>
             )}
+            </>)}
           </CardContent>
         </Card>
       </Box>

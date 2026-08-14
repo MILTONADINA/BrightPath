@@ -14,8 +14,9 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const usePrincipalDashboardMock = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/usePrincipalDashboard', () => ({
-  usePrincipalDashboard: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePrincipalDashboard: usePrincipalDashboardMock,
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -39,11 +40,15 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message }: { title: string; message: string }) => (
+    <div data-testid="errorstate"><span>{title}</span><span>{message}</span></div>
+  ),
 }));
 
 vi.mock('@/components/principal/PrincipalStatsGrid', () => ({
-  PrincipalStatsGrid: ({ children, ...props }: any) => <div data-testid="principalstatsgrid" {...props}>{children}</div>
+  PrincipalStatsGrid: ({ pendingCount }: { pendingCount: number | null }) => (
+    <div data-testid="principalstatsgrid">Pending: {pendingCount ?? 'Unavailable'}</div>
+  ),
 }));
 
 import PrincipalDashboard from '@/pages/principal/PrincipalDashboard';
@@ -56,6 +61,13 @@ const wrap = (ui: React.ReactElement) => render(
 describe('PrincipalDashboard', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    usePrincipalDashboardMock.mockReturnValue({
+      isLoading: false, criticalError: null, totalStudents: 120, totalStaff: 37,
+      attendanceRate: 94, attendanceStats: { present: 112, absent: 8 }, feeCollectionRate: 80,
+      pendingCount: 6, assessments: [], recentCommunications: [], communicationsError: null,
+      upcomingEvents: [], eventsError: null, systemAlerts: [], alertsError: null,
+      overdueFees: { count: 0, total: 0 }, overdueFeesError: null,
+    });
   });
 
   it('renders without crashing', () => {
@@ -79,5 +91,43 @@ describe('PrincipalDashboard', () => {
     wrap(<PrincipalDashboard />);
     fireEvent.click(screen.getByText('Send Announcement'));
     expect(mockNavigate).toHaveBeenCalledWith('/communication?action=compose');
+  });
+
+  it('preserves verified empty operational states', () => {
+    wrap(<PrincipalDashboard />);
+
+    expect(screen.getByText('No recent communications')).toBeInTheDocument();
+    expect(screen.getByText('No upcoming events')).toBeInTheDocument();
+    expect(screen.getByText('No alerts at this time')).toBeInTheDocument();
+    expect(screen.getByTestId('principalstatsgrid')).toHaveTextContent('Pending: 6');
+  });
+
+  it('renders communication and event outages instead of empty-state claims', () => {
+    usePrincipalDashboardMock.mockReturnValue({
+      ...usePrincipalDashboardMock(),
+      recentCommunications: undefined, communicationsError: new Error('communications unavailable'),
+      upcomingEvents: undefined, eventsError: new Error('events unavailable'),
+    });
+
+    wrap(<PrincipalDashboard />);
+
+    expect(screen.getByText('Failed to load communications')).toBeInTheDocument();
+    expect(screen.getByText('Failed to load events')).toBeInTheDocument();
+    expect(screen.queryByText('No recent communications')).not.toBeInTheDocument();
+    expect(screen.queryByText('No upcoming events')).not.toBeInTheDocument();
+  });
+
+  it('renders alert verification failure instead of a green all-clear claim', () => {
+    usePrincipalDashboardMock.mockReturnValue({
+      ...usePrincipalDashboardMock(),
+      systemAlerts: undefined, alertsError: new Error('alerts unavailable'),
+      overdueFees: undefined, overdueFeesError: new Error('overdue fees unavailable'),
+    });
+
+    wrap(<PrincipalDashboard />);
+
+    expect(screen.getByText('Alerts unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to verify system alerts and overdue fees.')).toBeInTheDocument();
+    expect(screen.queryByText('No alerts at this time')).not.toBeInTheDocument();
   });
 });

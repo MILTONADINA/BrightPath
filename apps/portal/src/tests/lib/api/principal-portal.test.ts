@@ -53,10 +53,10 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result.leaveRequests).toBe(2);
   });
 
-  it('getPendingApprovals returns zeros when all fallbacks also fail', async () => {
+  it('getPendingApprovals rejects when any fallback cannot verify its count', async () => {
     mockGet.mockRejectedValue(new Error('all endpoints down'));
-    const result = await principalPortalService.getPendingApprovals('school1');
-    expect(result).toEqual({ assessments: 0, expenses: 0, leaveRequests: 0 });
+    await expect(principalPortalService.getPendingApprovals('school1')).rejects.toThrow('all endpoints down');
+    expect(mockGet).toHaveBeenCalledTimes(4);
   });
 
   // ---- getRecentCommunications ----
@@ -72,10 +72,14 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result[0].subject).toBe('Fee Notice');
   });
 
-  it('getRecentCommunications returns empty array on error', async () => {
+  it('getRecentCommunications propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('network error'));
-    const result = await principalPortalService.getRecentCommunications('tenant1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getRecentCommunications('tenant1')).rejects.toThrow('network error');
+  });
+
+  it('getRecentCommunications preserves a successful empty response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getRecentCommunications('tenant1')).resolves.toEqual([]);
   });
 
   // ---- getUpcomingEvents ----
@@ -95,10 +99,14 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result[0].event_type).toBe('school');
   });
 
-  it('getUpcomingEvents returns empty array on error', async () => {
+  it('getUpcomingEvents propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('unavailable'));
-    const result = await principalPortalService.getUpcomingEvents('school1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getUpcomingEvents('school1')).rejects.toThrow('unavailable');
+  });
+
+  it('getUpcomingEvents preserves a successful empty response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getUpcomingEvents('school1')).resolves.toEqual([]);
   });
 
   // ---- getSystemAlerts ----
@@ -112,10 +120,14 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result[0].type).toBe('warning');
   });
 
-  it('getSystemAlerts returns empty array on error', async () => {
+  it('getSystemAlerts propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('network'));
-    const result = await principalPortalService.getSystemAlerts('tenant1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getSystemAlerts('tenant1')).rejects.toThrow('network');
+  });
+
+  it('getSystemAlerts preserves a verified no-alert response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getSystemAlerts('tenant1')).resolves.toEqual([]);
   });
 
   // ---- getOverdueFees ----
@@ -128,10 +140,14 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result.total).toBe(25000);
   });
 
-  it('getOverdueFees returns zeros on error', async () => {
+  it('getOverdueFees propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('timeout'));
-    const result = await principalPortalService.getOverdueFees('tenant1');
-    expect(result).toEqual({ count: 0, total: 0 });
+    await expect(principalPortalService.getOverdueFees('tenant1')).rejects.toThrow('timeout');
+  });
+
+  it('getOverdueFees preserves a verified zero result', async () => {
+    mockGet.mockResolvedValue({ data: { count: 0, total: 0 } });
+    await expect(principalPortalService.getOverdueFees('tenant1')).resolves.toEqual({ count: 0, total: 0 });
   });
 
   // ---- getCurrentTerm ----

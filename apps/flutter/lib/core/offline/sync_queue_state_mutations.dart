@@ -95,7 +95,12 @@ class SyncQueueStateMutations {
     if (i != -1) q[i].data.addAll(patch);
   }
 
-  static void markConflicted(List<SyncOperation> q, String id, String reason) {
+  static void markConflicted(
+    List<SyncOperation> q,
+    String id,
+    String reason, {
+    Map<String, dynamic> dataPatch = const {},
+  }) {
     final i = q.indexWhere((o) => o.id == id);
     if (i == -1) return; // Operation already removed
     final op = q[i];
@@ -105,6 +110,7 @@ class SyncQueueStateMutations {
       q.removeAt(i);
       return;
     }
+    op.data.addAll(dataPatch);
     op
       ..status = SyncStatus.conflicted
       ..retryNotBeforeAt = null

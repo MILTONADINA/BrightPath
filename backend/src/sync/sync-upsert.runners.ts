@@ -14,7 +14,11 @@ import {
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
-import { isStrictGradeReplay } from './sync-grade-revival';
+import {
+  createGradeRevivalToken,
+  hasValidGradeRevivalToken,
+  isStrictGradeReplay,
+} from './sync-grade-revival';
 
 export interface SyncUpsertResult {
   success: true;
@@ -249,14 +253,57 @@ export async function upsertGrade(
     if (existing) {
       assertSameGradeIdentity(existing, dto);
 
-      // Intent is positive, never inferred from an absent base. Tombstone
-      // revival also requires the queued operation to be at least as new as the
-      // deletion; an older response-lost create replay remains a strict no-op.
+      const tombstoneCapability = existing.deleted_at
+        ? {
+            tenantId,
+            userId,
+            existingId: existing.id,
+            deletedAt: existing.deleted_at,
+            updatedAt: existing.updated_at,
+            dto,
+          }
+        : null;
+      const revivalAuthorized =
+        tombstoneCapability != null &&
+        hasValidGradeRevivalToken(tombstoneCapability, dto._tombstone_token);
+      const revivalRequested =
+        dto._tombstone_token != null ||
+        (dto._client_intent != null && dto._client_created_at != null);
+      if (
+        tombstoneCapability != null &&
+        revivalRequested &&
+        !revivalAuthorized
+      ) {
+        // Do not disclose a usable capability until ordinary optimistic and
+        // object-level authorization checks pass.
+        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+        await assertSyncGradeMutable(
+          prisma,
+          tenantId,
+          existing.subject_id,
+          existing.entered_by,
+          userId,
+          roles,
+        );
+        throw new DomainException(
+          ErrorCode.SYNC_CONFLICT,
+          'Deleted grade requires explicit revival confirmation',
+          {
+            server_id: existing.id,
+            server_updated_at: existing.updated_at.toISOString(),
+            tombstone_token: createGradeRevivalToken(tombstoneCapability),
+          },
+        );
+      }
+
+      // Intent is positive, never inferred from an absent base. Device wall
+      // time is diagnostic only; a signed exact-tombstone capability is the
+      // sole authority that admits a revival.
       const strictReplay = isStrictGradeReplay({
         deletedAt: existing.deleted_at,
         intent: dto._client_intent,
-        clientCreatedAt: dto._client_created_at,
         baseUpdatedAt: dto._base_updated_at,
+        revivalAuthorized,
       });
       if (strictReplay) {
         // A base-bearing tombstone edit still gets ordinary 409 detection, but

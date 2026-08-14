@@ -102,11 +102,21 @@ export class SyncPushGradeDto {
   @ApiPropertyOptional({
     format: 'date-time',
     description:
-      'UTC creation time of the queued client operation; used to order create intent against a grade tombstone',
+      'UTC creation time of the queued client operation; retained for queue diagnostics and never authorizes tombstone revival',
   })
   @IsOptional()
   @IsISO8601()
   _client_created_at?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 64,
+    description:
+      'Opaque server-issued capability for one exact grade tombstone and payload',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  _tombstone_token?: string;
 
   @ApiPropertyOptional({ maxLength: 50 })
   @IsOptional()

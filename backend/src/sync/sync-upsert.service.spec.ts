@@ -17,6 +17,7 @@ const TENANT = 'tenant-1';
 const USER = 'user-1';
 const PAST = '2026-06-01T00:00:00.000Z';
 const CLIENT_CREATED_AT = '2026-06-05T00:00:00.000Z';
+const REVIVAL_SECRET = 'round-8-grade-revival-test-secret-32-bytes';
 
 // Per-table sync-write roles mirroring each online CREATE @Roles set. Behavioral
 // tests pass the matching role so the per-table UPSERT_ROLE_MAP gate (mirrored
@@ -57,10 +58,34 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+async function issuedRevivalToken(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error).toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { tombstone_token: expect.stringMatching(/^[a-f0-9]{64}$/) },
+    });
+    return (error as DomainException).details!.tombstone_token as string;
+  }
+  throw new Error('expected grade revival conflict');
+}
+
 describe('SyncUpsertService', () => {
   let prisma: any;
   let tx: any;
   let service: SyncUpsertService;
+  const originalEncryptionKey = process.env.ENCRYPTION_KEY;
+
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = REVIVAL_SECRET;
+  });
+
+  afterAll(() => {
+    if (originalEncryptionKey == null) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = originalEncryptionKey;
+  });
 
   beforeEach(() => {
     tx = {
@@ -841,7 +866,7 @@ describe('SyncUpsertService', () => {
     expect(result).toMatchObject({ success: true, id: U.id, created: false });
   });
 
-  it('revives the same deterministic grade id only for fresh create intent', async () => {
+  it('revives the same deterministic grade only with its server capability', async () => {
     const deletedAt = new Date('2026-06-02T11:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -857,16 +882,25 @@ describe('SyncUpsertService', () => {
       return stored;
     });
 
+    const offlineForDays = {
+      ...gradeRaw(),
+      marks_obtained: 88,
+      letter_grade: 'A',
+      remarks: 'FRESH-OFFLINE-CREATE-REVIVES',
+      _base_updated_at: undefined,
+      _client_intent: 'create',
+      // The operation was created days after the older tombstone and may be
+      // delivered days later; device wall time is not part of authorization.
+      _client_created_at: '2026-06-05T11:00:00.000Z',
+    };
+    const token = await issuedRevivalToken(
+      service.upsert('grades', offlineForDays, USER, TENANT, TEACHER),
+    );
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+
     const result = await service.upsert(
       'grades',
-      {
-        ...gradeRaw(),
-        marks_obtained: 88,
-        letter_grade: 'A',
-        remarks: 'FRESH-OFFLINE-CREATE-REVIVES',
-        _base_updated_at: undefined,
-        _client_intent: 'create',
-      },
+      { ...offlineForDays, _tombstone_token: token },
       USER,
       TENANT,
       TEACHER,
@@ -878,10 +912,54 @@ describe('SyncUpsertService', () => {
       remarks: 'FRESH-OFFLINE-CREATE-REVIVES',
       deleted_at: null,
     });
-    expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
     expect(tx.grades.update).toHaveBeenCalledTimes(1);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
     expect(result).toMatchObject({ success: true, id: U.id, created: false });
+  });
+
+  it('does not let a capability for an older tombstone revive a newer deletion', async () => {
+    const firstDeletion = new Date('2026-06-02T11:00:00.000Z');
+    const newerDeletion = new Date('2026-06-12T11:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 38,
+      remarks: 'NEWER-TOMBSTONE-MUST-WIN',
+      deleted_at: firstDeletion,
+      updated_at: firstDeletion,
+    });
+    tx.grades.findFirst.mockImplementation(async () => stored);
+    const payload = {
+      ...gradeRaw(),
+      marks_obtained: 88,
+      remarks: 'TOKEN-FOR-OLDER-TOMBSTONE',
+      _base_updated_at: undefined,
+      _client_intent: 'create',
+    };
+    const oldToken = await issuedRevivalToken(
+      service.upsert('grades', payload, USER, TENANT, TEACHER),
+    );
+    stored.deleted_at = newerDeletion;
+    stored.updated_at = newerDeletion;
+
+    const replacementToken = await issuedRevivalToken(
+      service.upsert(
+        'grades',
+        { ...payload, _tombstone_token: oldToken },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    );
+
+    expect(replacementToken).not.toBe(oldToken);
+    expect(stored).toMatchObject({
+      marks_obtained: 38,
+      remarks: 'NEWER-TOMBSTONE-MUST-WIN',
+      deleted_at: newerDeletion,
+      updated_at: newerDeletion,
+    });
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
   });
 
   it('keeps an old queued grade payload with neither sentinel a strict no-op', async () => {
@@ -1016,16 +1094,19 @@ describe('SyncUpsertService', () => {
   // an absent intent remains a replay and must leave the deletion authoritative.
   it('revives a tombstone when a fresh no-base client id hits only by natural key', async () => {
     const deletedAt = new Date('2026-05-15T00:00:00.000Z');
-    tx.grades.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(
-      existingGrade({
-        id: 'natural-key-tombstone',
-        entered_by: USER,
-        marks_obtained: 41,
-        letter_grade: 'D',
-        remarks: 'deleted-slot-old-value',
-        deleted_at: deletedAt,
-      }),
-    );
+    const tombstone = existingGrade({
+      id: 'natural-key-tombstone',
+      entered_by: USER,
+      marks_obtained: 41,
+      letter_grade: 'D',
+      remarks: 'deleted-slot-old-value',
+      deleted_at: deletedAt,
+    });
+    tx.grades.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(tombstone)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(tombstone);
     const freshPayload = {
       ...gradeRaw(),
       id: U.student2,
@@ -1036,9 +1117,12 @@ describe('SyncUpsertService', () => {
       _client_intent: 'create',
     };
 
+    const token = await issuedRevivalToken(
+      service.upsert('grades', freshPayload, USER, TENANT, TEACHER),
+    );
     const res = await service.upsert(
       'grades',
-      freshPayload,
+      { ...freshPayload, _tombstone_token: token },
       USER,
       TENANT,
       TEACHER,
@@ -1049,7 +1133,7 @@ describe('SyncUpsertService', () => {
       id: 'natural-key-tombstone',
       created: false,
     });
-    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(4);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
     expect(tx.grades.update).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledWith({
@@ -1104,7 +1188,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });
 
-  it('keeps a later grade tombstone authoritative when a response-lost create replays', async () => {
+  it('does not let a hostile future clock revive a newer tombstone', async () => {
     const committedAt = new Date('2026-06-04T08:00:00.000Z');
     const deletedAt = new Date('2026-06-04T09:00:00.000Z');
     let stored: Record<string, any> | null = null;
@@ -1124,7 +1208,7 @@ describe('SyncUpsertService', () => {
       remarks: 'STALE-REPLAY-MUST-NOT-RESURRECT',
       _base_updated_at: undefined,
       _client_intent: 'create',
-      _client_created_at: committedAt.toISOString(),
+      _client_created_at: '2099-12-31T23:59:59.000Z',
     };
 
     // The initial write commits, but its response never reaches the device.
@@ -1142,12 +1226,8 @@ describe('SyncUpsertService', () => {
     tx.grades.update.mockClear();
 
     // The queued operation drains later and replays its original data verbatim.
-    const replay = await service.upsert(
-      'grades',
-      responseLostCreate,
-      USER,
-      TENANT,
-      TEACHER,
+    const token = await issuedRevivalToken(
+      service.upsert('grades', responseLostCreate, USER, TENANT, TEACHER),
     );
 
     expect(stored).toMatchObject({
@@ -1157,12 +1237,44 @@ describe('SyncUpsertService', () => {
       deleted_at: deletedAt,
       updated_at: deletedAt,
     });
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
+    expect(token).toHaveLength(64);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+  });
+
+  it('does not let overwrite intent alone revive a tombstone', async () => {
+    const deletedAt = new Date('2026-06-04T09:00:00.000Z');
+    const stored = existingGrade({
+      entered_by: USER,
+      marks_obtained: 76,
+      letter_grade: 'B',
+      remarks: 'OVERWRITE-CANNOT-REVIVE',
+      deleted_at: deletedAt,
+      updated_at: deletedAt,
     });
+    tx.grades.findFirst.mockResolvedValue(stored);
+
+    await issuedRevivalToken(
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 99,
+          remarks: 'CLIENT-OVERWRITE-MUST-NOT-WIN',
+          _base_updated_at: undefined,
+          _client_intent: 'overwrite',
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    );
+
+    expect(stored).toMatchObject({
+      marks_obtained: 76,
+      remarks: 'OVERWRITE-CANNOT-REVIVE',
+      deleted_at: deletedAt,
+    });
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
   });
 
   it('does not revive a tombstone for a legacy create intent without creation time', async () => {

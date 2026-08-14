@@ -130,6 +130,7 @@ void main() {
             'id': 'student-7',
             'mark': 91, // the teacher's offline edit — MUST be kept
             'notes': 'resit',
+            '_tombstone_token': List.filled(64, 'b').join(),
             '_base_updated_at': '2026-06-12T08:00:00.000Z', // stale base
             '_version': 3,
           },
@@ -145,6 +146,7 @@ void main() {
       expect(op.data.containsKey('_base_updated_at'), isFalse);
       expect(op.data.containsKey('_version'), isFalse);
       expect(op.data['_client_intent'], 'overwrite');
+      expect(op.data['_tombstone_token'], List.filled(64, 'b').join());
       // The user's field values are preserved verbatim (last-write-wins).
       expect(op.data['id'], 'student-7');
       expect(op.data['mark'], 91);

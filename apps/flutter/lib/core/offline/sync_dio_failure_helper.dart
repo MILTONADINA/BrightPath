@@ -57,9 +57,13 @@ Future<bool> handleSyncDioFailure(
     return false;
   }
   if (status == 409) {
+    final tombstoneToken = _tombstoneToken(error);
     await queue.markConflicted(
       op.id,
       'Server value newer — conflict auto-resolved',
+      dataPatch: {
+        if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
+      },
     );
     return false;
   }
@@ -71,6 +75,18 @@ Future<bool> handleSyncDioFailure(
   }
   await queue.markFailed(op.id, error.toString());
   return false;
+}
+
+String? _tombstoneToken(DioException error) {
+  final data = error.response?.data;
+  if (data is! Map) return null;
+  final nested = data['error'];
+  final details = nested is Map ? nested['details'] : data['details'];
+  if (details is! Map) return null;
+  final token = details['tombstone_token'];
+  return token is String && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(token)
+      ? token
+      : null;
 }
 
 bool _isSyncReplayContextMismatch(String? code) =>

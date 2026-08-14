@@ -1,31 +1,88 @@
-import { SyncGradeClientIntent } from './dto/sync-push-grade.dto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  SyncGradeClientIntent,
+  SyncPushGradeDto,
+} from './dto/sync-push-grade.dto';
 
 interface GradeRevivalCandidate {
   deletedAt: Date | null;
   intent?: SyncGradeClientIntent;
-  clientCreatedAt?: string;
   baseUpdatedAt?: string;
+  revivalAuthorized: boolean;
+}
+
+export interface GradeTombstoneCapability {
+  tenantId: string;
+  userId: string;
+  existingId: string;
+  deletedAt: Date;
+  updatedAt: Date;
+  dto: SyncPushGradeDto;
+}
+
+function capabilitySecret(): string {
+  const secret = process.env.ENCRYPTION_KEY;
+  if (!secret) throw new Error('ENCRYPTION_KEY is required for grade revival');
+  return secret;
+}
+
+function capabilityBody(candidate: GradeTombstoneCapability): string {
+  const { dto } = candidate;
+  return JSON.stringify([
+    'brightpath-grade-revival-v1',
+    candidate.tenantId,
+    candidate.userId,
+    candidate.existingId,
+    candidate.deletedAt.toISOString(),
+    candidate.updatedAt.toISOString(),
+    dto.id,
+    dto.student_id,
+    dto.subject_id,
+    dto.assessment_id,
+    dto.class_section_id,
+    dto.term_id,
+    dto.marks_obtained,
+    dto.max_marks,
+    dto.letter_grade ?? null,
+    dto.points ?? null,
+    dto.remarks ?? null,
+  ]);
+}
+
+/** Server-issued capability bound to one exact tombstone and write payload. */
+export function createGradeRevivalToken(
+  candidate: GradeTombstoneCapability,
+): string {
+  return createHmac('sha256', capabilitySecret())
+    .update(capabilityBody(candidate))
+    .digest('hex');
+}
+
+export function hasValidGradeRevivalToken(
+  candidate: GradeTombstoneCapability,
+  token?: string,
+): boolean {
+  if (!token || !/^[a-f0-9]{64}$/i.test(token)) return false;
+  const expected = Buffer.from(createGradeRevivalToken(candidate), 'hex');
+  const supplied = Buffer.from(token, 'hex');
+  return (
+    supplied.length === expected.length && timingSafeEqual(supplied, expected)
+  );
 }
 
 /** Decide whether an existing grade must remain unchanged as a replay. */
 export function isStrictGradeReplay({
   deletedAt,
   intent,
-  clientCreatedAt,
   baseUpdatedAt,
+  revivalAuthorized,
 }: GradeRevivalCandidate): boolean {
-  // Safe legacy default: a queued create without its creation time must NOT
-  // revive a tombstone. A lost revival is recoverable by re-entering the grade;
-  // a resurrected deletion silently corrupts the student's transcript. New
-  // Flutter create operations always persist this timestamp when enqueued.
-  const intentionalOverwrite = intent === SyncGradeClientIntent.Overwrite;
-  const intentionalRevival =
-    deletedAt != null &&
-    intent === SyncGradeClientIntent.Create &&
-    clientCreatedAt != null &&
-    deletedAt.getTime() <= new Date(clientCreatedAt).getTime();
-  const tombstoneReplay =
-    deletedAt != null && !intentionalOverwrite && !intentionalRevival;
+  // Overwrite is meaningful only for a LIVE conflict. A tombstone can be
+  // revived solely by a server-signed capability, never by device intent/time.
+  const intentionalOverwrite =
+    deletedAt == null && intent === SyncGradeClientIntent.Overwrite;
+  const intentionalRevival = deletedAt != null && revivalAuthorized;
+  const tombstoneReplay = deletedAt != null && !intentionalRevival;
   const noBaseReplay =
     !baseUpdatedAt && !intentionalOverwrite && !intentionalRevival;
 

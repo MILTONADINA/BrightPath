@@ -147,9 +147,18 @@ class SyncQueueManager extends ChangeNotifier {
     await _mutate((q) => SyncQueueStateMutations.patchData(q, id, patch));
   }
 
-  Future<void> markConflicted(String id, String reason) async {
+  Future<void> markConflicted(
+    String id,
+    String reason, {
+    Map<String, dynamic> dataPatch = const {},
+  }) async {
     await _mutate(
-      (q) => SyncQueueStateMutations.markConflicted(q, id, reason),
+      (q) => SyncQueueStateMutations.markConflicted(
+        q,
+        id,
+        reason,
+        dataPatch: dataPatch,
+      ),
     );
   }
 

@@ -440,6 +440,95 @@ class ControlledMessagesRepository implements MessagesRepository {
       Future.error(UnsupportedError('not used by state machine'));
 }
 
+const _proofBackfillRequestBudget = 4;
+
+/// A bounded server snapshot used by generated P6/P8 operations.
+///
+/// The production reconnect callback still owns pagination. This fake only
+/// supplies lawful pages and records whether that caller exceeded its budget.
+class BoundedSnapshotMessagesRepository implements MessagesRepository {
+  BoundedSnapshotMessagesRepository({
+    required Iterable<Message> snapshot,
+    this.repeatCursor = false,
+  }) : _snapshot = List<Message>.of(snapshot)
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  final List<Message> _snapshot;
+  final bool repeatCursor;
+  bool offline = true;
+  bool budgetExceeded = false;
+  int backfillRequests = 0;
+  final List<({String? after, int limit})> listCalls = [];
+
+  @override
+  Future<PaginatedMessages> listMessages({
+    required String conversationId,
+    String? after,
+    int limit = 50,
+  }) async {
+    listCalls.add((after: after, limit: limit));
+    if (offline) throw connectivityError();
+    backfillRequests++;
+    if (backfillRequests > _proofBackfillRequestBudget) {
+      budgetExceeded = true;
+      throw StateError('production backfill exceeded proof request budget');
+    }
+    if (repeatCursor) {
+      final rows = _snapshot.take(limit).toList(growable: false);
+      return PaginatedMessages(
+        data: rows,
+        nextCursor: 'repeated-proof-cursor',
+        hasMore: true,
+      );
+    }
+    final start = int.tryParse(after ?? '') ?? 0;
+    final end = min(start + limit, _snapshot.length);
+    final rows = _snapshot.sublist(start, end);
+    return PaginatedMessages(
+      data: rows,
+      nextCursor: end < _snapshot.length ? '$end' : null,
+      hasMore: end < _snapshot.length,
+    );
+  }
+
+  @override
+  Future<Message> sendMessage({
+    required String conversationId,
+    required String content,
+    required String clientMessageId,
+    String contentType = 'text',
+    String? attachmentUrl,
+    String? replyToId,
+  }) =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
+  Future<void> markAsRead({
+    required String conversationId,
+    required String lastReadMessageId,
+  }) async {}
+
+  @override
+  Future<List<Conversation>> listConversations() =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
+  Future<Conversation> getConversation(String conversationId) =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
+  Future<List<MessageRecipient>> availableRecipients() =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
+  Future<String> createConversation({
+    required List<String> participantIds,
+    String type = 'direct',
+    String? name,
+  }) =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+}
+
 DioException connectivityError() => DioException(
       requestOptions: RequestOptions(path: '/messages'),
       type: DioExceptionType.connectionError,
@@ -590,14 +679,31 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
         repository.pending.removeAt(0).complete(
               PaginatedMessages(
                 data: [
-                  for (var i = 52; i >= 0; i--)
+                  for (var i = 52; i >= 3; i--)
+                    message('m${i.toString().padLeft(3, '0')}', i),
+                ],
+                nextCursor: 'oldest',
+                hasMore: true,
+              ),
+            );
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'backfillMessages:bridge:capped',
+        ));
+      }
+      await drainEvents();
+      if (repository.pending.isNotEmpty) {
+        repository.pending.removeAt(0).complete(
+              PaginatedMessages(
+                data: [
+                  for (var i = 2; i >= 0; i--)
                     message('m${i.toString().padLeft(3, '0')}', i),
                 ],
               ),
             );
         trace.add(const CacheOperation(
           CacheOperationKind.completeLoad,
-          'backfillMessages:bridge:complete',
+          'backfillMessages:oldest:complete',
         ));
       }
       await drainEvents();
@@ -623,7 +729,8 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
       }
       // P8: the trace has a hard request budget; looping or cursor cycling is
       // a failure even when every returned row deduplicates.
-      if (repository.listCalls.length > 3) {
+      // One offline restore request plus three lawful <=50-row backfill pages.
+      if (repository.listCalls.length > _proofBackfillRequestBudget) {
         _fail('P8', seed, trace, 'unbounded backfill request count');
       }
     });
@@ -737,6 +844,11 @@ class CacheRefreshStateMachine {
   int _nextClinicId = 0;
   int _nextMessageId = 0;
   int _nextAttendanceVersion = 0;
+  int generatedBackfillRuns = 0;
+  int generatedGapProofs = 0;
+  int generatedCycleProofs = 0;
+  int _executedOperations = 0;
+  int _operationBudget = 0;
   bool _online = true;
   bool _forceCap = false;
 
@@ -754,8 +866,15 @@ class CacheRefreshStateMachine {
       );
 
   Future<void> run(int steps) async {
-    for (var step = 0; step < steps; step++) {
+    _operationBudget = steps;
+    if (steps > 0) {
+      await _runGeneratedBackfill(forceCycle: seed.isOdd);
+      _executedOperations++;
+      await _assertAfterEveryStep();
+    }
+    for (var step = 1; step < steps; step++) {
       await _step();
+      _executedOperations++;
       await _assertAfterEveryStep();
     }
   }
@@ -872,9 +991,7 @@ class CacheRefreshStateMachine {
       case _GeneratedLoadKind.initialMessages:
         await _beginMessageLoad(kind);
       case _GeneratedLoadKind.backfillMessages:
-        // The fixed D4 seed drives the private reconnect caller. Random traces
-        // still model its token class through a second initial-history load.
-        await _beginMessageLoad(kind);
+        await _runGeneratedBackfill();
       case _GeneratedLoadKind.attendanceSnapshot:
         _beginAttendanceLoad();
     }
@@ -932,6 +1049,116 @@ class CacheRefreshStateMachine {
       ),
     );
     _record(CacheOperationKind.beginLoad, kind.name);
+  }
+
+  Future<void> _runGeneratedBackfill({bool? forceCycle}) async {
+    final proofIndex = generatedBackfillRuns++;
+    final repeatsCursor = forceCycle ?? (seed + proofIndex).isOdd;
+    final prefix = 'proof-$seed-$proofIndex';
+    final rowCount = repeatsCursor ? 2 : 51 + ((seed + proofIndex) % 99);
+    final snapshot = [
+      for (var index = 0; index < rowCount; index++)
+        message('$prefix-m${index.toString().padLeft(3, '0')}', index),
+    ];
+    final history = MemoryMessageHistory()..available = true;
+    if (repeatsCursor) {
+      generatedCycleProofs++;
+      final anchor = message('$prefix-anchor-not-on-server', -1);
+      history.rows[anchor.id] = anchor;
+    } else {
+      generatedGapProofs++;
+      history.rows[snapshot.first.id] = snapshot.first;
+      history.rows[snapshot.last.id] = snapshot.last;
+    }
+    final repository = BoundedSnapshotMessagesRepository(
+      snapshot: snapshot,
+      repeatCursor: repeatsCursor,
+    );
+    late void Function() reconnect;
+    final controller = ConversationMessagesController(
+      repo: repository,
+      conversationId: stateMachineConversation,
+      currentUserId: stateMachineUser,
+      historyRead: history.read,
+      historyWrite: history.upsert,
+      historyReplace: history.replace,
+      realtimeSubscribe: (_, __, onReconnect) {
+        reconnect = onReconnect;
+        return () async {};
+      },
+    );
+    try {
+      // Let the real initial-load caller fail offline and restore its durable
+      // contiguous-history evidence before the reconnect callback is invoked.
+      await drainEvents();
+      repository.offline = false;
+      _record(
+        CacheOperationKind.beginLoad,
+        'backfillMessages:${repeatsCursor ? 'cycle' : 'gap'}:$rowCount',
+      );
+      reconnect();
+      for (var turn = 0; turn < 100; turn++) {
+        await drainEvents(1);
+        if (repository.budgetExceeded) break;
+        if (repeatsCursor && repository.backfillRequests >= 2) break;
+        if (!repeatsCursor && history.rows.length == snapshot.length) break;
+      }
+      await drainEvents(5);
+      _record(
+        CacheOperationKind.completeLoad,
+        'backfillMessages:requests=${repository.backfillRequests}',
+      );
+
+      // P8 executes the production reconnect loop against a hard fake-server
+      // budget. A missing overlap/cursor/terminal stop crosses this boundary.
+      if (repository.budgetExceeded ||
+          repository.backfillRequests > _proofBackfillRequestBudget) {
+        _fail(
+          'P8',
+          seed,
+          trace,
+          'production backfill used ${repository.backfillRequests} requests',
+        );
+      }
+      if (repeatsCursor) {
+        if (repository.backfillRequests != 2 ||
+            !snapshot
+                .every((row) => history.rows[row.id]?.content == row.content)) {
+          _fail(
+            'P8',
+            seed,
+            trace,
+            'cursor-cycle termination did not persist both tagged rows',
+          );
+        }
+        return;
+      }
+
+      // P6 is non-vacuous: every generated range has at least 51 tagged rows,
+      // starts with only its two endpoints cached, and uses lawful <=50 pages.
+      final expected = {for (final row in snapshot) row.id: row.content};
+      final missing = expected.entries
+          .where((entry) => history.rows[entry.key]?.content != entry.value)
+          .map((entry) => entry.key)
+          .toList(growable: false);
+      final expectedRequests = (snapshot.length / 50).ceil();
+      if (snapshot.length < 51 ||
+          history.rows.length != snapshot.length ||
+          missing.isNotEmpty ||
+          repository.backfillRequests != expectedRequests ||
+          repository.listCalls.skip(1).any((call) => call.limit != 50)) {
+        _fail(
+          'P6',
+          seed,
+          trace,
+          'gap remained: expected=${snapshot.length} '
+              'actual=${history.rows.length} missing=${missing.take(3).toList()} '
+              'requests=${repository.backfillRequests}/$expectedRequests',
+        );
+      }
+    } finally {
+      controller.dispose();
+    }
   }
 
   void _beginAttendanceLoad() {
@@ -1251,12 +1478,11 @@ class CacheRefreshStateMachine {
       );
     }
 
-    // P6 (D4) is asserted by the real reconnect trace in [proveD4].
+    // P6/P8 are asserted inside every generated real reconnect operation.
     // P7: because all expected state is durable-only, equality after every
     // appRestart/readOfflineView proves volatile state adds nothing on restore.
-    // P8: every generated sequence and each caller request is bounded.
-    if (trace.length > 32 || messageRepository.listCalls.length > 32) {
-      _fail('P8', seed, trace, 'operation/request budget exceeded');
+    if (_executedOperations > _operationBudget) {
+      _fail('P8', seed, trace, 'generated operation budget exceeded');
     }
   }
 
@@ -1308,6 +1534,9 @@ Future<void> runRandomStateMachineBudget({
   int sequences = 200,
   int operations = 32,
 }) async {
+  var generatedBackfills = 0;
+  var generatedGapProofs = 0;
+  var generatedCycleProofs = 0;
   for (var index = 0; index < sequences; index++) {
     final seed = 900000 + index;
     final machine = await CacheRefreshStateMachine.create(seed);
@@ -1318,7 +1547,21 @@ Future<void> runRandomStateMachineBudget({
       print('CACHE_STATE_MACHINE_COUNTEREXAMPLE\n$failure');
       rethrow;
     } finally {
+      generatedBackfills += machine.generatedBackfillRuns;
+      generatedGapProofs += machine.generatedGapProofs;
+      generatedCycleProofs += machine.generatedCycleProofs;
       await machine.close();
     }
+  }
+  if (generatedBackfills < sequences ||
+      generatedGapProofs < sequences ~/ 2 ||
+      generatedCycleProofs < sequences ~/ 2) {
+    _fail(
+      'P6/P8',
+      0,
+      const [],
+      'generated preconditions missing: backfills=$generatedBackfills '
+          'gaps=$generatedGapProofs cycles=$generatedCycleProofs',
+    );
   }
 }

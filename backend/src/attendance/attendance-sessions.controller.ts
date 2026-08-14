@@ -65,6 +65,7 @@ export class AttendanceSessionsController {
       req.user!.sub,
       dto.class_section_id,
       dto.date,
+      req.userRoles,
     );
   }
 

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
-
+import { assertCanMarkClass } from './attendance-class-ownership.helper';
 /**
  * Portal read/write view over attendance_records (one row per class+date, with
  * per-student attendance_entries as a status array; there is no separate
@@ -19,11 +19,9 @@ export interface AttendanceSessionView {
   profiles: { full_name: string | null } | null;
   attendance_records: { status: string }[];
 }
-
 @Injectable()
 export class AttendanceSessionsService {
   constructor(private prisma: PrismaService) {}
-
   private async resolveTenant(userId: string): Promise<string> {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -87,6 +85,7 @@ export class AttendanceSessionsService {
     userId: string,
     classSectionId: string,
     date: string,
+    roles?: string[],
   ): Promise<AttendanceSessionView> {
     const tenantId = await this.resolveTenant(userId);
     const section = await this.prisma.class_sections.findFirst({
@@ -100,6 +99,7 @@ export class AttendanceSessionsService {
     // the section id only when it is itself a valid classes row in the tenant.
     const classId = section.class_id ?? section.id;
     await assertClassInTenant(this.prisma, tenantId, classId);
+    await assertCanMarkClass(this.prisma, userId, classId, tenantId, roles);
 
     const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
     const sectionView = { id: section.id, name: section.name };

@@ -158,6 +158,7 @@ describe('AttendanceController', () => {
         'u1',
         'sec-1',
         '2026-03-20',
+        req.userRoles,
       );
       expect(result).toEqual({ id: 's1' });
     });

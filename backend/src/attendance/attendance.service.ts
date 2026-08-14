@@ -168,8 +168,13 @@ export class AttendanceService {
     return this.sessionsSvc.listSessions(userId, limit);
   }
 
-  createSession(userId: string, classSectionId: string, date: string) {
-    return this.sessionsSvc.createSession(userId, classSectionId, date);
+  createSession(
+    userId: string,
+    classSectionId: string,
+    date: string,
+    roles?: string[],
+  ) {
+    return this.sessionsSvc.createSession(userId, classSectionId, date, roles);
   }
 
   getWeeklySummary(userId: string) {

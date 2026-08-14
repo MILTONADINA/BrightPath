@@ -21,6 +21,10 @@ describe('AttendanceSessionsService', () => {
     },
     class_sections: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    class_subjects: {
+      findFirst: jest.fn(),
     },
     classes: {
       findFirst: jest.fn(),
@@ -38,6 +42,10 @@ describe('AttendanceSessionsService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     prisma.profiles.findMany.mockResolvedValue([]);
     prisma.attendance_records.findFirst.mockResolvedValue(null);
+    prisma.class_sections.findMany.mockResolvedValue([
+      { id: 'sec-1', class_teacher_id: 'user-1' },
+    ]);
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -118,6 +126,126 @@ describe('AttendanceSessionsService', () => {
   });
 
   describe('createSession', () => {
+    it('rejects an unrelated plain teacher before reading or creating a session', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-victim',
+        name: 'Victim Stream',
+        class_id: 'class-victim',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-victim' });
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-victim', class_teacher_id: 'teacher-b' },
+      ]);
+      prisma.attendance_records.create.mockResolvedValue({
+        id: 'attacker-session',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T08:00:00Z'),
+      });
+
+      await expect(
+        service.createSession('teacher-a', 'sec-victim', '2026-03-20', [
+          'teacher',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(prisma.attendance_records.findFirst).toHaveBeenCalledTimes(0);
+      expect(prisma.attendance_records.create).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves session creation by the section homeroom teacher', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-home',
+        name: 'Home Stream',
+        class_id: 'class-home',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-home' });
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-home', class_teacher_id: 'teacher-home' },
+      ]);
+      prisma.attendance_records.create.mockResolvedValue({
+        id: 'session-home',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T08:00:00Z'),
+      });
+
+      const result = await service.createSession(
+        'teacher-home',
+        'sec-home',
+        '2026-03-20',
+        ['teacher'],
+      );
+
+      expect(result.id).toBe('session-home');
+      expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
+      expect(
+        prisma.attendance_records.create.mock.calls[0][0].data,
+      ).toMatchObject({ class_id: 'class-home', marked_by: 'teacher-home' });
+    });
+
+    it('preserves session creation by a subject-assigned teacher', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-subject',
+        name: 'Subject Stream',
+        class_id: 'class-subject',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-subject' });
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-subject', class_teacher_id: 'teacher-home' },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue({
+        id: 'subject-assignment-for-teacher-a',
+      });
+      prisma.attendance_records.create.mockResolvedValue({
+        id: 'session-subject',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T08:00:00Z'),
+      });
+
+      const result = await service.createSession(
+        'teacher-a',
+        'sec-subject',
+        '2026-03-20',
+        ['teacher'],
+      );
+
+      expect(result.id).toBe('session-subject');
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          class_section_id: { in: ['sec-subject'] },
+          teacher_id: 'teacher-a',
+        },
+        select: { id: true },
+      });
+      expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves tenant-wide session creation by an admin', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-admin',
+        name: 'Admin Stream',
+        class_id: 'class-admin',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-admin' });
+      prisma.attendance_records.create.mockResolvedValue({
+        id: 'session-admin',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T08:00:00Z'),
+      });
+
+      const result = await service.createSession(
+        'admin-a',
+        'sec-admin',
+        '2026-03-20',
+        ['admin'],
+      );
+
+      expect(result.id).toBe('session-admin');
+      expect(prisma.class_sections.findMany).toHaveBeenCalledTimes(0);
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+      expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
+    });
+
     it('resolves the section to its classes.id and stamps tenant + marker', async () => {
       prisma.class_sections.findFirst.mockResolvedValue({
         id: 'sec-1',

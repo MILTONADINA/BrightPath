@@ -17,6 +17,7 @@ import { usePDFGeneration } from "@/hooks/usePDFGeneration";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Box } from "@mui/material";
+import { ReportDatasetState } from "./ReportDatasetState";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -26,8 +27,10 @@ export function BulkReportGenerator() {
   const [includeAttendance, setIncludeAttendance] = useState(true);
   const [includeComments, setIncludeComments] = useState(true);
 
-  const { data: classes } = useClassSections();
-  const { data: terms } = useTerms();
+  const classesQuery = useClassSections();
+  const termsQuery = useTerms();
+  const classes = classesQuery.data ?? [];
+  const terms = termsQuery.data ?? [];
   const { generateBulkReportCards } = usePDFGeneration();
 
   const handleGenerate = async () => {
@@ -54,12 +57,16 @@ export function BulkReportGenerator() {
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="class">Select Class</Label>
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
+            <Select
+              value={selectedClass}
+              onValueChange={setSelectedClass}
+              disabled={classesQuery.isLoading || Boolean(classesQuery.error) || classes.length === 0}
+            >
               <SelectTrigger id="class">
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes?.map((cls: unknown) => (
+                {classes.map((cls: unknown) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>
@@ -70,12 +77,16 @@ export function BulkReportGenerator() {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="term">Select Term</Label>
-            <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+            <Select
+              value={selectedTerm}
+              onValueChange={setSelectedTerm}
+              disabled={termsQuery.isLoading || Boolean(termsQuery.error) || terms.length === 0}
+            >
               <SelectTrigger id="term">
                 <SelectValue placeholder="Choose a term" />
               </SelectTrigger>
               <SelectContent>
-                {terms?.map((term) => (
+                {terms.map((term) => (
                   <SelectItem key={term.id} value={term.id}>
                     {term.name}
                   </SelectItem>
@@ -84,6 +95,26 @@ export function BulkReportGenerator() {
             </Select>
           </Box>
         </Box>
+
+        <ReportDatasetState
+          isLoading={classesQuery.isLoading || termsQuery.isLoading}
+          error={classesQuery.error || termsQuery.error}
+          isEmpty={
+            classesQuery.isSuccess && termsQuery.isSuccess &&
+            (classes.length === 0 || terms.length === 0)
+          }
+          loadingLabel="Loading bulk report selectors…"
+          errorTitle={classesQuery.error ? "Class sections unavailable" : "Terms unavailable"}
+          errorMessage={classesQuery.error
+            ? "Classes could not be loaded for bulk reports."
+            : "Terms could not be loaded for bulk reports."}
+          emptyMessage={classes.length === 0
+            ? "No class sections are available for bulk reports."
+            : "No terms are available for bulk reports."}
+          onRetry={() => {
+            void (classesQuery.error ? classesQuery.refetch() : termsQuery.refetch());
+          }}
+        />
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Label>Include in Reports</Label>
@@ -123,7 +154,10 @@ export function BulkReportGenerator() {
 
         <Button
           onClick={handleGenerate}
-          disabled={!selectedClass || !selectedTerm || isGenerating}
+          disabled={
+            !selectedClass || !selectedTerm || isGenerating ||
+            Boolean(classesQuery.error) || Boolean(termsQuery.error)
+          }
           sx={{ width: '100%' }}
           size="lg"
         >

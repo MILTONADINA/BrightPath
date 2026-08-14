@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import { Alert, Box } from "@mui/material";
 import { formatCurrency } from "@/lib/utils";
+import { ReportDatasetState } from "./ReportDatasetState";
 
 export function FinancialReportCard() {
   const { profile } = useAuth();
@@ -37,25 +38,22 @@ export function FinancialReportCard() {
   const [reportType, setReportType] = useState("summary");
 
   // Fetch academic years
-  const { data: terms } = useQuery({
+  const termsQuery = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: () => fetchAcademicYearsBySchool(profile!.school_id!),
     enabled: !!profile?.school_id,
   });
 
   // Fetch financial data
-  const { data: financialData, isLoading } = useQuery({
+  const financialQuery = useQuery({
     queryKey: ["financial-report", selectedTerm, profile?.school_id],
     queryFn: () => fetchFinancialReportByTerm(selectedTerm),
     enabled: !!selectedTerm && !!profile?.school_id,
   });
+  const terms = termsQuery.data ?? [];
+  const financialData = financialQuery.data;
 
-  // The report's amounts are denominated in the school ledger's currency, which
-  // the backend now sends (invoices.currency, `String? @default("KES")`). This
-  // card used to format every figure as Intl "en-US"/USD, so a KES 250,000 term
-  // bill was shown to a Kenyan bursar as "$250,000.00" — off by ~130x and in
-  // the wrong denomination. formatCurrency already knows the African
-  // currencies; there is no reason for this card to hand-roll a fourth one.
+  // Use the ledger currency supplied by the backend; never assume USD.
   const fmtMoney = (amount: number) =>
     formatCurrency(amount, financialData?.currency ?? "KES");
 
@@ -66,10 +64,7 @@ export function FinancialReportCard() {
     }
 
     const invoices = financialData.invoices;
-    // due_date is a CALENDAR DAY (invoices.due_date is @db.Date), so compare it
-    // as a day string against today's local day. `new Date(due) < new Date()`
-    // parsed "2026-07-26" as UTC midnight and compared it to the current
-    // instant, marking an invoice overdue for the whole of its own due date.
+    // due_date is a calendar day, so compare local YYYY-MM-DD values.
     const today = new Date();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const isOverdue = (inv: (typeof invoices)[number]) =>
@@ -78,10 +73,7 @@ export function FinancialReportCard() {
         inv.due_date < todayKey &&
         inv.total_amount - (inv.amount_paid || 0) > 0);
 
-    // The "Report Type" selector drives what we export:
-    //  - summary  → one aggregate row of the term totals
-    //  - overdue  → only past-due invoices with an outstanding balance
-    //  - detailed → every invoice (per-invoice rows)
+    // The Report Type selector controls summary, overdue, or detailed rows.
     let exportData: Record<string, string | number>[];
     let sheetName: string;
     if (reportType === "summary") {
@@ -148,7 +140,11 @@ export function FinancialReportCard() {
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="term">Academic Year / Term</Label>
-              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+              <Select
+                value={selectedTerm}
+                onValueChange={setSelectedTerm}
+                disabled={termsQuery.isLoading || Boolean(termsQuery.error) || terms.length === 0}
+              >
                 <SelectTrigger id="term">
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
@@ -177,19 +173,43 @@ export function FinancialReportCard() {
             </Box>
           </Box>
 
+          <ReportDatasetState
+            isLoading={termsQuery.isLoading}
+            error={termsQuery.error}
+            isEmpty={termsQuery.isSuccess && terms.length === 0}
+            loadingLabel="Loading academic years…"
+            errorTitle="Academic years unavailable"
+            errorMessage="Academic years could not be loaded for this report."
+            emptyMessage="No academic years are available for financial reports."
+            onRetry={() => { void termsQuery.refetch(); }}
+          />
+
           {selectedTerm && (
-            <Button
-              onClick={handleExport}
-              disabled={isLoading || !financialData}
-            >
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export Report
-            </Button>
+            <>
+              <ReportDatasetState
+                isLoading={financialQuery.isLoading}
+                error={financialQuery.error}
+                isEmpty={financialQuery.isSuccess && !financialData}
+                loadingLabel="Loading financial report…"
+                errorTitle="Financial report unavailable"
+                errorMessage="Financial data could not be loaded. Retry before exporting."
+                emptyMessage="No financial data is available for the selected term."
+                onRetry={() => { void financialQuery.refetch(); }}
+              />
+              <Button
+                onClick={handleExport}
+                disabled={financialQuery.isLoading || Boolean(financialQuery.error) || !financialData}
+                title={financialQuery.error ? "Financial report unavailable; retry before exporting" : undefined}
+              >
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Export Report
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>
 
-      {financialData?.mixedCurrency && (
+      {financialData?.mixedCurrency && !financialQuery.error && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           This term has invoices in more than one currency. The totals below are
           a plain sum and are shown in {financialData.currency}, so they do not
@@ -197,7 +217,7 @@ export function FinancialReportCard() {
         </Alert>
       )}
 
-      {financialData && (
+      {financialData && !financialQuery.error && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: 1.5 }}>

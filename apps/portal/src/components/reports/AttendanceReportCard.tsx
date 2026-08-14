@@ -28,26 +28,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import { Input } from "@/components/ui/input";
+import { ReportDatasetState } from "./ReportDatasetState";
 
 interface ClassSection {
   id: string;
   name: string;
-}
-
-interface _EnrollmentRow {
-  student_id: string;
-  students: { id: string; profile_id: string } | null;
-}
-
-interface _ProfileRow {
-  id: string;
-  full_name: string;
-}
-
-interface _AttendanceRow {
-  student_id: string;
-  status: string;
-  created_at: string;
 }
 
 export function AttendanceReportCard() {
@@ -151,7 +136,11 @@ export function AttendanceReportCard() {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Class Section</Label>
-              <Select value={selectedClass} onValueChange={setSelectedClass}>
+              <Select
+                value={selectedClass}
+                onValueChange={setSelectedClass}
+                disabled={classesQuery.isLoading || Boolean(classesQuery.error) || classes.length === 0}
+              >
                 <SelectTrigger id="class">
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
@@ -186,19 +175,43 @@ export function AttendanceReportCard() {
             </Box>
           </Box>
 
+          <ReportDatasetState
+            isLoading={classesQuery.isLoading}
+            error={classesQuery.error}
+            isEmpty={classesQuery.isSuccess && classes.length === 0}
+            loadingLabel="Loading class sections…"
+            errorTitle="Class sections unavailable"
+            errorMessage="Classes could not be loaded for the attendance report."
+            emptyMessage="No class sections are available for attendance reports."
+            onRetry={() => { void classesQuery.refetch(); }}
+          />
+
           {selectedClass && startDate && endDate && (
-            <Button
-              onClick={handleExport}
-              disabled={isLoading || !attendanceData}
-            >
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export Report
-            </Button>
+            <>
+              <ReportDatasetState
+                isLoading={attendanceQuery.isLoading}
+                error={attendanceQuery.error}
+                isEmpty={attendanceQuery.isSuccess && !attendanceData}
+                loadingLabel="Loading attendance report…"
+                errorTitle="Attendance report unavailable"
+                errorMessage="Attendance data could not be loaded. Retry before exporting."
+                emptyMessage="No attendance data matches the selected class and dates."
+                onRetry={() => { void attendanceQuery.refetch(); }}
+              />
+              <Button
+                onClick={handleExport}
+                disabled={isLoading || Boolean(attendanceQuery.error) || !attendanceData}
+                title={attendanceQuery.error ? "Attendance report unavailable; retry before exporting" : undefined}
+              >
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Export Report
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>
 
-      {attendanceData && (
+      {attendanceData && !attendanceQuery.error && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: 1.5 }}>

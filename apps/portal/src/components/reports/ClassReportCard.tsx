@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import { buildClassPerformanceExportRows } from "./classReportExport";
+import { ReportDatasetState } from "./ReportDatasetState";
 
 interface ClassSection {
   id: string;
@@ -37,28 +38,6 @@ interface ClassSection {
 interface AcademicYear {
   id: string;
   name: string;
-}
-
-interface _EnrollmentRow {
-  student_id: string;
-  students: { id: string; profile_id: string } | null;
-}
-
-interface _ProfileRow {
-  id: string;
-  full_name: string;
-}
-
-interface _GradeRow {
-  score: number;
-  student_id: string;
-  assessment_id: string;
-}
-
-interface _AssessmentRow {
-  id: string;
-  name: string;
-  term_id: string;
 }
 
 export function ClassReportCard() {
@@ -155,7 +134,11 @@ export function ClassReportCard() {
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Class Section</Label>
-              <Select value={selectedClass} onValueChange={setSelectedClass}>
+              <Select
+                value={selectedClass}
+                onValueChange={setSelectedClass}
+                disabled={classesQuery.isLoading || Boolean(classesQuery.error) || classes.length === 0}
+              >
                 <SelectTrigger id="class">
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
@@ -171,7 +154,11 @@ export function ClassReportCard() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="term">Academic Year / Term</Label>
-              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+              <Select
+                value={selectedTerm}
+                onValueChange={setSelectedTerm}
+                disabled={termsQuery.isLoading || Boolean(termsQuery.error) || terms.length === 0}
+              >
                 <SelectTrigger id="term">
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
@@ -186,19 +173,52 @@ export function ClassReportCard() {
             </Box>
           </Box>
 
+          <ReportDatasetState
+            isLoading={classesQuery.isLoading || termsQuery.isLoading}
+            error={classesQuery.error || termsQuery.error}
+            isEmpty={
+              classesQuery.isSuccess && termsQuery.isSuccess &&
+              (classes.length === 0 || terms.length === 0)
+            }
+            loadingLabel="Loading report selectors…"
+            errorTitle={classesQuery.error ? "Class sections unavailable" : "Academic years unavailable"}
+            errorMessage={classesQuery.error
+              ? "Classes could not be loaded for this report."
+              : "Academic years could not be loaded for this report."}
+            emptyMessage={classes.length === 0
+              ? "No class sections are available for class reports."
+              : "No academic years are available for class reports."}
+            onRetry={() => {
+              void (classesQuery.error ? classesQuery.refetch() : termsQuery.refetch());
+            }}
+          />
+
           {selectedClass && selectedTerm && (
-            <Button
-              onClick={handleExport}
-              disabled={isLoading || !performanceData}
-            >
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export Report
-            </Button>
+            <>
+              <ReportDatasetState
+                isLoading={performanceQuery.isLoading}
+                error={performanceQuery.error}
+                isEmpty={performanceQuery.isSuccess && !performanceData}
+                loadingLabel="Loading class performance…"
+                errorTitle="Class performance unavailable"
+                errorMessage="Performance data could not be loaded. Retry before exporting."
+                emptyMessage="No performance data is available for the selected class and term."
+                onRetry={() => { void performanceQuery.refetch(); }}
+              />
+              <Button
+                onClick={handleExport}
+                disabled={isLoading || Boolean(performanceQuery.error) || !performanceData}
+                title={performanceQuery.error ? "Class performance unavailable; retry before exporting" : undefined}
+              >
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Export Report
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>
 
-      {performanceData && (
+      {performanceData && !performanceQuery.error && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: 1.5 }}>

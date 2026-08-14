@@ -28,18 +28,24 @@ function fakeSupabase() {
     from(table: string) {
       if (table === "notifications") {
         return {
-          async insert(rows: Record<string, unknown> | Record<string, unknown>[]) {
+          async insert(
+            rows: Record<string, unknown> | Record<string, unknown>[],
+          ) {
             notificationRows.push(...(Array.isArray(rows) ? rows : [rows]));
             return { error: null };
           },
         };
       }
-      if (table !== "idempotency_keys") throw new Error(`unexpected table ${table}`);
+      if (table !== "idempotency_keys") {
+        throw new Error(`unexpected table ${table}`);
+      }
       return {
         async insert(row: Record<string, unknown>) {
           const key = String(row.key);
           if (replayRows.has(key)) {
-            return { error: { code: "23505", message: "duplicate replay tag" } };
+            return {
+              error: { code: "23505", message: "duplicate replay tag" },
+            };
           }
           replayRows.set(key, {
             response: null,
@@ -142,7 +148,10 @@ function fakeSupabase() {
   };
 }
 
-async function signedRequest(timestamp: string, body: string): Promise<Request> {
+async function signedRequest(
+  timestamp: string,
+  body: string,
+): Promise<Request> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(SECRET),

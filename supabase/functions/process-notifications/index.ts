@@ -28,8 +28,13 @@ import {
 import {
   buildNotificationReplayKey,
   completeNotificationReplay,
+  releaseNotificationReplay,
   reserveNotificationReplay,
 } from "./replay-claim.ts";
+import {
+  emailDeliveryFailure,
+  notificationEmailIdempotencyKey,
+} from "./notification-delivery.ts";
 
 // process-notifications uses an extended CORS header set to allow HMAC auth
 // headers. Build per-request so the origin allowlist is respected.
@@ -147,69 +152,99 @@ export const handleProcessNotifications = async (
       failed: 0,
       errors: [] as string[],
     };
+    const deliverable: Array<{
+      index: number;
+      notification: Record<string, unknown>;
+      row: ReturnType<typeof buildNotificationRow>;
+    }> = [];
 
-    for (const notification of notifications) {
-      try {
-        // recipient_id is a NOT-NULL FK to public_users(id); subject/body/type
-        // are NOT NULL. Skip (and count as failed) anything that would FK- or
-        // NOT-NULL-violate rather than silently dropping it.
-        const missing = missingRequiredField(notification);
-        if (missing) {
-          results.failed++;
-          results.errors.push(
-            `missing required field '${missing}' for recipient ${
-              notification.recipient_id ?? "unknown"
-            }`,
-          );
-          continue;
-        }
-
-        const { title, message } = notification;
-
-        // Store notification using the canonical column contract.
-        const { error: insertError } = await supabase
-          .from("notifications")
-          .insert(buildNotificationRow(notification));
-
-        if (insertError) {
-          // Insert failed (constraint, FK, unknown column, etc.). supabase-js
-          // does NOT throw here — surface it instead of counting a false success.
-          console.error(
-            "Notification insert error:",
-            insertError.message ?? insertError,
-          );
-          results.failed++;
-          results.errors.push(insertError.message ?? "insert failed");
-          continue;
-        }
-
-        // Send push if configured
-        if (notification.push) {
-          // Push notification logic would go here
-        }
-
-        // Send email if configured (best-effort side channel; failure here does
-        // not roll back the persisted in-app notification above).
-        if (notification.email) {
-          await supabase.functions
-            .invoke("send-email", {
-              body: {
-                to: notification.email_address,
-                subject: title,
-                text: message,
-              },
-              headers: { "x-idempotency-key": replayKey },
-            })
-            .catch(() => {});
-        }
-
-        results.processed++;
-      } catch (err) {
-        console.error("Notification processing error:", err);
+    // Validate the full batch before any side effect. Deterministically invalid
+    // entries remain cacheable failures; valid entries can still be processed.
+    for (let index = 0; index < notifications.length; index++) {
+      const notification = notifications[index] as Record<string, unknown>;
+      const missing = missingRequiredField(notification);
+      const missingEmail = notification.email === true &&
+          (typeof notification.email_address !== "string" ||
+            notification.email_address.trim().length === 0)
+        ? "email_address"
+        : null;
+      if (missing || missingEmail) {
         results.failed++;
-        results.errors.push(err instanceof Error ? err.message : String(err));
+        results.errors.push(
+          `missing required field '${missing ?? missingEmail}' for recipient ${
+            notification.recipient_id ?? "unknown"
+          }`,
+        );
+        continue;
+      }
+      deliverable.push({
+        index,
+        notification,
+        row: buildNotificationRow(notification),
+      });
+    }
+
+    // Deliver before persisting. If a later operation fails, send-email's own
+    // per-item idempotency key makes a replay safe while this request claim is
+    // released so the failed work can genuinely retry.
+    let retryableError: string | null = null;
+    for (const item of deliverable) {
+      if (item.notification.email !== true) continue;
+      try {
+        const invocation = await supabase.functions.invoke("send-email", {
+          body: {
+            to: item.notification.email_address,
+            subject: item.notification.title,
+            text: item.notification.message,
+          },
+          headers: {
+            "x-idempotency-key": notificationEmailIdempotencyKey(
+              replayKey,
+              item.index,
+            ),
+          },
+        });
+        retryableError = emailDeliveryFailure(invocation);
+      } catch (error) {
+        retryableError = error instanceof Error ? error.message : String(error);
+      }
+      if (retryableError) break;
+    }
+
+    if (!retryableError && deliverable.length > 0) {
+      // One INSERT statement is atomic for the batch. This prevents a replay
+      // after a later row failure from duplicating an earlier in-app row.
+      const { error: insertError } = await supabase
+        .from("notifications")
+        .insert(deliverable.map(({ row }) => row));
+      if (insertError) {
+        retryableError = insertError.message ?? "notification insert failed";
       }
     }
+
+    if (retryableError) {
+      console.error("Notification processing error:", retryableError);
+      results.failed += deliverable.length;
+      results.errors.push(retryableError);
+      await releaseNotificationReplay(supabase, replayKey);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          processed: 0,
+          failed: results.failed,
+          errors: results.errors,
+        }),
+        {
+          status: 503,
+          headers: {
+            ...extendedCorsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    results.processed = deliverable.length;
 
     const responsePayload = {
       // success reflects reality: only true when every notification persisted.

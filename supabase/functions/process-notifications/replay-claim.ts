@@ -84,3 +84,25 @@ export async function completeNotificationReplay(
     );
   }
 }
+
+/**
+ * Remove an uncompleted claim after a retryable failure. A failed attempt must
+ * not become either a cached response or a permanent in-flight tombstone.
+ */
+export async function releaseNotificationReplay(
+  db: ReplayDb,
+  key: string,
+): Promise<void> {
+  const { data: rows, error } = await db
+    .from("idempotency_keys")
+    .delete()
+    .eq("key", key)
+    .is("response", null)
+    .select("key");
+  if (error || !rows || rows.length === 0) {
+    throw new Error(
+      error?.message ??
+        "notification replay release matched no open reservation",
+    );
+  }
+}

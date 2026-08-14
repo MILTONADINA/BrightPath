@@ -6,6 +6,7 @@ import {
 import {
   buildNotificationReplayKey,
   completeNotificationReplay,
+  releaseNotificationReplay,
   reserveNotificationReplay,
 } from "./replay-claim.ts";
 
@@ -60,6 +61,27 @@ function fakeDb() {
                   return Promise.resolve({ data: [], error: null });
                 }
                 rows.set(key, values);
+                return Promise.resolve({ data: [{ key }], error: null });
+              },
+            };
+            return chain;
+          },
+          delete() {
+            let key = "";
+            const chain = {
+              eq(_column: string, value: string) {
+                key = value;
+                return chain;
+              },
+              is() {
+                return chain;
+              },
+              select() {
+                const existing = rows.get(key);
+                if (!existing || existing.response !== null) {
+                  return Promise.resolve({ data: [], error: null });
+                }
+                rows.delete(key);
                 return Promise.resolve({ data: [{ key }], error: null });
               },
             };
@@ -126,5 +148,22 @@ Deno.test("completion must update the exact open reservation", async () => {
     () => completeNotificationReplay(fake.db, "missing", 200, {}),
     Error,
     "matched no open reservation",
+  );
+});
+
+Deno.test("a failed attempt releases its open reservation for retry", async () => {
+  const fake = fakeDb();
+  const key = await buildNotificationReplayKey("1700000000", "retry-body");
+  assertEquals(
+    (await reserveNotificationReplay(fake.db, key)).status,
+    "reserved",
+  );
+
+  await releaseNotificationReplay(fake.db, key);
+
+  assertEquals(fake.rows.has(key), false);
+  assertEquals(
+    (await reserveNotificationReplay(fake.db, key)).status,
+    "reserved",
   );
 });

@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { collectGdprExportData } from "./export-data.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -42,37 +43,43 @@ serve(async (req: Request) => {
       });
     }
 
-    // Collect user data
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select()
-      .eq("id", user.id)
-      .single();
-    const { data: userRoles } = await supabase
-      .from("user_roles")
-      .select()
-      .eq("user_id", user.id);
-    // The notifications table keys the user by `recipient_id` (FK ->
-    // public_users.id); there is no `user_id` column, so the pre-fix
-    // .eq("user_id", ...) silently returned the user no notifications in
-    // their GDPR export. R32 sibling sweep.
-    const { data: notifications } = await supabase
-      .from("notifications")
-      .select()
-      .eq("recipient_id", user.id);
-    const { data: sessions } = await supabase
-      .from("user_sessions")
-      .select()
-      .eq("user_id", user.id);
-
-    const exportData = {
-      user: { id: user.id, email: user.email, created_at: user.created_at },
-      profile,
-      roles: userRoles,
-      notifications,
-      sessions,
-      exported_at: new Date().toISOString(),
-    };
+    // Every resolved Supabase read error aborts the export. Collection reads
+    // use stable range pages so PostgREST max_rows cannot silently truncate a
+    // long-lived user's retained data.
+    const exportData = await collectGdprExportData(
+      user,
+      {
+        loadProfile: () =>
+          supabase
+            .from("profiles")
+            .select()
+            .eq("id", user.id)
+            .maybeSingle(),
+        loadRoles: (from, to) =>
+          supabase
+            .from("user_roles")
+            .select()
+            .eq("user_id", user.id)
+            .order("id", { ascending: true })
+            .range(from, to),
+        // Notifications use recipient_id (FK -> public_users.id), not user_id.
+        loadNotifications: (from, to) =>
+          supabase
+            .from("notifications")
+            .select()
+            .eq("recipient_id", user.id)
+            .order("id", { ascending: true })
+            .range(from, to),
+        loadSessions: (from, to) =>
+          supabase
+            .from("user_sessions")
+            .select()
+            .eq("user_id", user.id)
+            .order("id", { ascending: true })
+            .range(from, to),
+      },
+      new Date().toISOString(),
+    );
 
     return new Response(JSON.stringify({ success: true, data: exportData }), {
       status: 200,

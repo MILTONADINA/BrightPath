@@ -374,12 +374,14 @@ describe('useAcademicData Hooks', () => {
       expect(result.current.data).toEqual([{ id: 'cs1', name: 'Grade 1A' }]);
     });
 
-    it('should still handle a plain-array body (defensive fallback)', async () => {
+    it('should reject a plain-array response that cannot prove completeness', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1', name: 'Grade 1A' }] });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'cs1', name: 'Grade 1A' }]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.error).toEqual(expect.objectContaining({
+        message: 'Paginated response omitted authoritative page metadata',
+      }));
     });
 
     it('should pass program_id param when provided', async () => {
@@ -388,16 +390,16 @@ describe('useAcademicData Hooks', () => {
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(mockGet).toHaveBeenCalledWith('/classes', {
-        params: { program_id: 'p1' },
+        params: { program_id: 'p1', page: 1, limit: 100 },
       });
     });
 
-    it('should return empty array for non-array, non-envelope data', async () => {
+    it('should reject malformed non-array response data', async () => {
       mockGet.mockResolvedValue({ data: 'invalid' });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
     });
   });
 

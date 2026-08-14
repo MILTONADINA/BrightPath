@@ -315,7 +315,9 @@ describe('useAcademicData Extended', () => {
       });
       const { result } = renderHook(() => useClassSections('p1'), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockGet).toHaveBeenCalledWith('/classes', { params: { program_id: 'p1' } });
+      expect(mockGet).toHaveBeenCalledWith('/classes', {
+        params: { program_id: 'p1', page: 1, limit: 100 },
+      });
       expect(result.current.data).toEqual([{ id: 'cs1', name: 'Form 1A' }]);
     });
 

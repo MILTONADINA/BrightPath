@@ -73,7 +73,7 @@ export function BulkReportGenerator() {
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes.map((cls: unknown) => (
+                {classes.map((cls) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>

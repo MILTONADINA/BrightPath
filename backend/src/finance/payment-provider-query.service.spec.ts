@@ -1,5 +1,7 @@
 import { ConfigService } from '@nestjs/config';
+import { Logger } from '@nestjs/common';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
+import { reconcileStaleSubscriptionPayments } from './payment-cleanup-subscriptions.helper';
 
 describe('PaymentProviderQueryService.queryMpesaStatus', () => {
   const config = {
@@ -100,5 +102,269 @@ describe('PaymentProviderQueryService.queryMpesaStatus', () => {
         },
       }),
     );
+  });
+});
+
+describe('PaymentProviderQueryService MTN recovery', () => {
+  const values: Record<string, string> = {
+    MTN_API_USER: 'mtn-api-user-tag-41',
+    MTN_API_KEY: 'mtn-api-key-tag-43',
+    MTN_SUBSCRIPTION_KEY: 'mtn-subscription-tag-47',
+    MTN_COLLECTION_SUBSCRIPTION_KEY: 'mtn-subscription-tag-47',
+    MTN_ENVIRONMENT: 'sandbox',
+    MTN_TARGET_ENVIRONMENT: 'sandbox',
+  };
+  const config = {
+    get: jest.fn((key: string, fallback?: unknown) => values[key] ?? fallback),
+  } as unknown as ConfigService;
+
+  const response = (data: Record<string, unknown>, ok = true): Response =>
+    ({ ok, json: jest.fn().mockResolvedValue(data) }) as unknown as Response;
+
+  function authenticatedMtn(fetchMock: jest.MockedFunction<typeof fetch>) {
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      if (url.endsWith('/collection/token/')) {
+        const expected = Buffer.from(
+          `${values.MTN_API_USER}:${values.MTN_API_KEY}`,
+        ).toString('base64');
+        if (
+          init?.method === 'POST' &&
+          headers.get('Authorization') === `Basic ${expected}` &&
+          headers.get('Ocp-Apim-Subscription-Key') ===
+            values.MTN_SUBSCRIPTION_KEY
+        ) {
+          return response({ access_token: 'mtn-oauth-token-tag-53' });
+        }
+        return response({ error: 'invalid client credentials' }, false);
+      }
+      if (
+        url.endsWith(
+          '/collection/v1_0/requesttopay/mtn-reference-tag-59',
+        ) &&
+        headers.get('Authorization') === 'Bearer mtn-oauth-token-tag-53' &&
+        headers.get('Ocp-Apim-Subscription-Key') ===
+          values.MTN_SUBSCRIPTION_KEY &&
+        headers.get('X-Target-Environment') === 'sandbox'
+      ) {
+        return response({ status: 'SUCCESSFUL' });
+      }
+      return response({ error: 'missing or invalid bearer' }, false);
+    });
+  }
+
+  function subscriptionLedger(initialStatus: 'pending' | 'completed') {
+    const callbackDate = new Date('2026-08-14T09:41:00.000Z');
+    const state = {
+      payment: {
+        id: 'subscription-payment-tag-61',
+        tenant_id: 'tenant-tag-67',
+        invoice_id: 'subscription-invoice-tag-71',
+        amount: 7319,
+        currency: 'UGX',
+        payment_method: 'mtn',
+        payment_reference: 'mtn-reference-tag-59',
+        status: initialStatus,
+        processed_at: initialStatus === 'completed' ? callbackDate : null,
+      },
+      invoice: {
+        id: 'subscription-invoice-tag-71',
+        tenant_id: 'tenant-tag-67',
+        total_amount: 7319,
+        currency: 'UGX',
+        status: initialStatus === 'completed' ? 'paid' : 'pending',
+        paid_at: initialStatus === 'completed' ? callbackDate : null,
+      },
+      paymentTransitions: initialStatus === 'completed' ? 1 : 0,
+      invoiceTransitions: initialStatus === 'completed' ? 1 : 0,
+    };
+
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        { id: 'subscription-invoice-tag-71' },
+      ]),
+      subscription_payments: {
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          if (
+            where.id !== state.payment.id ||
+            where.tenant_id !== state.payment.tenant_id ||
+            where.status !== state.payment.status
+          ) {
+            return { count: 0 };
+          }
+          Object.assign(state.payment, data);
+          state.paymentTransitions += 1;
+          return { count: 1 };
+        }),
+        aggregate: jest.fn(async () => ({
+          _sum: {
+            amount: state.payment.status === 'completed'
+              ? state.payment.amount
+              : null,
+          },
+        })),
+      },
+      subscription_invoices: {
+        findFirst: jest.fn(async ({ where }: any) =>
+          where.id === state.invoice.id &&
+            where.tenant_id === state.invoice.tenant_id
+            ? { ...state.invoice }
+            : null
+        ),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          if (
+            where.id !== state.invoice.id ||
+            where.tenant_id !== state.invoice.tenant_id
+          ) {
+            return { count: 0 };
+          }
+          Object.assign(state.invoice, data);
+          state.invoiceTransitions += 1;
+          return { count: 1 };
+        }),
+      },
+    };
+    const findMany = jest.fn(async ({ where }: any) => {
+      if (state.payment.status !== where.status) return [];
+      if (where.id?.notIn?.includes(state.payment.id)) return [];
+      return [{ ...state.payment }];
+    });
+    const prisma = {
+      subscription_payments: {
+        findMany,
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
+    };
+    return { state, prisma, tx, findMany };
+  }
+
+  let fetchMock: jest.MockedFunction<typeof fetch>;
+
+  beforeEach(() => {
+    fetchMock = jest.fn();
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      value: fetchMock,
+      writable: true,
+    });
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('exchanges the API user/key for OAuth and authenticates the status query', async () => {
+    authenticatedMtn(fetchMock);
+    const service = new PaymentProviderQueryService(config);
+
+    await expect(
+      service.queryMtnStatus('mtn-reference-tag-59'),
+    ).resolves.toBe('completed');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'https://sandbox.momodeveloper.mtn.com/collection/token/',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${Buffer.from(
+            'mtn-api-user-tag-41:mtn-api-key-tag-43',
+          ).toString('base64')}`,
+          'Ocp-Apim-Subscription-Key': 'mtn-subscription-tag-47',
+        },
+      }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(
+        '/collection/v1_0/requesttopay/mtn-reference-tag-59',
+      ),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mtn-oauth-token-tag-53',
+          'Ocp-Apim-Subscription-Key': 'mtn-subscription-tag-47',
+          'X-Target-Environment': 'sandbox',
+        }),
+      }),
+    );
+  });
+
+  it('recovers a missed MTN callback into tagged persisted state exactly once', async () => {
+    authenticatedMtn(fetchMock);
+    const service = new PaymentProviderQueryService(config);
+    const ledger = subscriptionLedger('pending');
+    const olderThan = new Date('2026-08-14T10:00:00.000Z');
+
+    await reconcileStaleSubscriptionPayments(
+      ledger.prisma as never,
+      service,
+      new Logger('mtn-recovery-tag-73'),
+      olderThan,
+    );
+
+    expect(ledger.state.payment).toEqual(
+      expect.objectContaining({
+        id: 'subscription-payment-tag-61',
+        status: 'completed',
+        processed_at: expect.any(Date),
+      }),
+    );
+    expect(ledger.state.invoice).toEqual(
+      expect.objectContaining({
+        id: 'subscription-invoice-tag-71',
+        status: 'paid',
+        paid_at: expect.any(Date),
+      }),
+    );
+    expect(ledger.state.paymentTransitions).toBe(1);
+    expect(ledger.state.invoiceTransitions).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await reconcileStaleSubscriptionPayments(
+      ledger.prisma as never,
+      service,
+      new Logger('mtn-second-poll-tag-79'),
+      olderThan,
+    );
+
+    expect(ledger.state.paymentTransitions).toBe(1);
+    expect(ledger.state.invoiceTransitions).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('polling after a successful callback does not query or double-apply', async () => {
+    const service = new PaymentProviderQueryService(config);
+    const ledger = subscriptionLedger('completed');
+
+    await reconcileStaleSubscriptionPayments(
+      ledger.prisma as never,
+      service,
+      new Logger('mtn-callback-preservation-tag-83'),
+      new Date('2026-08-14T10:00:00.000Z'),
+    );
+
+    expect(ledger.state.payment).toEqual(
+      expect.objectContaining({
+        id: 'subscription-payment-tag-61',
+        status: 'completed',
+        processed_at: new Date('2026-08-14T09:41:00.000Z'),
+      }),
+    );
+    expect(ledger.state.invoice).toEqual(
+      expect.objectContaining({
+        id: 'subscription-invoice-tag-71',
+        status: 'paid',
+        paid_at: new Date('2026-08-14T09:41:00.000Z'),
+      }),
+    );
+    expect(ledger.state.paymentTransitions).toBe(1);
+    expect(ledger.state.invoiceTransitions).toBe(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(ledger.tx.subscription_payments.updateMany).not.toHaveBeenCalled();
+    expect(
+      ledger.tx.subscription_invoices.updateMany,
+    ).not.toHaveBeenCalled();
   });
 });

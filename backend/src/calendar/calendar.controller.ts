@@ -8,6 +8,7 @@ import {
   UseGuards,
   UnauthorizedException,
   ParseUUIDPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   CreateCalendarEventDto,
   UpdateCalendarEventDto,
@@ -84,18 +86,26 @@ export class CalendarController {
   async updateEvent(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCalendarEventDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
+    const tenantId = await this.getTenantId(req.user.sub);
     // Mirror createEvent: the DTO declares startDate/endDate as @IsDateString
     // (strings), so coerce them to real Date objects before delegating. The
     // service's assertDateOrder calls .getTime() on these — passing raw strings
     // surfaces an uncaught 500 when a TEACHER/HOD/ADMIN reschedules an event.
-    return this.calendarService.updateEvent(id, tenantId, {
-      ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
-      startDate: dto.startDate ? new Date(dto.startDate) : undefined,
-      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
-    });
+    return this.calendarService.updateEvent(
+      id,
+      tenantId,
+      {
+        ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
+        startDate: dto.startDate ? new Date(dto.startDate) : undefined,
+        endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+      },
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+      },
+    );
   }
 
   @Delete('events/:id')

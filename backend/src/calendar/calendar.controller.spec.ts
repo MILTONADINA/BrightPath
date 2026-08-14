@@ -32,6 +32,10 @@ describe('CalendarController', () => {
   };
 
   const mockUser = { id: 'user-1', sub: 'user-1' };
+  const mockUpdateRequest = {
+    user: mockUser,
+    authorizedRoles: ['teacher'],
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -210,13 +214,14 @@ describe('CalendarController', () => {
       const result = await controller.updateEvent(
         'ev-1',
         { title: 'Updated' } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       expect(result).toEqual({ id: 'ev-1', title: 'Updated' });
       expect(mockCalendarService.updateEvent).toHaveBeenCalledWith(
         'ev-1',
         'tenant-1',
         expect.any(Object),
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 
@@ -228,7 +233,7 @@ describe('CalendarController', () => {
           startDate: '2026-03-25T09:00:00Z',
           endDate: '2026-03-25T10:00:00Z',
         } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];
       expect(patch.startDate).toBeInstanceOf(Date);
@@ -241,7 +246,7 @@ describe('CalendarController', () => {
       await controller.updateEvent(
         'ev-1',
         { title: 'Renamed' } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];
       expect(patch.startDate).toBeUndefined();

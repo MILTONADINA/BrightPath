@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CalendarEventsService } from './calendar-events.service';
 import { CalendarAcademicService } from './calendar-academic.service';
+import type { CalendarEventUpdateCaller } from './calendar-event-update-authz.helper';
 
 export interface CalendarEvent {
   id: string;
@@ -60,8 +61,9 @@ export class CalendarService {
     eventId: string,
     tenantId: string,
     updates: Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
+    caller: CalendarEventUpdateCaller,
   ) {
-    return this.eventsService.updateEvent(eventId, tenantId, updates);
+    return this.eventsService.updateEvent(eventId, tenantId, updates, caller);
   }
 
   deleteEvent(eventId: string, tenantId: string) {

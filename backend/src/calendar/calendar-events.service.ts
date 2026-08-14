@@ -7,6 +7,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalendarEvent } from './calendar.service';
+import {
+  assertCanUpdateCalendarEvent,
+  type CalendarEventUpdateCaller,
+} from './calendar-event-update-authz.helper';
 
 type CalendarEventRow = Awaited<
   ReturnType<PrismaService['calendar_events']['findFirstOrThrow']>
@@ -137,7 +141,9 @@ export class CalendarEventsService {
     eventId: string,
     tenantId: string,
     updates: Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
+    caller: CalendarEventUpdateCaller,
   ): Promise<CalendarEvent> {
+    await assertCanUpdateCalendarEvent(this.prisma, eventId, tenantId, caller);
     const updateData: Parameters<
       PrismaService['calendar_events']['update']
     >[0]['data'] = { updated_at: new Date() };

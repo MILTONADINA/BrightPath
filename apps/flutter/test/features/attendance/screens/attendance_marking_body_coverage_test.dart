@@ -31,6 +31,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -97,6 +98,13 @@ class _FakeAuthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
+        user: User(
+          id: 'teacher-a',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-08-14T00:00:00Z',
+        ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
       );

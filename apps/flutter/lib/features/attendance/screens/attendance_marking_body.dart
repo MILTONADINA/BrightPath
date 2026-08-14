@@ -6,6 +6,7 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_conflict_refresh.dart';
 import '../../../core/offline/sync_operation.dart';
+import '../../../core/offline/sync_service.dart';
 import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
 import 'attendance_filter.dart';

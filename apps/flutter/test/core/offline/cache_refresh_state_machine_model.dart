@@ -10,6 +10,8 @@ import 'package:brightpath/core/offline/cache_refresh_contract.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
+import 'package:brightpath/features/attendance/data/attendance_pending_overlay.dart';
+import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/features/clinic/data/clinic_visit_history_cache.dart';
 import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
@@ -30,6 +32,8 @@ import 'sync_service_test_helpers.dart';
 const stateMachineTenant = 'state-machine-tenant';
 const stateMachineUser = 'state-machine-user';
 const stateMachineConversation = 'state-machine-conversation';
+const stateMachineAttendanceA = 'aaaaaaaa-1111-4111-8111-111111111111';
+const stateMachineAttendanceB = 'bbbbbbbb-2222-4222-8222-222222222222';
 
 enum CacheOperationKind {
   serverInsert,
@@ -44,6 +48,7 @@ enum CacheOperationKind {
   goOnline,
   readOfflineView,
   appRestart,
+  localAttendanceSave,
 }
 
 class CacheOperation {
@@ -792,6 +797,86 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
       }
     });
 
+Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
+      final database = AppDatabase(NativeDatabase.memory());
+      try {
+        const staleSnapshot = AttendanceDailySnapshot(
+          baseUpdatedAt: '2026-08-14T07:00:00.000Z',
+          studentStatuses: {
+            stateMachineAttendanceA: 'present',
+            stateMachineAttendanceB: 'present',
+          },
+        );
+        final token = beginScopedCacheLoad(
+          'attendance:$stateMachineTenant:class:2026-08-14',
+        );
+        trace.add(const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'attendance:stale-server-snapshot',
+        ));
+        final pending = SyncPayloads.attendanceOp(
+          classId: 'class',
+          date: '2026-08-14',
+          studentStatuses: const {
+            stateMachineAttendanceA: 'absent',
+            stateMachineAttendanceB: 'late',
+          },
+          tenantId: stateMachineTenant,
+          userId: stateMachineUser,
+          baseUpdatedAt: staleSnapshot.baseUpdatedAt,
+        );
+        trace.add(const CacheOperation(
+          CacheOperationKind.localAttendanceSave,
+          'student-a:absent|student-b:late',
+        ));
+        await applyAttendanceSnapshotResponse(
+          dao: database.attendanceDao,
+          tenantId: stateMachineTenant,
+          classId: 'class',
+          date: '2026-08-14',
+          requestSucceeded: true,
+          serverSnapshot: staleSnapshot,
+          loadToken: token,
+        );
+        token.invalidate();
+        trace.add(const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'attendance:stale-server-snapshot',
+        ));
+        final cached = await readCachedAttendanceSnapshot(
+          database.attendanceDao,
+          stateMachineTenant,
+          'class',
+          '2026-08-14',
+        );
+        final visible = overlayPendingAttendanceStatuses(
+          studentStatuses: cached?.studentStatuses ?? const {},
+          operations: [pending],
+          tenantId: stateMachineTenant,
+          userId: stateMachineUser,
+          classId: 'class',
+          date: '2026-08-14',
+        );
+        trace.add(const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'attendance:queued-roster-overlay',
+        ));
+        if (visible.length != 2 ||
+            visible[stateMachineAttendanceA] != 'absent' ||
+            visible[stateMachineAttendanceB] != 'late' ||
+            cached?.baseUpdatedAt != staleSnapshot.baseUpdatedAt) {
+          _fail(
+            'P9',
+            seed,
+            trace,
+            'queued roster was not exact or changed the server base',
+          );
+        }
+      } finally {
+        await database.close();
+      }
+    });
+
 enum _GeneratedLoadKind {
   todayClinic,
   allClinicHistory,
@@ -914,6 +999,8 @@ class CacheRefreshStateMachine {
   late ConversationMessagesController messageController;
   AttendanceDailySnapshot? attendanceServer;
   AttendanceDailySnapshot? expectedAttendanceCache;
+  SyncOperation? pendingAttendance;
+  Map<String, String> expectedPendingAttendance = {};
   int _nextGeneration = 0;
   int _nextClinicId = 0;
   int _nextMessageId = 0;
@@ -1012,6 +1099,8 @@ class CacheRefreshStateMachine {
         _record(CacheOperationKind.readOfflineView, 'all durable scopes');
       case 11:
         _appRestart();
+      case 12:
+        _localAttendanceSave();
     }
   }
 
@@ -1031,10 +1120,34 @@ class CacheRefreshStateMachine {
       case 2:
         attendanceServer = AttendanceDailySnapshot(
           baseUpdatedAt: '2026-08-13T00:${_nextAttendanceVersion++}:00.000Z',
-          studentStatuses: {'student': random.nextBool() ? 'present' : 'late'},
+          studentStatuses: {
+            stateMachineAttendanceA: random.nextBool() ? 'present' : 'late',
+            stateMachineAttendanceB: 'present',
+          },
         );
         _record(CacheOperationKind.serverInsert, 'attendance:snapshot');
     }
+  }
+
+  void _localAttendanceSave() {
+    expectedPendingAttendance = {
+      stateMachineAttendanceA: random.nextBool() ? 'absent' : 'late',
+      stateMachineAttendanceB: random.nextBool() ? 'present' : 'excused',
+    };
+    pendingAttendance = SyncPayloads.attendanceOp(
+      classId: 'class',
+      date: 'date',
+      studentStatuses: expectedPendingAttendance,
+      tenantId: stateMachineTenant,
+      userId: stateMachineUser,
+      baseUpdatedAt: expectedAttendanceCache?.baseUpdatedAt,
+    );
+    _record(
+      CacheOperationKind.localAttendanceSave,
+      expectedPendingAttendance.entries
+          .map((entry) => '${entry.key}:${entry.value}')
+          .join('|'),
+    );
   }
 
   void _serverSoftDelete() {
@@ -1740,6 +1853,27 @@ class CacheRefreshStateMachine {
         seed,
         trace,
         'attendance durable state diverged from model',
+      );
+    }
+    final visibleAttendance = overlayPendingAttendanceStatuses(
+      studentStatuses: actualAttendance?.studentStatuses ?? const {},
+      operations: [if (pendingAttendance != null) pendingAttendance!],
+      tenantId: stateMachineTenant,
+      userId: stateMachineUser,
+      classId: 'class',
+      date: 'date',
+    );
+    final expectedVisibleAttendance = {
+      ...?expectedAttendanceCache?.studentStatuses,
+      ...expectedPendingAttendance,
+    };
+    if (!_sameStringMap(visibleAttendance, expectedVisibleAttendance)) {
+      _fail(
+        'P9',
+        seed,
+        trace,
+        'attendance overlay actual=$visibleAttendance '
+            'expected=$expectedVisibleAttendance',
       );
     }
 

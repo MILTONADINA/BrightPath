@@ -22,7 +22,11 @@ void main() {
       await proveD4(4404);
     });
 
-    test('P1-P8 hold for 200 sequences of 32 generated operations', () async {
+    test('D5/P9 stale attendance refresh preserves a queued roster', () async {
+      await proveD5(5505);
+    });
+
+    test('P1-P9 hold for 200 sequences of 32 generated operations', () async {
       await runRandomStateMachineBudget();
     }, timeout: const Timeout(Duration(seconds: 55)));
   });

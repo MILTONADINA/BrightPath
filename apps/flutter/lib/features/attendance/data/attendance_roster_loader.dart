@@ -4,9 +4,11 @@ import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
+import '../../../core/offline/sync_operation.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import '../screens/attendance_base_version.dart';
 import '../screens/attendance_models.dart';
+import 'attendance_pending_overlay.dart';
 import 'attendance_roster_cache.dart';
 import 'attendance_snapshot_cache.dart';
 
@@ -33,6 +35,8 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   required AttendanceDao attendanceDao,
   required String? tenantId,
   required String classId,
+  String? userId,
+  Iterable<SyncOperation> Function()? pendingOperations,
 }) async {
   final date = DateTime.now().toIso8601String().split('T')[0];
   final cacheToken = tenantId == null
@@ -74,7 +78,14 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.
       baseUpdatedAt: snapshot?.baseUpdatedAt ?? attendanceAbsentCreateFence,
-      studentStatuses: snapshot?.studentStatuses ?? const {},
+      studentStatuses: _visibleStudentStatuses(
+        snapshot?.studentStatuses ?? const {},
+        tenantId: tenantId,
+        userId: userId,
+        classId: classId,
+        date: date,
+        pendingOperations: pendingOperations,
+      ),
     );
   } on Object catch (error) {
     if (tenantId != null && isOfflineDioError(error)) {
@@ -95,7 +106,14 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
         return AttendanceRosterLoad(
           students: parseAttendanceStudents(rows),
           baseUpdatedAt: snapshot.baseUpdatedAt,
-          studentStatuses: snapshot.studentStatuses,
+          studentStatuses: _visibleStudentStatuses(
+            snapshot.studentStatuses,
+            tenantId: tenantId,
+            userId: userId,
+            classId: classId,
+            date: date,
+            pendingOperations: pendingOperations,
+          ),
         );
       }
     }
@@ -103,6 +121,27 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   } finally {
     cacheToken?.invalidate();
   }
+}
+
+Map<String, String> _visibleStudentStatuses(
+  Map<String, String> snapshot, {
+  required String? tenantId,
+  required String? userId,
+  required String classId,
+  required String date,
+  required Iterable<SyncOperation> Function()? pendingOperations,
+}) {
+  if (tenantId == null || userId == null || pendingOperations == null) {
+    return snapshot;
+  }
+  return overlayPendingAttendanceStatuses(
+    studentStatuses: snapshot,
+    operations: pendingOperations(),
+    tenantId: tenantId,
+    userId: userId,
+    classId: classId,
+    date: date,
+  );
 }
 
 const _rosterPageSize = 100;

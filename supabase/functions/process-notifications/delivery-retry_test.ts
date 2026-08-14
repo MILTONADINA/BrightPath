@@ -69,9 +69,13 @@ function fakeSupabase() {
         },
         update(values: Partial<ReplayRow>) {
           let key = "";
+          let expectedStatus: number | null | undefined;
           const chain = {
-            eq(_column: string, value: string) {
-              key = value;
+            eq(column: string, value: string | number | null) {
+              if (column === "key") key = String(value);
+              if (column === "status_code") {
+                expectedStatus = value as number | null;
+              }
               return chain;
             },
             is() {
@@ -79,31 +83,16 @@ function fakeSupabase() {
             },
             select() {
               const row = replayRows.get(key);
-              if (!row || row.response !== null) {
+              const completing = values.response !== null;
+              if (
+                !row ||
+                (completing && row.response !== null) ||
+                (expectedStatus !== undefined &&
+                  row.status_code !== expectedStatus)
+              ) {
                 return Promise.resolve({ data: [], error: null });
               }
               replayRows.set(key, { ...row, ...values });
-              return Promise.resolve({ data: [{ key }], error: null });
-            },
-          };
-          return chain;
-        },
-        delete() {
-          let key = "";
-          const chain = {
-            eq(_column: string, value: string) {
-              key = value;
-              return chain;
-            },
-            is() {
-              return chain;
-            },
-            select() {
-              const row = replayRows.get(key);
-              if (!row || row.response !== null) {
-                return Promise.resolve({ data: [], error: null });
-              }
-              replayRows.delete(key);
               return Promise.resolve({ data: [{ key }], error: null });
             },
           };
@@ -208,7 +197,17 @@ Deno.test("failed email is not persisted/counted/cached; replay retries once and
   assertEquals(fake.notificationRows.length, 0);
   assertEquals(fake.deliveryCalls.length, 1);
   assertEquals(fake.successfulDeliveryCount(), 0);
-  assertEquals(fake.replayRows.size, 0);
+  assertEquals(fake.replayRows.size, 1);
+  assertEquals([...fake.replayRows.values()][0], {
+    response: {
+      success: false,
+      processed: 0,
+      failed: 1,
+      errors: ["smtp unavailable: retry-tag-17"],
+    },
+    status_code: 503,
+    path: "/functions/v1/process-notifications",
+  });
 
   const retry = await handleProcessNotifications(
     await signedRequest(timestamp, body),

@@ -28,7 +28,6 @@ import {
 import {
   buildNotificationReplayKey,
   completeNotificationReplay,
-  releaseNotificationReplay,
   reserveNotificationReplay,
 } from "./replay-claim.ts";
 import {
@@ -226,14 +225,23 @@ export const handleProcessNotifications = async (
       console.error("Notification processing error:", retryableError);
       results.failed += deliverable.length;
       results.errors.push(retryableError);
-      await releaseNotificationReplay(supabase, replayKey);
+      const failurePayload = {
+        success: false,
+        processed: 0,
+        failed: results.failed,
+        errors: results.errors,
+      };
+      // Record the real failure. reserveNotificationReplay atomically reclaims
+      // 5xx outcomes for one future retry instead of returning them as cached
+      // success or leaving an unobservable in-flight tombstone.
+      await completeNotificationReplay(
+        supabase,
+        replayKey,
+        503,
+        failurePayload,
+      );
       return new Response(
-        JSON.stringify({
-          success: false,
-          processed: 0,
-          failed: results.failed,
-          errors: results.errors,
-        }),
+        JSON.stringify(failurePayload),
         {
           status: 503,
           headers: {

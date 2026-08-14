@@ -55,6 +55,27 @@ export async function reserveNotificationReplay(
     );
   }
   if (stored?.response !== null && stored?.response !== undefined) {
+    if (
+      typeof stored.status_code === "number" && stored.status_code >= 500
+    ) {
+      // A completed failure is the real prior outcome, but unlike a success it
+      // must not be replayed forever. CAS it back to an open claim so exactly
+      // one duplicate retries while concurrent duplicates remain in-flight.
+      const { data: reclaimed, error: reclaimError } = await db
+        .from("idempotency_keys")
+        .update({ response: null, status_code: null })
+        .eq("key", key)
+        .eq("status_code", stored.status_code)
+        .select("key");
+      if (reclaimError) {
+        throw new Error(
+          reclaimError.message ?? "notification replay retry claim failed",
+        );
+      }
+      return reclaimed?.length === 1
+        ? { status: "reserved" }
+        : { status: "in_flight" };
+    }
     return {
       status: "cached",
       response: stored.response,
@@ -64,7 +85,7 @@ export async function reserveNotificationReplay(
   return { status: "in_flight" };
 }
 
-/** Cache the first completed response; never overwrite a prior winner. */
+/** Record the first completed outcome; never overwrite a prior winner. */
 export async function completeNotificationReplay(
   db: ReplayDb,
   key: string,
@@ -81,28 +102,6 @@ export async function completeNotificationReplay(
     throw new Error(
       error?.message ??
         "notification replay completion matched no open reservation",
-    );
-  }
-}
-
-/**
- * Remove an uncompleted claim after a retryable failure. A failed attempt must
- * not become either a cached response or a permanent in-flight tombstone.
- */
-export async function releaseNotificationReplay(
-  db: ReplayDb,
-  key: string,
-): Promise<void> {
-  const { data: rows, error } = await db
-    .from("idempotency_keys")
-    .delete()
-    .eq("key", key)
-    .is("response", null)
-    .select("key");
-  if (error || !rows || rows.length === 0) {
-    throw new Error(
-      error?.message ??
-        "notification replay release matched no open reservation",
     );
   }
 }

@@ -6,7 +6,6 @@ import {
 import {
   buildNotificationReplayKey,
   completeNotificationReplay,
-  releaseNotificationReplay,
   reserveNotificationReplay,
 } from "./replay-claim.ts";
 
@@ -45,11 +44,15 @@ function fakeDb() {
               },
             };
           },
-          update(values: StoredReplay) {
+          update(values: Partial<StoredReplay>) {
             let key = "";
+            let expectedStatus: number | null | undefined;
             const chain = {
-              eq(_column: string, value: string) {
-                key = value;
+              eq(column: string, value: string | number | null) {
+                if (column === "key") key = String(value);
+                if (column === "status_code") {
+                  expectedStatus = value as number | null;
+                }
                 return chain;
               },
               is() {
@@ -57,31 +60,16 @@ function fakeDb() {
               },
               select() {
                 const existing = rows.get(key);
-                if (!existing || existing.response !== null) {
+                const completing = values.response !== null;
+                if (
+                  !existing ||
+                  (completing && existing.response !== null) ||
+                  (expectedStatus !== undefined &&
+                    existing.status_code !== expectedStatus)
+                ) {
                   return Promise.resolve({ data: [], error: null });
                 }
-                rows.set(key, values);
-                return Promise.resolve({ data: [{ key }], error: null });
-              },
-            };
-            return chain;
-          },
-          delete() {
-            let key = "";
-            const chain = {
-              eq(_column: string, value: string) {
-                key = value;
-                return chain;
-              },
-              is() {
-                return chain;
-              },
-              select() {
-                const existing = rows.get(key);
-                if (!existing || existing.response !== null) {
-                  return Promise.resolve({ data: [], error: null });
-                }
-                rows.delete(key);
+                rows.set(key, { ...existing, ...values });
                 return Promise.resolve({ data: [{ key }], error: null });
               },
             };
@@ -151,7 +139,7 @@ Deno.test("completion must update the exact open reservation", async () => {
   );
 });
 
-Deno.test("a failed attempt releases its open reservation for retry", async () => {
+Deno.test("a recorded failure is reclaimed by exactly one retry", async () => {
   const fake = fakeDb();
   const key = await buildNotificationReplayKey("1700000000", "retry-body");
   assertEquals(
@@ -159,11 +147,18 @@ Deno.test("a failed attempt releases its open reservation for retry", async () =
     "reserved",
   );
 
-  await releaseNotificationReplay(fake.db, key);
+  await completeNotificationReplay(fake.db, key, 503, {
+    success: false,
+    error: "delivery-failure-tag",
+  });
 
-  assertEquals(fake.rows.has(key), false);
+  const outcomes = await Promise.all([
+    reserveNotificationReplay(fake.db, key),
+    reserveNotificationReplay(fake.db, key),
+  ]);
   assertEquals(
-    (await reserveNotificationReplay(fake.db, key)).status,
-    "reserved",
+    outcomes.map(({ status }) => status).sort(),
+    ["in_flight", "reserved"],
   );
+  assertEquals(fake.rows.get(key), { response: null, status_code: null });
 });

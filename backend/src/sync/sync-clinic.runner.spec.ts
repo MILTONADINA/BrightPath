@@ -29,6 +29,7 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
     clinic_visits: {
       findFirst: jest.Mock;
       update: jest.Mock;
+      updateManyAndReturn: jest.Mock;
       create: jest.Mock;
     };
   };
@@ -65,13 +66,16 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
     upsertClinicVisit(
       prisma as unknown as PrismaService,
       audit as unknown as AuditService,
-      await dto(raw),
+      await dto({
+        _base_updated_at: '2026-05-01T00:00:00.000Z',
+        ...raw,
+      }),
       USER,
       TENANT,
     );
 
   const updateData = () =>
-    prisma.clinic_visits.update.mock.calls[0][0].data as Record<
+    prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].data as Record<
       string,
       unknown
     >;
@@ -84,6 +88,9 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
         update: jest
           .fn()
           .mockResolvedValue({ updated_at: new Date('2026-06-01T00:00:00Z') }),
+        updateManyAndReturn: jest.fn().mockResolvedValue([
+          { id: VISIT, updated_at: new Date('2026-06-01T00:00:00Z') },
+        ]),
         create: jest.fn().mockResolvedValue({
           id: VISIT,
           updated_at: new Date('2026-06-01T00:00:00Z'),
@@ -168,7 +175,7 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
     expect(updateData()).not.toHaveProperty('visit_date');
     expect(updateData()).not.toHaveProperty('visit_time');
 
-    prisma.clinic_visits.update.mockClear();
+    prisma.clinic_visits.updateManyAndReturn.mockClear();
     await run({ visit_date: '2026-06-09', visit_time: '14:30' });
     expect(updateData().visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
     expect(updateData().visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
@@ -194,7 +201,7 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
 
   it('CREATE still coalesces absent optionals to the column defaults', async () => {
     prisma.clinic_visits.findFirst.mockResolvedValue(null);
-    const res = await run({});
+    const res = await run({ _base_updated_at: undefined });
     expect(res.created).toBe(true);
     const data = prisma.clinic_visits.create.mock.calls[0][0].data as Record<
       string,

@@ -143,39 +143,40 @@ export async function upsertClinicVisit(
     where: { id: dto.id, tenant_id: tenantId },
   });
   if (existing) {
+    // A payload without a base version is create-shaped. If its response was
+    // lost, replaying the original clinical values after a nurse correction
+    // must be a strict no-op: first CREATE wins; later edits carry a base and
+    // use the CAS below. This is the same contract as upsertClinicVisitById.
+    if (!dto._base_updated_at) {
+      return {
+        success: true,
+        id: existing.id,
+        server_updated_at: existing.updated_at.toISOString(),
+        created: false,
+      };
+    }
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
     const updatedAt = new Date(
       Math.max(Date.now(), existing.updated_at.getTime() + 1),
     );
     const data = { ...buildClinicUpdate(dto, userId), updated_at: updatedAt };
-    let u;
-    if (dto._base_updated_at) {
-      // Compare-and-swap the exact version checked above. PostgreSQL rechecks
-      // this predicate after a concurrent row updater commits, so only one
-      // writer based on version T can win. updateManyAndReturn also gives us
-      // the exact committed version without a racy post-success read.
-      [u] = await prisma.clinic_visits.updateManyAndReturn({
-        where: {
-          id: existing.id,
-          tenant_id: tenantId,
-          updated_at: existing.updated_at,
-        },
-        data,
-      });
-      if (!u) {
-        const current = await prisma.clinic_visits.findFirst({
-          where: { id: existing.id, tenant_id: tenantId },
-        });
-        throwSyncConflict(current ?? existing);
-      }
-    } else {
-      // Legacy create-shaped replays have no optimistic base and retain their
-      // existing last-write-wins contract. Keep the write tenant-scoped even
-      // though id is globally unique because the backend bypasses RLS.
-      u = await prisma.clinic_visits.update({
+    // Compare-and-swap the exact version checked above. PostgreSQL rechecks
+    // this predicate after a concurrent row updater commits, so only one
+    // writer based on version T can win. updateManyAndReturn also gives us
+    // the exact committed version without a racy post-success read.
+    const [u] = await prisma.clinic_visits.updateManyAndReturn({
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        updated_at: existing.updated_at,
+      },
+      data,
+    });
+    if (!u) {
+      const current = await prisma.clinic_visits.findFirst({
         where: { id: existing.id, tenant_id: tenantId },
-        data,
       });
+      throwSyncConflict(current ?? existing);
     }
     audit.log({
       tenantId,

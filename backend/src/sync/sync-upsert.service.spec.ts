@@ -186,6 +186,9 @@ describe('SyncUpsertService', () => {
         update: jest
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        updateManyAndReturn: jest
+          .fn()
+          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
       },
       security_rounds: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -1427,7 +1430,7 @@ describe('SyncUpsertService', () => {
     expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
 
-  it('idempotent clinic replay updates the existing visit', async () => {
+  it('keeps an existing clinic visit unchanged on a create-shaped replay', async () => {
     prisma.clinic_visits.findFirst.mockResolvedValue({
       id: U.id,
       updated_at: new Date('2026-05-01T00:00:00Z'),
@@ -1440,7 +1443,8 @@ describe('SyncUpsertService', () => {
       NURSE,
     );
     expect(res.created).toBe(false);
-    expect(prisma.clinic_visits.update).toHaveBeenCalled();
+    expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
+    expect(prisma.clinic_visits.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   it('rejects a server-only field on a clinic visit (attended_by) — mass-assignment', async () => {

@@ -68,6 +68,68 @@ void main() {
     expect(operation.data.containsKey('officer_id'), isFalse);
   });
 
+  test(
+      '[R101 poison regression] a 256-character incident title is rejected '
+      'before network or durable queue', () async {
+    final body = Map<String, dynamic>.from(_body)
+      ..['title'] = 'oversized-title:'.padRight(256, 'x');
+
+    final result = await service(online: false).save(body);
+
+    expect(result.success, isFalse);
+    expect(result.savedOffline, isFalse);
+    expect(result.errorMessage, 'Title: Maximum 255 characters');
+    expect(creates, isEmpty);
+    expect(queued, isEmpty);
+  });
+
+  test('every incident text field accepts its exact backend boundary',
+      () async {
+    final cases = <(String, String)>[
+      ('incident_type', 'type-boundary:'.padRight(255, 't')),
+      ('title', 'title-boundary:'.padRight(255, 'i')),
+      ('description', 'description-boundary:'.padRight(5000, 'd')),
+      ('location', 'location-boundary:'.padRight(255, 'l')),
+      ('action_taken', 'action-boundary:'.padRight(2000, 'a')),
+    ];
+    expect(cases, hasLength(5));
+
+    for (final (field, exactValue) in cases) {
+      final body = Map<String, dynamic>.from(_body)..[field] = exactValue;
+      final result = await service(online: false).save(body);
+
+      expect(result.success, isTrue, reason: '$field must remain accepted');
+      expect(result.savedOffline, isTrue, reason: field);
+      expect(creates, isEmpty, reason: field);
+      expect(queued, hasLength(1), reason: field);
+      expect(queued.single.data[field], exactValue, reason: field);
+      queued.clear();
+    }
+  });
+
+  test('all over-limit incident text is rejected before enqueue', () async {
+    final cases = <(String, int, String)>[
+      ('incident_type', 256, 'Incident type'),
+      ('title', 256, 'Title'),
+      ('description', 5001, 'Description'),
+      ('location', 256, 'Location'),
+      ('action_taken', 2001, 'Action taken'),
+    ];
+    expect(cases, hasLength(5));
+
+    for (final (field, length, label) in cases) {
+      final tagged = '$field-over:'.padRight(length, 'x');
+      final result = await service(online: false).save(
+        Map<String, dynamic>.from(_body)..[field] = tagged,
+      );
+
+      expect(result.success, isFalse, reason: field);
+      expect(result.errorMessage, startsWith('$label: Maximum '));
+      expect(creates, isEmpty, reason: field);
+      expect(queued, isEmpty, reason: field);
+    }
+  });
+
   test('connectivity loss queues the exact stable id sent online', () async {
     final error = DioException(
       requestOptions: RequestOptions(path: '/security-ops/incidents'),

@@ -1,6 +1,12 @@
 /// Text bounds mirrored from the backend sync DTO contract.
 const int syncLongTextMaxLength = 2000;
 const int securityCheckpointMaxLength = 255;
+const int incidentTypeMaxLength = 255;
+const int incidentTitleMaxLength = 255;
+const int incidentDescriptionMaxLength = 5000;
+const int incidentLocationMaxLength = 255;
+const int incidentActionTakenMaxLength = 2000;
+const int messageContentMaxLength = 10000;
 
 String? validateBoundedSyncText(
   String? value, {

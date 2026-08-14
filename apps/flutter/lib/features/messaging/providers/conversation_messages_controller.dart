@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
+import '../../../core/validation/sync_text_constraints.dart';
 import '../data/message_history_cache.dart';
 import '../data/message_history_metadata.dart';
 import '../data/message_mappers.dart';

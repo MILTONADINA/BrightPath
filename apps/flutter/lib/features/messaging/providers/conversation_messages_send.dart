@@ -7,6 +7,15 @@ extension ConversationMessagesSend on ConversationMessagesController {
     String? attachmentUrl,
     String? replyToId,
   }) async {
+    final normalizedContent = content.trim();
+    final validationError = validateBoundedSyncText(
+      normalizedContent,
+      maxLength: messageContentMaxLength,
+      requiredMessage: attachmentUrl == null ? 'Message is required' : null,
+    );
+    if (validationError != null) {
+      throw ArgumentError(validationError, 'content');
+    }
     final enqueue = _offlineEnqueue;
     final owner = enqueue == null
         ? null
@@ -17,7 +26,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
     final optimistic = buildOptimisticMessage(
       conversationId: conversationId,
       senderId: currentUserId,
-      content: content,
+      content: normalizedContent,
       contentType: contentType,
       attachmentUrl: attachmentUrl,
       clientMessageId: clientMessageId,
@@ -30,7 +39,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
       await enqueue(
         owner: owner!,
         conversationId: conversationId,
-        content: content,
+        content: normalizedContent,
         clientMessageId: clientMessageId,
         contentType: contentType,
         attachmentUrl: attachmentUrl,
@@ -42,7 +51,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
     try {
       final sent = await _repo.sendMessage(
         conversationId: conversationId,
-        content: content,
+        content: normalizedContent,
         clientMessageId: clientMessageId,
         contentType: contentType,
         attachmentUrl: attachmentUrl,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../core/validation/sync_text_constraints.dart';
 import '../../../shared/widgets/image_picker_widget.dart';
 
 /// Text input bar with send button and attachment toggle for conversations.
@@ -58,6 +60,8 @@ class MessageInput extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: controller,
+                maxLength: messageContentMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 maxLines: 4,
                 minLines: 1,
                 textCapitalization: TextCapitalization.sentences,

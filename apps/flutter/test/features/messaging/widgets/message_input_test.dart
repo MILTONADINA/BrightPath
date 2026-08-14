@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/messaging/widgets/message_input.dart';
 
@@ -28,8 +29,7 @@ void main() {
     expect(find.byType(MessageInput), findsOneWidget);
   });
 
-  testWidgets('shows text field with hint "Type a message..."',
-      (tester) async {
+  testWidgets('shows text field with hint "Type a message..."', (tester) async {
     await tester.pumpWidget(buildWidget());
     expect(find.widgetWithText(TextField, 'Type a message...'), findsOneWidget);
   });
@@ -52,10 +52,12 @@ void main() {
 
   testWidgets('send button is disabled while sending', (tester) async {
     bool tapped = false;
-    await tester.pumpWidget(buildWidget(
-      isSending: true,
-      onSend: () => tapped = true,
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        isSending: true,
+        onSend: () => tapped = true,
+      ),
+    );
     // The IconButton.filled with null onPressed is disabled
     final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
     final sendBtn = buttons.last; // send button is last
@@ -81,7 +83,8 @@ void main() {
       (tester) async {
     bool tapped = false;
     await tester.pumpWidget(
-        buildWidget(onAttachmentTap: () => tapped = true),);
+      buildWidget(onAttachmentTap: () => tapped = true),
+    );
     await tester.tap(find.byIcon(Icons.attach_file));
     await tester.pump();
     expect(tapped, isTrue);
@@ -91,5 +94,21 @@ void main() {
     final ctrl = TextEditingController(text: 'Draft message');
     await tester.pumpWidget(buildWidget(controller: ctrl));
     expect(find.text('Draft message'), findsOneWidget);
+  });
+
+  testWidgets('paste is capped at the backend 10000-character contract',
+      (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(buildWidget(controller: controller));
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.maxLength, 10000);
+    expect(field.maxLengthEnforcement, MaxLengthEnforcement.enforced);
+
+    final oversized = 'message-boundary:'.padRight(10001, 'x');
+    await tester.enterText(find.byType(TextField), oversized);
+
+    expect(controller.text, oversized.substring(0, 10000));
+    expect(controller.text, hasLength(10000));
   });
 }

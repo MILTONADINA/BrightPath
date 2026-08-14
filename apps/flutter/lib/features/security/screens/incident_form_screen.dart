@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/validation/sync_text_constraints.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_incident.dart';
 import '../providers/security_providers.dart';
+import 'incident_payload_validator.dart';
 import 'incident_save_service.dart';
 
 /// New security-incident form. Route: /security/incident/new.
@@ -92,12 +95,14 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
             children: [
               TextFormField(
                 controller: _typeController,
+                maxLength: incidentTypeMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Incident type *',
                   hintText: 'e.g. Trespassing, Theft',
                   border: OutlineInputBorder(),
                 ),
-                validator: _required('Incident type is required'),
+                validator: validateIncidentTypeText,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -120,39 +125,48 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _titleController,
+                maxLength: incidentTitleMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Title *',
                   border: OutlineInputBorder(),
                 ),
-                validator: _required('Title is required'),
+                validator: validateIncidentTitleText,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descriptionController,
+                maxLength: incidentDescriptionMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Description *',
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 4,
-                validator: _required('Description is required'),
+                validator: validateIncidentDescriptionText,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _locationController,
+                maxLength: incidentLocationMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Location *',
                   border: OutlineInputBorder(),
                 ),
-                validator: _required('Location is required'),
+                validator: validateIncidentLocationText,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _actionController,
+                maxLength: incidentActionTakenMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Action taken',
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 2,
+                validator: validateIncidentActionText,
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
@@ -172,7 +186,4 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
       ),
     );
   }
-
-  String? Function(String?) _required(String message) =>
-      (v) => (v == null || v.trim().isEmpty) ? message : null;
 }

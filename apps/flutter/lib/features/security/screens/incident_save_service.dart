@@ -10,6 +10,7 @@ import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../core/offline/sync_service.dart';
 import '../providers/security_providers.dart';
+import 'incident_payload_validator.dart';
 
 typedef IncidentCreate = Future<void> Function(Map<String, dynamic> body);
 typedef IncidentEnqueue = Future<void> Function(SyncOperation operation);
@@ -59,13 +60,11 @@ class IncidentSaveService {
 
   Future<IncidentSaveResult> save(Map<String, dynamic> body) async {
     final payload = Map<String, dynamic>.from(body);
-    final incidentId = payload['id'];
-    if (incidentId is! String || incidentId.isEmpty) {
-      return const IncidentSaveResult(
-        success: false,
-        errorMessage: 'Incident id is unavailable. Please try again.',
-      );
+    final validationError = normalizeAndValidateIncidentPayload(payload);
+    if (validationError != null) {
+      return IncidentSaveResult(success: false, errorMessage: validationError);
     }
+    final incidentId = payload['id'] as String;
     late final SyncOwnerScope owner;
     try {
       owner = _owner();

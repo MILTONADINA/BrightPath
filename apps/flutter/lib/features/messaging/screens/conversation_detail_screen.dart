@@ -65,14 +65,17 @@ class _ConversationDetailScreenState
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
+    final submittedValue = _messageController.value;
 
     setState(() => _isSending = true);
-    _messageController.clear();
 
     try {
       await ref
           .read(conversationMessagesProvider(widget.conversationId))
           .sendMessage(text);
+      if (_messageController.value == submittedValue) {
+        _messageController.clear();
+      }
       _scrollToBottom();
     } catch (e) {
       if (mounted) {

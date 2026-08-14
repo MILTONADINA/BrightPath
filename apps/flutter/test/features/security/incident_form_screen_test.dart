@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:brightpath/features/security/screens/incident_form_screen.dart';
@@ -153,6 +154,26 @@ void main() {
       expect(find.text('Title is required'), findsOneWidget);
       expect(find.text('Description is required'), findsOneWidget);
       expect(find.text('Location is required'), findsOneWidget);
+    });
+
+    testWidgets('incident inputs enforce every backend text boundary',
+        (tester) async {
+      await _pumpTallForm(tester);
+      final fields =
+          tester.widgetList<TextField>(find.byType(TextField)).toList();
+
+      expect(fields, hasLength(5));
+      expect(fields.map((field) => field.maxLength).toList(), [
+        255,
+        255,
+        5000,
+        255,
+        2000,
+      ]);
+      expect(
+        fields.map((field) => field.maxLengthEnforcement).toList(),
+        List.filled(5, MaxLengthEnforcement.enforced),
+      );
     });
 
     testWidgets('severity dropdown defaults to "Low"', (tester) async {

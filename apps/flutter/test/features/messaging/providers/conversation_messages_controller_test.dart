@@ -1312,6 +1312,74 @@ void main() {
       expect(ctrl.state.messages.single.id, 'server-1');
     });
 
+    test(
+        '[R101 poison regression] 10001-character chat is rejected before '
+        'outbox, optimistic state, or network', () async {
+      final enqueue = _RecordingOfflineEnqueue();
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        offlineEnqueue: enqueue.fn,
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'me',
+        ),
+      );
+      final oversized = 'oversized-chat:'.padRight(10001, 'x');
+
+      await expectLater(
+        ctrl.sendMessage(oversized),
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            'Maximum 10000 characters',
+          ),
+        ),
+      );
+
+      expect(enqueue.calls, isEmpty);
+      expect(repo.sendCalls, isEmpty);
+      expect(ctrl.state.messages, isEmpty);
+    });
+
+    test('exact 10000-character chat queues and attempts one replayable send',
+        () async {
+      final enqueue = _RecordingOfflineEnqueue();
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        offlineEnqueue: enqueue.fn,
+        offlineAcknowledge: enqueue.acknowledge,
+        offlineOwnerScope: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'me',
+        ),
+      );
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          Future.error(_connectivityError());
+      final exact = 'boundary-chat:'.padRight(10000, 'z');
+
+      await ctrl.sendMessage(exact);
+
+      expect(enqueue.calls, hasLength(1));
+      expect(enqueue.calls.single['content'], exact);
+      expect(repo.sendCalls, hasLength(1));
+      expect(repo.sendCalls.single.content, exact);
+      expect(enqueue.acknowledged, isEmpty);
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.content, exact);
+    });
+
     test('sendMessage rolls back the optimistic message on repo failure',
         () async {
       final ctrl = ConversationMessagesController.forTesting(

@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/sync_failed_operations_copy.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -98,10 +102,11 @@ void main() {
     expect(find.textContaining("4 changes couldn't sync"), findsOneWidget);
   });
 
-  testWidgets('shows Retry and dismiss buttons when banner visible',
+  testWidgets('shows Copy, Retry, and dismiss buttons when banner visible',
       (tester) async {
     await tester.pumpWidget(buildWidget(failedCount: 2));
     await tester.pump();
+    expect(find.text('Copy'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
   });
@@ -222,5 +227,128 @@ void main() {
     expect(queue.failedCount, 0);
     expect(queue.pendingCount, 0);
     expect(api.calls, contains('POST /sync/record/grades'));
+  });
+
+  test('failed-operation export has exact owner count and tagged content', () {
+    final own = SyncOperation(
+      id: 'own-failed',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'security_incident:own-incident',
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+      status: SyncStatus.failed,
+      lastError: 'HTTP 400 title must be shorter',
+      data: const {'title': 'recover-this-exact-title'},
+    );
+    final foreign = SyncOperation(
+      id: 'foreign-failed',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'security_incident:foreign-incident',
+      tenantId: 'tenant-1',
+      userId: 'user-b',
+      status: SyncStatus.failed,
+      data: const {'title': 'never-copy-foreign-title'},
+    );
+
+    final text = buildFailedOperationsCopyText(
+      operations: [foreign, own],
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+    );
+    final decoded = jsonDecode(text!) as Map<String, dynamic>;
+    final changes = decoded['failedChanges'] as List<dynamic>;
+
+    expect(decoded['failedChangeCount'], 1);
+    expect(changes, hasLength(1));
+    expect(
+      (changes.single as Map<String, dynamic>)['operationId'],
+      'own-failed',
+    );
+    expect(
+      ((changes.single as Map<String, dynamic>)['payload']
+          as Map<String, dynamic>)['title'],
+      'recover-this-exact-title',
+    );
+    expect(text, isNot(contains('never-copy-foreign-title')));
+  });
+
+  testWidgets('Copy exports only the signed-in owner failed payload',
+      (tester) async {
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    for (final operation in [
+      SyncOperation(
+        id: 'own-failed',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'message-own',
+        tenantId: 'tenant-1',
+        userId: 'user-a',
+        data: const {'content': 'recover-own-chat'},
+      ),
+      SyncOperation(
+        id: 'foreign-failed',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'message-foreign',
+        tenantId: 'tenant-1',
+        userId: 'user-b',
+        data: const {'content': 'never-copy-foreign-chat'},
+      ),
+    ]) {
+      await queue.enqueue(operation);
+      await queue.markFailed(operation.id, 'HTTP 400', permanent: true);
+    }
+    expect(queue.failed, hasLength(2));
+
+    String? copied;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map<dynamic, dynamic>)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(
+            () => FakeAuthNotifier(fakeUserId: 'user-a'),
+          ),
+          syncQueueProvider.overrideWithValue(queue),
+          syncStateProvider.overrideWithValue(const SyncState(failedCount: 1)),
+          syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
+        ],
+        child: const MaterialApp(
+          home: SyncStatusBanner(child: Scaffold(body: Text('App'))),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+
+    expect(copied, isNotNull);
+    final decoded = jsonDecode(copied!) as Map<String, dynamic>;
+    final changes = decoded['failedChanges'] as List<dynamic>;
+    expect(decoded['failedChangeCount'], 1);
+    expect(changes, hasLength(1));
+    expect(
+      ((changes.single as Map<String, dynamic>)['payload']
+          as Map<String, dynamic>)['content'],
+      'recover-own-chat',
+    );
+    expect(copied, isNot(contains('never-copy-foreign-chat')));
+    expect(find.text('Failed change details copied'), findsOneWidget);
   });
 }

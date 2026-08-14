@@ -20,33 +20,14 @@ import {
   IsNotEmpty,
   IsString,
   IsNumber,
-  IsOptional,
   IsUUID,
-  IsDateString,
   Min,
   Max,
-  MaxLength,
 } from 'class-validator';
-import { IsPositiveMoney } from './financial-money.decorator';
 import { RequireMobileMoney } from '../finance/mobile-money-entitlement.guard';
-// ---- DTOs ----
-export class RecordPaymentDto {
-  // Optional: a payment may be posted against an invoice (student_id is then
-  // DERIVED from the tenant-scoped invoice, never trusted from the client) OR
-  // standalone, in which case student_id below is required and tenant-validated.
-  @IsOptional() @IsUUID() invoice_id?: string;
-  @IsNotEmpty() @IsPositiveMoney() amount!: number;
-  @IsNotEmpty() @IsString() @MaxLength(50) payment_method!: string;
-  // student_id is honored ONLY for an invoice-less payment; when invoice_id is
-  // present it is ignored in favour of the invoice's own (anti-IDOR) student.
-  @IsOptional() @IsUUID() student_id?: string;
-  // Defaults to now() when omitted; declared so the whitelist pipe keeps it.
-  @IsOptional() @IsDateString() payment_date?: string;
-  // External reference for the @@unique([tenant_id, payment_reference])
-  // idempotency guard (service reads THIS field). VarChar(255) -> @MaxLength.
-  @IsOptional() @IsString() @MaxLength(255) transaction_reference?: string;
-  @IsOptional() @IsString() notes?: string;
-}
+import { RecordPaymentDto } from './record-payment.dto';
+
+export { RecordPaymentDto } from './record-payment.dto';
 
 export class InitiateMpesaPaymentDto {
   @IsNotEmpty() @IsUUID() invoice_id!: string;

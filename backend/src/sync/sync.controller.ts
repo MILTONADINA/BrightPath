@@ -11,7 +11,10 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiBody,
+  ApiExtraModels,
   ApiResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,6 +22,10 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
+import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
+import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
+import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
+import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -42,6 +49,12 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
+@ApiExtraModels(
+  SyncPushAttendanceDto,
+  SyncPushGradeDto,
+  SyncPushClinicVisitDto,
+  SyncPushSecurityRoundDto,
+)
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 // Legacy PWA offline write path — staff-only (was @SkipRoles()).
@@ -54,6 +67,17 @@ export class SyncController {
    */
   @Post(':table')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
+  @ApiBody({
+    required: true,
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(SyncPushAttendanceDto) },
+        { $ref: getSchemaPath(SyncPushGradeDto) },
+        { $ref: getSchemaPath(SyncPushClinicVisitDto) },
+        { $ref: getSchemaPath(SyncPushSecurityRoundDto) },
+      ],
+    },
+  })
   @ApiResponse({ status: 201, description: 'Sync data pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

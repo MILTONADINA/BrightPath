@@ -34,6 +34,12 @@ describe('recordPayment generated-client contract', () => {
           };
         }
       >;
+      components: {
+        schemas: Record<
+          string,
+          { properties?: Record<string, unknown>; required?: string[] }
+        >;
+      };
     };
 
     expect(document.paths['/api/v1/financial/payments'].post).toMatchObject({
@@ -56,6 +62,30 @@ describe('recordPayment generated-client contract', () => {
         },
       },
     });
+    expect(
+      Object.keys(
+        document.components.schemas.RecordPaymentDto.properties ?? {},
+      ).sort(),
+    ).toEqual([
+      'amount',
+      'invoice_id',
+      'notes',
+      'payment_date',
+      'payment_method',
+      'student_id',
+      'transaction_reference',
+    ]);
+    expect(document.components.schemas.RecordPaymentDto.required).toEqual([
+      'amount',
+      'payment_method',
+    ]);
+    expect(document.components.schemas.CreatePaymentDto.required).toEqual([
+      'receipt_number',
+      'student_id',
+      'amount',
+      'payment_method',
+      'payment_date',
+    ]);
   });
 
   it('accepts transaction_reference only at FinancialController.recordPayment', async () => {

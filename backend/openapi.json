@@ -48269,6 +48269,29 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushGradeDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Sync data pushed"
@@ -71705,7 +71728,47 @@
       },
       "RecordPaymentDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "description": "Tenant-scoped invoice UUID; supplies the canonical student",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10000000,
+            "multipleOf": 0.01
+          },
+          "payment_method": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "mpesa"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Required by the service only when invoice_id is omitted",
+            "format": "uuid"
+          },
+          "payment_date": {
+            "type": "string",
+            "description": "Payment date; defaults to the tenant-local current date",
+            "example": "2026-08-15"
+          },
+          "transaction_reference": {
+            "type": "string",
+            "description": "External transaction idempotency reference",
+            "example": "TXN-123456",
+            "maxLength": 255
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "payment_method"
+        ]
       },
       "InitiateMpesaPaymentDto": {
         "type": "object",
@@ -72422,6 +72485,279 @@
         },
         "required": [
           "tables"
+        ]
+      },
+      "SyncAttendanceEntryDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "excused"
+            ]
+          }
+        },
+        "required": [
+          "student_id",
+          "status"
+        ]
+      },
+      "SyncPushAttendanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated record UUID"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "Attendance date (YYYY-MM-DD)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "approved"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "entries": {
+            "description": "Per-student present/absent marks. Each is upserted into attendance_entries keyed on (record, student) so an offline submission round-trips the full roster — not just the parent record.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncAttendanceEntryDto"
+            }
+          },
+          "_base_updated_at": {
+            "type": "string",
+            "description": "Client's last-known server updated_at; when present, enables stale-write (409) conflict detection (ISO8601)"
+          },
+          "_version": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "id",
+          "class_id",
+          "date"
+        ]
+      },
+      "SyncPushGradeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated record UUID"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marks_obtained": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999.99
+          },
+          "max_marks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "letter_grade": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "_base_updated_at": {
+            "type": "string",
+            "description": "Client's last-known server updated_at; when present, enables stale-write (409) conflict detection (ISO8601)"
+          },
+          "_client_intent": {
+            "type": "string",
+            "enum": [
+              "overwrite",
+              "create"
+            ],
+            "description": "Explicit client write intent; omitted payloads retain strict replay semantics"
+          },
+          "_client_created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC creation time of the queued client operation; retained for queue diagnostics and never authorizes tombstone revival"
+          },
+          "_tombstone_token": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Opaque server-issued capability for one exact grade tombstone and payload"
+          },
+          "_version": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "subject_id",
+          "assessment_id",
+          "class_section_id",
+          "term_id",
+          "marks_obtained",
+          "max_marks"
+        ]
+      },
+      "SyncPushClinicVisitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated visit UUID"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "complaint": {
+            "type": "string"
+          },
+          "visit_date": {
+            "type": "string",
+            "description": "Date the visit actually happened (YYYY-MM-DD), captured on-device at creation. Without it a visit logged offline would be stamped with the SYNC date (DB default CURRENT_DATE), corrupting clinic history.",
+            "example": "2026-06-10"
+          },
+          "visit_time": {
+            "type": "string",
+            "description": "Time the visit actually happened (HH:mm or HH:mm:ss)",
+            "example": "14:30"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "treatment": {
+            "type": "string"
+          },
+          "prescription": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "number"
+          },
+          "blood_pressure": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "weight": {
+            "type": "number"
+          },
+          "referred_to": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "return_to_class": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "observation",
+              "discharged",
+              "admitted",
+              "referred"
+            ],
+            "description": "Must match the clinic_visits_status_check DB constraint — an invalid value would fail every replay and the offline visit would never sync."
+          },
+          "_base_updated_at": {
+            "type": "string",
+            "description": "Client's last-known server updated_at (ISO8601)"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "complaint"
+        ]
+      },
+      "SyncPushSecurityRoundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated round UUID"
+          },
+          "checkpoint": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "round_time": {
+            "type": "string",
+            "description": "When the checkpoint was actually patrolled (ISO8601), captured on-device. Without it an offline round replays with round_time = now() at SYNC time, mis-ordering rounds/today and the activity log."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "issue"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "_base_updated_at": {
+            "type": "string",
+            "description": "Client's last-known server updated_at (ISO8601)"
+          }
+        },
+        "required": [
+          "id",
+          "checkpoint"
         ]
       },
       "UpdateMaterialPublishDto": {

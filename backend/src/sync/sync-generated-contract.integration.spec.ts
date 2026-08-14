@@ -110,9 +110,11 @@ describe('generated sync client contract', () => {
         },
       },
     });
-    expect(document.components.schemas.SyncPushAttendanceDto.required).toEqual(
-      ['id', 'class_id', 'date'],
-    );
+    expect(document.components.schemas.SyncPushAttendanceDto.required).toEqual([
+      'id',
+      'class_id',
+      'date',
+    ]);
     expect(document.components.schemas.SyncPushGradeDto.required).toEqual([
       'id',
       'student_id',

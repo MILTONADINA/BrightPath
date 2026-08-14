@@ -68,6 +68,21 @@ function reservationOptions(
           })),
         error: null,
       }),
+    readReservation: () =>
+      Promise.resolve({
+        data: pending.flatMap((row, index) =>
+          row.status === "pending" &&
+            row.tenant_id === "tenant-a" &&
+            row.invoice_id === "invoice-a" &&
+            row.payment_reference === "reference-a"
+            ? [{
+              id: insertedIds[index] ?? `existing-${index}`,
+              payment_reference: row.payment_reference,
+            }]
+            : []
+        ),
+        error: null,
+      }),
     insertPending: (row: SubscriptionCollectionInsert) => {
       const id = `reservation-${insertedIds.length + 1}`;
       insertedIds.push(id);
@@ -246,6 +261,151 @@ Deno.test("a reservation insert error fails before any provider side effect", as
   );
   assertEquals(pending, []);
   assertEquals(insertedIds, []);
+});
+
+Deno.test("a committed reservation with a lost insert response is recovered exactly once", async () => {
+  const pending: SubscriptionCollectionInsert[] = [];
+  const insertedIds: string[] = [];
+  let recoveryReads = 0;
+
+  const outcome = await reserveSubscriptionCollection(
+    reservationOptions(pending, insertedIds, {
+      insertPending: (row: SubscriptionCollectionInsert) => {
+        pending.push(row);
+        insertedIds.push("reservation-ambiguous");
+        return Promise.resolve({
+          data: null,
+          error: { message: "insert response connection lost" },
+        });
+      },
+      readReservation: () => {
+        recoveryReads += 1;
+        return Promise.resolve({
+          data: [{
+            id: "reservation-ambiguous",
+            payment_reference: "reference-a",
+          }],
+          error: null,
+        });
+      },
+    }),
+  );
+
+  assertEquals(outcome, {
+    allowed: true,
+    value: {
+      id: "reservation-ambiguous",
+      payment_reference: "reference-a",
+    },
+  });
+  assertEquals(recoveryReads, 1);
+  assertEquals(insertedIds, ["reservation-ambiguous"]);
+  assertEquals(pending.length, 1);
+  assertEquals(pending[0], {
+    invoice_id: "invoice-a",
+    tenant_id: "tenant-a",
+    amount: 725,
+    currency: "KES",
+    payment_method: "mpesa",
+    payment_reference: "reference-a",
+    status: "pending",
+  });
+});
+
+Deno.test("a committed reservation with missing returned data is recovered exactly once", async () => {
+  const pending: SubscriptionCollectionInsert[] = [];
+  const insertedIds: string[] = [];
+
+  const outcome = await reserveSubscriptionCollection(
+    reservationOptions(pending, insertedIds, {
+      insertPending: (row: SubscriptionCollectionInsert) => {
+        pending.push(row);
+        insertedIds.push("reservation-no-data");
+        return Promise.resolve({ data: null, error: null });
+      },
+      readReservation: () =>
+        Promise.resolve({
+          data: [{
+            id: "reservation-no-data",
+            payment_reference: "reference-a",
+          }],
+          error: null,
+        }),
+    }),
+  );
+
+  assertEquals(outcome, {
+    allowed: true,
+    value: {
+      id: "reservation-no-data",
+      payment_reference: "reference-a",
+    },
+  });
+  assertEquals(insertedIds, ["reservation-no-data"]);
+  assertEquals(pending.length, 1);
+  assertEquals(pending[0].payment_reference, "reference-a");
+  assertEquals(pending[0].tenant_id, "tenant-a");
+  assertEquals(pending[0].invoice_id, "invoice-a");
+});
+
+Deno.test("ambiguous insert recovery rejects missing, duplicate, and wrong-reference rows", async () => {
+  const cases = [
+    { name: "missing", rows: [] },
+    {
+      name: "duplicate",
+      rows: [
+        { id: "reservation-a", payment_reference: "reference-a" },
+        { id: "reservation-b", payment_reference: "reference-a" },
+      ],
+    },
+    {
+      name: "wrong-reference",
+      rows: [{ id: "reservation-a", payment_reference: "reference-other" }],
+    },
+  ];
+
+  for (const testCase of cases) {
+    const pending: SubscriptionCollectionInsert[] = [];
+    const insertedIds: string[] = [];
+    await assertRejects(
+      () =>
+        reserveSubscriptionCollection(
+          reservationOptions(pending, insertedIds, {
+            insertPending: () => Promise.resolve({ data: null, error: null }),
+            readReservation: () =>
+              Promise.resolve({ data: testCase.rows, error: null }),
+          }),
+        ),
+      SubscriptionCollectionReservationError,
+      "was not persisted",
+      testCase.name,
+    );
+    assertEquals(pending.length, 0, testCase.name);
+    assertEquals(insertedIds.length, 0, testCase.name);
+  }
+});
+
+Deno.test("an ambiguous insert fails closed when its exact recovery read fails", async () => {
+  const pending: SubscriptionCollectionInsert[] = [];
+  const insertedIds: string[] = [];
+
+  await assertRejects(
+    () =>
+      reserveSubscriptionCollection(
+        reservationOptions(pending, insertedIds, {
+          insertPending: () => Promise.resolve({ data: null, error: null }),
+          readReservation: () =>
+            Promise.resolve({
+              data: null,
+              error: { message: "exact recovery unavailable" },
+            }),
+        }),
+      ),
+    SubscriptionCollectionReservationError,
+    "exact recovery unavailable",
+  );
+  assertEquals(pending.length, 0);
+  assertEquals(insertedIds.length, 0);
 });
 
 Deno.test("reservation transitions require the exact tagged row", async () => {

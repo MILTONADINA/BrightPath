@@ -282,6 +282,15 @@ serve(async (req: Request) => {
           .eq("invoice_id", invoice_id)
           .eq("status", "pending")
           .limit(1),
+      readReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", externalId)
+          .eq("status", "pending")
+          .limit(2),
       insertPending: (row) =>
         supabase
           .from("subscription_payments")

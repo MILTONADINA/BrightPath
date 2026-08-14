@@ -39,6 +39,10 @@ export async function reserveSubscriptionCollection(options: {
     data: Array<{ id?: string; payment_reference?: string }> | null;
     error: DbError;
   }>;
+  readReservation: () => PromiseLike<{
+    data: Array<{ id?: string; payment_reference?: string }> | null;
+    error: DbError;
+  }>;
   insertPending: (
     row: SubscriptionCollectionInsert,
   ) => PromiseLike<{ data: SubscriptionCollectionRow | null; error: DbError }>;
@@ -72,8 +76,26 @@ export async function reserveSubscriptionCollection(options: {
         result.error || !result.data?.id ||
         result.data.payment_reference !== options.paymentReference
       ) {
+        // PostgREST write responses are ambiguous: the insert may have
+        // committed even when the response is missing or reports an error.
+        // Recover only this invocation's deterministic reservation identity;
+        // accepting any other pending row could dispatch the wrong provider
+        // effect or strand the row that really won the invoice slot.
+        const recovery = await options.readReservation();
+        const recovered = recovery.data?.length === 1
+          ? recovery.data[0]
+          : undefined;
+        if (
+          !recovery.error && recovered?.id &&
+          recovered.payment_reference === options.paymentReference
+        ) {
+          return {
+            id: recovered.id,
+            payment_reference: recovered.payment_reference,
+          };
+        }
         throw new SubscriptionCollectionReservationError(
-          result.error?.message ??
+          result.error?.message ?? recovery.error?.message ??
             "Pending subscription payment reservation was not persisted",
         );
       }

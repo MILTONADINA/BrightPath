@@ -46,6 +46,9 @@ Deno.test("all subscription mobile-money providers reserve before their collecti
     assertEquals(body.includes('.eq("tenant_id", userTenantId)'), true);
     assertEquals(body.includes('.eq("invoice_id", invoice_id)'), true);
     assertEquals(body.includes('.eq("status", "pending")'), true);
+    assertEquals(body.includes("readReservation: () =>"), true);
+    assertEquals(body.includes('.eq("payment_reference",'), true);
+    assertEquals(body.includes(".limit(2)"), true);
     assertEquals(body.includes('.gte("created_at"'), false);
   }
 });

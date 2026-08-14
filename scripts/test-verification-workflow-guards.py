@@ -339,11 +339,120 @@ def check_bundle_workflow() -> None:
             failures.append("bundle-size.yml: oversized marketing bundle passes")
 
 
+def check_zap_workflow() -> None:
+    workflow = read(".github/workflows/zap-scan.yml")
+    target_step = indented_block(workflow, "      - name: Determine target URL", 6)
+    target_script = run_script(target_step)
+
+    for environment_binding in (
+        "DISPATCH_TARGET_URL: ${{ github.event.inputs.target_url }}",
+        "CONFIGURED_TARGET_URL: ${{ vars.DAST_TARGET_URL }}",
+        "DAST_ALLOWED_HOSTS: ${{ vars.DAST_ALLOWED_HOSTS }}",
+    ):
+        if environment_binding not in target_step:
+            failures.append(
+                f"zap-scan.yml: target step is missing env binding {environment_binding}"
+            )
+    if "${{" in target_script:
+        failures.append("zap-scan.yml: expression interpolation remains in a run block")
+    if target_script.strip() != "python3 scripts/validate-zap-target.py":
+        failures.append("zap-scan.yml: target step bypasses the URL validator")
+
+    scan_step = indented_block(workflow, "      - name: Run ZAP Baseline Scan", 6)
+    if re.search(r"^\s*if:", scan_step, flags=re.MULTILINE):
+        failures.append("zap-scan.yml: ZAP scan step is conditional and can be skipped")
+    if "target: ${{ steps.target.outputs.url }}" not in scan_step:
+        failures.append("zap-scan.yml: ZAP action does not consume the validated target")
+
+    report_step = indented_block(workflow, "      - name: Upload ZAP HTML report", 6)
+    if "if: always()" not in report_step:
+        failures.append("zap-scan.yml: report upload is not attempted after scan failure")
+    if "if-no-files-found: error" not in report_step:
+        failures.append("zap-scan.yml: a missing ZAP report does not fail closed")
+    if "outputs.skip" in workflow:
+        failures.append("zap-scan.yml: legacy skip output can still manufacture green runs")
+
+    if not target_script:
+        return
+
+    def run_target_step(
+        *, dispatch: str = "", configured: str = "", allowed: str = "staging.example.com"
+    ) -> tuple[subprocess.CompletedProcess[str], str]:
+        with tempfile.TemporaryDirectory(prefix="brightpath-zap-target-") as temp:
+            output_path = Path(temp) / "github-output"
+            result = subprocess.run(
+                ["/bin/bash", "-c", target_script],
+                cwd=REPO_ROOT,
+                env=os.environ
+                | {
+                    "DISPATCH_TARGET_URL": dispatch,
+                    "CONFIGURED_TARGET_URL": configured,
+                    "DAST_ALLOWED_HOSTS": allowed,
+                    "GITHUB_OUTPUT": str(output_path),
+                },
+                capture_output=True,
+                text=True,
+            )
+            output = output_path.read_text(encoding="utf-8") if output_path.exists() else ""
+            return result, output
+
+    valid_dispatch = "https://staging.example.com/zap"
+    result, output = run_target_step(
+        dispatch=valid_dispatch,
+        configured="https://configured.example.com",
+    )
+    if result.returncode != 0 or output != f"url={valid_dispatch}\n":
+        failures.append("zap-scan.yml: valid dispatch target is not published safely")
+
+    valid_configured = "https://staging.example.com"
+    result, output = run_target_step(configured=valid_configured)
+    if result.returncode != 0 or output != f"url={valid_configured}\n":
+        failures.append("zap-scan.yml: scheduled target fallback is broken")
+
+    rejection_cases = (
+        ("missing target", "", ""),
+        ("CR/LF target", "https://staging.example.com/\r\nscan=false", ""),
+        ("shell metacharacter target", "https://staging.example.com/$(id)", ""),
+        ("non-allowlisted host", "https://evil.example.com", ""),
+        ("allowlist prefix confusion", "https://staging.example.com.evil.test", ""),
+        ("insecure scheme", "http://staging.example.com", ""),
+    )
+    for label, dispatch, configured in rejection_cases:
+        result, output = run_target_step(dispatch=dispatch, configured=configured)
+        if result.returncode == 0 or output:
+            failures.append(f"zap-scan.yml: {label} was accepted")
+
+    with tempfile.TemporaryDirectory(prefix="brightpath-zap-injection-") as temp:
+        marker = Path(temp) / "shell-was-executed"
+        injected_target = (
+            f"https://staging.example.com/$(touch${{IFS}}{marker})"
+        )
+        output_path = Path(temp) / "github-output"
+        result = subprocess.run(
+            ["/bin/bash", "-c", target_script],
+            cwd=REPO_ROOT,
+            env=os.environ
+            | {
+                "DISPATCH_TARGET_URL": injected_target,
+                "CONFIGURED_TARGET_URL": "",
+                "DAST_ALLOWED_HOSTS": "staging.example.com",
+                "GITHUB_OUTPUT": str(output_path),
+            },
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0 or marker.exists():
+            failures.append(
+                "zap-scan.yml: shell-metacharacter target was accepted or executed"
+            )
+
+
 def main() -> int:
     check_ts2304_guard()
     check_portal_web_vitals_command()
     check_trigger_contracts()
     check_bundle_workflow()
+    check_zap_workflow()
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")

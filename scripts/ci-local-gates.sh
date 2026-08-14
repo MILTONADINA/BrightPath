@@ -515,5 +515,9 @@ hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
 node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[30] Verification workflows are wired and fail closed."
+python3 scripts/test-verification-workflow-guards.py
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -112,6 +112,103 @@ describe('JobDrainService', () => {
     expect(result.failed).toBe(0);
   });
 
+  it('R101: persists a tagged report manifest in the same update that marks the job completed', async () => {
+    const payload = {
+      classId: 'class-r101',
+      termId: 'term-r101',
+      tenantId: 'tenant-r101',
+    };
+    const delivery = {
+      count: 1,
+      urls: ['https://download.test/student-r101.pdf'],
+      files: [
+        {
+          studentId: 'student-r101',
+          storagePath: 'tenant-r101/term-r101/student-r101.pdf',
+          downloadUrl: 'https://download.test/student-r101.pdf',
+        },
+      ],
+    };
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        payload,
+      }),
+    ]);
+    report.process.mockResolvedValue(delivery);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: delivery },
+      }),
+    });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+  });
+
+  it('preserves a genuinely empty report job as a completed zero-result manifest', async () => {
+    const payload = {
+      classId: 'empty-class',
+      termId: 'term-r101',
+      tenantId: 'tenant-r101',
+    };
+    const delivery = { count: 0, urls: [], files: [] };
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        payload,
+      }),
+    ]);
+    report.process.mockResolvedValue(delivery);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: delivery },
+      }),
+    });
+    expect(result.processed).toBe(1);
+    expect(result.failed).toBe(0);
+  });
+
+  it('does not complete a bulk report job when URL signing rejects', async () => {
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        attempts: 0,
+        max_attempts: 2,
+      }),
+    ]);
+    report.process.mockRejectedValue(
+      new Error('report-card signing failed R101'),
+    );
+
+    const result = await service.drain();
+
+    expect(update).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
+    );
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'pending',
+        last_error: 'report-card signing failed R101',
+      }),
+    });
+    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+  });
+
   it('routes each queue to its processor', async () => {
     queryRaw.mockResolvedValue([
       row({ id: 's', queue: 'sms', name: 'send-sms' }),

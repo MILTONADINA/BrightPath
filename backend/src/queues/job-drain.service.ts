@@ -11,6 +11,7 @@ import { JobReaperService } from './job-reaper.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { reportPermanentFailure } from './job-failure-reporter';
 import { nextRunAfter } from './job-backoff';
+import { persistJobCompletion } from './job-completion';
 
 /** A claimed job_queue row (subset of columns the drain needs). */
 interface ClaimedJob {
@@ -97,8 +98,8 @@ export class JobDrainService {
   /** Run one claimed job; never throws (failure is recorded on the row). */
   private async runJob(job: ClaimedJob): Promise<'done' | 'failed' | 'retry'> {
     try {
-      await this.dispatch(job);
-      await this.markCompleted(job.id);
+      const result = await this.dispatch(job);
+      await persistJobCompletion(this.prisma, job, result);
       return 'done';
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -138,31 +139,20 @@ export class JobDrainService {
   }
 
   /** Route a claimed job to the right processor via a BullMQ-Job-like shim. */
-  private async dispatch(job: ClaimedJob): Promise<void> {
+  private async dispatch(job: ClaimedJob): Promise<unknown> {
     const shim: QueueJob = { id: job.id, name: job.name, data: job.payload };
     switch (job.queue) {
       case QUEUE_NAMES.EMAIL:
-        await this.emailProcessor.process(shim);
-        return;
+        return this.emailProcessor.process(shim);
       case QUEUE_NAMES.SMS:
-        await this.smsProcessor.process(shim);
-        return;
+        return this.smsProcessor.process(shim);
       case QUEUE_NAMES.REPORT:
-        await this.reportProcessor.process(shim);
-        return;
+        return this.reportProcessor.process(shim);
       case QUEUE_NAMES.IMPORT:
-        await this.importProcessor.process(shim);
-        return;
+        return this.importProcessor.process(shim);
       default:
         throw new Error(`Unknown queue: ${job.queue}`);
     }
-  }
-
-  private async markCompleted(id: string): Promise<void> {
-    await this.prisma.job_queue.update({
-      where: { id },
-      data: { status: 'completed', updated_at: new Date() },
-    });
   }
 
   /**

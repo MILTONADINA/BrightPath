@@ -7,6 +7,8 @@ import { JobReaperService } from './job-reaper.service';
 import { JobQueueController } from './job-queue.controller';
 import { QueueStatusController } from './queue-status.controller';
 import { QueueStatusService } from './queue-status.service';
+import { JobResultController } from './job-result.controller';
+import { JobResultService } from './job-result.service';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { EmailProcessor } from './processors/email.processor';
 import { ReportProcessor } from './processors/report.processor';
@@ -34,13 +36,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     SmsModule,
     forwardRef(() => ReportCardsModule),
   ],
-  controllers: [JobQueueController, QueueStatusController],
+  controllers: [JobQueueController, QueueStatusController, JobResultController],
   providers: [
     PgQueueService,
     QueueService,
     JobDrainService,
     JobReaperService,
     QueueStatusService,
+    JobResultService,
     CronSecretGuard,
     EmailProcessor,
     ReportProcessor,

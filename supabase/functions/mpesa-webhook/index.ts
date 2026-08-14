@@ -10,6 +10,11 @@ import {
     settleMobileMoneyFeePayment,
     settleMobileMoneySubscriptionPayment,
 } from '../_shared/mobile-money-settlement.ts'
+import {
+    MPESA_HANDOFF_ALIAS_PROVIDER,
+    readMpesaReservationHint,
+    repairMpesaReferenceForCallback,
+} from '../_shared/mpesa-reference-handoff.ts'
 
 /**
  * M-Pesa Webhook Endpoint (Supabase Edge Function)
@@ -518,6 +523,65 @@ const handleMpesaWebhook = async (req: Request) => {
             resultCode: ResultCode,
             sourceIP: clientIP,
         })
+
+        // The initiator first stores an opaque local reservation, then learns
+        // Daraja's CheckoutRequestID. Repair an interrupted handoff before
+        // idempotency or settlement looks up the provider identity. The
+        // database alias survives a lost initiator response; the exact URL
+        // hint covers a callback racing that alias write.
+        try {
+            const repair = await repairMpesaReferenceForCallback({
+                checkoutRequestId: CheckoutRequestID,
+                reservationHint: readMpesaReservationHint(url),
+                readAlias: () =>
+                    supabase
+                        .from('webhook_logs')
+                        .select('id, provider, event_id, payload')
+                        .eq('provider', MPESA_HANDOFF_ALIAS_PROVIDER)
+                        .eq('event_id', CheckoutRequestID)
+                        .limit(2),
+                readMappedReservation: () =>
+                    supabase
+                        .from('subscription_payments')
+                        .select('id, tenant_id, invoice_id, payment_reference, status')
+                        .eq('payment_reference', CheckoutRequestID)
+                        .limit(2),
+                readLocalReservation: (identity) =>
+                    supabase
+                        .from('subscription_payments')
+                        .select('id, tenant_id, invoice_id, payment_reference, status')
+                        .eq('id', identity.reservationId)
+                        .eq('tenant_id', identity.tenantId)
+                        .eq('invoice_id', identity.invoiceId)
+                        .eq('payment_method', 'mpesa')
+                        .eq('payment_reference', identity.localReference)
+                        .eq('status', 'pending')
+                        .limit(2),
+                updateLocalReservation: (identity) =>
+                    supabase
+                        .from('subscription_payments')
+                        .update({ payment_reference: CheckoutRequestID })
+                        .eq('id', identity.reservationId)
+                        .eq('tenant_id', identity.tenantId)
+                        .eq('invoice_id', identity.invoiceId)
+                        .eq('payment_method', 'mpesa')
+                        .eq('payment_reference', identity.localReference)
+                        .eq('status', 'pending')
+                        .select('id'),
+            })
+            if (repair === 'repaired') {
+                console.info(
+                    '[M-Pesa Webhook] Repaired interrupted reference handoff:',
+                    CheckoutRequestID,
+                )
+            }
+        } catch (error) {
+            throw new RetryableMpesaSettlementError(
+                `M-Pesa reference handoff repair failed for ${CheckoutRequestID}: ${
+                    errorText(error)
+                }`,
+            )
+        }
 
         // --- Idempotency check ----------------------------------------------
         // If a payment for this CheckoutRequestID already exists in a

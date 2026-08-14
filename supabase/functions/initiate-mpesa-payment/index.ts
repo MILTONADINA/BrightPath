@@ -4,6 +4,11 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import {
+  appendMpesaReservationHint,
+  MPESA_HANDOFF_ALIAS_PROVIDER,
+  persistMpesaReferenceHandoff,
+} from "../_shared/mpesa-reference-handoff.ts";
+import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
@@ -226,13 +231,13 @@ serve(async (req: Request) => {
     const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
     const passkey = Deno.env.get("MPESA_PASSKEY");
     const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379";
-    const callbackUrl = resolveMpesaCallbackUrl(
+    const callbackBaseUrl = resolveMpesaCallbackUrl(
       Deno.env.get("MPESA_CALLBACK_URL"),
       Deno.env.get("MPESA_WEBHOOK_SECRET"),
     );
     const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
-    if (!consumerKey || !consumerSecret || !callbackUrl) {
+    if (!consumerKey || !consumerSecret || !callbackBaseUrl) {
       console.error(
         "[initiate-mpesa-payment] M-Pesa credentials or callback URL not configured correctly — failing closed",
       );
@@ -303,6 +308,19 @@ serve(async (req: Request) => {
       );
     }
     const reservedPayment = reservation.value;
+    const reservationIdentity = {
+      reservationId: reservedPayment.id,
+      tenantId: userTenantId,
+      invoiceId: invoice_id,
+      localReference,
+    };
+    // Daraja preserves the configured callback URL. Carry the exact local
+    // identity so a callback racing (or outliving) the database handoff can
+    // repair the row without guessing across tenants or invoices.
+    const callbackUrl = appendMpesaReservationHint(
+      callbackBaseUrl,
+      reservationIdentity,
+    );
 
     // Format phone number (ensure 254XXXXXXXXX format)
     const formattedPhone = formatPhoneNumber(phone_number);
@@ -402,22 +420,53 @@ serve(async (req: Request) => {
       throw new Error(stkData.ResponseDescription || "STK Push failed");
     }
 
-    // Replace the local reservation reference with the provider callback key.
-    // If this write is indeterminate the local row stays pending and blocks a
-    // duplicate; the returned CheckoutRequestID is logged by the outer error.
-    const referenceUpdate = await supabase
-      .from("subscription_payments")
-      .update({ payment_reference: stkData.CheckoutRequestID })
-      .eq("id", reservedPayment.id)
-      .eq("tenant_id", userTenantId)
-      .eq("payment_reference", localReference)
-      .eq("status", "pending")
-      .select("id");
-    requireExactSubscriptionReservationWrite(
-      referenceUpdate,
-      reservedPayment.id,
-      `M-Pesa reference handoff ${stkData.CheckoutRequestID}`,
-    );
+    // Preserve both identities until the exact main-row handoff is confirmed.
+    // If the compare-and-set remains indeterminate, a durable alias plus the
+    // provider-carried callback hint lets webhook settlement repair it.
+    const handoff = await persistMpesaReferenceHandoff({
+      identity: reservationIdentity,
+      checkoutRequestId: stkData.CheckoutRequestID,
+      updateReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .update({ payment_reference: stkData.CheckoutRequestID })
+          .eq("id", reservedPayment.id)
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", localReference)
+          .eq("status", "pending")
+          .select("id"),
+      readMappedReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select(
+            "id, tenant_id, invoice_id, payment_reference, status",
+          )
+          .eq("id", reservedPayment.id)
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", stkData.CheckoutRequestID)
+          .limit(2),
+      insertAlias: (row) =>
+        supabase
+          .from("webhook_logs")
+          .insert(row)
+          .select("id, provider, event_id, payload")
+          .single(),
+      readAlias: () =>
+        supabase
+          .from("webhook_logs")
+          .select("id, provider, event_id, payload")
+          .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
+          .eq("event_id", stkData.CheckoutRequestID)
+          .limit(2),
+    });
+    if (handoff === "aliased") {
+      console.warn(
+        "M-Pesa reference handoff deferred to callback repair:",
+        stkData.CheckoutRequestID,
+      );
+    }
 
     return new Response(
       JSON.stringify({

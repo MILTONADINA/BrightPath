@@ -9,6 +9,27 @@
 
 BEGIN;
 
+-- Policy helpers live outside PostgREST's exposed `public` schema. PostgreSQL
+-- checks EXECUTE while evaluating RLS, so authenticated must be able to call
+-- these helpers; placing them in `private` keeps that permission from creating
+-- /rest/v1/rpc endpoints.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.is_platform_admin()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = ''
+AS $$
+  SELECT public.is_platform_admin();
+$$;
+REVOKE ALL ON FUNCTION private.is_platform_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_platform_admin()
+  TO authenticated, service_role;
+
 -- Deny public-schema data access by default. Supabase Auth uses the separate
 -- auth schema, and the backend's service_role privileges are intentionally not
 -- changed here.
@@ -25,7 +46,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 -- Realtime authorization for conversation_messages must be able to determine
 -- membership without granting authenticated users direct SELECT on the
 -- conversation_participants table.
-CREATE OR REPLACE FUNCTION public.is_active_conversation_participant(
+CREATE OR REPLACE FUNCTION private.is_active_conversation_participant(
   target_conversation_id uuid
 )
 RETURNS boolean
@@ -42,10 +63,10 @@ AS $$
       AND cp.left_at IS NULL
   );
 $$;
-REVOKE ALL ON FUNCTION public.is_active_conversation_participant(uuid)
+REVOKE ALL ON FUNCTION private.is_active_conversation_participant(uuid)
   FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.is_active_conversation_participant(uuid)
-  FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.is_active_conversation_participant(uuid)
+  TO authenticated, service_role;
 
 DROP POLICY IF EXISTS conv_messages_select
   ON public.conversation_messages;
@@ -54,7 +75,7 @@ CREATE POLICY conv_messages_select
   FOR SELECT
   TO authenticated
   USING (
-    public.is_active_conversation_participant(conversation_id)
+    private.is_active_conversation_participant(conversation_id)
   );
 
 -- The legacy generate-pdf-report Edge Function uses a service key but replaces
@@ -62,7 +83,7 @@ CREATE POLICY conv_messages_select
 -- authenticated. Preserve its read-only footprint, but require the same
 -- management tier enforced inside the function. Parent/student/support roles
 -- fail closed even if they call /rest/v1 directly.
-CREATE OR REPLACE FUNCTION public.can_read_edge_reports(target_tenant_id uuid)
+CREATE OR REPLACE FUNCTION private.can_read_edge_reports(target_tenant_id uuid)
 RETURNS boolean
 LANGUAGE sql
 SECURITY DEFINER
@@ -94,9 +115,9 @@ AS $$
         ]::text[])
     );
 $$;
-REVOKE ALL ON FUNCTION public.can_read_edge_reports(uuid) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.can_read_edge_reports(uuid)
-  FROM anon, authenticated;
+REVOKE ALL ON FUNCTION private.can_read_edge_reports(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.can_read_edge_reports(uuid)
+  TO authenticated, service_role;
 
 DO $migration$
 DECLARE
@@ -124,8 +145,8 @@ BEGIN
           FOR SELECT
           TO authenticated
           USING (
-            public.can_read_edge_reports(tenant_id)
-            OR public.is_platform_admin()
+            private.can_read_edge_reports(tenant_id)
+            OR private.is_platform_admin()
           )
       $policy$,
       table_name
@@ -146,7 +167,25 @@ CREATE POLICY authenticated_profile_self_read_gate
   TO authenticated
   USING (
     id = (SELECT auth.uid())
-    OR public.is_platform_admin()
+    OR private.is_platform_admin()
+  );
+
+-- The delete-data function updates only the caller's profile. Keep that true
+-- even if an older permissive profile policy is broadened later.
+DROP POLICY IF EXISTS authenticated_profile_self_update_gate
+  ON public.profiles;
+CREATE POLICY authenticated_profile_self_update_gate
+  ON public.profiles
+  AS RESTRICTIVE
+  FOR UPDATE
+  TO authenticated
+  USING (
+    id = (SELECT auth.uid())
+    OR private.is_platform_admin()
+  )
+  WITH CHECK (
+    id = (SELECT auth.uid())
+    OR private.is_platform_admin()
   );
 
 DROP POLICY IF EXISTS authenticated_user_roles_self_read_gate
@@ -158,7 +197,7 @@ CREATE POLICY authenticated_user_roles_self_read_gate
   TO authenticated
   USING (
     user_id = (SELECT auth.uid())
-    OR public.is_platform_admin()
+    OR private.is_platform_admin()
   );
 
 DROP POLICY IF EXISTS authenticated_user_sessions_self_read_gate
@@ -170,7 +209,20 @@ CREATE POLICY authenticated_user_sessions_self_read_gate
   TO authenticated
   USING (
     user_id = (SELECT auth.uid())
-    OR public.is_platform_admin()
+    OR private.is_platform_admin()
+  );
+
+-- Recreate the sole notification read policy with an executable, non-exposed
+-- platform helper. Realtime authorization evaluates this policy for every
+-- delivered row.
+DROP POLICY IF EXISTS notifications_select ON public.notifications;
+CREATE POLICY notifications_select
+  ON public.notifications
+  FOR SELECT
+  TO authenticated
+  USING (
+    recipient_id = (SELECT auth.uid())
+    OR private.is_platform_admin()
   );
 
 -- A caller may only create a pending erasure request for themselves. Status
@@ -403,13 +455,34 @@ BEGIN
         AND permissive = 'RESTRICTIVE'
         AND cmd = 'SELECT'
         AND roles = ARRAY['authenticated']::name[]
-        AND qual LIKE '%can_read_edge_reports%'
+        AND qual LIKE '%private.can_read_edge_reports%'
     ) THEN
       RAISE EXCEPTION
         'management-only report read gate is missing on public.%',
         table_name;
     END IF;
   END LOOP;
+
+  IF NOT has_schema_privilege('authenticated', 'private', 'USAGE')
+    OR NOT has_function_privilege(
+      'authenticated',
+      'private.is_platform_admin()',
+      'EXECUTE'
+    )
+    OR NOT has_function_privilege(
+      'authenticated',
+      'private.is_active_conversation_participant(uuid)',
+      'EXECUTE'
+    )
+    OR NOT has_function_privilege(
+      'authenticated',
+      'private.can_read_edge_reports(uuid)',
+      'EXECUTE'
+    )
+  THEN
+    RAISE EXCEPTION
+      'authenticated cannot execute a required non-exposed RLS helper';
+  END IF;
 
   IF has_table_privilege(
     'authenticated',

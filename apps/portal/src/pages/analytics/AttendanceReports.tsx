@@ -44,7 +44,13 @@ export default function AttendanceReports() {
   const { profile, } = useAuth();
 
   // Use existing hook instead of inline query
-  const { data: trendData, isLoading: trendsLoading } = useAttendanceTrends(profile?.school_id, 7);
+  const {
+    data: trendData,
+    isLoading: trendsLoading,
+    isError: trendsError,
+    error: trendError,
+    refetch: refetchTrends,
+  } = useAttendanceTrends(profile?.school_id, 7);
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {
@@ -164,6 +170,14 @@ export default function AttendanceReports() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '200px' }}>
                 <CircularProgress size={24} sx={{ color: 'primary.main' }} />
               </Box>
+            ) : trendsError ? (
+              <ErrorState
+                error={trendError}
+                title="Attendance trend unavailable"
+                message="The 7-day trend could not be loaded. Retry to view historical attendance."
+                retry={() => { void refetchTrends(); }}
+                retryLabel="Retry attendance trend"
+              />
             ) : trendData && trendData.some((d) => d.present > 0 || d.absent > 0) ? (
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={trendData}>

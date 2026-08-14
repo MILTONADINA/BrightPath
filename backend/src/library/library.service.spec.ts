@@ -437,6 +437,17 @@ describe('LibraryService', () => {
 
   // ========== deleteBook ==========
   describe('deleteBook', () => {
+    beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation((cb: any) =>
+        cb(mockPrismaService),
+      );
+      // One shape satisfies the parent-row lock (id) and the legacy-loan count
+      // query (n); production receives these from two separate SELECTs.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { id: 'b-1', n: BigInt(0) },
+      ]);
+    });
+
     it('should delete a book after verifying it exists and has no open dependents', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
@@ -457,7 +468,7 @@ describe('LibraryService', () => {
     });
 
     it('should throw NotFoundException when book not found', async () => {
-      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
 
       await expect(service.deleteBook('bad-id', 'tenant-1')).rejects.toThrow(
         NotFoundException,

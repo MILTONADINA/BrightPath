@@ -18,6 +18,9 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
     library_books: { findFirst: jest.Mock; deleteMany: jest.Mock };
     library_borrowings: { count: jest.Mock };
     library_fines: { count: jest.Mock };
+    library_reservations: { count: jest.Mock };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   /** Queue per-model count results in the guard's Promise.all order. */
@@ -47,9 +50,15 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       library_fines: { count: jest.fn() },
       // book_loans is a SECOND loan table with a CASCADE FK to library_books and
       // no Prisma model, so the guard counts it with $queryRaw. Default: none.
-      $queryRaw: jest.fn().mockResolvedValue([{ n: BigInt(0) }]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'b-1' }])
+        .mockResolvedValue([{ n: BigInt(0) }]),
       // library_reservations cascades from library_books too; default none.
       library_reservations: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -75,11 +84,12 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
     });
   });
 
-  it('throws NotFound before touching the guard when the book is not in the tenant', async () => {
-    prisma.library_books.findFirst.mockResolvedValue(null);
+  it('throws NotFound before touching the guard when the locked book is not in the tenant', async () => {
+    prisma.$queryRaw.mockReset().mockResolvedValue([]);
     await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
       NotFoundException,
     );
+    expect(prisma.library_borrowings.count).not.toHaveBeenCalled();
     expect(prisma.library_books.deleteMany).not.toHaveBeenCalled();
   });
 

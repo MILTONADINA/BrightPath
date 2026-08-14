@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertNoActiveLibraryDependents } from './library-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { applyBookUpdate, normalizeBookStockOnCreate } from './library.helpers';
+import { deleteUnusedLibraryBook } from './library-book-delete.helper';
 
 @Injectable()
 export class LibraryBooksService {
@@ -116,18 +116,7 @@ export class LibraryBooksService {
   }
 
   async deleteBook(id: string, tenantId: string) {
-    await this.findBookById(id, tenantId);
-    // library_borrowings.book_id and library_fines.borrowing_id are BOTH
-    // onDelete: Cascade, so this deleteMany wipes the book's whole circulation
-    // and fine history. The guard blocks the hard delete when ANY loan or fine
-    // record exists — open OR settled — because settled records include paid
-    // fines (collected money) and waived fines (authorised write-offs), which
-    // must outlive the thing they refer to. Retire the book with is_active
-    // false instead; only a never-lent book may be hard-deleted.
-    await assertNoActiveLibraryDependents(this.prisma, id, tenantId);
-    return this.prisma.library_books.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteUnusedLibraryBook(this.prisma, id, tenantId);
   }
 
   async getLibraryStats(tenantId: string) {

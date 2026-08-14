@@ -216,6 +216,48 @@ void main() {
     narrow.invalidate();
   });
 
+  test(
+      'I4 additive rows committed after load start survive without preserving pre-start deletions',
+      () async {
+    var cached = const [_Row('deleted-before-start', 'all', 'remove me')];
+    Future<List<_Row>> read() async => cached;
+    Future<void> upsert(List<_Row> rows) async {
+      final byId = {for (final row in cached) row.id: row};
+      for (final row in rows) {
+        byId[row.id] = row;
+      }
+      cached = byId.values.toList(growable: false);
+    }
+
+    final token = beginScopedCacheLoad('helper:additive');
+    await applyAdditiveCacheRows<_Row>(
+      durableScope: token.durableScope,
+      rows: const [_Row('realtime', 'all', 'committed-after-start')],
+      keyOf: (row) => row.id,
+      upsertRows: upsert,
+    );
+    await applyAuthoritativeSnapshot<_Row>(
+      requestSucceeded: true,
+      responseIsPartialOrCapped: false,
+      serverRows: const [_Row('history', 'all', 'snapshot-row')],
+      keyOf: (row) => row.id,
+      coveredRange: entireCacheScope,
+      loadToken: token,
+      readCached: read,
+      upsertRows: upsert,
+      replaceRows: (rows) async => cached = rows,
+    );
+
+    expect(cached, hasLength(2));
+    expect(cached.map((row) => row.id).toSet(), {'history', 'realtime'});
+    expect(
+      cached.singleWhere((row) => row.id == 'realtime').content,
+      'committed-after-start',
+    );
+    expect(cached.any((row) => row.id == 'deleted-before-start'), isFalse);
+    token.invalidate();
+  });
+
   test('I5 current envelopes decode and legacy shapes migrate explicitly', () {
     final encoded = encodeVersionedCachePayload(
       version: 2,

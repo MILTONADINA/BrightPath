@@ -56,6 +56,23 @@ CacheLoadToken beginScopedCacheLoad(
   return CacheLoadToken._(logicalScope, cacheScope, generation, state);
 }
 
+Future<CacheApplyOutcome> applyAdditiveCacheRows<T>({
+  required String durableScope,
+  required Iterable<T> rows,
+  required String Function(T row) keyOf,
+  required Future<void> Function(List<T> rows) upsertRows,
+}) async {
+  final incoming = _keyed(rows, keyOf);
+  if (incoming.isEmpty) return CacheApplyOutcome.noChange;
+  final state = _states.putIfAbsent(durableScope, _CacheScopeState.new);
+  return state.run(() async {
+    await upsertRows(incoming.values.toList(growable: false));
+    final revision = ++_nextCacheGeneration;
+    state.recordKeys(incoming.keys, revision);
+    return CacheApplyOutcome.upserted;
+  });
+}
+
 Future<CacheApplyOutcome> applyAuthoritativeSnapshot<T>({
   required bool requestSucceeded,
   required bool responseIsPartialOrCapped,

@@ -34,10 +34,12 @@ extension ConversationMessagesHistory on ConversationMessagesController {
 
   Future<void> _persistHistoryBestEffort(Iterable<Message> messages) async {
     try {
-      // Realtime and send confirmations are additive facts, not snapshots.
-      // They must not claim the full-history scope and supersede an in-flight
-      // initial/backfill load that still owns authoritative reconciliation.
-      await _historyWrite?.call(messages);
+      await applyAdditiveCacheRows<Message>(
+        durableScope: 'messages:$currentUserId:$conversationId',
+        rows: messages,
+        keyOf: (message) => message.id,
+        upsertRows: (rows) async => _historyWrite?.call(rows),
+      );
     } catch (error) {
       // A cache-disk failure must not hide a committed message.
       debugPrint('[Messages] Could not persist conversation history: $error');

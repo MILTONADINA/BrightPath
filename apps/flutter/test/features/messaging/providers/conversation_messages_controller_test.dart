@@ -773,6 +773,84 @@ void main() {
       ctrl.dispose();
     });
 
+    test(
+        '[R101-6 regression] complete snapshot cannot erase a later durable realtime row',
+        () async {
+      final response = Completer<PaginatedMessages>();
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) =>
+          response.future;
+      final installed = <String, Message>{
+        'deleted-before-start': _makeMessage(
+          'deleted-before-start',
+          content: 'must still be pruned',
+        ),
+      };
+      final additiveCommitted = Completer<void>();
+      late void Function(Map<String, dynamic>) insert;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyRead: () async => CachedConversationHistory(
+          messages: installed.values.toList(),
+          cachedAt: DateTime.utc(2026, 8, 11),
+        ),
+        historyWrite: (messages) async {
+          for (final message in messages) {
+            installed[message.id] = message;
+          }
+          if (installed.containsKey('live-after-snapshot')) {
+            if (!additiveCommitted.isCompleted) additiveCommitted.complete();
+          }
+        },
+        historyReplace: (messages) async {
+          installed.clear();
+          for (final message in messages) {
+            installed[message.id] = message;
+          }
+        },
+        realtimeSubscribe: (_, onInsert, __) {
+          insert = onInsert;
+          return () async {};
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      insert({
+        'id': 'live-after-snapshot',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'later realtime payload',
+        'created_at': '2026-08-11T00:02:00.000Z',
+      });
+      await additiveCommitted.future;
+      response.complete(
+        PaginatedMessages(
+          data: [
+            _makeMessage('history-from-snapshot', content: 'older snapshot'),
+          ],
+        ),
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(installed, hasLength(2));
+      expect(installed.keys.toSet(), {
+        'history-from-snapshot',
+        'live-after-snapshot',
+      });
+      expect(
+        installed['live-after-snapshot']?.content,
+        'later realtime payload',
+      );
+      expect(installed.containsKey('deleted-before-start'), isFalse);
+      ctrl.dispose();
+    });
+
     test('[R101 cache I4] disposed older initial load cannot replace cache',
         () async {
       final olderRepo = _FakeMessagesRepository();

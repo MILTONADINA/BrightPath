@@ -551,7 +551,9 @@ Future<void> drainEvents([int count = 30]) async {
 
 Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
       final repository = ControlledMessagesRepository();
-      final history = MemoryMessageHistory();
+      final history = MemoryMessageHistory()
+        ..rows['deleted-before-start'] = message('deleted-before-start', -1)
+        ..available = true;
       final controller = ConversationMessagesController.forTesting(
         repo: repository,
         conversationId: stateMachineConversation,
@@ -574,7 +576,7 @@ Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
       ));
       await drainEvents();
       repository.pending.single.complete(
-        PaginatedMessages(data: [live, message('history', 1)]),
+        PaginatedMessages(data: [message('history', 1)]),
       );
       trace.add(const CacheOperation(
         CacheOperationKind.completeLoad,
@@ -593,11 +595,18 @@ Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
       ));
       // P5 guards D3: an additive row must not invalidate the in-flight full
       // refresh that establishes durable conversation history.
-      if (!offline.any((row) => row.id == 'history')) {
+      if (offline.where((row) => row.id == 'history').single.content !=
+          'payload-history') {
         _fail('P5', seed, trace, 'full history never reached durable cache');
       }
-      // P7: process restart exposes the last authoritative complete response.
-      if (offline.map((row) => row.id).toSet().length != 2) {
+      final offlineIds = offline.map((row) => row.id).toSet();
+      // P7: restart retains the later additive fact while still pruning a row
+      // deleted by the complete snapshot captured before that fact arrived.
+      if (offline.length != 2 ||
+          !offlineIds.containsAll({'history', 'live'}) ||
+          offlineIds.contains('deleted-before-start') ||
+          offline.where((row) => row.id == 'live').single.content !=
+              'payload-live') {
         _fail('P7', seed, trace, 'restart restored ${offline.length} rows');
       }
     });
@@ -788,12 +797,14 @@ class _MessageLoad {
     required this.generation,
     required this.completer,
     required this.future,
+    required this.snapshotRows,
   });
 
   final _GeneratedLoadKind kind;
   final int generation;
   final Completer<PaginatedMessages> completer;
   final Future<void> future;
+  final List<Message> snapshotRows;
   bool disposed = false;
   bool? willSucceed;
   bool? willReportPartial;
@@ -854,6 +865,7 @@ class CacheRefreshStateMachine {
   final List<_ClinicRangeRevision> clinicRangeGenerations = [];
   final Map<String, _ServerRow<Message>> messageServer = {};
   final Map<String, Message> expectedMessageCache = {};
+  final Map<String, int> messageKeyGeneration = {};
   final List<_ClinicLoad> clinicLoads = [];
   final List<_MessageLoad> messageLoads = [];
   final List<_AttendanceLoad> attendanceLoads = [];
@@ -1073,12 +1085,18 @@ class CacheRefreshStateMachine {
     }
     final generation = ++_nextGeneration;
     logicalGeneration['messages:history'] = generation;
+    final snapshotRows = messageServer.values
+        .where((row) => !row.deleted)
+        .map((row) => row.value)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     messageLoads.add(
       _MessageLoad(
         kind: kind,
         generation: generation,
         completer: messageRepository.pending.last,
         future: future,
+        snapshotRows: snapshotRows,
       ),
     );
     _record(CacheOperationKind.beginLoad, kind.name);
@@ -1323,11 +1341,7 @@ class CacheRefreshStateMachine {
     load.willSucceed = succeeds;
     load.willReportPartial = partial;
     final before = Map<String, Message>.of(expectedMessageCache);
-    final rows = messageServer.values
-        .where((row) => !row.deleted)
-        .map((row) => row.value)
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final rows = load.snapshotRows;
     if (succeeds) {
       load.completer.complete(
         PaginatedMessages(
@@ -1343,10 +1357,23 @@ class CacheRefreshStateMachine {
     final ownsScope = !load.disposed &&
         logicalGeneration['messages:history'] == load.generation;
     if (succeeds && ownsScope) {
-      final incoming = partial ? rows.take(3) : rows;
-      if (!partial) expectedMessageCache.clear();
+      final incoming = (partial ? rows.take(3) : rows).where(
+        (row) => (messageKeyGeneration[row.id] ?? 0) <= load.generation,
+      );
+      if (!partial) {
+        final removable = expectedMessageCache.keys
+            .where(
+              (id) => (messageKeyGeneration[id] ?? 0) <= load.generation,
+            )
+            .toList();
+        for (final id in removable) {
+          expectedMessageCache.remove(id);
+          messageKeyGeneration[id] = load.generation;
+        }
+      }
       for (final row in incoming) {
         expectedMessageCache[row.id] = row;
+        messageKeyGeneration[row.id] = load.generation;
       }
     }
     if (!succeeds && !_sameMessageMap(before, expectedMessageCache)) {
@@ -1435,6 +1462,7 @@ class CacheRefreshStateMachine {
     messageController.handleRealtimeInsert(realtimeRecord(row));
     await drainEvents(5);
     expectedMessageCache[id] = row;
+    messageKeyGeneration[id] = ++_nextGeneration;
     _record(CacheOperationKind.realtimeInsert, 'messages:$id');
     // P5 guards D3: additive writes do not claim the full/backfill token.
     if (logicalGeneration['messages:history'] != activeGeneration) {
@@ -1448,6 +1476,7 @@ class CacheRefreshStateMachine {
     final row = messageRepository.serverRows.last;
     messageServer[row.id] = _ServerRow(row);
     expectedMessageCache[row.id] = row;
+    messageKeyGeneration[row.id] = ++_nextGeneration;
     _record(CacheOperationKind.sendMessage, 'messages:${row.id}');
     // P5 also covers the HTTP send's one-row additive persistence.
     if (logicalGeneration['messages:history'] != activeGeneration) {

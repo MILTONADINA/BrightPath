@@ -8,6 +8,12 @@ interface StripeProviderProps {
   publishableKey: string;
 }
 
+const StripeElements = Elements as unknown as React.ComponentType<{
+  stripe: ReturnType<typeof loadStripe>;
+  options: StripeElementsOptions;
+  children: React.ReactNode;
+}>;
+
 const stripePromises = new Map<string, ReturnType<typeof loadStripe>>();
 
 function stripeForKey(publishableKey: string) {
@@ -37,8 +43,8 @@ export function StripeProvider({ children, clientSecret, publishableKey }: Strip
   };
 
   return (
-    <Elements stripe={stripePromise} options={options}>
+    <StripeElements stripe={stripePromise} options={options}>
       {children}
-    </Elements>
+    </StripeElements>
   );
 }

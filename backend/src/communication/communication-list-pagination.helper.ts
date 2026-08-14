@@ -54,7 +54,8 @@ export function listCommunicationTemplatePage(
     tenant_id: tenantId,
   };
   return listPage(
-    (args) => model.findMany(args as Prisma.communication_templatesFindManyArgs),
+    (args) =>
+      model.findMany(args as Prisma.communication_templatesFindManyArgs),
     (args) => model.count(args as Prisma.communication_templatesCountArgs),
     where,
     query,

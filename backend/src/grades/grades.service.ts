@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { GradesCrudService } from './grades-crud.service';
-import { GradesReadsService, type GradesReadFilters } from './grades-reads.service';
+import {
+  GradesReadsService,
+  type GradesReadFilters,
+} from './grades-reads.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
@@ -47,13 +50,8 @@ export class GradesService {
   findAll(tenantId: string, filters?: GradesReadFilters) {
     return this.reads.findAll(tenantId, filters);
   }
-  findByStudent(
-    studentId: string,
-    tenantId: string,
-    termId?: string,
-    learnerOnly = false,
-    pagination?: StudentGradesPageQuery,
-  ) {
+  // prettier-ignore
+  findByStudent(studentId: string, tenantId: string, termId?: string, learnerOnly = false, pagination?: StudentGradesPageQuery) {
     return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly, pagination);
   }
   calculateStudentAverage(

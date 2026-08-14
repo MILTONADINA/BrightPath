@@ -469,7 +469,9 @@ describe('ClassesService', () => {
         limit: 25,
       });
 
-      expect((mockPrismaService as any).class_sections.findMany).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           skip: 50,
           take: 25,

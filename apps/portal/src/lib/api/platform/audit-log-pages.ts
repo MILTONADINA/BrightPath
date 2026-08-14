@@ -2,7 +2,7 @@ import { backendApi } from '../backend-api-client';
 import { fetchAllRows } from '../pagination';
 
 export function fetchAllFilteredAuditLogs<T>(
-  filters: Record<string, unknown>,
+  filters: object,
   pageSize = 100
 ): Promise<T[]> {
   return fetchAllRows<T>((after) =>

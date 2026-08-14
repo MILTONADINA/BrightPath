@@ -124,7 +124,8 @@ export default function SubscriptionBillingPage() {
         </Card>
       </Box>
 
-      <Tabs defaultValue="invoices" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Tabs defaultValue="invoices">
         <TabsList><TabsTrigger value="invoices">Invoices</TabsTrigger><TabsTrigger value="payments">Payments</TabsTrigger></TabsList>
 
         <TabsContent value="invoices">
@@ -175,6 +176,7 @@ export default function SubscriptionBillingPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      </Box>
     </Box>
   );
 }

@@ -13,37 +13,36 @@ import { PlatformInsightsService } from './platform-insights.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { PlatformStatsService } from './platform-stats.service';
 
-const rows = Array.from(
-  { length: 201 },
-  (_, index) => ({
-    id: `audit-${index + 1}`,
-    tenant_id: null,
-    user_id: null,
-    action: `TAGGED_ACTION_${index + 1}`,
-    resource_type: 'SecurityEvent',
-    resource_id: null,
-    changes: { tag: `beyond-page-${index + 1}` },
-    ip_address: null,
-    user_agent: null,
-    status: 'success',
-    error_message: null,
-    created_at: new Date(2026, 0, 1, 0, 0, index),
-    updated_at: null,
-  }),
-);
+const rows = Array.from({ length: 201 }, (_, index) => ({
+  id: `audit-${index + 1}`,
+  tenant_id: null,
+  user_id: null,
+  action: `TAGGED_ACTION_${index + 1}`,
+  resource_type: 'SecurityEvent',
+  resource_id: null,
+  changes: { tag: `beyond-page-${index + 1}` },
+  ip_address: null,
+  user_agent: null,
+  status: 'success',
+  error_message: null,
+  created_at: new Date(2026, 0, 1, 0, 0, index),
+  updated_at: null,
+}));
 
 const prisma = {
   audit_logs: {
     count: jest.fn().mockResolvedValue(rows.length),
-    findMany: jest.fn().mockImplementation(
-      (query: { cursor?: { id: string }; skip?: number; take: number }) => {
-        const cursorIndex = query.cursor
-          ? rows.findIndex((row) => row.id === query.cursor?.id)
-          : -1;
-        const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
-        return rows.slice(start, start + query.take);
-      },
-    ),
+    findMany: jest
+      .fn()
+      .mockImplementation(
+        (query: { cursor?: { id: string }; skip?: number; take: number }) => {
+          const cursorIndex = query.cursor
+            ? rows.findIndex((row) => row.id === query.cursor?.id)
+            : -1;
+          const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
+          return rows.slice(start, start + query.take);
+        },
+      ),
   },
 };
 
@@ -113,11 +112,7 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
       collected[0].action,
       collected[99].action,
       collected[200].metadata.tag,
-    ]).toEqual([
-      'TAGGED_ACTION_1',
-      'TAGGED_ACTION_100',
-      'beyond-page-201',
-    ]);
+    ]).toEqual(['TAGGED_ACTION_1', 'TAGGED_ACTION_100', 'beyond-page-201']);
     expect(total).toBe(collected.length);
   });
 });

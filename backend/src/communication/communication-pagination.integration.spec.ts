@@ -83,10 +83,14 @@ const prisma = {
     }),
   },
   message_approvals: {
-    count: jest.fn().mockImplementation(({ where }) =>
-      approvals.filter((row) => !where.status || row.status === where.status)
-        .length,
-    ),
+    count: jest
+      .fn()
+      .mockImplementation(
+        ({ where }) =>
+          approvals.filter(
+            (row) => !where.status || row.status === where.status,
+          ).length,
+      ),
     findMany: jest.fn().mockImplementation((query) => {
       const filtered = approvals.filter(
         (row) => !query.where.status || row.status === query.where.status,

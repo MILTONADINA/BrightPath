@@ -9,9 +9,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { COMM_SENDER_ROLES } from './comm-admin.access';
-import {
-  CommunicationTemplatesReadService,
-} from './communication-templates-read.service';
+import { CommunicationTemplatesReadService } from './communication-templates-read.service';
 import { CommunicationListQueryDto } from './dto/communication-list-query.dto';
 
 interface AuthenticatedRequest {

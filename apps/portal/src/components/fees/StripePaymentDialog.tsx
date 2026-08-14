@@ -74,7 +74,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent sx={{ maxWidth: { sm: 'md' } }} data-testid="stripe-payment-dialog">
+      <DialogContent maxWidth="md" data-testid="stripe-payment-dialog">
         <DialogHeader>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CreditCardIcon sx={{ height: 20, width: 20 }} />

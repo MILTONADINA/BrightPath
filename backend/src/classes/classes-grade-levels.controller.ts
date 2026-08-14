@@ -57,10 +57,7 @@ export class ClassesGradeLevelsController {
   @ApiOperation({ summary: 'List the tenant class sections for dropdowns' })
   @ApiResponse({ status: 200, description: 'Class sections returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllSections(
-    @Req() req: Request,
-    @Query() query: PaginationQueryDto,
-  ) {
+  findAllSections(@Req() req: Request, @Query() query: PaginationQueryDto) {
     return this.classesService.findAllSections(req.user!.sub, query);
   }
 

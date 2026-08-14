@@ -26,7 +26,7 @@ function toMuiSeverity(variant?: ShadcnVariant): MuiAlertProps["severity"] {
 
 // ─── Alert ────────────────────────────────────────────────────────────────────
 
-export type AlertProps = Omit<MuiAlertProps, "severity"> & {
+export type AlertProps = Omit<MuiAlertProps, "severity" | "variant"> & {
   /** shadcn-compatible variant — mapped to MUI severity internally */
   variant?: ShadcnVariant;
   className?: string;

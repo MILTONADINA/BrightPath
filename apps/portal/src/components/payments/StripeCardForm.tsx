@@ -13,6 +13,10 @@ interface StripeCardFormProps {
   onError: (error: string) => void;
 }
 
+// Stripe's package currently carries a different ReactNode version than the
+// portal. The runtime component contract is stable, so normalize it locally.
+const StripePaymentElement = PaymentElement as unknown as React.ComponentType;
+
 export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -71,7 +75,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
     return (
       <Alert sx={{ bgcolor: 'success.light', border: 1, borderColor: 'success.light' }}>
         <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-        <AlertDescription sx={{ color: 'success.main' }}>
+        <AlertDescription>
           Payment successful! Redirecting...
         </AlertDescription>
       </Alert>
@@ -88,7 +92,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
       )}
 
       <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
-        <PaymentElement />
+        <StripePaymentElement />
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>

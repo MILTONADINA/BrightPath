@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Req,
+  Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -23,6 +24,7 @@ import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
   CreateGradeLevelDto,
   UpdateGradeLevelDto,
@@ -55,8 +57,11 @@ export class ClassesGradeLevelsController {
   @ApiOperation({ summary: 'List the tenant class sections for dropdowns' })
   @ApiResponse({ status: 200, description: 'Class sections returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllSections(@Req() req: Request) {
-    return this.classesService.findAllSections(req.user!.sub);
+  findAllSections(
+    @Req() req: Request,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.classesService.findAllSections(req.user!.sub, query);
   }
 
   @Post('grade-levels')

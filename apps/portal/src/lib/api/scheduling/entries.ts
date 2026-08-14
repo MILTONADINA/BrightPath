@@ -15,6 +15,7 @@ import type {
 } from './timetables';
 import { fetchActiveTimetable } from './timetables';
 import { fetchAllNumberedRows } from './numbered-pages';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TIMETABLE ENTRIES
@@ -144,8 +145,12 @@ export async function getClassSchedule(
 // SCHEDULING SUPPORT DATA
 // ============================================================================
 
-export async function fetchScheduleClasses(): Promise<ScheduleClass[]> {
-  return fetchAllNumberedRows<ScheduleClass>('/classes');
+export async function fetchScheduleClasses(pageSize = 100): Promise<ScheduleClass[]> {
+  return fetchAllRows<ScheduleClass>((after) =>
+    backendApi.get<ScheduleClass[]>('/classes/sections', {
+      params: { limit: pageSize, ...(after ? { after } : {}) },
+    })
+  );
 }
 
 export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {

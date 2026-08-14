@@ -16,32 +16,46 @@ describe('scheduling selector pagination', () => {
     mockGet.mockReset();
   });
 
-  it('returns every tagged class across all authoritative pages', async () => {
-    mockGet.mockImplementation((_path: string, config?: { params: { page: number } }) => {
+  it('returns every tagged class section across all authoritative pages', async () => {
+    mockGet.mockImplementation((_path: string, config?: { params: { after?: string } }) => {
       if (!config) throw new Error(`missing pagination config for ${_path}`);
-      const page = config.params.page;
-      const start = (page - 1) * 100;
-      const count = page < 3 ? 100 : 1;
+      const start = config.params.after ? 100 : 0;
+      const count = start === 0 ? 100 : 1;
       return Promise.resolve({
         data: {
           data: Array.from({ length: count }, (_, index) => ({
-            id: `class-${start + index + 1}`,
-            name: `Tagged Class ${start + index + 1}`,
+            id: `section-${start + index + 1}`,
+            name: `Tagged Section ${start + index + 1}`,
+            class_id: `class-${start + index + 1}`,
+            grade_level_id: `grade-${start + index + 1}`,
+            academic_year_id: 'year-2026',
           })),
-          meta: { total: 201, page, limit: 100, hasMore: page < 3 },
+          meta: {
+            total: 101,
+            limit: 100,
+            hasMore: start === 0,
+            nextCursor: start === 0 ? 'after-section-100' : null,
+          },
         },
       });
     });
 
     const classes = await fetchScheduleClasses();
 
-    expect(mockGet).toHaveBeenCalledTimes(3);
-    expect(mockGet).toHaveBeenNthCalledWith(1, '/classes', { params: { page: 1, limit: 100 } });
-    expect(mockGet).toHaveBeenNthCalledWith(3, '/classes', { params: { page: 3, limit: 100 } });
-    expect(classes).toHaveLength(201);
-    expect([classes[0].id, classes[99].id, classes[100].id, classes[200].id]).toEqual([
-      'class-1', 'class-100', 'class-101', 'class-201',
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/classes/sections', { params: { limit: 100 } });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/classes/sections', {
+      params: { limit: 100, after: 'after-section-100' },
+    });
+    expect(classes).toHaveLength(101);
+    expect([classes[0].id, classes[99].id, classes[100].id]).toEqual([
+      'section-1', 'section-100', 'section-101',
     ]);
+    expect(classes[100]).toMatchObject({
+      class_id: 'class-101',
+      grade_level_id: 'grade-101',
+      academic_year_id: 'year-2026',
+    });
   });
 
   it('uses staff total metadata when hasMore is absent and preserves the teaching filter', async () => {
@@ -71,36 +85,43 @@ describe('scheduling selector pagination', () => {
     ]);
   });
 
-  it('preserves a complete legacy array without inventing another request', async () => {
+  it('preserves a complete single-page response without inventing another request', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'legacy-class-a', name: 'Legacy A' },
-        { id: 'legacy-class-b', name: 'Legacy B' },
-      ],
+      data: {
+        data: [
+          { id: 'section-a', name: 'Section A' },
+          { id: 'section-b', name: 'Section B' },
+        ],
+        meta: { total: 2, limit: 17, hasMore: false, nextCursor: null },
+      },
     });
 
-    const classes = await fetchScheduleClasses();
+    const classes = await fetchScheduleClasses(17);
 
     expect(mockGet).toHaveBeenCalledTimes(1);
     expect(classes).toHaveLength(2);
-    expect(classes.map((row) => row.id)).toEqual(['legacy-class-a', 'legacy-class-b']);
+    expect(classes.map((row) => row.id)).toEqual(['section-a', 'section-b']);
+    expect(mockGet).toHaveBeenCalledWith('/classes/sections', { params: { limit: 17 } });
   });
 
   it('preserves a verified empty final page', async () => {
     mockGet.mockResolvedValue({
-      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+      data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } },
     });
 
     await expect(fetchScheduleClasses()).resolves.toEqual([]);
     expect(mockGet).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects contradictory pagination instead of looping or truncating', async () => {
+  it('rejects a non-advancing cursor instead of looping forever', async () => {
     mockGet.mockResolvedValue({
-      data: { data: [], meta: { total: 101, page: 1, limit: 100, hasMore: true } },
+      data: {
+        data: [{ id: 'section-stuck', name: 'Stuck' }],
+        meta: { total: 2, limit: 1, hasMore: true, nextCursor: 'stuck' },
+      },
     });
 
-    await expect(fetchScheduleClasses()).rejects.toThrow('claimed more rows');
-    expect(mockGet).toHaveBeenCalledTimes(1);
+    await expect(fetchScheduleClasses(1)).rejects.toThrow('did not advance its cursor');
+    expect(mockGet).toHaveBeenCalledTimes(2);
   });
 });

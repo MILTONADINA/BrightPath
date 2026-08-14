@@ -74,7 +74,10 @@ export interface TimetableStats {
 export interface ScheduleClass {
   id: string;
   name: string;
+  class_id?: string | null;
   grade_level_id?: string;
+  academic_year_id?: string | null;
+  classes?: { name: string } | null;
   grade_levels?: { name: string };
 }
 

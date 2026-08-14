@@ -404,17 +404,31 @@ describe('ClassesService', () => {
   describe('findAllSections', () => {
     beforeEach(() => {
       (mockPrismaService as any).profiles = { findUnique: jest.fn() };
-      (mockPrismaService as any).class_sections = { findMany: jest.fn() };
+      (mockPrismaService as any).class_sections = {
+        findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      };
     });
 
-    it('returns tenant-scoped active sections (id + name)', async () => {
+    it('returns tenant-scoped section ids and enrollment context in a reconciled page', async () => {
       (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      const rows = [{ id: 's1', name: 'Stream A' }];
+      const rows = [
+        {
+          id: 's1',
+          name: 'Stream A',
+          class_id: 'c1',
+          grade_level_id: 'g1',
+          academic_year_id: 'y1',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          classes: { name: 'Form 1' },
+        },
+      ];
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue(
         rows,
       );
+      (mockPrismaService as any).class_sections.count.mockResolvedValue(1);
 
       const result = await service.findAllSections('user-1');
 
@@ -423,10 +437,51 @@ describe('ClassesService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1', is_active: true },
-          select: { id: true, name: true },
+          select: expect.objectContaining({
+            id: true,
+            name: true,
+            class_id: true,
+            grade_level_id: true,
+            academic_year_id: true,
+          }),
+          take: 101,
         }),
       );
-      expect(result).toBe(rows);
+      expect(result.data).toEqual(rows);
+      expect(result.meta).toEqual({
+        total: 1,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      });
+      expect(result.data).toHaveLength(result.meta.total);
+    });
+
+    it('honours an explicit offset page and limit with stable ordering', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).class_sections.count.mockResolvedValue(205);
+
+      const result = await service.findAllSections('user-1', {
+        page: 3,
+        limit: 25,
+      });
+
+      expect((mockPrismaService as any).class_sections.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 50,
+          take: 25,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+      );
+      expect(result.meta).toEqual({
+        total: 205,
+        page: 3,
+        limit: 25,
+        hasMore: true,
+      });
     });
 
     it('throws ForbiddenException when the user has no tenant', async () => {

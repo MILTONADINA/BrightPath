@@ -11,6 +11,10 @@ import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 import { CLASS_WITH_TEACHER_INCLUDE } from './class-teacher-select';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { softDeleteClassCascade } from './class-soft-delete.helper';
+import {
+  ClassSectionsPageQuery,
+  listClassSectionsPage,
+} from './classes-sections-pagination.helper';
 
 @Injectable()
 export class ClassesService {
@@ -86,18 +90,8 @@ export class ClassesService {
   }
 
   /** List the tenant's active class sections for dropdowns. */
-  async findAllSections(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
-    return this.prisma.class_sections.findMany({
-      where: { tenant_id: user.tenant_id, is_active: true },
-      select: { id: true, name: true },
-      take: 100,
-      orderBy: { name: 'asc' },
-    });
+  findAllSections(userId: string, query?: ClassSectionsPageQuery) {
+    return listClassSectionsPage(this.prisma, userId, query);
   }
 
   async getTimetable(classId: string, tenantId: string) {

@@ -144,8 +144,9 @@ describe('ClassesController', () => {
     });
 
     it('findAllSections should delegate with userId', () => {
-      ctrl.findAllSections(req);
-      expect(mockSvc.findAllSections).toHaveBeenCalledWith('u1');
+      const query = { limit: 10 };
+      ctrl.findAllSections(req, query);
+      expect(mockSvc.findAllSections).toHaveBeenCalledWith('u1', query);
     });
 
     it('findAllGradeLevels should delegate with userId', () => {

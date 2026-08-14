@@ -15,6 +15,7 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
@@ -122,6 +123,12 @@ describe('AssessmentsService', () => {
       (callback: (tx: unknown) => unknown) => callback(mockPrisma),
     );
     mockPrisma.$queryRaw.mockResolvedValue([{ id: 'a1' }]);
+    mockPrisma.assessments.updateManyAndReturn.mockImplementation(
+      async (args: unknown) => {
+        const row = await mockPrisma.assessments.update(args);
+        return row ? [row] : [];
+      },
+    );
     armTenantGuard();
   });
 

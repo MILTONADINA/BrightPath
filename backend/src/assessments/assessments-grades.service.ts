@@ -17,6 +17,7 @@ import {
   type AssessmentCaller,
 } from './assessment-ownership';
 import { transitionAssessmentStatus } from './assessment-status-transition';
+import { updateUnreleasedAssessment } from './assessment-edit-cas';
 
 /** AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService. */
 @Injectable()
@@ -142,20 +143,17 @@ export class AssessmentsGradesService {
       updateDto.class_section_id,
       tenantId,
     );
-    return this.prisma.assessments.update({
-      where: { id },
-      data: {
-        name: updateDto.name,
-        description: updateDto.description,
-        type: updateDto.type,
-        subject_id: updateDto.subject_id,
-        class_section_id,
-        term_id: updateDto.term_id, // was omitted → term edit silently dropped
-        max_marks: updateDto.total_marks,
-        weight: updateDto.weight,
-        due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
-        updated_at: new Date(),
-      },
+    return updateUnreleasedAssessment(this.prisma, id, tenantId, {
+      name: updateDto.name,
+      description: updateDto.description,
+      type: updateDto.type,
+      subject_id: updateDto.subject_id,
+      class_section_id,
+      term_id: updateDto.term_id, // was omitted → term edit silently dropped
+      max_marks: updateDto.total_marks,
+      weight: updateDto.weight,
+      due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
+      updated_at: new Date(),
     });
   }
 

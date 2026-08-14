@@ -59,6 +59,7 @@ describe('GradesService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
@@ -137,6 +138,12 @@ describe('GradesService', () => {
     mockPrismaService.grades.updateMany = jest
       .fn()
       .mockResolvedValue({ count: 1 });
+    mockPrismaService.assessments.updateManyAndReturn.mockImplementation(
+      async (args: unknown) => {
+        const row = await mockPrismaService.assessments.update(args);
+        return row ? [row] : [];
+      },
+    );
     // Grade-write tenant guard (scopeGradesToCaller): the caller resolves to
     // 'tenant-1', and every referenced student is owned by default so the
     // guard passes. Individual tests override these to exercise the rejections.

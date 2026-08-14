@@ -30,7 +30,10 @@
     {
       "round": 103,
       "findings": 43,
-      "high": 20
+      "high": 20,
+      "fixed": 41,
+      "refuted": 0,
+      "note": "10 angles; 41/43 fixed; 2 RLS findings STILL OPEN (fix rejected as unsafe by external review)"
     }
   ],
   "angle_yield": {
@@ -291,7 +294,48 @@
     "The portal cannot execute the accounting transition for an approved refund",
     "The production secondary-principal dashboard displays fabricated tenant analytics",
     "The production-backfill property generator cannot exercise continuation resumption with a changing head",
-    "Verification-outage sign-out \u2014 proof: `if (retryErr.response?.statusCode == 401) await clearLocalAuthSession(_"
+    "Verification-outage sign-out \u2014 proof: `if (retryErr.response?.statusCode == 401) await clearLocalAuthSession(_",
+    "Endpoint-scoped sync rate limits",
+    "Connectivity-only durable backoff",
+    "Removed unsupported attendance Undo",
+    "Responsive fee line items",
+    "Locale-aware attendance date",
+    "Payment History and CSV load every payment",
+    "Bulk report cards include the complete class roster",
+    "Payment History distinguishes outages from an empty ledger",
+    "Payment History CSV safely escapes structured data",
+    "Attendance trend outages render an error with retry",
+    "Advanced Analytics distinguishes template outages from emptiness",
+    "Reachable Reports tabs expose dependency failures",
+    "Bulk report-card inclusion controls affect generated PDFs",
+    "Bulk report class picker loads every active class",
+    "Authorize standalone TVET instructors for assignment-scoped dashboards and competency assessments",
+    "PROVED: old `STRIPE_ZERO_DECIMAL` contained `'ugx'` and used `return Math.round(amount)`, while the ledger persisted the full major-unit amount. Centr",
+    "PROVED: the shared zero-decimal list incorrectly contained KES/TZS/UGX. Exact charge/refund/reconciliation conversion now uses currency exponents; KES",
+    "PROVED by old comment `Residual race: these reads and the write are separate PostgREST transactions` followed by an independent paid-status update. Se",
+    "PROVED: old code computed `alreadyPaid` with `Number(r.amount)` and stale outstanding before reserving. `reserve_stripe_subscription_collection` now l",
+    "PROVED duplicate report of the same webhook settlement/refund race. Both event orderings now finish partial with paid_at absent and exact completed co",
+    "PROVED: old handoff failure could leave a pending local sentinel while retirement errors were swallowed. Stable reservation sentinels now resume the s",
+    "Offline attendance UUID-substitution IDOR",
+    "Clinic CREATE replay overwrites newer correction",
+    "Book deletion cascades a racing live loan",
+    "Assessment deletion cascades a racing grade",
+    "Stale edit mutates a released assessment",
+    "Maximum-mark reduction races grade creation",
+    "Unsafe overage invoicing from unloaded plan data. Proof: `planParameters?.[STUDENT_LIMIT_KEY] ?? DEFAULT_STUDENT_LIMIT` and `usageSnapshot?.student_co",
+    "Usage outages fabricated zero usage. Proof: `catch { return { student_count: 0, storage_gb: 0 }; }` converted rejection into success.",
+    "Platform health, performance, and adoption were fabricated. Proof: literal `100%`, `Operational`, `120ms`, `0.01%`, and fixed adoption rankings had no",
+    "Career-stat failure became partial totals and zero reviews. Proof: stats destructuring omitted `error`, while `stats?.pendingReviews || 0` fabricated ",
+    "Payment and quota failures rendered false-green. Proof: payment-query error was discarded and quota used `queryFn: async () => { return []; }`.",
+    "School adapter dropped authoritative class and attendance values. Proof: it returned `activeTerms: data.totalClasses || 0` while omitting `totalClasse",
+    "The API-call untracked sentinel rendered as measured zero. Proof: `currentUsage?.api_calls || 0` collapsed `null` and numeric zero.",
+    "PDF generation now fails when student or grade queries fail",
+    "Five tenant analytics endpoints now propagate database failures",
+    "Platform counts now propagate failures instead of publishing zero",
+    "Attendance reports fail on profile-query errors while allowing absent profiles",
+    "Class-performance reports fail on enrichment errors while allowing absent enrichment",
+    "Offline sync contract fixed. Proof: sync.controller.ts says \"@ApiBody({ required: true\" with a \"oneOf\" of all four per-table DTOs; openapi.json now em",
+    "recordPayment route fixed. Proof: FinancialController declares \"@Controller('financial')\", \"@Post('payments')\", and \"@Body() body: RecordPaymentDto\"; "
   ],
   "angle_yield_by_round": {
     "c1": [
@@ -382,5 +426,23 @@
     "mode": "repeat_sweep",
     "angles": "identical to R103 c1-c10",
     "gate": "launch only when writers==0 AND dirty==0"
-  }
+  },
+  "known_open": [
+    {
+      "id": "R103-c9-1",
+      "severity": "high",
+      "file": "supabase/migrations/20260420140000_grant_postgrest_access.sql:43",
+      "title": "Blanket PostgREST grant lets any authenticated tenant member write every public table",
+      "status": "OPEN \u2014 fix attempted and REJECTED (see docs/OWNER_PENDING_MIGRATIONS.md); reverted 7dc422cf8",
+      "why_open": "the rewrite must satisfy 9 preconditions incl. single-transaction apply order and private-schema helpers wired into every policy"
+    },
+    {
+      "id": "R103-c9-2",
+      "severity": "high",
+      "file": "supabase/migrations/20260207000008:28",
+      "title": "Global is_org_admin() lets an admin of one organization administer another where they are only a member",
+      "status": "OPEN \u2014 fix attempted and REJECTED; reverted 7dc422cf8",
+      "why_open": "org-scoped helper rejects legacy owners whose user_roles rows lack organization_id; needs a backfill first"
+    }
+  ]
 }

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Coverage sweep: audit EVERY unaudited source file exactly once.
+#
+# The angle-based rounds sampled ~425 of 5,626 files per round, a different
+# sample each time, so "zero findings" only ever meant "zero in this sample".
+# This runner walks a fixed partition instead, so coverage is a number that
+# goes up and cannot silently stall.
+#
+# Resumable: a chunk whose .json already exists is skipped, so re-running after
+# a crash, a network drop, or a token-limit death costs nothing.
+set -uo pipefail
+
+ROOT=/Users/milto/Projects/BrightPath
+OUT=${1:?usage: coverage-sweep.sh <output-dir> [max-concurrent]}
+MAX=${2:-8}
+CHUNKS="$ROOT/scripts/masterpiece/coverage_chunks.json"
+COMMON="$OUT/_common.txt"
+
+mkdir -p "$OUT"
+[ -f "$COMMON" ] || python3 "$ROOT/scripts/masterpiece/loop.py" brief > "$COMMON"
+
+total=$(python3 -c "import json;print(len(json.load(open('$CHUNKS'))))")
+echo "coverage sweep: $total chunks, max $MAX concurrent, out=$OUT"
+
+for id in $(seq 1 "$total"); do
+  # Resume: never redo a chunk that already produced a result.
+  [ -s "$OUT/cov_$id.json" ] && continue
+
+  # Block until a slot frees. Counting our own children only.
+  while [ "$(pgrep -f "$OUT/cov_" | wc -l | tr -d ' ')" -ge "$MAX" ]; do sleep 20; done
+
+  python3 - "$CHUNKS" "$id" "$OUT" > "$OUT/prompt_$id.txt" <<'PY'
+import json,sys
+chunks=json.load(open(sys.argv[1])); cid=int(sys.argv[2]); out=sys.argv[3]
+c=next(x for x in chunks if x["id"]==cid)
+common=open(f"{out}/_common.txt").read()
+files="\n".join("  "+f for f in c["files"])
+print(f"""{common}
+
+=== ANGLE: EXHAUSTIVE FILE-SCOPED AUDIT (coverage chunk {cid}, area {c['area']}) ===
+Audit EXACTLY these {len(c['files'])} files. They have never been audited before.
+Read every one of them. Do not wander outside the list except to follow a call
+into its definition when that is required to judge a specific line.
+
+{files}
+
+For each file ask, concretely: what input, state, timing, role or currency makes
+this code produce a WRONG OUTCOME a real user would notice? Prefer the failure
+classes listed above — they are what this codebase actually produces. A file with
+no defect is the expected result; say nothing about it rather than padding.
+
+Report ONLY defects you can trigger. Quote the exact line. If a file is dead code,
+generated, or a pure re-export, say so in one word and move on.""")
+PY
+
+  codex exec --dangerously-bypass-approvals-and-sandbox \
+    -o "$OUT/cov_$id.json" "$(cat "$OUT/prompt_$id.txt")" \
+    < /dev/null > "$OUT/cov_$id.log" 2>&1 &
+  sleep 3
+done
+
+wait
+echo "COVERAGE SWEEP DISPATCH COMPLETE"

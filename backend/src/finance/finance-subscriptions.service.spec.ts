@@ -241,6 +241,8 @@ describe('FinanceSubscriptionsService', () => {
   });
 
   it('listPayments maps payment_method→method + reference→transaction_id + filters status', async () => {
+    const createdAt = new Date('2026-01-31T23:58:00.000Z');
+    const processedAt = new Date('2026-02-01T00:02:00.000Z');
     prisma.subscription_payments.findMany.mockResolvedValueOnce([
       {
         id: 'p1',
@@ -250,7 +252,8 @@ describe('FinanceSubscriptionsService', () => {
         payment_method: 'card',
         payment_reference: 'tx_1',
         status: 'completed',
-        created_at: null,
+        processed_at: processedAt,
+        created_at: createdAt,
       },
     ]);
     const res = await service.listPayments(U, 'completed');
@@ -258,6 +261,8 @@ describe('FinanceSubscriptionsService', () => {
       method: 'card',
       transaction_id: 'tx_1',
       amount: 50,
+      processed_at: processedAt,
+      created_at: createdAt,
     });
     expect(
       prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,

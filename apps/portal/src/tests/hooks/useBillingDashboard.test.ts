@@ -201,11 +201,13 @@ describe('useBillingDashboard', () => {
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
         id: 'current-payment', invoice_id: 'paid-now', tenant_id: 't1', amount: 100,
-        method: 'stripe', status: 'completed', created_at: thisMonth,
+        method: 'stripe', status: 'completed',
+        created_at: priorMonth, processed_at: thisMonth,
       },
       {
         id: 'prior-payment', invoice_id: 'paid-before', tenant_id: 't1', amount: 200,
-        method: 'stripe', status: 'completed', created_at: priorMonth,
+        method: 'stripe', status: 'completed',
+        created_at: thisMonth, processed_at: priorMonth,
       },
     ]);
 

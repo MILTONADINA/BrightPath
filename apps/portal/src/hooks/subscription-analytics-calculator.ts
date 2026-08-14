@@ -4,6 +4,7 @@ import type {
   SubscriptionPayment,
 } from "@/lib/api/financial";
 import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
+import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
 
 const INVOICE_PAGE_LIMIT = 200;
 const PAYMENT_PAGE_LIMIT = 500;
@@ -103,7 +104,7 @@ export function calculateSubscriptionAnalytics(
   const paymentCentsByMonth = new Map<string, number>();
   const paymentCountByMonth = new Map<string, number>();
   for (const payment of completed) {
-    const key = parseMonth(payment.created_at);
+    const key = parseMonth(subscriptionSettlementTimestamp(payment) ?? undefined);
     if (!key) continue;
     paymentCentsByMonth.set(
       key,

@@ -103,6 +103,7 @@ export class FinanceSubscriptionsService {
       method: p.payment_method,
       status: p.status ?? 'pending',
       transaction_id: p.payment_reference ?? undefined,
+      processed_at: p.processed_at,
       created_at: p.created_at,
     }));
   }

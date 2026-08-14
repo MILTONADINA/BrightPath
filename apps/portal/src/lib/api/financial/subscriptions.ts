@@ -143,6 +143,7 @@ export interface SubscriptionPayment {
   method: string;
   status: 'pending' | 'completed' | 'failed';
   transaction_id?: string;
+  processed_at?: string | null;
   created_at: string;
 }
 

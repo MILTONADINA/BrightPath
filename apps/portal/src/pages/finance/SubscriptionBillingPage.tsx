@@ -20,11 +20,12 @@ import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
+import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
 
 import Box from "@mui/material/Box";
 
 interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
-interface Payment { id: string; invoice_id?: string | null; amount: number; status: string; method?: string; created_at: string; }
+interface Payment { id: string; invoice_id?: string | null; amount: number; status: string; method?: string; processed_at?: string | null; created_at: string; }
 
 export default function SubscriptionBillingPage() {
   const { invoices, payments, isLoading, error, retry } = useSubscriptionBilling();
@@ -158,14 +159,15 @@ export default function SubscriptionBillingPage() {
                 <Table>
                   <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedPayments.slice(0, 20).map((pay) => (
-                      <TableRow key={pay.id}>
-                        <TableCell>{format(new Date(pay.created_at), "MMM d, yyyy HH:mm")}</TableCell>
+                    {typedPayments.slice(0, 20).map((pay) => {
+                      const settledAt = subscriptionSettlementTimestamp(pay);
+                      return <TableRow key={pay.id}>
+                        <TableCell>{settledAt ? format(new Date(settledAt), "MMM d, yyyy HH:mm") : "-"}</TableCell>
                         <TableCell><Badge variant="outline">{pay.method || "Unknown"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${pay.amount.toLocaleString()}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[pay.status] || "outline"}>{pay.status}</Badge></TableCell>
                       </TableRow>
-                    ))}
+                    })}
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payments</p></Box>)}

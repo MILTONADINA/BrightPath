@@ -3,6 +3,7 @@ import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { startOfMonth, endOfMonth } from "date-fns";
 import type { BillingCurrencyAmounts } from "@/lib/billing-currency";
+import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
 
 import type { SubscriptionInvoice } from "@/lib/api/financial";
 
@@ -62,7 +63,9 @@ export function useBillingDashboard() {
           payment.invoice_id,
           (collectedByInvoice.get(payment.invoice_id) ?? 0) + amount,
         );
-        const paidAt = new Date(payment.created_at);
+        const settlementTimestamp = subscriptionSettlementTimestamp(payment);
+        if (!settlementTimestamp) continue;
+        const paidAt = new Date(settlementTimestamp);
         if (paidAt >= thisMonthStart && paidAt <= thisMonthEnd) {
           collectedThisMonthByInvoice.set(
             payment.invoice_id,

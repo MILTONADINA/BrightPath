@@ -124,11 +124,13 @@ describe('useSubscriptionAnalytics', () => {
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
         id: 'current-payment', invoice_id: 'current-invoice', tenant_id: 't1',
-        amount: 100, method: 'card', status: 'completed', created_at: thisMonth,
+        amount: 100, method: 'card', status: 'completed',
+        created_at: priorMonth, processed_at: thisMonth,
       },
       {
         id: 'prior-payment', invoice_id: 'prior-invoice', tenant_id: 't1',
-        amount: 200, method: 'card', status: 'completed', created_at: priorMonth,
+        amount: 200, method: 'card', status: 'completed',
+        created_at: thisMonth, processed_at: priorMonth,
       },
     ]);
 
@@ -137,6 +139,10 @@ describe('useSubscriptionAnalytics', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.currentMonthCollections).toBe(100);
     expect(result.current.totalCollections).toBe(300);
+    expect(result.current.revenueTrend?.at(-1)).toMatchObject({
+      revenue: 100,
+      paid_count: 1,
+    });
   });
 
   it('preserves legacy paid invoices that predate subscription payment rows', async () => {

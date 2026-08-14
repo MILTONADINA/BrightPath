@@ -52,19 +52,23 @@ export function useOwnerDashboardData(searchQuery: string) {
     queryFn: fetchNetworkSubscription,
     enabled: !!ownerContext?.organization_id,
   });
+  const {
+    error: subscriptionError,
+    refetch: retrySubscription,
+  } = subscriptionQuery;
 
   useEffect(() => {
-    if (!subscriptionQuery.error) return;
+    if (!subscriptionError) return;
     toast.error('Unable to load subscription', {
-      description: subscriptionQuery.error.message,
+      description: subscriptionError.message,
       action: {
         label: 'Retry',
         onClick: () => {
-          void subscriptionQuery.refetch();
+          void retrySubscription();
         },
       },
     });
-  }, [subscriptionQuery.error, subscriptionQuery.refetch]);
+  }, [retrySubscription, subscriptionError]);
 
   const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
     queryKey: ['owner-schools', ownerContext?.organization_id, searchQuery],
@@ -105,8 +109,8 @@ export function useOwnerDashboardData(searchQuery: string) {
     ownerContext,
     networkStats,
     subscription,
-    subscriptionError: subscriptionQuery.error,
-    retrySubscription: subscriptionQuery.refetch,
+    subscriptionError,
+    retrySubscription,
     schoolsList,
     networkMetrics,
     isLoading,

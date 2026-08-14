@@ -20,7 +20,7 @@ function resultPayload(
   return {
     ...request,
     result: assertReportDeliveryResult(result),
-  } as Prisma.InputJsonValue;
+  } as unknown as Prisma.InputJsonValue;
 }
 
 /** Persist the report manifest atomically with the completed status. */

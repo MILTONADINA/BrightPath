@@ -1,31 +1,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-
-type InvoiceDetailState = 'loading' | 'error' | 'not-found' | 'ready';
-
-interface ResolveInvoiceDetailStateInput {
-  isLoading: boolean;
-  isError: boolean;
-  error: unknown;
-  hasInvoice: boolean;
-}
-
-function responseStatus(error: unknown): number | undefined {
-  if (!error || typeof error !== 'object') return undefined;
-  return (error as { response?: { status?: number } }).response?.status;
-}
-
-export function resolveInvoiceDetailState({
-  isLoading,
-  isError,
-  error,
-  hasInvoice,
-}: ResolveInvoiceDetailStateInput): InvoiceDetailState {
-  if (isLoading) return 'loading';
-  if (isError && responseStatus(error) !== 404) return 'error';
-  if (!hasInvoice) return 'not-found';
-  return 'ready';
-}
+import type { InvoiceDetailState } from './invoice-detail-status';
 
 export function InvoiceDetailLoadState({
   state,

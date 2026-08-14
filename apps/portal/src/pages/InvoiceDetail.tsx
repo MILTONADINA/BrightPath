@@ -28,10 +28,8 @@ import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 import Box from "@mui/material/Box";
 import { getInvoiceStatusColor } from "./invoiceStatusUtils";
-import {
-  InvoiceDetailLoadState,
-  resolveInvoiceDetailState,
-} from "@/hooks/invoice-detail-state";
+import { InvoiceDetailLoadState } from "@/hooks/invoice-detail-state";
+import { resolveInvoiceDetailState } from "@/hooks/invoice-detail-status";
 
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();

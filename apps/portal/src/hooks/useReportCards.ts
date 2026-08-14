@@ -136,27 +136,33 @@ export function useGenerateBulkReportCards() {
       return status === 'pending' || status === 'processing' ? 2_000 : false;
     },
   });
+  const {
+    data: deliveryData,
+    error: deliveryError,
+    isError: deliveryIsError,
+    refetch: retryDelivery,
+  } = delivery;
 
   useEffect(() => {
     if (!jobId) return;
 
-    if (delivery.isError) {
-      const key = `lookup-error:${jobId}:${delivery.error.message}`;
+    if (deliveryIsError) {
+      const key = `lookup-error:${jobId}:${deliveryError.message}`;
       if (notified.current === key) return;
       notified.current = key;
       toast.error('Could not check report generation status', {
-        description: delivery.error.message,
+        description: deliveryError.message,
         action: {
           label: 'Retry',
           onClick: () => {
-            void delivery.refetch();
+            void retryDelivery();
           },
         },
       });
       return;
     }
 
-    const job = delivery.data;
+    const job = deliveryData;
     if (!job || (job.status !== 'completed' && job.status !== 'failed')) return;
     const key = `${job.status}:${job.jobId}`;
     if (notified.current === key) return;
@@ -168,7 +174,7 @@ export function useGenerateBulkReportCards() {
         action: {
           label: 'Retry status',
           onClick: () => {
-            void delivery.refetch();
+            void retryDelivery();
           },
         },
       });
@@ -188,28 +194,28 @@ export function useGenerateBulkReportCards() {
       );
     }
   }, [
-    delivery.data,
-    delivery.error,
-    delivery.isError,
-    delivery.refetch,
+    deliveryData,
+    deliveryError,
+    deliveryIsError,
     jobId,
+    retryDelivery,
   ]);
 
   const failedJobError =
-    delivery.data?.status === 'failed'
-      ? new Error(delivery.data.error ?? 'Bulk report generation failed')
+    deliveryData?.status === 'failed'
+      ? new Error(deliveryData.error ?? 'Bulk report generation failed')
       : null;
   const deliveryInProgress =
-    delivery.data?.status === 'pending' ||
-    delivery.data?.status === 'processing';
+    deliveryData?.status === 'pending' ||
+    deliveryData?.status === 'processing';
 
   return {
     ...mutation,
     isPending: mutation.isPending || deliveryInProgress,
-    jobStatus: delivery.data?.status,
+    jobStatus: deliveryData?.status,
     deliveryResult:
-      delivery.data?.status === 'completed' ? delivery.data.result : null,
-    jobError: mutation.error ?? delivery.error ?? failedJobError,
-    retryDelivery: delivery.refetch,
+      deliveryData?.status === 'completed' ? deliveryData.result : null,
+    jobError: mutation.error ?? deliveryError ?? failedJobError,
+    retryDelivery,
   };
 }

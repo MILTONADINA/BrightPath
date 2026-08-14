@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
-import * as activitiesApi from "@/lib/api/activities";
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { backendApi } from '@/lib/backend-api';
+import type { ActivityFeedItem } from '@/lib/api/activities';
 
 // Re-export types from API
-export type { ActivityFeedItem } from "@/lib/api/activities";
+export type { ActivityFeedItem } from '@/lib/api/activities';
 
 export interface ActivityWithDetails {
   id: string;
@@ -23,7 +24,7 @@ export interface ActivityWithDetails {
 }
 
 // Transform API activity to ActivityWithDetails format
-function transformActivity(activity: activitiesApi.ActivityFeedItem): ActivityWithDetails {
+function transformActivity(activity: ActivityFeedItem): ActivityWithDetails {
   return {
     id: activity.id,
     type: activity.action,
@@ -32,11 +33,26 @@ function transformActivity(activity: activitiesApi.ActivityFeedItem): ActivityWi
     entity_id: activity.entity_id,
     created_at: activity.created_at,
     metadata:
-      typeof activity.metadata === "object" && activity.metadata !== null
-        ? (activity.metadata as { description?: string; [key: string]: unknown })
+      typeof activity.details === 'object' && activity.details !== null
+        ? (activity.details as { description?: string; [key: string]: unknown })
         : null,
-    profiles: activity.profiles || null,
+    profiles: null,
   };
+}
+
+function unwrapFeed(payload: unknown): ActivityFeedItem[] {
+  if (Array.isArray(payload)) return payload as ActivityFeedItem[];
+  const data = (payload as { data?: unknown })?.data;
+  if (Array.isArray(data)) return data as ActivityFeedItem[];
+  throw new Error('Invalid activity feed response');
+}
+
+async function fetchFeed(
+  path: string,
+  limit: number,
+): Promise<ActivityFeedItem[]> {
+  const { data } = await backendApi.get(path, { params: { limit, offset: 0 } });
+  return unwrapFeed(data);
 }
 
 /**
@@ -46,10 +62,10 @@ export function useActivities(limit: number = 20) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["activities", profile?.tenant_id, limit],
+    queryKey: ['activities', profile?.tenant_id, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchActivityFeed(limit);
+      const activities = await fetchFeed('/analytics/activity-feed', limit);
       return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,
@@ -61,15 +77,15 @@ export function useActivities(limit: number = 20) {
  */
 export function useRecentTeacherActivity(
   teacherId: string,
-  limit: number = 10
+  limit: number = 10,
 ) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["recent_teacher_activity", teacherId, limit],
+    queryKey: ['recent_teacher_activity', teacherId, limit],
     queryFn: async () => {
       if (!teacherId || !profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchTeacherActivityFeed(limit);
+      const activities = await fetchFeed('/teacher/activity-feed', limit);
       return activities.map(transformActivity);
     },
     enabled: !!teacherId && !!profile?.tenant_id,
@@ -83,10 +99,15 @@ export function useActivitiesByType(type: string, limit: number = 20) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["activities_by_type", type, limit],
+    queryKey: ['activities_by_type', type, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchActivitiesByType(type, limit);
+      const activities = await fetchFeed('/analytics/activity-feed', limit);
+      if (type && type !== 'all') {
+        return activities
+          .filter((activity) => activity.action === type)
+          .map(transformActivity);
+      }
       return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,
@@ -105,15 +126,15 @@ export function useRecentActivities() {
  */
 export function getActivityIcon(type: string): string {
   const iconMap: Record<string, string> = {
-    student_enrolled: "👨‍🎓",
-    grades_recorded: "📝",
-    grade_submitted: "📝",
-    payment_received: "💰",
-    attendance_marked: "✓",
-    timetable_slot_created: "📅",
-    staff_added: "👤",
+    student_enrolled: '👨‍🎓',
+    grades_recorded: '📝',
+    grade_submitted: '📝',
+    payment_received: '💰',
+    attendance_marked: '✓',
+    timetable_slot_created: '📅',
+    staff_added: '👤',
   };
-  return iconMap[type] || "📌";
+  return iconMap[type] || '📌';
 }
 
 /**
@@ -121,25 +142,25 @@ export function getActivityIcon(type: string): string {
  */
 export function getActivityColor(type: string): string {
   const colorMap: Record<string, string> = {
-    student_enrolled: "#16a34a",
-    grades_recorded: "#2563eb",
-    grade_submitted: "#2563eb",
-    payment_received: "#059669",
-    attendance_marked: "#9333ea",
-    timetable_slot_created: "#ea580c",
-    staff_added: "#0891b2",
+    student_enrolled: '#16a34a',
+    grades_recorded: '#2563eb',
+    grade_submitted: '#2563eb',
+    payment_received: '#059669',
+    attendance_marked: '#9333ea',
+    timetable_slot_created: '#ea580c',
+    staff_added: '#0891b2',
   };
-  return colorMap[type] || "#4b5563";
+  return colorMap[type] || '#4b5563';
 }
 
 /**
  * Format activity description (helper)
  */
 export function formatActivityDescription(
-  activity: ActivityWithDetails
+  activity: ActivityWithDetails,
 ): string {
-  const actor = activity.profiles?.full_name || "Someone";
-  const action = activity.action.replace(/_/g, " ");
+  const actor = activity.profiles?.full_name || 'Someone';
+  const action = activity.action.replace(/_/g, ' ');
 
   return `${actor} ${action}`;
 }

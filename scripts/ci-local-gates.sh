@@ -332,27 +332,17 @@ elif [ -n "$AUTH_SEED" ]; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[17] R93/R96 migration semantic regression suite (seven PGlite tests)."
-# These assertions existed but no local gate or CI job invoked them. Use TAP and
-# require the expected minimum count as well as exit 0: an emptied test file is
-# another false green, not a passing migration gate.
-MIGRATION_OUT=$(node --test --test-reporter=tap \
-  supabase/migrations/tests/r93_migrations.test.mjs 2>&1)
-MIGRATION_STATUS=$?
-MIGRATION_TESTS=$(printf '%s\n' "$MIGRATION_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-MIGRATION_PASSES=$(printf '%s\n' "$MIGRATION_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-MIGRATION_TESTS=${MIGRATION_TESTS:-0}
-MIGRATION_PASSES=${MIGRATION_PASSES:-0}
-if [ "$MIGRATION_STATUS" -ne 0 ] \
-    || [ "$MIGRATION_TESTS" -lt 7 ] \
-    || [ "$MIGRATION_PASSES" -ne "$MIGRATION_TESTS" ]; then
-  echo "FAIL: R93/R96 migration regression tests (exit $MIGRATION_STATUS):"
-  printf '%s\n' "$MIGRATION_OUT"
+hr; echo "[17] All migration semantic regression suites (R93 through R100)."
+# The glob automatically includes every migration test file, while the runner
+# also pins the current filenames and minimum counts. Deleting, emptying, or
+# failing a suite must therefore turn this all-PR gate red.
+MIGRATION_GATE_OUT=$(bash scripts/run-migration-regression-gate.sh 2>&1)
+MIGRATION_GATE_STATUS=$?
+if [ "$MIGRATION_GATE_STATUS" -ne 0 ]; then
+  printf '%s\n' "$MIGRATION_GATE_OUT"
   fail=1
 else
-  echo "PASS ($MIGRATION_PASSES/$MIGRATION_TESTS)"
+  printf '%s\n' "$MIGRATION_GATE_OUT"
 fi
 
 hr; echo "[18] Dangerous-bash safety-rail regression suite."

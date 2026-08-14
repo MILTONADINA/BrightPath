@@ -68,14 +68,32 @@ vi.mock('@/hooks/useTeacherCourses', () => ({
 vi.mock('@/hooks/useAI', () => ({
   useAIMessageDraft: () => ({ suggestMessage: vi.fn(), isLoading: false }),
 }));
+const sendEmailMessage = vi.fn();
+vi.mock('@/hooks/useMessages', () => ({
+  useMessages: () => ({
+    messages: [],
+    isLoading: false,
+    sendMessage: (...args: unknown[]) => sendEmailMessage(...args),
+    isSending: false,
+  }),
+  useFeatureConfigurationPrompt: () => ({
+    checkAndPrompt: vi.fn().mockResolvedValue(true),
+    smsConfigured: true,
+    whatsappConfigured: true,
+  }),
+}));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
   }),
 }));
+const { toastSuccess, toastError } = vi.hoisted(() => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: { success: toastSuccess, error: toastError, info: vi.fn() },
 }));
 
 import { useTeacherMessagesLogic } from '@/pages/teacher/hooks/useTeacherMessagesLogic';
@@ -88,6 +106,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sendEmailMessage.mockResolvedValue({ id: 'email-message-1' });
     fetchTeacherParents.mockResolvedValue([
       { id: 'p1', full_name: 'Parent One', email: 'p1@example.com', phone: '111' },
       { id: 'p2', full_name: 'Parent Two', email: 'p2@example.com', phone: '222' },
@@ -190,5 +209,74 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     expect(fetchClassParents).toHaveBeenCalledWith('class-section-real');
     expect(fetchTeacherParents).not.toHaveBeenCalled();
     expect(fetchOrganizationParents).not.toHaveBeenCalled();
+  });
+
+  it('awaits email delivery to the tagged class audience and clears the sent draft', async () => {
+    fetchClassParents.mockResolvedValue([
+      { id: 'class-email-p1', full_name: 'Class Email Parent One', email: 'one@example.com' },
+      { id: 'class-email-p2', full_name: 'Class Email Parent Two', email: 'two@example.com' },
+    ]);
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    act(() => result.current.setRecipientType('class'));
+    act(() => result.current.setSelectedClassId('class-email-section'));
+    await waitFor(() => expect(result.current.recipientCount).toBe(2));
+    act(() => {
+      result.current.setSubject('Class email subject');
+      result.current.setBody('Class email body');
+    });
+
+    await act(async () => result.current.handleSend());
+
+    expect(sendEmailMessage).toHaveBeenCalledTimes(1);
+    expect(sendEmailMessage).toHaveBeenCalledWith({
+      subject: 'Class email subject',
+      body: 'Class email body',
+      recipients: ['class-email-p1', 'class-email-p2'],
+    });
+    expect(result.current.subject).toBe('');
+    expect(result.current.body).toBe('');
+    expect(result.current.selectedClassId).toBe('');
+  });
+
+  it('preserves the exact individual email selection instead of broadening the audience', async () => {
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    act(() => result.current.setRecipientType('individual'));
+    await waitFor(() => expect(result.current.recipientCount).toBe(0));
+    await waitFor(() => expect((result.current.allParents as unknown[])?.length).toBe(3));
+    act(() => result.current.setSelectedRecipients(['p3', 'p1']));
+    act(() => {
+      result.current.setSubject('Selected parents only');
+      result.current.setBody('Private class update');
+    });
+
+    await act(async () => result.current.handleSend());
+
+    expect(sendEmailMessage).toHaveBeenCalledTimes(1);
+    expect(sendEmailMessage).toHaveBeenCalledWith({
+      subject: 'Selected parents only',
+      body: 'Private class update',
+      recipients: ['p3', 'p1'],
+    });
+  });
+
+  it('keeps an email draft intact and reports the delivery error when the mutation rejects', async () => {
+    sendEmailMessage.mockRejectedValueOnce(new Error('mail transport unavailable'));
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    await waitFor(() => expect(result.current.recipientCount).toBe(3));
+    act(() => {
+      result.current.setSubject('Unsent subject');
+      result.current.setBody('Unsent body');
+    });
+
+    await act(async () => result.current.handleSend());
+
+    expect(sendEmailMessage).toHaveBeenCalledTimes(1);
+    expect(result.current.subject).toBe('Unsent subject');
+    expect(result.current.body).toBe('Unsent body');
+    expect(toastError).toHaveBeenCalledWith('Failed to send message: mail transport unavailable');
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

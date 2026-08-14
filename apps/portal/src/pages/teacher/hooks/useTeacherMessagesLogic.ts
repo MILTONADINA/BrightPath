@@ -10,24 +10,11 @@ import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useQuota } from "@/hooks/useQuota";
 import { useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useAIMessageDraft } from "@/hooks/useAI";
+import { useMessages, useFeatureConfigurationPrompt } from "@/hooks/useMessages";
 import { fetchClassParents } from "@/lib/api/students";
 import { fetchAllParents as fetchTeacherParents } from "@/lib/api/teacher";
 import { fetchSentNotifications } from "@/lib/api/notifications";
 import { toast } from "sonner";
-
-// Dynamic import with fallback stubs
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let useMessages: any = () => ({ messages: [], isLoading: false, sendMessage: () => {}, isSending: false });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let useFeatureConfigurationPrompt: any = () => ({ checkAndPrompt: async () => true, smsConfigured: false, whatsappConfigured: false });
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = require("@/hooks/useMessages");
-  useMessages = mod.useMessages;
-  useFeatureConfigurationPrompt = mod.useFeatureConfigurationPrompt;
-} catch {
-  // Fallback stubs already assigned above
-}
 
 export type MessageChannel = "email" | "sms" | "whatsapp";
 export type RecipientType = "all_parents" | "class" | "individual";
@@ -206,10 +193,8 @@ export function useTeacherMessagesLogic() {
         const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
         if (result?.success) toast.success("WhatsApp sent");
       } else {
-        sendMessage({ subject, body, recipients: recipients.map((r) => r.id) }, {
-          onSuccess: () => { toast.success(`Message sent to ${recipients.length} recipients`); setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate(""); },
-        });
-        setIsSending(false);
+        await sendMessage({ subject, body, recipients: recipients.map((r) => r.id) });
+        setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate("");
         return;
       }
 

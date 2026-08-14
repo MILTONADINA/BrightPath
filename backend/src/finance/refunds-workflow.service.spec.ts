@@ -274,7 +274,12 @@ describe('RefundsWorkflowService', () => {
 
       expect(result.status).toBe('processed');
       expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'approved' },
+        where: {
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'approved',
+          deleted_at: null,
+        },
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),
@@ -470,9 +475,12 @@ describe('RefundsWorkflowService', () => {
           }),
         }),
       );
-      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(2);
       expect(mockTx.$queryRaw.mock.calls[0][0].join(' ')).toContain(
-        'FOR UPDATE',
+        'FROM refunds',
+      );
+      expect(mockTx.$queryRaw.mock.calls[1][0].join(' ')).toContain(
+        'FROM payments',
       );
       expect(mockTx.refunds.aggregate).toHaveBeenCalledWith({
         _sum: { amount: true },

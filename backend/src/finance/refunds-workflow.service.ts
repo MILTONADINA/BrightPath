@@ -14,6 +14,7 @@ import {
   mintCreditNote,
   recordManualRefundOnPayment,
 } from './refund-payment-state.helper';
+import { lockRefundRow } from './refund-row-lock.helper';
 
 @Injectable()
 export class RefundsWorkflowService {
@@ -105,6 +106,9 @@ export class RefundsWorkflowService {
    */
   async process(id: string, tenantId: string, processedBy: string) {
     return this.prisma.$transaction(async (tx) => {
+      // DELETE and PROCESS share this lock: the waiter checks committed state,
+      // so neither a processed refund nor a tombstone can be hidden afterward.
+      await lockRefundRow(tx, id, tenantId);
       const refund = await tx.refunds.findFirst({
         where: { id, tenant_id: tenantId, deleted_at: null },
         include: { payments: true },
@@ -122,7 +126,12 @@ export class RefundsWorkflowService {
       // the loser sees count 0 and bails BEFORE reversing the invoice, so the
       // reversal is exactly-once even at Read-Committed isolation.
       const claimed = await tx.refunds.updateMany({
-        where: { id, tenant_id: tenantId, status: 'approved' },
+        where: {
+          id,
+          tenant_id: tenantId,
+          status: 'approved',
+          deleted_at: null,
+        },
         data: {
           status: 'processed',
           processed_date: new Date(),
@@ -138,15 +147,8 @@ export class RefundsWorkflowService {
         where: { id, tenant_id: tenantId },
       });
 
-      // Reverse the refunded amount from the linked invoice's paid total.
-      // Previously the refund was marked 'processed' but the invoice balance
-      // and collected revenue were never reversed — permanently overstating
-      // revenue and leaving the invoice falsely "paid". The atomic claim above
-      // + this transaction make the reversal exactly-once.
-      // Reverse the refunded amount from the linked invoice's paid total via
-      // the shared primitive both refund paths use (atomic DECREMENT guarded by
-      // `amount_paid: { gte }` so it can't underflow, then recompute status).
-      // The atomic approved→processed claim above makes the reversal exactly-once.
+      // The shared primitive atomically decrements invoice credit and recomputes
+      // status; this transaction makes the reversal exactly-once.
       const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
       await mintCreditNote(tx, tenantId, refund, refundAmount, processedBy);
       // R79: reverse against the invoice(s) the payment was ACTUALLY credited

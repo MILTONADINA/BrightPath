@@ -660,7 +660,12 @@ describe('RefundsService', () => {
 
       expect(result.status).toBe('processed');
       expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'approved' },
+        where: {
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'approved',
+          deleted_at: null,
+        },
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),
@@ -699,11 +704,11 @@ describe('RefundsService', () => {
 
   describe('softDelete', () => {
     it('should soft-delete a refund and audit log', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
+      mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'pending',
       });
-      mockPrisma.refunds.update.mockResolvedValue({
+      mockTx.refunds.update.mockResolvedValue({
         id: 'ref-1',
         deleted_at: new Date(),
       });
@@ -711,8 +716,8 @@ describe('RefundsService', () => {
       const result = await service.softDelete('ref-1', tenantId, userId);
 
       expect(result.deleted_at).toBeDefined();
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockTx.refunds.update).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId },
         data: expect.objectContaining({
           deleted_at: expect.any(Date),
           updated_at: expect.any(Date),
@@ -727,7 +732,7 @@ describe('RefundsService', () => {
     });
 
     it('should throw NotFoundException when refund not found', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue(null);
+      mockTx.refunds.findFirst.mockResolvedValue(null);
 
       await expect(
         service.softDelete('nonexistent', tenantId, userId),
@@ -737,7 +742,7 @@ describe('RefundsService', () => {
     it('rejects deleting a processed refund (double-refund guard)', async () => {
       // Soft-deleting a processed refund would drop it from create()'s
       // refundable-headroom sum and re-open room to over-refund the payment.
-      mockPrisma.refunds.findFirst.mockResolvedValue({
+      mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'processed',
       });
@@ -745,7 +750,7 @@ describe('RefundsService', () => {
       await expect(
         service.softDelete('ref-1', tenantId, userId),
       ).rejects.toThrow('Cannot delete a processed refund');
-      expect(mockPrisma.refunds.update).not.toHaveBeenCalled();
+      expect(mockTx.refunds.update).not.toHaveBeenCalled();
     });
   });
 

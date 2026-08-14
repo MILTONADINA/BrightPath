@@ -1,10 +1,11 @@
 import 'reflect-metadata';
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Patch, Post } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { DECORATORS, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { CreateGradeDto } from './create-grade.dto';
+import { UpdateGradeDto } from './update-grade.dto';
 
 type GeneratedSchema = {
   properties?: Record<string, Record<string, unknown>>;
@@ -15,6 +16,11 @@ type GeneratedSchema = {
 class GradeContractTestController {
   @Post()
   create(@Body() dto: CreateGradeDto): CreateGradeDto {
+    return dto;
+  }
+
+  @Patch()
+  update(@Body() dto: UpdateGradeDto): UpdateGradeDto {
     return dto;
   }
 }
@@ -47,7 +53,7 @@ describe('CreateGradeDto numeric bounds', () => {
     return (await validate(build(overrides))).some((e) => e.property === field);
   }
 
-  async function generatedSchema(): Promise<GeneratedSchema> {
+  async function generatedSchema(name = 'CreateGradeDto') {
     const moduleRef = await Test.createTestingModule({
       controllers: [GradeContractTestController],
     }).compile();
@@ -57,7 +63,7 @@ describe('CreateGradeDto numeric bounds', () => {
       new DocumentBuilder().build(),
     );
     await app.close();
-    return document.components?.schemas?.CreateGradeDto as GeneratedSchema;
+    return document.components?.schemas?.[name] as GeneratedSchema;
   }
 
   it('publishes every enforced grade bound in the generated OpenAPI schema', async () => {
@@ -103,6 +109,36 @@ describe('CreateGradeDto numeric bounds', () => {
       'marks_obtained',
       'max_marks',
     ]);
+  });
+
+  it('inherits the same bounds into the optional update contract', async () => {
+    const schema = await generatedSchema('UpdateGradeDto');
+
+    expect(schema.properties?.marks_obtained).toEqual(
+      expect.objectContaining({
+        type: 'number',
+        minimum: 0,
+        maximum: 9999.99,
+        multipleOf: 0.01,
+      }),
+    );
+    expect(schema.properties?.max_marks).toEqual(
+      expect.objectContaining({
+        type: 'integer',
+        minimum: 1,
+        maximum: 9999,
+      }),
+    );
+    expect(schema.properties?.letter_grade).toEqual(
+      expect.objectContaining({ maxLength: 5 }),
+    );
+    expect(schema.properties?.points).toEqual(
+      expect.objectContaining({ minimum: 0, maximum: 2147483647 }),
+    );
+    expect(schema.properties?.remarks).toEqual(
+      expect.objectContaining({ maxLength: 2000 }),
+    );
+    expect(schema.required).toBeUndefined();
   });
 
   it('accepts a valid grade row', async () => {

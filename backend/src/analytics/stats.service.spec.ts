@@ -1022,12 +1022,22 @@ describe('StatsService', () => {
       expect(result[1].rate).toBe(0);
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty attendance', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_ATTENDANCE_DB_FAILURE'),
+      );
 
-      const result = await service.getAttendanceByClass('tenant-1');
+      await expect(service.getAttendanceByClass('tenant-1')).rejects.toThrow(
+        'TAGGED_ATTENDANCE_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves a genuinely empty attendance result', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.getAttendanceByClass('tenant-1')).resolves.toEqual(
+        [],
+      );
     });
   });
 
@@ -1049,12 +1059,22 @@ describe('StatsService', () => {
       expect(sql).toContain("metadata->>'manual_refunded_amount'");
     });
 
-    it('should return empty object on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty revenue', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_REVENUE_DB_FAILURE'),
+      );
 
-      const result = await service.getRevenueByPaymentMethod('tenant-1');
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).rejects.toThrow('TAGGED_REVENUE_DB_FAILURE');
+    });
 
-      expect(result).toEqual({});
+    it('preserves a genuinely empty revenue breakdown', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).resolves.toEqual({});
     });
   });
 
@@ -1075,12 +1095,20 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing no performers', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_PERFORMERS_DB_FAILURE'),
+      );
 
-      const result = await service.getTopPerformers('tenant-1');
+      await expect(service.getTopPerformers('tenant-1')).rejects.toThrow(
+        'TAGGED_PERFORMERS_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves a genuinely empty performer result', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.getTopPerformers('tenant-1')).resolves.toEqual([]);
     });
   });
 
@@ -1089,7 +1117,7 @@ describe('StatsService', () => {
       mockPrismaService.audit_logs.count.mockResolvedValue(150);
       mockPrismaService.assignment_submissions.count.mockResolvedValue(75);
 
-      const result = await service.fetchEngagementMetrics();
+      const result = await service.fetchEngagementMetrics('tenant-1');
 
       expect(result).toEqual({
         logins: 150,
@@ -1098,12 +1126,27 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.audit_logs.count.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty engagement', async () => {
+      mockPrismaService.audit_logs.count.mockRejectedValue(
+        new Error('TAGGED_ENGAGEMENT_DB_FAILURE'),
+      );
 
-      const result = await service.fetchEngagementMetrics();
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toThrow(
+        'TAGGED_ENGAGEMENT_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves genuinely zero engagement counts', async () => {
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+
+      await expect(service.fetchEngagementMetrics('tenant-1')).resolves.toEqual(
+        {
+          logins: 0,
+          assignmentSubmissions: 0,
+          period: '30d',
+        },
+      );
     });
   });
 
@@ -1115,7 +1158,7 @@ describe('StatsService', () => {
         .mockResolvedValueOnce(10) // withdrawn
         .mockResolvedValueOnce(5); // transferred
 
-      const result = await service.getStudentEnrollmentStats();
+      const result = await service.getStudentEnrollmentStats('tenant-1');
 
       expect(result).toEqual({
         active: 200,
@@ -1125,12 +1168,22 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return zeros on error', async () => {
-      mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing zero enrollment', async () => {
+      mockPrismaService.students.count.mockRejectedValue(
+        new Error('TAGGED_ENROLLMENT_DB_FAILURE'),
+      );
 
-      const result = await service.getStudentEnrollmentStats();
+      await expect(
+        service.getStudentEnrollmentStats('tenant-1'),
+      ).rejects.toThrow('TAGGED_ENROLLMENT_DB_FAILURE');
+    });
 
-      expect(result).toEqual({
+    it('preserves genuinely zero enrollment counts', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+
+      await expect(
+        service.getStudentEnrollmentStats('tenant-1'),
+      ).resolves.toEqual({
         active: 0,
         graduated: 0,
         withdrawn: 0,
@@ -1595,39 +1648,38 @@ describe('StatsService', () => {
     });
 
     it('getAttendanceByClass handles string error', async () => {
-      mockPrismaService.class_sections.findMany.mockRejectedValue(
+      mockPrismaService.$queryRaw.mockRejectedValue('att failure');
+      await expect(service.getAttendanceByClass('tn1')).rejects.toBe(
         'att failure',
       );
-      const result = await service.getAttendanceByClass('tn1');
-      expect(result).toEqual([]);
     });
 
     it('getRevenueByPaymentMethod handles string error', async () => {
-      mockPrismaService.invoices.findMany.mockRejectedValue('rev failure');
-      const result = await service.getRevenueByPaymentMethod('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.$queryRaw.mockRejectedValue('rev failure');
+      await expect(service.getRevenueByPaymentMethod('tn1')).rejects.toBe(
+        'rev failure',
+      );
     });
 
     it('getTopPerformers handles string error', async () => {
-      mockPrismaService.grades.findMany.mockRejectedValue('perf failure');
-      const result = await service.getTopPerformers('tn1');
-      expect(result).toEqual([]);
+      mockPrismaService.$queryRaw.mockRejectedValue('perf failure');
+      await expect(service.getTopPerformers('tn1')).rejects.toBe(
+        'perf failure',
+      );
     });
 
     it('fetchEngagementMetrics handles string error', async () => {
-      mockPrismaService.attendance_entries.count.mockRejectedValue(
+      mockPrismaService.audit_logs.count.mockRejectedValue('eng failure');
+      await expect(service.fetchEngagementMetrics('tn1')).rejects.toBe(
         'eng failure',
       );
-      const result = await service.fetchEngagementMetrics({
-        tenant_id: 'tn1',
-      } as any);
-      expect(result).toBeDefined();
     });
 
     it('getStudentEnrollmentStats handles string error', async () => {
-      mockPrismaService.students.findMany.mockRejectedValue('enroll failure');
-      const result = await service.getStudentEnrollmentStats('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.students.count.mockRejectedValue('enroll failure');
+      await expect(service.getStudentEnrollmentStats('tn1')).rejects.toBe(
+        'enroll failure',
+      );
     });
 
     it('getOnboardingFunnelData handles string error', async () => {

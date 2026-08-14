@@ -5,8 +5,8 @@ import { netCompletedPaymentsByMethod } from '../finance/net-payment-analytics.h
 // Tenant-scoped analytics extracted from StatsMetricsService for Q-10.
 // These three methods all take a tenant id and run raw-SQL aggregates
 // against the matching tenant's slice of attendance, payments, and
-// grades data. Each wraps the raw query in try/catch and returns an
-// empty value on failure to keep the dashboard surface tolerant.
+// grades data. Query failures are logged and rethrown so the HTTP layer can
+// distinguish an unavailable metric from a verified empty tenant dataset.
 
 @Injectable()
 export class StatsTenantAnalyticsService {
@@ -52,7 +52,7 @@ export class StatsTenantAnalyticsService {
         'getAttendanceByClass failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      throw error;
     }
   }
 
@@ -73,7 +73,7 @@ export class StatsTenantAnalyticsService {
         'getRevenueByPaymentMethod failed',
         error instanceof Error ? error.message : error,
       );
-      return {};
+      throw error;
     }
   }
 
@@ -96,7 +96,7 @@ export class StatsTenantAnalyticsService {
         'getTopPerformers failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      throw error;
     }
   }
 }

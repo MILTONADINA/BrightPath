@@ -117,7 +117,7 @@ export class StatsMetricsService {
         'fetchEngagementMetrics failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      throw error;
     }
   }
   async getStudentEnrollmentStats(tenantId: string) {
@@ -142,7 +142,7 @@ export class StatsMetricsService {
         'getStudentEnrollmentStats failed',
         error instanceof Error ? error.message : error,
       );
-      return { active: 0, graduated: 0, withdrawn: 0, transferred: 0 };
+      throw error;
     }
   }
   async getOnboardingFunnelData(tenantId: string) {

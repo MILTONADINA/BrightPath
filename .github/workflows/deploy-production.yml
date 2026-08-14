@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify authoritative portal CSP
+        run: node scripts/check-portal-csp.mjs
+
       - name: Run full test suite
         run: |
           pnpm --filter @brightpath/portal lint

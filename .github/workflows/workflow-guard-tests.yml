@@ -9,6 +9,7 @@ on:
       - 'scripts/check-production-licenses.test.mjs'
       - 'scripts/check-react-router-rsc-exposure.mjs'
       - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -23,6 +24,7 @@ on:
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
   pull_request:
@@ -32,6 +34,7 @@ on:
       - 'scripts/check-production-licenses.test.mjs'
       - 'scripts/check-react-router-rsc-exposure.mjs'
       - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -46,6 +49,7 @@ on:
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
   workflow_dispatch:

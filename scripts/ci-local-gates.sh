@@ -511,5 +511,9 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed."
 node --test scripts/canonical-backend-verification.test.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
+node scripts/check-portal-csp.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

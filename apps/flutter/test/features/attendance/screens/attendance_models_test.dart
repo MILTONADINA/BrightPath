@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('en'));
   // ---------------------------------------------------------------------------
   // AttendanceClassItem
   // ---------------------------------------------------------------------------
@@ -87,43 +90,55 @@ void main() {
   // formatAttendanceDate
   // ---------------------------------------------------------------------------
   group('formatAttendanceDate', () {
+    const locale = Locale('en');
+
     test('formats January 1 correctly', () {
       final date = DateTime(2024, 1, 1);
-      expect(formatAttendanceDate(date), 'Jan 1, 2024');
+      expect(formatAttendanceDate(date, locale), 'Jan 1, 2024');
     });
 
     test('formats December 31 correctly', () {
       final date = DateTime(2024, 12, 31);
-      expect(formatAttendanceDate(date), 'Dec 31, 2024');
+      expect(formatAttendanceDate(date, locale), 'Dec 31, 2024');
     });
 
     test('formats all 12 months with correct abbreviations', () {
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       for (var i = 1; i <= 12; i++) {
         final date = DateTime(2025, i, 15);
-        final result = formatAttendanceDate(date);
+        final result = formatAttendanceDate(date, locale);
         expect(result, startsWith(months[i - 1]));
       }
     });
 
     test('includes the year in the output', () {
       final date = DateTime(2026, 4, 15);
-      expect(formatAttendanceDate(date), contains('2026'));
+      expect(formatAttendanceDate(date, locale), contains('2026'));
     });
 
     test('single-digit day is not zero-padded', () {
       final date = DateTime(2024, 3, 5);
-      final result = formatAttendanceDate(date);
+      final result = formatAttendanceDate(date, locale);
       expect(result, 'Mar 5, 2024');
       expect(result, isNot(contains('05')));
     });
 
     test('double-digit day renders correctly', () {
       final date = DateTime(2024, 6, 20);
-      expect(formatAttendanceDate(date), 'Jun 20, 2024');
+      expect(formatAttendanceDate(date, locale), 'Jun 20, 2024');
     });
   });
 }

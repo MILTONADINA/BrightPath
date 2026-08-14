@@ -293,7 +293,8 @@ void main() {
       await tester.pump(); // let the SnackBar animate in
     }
 
-    testWidgets('online success shows present/absent counts and an Undo action',
+    testWidgets(
+        'online success is truthful and does not offer unsupported Undo',
         (tester) async {
       await pumpAndShow(
         tester,
@@ -306,13 +307,8 @@ void main() {
         find.text('Attendance saved — 28 present, 2 absent'),
         findsOneWidget,
       );
-      // SnackBarAction labelled "Undo" with a no-op onPressed.
-      expect(find.text('Undo'), findsOneWidget);
-      expect(find.byType(SnackBarAction), findsOneWidget);
-
-      // Tap Undo to execute the (empty) callback — keeps that closure covered.
-      await tester.tap(find.text('Undo'));
-      await tester.pump();
+      expect(find.text('Undo'), findsNothing);
+      expect(find.byType(SnackBarAction), findsNothing);
     });
 
     testWidgets('savedOffline shows the offline sync message', (tester) async {

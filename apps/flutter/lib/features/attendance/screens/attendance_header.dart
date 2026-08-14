@@ -11,6 +11,7 @@ class AttendanceHeader extends StatelessWidget {
   final int presentCount;
   final int absentCount;
   final bool useAllPresentLabel;
+  final DateTime? date;
 
   const AttendanceHeader({
     super.key,
@@ -18,6 +19,7 @@ class AttendanceHeader extends StatelessWidget {
     required this.presentCount,
     required this.absentCount,
     this.useAllPresentLabel = false,
+    this.date,
   });
 
   @override
@@ -38,7 +40,10 @@ class AttendanceHeader extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  formatAttendanceDate(DateTime.now()),
+                  formatAttendanceDate(
+                    date ?? DateTime.now(),
+                    Localizations.localeOf(context),
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

@@ -19,7 +19,6 @@ void showAttendanceSaveSnackBar(
         content: Text(
           context.l10n.attendanceSavedSummary(presentCount, absentCount),
         ),
-        action: SnackBarAction(label: context.l10n.undo, onPressed: () {}),
         duration: const Duration(seconds: 5),
       ),
     );

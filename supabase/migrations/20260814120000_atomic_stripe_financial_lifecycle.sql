@@ -341,8 +341,25 @@ BEGIN
             effect_type,
             effect_id
         ) DO UPDATE SET
-            active_amount = EXCLUDED.active_amount,
-            state = EXCLUDED.state,
+            -- charge.refunded totals are cumulative and monotonic. A delayed
+            -- older delivery must never restore money already reversed by a
+            -- newer delivery. Only refund_failure carries an authoritative
+            -- lower total and is allowed to decrease the aggregate.
+            active_amount = CASE
+                WHEN p_effect_type = 'refund' THEN GREATEST(
+                    stripe_financial_effects.active_amount,
+                    EXCLUDED.active_amount
+                )
+                ELSE EXCLUDED.active_amount
+            END,
+            state = CASE
+                WHEN p_effect_type = 'refund'
+                  AND GREATEST(
+                      stripe_financial_effects.active_amount,
+                      EXCLUDED.active_amount
+                  ) > 0 THEN 'active'
+                ELSE EXCLUDED.state
+            END,
             provider_status = EXCLUDED.provider_status,
             failure_reason = EXCLUDED.failure_reason,
             last_event_id = EXCLUDED.last_event_id,
@@ -417,10 +434,41 @@ BEGIN
             effect_type,
             effect_id
         ) DO UPDATE SET
-            active_amount = EXCLUDED.active_amount,
-            state = EXCLUDED.state,
-            provider_status = EXCLUDED.provider_status,
-            last_event_id = EXCLUDED.last_event_id,
+            -- A delayed evidence/status event must not reopen a terminal
+            -- won/lost/warning_closed dispute. Another terminal provider state
+            -- is allowed (for example lost -> won after an appeal).
+            active_amount = CASE
+                WHEN stripe_financial_effects.provider_status IN (
+                    'won', 'lost', 'warning_closed'
+                ) AND EXCLUDED.provider_status NOT IN (
+                    'won', 'lost', 'warning_closed'
+                ) THEN stripe_financial_effects.active_amount
+                ELSE EXCLUDED.active_amount
+            END,
+            state = CASE
+                WHEN stripe_financial_effects.provider_status IN (
+                    'won', 'lost', 'warning_closed'
+                ) AND EXCLUDED.provider_status NOT IN (
+                    'won', 'lost', 'warning_closed'
+                ) THEN stripe_financial_effects.state
+                ELSE EXCLUDED.state
+            END,
+            provider_status = CASE
+                WHEN stripe_financial_effects.provider_status IN (
+                    'won', 'lost', 'warning_closed'
+                ) AND EXCLUDED.provider_status NOT IN (
+                    'won', 'lost', 'warning_closed'
+                ) THEN stripe_financial_effects.provider_status
+                ELSE EXCLUDED.provider_status
+            END,
+            last_event_id = CASE
+                WHEN stripe_financial_effects.provider_status IN (
+                    'won', 'lost', 'warning_closed'
+                ) AND EXCLUDED.provider_status NOT IN (
+                    'won', 'lost', 'warning_closed'
+                ) THEN stripe_financial_effects.last_event_id
+                ELSE EXCLUDED.last_event_id
+            END,
             updated_at = EXCLUDED.updated_at;
     END IF;
 
@@ -497,14 +545,16 @@ BEGIN
                 ELSE 'pending'
             END;
 
-            UPDATE public.invoices AS invoice
-            SET
-                amount_paid = v_invoice_amount_paid,
-                balance = v_invoice_total - v_invoice_amount_paid,
-                status = v_invoice_status,
-                updated_at = v_now
-            WHERE invoice.id = v_invoice_id
-              AND invoice.tenant_id = p_tenant_id;
+            IF v_delta <> 0 THEN
+                UPDATE public.invoices AS invoice
+                SET
+                    amount_paid = v_invoice_amount_paid,
+                    balance = v_invoice_total - v_invoice_amount_paid,
+                    status = v_invoice_status,
+                    updated_at = v_now
+                WHERE invoice.id = v_invoice_id
+                  AND invoice.tenant_id = p_tenant_id;
+            END IF;
         END IF;
 
         UPDATE public.payments AS payment

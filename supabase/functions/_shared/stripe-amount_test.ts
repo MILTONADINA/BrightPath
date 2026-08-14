@@ -17,12 +17,14 @@ import {
 import {
   fromStripeAmount,
   STRIPE_ZERO_DECIMAL,
+  stripeAmountToDecimal,
   toStripeAmount,
 } from "./stripe-amount.ts";
 
 Deno.test("two-decimal currencies multiply by 100", () => {
   assertEquals(toStripeAmount(100, "usd"), 10000);
-  assertEquals(toStripeAmount(1500.5, "kes"), 150050); // KES default is 2-decimal
+  assertEquals(toStripeAmount(1500, "kes"), 1500);
+  assertEquals(toStripeAmount(2250, "tzs"), 2250);
   assertEquals(toStripeAmount(9.99, "eur"), 999);
 });
 
@@ -54,13 +56,14 @@ Deno.test("currency matching is case-insensitive and tolerates empty/undefined",
 
 Deno.test("fromStripeAmount: two-decimal currencies divide by 100", () => {
   assertEquals(fromStripeAmount(10000, "usd"), 100);
-  assertEquals(fromStripeAmount(150050, "kes"), 1500.5);
   assertEquals(fromStripeAmount(999, "eur"), 9.99);
 });
 
 Deno.test("fromStripeAmount: zero-decimal currencies are NOT divided (the 100x under-record)", () => {
   // The exact bug class: a 50,000 UGX refund must record 50,000, not 500.
   assertEquals(fromStripeAmount(50000, "ugx"), 50000);
+  assertEquals(fromStripeAmount(1500, "kes"), 1500);
+  assertEquals(fromStripeAmount(2250, "tzs"), 2250);
   assertEquals(fromStripeAmount(2500, "rwf"), 2500);
   assertEquals(fromStripeAmount(10000, "xof"), 10000);
   assertEquals(fromStripeAmount(750, "xaf"), 750);
@@ -85,7 +88,15 @@ Deno.test("round-trip: fromStripeAmount(toStripeAmount(x, c), c) === x", () => {
   assertEquals(fromStripeAmount(toStripeAmount(99.99, "usd"), "usd"), 99.99);
 });
 
-Deno.test("zero-decimal set matches the canonical Stripe list", () => {
+Deno.test("stripeAmountToDecimal returns exact PostgreSQL Decimal strings", () => {
+  assertEquals(stripeAmountToDecimal(137, "kes"), "137");
+  assertEquals(stripeAmountToDecimal(50_000, "ugx"), "50000");
+  assertEquals(stripeAmountToDecimal(2250, "tzs"), "2250");
+  assertEquals(stripeAmountToDecimal(13_709, "usd"), "137.09");
+  assertEquals(stripeAmountToDecimal(12_340, "bhd"), "12.340");
+});
+
+Deno.test("zero-decimal set includes the BrightPath provider currency contract", () => {
   for (
     const c of [
       "bif",
@@ -93,11 +104,13 @@ Deno.test("zero-decimal set matches the canonical Stripe list", () => {
       "djf",
       "gnf",
       "jpy",
+      "kes",
       "kmf",
       "krw",
       "mga",
       "pyg",
       "rwf",
+      "tzs",
       "ugx",
       "vnd",
       "vuv",
@@ -108,5 +121,5 @@ Deno.test("zero-decimal set matches the canonical Stripe list", () => {
   ) {
     assert(STRIPE_ZERO_DECIMAL.has(c), `${c} should be zero-decimal`);
   }
-  assertEquals(STRIPE_ZERO_DECIMAL.size, 16);
+  assertEquals(STRIPE_ZERO_DECIMAL.size, 18);
 });

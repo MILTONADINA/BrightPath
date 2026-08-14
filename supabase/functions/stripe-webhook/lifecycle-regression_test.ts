@@ -15,7 +15,9 @@ const TARGETED_FINANCIAL_EVENTS = [
 ] as const;
 
 Deno.test("the pinned Stripe financial lifecycle events do not fall through default", async () => {
-  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const src = await Deno.readTextFile(
+    new URL("./stripe-financial-lifecycle.ts", import.meta.url),
+  );
   const handled = TARGETED_FINANCIAL_EVENTS.filter((eventType) =>
     src.includes(`case "${eventType}"`)
   );

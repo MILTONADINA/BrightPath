@@ -6,7 +6,16 @@ import {
   type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
 } from "../_shared/mobile-money-settlement.ts";
-import { fromStripeAmount } from "../_shared/stripe-amount.ts";
+import {
+  fromStripeAmount,
+  stripeAmountToDecimal,
+} from "../_shared/stripe-amount.ts";
+import {
+  applyStripeFinancialRpc,
+  processStripeFinancialLifecycleEvent,
+  resolveStripeFinancialTarget,
+  type StripeLifecycleGateway,
+} from "./stripe-financial-lifecycle.ts";
 import {
   deriveSubscriptionInvoiceRefundStatus,
   recomputeSubscriptionInvoiceAfterRefund,
@@ -942,112 +951,20 @@ export async function applyFeeRefund(
     currency?: string | null;
   },
 ): Promise<boolean> {
-  const { data: feeRow, error: readError } = await db
-    .from("payments")
-    .select("id, tenant_id, amount, invoice_id, metadata")
-    .eq("payment_reference", intentId)
-    .eq("status", "completed")
-    .maybeSingle();
-  if (readError) {
-    throw new Error(
-      `fee refund read failed for ${intentId}: ${
-        (readError as { message?: string })?.message ?? "unknown"
-      }`,
-    );
-  }
-  if (!feeRow) return false;
-
-  const row = feeRow as FeeRow & {
-    metadata: Record<string, unknown> | null;
-  };
-  if (!row.tenant_id) {
-    throw new Error(`fee refund row ${intentId} has no tenant`);
-  }
-  const priorMetadata = row.metadata &&
-      typeof row.metadata === "object" &&
-      !Array.isArray(row.metadata)
-    ? row.metadata
-    : null;
-  const rawPriorReversed = priorMetadata?.refunded_amount;
-  const priorReversed = Number(rawPriorReversed ?? 0);
-  const cumulativeRefunded = fromStripeAmount(
-    Number(charge.amount_refunded ?? 0),
-    charge.currency ?? "",
-  );
-  const { delta, newReversed, fullyRefunded } = computeRefundReversal(
-    cumulativeRefunded,
-    priorReversed,
-    Number(row.amount ?? 0),
-  );
-
-  // Sequential replay: this cumulative amount was already booked.
-  if (delta <= 0) return true;
-
-  const wroteStatus = fullyRefunded ? "refunded" : "completed";
-  const newMetadata = {
-    ...(priorMetadata ?? {}),
-    stripe_event_id: eventId,
-    refunded_amount: newReversed,
-  };
-  let booking = db
-    .from("payments")
-    .update({ status: wroteStatus, metadata: newMetadata })
-    .eq("id", row.id)
-    .eq("tenant_id", row.tenant_id)
-    .eq("status", "completed");
-  // JSON `eq` stringifies objects as "[object Object]" in postgrest-js. Filter
-  // the scalar JSON path instead, using IS NULL when no prior marker exists.
-  booking = rawPriorReversed == null
-    ? booking.is("metadata->>refunded_amount", null)
-    : booking.eq(
-      "metadata->>refunded_amount",
-      String(rawPriorReversed),
-    );
-  const { data: updated, error: bookingError } = await booking.select("id");
-  if (bookingError) {
-    throw new Error(
-      `fee refund booking failed for ${intentId}: ${
-        (bookingError as { message?: string })?.message ?? "unknown"
-      }`,
-    );
-  }
-  if (!updated || updated.length === 0) {
-    throw new Error(`fee refund concurrent booking conflict for ${intentId}`);
-  }
-
-  try {
-    await creditFeeInvoice(db, row, -1, delta);
-  } catch (debitError) {
-    // Restore exactly the state this invocation replaced. Check both `{error}`
-    // and row count: an unchecked/zero-row rollback leaves refunded_amount
-    // advanced, so every retry computes delta=0 and the real refund is lost.
-    let rollback = db
-      .from("payments")
-      .update({ status: "completed", metadata: priorMetadata })
-      .eq("id", row.id)
-      .eq("tenant_id", row.tenant_id)
-      .eq("status", wroteStatus);
-    rollback = rollback.eq(
-      "metadata->>refunded_amount",
-      String(newReversed),
-    );
-    try {
-      await requireMatchedRollback(
-        rollback.select("id"),
-        `fee refund rollback failed for ${intentId}`,
-      );
-    } catch (rollbackError) {
-      throw new Error(
-        `invoice refund reversal failed for ${intentId}; ${
-          rollbackError instanceof Error
-            ? rollbackError.message
-            : String(rollbackError)
-        }`,
-      );
-    }
-    throw debitError;
-  }
-
+  const target = await resolveStripeFinancialTarget(db, intentId);
+  if (!target || target.domain !== "fee") return false;
+  const currency = charge.currency ?? "";
+  const amount = Number(charge.amount_refunded ?? 0);
+  await applyStripeFinancialRpc(db, {
+    target,
+    eventId,
+    effectType: "refund",
+    effectId: "charge_refunds",
+    originalAmount: String(target.amount),
+    refundedAmount: stripeAmountToDecimal(amount, currency),
+    disputeAmount: null,
+    providerStatus: "succeeded",
+  });
   return true;
 }
 
@@ -1077,6 +994,19 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       apiVersion: "2023-10-16",
       httpClient: Stripe.createFetchHttpClient(),
     });
+    const lifecycleGateway: StripeLifecycleGateway = {
+      async listChargeRefunds(chargeId, startingAfter) {
+        const page = await stripe.refunds.list({
+          charge: chargeId,
+          limit: 100,
+          ...(startingAfter ? { starting_after: startingAfter } : {}),
+        });
+        return { data: page.data, hasMore: page.has_more };
+      },
+      async retrieveCharge(chargeId) {
+        return await stripe.charges.retrieve(chargeId);
+      },
+    };
 
     const signature = req.headers.get("stripe-signature");
     const body = await req.text();
@@ -1381,8 +1311,16 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         break;
       }
 
-      default:
-        console.warn(`Unhandled event type: ${event.type}`);
+      default: {
+        const lifecycleResult = await processStripeFinancialLifecycleEvent(
+          supabase,
+          lifecycleGateway,
+          event,
+        );
+        if (lifecycleResult === "unrelated") {
+          console.warn(`Unhandled event type: ${event.type}`);
+        }
+      }
     }
 
     // Settlement + credit succeeded (or was a no-op) — NOW record the dedup

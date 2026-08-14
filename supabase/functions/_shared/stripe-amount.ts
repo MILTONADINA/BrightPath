@@ -3,7 +3,9 @@
 // are billed in the MAJOR unit — multiplying by 100 overcharges 100x. This hits
 // the African market directly: UGX (Uganda), RWF (Rwanda), XOF (8 WAEMU
 // countries), XAF (6 CEMAC countries), GNF, KMF, MGA, DJF, BIF are all
-// zero-decimal. THREE-DECIMAL currencies bill in thousandths but Stripe requires
+// zero-decimal. BrightPath also stores KES and TZS provider integers as whole
+// currency units; webhook and initiation paths must therefore never divide or
+// multiply those tenant ledger amounts by 100. THREE-DECIMAL currencies bill in thousandths but Stripe requires
 // the integer to be a multiple of 10.
 //
 // Edge functions run on Deno and cannot import from backend/, so the canonical
@@ -18,11 +20,13 @@ export const STRIPE_ZERO_DECIMAL = new Set([
   "djf",
   "gnf",
   "jpy",
+  "kes",
   "kmf",
   "krw",
   "mga",
   "pyg",
   "rwf",
+  "tzs",
   "ugx",
   "vnd",
   "vuv",
@@ -72,4 +76,31 @@ export function fromStripeAmount(
   if (STRIPE_ZERO_DECIMAL.has(c)) return minorAmount;
   if (STRIPE_THREE_DECIMAL.has(c)) return minorAmount / 1000;
   return minorAmount / 100;
+}
+
+/**
+ * Convert a Stripe integer amount to an exact decimal string for PostgreSQL.
+ * Financial RPCs use this instead of a JavaScript number so Decimal values do
+ * not make a round trip through binary floating point.
+ */
+export function stripeAmountToDecimal(
+  minorAmount: number,
+  currency: string,
+): string {
+  if (!Number.isSafeInteger(minorAmount) || minorAmount < 0) {
+    throw new Error("Stripe amount must be a non-negative safe integer");
+  }
+  const normalized = (currency || "").toLowerCase();
+  const scale = STRIPE_ZERO_DECIMAL.has(normalized)
+    ? 0
+    : STRIPE_THREE_DECIMAL.has(normalized)
+    ? 3
+    : 2;
+  if (scale === 0) return String(minorAmount);
+
+  const divisor = 10n ** BigInt(scale);
+  const amount = BigInt(minorAmount);
+  const whole = amount / divisor;
+  const fraction = String(amount % divisor).padStart(scale, "0");
+  return `${whole}.${fraction}`;
 }

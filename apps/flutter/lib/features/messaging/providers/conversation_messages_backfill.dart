@@ -9,12 +9,23 @@ extension ConversationMessagesBackfill on ConversationMessagesController {
     final token = _beginHistoryLoad();
     final budget = CacheRequestBudget(_messageBackfillRequestLimit);
     final backfilled = <Message>[];
-    final knownIds = Set<String>.of(_contiguousHistoryIds);
-    final seenCursors = <String>{};
-    var pendingNewest = List<String>.of(
+    final savedContinuation = _historyMetadata.backfillCursor;
+    final savedHeadAnchor = Set<String>.of(
       _historyMetadata.pendingNewestIds,
     );
-    String? after = _historyMetadata.backfillCursor;
+    var isBridgingHead =
+        savedContinuation != null && savedHeadAnchor.isNotEmpty;
+    var knownIds = Set<String>.of(
+      isBridgingHead ? savedHeadAnchor : _contiguousHistoryIds,
+    );
+    final seenCursors = <String>{};
+    var pendingNewest = isBridgingHead
+        ? <String>[]
+        : List<String>.of(_historyMetadata.pendingNewestIds);
+    // The API cursor names the last RETURNED row, so passing it as `after` is
+    // EXCLUSIVE. A resumed historical cursor must therefore be passed through
+    // unchanged; every reconnect first starts at null to cover the live head.
+    String? after = isBridgingHead ? null : savedContinuation;
     try {
       while (budget.claim()) {
         final result = await _repo.listMessages(
@@ -38,14 +49,24 @@ extension ConversationMessagesBackfill on ConversationMessagesController {
         final reachedTerminal =
             !result.hasMore || result.data.isEmpty || !validCursor;
         final segmentComplete = reachedOverlap || reachedTerminal;
-        final nextMetadata = segmentComplete
+        final bridgedSavedHead = isBridgingHead && reachedOverlap;
+        final allHistoryComplete = (!isBridgingHead && segmentComplete) ||
+            (isBridgingHead && reachedTerminal);
+        final nextMetadata = allHistoryComplete
             ? _historyMetadata.withContiguous(pendingNewest)
-            : repeatedCursor
-                ? _historyMetadata.clearContinuation()
-                : _historyMetadata.withContinuation(
-                    cursor: cursor,
+            : bridgedSavedHead
+                ? _historyMetadata.withContinuation(
+                    cursor: savedContinuation!,
                     pendingNewestIds: pendingNewest,
-                  );
+                  )
+                : isBridgingHead
+                    ? _historyMetadata
+                    : repeatedCursor
+                        ? _historyMetadata.clearContinuation()
+                        : _historyMetadata.withContinuation(
+                            cursor: cursor!,
+                            pendingNewestIds: pendingNewest,
+                          );
         final outcome = await _applyHistoryBestEffort(
           messages: result.data,
           responseIsPartialOrCapped: true,
@@ -56,12 +77,22 @@ extension ConversationMessagesBackfill on ConversationMessagesController {
           await _persistHistoryMetadataBestEffort(nextMetadata);
         }
         if (_disposed || !token.isCurrent) return;
-        if (segmentComplete) {
+        if (allHistoryComplete) {
           _contiguousHistoryIds
             ..clear()
             ..addAll(nextMetadata.contiguousIds);
         }
-        if (segmentComplete || repeatedCursor) break;
+        if (allHistoryComplete || repeatedCursor) break;
+        if (bridgedSavedHead) {
+          // The newly fetched head is now joined to the prior head anchor.
+          // Resume the older gap independently without treating that anchor as
+          // proof that the historical continuation is also complete.
+          isBridgingHead = false;
+          knownIds = Set<String>.of(_contiguousHistoryIds);
+          seenCursors.clear();
+          after = savedContinuation;
+          continue;
+        }
         after = cursor;
       }
       _applyBackfill(backfilled);

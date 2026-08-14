@@ -41,6 +41,9 @@ class MessagesRepository {
   }
 
   /// List messages for a conversation with cursor-based pagination.
+  ///
+  /// `nextCursor` identifies the last row returned by the API. Passing that
+  /// opaque value back as [after] excludes the boundary row from the next page.
   Future<PaginatedMessages> listMessages({
     required String conversationId,
     String? after,
@@ -108,7 +111,8 @@ class MessagesRepository {
     );
 
     final body = response.data;
-    if (body == null) throw Exception('Empty response from create conversation');
+    if (body == null)
+      throw Exception('Empty response from create conversation');
 
     // Handle wrapped response { data: { id, ... } } or a bare object.
     final created = body['data'] is Map<String, dynamic>

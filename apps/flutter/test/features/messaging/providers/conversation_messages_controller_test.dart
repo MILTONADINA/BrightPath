@@ -202,6 +202,31 @@ Message _makeMessage(
   );
 }
 
+PaginatedMessages _exclusiveMessagePage(
+  List<Message> newestFirst, {
+  String? after,
+  int limit = 50,
+}) {
+  // Mirrors the production API: nextCursor is the last RETURNED row and
+  // `after` excludes that row. Tagged boundary rows therefore cannot be
+  // skipped or duplicated when the server head changes between requests.
+  final boundary =
+      after == null ? -1 : newestFirst.indexWhere((row) => row.id == after);
+  if (after != null && boundary < 0) {
+    throw StateError('unknown exclusive message cursor: $after');
+  }
+  final start = boundary + 1;
+  final end =
+      start + limit < newestFirst.length ? start + limit : newestFirst.length;
+  final rows = newestFirst.sublist(start, end);
+  final hasMore = end < newestFirst.length;
+  return PaginatedMessages(
+    data: rows,
+    nextCursor: hasMore && rows.isNotEmpty ? rows.last.id : null,
+    hasMore: hasMore,
+  );
+}
+
 void main() {
   late _FakeMessagesRepository repo;
 
@@ -683,7 +708,7 @@ void main() {
       ctrl.dispose();
     });
 
-    test('[R101-7] bounded backfill resumes from its durable continuation',
+    test('[R101-H4-1 preservation] unchanged head resumes the older gap',
         () async {
       final server = [
         for (var i = 201; i >= 0; i--)
@@ -705,14 +730,7 @@ void main() {
         int limit = 50,
       }) async {
         if (offline) throw _connectivityError();
-        final start = int.tryParse(after ?? '') ?? 0;
-        final end =
-            start + limit < server.length ? start + limit : server.length;
-        return PaginatedMessages(
-          data: server.sublist(start, end),
-          nextCursor: end < server.length ? '$end' : null,
-          hasMore: end < server.length,
-        );
+        return _exclusiveMessagePage(server, after: after, limit: limit);
       };
       late void Function() reconnect;
       final ctrl = ConversationMessagesController(
@@ -741,7 +759,9 @@ void main() {
       }
       offline = false;
       reconnect();
-      for (var i = 0; i < 100 && savedMetadata.backfillCursor != '200'; i++) {
+      for (var i = 0;
+          i < 100 && savedMetadata.backfillCursor != 'bounded-002';
+          i++) {
         await Future<void>.delayed(Duration.zero);
       }
 
@@ -749,11 +769,11 @@ void main() {
       expect(repo.listCalls.map((call) => call.after), [
         null,
         null,
-        '50',
-        '100',
-        '150',
+        'bounded-152',
+        'bounded-102',
+        'bounded-052',
       ]);
-      expect(savedMetadata.backfillCursor, '200');
+      expect(savedMetadata.backfillCursor, 'bounded-002');
       expect(installed, hasLength(201));
       expect(installed.containsKey('bounded-001'), isFalse);
 
@@ -762,14 +782,132 @@ void main() {
         await Future<void>.delayed(Duration.zero);
       }
 
-      expect(repo.listCalls, hasLength(6));
-      expect(repo.listCalls.last.after, '200');
+      expect(repo.listCalls, hasLength(7));
+      expect(repo.listCalls.skip(5).map((call) => call.after), [
+        null,
+        'bounded-002',
+      ]);
       expect(repo.listCalls.every((call) => call.limit == 50), isTrue);
       expect(savedMetadata.backfillCursor, isNull);
       expect(installed, hasLength(202));
       expect(
           installed.keys.toSet(), server.map((message) => message.id).toSet());
       expect(installed['bounded-001']?.content, 'bounded-server-tag-1');
+      expect(
+        ctrl.state.messages.where((row) => row.id == 'bounded-152'),
+        hasLength(1),
+      );
+      expect(
+        ctrl.state.messages.where((row) => row.id == 'bounded-001'),
+        hasLength(1),
+      );
+      ctrl.dispose();
+    });
+
+    test(
+        '[R101-H4-1 regression] changing head is bridged before an older '
+        'continuation resumes', () async {
+      final server = [
+        for (var i = 201; i >= 0; i--)
+          _makeMessage(
+            'changing-${i.toString().padLeft(3, '0')}',
+            content: 'original-tag-$i',
+            createdAt: DateTime.utc(2026, 8, 10).add(Duration(minutes: i)),
+          ),
+      ];
+      final anchor = server.last;
+      final installed = <String, Message>{anchor.id: anchor};
+      var savedMetadata = MessageHistoryMetadata(
+        contiguousIds: [anchor.id],
+      );
+      var offline = true;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        if (offline) throw _connectivityError();
+        return _exclusiveMessagePage(server, after: after, limit: limit);
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyRead: () async => CachedConversationHistory(
+          messages: installed.values.toList(),
+          cachedAt: DateTime.utc(2026, 8, 10),
+          metadata: savedMetadata,
+        ),
+        historyStore: (messages, {required replace, metadata}) async {
+          if (replace) installed.clear();
+          for (final message in messages) {
+            installed[message.id] = message;
+          }
+          if (metadata != null) savedMetadata = metadata;
+        },
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      offline = false;
+      reconnect();
+      for (var i = 0;
+          i < 100 && savedMetadata.backfillCursor != 'changing-002';
+          i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(savedMetadata.backfillCursor, 'changing-002');
+      expect(installed, hasLength(201));
+      server.insertAll(0, [
+        _makeMessage(
+          'changing-203',
+          content: 'between-reconnects-head-203',
+          createdAt: DateTime.utc(2026, 8, 10, 3, 23),
+        ),
+        _makeMessage(
+          'changing-202',
+          content: 'between-reconnects-head-202',
+          createdAt: DateTime.utc(2026, 8, 10, 3, 22),
+        ),
+      ]);
+
+      reconnect();
+      for (var i = 0;
+          i < 100 &&
+              (savedMetadata.backfillCursor != null ||
+                  installed.length != server.length);
+          i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(7));
+      expect(repo.listCalls.skip(5).map((call) => call.after), [
+        null,
+        'changing-002',
+      ]);
+      expect(savedMetadata.backfillCursor, isNull);
+      expect(installed, hasLength(204));
+      expect(installed.keys.toSet(), server.map((row) => row.id).toSet());
+      expect(installed['changing-203']?.content, 'between-reconnects-head-203');
+      expect(installed['changing-001']?.content, 'original-tag-1');
+      for (final boundaryId in [
+        'changing-203',
+        'changing-152',
+        'changing-002',
+        'changing-001',
+      ]) {
+        expect(
+          ctrl.state.messages.where((row) => row.id == boundaryId),
+          hasLength(1),
+          reason: '$boundaryId must cross its page boundary exactly once',
+        );
+      }
       ctrl.dispose();
     });
 

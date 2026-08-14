@@ -9,10 +9,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   ReportCardEmailService,
   SendReportCardResult,
@@ -45,8 +45,12 @@ export class ReportCardEmailController {
   @ApiOperation({ summary: 'Render and email a student report card as PDF' })
   send(
     @Body() dto: SendReportCardDto,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ): Promise<SendReportCardResult> {
-    return this.service.send(req.user?.sub ?? '', dto);
+    return this.service.send(
+      req.user.sub,
+      dto,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 }

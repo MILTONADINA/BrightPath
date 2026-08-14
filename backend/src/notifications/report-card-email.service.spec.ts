@@ -16,6 +16,11 @@ describe('ReportCardEmailService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     students: { findFirst: jest.Mock };
+    student_guardians: { findFirst: jest.Mock };
+    student_enrollments: { findMany: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    timetable_entries: { findFirst: jest.Mock };
+    class_subjects: { findFirst: jest.Mock };
     terms: { findFirst: jest.Mock };
     report_card_email_log: {
       findFirst: jest.Mock;
@@ -37,8 +42,21 @@ describe('ReportCardEmailService', () => {
           id: STUDENT,
           first_name: 'Ada',
           last_name: 'Lee',
+          guardian_email: dto.recipientEmail,
         }),
       },
+      student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+      student_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            class_section_id: 'class-a',
+            class_sections: { class_teacher_id: USER },
+          },
+        ]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
       report_card_email_log: {
         // Idempotency dedup: no prior log in the happy path → proceeds to create.
@@ -59,11 +77,16 @@ describe('ReportCardEmailService', () => {
   });
 
   it('renders the PDF, emails it as an attachment, and logs sent (tenant from JWT)', async () => {
-    const res = await service.send(USER, dto);
+    const res = await service.send(USER, dto, ['teacher']);
     // Student lookup is tenant-scoped and excludes soft-deleted students
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
-      select: { id: true, first_name: true, last_name: true },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        guardian_email: true,
+      },
     });
     expect(
       prisma.report_card_email_log.create.mock.calls[0][0].data.tenant_id,
@@ -74,11 +97,174 @@ describe('ReportCardEmailService', () => {
       TENANT,
     );
     const emailArg = email.sendEmail.mock.calls[0][0];
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    expect(emailArg.to).toBe(dto.recipientEmail);
+    expect(emailArg.attachments).toHaveLength(1);
+    expect(emailArg.attachments[0].filename).toBe(`report-card-${STUDENT}.pdf`);
     expect(emailArg.attachments[0].contentType).toBe('application/pdf');
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('sent');
-    expect(res.status).toBe('sent');
+    expect(res).toEqual({ success: true, logId: 'log1', status: 'sent' });
+  });
+
+  it('rejects an arbitrary external recipient before rendering or logging', async () => {
+    const exfiltration = { ...dto, recipientEmail: 'exfiltration@evil.test' };
+
+    await expect(
+      service.send(USER, exfiltration, ['teacher']),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(prisma.student_guardians.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        student_id: STUDENT,
+        guardians: {
+          tenant_id: TENANT,
+          email: {
+            equals: 'exfiltration@evil.test',
+            mode: 'insensitive',
+          },
+        },
+      },
+      select: { guardians: { select: { email_opt_in: true } } },
+    });
+    expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
+    expect(reportCards.generateReportCard).toHaveBeenCalledTimes(0);
+    expect(email.sendEmail).toHaveBeenCalledTimes(0);
+  });
+
+  it('honors a linked guardian email opt-out over the legacy fallback', async () => {
+    prisma.student_guardians.findFirst.mockResolvedValue({
+      guardians: { email_opt_in: false },
+    });
+
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toThrow(
+      'Guardian has not opted in to email',
+    );
+
+    expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
+    expect(email.sendEmail).toHaveBeenCalledTimes(0);
+  });
+
+  it('preserves delivery to an opted-in linked guardian address', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: STUDENT,
+      first_name: 'Ada',
+      last_name: 'Lee',
+      guardian_email: null,
+    });
+    prisma.student_guardians.findFirst.mockResolvedValue({
+      guardians: { email_opt_in: true },
+    });
+
+    const out = await service.send(USER, dto, ['teacher']);
+
+    expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    expect(email.sendEmail.mock.calls[0][0].to).toBe('parent@example.com');
+    expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves delivery by a teacher assigned through the timetable', async () => {
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'student-section',
+        class_sections: { class_teacher_id: 'another-teacher' },
+      },
+    ]);
+    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-staff-row' });
+    prisma.timetable_entries.findFirst.mockResolvedValue({
+      id: 'owned-timetable-slot',
+    });
+
+    const out = await service.send(USER, dto, ['teacher']);
+
+    expect(prisma.timetable_entries.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        teacher_id: 'teacher-staff-row',
+        class_section_id: { in: ['student-section'] },
+      },
+      select: { id: true },
+    });
+    expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    expect(email.sendEmail.mock.calls[0][0].to).toBe(dto.recipientEmail);
+    expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
+  });
+
+  it('preserves delivery by a teacher assigned through class subjects', async () => {
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'subject-section',
+        class_sections: { class_teacher_id: 'another-teacher' },
+      },
+    ]);
+    prisma.class_subjects.findFirst.mockResolvedValue({
+      id: 'owned-subject-assignment',
+    });
+
+    const out = await service.send(USER, dto, ['teacher']);
+
+    expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        teacher_id: USER,
+        class_section_id: { in: ['subject-section'] },
+      },
+      select: { id: true },
+    });
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    expect(email.sendEmail.mock.calls[0][0].to).toBe(dto.recipientEmail);
+    expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
+  });
+
+  it.each(['admin', 'school_admin', 'principal'] as const)(
+    'preserves tenant-wide report delivery for %s',
+    async (role) => {
+      const out = await service.send(USER, dto, [role]);
+
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledTimes(0);
+      expect(prisma.staff.findFirst).toHaveBeenCalledTimes(0);
+      expect(email.sendEmail).toHaveBeenCalledTimes(1);
+      expect(email.sendEmail.mock.calls[0][0].to).toBe(dto.recipientEmail);
+      expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
+    },
+  );
+
+  it('rejects a teacher with no assignment to the student active section', async () => {
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        class_section_id: 'victim-section',
+        class_sections: { class_teacher_id: 'victim-homeroom-teacher' },
+      },
+    ]);
+    prisma.staff.findFirst.mockResolvedValue({ id: 'attacker-staff-row' });
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
+
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toThrow(
+      'You can only send reports for your students',
+    );
+
+    expect(prisma.timetable_entries.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
+    expect(reportCards.generateReportCard).toHaveBeenCalledTimes(0);
+    expect(email.sendEmail).toHaveBeenCalledTimes(0);
+  });
+
+  it('rejects a teacher when the student has no active enrolment', async () => {
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    expect(prisma.staff.findFirst).toHaveBeenCalledTimes(0);
+    expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
+    expect(email.sendEmail).toHaveBeenCalledTimes(0);
   });
 
   it('is idempotent: a recent queued/sent log short-circuits without re-emailing', async () => {
@@ -90,7 +276,7 @@ describe('ReportCardEmailService', () => {
       status: 'sent',
     });
 
-    const res = await service.send(USER, dto);
+    const res = await service.send(USER, dto, ['teacher']);
 
     expect(res).toEqual({ success: true, logId: 'prior-log', status: 'sent' });
     expect(prisma.report_card_email_log.findFirst).toHaveBeenCalledWith(
@@ -111,14 +297,14 @@ describe('ReportCardEmailService', () => {
 
   it('throws Forbidden when caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
 
   it('throws NotFound when the student is outside the tenant', async () => {
     prisma.students.findFirst.mockResolvedValue(null);
-    await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(reportCards.generateReportCard).not.toHaveBeenCalled();
@@ -128,19 +314,24 @@ describe('ReportCardEmailService', () => {
     // The deleted_at: null filter yields no row for a soft-deleted student,
     // so no report card is generated or emailed.
     prisma.students.findFirst.mockResolvedValue(null);
-    await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
-      select: { id: true, first_name: true, last_name: true },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        guardian_email: true,
+      },
     });
     expect(reportCards.generateReportCard).not.toHaveBeenCalled();
   });
 
   it('logs failed and rethrows when PDF generation throws', async () => {
     reportCards.generateReportCard.mockRejectedValue(new Error('boom'));
-    await expect(service.send(USER, dto)).rejects.toThrow('boom');
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toThrow('boom');
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('failed');
@@ -148,7 +339,7 @@ describe('ReportCardEmailService', () => {
 
   it('throws NotFound when the term is outside the tenant', async () => {
     prisma.terms.findFirst.mockResolvedValue(null);
-    await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(reportCards.generateReportCard).not.toHaveBeenCalled();
@@ -160,7 +351,7 @@ describe('ReportCardEmailService', () => {
       error: 'SMTP refused',
     });
 
-    const res = await service.send(USER, dto);
+    const res = await service.send(USER, dto, ['teacher']);
 
     const updateData =
       prisma.report_card_email_log.update.mock.calls[0][0].data;
@@ -173,7 +364,7 @@ describe('ReportCardEmailService', () => {
   it('defaults the failure error message when the provider omits one', async () => {
     email.sendEmail.mockResolvedValue({ success: false });
 
-    await service.send(USER, dto);
+    await service.send(USER, dto, ['teacher']);
 
     const updateData =
       prisma.report_card_email_log.update.mock.calls[0][0].data;
@@ -181,7 +372,9 @@ describe('ReportCardEmailService', () => {
   });
 
   it('uses an explicit recipientName when supplied', async () => {
-    await service.send(USER, { ...dto, recipientName: 'Guardian Joe' });
+    await service.send(USER, { ...dto, recipientName: 'Guardian Joe' }, [
+      'teacher',
+    ]);
 
     const createData =
       prisma.report_card_email_log.create.mock.calls[0][0].data;
@@ -197,12 +390,17 @@ describe('ReportCardEmailService', () => {
       id: STUDENT,
       first_name: '<img src=x onerror=alert(1)>',
       last_name: '<a href="https://evil">L</a>',
+      guardian_email: dto.recipientEmail,
     });
 
-    await service.send(USER, {
-      ...dto,
-      recipientName: '<script>steal()</script>',
-    });
+    await service.send(
+      USER,
+      {
+        ...dto,
+        recipientName: '<script>steal()</script>',
+      },
+      ['teacher'],
+    );
 
     const emailArg = email.sendEmail.mock.calls[0][0];
     // No raw angle-bracket markup survives into subject or html.
@@ -216,7 +414,9 @@ describe('ReportCardEmailService', () => {
 
   it('falls back to a generic message when a non-Error is thrown', async () => {
     reportCards.generateReportCard.mockRejectedValue('plain string');
-    await expect(service.send(USER, dto)).rejects.toBe('plain string');
+    await expect(service.send(USER, dto, ['teacher'])).rejects.toBe(
+      'plain string',
+    );
     const updateData =
       prisma.report_card_email_log.update.mock.calls[0][0].data;
     expect(updateData.error).toBe('Unknown error');

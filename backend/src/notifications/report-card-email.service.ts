@@ -8,6 +8,11 @@ import { EmailService } from '../communication/email/email.service';
 import { ReportCardsService } from '../academic/report-cards/report-cards.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
 import { escapeHtml } from '../common/escape-html';
+import type { AppRole } from '../auth/app-roles';
+import {
+  assertReportCardRecipient,
+  assertReportCardStudentAccess,
+} from './report-card-email-authz.helper';
 
 export interface SendReportCardResult {
   success: boolean;
@@ -43,14 +48,34 @@ export class ReportCardEmailService {
   async send(
     userId: string,
     dto: SendReportCardDto,
+    roles: AppRole[],
   ): Promise<SendReportCardResult> {
     const tenantId = await this.resolveTenant(userId);
 
     const student = await this.prisma.students.findFirst({
       where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, first_name: true, last_name: true },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        guardian_email: true,
+      },
     });
     if (!student) throw new NotFoundException('Student not found');
+
+    await assertReportCardRecipient(
+      this.prisma,
+      tenantId,
+      student,
+      dto.recipientEmail,
+    );
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      student.id,
+      userId,
+      roles,
+    );
 
     const term = await this.prisma.terms.findFirst({
       where: { id: dto.termId, tenant_id: tenantId },

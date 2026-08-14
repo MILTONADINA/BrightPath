@@ -277,6 +277,104 @@ void main() {
     );
   });
 
+  test(
+      '[R101-5 overlap] stale broad pages preserve a later today refresh and still reconcile other dates',
+      () async {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    await _seed(db, [
+      _visit('today-overlap', 'cache-before-loads', date: today),
+      _visit('yesterday-overlap', 'old yesterday cache', date: '2026-08-11'),
+    ]);
+    final pageTwoGate = Completer<void>();
+    addTearDown(() {
+      if (!pageTwoGate.isCompleted) pageTwoGate.complete();
+    });
+    final broadFirstPage = [
+      _visitJson(
+        'today-overlap',
+        'broad-stale-early-page',
+        date: today,
+      ),
+      for (var i = 1; i < _pageSize; i++)
+        _visitJson(
+          'broad-history-$i',
+          'broad-history-tag-$i',
+          date: '2026-08-10',
+        ),
+    ];
+    final broadClient = _PagedClinicClient(
+      {
+        1: _envelope(
+          broadFirstPage,
+          total: 101,
+          page: 1,
+          hasMore: true,
+        ),
+        2: _envelope(
+          [
+            _visitJson(
+              'yesterday-overlap',
+              'broad-fresh-late-page',
+              date: '2026-08-11',
+            ),
+          ],
+          total: 101,
+          page: 2,
+          hasMore: false,
+        ),
+      },
+      pageTwoGate: pageTwoGate,
+    );
+    final narrowClient = _PagedClinicClient({
+      1: _envelope(
+        [
+          _visitJson(
+            'today-overlap',
+            'narrow-newer-today',
+            date: today,
+          ),
+        ],
+        total: 1,
+        page: 1,
+        hasMore: false,
+      ),
+    });
+    final broadContainer = _container(broadClient, db);
+    final narrowContainer = _container(narrowClient, db);
+
+    final broadLoad = broadContainer.read(clinicVisitsProvider.future);
+    await broadClient.pageTwoRequested.future.timeout(
+      const Duration(seconds: 2),
+    );
+    final narrow = await narrowContainer.read(todayClinicVisitsProvider.future);
+    expect(narrow, hasLength(1));
+    expect(narrow.single.complaint, 'narrow-newer-today');
+    pageTwoGate.complete();
+    final broadVisible = await broadLoad;
+    final cached = await _cached(broadContainer);
+
+    expect(broadVisible, hasLength(101));
+    expect(
+      broadVisible
+          .singleWhere((visit) => visit.id == 'today-overlap')
+          .complaint,
+      'broad-stale-early-page',
+    );
+    expect(cached, hasLength(101));
+    expect(
+      cached.singleWhere((visit) => visit.id == 'today-overlap').complaint,
+      'narrow-newer-today',
+    );
+    expect(
+      cached.singleWhere((visit) => visit.id == 'yesterday-overlap').complaint,
+      'broad-fresh-late-page',
+    );
+    expect(
+      cached.singleWhere((visit) => visit.id == 'broad-history-99').complaint,
+      'broad-history-tag-99',
+    );
+  });
+
   test('[R101 preservation] failed refresh leaves tagged cache untouched',
       () async {
     await _seed(db, [

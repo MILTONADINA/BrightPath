@@ -151,6 +151,71 @@ void main() {
     expect(newer.isCurrent, isTrue);
   });
 
+  test(
+      'I4 overlapping ranges keep newer narrow rows while older broad rows still reconcile',
+      () async {
+    var cached = const [
+      _Row('today', 'today', 'cache-before-loads'),
+      _Row('yesterday', 'yesterday', 'cache-before-loads'),
+    ];
+    Future<List<_Row>> read() async => cached;
+    Future<void> upsert(List<_Row> rows) async {
+      final byId = {for (final row in cached) row.id: row};
+      for (final row in rows) {
+        byId[row.id] = row;
+      }
+      cached = byId.values.toList();
+    }
+
+    Future<void> replace(List<_Row> rows) async => cached = rows;
+
+    final broad = beginScopedCacheLoad(
+      'helper:overlap:all',
+      durableScope: 'helper:overlap:owner',
+    );
+    final narrow = beginScopedCacheLoad(
+      'helper:overlap:today',
+      durableScope: 'helper:overlap:owner',
+    );
+    await applyAuthoritativeSnapshot<_Row>(
+      requestSucceeded: true,
+      responseIsPartialOrCapped: false,
+      serverRows: const [_Row('today', 'today', 'narrow-newer')],
+      keyOf: (row) => row.id,
+      coveredRange: (row) => row.range == 'today',
+      loadToken: narrow,
+      readCached: read,
+      upsertRows: upsert,
+      replaceRows: replace,
+    );
+    await applyAuthoritativeSnapshot<_Row>(
+      requestSucceeded: true,
+      responseIsPartialOrCapped: false,
+      serverRows: const [
+        _Row('today', 'today', 'broad-stale-early-page'),
+        _Row('yesterday', 'yesterday', 'broad-fresh-late-page'),
+      ],
+      keyOf: (row) => row.id,
+      coveredRange: entireCacheScope,
+      loadToken: broad,
+      readCached: read,
+      upsertRows: upsert,
+      replaceRows: replace,
+    );
+
+    expect(cached, hasLength(2));
+    expect(
+      cached.singleWhere((row) => row.id == 'today').content,
+      'narrow-newer',
+    );
+    expect(
+      cached.singleWhere((row) => row.id == 'yesterday').content,
+      'broad-fresh-late-page',
+    );
+    broad.invalidate();
+    narrow.invalidate();
+  });
+
   test('I5 current envelopes decode and legacy shapes migrate explicitly', () {
     final encoded = encodeVersionedCachePayload(
       version: 2,

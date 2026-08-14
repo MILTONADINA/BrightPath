@@ -17,83 +17,25 @@
 /// * I6 — [firstContiguousOverlap] stops incremental paging at the first row
 ///   already in the pre-request contiguous history. This prevents reconnect
 ///   from paging to the oldest cached message and exhausting its budget.
-typedef CacheKeyRange<T> = bool Function(T row);
+export 'cache_refresh_coordinator.dart';
 
-enum CacheApplyOutcome {
-  ignoredFailedRequest,
-  ignoredStaleLoad,
-  noChange,
-  upserted,
-  reconciled,
-}
-
-final Map<String, int> _latestLoadByScope = {};
-int _nextLoadGeneration = 0;
-
-/// Monotonic, cross-instance ownership of writes to one durable cache scope.
-final class CacheLoadToken {
-  CacheLoadToken._(this.scope, this.generation);
-
-  final String scope;
-  final int generation;
-
-  bool get isCurrent => _latestLoadByScope[scope] == generation;
-
-  /// Invalidates this load on disposal without superseding a newer owner.
-  void invalidate() {
-    if (isCurrent) _latestLoadByScope.remove(scope);
-  }
-}
-
-/// Must be called before the request starts, not after its response arrives.
-CacheLoadToken beginScopedCacheLoad(String scope) {
-  final token = CacheLoadToken._(scope, ++_nextLoadGeneration);
-  _latestLoadByScope[scope] = token.generation;
-  return token;
-}
+import 'cache_refresh_coordinator.dart';
 
 bool entireCacheScope<T>(T _) => true;
 
-/// Applies one successful response according to completeness and key coverage.
-///
-/// [responseIsPartialOrCapped] forbids pruning. Otherwise cached rows inside
-/// [coveredRange] are reconciled against [serverRows], while rows outside that
-/// range survive. A failed request neither reads nor writes the cache.
-Future<CacheApplyOutcome> applyAuthoritativeSnapshot<T>({
-  required bool requestSucceeded,
-  required bool responseIsPartialOrCapped,
-  required Iterable<T> serverRows,
-  required String Function(T row) keyOf,
-  required CacheKeyRange<T> coveredRange,
-  required CacheLoadToken loadToken,
-  required Future<List<T>> Function() readCached,
-  required Future<void> Function(List<T> rows) upsertRows,
-  required Future<void> Function(List<T> rows) replaceRows,
-}) async {
-  if (!requestSucceeded) return CacheApplyOutcome.ignoredFailedRequest;
-  final incoming = <String, T>{};
-  for (final row in serverRows) {
-    final key = keyOf(row);
-    if (key.isNotEmpty) incoming[key] = row;
-  }
-  if (responseIsPartialOrCapped) {
-    if (incoming.isEmpty) return CacheApplyOutcome.noChange;
-    if (!loadToken.isCurrent) return CacheApplyOutcome.ignoredStaleLoad;
-    await upsertRows(incoming.values.toList(growable: false));
-    return CacheApplyOutcome.upserted;
+final class CacheRequestBudget {
+  CacheRequestBudget(this.maximum) : assert(maximum > 0);
+
+  final int maximum;
+  int used = 0;
+
+  bool claim() {
+    if (used >= maximum) return false;
+    used++;
+    return true;
   }
 
-  if (!loadToken.isCurrent) return CacheApplyOutcome.ignoredStaleLoad;
-  final next = <String, T>{};
-  for (final cached in await readCached()) {
-    final key = keyOf(cached);
-    if (key.isNotEmpty && !coveredRange(cached)) next[key] = cached;
-  }
-  next.addAll(incoming);
-  // I4's commit-point check: no await may occur between this and the write.
-  if (!loadToken.isCurrent) return CacheApplyOutcome.ignoredStaleLoad;
-  await replaceRows(next.values.toList(growable: false));
-  return CacheApplyOutcome.reconciled;
+  bool get exhausted => used >= maximum;
 }
 
 const cacheFormatVersionKey = '_brightpath_cache_version';

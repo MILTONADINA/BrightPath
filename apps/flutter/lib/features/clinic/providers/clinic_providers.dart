@@ -24,6 +24,9 @@ final clinicVisitHistoryCacheProvider = Provider<ClinicVisitHistoryCache>(
 
 typedef _ClinicOwner = ({String tenantId, String userId});
 
+String _clinicCacheScope(_ClinicOwner? owner) =>
+    'clinic:${owner?.tenantId}:${owner?.userId}';
+
 _ClinicOwner? _owner(Ref ref) {
   final auth = ref.watch(authProvider);
   final tenantId = auth.tenantId;
@@ -88,8 +91,10 @@ final todayClinicVisitsProvider =
   final api = ref.read(clinicApiProvider);
   final cache = ref.read(clinicVisitHistoryCacheProvider);
   final keepAlive = ref.keepAlive();
+  final cacheScope = _clinicCacheScope(owner);
   final token = beginScopedCacheLoad(
-    'clinic:${owner?.tenantId}:${owner?.userId}:today:$today',
+    '$cacheScope:today:$today',
+    durableScope: cacheScope,
   );
   ref.onDispose(token.invalidate);
   final queued = visitsForToday(_queuedVisits(ref));
@@ -141,8 +146,10 @@ final clinicVisitsProvider =
   final api = ref.read(clinicApiProvider);
   final cache = ref.read(clinicVisitHistoryCacheProvider);
   final keepAlive = ref.keepAlive();
+  final cacheScope = _clinicCacheScope(owner);
   final token = beginScopedCacheLoad(
-    'clinic:${owner?.tenantId}:${owner?.userId}:all',
+    '$cacheScope:all',
+    durableScope: cacheScope,
   );
   ref.onDispose(token.invalidate);
   final queued = _queuedVisits(ref);

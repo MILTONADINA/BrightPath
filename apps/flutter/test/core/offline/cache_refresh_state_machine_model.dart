@@ -277,7 +277,7 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
         ));
         await todayClient.requested.future;
         todayClient.response.complete(clinicEnvelope([
-          clinicVisit('today', date: today),
+          clinicVisit('today', date: today, payload: 'narrow-newer-today'),
         ]));
         trace.add(const CacheOperation(
           CacheOperationKind.completeLoad,
@@ -293,11 +293,15 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
           _fail('P2', seed, trace, 'today refresh pruned other-day history');
         }
         broadClient.response.complete(clinicEnvelope([
-          clinicVisit('today', date: today, payload: 'broad-fresh-today'),
+          clinicVisit(
+            'today',
+            date: today,
+            payload: 'broad-stale-early-page',
+          ),
           clinicVisit(
             'yesterday',
             date: yesterday,
-            payload: 'broad-fresh-yesterday',
+            payload: 'broad-fresh-late-page',
           ),
         ]));
         trace.add(const CacheOperation(
@@ -310,15 +314,20 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
           CacheOperationKind.readOfflineView,
           'allClinicHistory',
         ));
-        // P4 guards D2: a different logical scope cannot supersede this load.
         final visibleById = {for (final visit in visible) visit.id: visit};
         final offlineById = {for (final visit in offline) visit.id: visit};
-        if (!_sameClinicMap(offlineById, visibleById)) {
+        // P4 guards D2: the broad response was captured before the narrow
+        // refresh. Its non-overlapping row must land, but its stale today row
+        // cannot overwrite the later-started narrow authority.
+        if (visibleById['today']?.complaint != 'broad-stale-early-page' ||
+            offlineById['today']?.complaint != 'narrow-newer-today' ||
+            offlineById['yesterday']?.complaint != 'broad-fresh-late-page' ||
+            offlineById.length != 2) {
           _fail(
             'P4',
             seed,
             trace,
-            'broad visible payloads did not reach durable cache',
+            'overlapping clinic generations did not merge by covered range',
           );
         }
         // P2 also guards the round-B regression: narrow coverage cannot prune
@@ -758,6 +767,7 @@ class _ClinicLoad {
     required this.client,
     required this.container,
     required this.future,
+    required this.snapshotRows,
   });
 
   final _GeneratedLoadKind kind;
@@ -766,6 +776,7 @@ class _ClinicLoad {
   final ControlledClinicClient client;
   final ProviderContainer container;
   final Future<List<ClinicVisit>> future;
+  final List<ClinicVisit> snapshotRows;
   bool disposed = false;
   bool? willSucceed;
   bool? willReportPartial;
@@ -796,6 +807,16 @@ class _AttendanceLoad {
   bool disposed = false;
   bool? willSucceed;
   bool? willReportPartial;
+}
+
+class _ClinicRangeRevision {
+  const _ClinicRangeRevision(this.generation, this.todayOnly);
+
+  final int generation;
+  final bool todayOnly;
+
+  bool covers(ClinicVisit visit, String today) =>
+      !todayOnly || visit.visitDate == today;
 }
 
 /// Stateful oracle used by the random budget. The server maps retain tombstones,
@@ -829,6 +850,8 @@ class CacheRefreshStateMachine {
   final List<CacheOperation> trace = [];
   final Map<String, _ServerRow<ClinicVisit>> clinicServer = {};
   final Map<String, ClinicVisit> expectedClinicCache = {};
+  final Map<String, int> clinicKeyGeneration = {};
+  final List<_ClinicRangeRevision> clinicRangeGenerations = [];
   final Map<String, _ServerRow<Message>> messageServer = {};
   final Map<String, Message> expectedMessageCache = {};
   final List<_ClinicLoad> clinicLoads = [];
@@ -1012,6 +1035,15 @@ class CacheRefreshStateMachine {
         : 'clinic:all';
     final generation = ++_nextGeneration;
     logicalGeneration[scope] = generation;
+    final snapshotRows = clinicServer.values
+        .where((row) => !row.deleted)
+        .map((row) => row.value)
+        .where(
+          (visit) =>
+              kind != _GeneratedLoadKind.todayClinic ||
+              visit.visitDate == _today,
+        )
+        .toList();
     clinicLoads.add(
       _ClinicLoad(
         kind: kind,
@@ -1020,6 +1052,7 @@ class CacheRefreshStateMachine {
         client: client,
         container: container,
         future: future,
+        snapshotRows: snapshotRows,
       ),
     );
     await client.requested.future;
@@ -1206,6 +1239,16 @@ class CacheRefreshStateMachine {
     }
   }
 
+  bool _clinicLoadCovers(_ClinicLoad load, ClinicVisit visit) =>
+      load.kind == _GeneratedLoadKind.allClinicHistory ||
+      visit.visitDate == _today;
+
+  bool _clinicModelWriteProtected(int generation, ClinicVisit visit) =>
+      (clinicKeyGeneration[visit.id] ?? 0) > generation ||
+      clinicRangeGenerations.any(
+        (range) => range.generation > generation && range.covers(visit, _today),
+      );
+
   Future<void> _completeClinic(
     _ClinicLoad load,
     bool succeeds,
@@ -1214,15 +1257,7 @@ class CacheRefreshStateMachine {
     load.willSucceed = succeeds;
     load.willReportPartial = partial;
     final before = Map<String, ClinicVisit>.of(expectedClinicCache);
-    final rows = clinicServer.values
-        .where((row) => !row.deleted)
-        .map((row) => row.value)
-        .where(
-          (visit) =>
-              load.kind != _GeneratedLoadKind.todayClinic ||
-              visit.visitDate == _today,
-        )
-        .toList();
+    final rows = load.snapshotRows;
     if (succeeds) {
       load.client.response.complete(
         partial
@@ -1240,16 +1275,33 @@ class CacheRefreshStateMachine {
     final ownsScope =
         !load.disposed && logicalGeneration[load.scope] == load.generation;
     if (succeeds && ownsScope) {
-      final incoming = partial ? rows.take(3) : rows;
+      final incoming = (partial ? rows.take(3) : rows).where(
+        (row) => !_clinicModelWriteProtected(load.generation, row),
+      );
       if (!partial) {
-        expectedClinicCache.removeWhere(
-          (_, visit) =>
-              load.kind == _GeneratedLoadKind.allClinicHistory ||
-              visit.visitDate == _today,
-        );
+        final coveredBefore = expectedClinicCache.values
+            .where((visit) => _clinicLoadCovers(load, visit))
+            .where(
+              (visit) => !_clinicModelWriteProtected(load.generation, visit),
+            )
+            .map((visit) => visit.id)
+            .toList();
+        for (final id in coveredBefore) {
+          expectedClinicCache.remove(id);
+          clinicKeyGeneration[id] = load.generation;
+        }
       }
       for (final row in incoming) {
         expectedClinicCache[row.id] = row;
+        clinicKeyGeneration[row.id] = load.generation;
+      }
+      if (!partial) {
+        clinicRangeGenerations.add(
+          _ClinicRangeRevision(
+            load.generation,
+            load.kind == _GeneratedLoadKind.todayClinic,
+          ),
+        );
       }
     }
     if (!succeeds && !_sameClinicMap(before, expectedClinicCache)) {

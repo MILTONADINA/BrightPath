@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
+import { provisionGroupOrganization } from "./organization-provisioning.ts";
 import {
   deriveSchoolProvisioningId,
   evaluateGroupProvisioning,
@@ -17,6 +18,7 @@ interface GroupOrgRequest {
   billing_phone?: string;
   currency?: string;
   region?: string;
+  operation_id?: string;
   organization_id?: string;
   schools?: Array<{
     name: string;
@@ -101,35 +103,17 @@ serve(async (req) => {
     const body: GroupOrgRequest = await req.json();
 
     if (body.action === "create-org") {
-      // Create organization
-      // NOTE: `organizations` has no currency/region/billing_*/country_code
-      // columns — those live in the `settings` JSONB. Sending them as top-level
-      // columns returned PGRST204 (400) on every call.
-      const { data: org, error: orgError } = await serviceClient
-        .from("organizations")
-        .insert({
-          tenant_id: context.tenantId,
-          name: body.name || "My Organization",
-          type: "group",
-          settings: {
-            country_code: "KE",
-            currency: body.currency || "KES",
-            region: body.region,
-            billing_email: body.billing_email,
-            billing_phone: body.billing_phone,
-          },
-        })
-        .select()
-        .single();
-
-      if (orgError) {
-        throw new Error(`Failed to create organization: ${orgError.message}`);
-      }
+      const org = await provisionGroupOrganization(
+        serviceClient,
+        context,
+        body,
+      );
 
       return new Response(
         JSON.stringify({
           success: true,
           organization_id: org.id,
+          replayed: org.replayed,
         }),
         {
           headers: {

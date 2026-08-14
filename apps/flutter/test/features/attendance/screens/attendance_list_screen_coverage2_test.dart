@@ -41,6 +41,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_master_detail_view.dart';
@@ -101,6 +102,11 @@ List<Override> _baseOverrides(ApiClient client) {
   return [
     apiClientProvider.overrideWithValue(client),
     classesDaoProvider.overrideWithValue(db.classesDao),
+    studentsDaoProvider.overrideWithValue(db.studentsDao),
+    attendanceDaoProvider.overrideWithValue(db.attendanceDao),
+    syncQueueProvider.overrideWithValue(
+      SyncQueueManager(storage: FakeSecureStorage()),
+    ),
     authProvider.overrideWith(_FakeAuth.new),
     isOnlineProvider.overrideWithValue(true),
     syncStateProvider.overrideWithValue(

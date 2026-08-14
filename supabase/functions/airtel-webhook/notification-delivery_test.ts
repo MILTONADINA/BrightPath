@@ -80,6 +80,17 @@ Deno.test("Airtel persists one canonical notification for the guardian user", as
     payment_id: IDS.payment,
     provider: "airtel",
   });
+  assertEquals(Object.keys(row).sort(), [
+    "body",
+    "channel",
+    "id",
+    "metadata",
+    "recipient_id",
+    "status",
+    "subject",
+    "tenant_id",
+    "type",
+  ]);
   assert(typeof row.id === "string" && row.id !== IDS.payment);
 });
 

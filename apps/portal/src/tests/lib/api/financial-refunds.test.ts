@@ -135,10 +135,55 @@ describe('api/financial/refunds', () => {
     expect(rows).toEqual([{ id: 'p1' }]);
   });
 
-  it('fetchPaymentHistory maps payments and forwards non-"all" filters', async () => {
+  it('fetchPaymentHistory includes tagged payment 101 from the second authoritative page', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `payment-${index + 1}`,
+      amount: String(index + 1),
+      payment_method: 'mpesa',
+      status: 'completed',
+      created_at: '2026-02-02',
+    }));
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'after-payment-100' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{
+            id: 'payment-tagged-101',
+            amount: '101',
+            payment_method: 'mpesa',
+            status: 'completed',
+            notes: 'PAGE TWO PAYMENT',
+            created_at: '2025-01-01',
+          }],
+          meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+
+    const rows = await fetchPaymentHistory({ method: 'mpesa', status: 'all' });
+
+    expect(rows).toHaveLength(101);
+    expect(rows.at(-1)).toMatchObject({
+      id: 'payment-tagged-101',
+      amount: 101,
+      description: 'PAGE TWO PAYMENT',
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/payments/export-page', {
+      params: { limit: 100, method: 'mpesa' },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/payments/export-page', {
+      params: { limit: 100, method: 'mpesa', after: 'after-payment-100' },
+    });
+  });
+
+  it('fetchPaymentHistory preserves and maps a complete single page', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
+      data: {
+        data: [{
           id: 'p1',
           amount: '75',
           currency: 'KES',
@@ -148,13 +193,15 @@ describe('api/financial/refunds', () => {
           payment_reference: 'TX-9',
           notes: 'note',
           created_at: '2026-02-02',
-        },
-      ],
+        }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const rows = await fetchPaymentHistory({ method: 'mpesa', status: 'all' });
-    expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
-      params: { method: 'mpesa' },
+    expect(mockGet).toHaveBeenCalledWith('/finance/payments/export-page', {
+      params: { limit: 100, method: 'mpesa' },
     });
+    expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: 'p1',
       amount: 75,
@@ -163,5 +210,17 @@ describe('api/financial/refunds', () => {
       transaction_ref: 'TX-9',
       description: 'note',
     });
+  });
+
+  it('fetchPaymentHistory preserves a verified empty payment ledger', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      },
+    });
+
+    await expect(fetchPaymentHistory()).resolves.toEqual([]);
+    expect(mockGet).toHaveBeenCalledTimes(1);
   });
 });

@@ -9,6 +9,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAllRows } from '../pagination';
 import type { Payment } from './types';
 
 // ---------------------------------------------------------------------------
@@ -205,18 +206,22 @@ export async function fetchTenantPayments(): Promise<unknown[]> {
 
 /**
  * Payment history for the current tenant, mapped into the PaymentHistoryView
- * row shape. Sourced from the payments list (GET /finance/payments); optional
- * method/status filters are forwarded (the backend payments DTO honours both).
+ * row shape. Sourced from the complete cursor-paginated payment export;
+ * optional method/status filters are forwarded on every page.
  */
 export async function fetchPaymentHistory(filters?: {
   method?: string;
   status?: string;
 }): Promise<PaymentHistoryRow[]> {
-  const params: Record<string, string> = {};
+  const params: Record<string, string | number> = { limit: 100 };
   if (filters?.method && filters.method !== 'all') params.method = filters.method;
   if (filters?.status && filters.status !== 'all') params.status = filters.status;
-  const { data } = await backendApi.get('/finance/payments', { params });
-  return asArray<RawPaymentRow>(data).map((p) => ({
+  const payments = await fetchAllRows<RawPaymentRow>((after) =>
+    backendApi.get<RawPaymentRow[]>('/finance/payments/export-page', {
+      params: { ...params, ...(after ? { after } : {}) },
+    }),
+  );
+  return payments.map((p) => ({
     id: p.id,
     amount: Number(p.amount),
     currency: p.currency ?? 'KES',

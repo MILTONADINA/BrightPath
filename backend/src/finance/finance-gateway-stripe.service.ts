@@ -8,8 +8,8 @@ import {
   resolveChargeContext,
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
-  exactStripeChargeAmount,
 } from './finance-gateway-invoice.helper';
+import { exactStripeChargeAmount } from './stripe-currency-amount.helper';
 import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
@@ -82,7 +82,7 @@ export class FinanceGatewayStripeService {
     const dupRef = await stripeDuplicatePendingPaymentRef(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
-      amount: charge.majorUnit,
+      amount: dto.amount,
       nowMs: Date.now(),
     });
     if (dupRef) {
@@ -109,9 +109,9 @@ export class FinanceGatewayStripeService {
     let clientSecret = '';
     try {
       const body = new URLSearchParams({
-        // Currency-aware smallest-unit conversion: zero-decimal currencies
-        // (UGX/RWF/XOF/XAF/… — much of the African market) must NOT be x100,
-        // else every charge overcharges 100x.
+        // Currency-aware Stripe API conversion. True zero-decimal currencies
+        // remain whole-unit integers; UGX uses Stripe's x100 compatibility
+        // representation even though the ledger accepts whole UGX only.
         amount: String(charge.minorUnit),
         currency: ctx.currency,
         // snake_case key: the stripe-webhook reads metadata.invoice_id to mark

@@ -72,7 +72,27 @@ describe('buildStripeRefundRequest idempotency', () => {
       '66666666-6666-4666-8666-666666666666',
     );
 
-    expect(ugx && new URLSearchParams(ugx.body).get('amount')).toBe('37');
+    expect(ugx && new URLSearchParams(ugx.body).get('amount')).toBe('3700');
     expect(usd && new URLSearchParams(usd.body).get('amount')).toBe('1973');
+  });
+
+  it('preserves exact KES and USD provider refund units', () => {
+    const kes = buildStripeRefundRequest(
+      paymentId,
+      'pi_kes_5000',
+      5_000,
+      'KES',
+      '77777777-7777-4777-8777-777777777777',
+    );
+    const usd = buildStripeRefundRequest(
+      paymentId,
+      'pi_usd_5000',
+      50,
+      'USD',
+      '88888888-8888-4888-8888-888888888888',
+    );
+
+    expect(kes && new URLSearchParams(kes.body).get('amount')).toBe('500000');
+    expect(usd && new URLSearchParams(usd.body).get('amount')).toBe('5000');
   });
 });

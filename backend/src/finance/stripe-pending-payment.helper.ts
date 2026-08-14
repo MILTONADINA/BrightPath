@@ -8,7 +8,7 @@ export async function createStripePendingPayment(
     tenantId: string;
     invoiceId: string;
     studentId: string;
-    amount: number; // justified: validated charge value is persisted to an @db.Decimal column.
+    amount: string;
     reference: string;
     currency: string;
   },

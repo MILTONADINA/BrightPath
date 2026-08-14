@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { exactStripeChargeAmount } from './finance-gateway-invoice.helper';
+import { exactStripeChargeAmount } from './stripe-currency-amount.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 
 /** A payment whose money has already been reversed must never be re-refunded. */

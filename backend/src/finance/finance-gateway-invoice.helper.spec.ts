@@ -1,10 +1,12 @@
 import {
   assertCallerLinkedToInvoiceStudent,
-  exactStripeChargeAmount,
-  toStripeMinorUnit,
   isValidChargeAmount,
   resolveChargeContext,
 } from './finance-gateway-invoice.helper';
+import {
+  exactStripeChargeAmount,
+  toStripeMinorUnit,
+} from './stripe-currency-amount.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('finance-gateway-invoice.helper', () => {
@@ -96,22 +98,23 @@ describe('finance-gateway-invoice.helper', () => {
       expect(toStripeMinorUnit(9.99, 'eur')).toBe(999);
     });
 
-    it('does NOT multiply zero-decimal currencies (the 100x African overcharge)', () => {
-      // UGX/RWF/XOF/XAF etc. are billed in the major unit.
-      expect(toStripeMinorUnit(5000, 'ugx')).toBe(5000);
+    it('uses Stripe charge exponents, including the UGX compatibility representation', () => {
+      // Stripe requires whole UGX but represents it with two trailing zeroes.
+      expect(toStripeMinorUnit(50_000, 'ugx')).toBe(5_000_000);
+      // True zero-decimal charge currencies remain unscaled.
       expect(toStripeMinorUnit(2500, 'rwf')).toBe(2500);
       expect(toStripeMinorUnit(10000, 'xof')).toBe(10000);
       expect(toStripeMinorUnit(750, 'xaf')).toBe(750);
-      expect(toStripeMinorUnit(123.6, 'jpy')).toBe(124); // rounds, no x100
+      expect(toStripeMinorUnit(123.6, 'jpy')).toBeNull();
     });
 
     it('multiplies three-decimal currencies by 1000 rounded to the nearest 10', () => {
       expect(toStripeMinorUnit(10, 'bhd')).toBe(10000);
-      expect(toStripeMinorUnit(1.234, 'kwd')).toBe(1230); // 1234 -> nearest 10
+      expect(toStripeMinorUnit(1.234, 'kwd')).toBeNull();
     });
 
     it('is case-insensitive and tolerates an empty currency', () => {
-      expect(toStripeMinorUnit(10, 'UGX')).toBe(10);
+      expect(toStripeMinorUnit(10, 'UGX')).toBe(1000);
       expect(toStripeMinorUnit(10, '')).toBe(1000);
     });
   });
@@ -123,13 +126,17 @@ describe('finance-gateway-invoice.helper', () => {
     });
 
     it('returns one identical provider/local amount for representable values', () => {
-      expect(exactStripeChargeAmount(1000, 'UGX')).toEqual({
-        minorUnit: 1000,
-        majorUnit: 1000,
+      expect(exactStripeChargeAmount(50_000, 'UGX')).toEqual({
+        minorUnit: 5_000_000,
+        majorUnit: '50000',
       });
       expect(exactStripeChargeAmount(9.99, 'KES')).toEqual({
         minorUnit: 999,
-        majorUnit: 9.99,
+        majorUnit: '9.99',
+      });
+      expect(exactStripeChargeAmount(42.37, 'USD')).toEqual({
+        minorUnit: 4237,
+        majorUnit: '42.37',
       });
     });
   });

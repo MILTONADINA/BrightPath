@@ -128,6 +128,43 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
   });
 
+  it('charges exactly 50,000 UGX at Stripe while persisting 50,000 UGX in the ledger', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'student-ugx-50000',
+      total_amount: '50000.00',
+      amount_paid: '0.00',
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk_ugx_tagged',
+      publishable_key: 'pk_ugx_tagged',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ugx_50000', id: 'pi_ugx_50000' },
+    } as any);
+
+    await service.createStripeIntent(
+      U,
+      { invoiceId: 'invoice-ugx-50000', amount: 50_000 },
+      ['admin'],
+    );
+
+    const providerBody = new URLSearchParams(
+      mockedAxios.post.mock.calls[0][1] as string,
+    );
+    expect(providerBody.get('currency')).toBe('ugx');
+    expect(providerBody.get('amount')).toBe('5000000');
+    expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
+      invoice_id: 'invoice-ugx-50000',
+      amount: '50000',
+      currency: 'UGX',
+      payment_reference: 'pi_ugx_50000',
+      status: 'pending',
+    });
+  });
+
   it('rejects a fractional zero-decimal charge before Stripe or local persistence', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
       student_id: 's-1',
@@ -237,7 +274,7 @@ describe('FinanceGatewayStripeService', () => {
       tenant_id: T,
       invoice_id: 'inv-1',
       student_id: 's-1',
-      amount: 50,
+      amount: '50',
       payment_method: 'stripe',
       // payment_reference MUST be the PaymentIntent id — the key the
       // stripe-webhook's reconcileFeePayment(.eq('payment_reference', id)) and

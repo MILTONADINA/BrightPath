@@ -1,13 +1,14 @@
 part of 'conversation_messages_controller.dart';
 
 extension ConversationMessagesHistory on ConversationMessagesController {
-  Future<void> _applyHistoryBestEffort({
+  Future<CacheApplyOutcome?> _applyHistoryBestEffort({
     required Iterable<Message> messages,
     required bool responseIsPartialOrCapped,
     required CacheLoadToken loadToken,
+    required MessageHistoryMetadata metadata,
   }) async {
     try {
-      await applyAuthoritativeSnapshot<Message>(
+      final outcome = await applyAuthoritativeSnapshot<Message>(
         requestSucceeded: true,
         responseIsPartialOrCapped: responseIsPartialOrCapped,
         serverRows: messages,
@@ -16,19 +17,26 @@ extension ConversationMessagesHistory on ConversationMessagesController {
         loadToken: loadToken,
         readCached: () async =>
             (await _readHistoryBestEffort())?.messages ?? const [],
-        upsertRows: (rows) async => _historyWrite?.call(rows),
-        replaceRows: (rows) async {
-          final replace = _historyReplace;
-          if (replace != null) {
-            await replace(rows);
-          } else {
-            await _historyWrite?.call(rows);
-          }
-        },
+        upsertRows: (rows) => _storeHistoryRows(
+          rows,
+          replace: false,
+          metadata: metadata,
+        ),
+        replaceRows: (rows) => _storeHistoryRows(
+          rows,
+          replace: true,
+          metadata: metadata,
+        ),
       );
+      if (outcome == CacheApplyOutcome.upserted ||
+          outcome == CacheApplyOutcome.reconciled) {
+        _historyMetadata = metadata;
+      }
+      return outcome;
     } catch (error) {
       // A cache-disk failure must not hide a successful server response.
       debugPrint('[Messages] Could not apply conversation history: $error');
+      return null;
     }
   }
 
@@ -38,11 +46,41 @@ extension ConversationMessagesHistory on ConversationMessagesController {
         durableScope: 'messages:$currentUserId:$conversationId',
         rows: messages,
         keyOf: (message) => message.id,
-        upsertRows: (rows) async => _historyWrite?.call(rows),
+        upsertRows: (rows) => _storeHistoryRows(rows, replace: false),
       );
     } catch (error) {
       // A cache-disk failure must not hide a committed message.
       debugPrint('[Messages] Could not persist conversation history: $error');
+    }
+  }
+
+  Future<void> _storeHistoryRows(
+    Iterable<Message> messages, {
+    required bool replace,
+    MessageHistoryMetadata? metadata,
+  }) async {
+    final store = _historyStore;
+    if (store != null) {
+      await store(messages, replace: replace, metadata: metadata);
+    } else if (replace && _historyReplace != null) {
+      await _historyReplace!(messages);
+    } else {
+      await _historyWrite?.call(messages);
+    }
+  }
+
+  Future<void> _persistHistoryMetadataBestEffort(
+    MessageHistoryMetadata metadata,
+  ) async {
+    try {
+      await _historyStore?.call(
+        const <Message>[],
+        replace: false,
+        metadata: metadata,
+      );
+      _historyMetadata = metadata;
+    } catch (error) {
+      debugPrint('[Messages] Could not persist history metadata: $error');
     }
   }
 

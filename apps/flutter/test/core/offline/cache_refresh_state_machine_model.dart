@@ -14,6 +14,7 @@ import 'package:brightpath/features/clinic/data/clinic_visit_history_cache.dart'
 import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
 import 'package:brightpath/features/messaging/data/message_history_cache.dart';
+import 'package:brightpath/features/messaging/data/message_history_metadata.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
@@ -364,12 +365,27 @@ class MemoryMessageHistory {
   final Map<String, Message> rows = {};
   bool available = false;
   int writes = 0;
+  MessageHistoryMetadata metadata = const MessageHistoryMetadata();
 
   Future<CachedConversationHistory> read() async => CachedConversationHistory(
         messages: rows.values.toList()
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
         cachedAt: available ? DateTime.utc(2026, 8, 13) : null,
+        metadata: metadata,
       );
+
+  Future<void> store(
+    Iterable<Message> messages, {
+    required bool replace,
+    MessageHistoryMetadata? metadata,
+  }) async {
+    if (replace) {
+      await this.replace(messages);
+    } else {
+      await upsert(messages);
+    }
+    if (metadata != null) this.metadata = metadata;
+  }
 
   Future<void> upsert(Iterable<Message> messages) async {
     available = true;
@@ -559,8 +575,7 @@ Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
         conversationId: stateMachineConversation,
         currentUserId: stateMachineUser,
         historyRead: history.read,
-        historyWrite: history.upsert,
-        historyReplace: history.replace,
+        historyStore: history.store,
       );
       final initial = controller.loadInitialPage();
       trace.add(const CacheOperation(
@@ -619,8 +634,7 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
         conversationId: stateMachineConversation,
         currentUserId: stateMachineUser,
         historyRead: history.read,
-        historyWrite: history.upsert,
-        historyReplace: history.replace,
+        historyStore: history.store,
       );
       final initial = seedController.loadInitialPage();
       trace.add(const CacheOperation(
@@ -656,8 +670,7 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
         conversationId: stateMachineConversation,
         currentUserId: stateMachineUser,
         historyRead: history.read,
-        historyWrite: history.upsert,
-        historyReplace: history.replace,
+        historyStore: history.store,
         realtimeSubscribe: (_, __, onReconnect) {
           reconnect = onReconnect;
           return () async {};
@@ -896,8 +909,7 @@ class CacheRefreshStateMachine {
         conversationId: stateMachineConversation,
         currentUserId: stateMachineUser,
         historyRead: history.read,
-        historyWrite: history.upsert,
-        historyReplace: history.replace,
+        historyStore: history.store,
       );
 
   Future<void> run(int steps) async {
@@ -1131,8 +1143,7 @@ class CacheRefreshStateMachine {
       conversationId: stateMachineConversation,
       currentUserId: stateMachineUser,
       historyRead: history.read,
-      historyWrite: history.upsert,
-      historyReplace: history.replace,
+      historyStore: history.store,
       realtimeSubscribe: (_, __, onReconnect) {
         reconnect = onReconnect;
         return () async {};

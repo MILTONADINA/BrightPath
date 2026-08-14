@@ -1,5 +1,6 @@
 import 'package:brightpath/core/database/app_database.dart' show AppDatabase;
 import 'package:brightpath/features/messaging/data/message_history_cache.dart';
+import 'package:brightpath/features/messaging/data/message_history_metadata.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,62 @@ void main() {
     expect(offline.messages.map((message) => message.content), [
       'cached alpha',
       'cached beta',
+    ]);
+  });
+
+  test('[R101-7] contiguous segment and continuation metadata round-trip',
+      () async {
+    const metadata = MessageHistoryMetadata(
+      contiguousIds: ['newest-2', 'newest-1'],
+      backfillCursor: 'cursor-after-200',
+      pendingNewestIds: ['downloaded-newest-2', 'downloaded-newest-1'],
+    );
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message('newest-1', 'conversation-a', content: 'tagged one'),
+        _message('newest-2', 'conversation-a', content: 'tagged two'),
+      ],
+      metadata: metadata,
+    );
+    await cache.store(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+      messages: [
+        _message(
+          'realtime-after-marker',
+          'conversation-a',
+          content: 'additive payload',
+        ),
+      ],
+    );
+
+    final restored = await cache.read(
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      conversationId: 'conversation-a',
+    );
+
+    expect(restored.messages, hasLength(3));
+    expect(restored.messages.map((message) => message.id).toSet(), {
+      'newest-1',
+      'newest-2',
+      'realtime-after-marker',
+    });
+    expect(
+      restored.messages
+          .singleWhere((message) => message.id == 'realtime-after-marker')
+          .content,
+      'additive payload',
+    );
+    expect(restored.metadata.contiguousIds, ['newest-2', 'newest-1']);
+    expect(restored.metadata.backfillCursor, 'cursor-after-200');
+    expect(restored.metadata.pendingNewestIds, [
+      'downloaded-newest-2',
+      'downloaded-newest-1',
     ]);
   });
 }

@@ -104,22 +104,15 @@ final conversationMessagesProvider =
                 userId: userId!,
                 conversationId: conversationId,
               ),
-      historyWrite: historyCache == null
+      historyStore: historyCache == null
           ? null
-          : (messages) => historyCache.store(
+          : (messages, {required replace, metadata}) => historyCache.store(
                 tenantId: tenantId!,
                 userId: userId!,
                 conversationId: conversationId,
                 messages: messages,
-              ),
-      historyReplace: historyCache == null
-          ? null
-          : (messages) => historyCache.store(
-                tenantId: tenantId!,
-                userId: userId!,
-                conversationId: conversationId,
-                messages: messages,
-                replace: true,
+                replace: replace,
+                metadata: metadata,
               ),
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,

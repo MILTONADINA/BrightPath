@@ -5,6 +5,7 @@ import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../data/message_history_cache.dart';
+import '../data/message_history_metadata.dart';
 import '../data/message_mappers.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
@@ -17,6 +18,7 @@ export 'conversation_messages_state.dart' show ConversationMessagesState;
 part 'conversation_messages_send.dart';
 part 'conversation_messages_history.dart';
 part 'conversation_messages_load.dart';
+part 'conversation_messages_backfill.dart';
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
@@ -29,6 +31,7 @@ class ConversationMessagesController {
   final MessageHistoryRead? _historyRead;
   final MessageHistoryWrite? _historyWrite;
   final MessageHistoryReplace? _historyReplace;
+  final MessageHistoryStore? _historyStore;
   final String conversationId;
   final String currentUserId;
 
@@ -44,6 +47,7 @@ class ConversationMessagesController {
   final List<Message> _fullRefreshRows = [];
   final Set<CacheLoadToken> _activeCacheLoads = {};
   final Set<String> _contiguousHistoryIds = {};
+  MessageHistoryMetadata _historyMetadata = const MessageHistoryMetadata();
   ConversationMessagesController({
     required MessagesRepository repo,
     required this.conversationId,
@@ -54,6 +58,7 @@ class ConversationMessagesController {
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
     MessageHistoryReplace? historyReplace,
+    MessageHistoryStore? historyStore,
     MessageRealtimeSubscribe? realtimeSubscribe,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
@@ -63,6 +68,7 @@ class ConversationMessagesController {
         _historyRead = historyRead,
         _historyWrite = historyWrite,
         _historyReplace = historyReplace,
+        _historyStore = historyStore,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
     _cancelRealtime = (realtimeSubscribe ?? subscribeMessages)(
@@ -84,6 +90,7 @@ class ConversationMessagesController {
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
     MessageHistoryReplace? historyReplace,
+    MessageHistoryStore? historyStore,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
@@ -92,6 +99,7 @@ class ConversationMessagesController {
         _historyRead = historyRead,
         _historyWrite = historyWrite,
         _historyReplace = historyReplace,
+        _historyStore = historyStore,
         _state = ConversationMessagesState(messages: queuedMessages);
 
   void addListener(void Function() listener) => _listeners.add(listener);
@@ -108,8 +116,10 @@ class ConversationMessagesController {
       ConversationMessagesLoad(this).loadInitialPage();
 
   CacheLoadToken _beginHistoryLoad() {
+    final scope = 'messages:$currentUserId:$conversationId';
     final token = beginScopedCacheLoad(
-      'messages:$currentUserId:$conversationId',
+      '$scope:history',
+      durableScope: scope,
     );
     _activeCacheLoads.add(token);
     return token;

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_history_cache.dart';
+import 'package:brightpath/features/messaging/data/message_history_metadata.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
@@ -604,6 +605,171 @@ void main() {
         ctrl.state.messages.any((message) => message.id == 'wasted-download'),
         isFalse,
       );
+      ctrl.dispose();
+    });
+
+    test(
+        '[R101-7 regression] restored complete cache overlaps on the newest page',
+        () async {
+      final cached = [
+        for (var i = 0; i < 120; i++)
+          _makeMessage(
+            'complete-${i.toString().padLeft(3, '0')}',
+            content: 'complete-cache-tag-$i',
+            createdAt: DateTime.utc(2026, 8, 10).add(Duration(minutes: i)),
+          ),
+      ];
+      final newest = cached.reversed.take(50).toList();
+      var offline = true;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        if (offline) throw _connectivityError();
+        if (after == null) {
+          return PaginatedMessages(
+            data: newest,
+            nextCursor: 'would-redownload-older-cache',
+            hasMore: true,
+          );
+        }
+        return PaginatedMessages(
+          data: cached.reversed.skip(50).take(limit).toList(),
+        );
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyRead: () async => CachedConversationHistory(
+          messages: cached,
+          cachedAt: DateTime.utc(2026, 8, 10),
+          metadata: MessageHistoryMetadata(
+            contiguousIds: newest.map((message) => message.id).toList(),
+          ),
+        ),
+        historyStore: (messages, {required replace, metadata}) async {},
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(ctrl.state.messages, hasLength(120));
+      expect(repo.listCalls, hasLength(1));
+
+      offline = false;
+      reconnect();
+      for (var i = 0; i < 30; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(2));
+      expect(repo.listCalls.map((call) => call.after), [null, null]);
+      expect(repo.listCalls.every((call) => call.limit == 50), isTrue);
+      expect(ctrl.state.messages, hasLength(120));
+      expect(ctrl.state.messages.map((message) => message.id).toSet(),
+          cached.map((message) => message.id).toSet());
+      expect(
+        ctrl.state.messages
+            .singleWhere((message) => message.id == 'complete-119')
+            .content,
+        'complete-cache-tag-119',
+      );
+      ctrl.dispose();
+    });
+
+    test('[R101-7] bounded backfill resumes from its durable continuation',
+        () async {
+      final server = [
+        for (var i = 201; i >= 0; i--)
+          _makeMessage(
+            'bounded-${i.toString().padLeft(3, '0')}',
+            content: 'bounded-server-tag-$i',
+            createdAt: DateTime.utc(2026, 8, 10).add(Duration(minutes: i)),
+          ),
+      ];
+      final anchor = server.last;
+      final installed = <String, Message>{anchor.id: anchor};
+      var savedMetadata = MessageHistoryMetadata(
+        contiguousIds: [anchor.id],
+      );
+      var offline = true;
+      repo.onListMessages = ({
+        required String conversationId,
+        String? after,
+        int limit = 50,
+      }) async {
+        if (offline) throw _connectivityError();
+        final start = int.tryParse(after ?? '') ?? 0;
+        final end =
+            start + limit < server.length ? start + limit : server.length;
+        return PaginatedMessages(
+          data: server.sublist(start, end),
+          nextCursor: end < server.length ? '$end' : null,
+          hasMore: end < server.length,
+        );
+      };
+      late void Function() reconnect;
+      final ctrl = ConversationMessagesController(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        historyRead: () async => CachedConversationHistory(
+          messages: installed.values.toList(),
+          cachedAt: DateTime.utc(2026, 8, 10),
+          metadata: savedMetadata,
+        ),
+        historyStore: (messages, {required replace, metadata}) async {
+          if (replace) installed.clear();
+          for (final message in messages) {
+            installed[message.id] = message;
+          }
+          if (metadata != null) savedMetadata = metadata;
+        },
+        realtimeSubscribe: (_, __, onReconnect) {
+          reconnect = onReconnect;
+          return () async {};
+        },
+      );
+      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      offline = false;
+      reconnect();
+      for (var i = 0; i < 100 && savedMetadata.backfillCursor != '200'; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(5));
+      expect(repo.listCalls.map((call) => call.after), [
+        null,
+        null,
+        '50',
+        '100',
+        '150',
+      ]);
+      expect(savedMetadata.backfillCursor, '200');
+      expect(installed, hasLength(201));
+      expect(installed.containsKey('bounded-001'), isFalse);
+
+      reconnect();
+      for (var i = 0; i < 100 && savedMetadata.backfillCursor != null; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(repo.listCalls, hasLength(6));
+      expect(repo.listCalls.last.after, '200');
+      expect(repo.listCalls.every((call) => call.limit == 50), isTrue);
+      expect(savedMetadata.backfillCursor, isNull);
+      expect(installed, hasLength(202));
+      expect(
+          installed.keys.toSet(), server.map((message) => message.id).toSet());
+      expect(installed['bounded-001']?.content, 'bounded-server-tag-1');
       ctrl.dispose();
     });
 

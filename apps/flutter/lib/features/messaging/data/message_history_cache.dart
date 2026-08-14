@@ -5,21 +5,29 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/messages_dao.dart';
 import '../models/message_models.dart';
+import 'message_history_metadata.dart';
 
 typedef MessageHistoryRead = Future<CachedConversationHistory> Function();
 typedef MessageHistoryWrite = Future<void> Function(Iterable<Message> messages);
 typedef MessageHistoryReplace = Future<void> Function(
   Iterable<Message> messages,
 );
+typedef MessageHistoryStore = Future<void> Function(
+  Iterable<Message> messages, {
+  required bool replace,
+  MessageHistoryMetadata? metadata,
+});
 
 class CachedConversationHistory {
   const CachedConversationHistory({
     required this.messages,
     required this.cachedAt,
+    this.metadata = const MessageHistoryMetadata(),
   });
 
   final List<Message> messages;
   final DateTime? cachedAt;
+  final MessageHistoryMetadata metadata;
 
   bool get isAvailable => cachedAt != null;
 }
@@ -42,6 +50,7 @@ class MessageHistoryCache {
     final records = await _dao.getAllForTenant(tenantId);
     final messages = <Message>[];
     DateTime? cachedAt;
+    var metadata = const MessageHistoryMetadata();
     for (final record in records) {
       if (!record.id.startsWith(prefix)) continue;
       final syncedAt = record.syncedAt;
@@ -49,7 +58,10 @@ class MessageHistoryCache {
           (cachedAt == null || syncedAt.isAfter(cachedAt))) {
         cachedAt = syncedAt;
       }
-      if (record.id == markerId) continue;
+      if (record.id == markerId) {
+        metadata = MessageHistoryMetadata.fromMarkerJson(record.data);
+        continue;
+      }
       try {
         messages.add(
           Message.fromJson(
@@ -61,7 +73,11 @@ class MessageHistoryCache {
       }
     }
     messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    return CachedConversationHistory(messages: messages, cachedAt: cachedAt);
+    return CachedConversationHistory(
+      messages: messages,
+      cachedAt: cachedAt,
+      metadata: metadata,
+    );
   }
 
   Future<void> store({
@@ -70,18 +86,25 @@ class MessageHistoryCache {
     required String conversationId,
     required Iterable<Message> messages,
     bool replace = false,
+    MessageHistoryMetadata? metadata,
   }) async {
     final prefix = _scopePrefix(tenantId, userId, conversationId);
     final syncedAt = DateTime.now().toUtc();
-    final records = <CachedMessagesCompanion>[
-      CachedMessagesCompanion(
-        id: Value('$prefix#synced'),
-        data: const Value('{"_brightpath_message_sync":true}'),
-        tenantId: Value(tenantId),
-        syncedAt: Value(syncedAt),
-      ),
-    ];
-    for (final message in messages) {
+    final messageList = messages.toList(growable: false);
+    final records = <CachedMessagesCompanion>[];
+    if (metadata != null || replace || messageList.isEmpty) {
+      records.add(
+        CachedMessagesCompanion(
+          id: Value('$prefix#synced'),
+          data: Value(
+            (metadata ?? const MessageHistoryMetadata()).toMarkerJson(),
+          ),
+          tenantId: Value(tenantId),
+          syncedAt: Value(syncedAt),
+        ),
+      );
+    }
+    for (final message in messageList) {
       if (message.conversationId != conversationId) continue;
       records.add(
         CachedMessagesCompanion(
@@ -94,7 +117,7 @@ class MessageHistoryCache {
     }
     if (replace) {
       await _dao.replaceHistoryScope(tenantId, prefix, records);
-    } else {
+    } else if (records.isNotEmpty) {
       await _dao.upsertFromApi(records);
     }
   }

@@ -11,10 +11,14 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         limit: 50,
       );
       _fullRefreshRows.addAll(result.data);
+      final metadata = _historyMetadata.withContiguous(
+        newestContiguousMessageIds(_fullRefreshRows),
+      );
       await _applyHistoryBestEffort(
         messages: _fullRefreshRows,
         responseIsPartialOrCapped: result.hasMore,
         loadToken: token,
+        metadata: metadata,
       );
       if (_disposed) return;
       _contiguousHistoryIds.addAll(result.data.map((message) => message.id));
@@ -41,7 +45,7 @@ extension ConversationMessagesLoad on ConversationMessagesController {
           ? mergeConversationMessages(cached!.messages, _state.messages)
           : _state.messages;
       if (cached?.isAvailable == true) {
-        _restoreConservativeHistoryAnchor(cached!.messages);
+        _restoreHistoryEvidence(cached!);
       }
       _updateState(
         _state.copyWith(
@@ -56,7 +60,13 @@ extension ConversationMessagesLoad on ConversationMessagesController {
     }
   }
 
-  void _restoreConservativeHistoryAnchor(Iterable<Message> cached) {
+  void _restoreHistoryEvidence(CachedConversationHistory cachedHistory) {
+    _historyMetadata = cachedHistory.metadata;
+    if (cachedHistory.metadata.contiguousIds.isNotEmpty) {
+      _contiguousHistoryIds.addAll(cachedHistory.metadata.contiguousIds);
+      return;
+    }
+    final cached = cachedHistory.messages;
     Message? oldest;
     for (final message in cached) {
       if (message.id.startsWith('pending_')) continue;
@@ -80,6 +90,9 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         limit: 50,
       );
       _fullRefreshRows.addAll(result.data);
+      final metadata = _historyMetadata.withContiguous(
+        newestContiguousMessageIds(_fullRefreshRows),
+      );
       final token = _initialLoadToken;
       final canReconcile = token?.isCurrent == true;
       final writeToken = canReconcile ? token! : _beginHistoryLoad();
@@ -88,12 +101,14 @@ extension ConversationMessagesLoad on ConversationMessagesController {
           messages: _fullRefreshRows,
           responseIsPartialOrCapped: result.hasMore,
           loadToken: writeToken,
+          metadata: metadata,
         );
       } else {
         await _applyHistoryBestEffort(
           messages: result.data,
           responseIsPartialOrCapped: true,
           loadToken: writeToken,
+          metadata: metadata,
         );
         _finishHistoryLoad(writeToken);
       }
@@ -116,71 +131,5 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         _updateState(_state.copyWith(isLoadingMore: false));
       }
     }
-  }
-
-  Future<void> _backfillLatest() async {
-    if (_disposed || _state.isLoading || _isBackfilling) return;
-    _isBackfilling = true;
-    final token = _beginHistoryLoad();
-    final backfilled = <Message>[];
-    try {
-      final knownIds = Set<String>.of(_contiguousHistoryIds);
-      final seenCursors = <String>{};
-      String? after;
-      while (true) {
-        final result = await _repo.listMessages(
-          conversationId: conversationId,
-          after: after,
-          limit: 50,
-        );
-        backfilled.addAll(result.data);
-        await _applyHistoryBestEffort(
-          messages: result.data,
-          responseIsPartialOrCapped: true,
-          loadToken: token,
-        );
-        if (_disposed) return;
-
-        final reachedOverlap = firstContiguousOverlap<Message>(
-              page: result.data,
-              knownKeys: knownIds,
-              keyOf: (message) => message.id,
-            ) !=
-            null;
-        final cursor = result.nextCursor;
-        if (reachedOverlap ||
-            !result.hasMore ||
-            result.data.isEmpty ||
-            cursor == null ||
-            cursor.isEmpty ||
-            !seenCursors.add(cursor)) {
-          break;
-        }
-        after = cursor;
-      }
-      _applyBackfill(backfilled);
-      _contiguousHistoryIds.addAll(
-        backfilled
-            .where((message) => !message.id.startsWith('pending_'))
-            .map((message) => message.id),
-      );
-    } catch (error) {
-      if (!_disposed && backfilled.isNotEmpty) _applyBackfill(backfilled);
-      debugPrint('[Messages] Reconnect backfill failed: $error');
-    } finally {
-      _finishHistoryLoad(token);
-      _isBackfilling = false;
-    }
-  }
-
-  void _applyBackfill(Iterable<Message> backfilled) {
-    final messages = mergeConversationMessages(
-      backfilled.toList().reversed,
-      _state.messages,
-    )..sort((a, b) {
-        final byTime = a.createdAt.compareTo(b.createdAt);
-        return byTime != 0 ? byTime : a.id.compareTo(b.id);
-      });
-    _updateState(_state.copyWith(messages: messages));
   }
 }

@@ -4,8 +4,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
-import { toStripeAmount } from "../_shared/stripe-amount.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import {
+  stripeAmountToDecimal,
+  toStripeAmount,
+} from "../_shared/stripe-amount.ts";
+import {
+  reserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 import {
   buildStripeIntentReservationKey,
@@ -19,6 +25,13 @@ import {
   cachedStripeIntentId,
   evaluateStripeIntentRetry,
 } from "./pending-cooldown.ts";
+import {
+  buildStripeSubscriptionCollectionReference,
+  handoffStripeSubscriptionCollection,
+  retireStripeSubscriptionCollection,
+  type StripeSubscriptionCollectionIdentity,
+  type StripeSubscriptionCollectionStore,
+} from "./subscription-collection-lifecycle.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -30,6 +43,7 @@ interface PaymentIntentRequest {
 
 serve(async (req: Request) => {
   let releaseReservation: (() => Promise<void>) | null = null;
+  let retireCollectionReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -228,6 +242,10 @@ serve(async (req: Request) => {
     // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
     // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
     const amountInSmallestUnit = toStripeAmount(amount, currency);
+    const ledgerAmount = stripeAmountToDecimal(
+      amountInSmallestUnit,
+      currency,
+    );
 
     // Stripe retains an idempotency result for roughly a day. Reusing the same
     // key after payment_intent.canceled returns that unusable canceled object,
@@ -261,6 +279,9 @@ serve(async (req: Request) => {
       currency,
       retryAfterPaymentReference: lastCancelledAttempt?.payment_reference,
     });
+    const localCollectionReference = buildStripeSubscriptionCollectionReference(
+      reservationKey,
+    );
     const reservationDeps = {
       insert: async (key: string) => {
         const { error } = await supabase.from("idempotency_keys").insert(
@@ -295,6 +316,28 @@ serve(async (req: Request) => {
         return { data, error };
       },
     };
+    const collectionStore: StripeSubscriptionCollectionStore = {
+      handoff: (identity, providerReference) =>
+        supabase
+          .from("subscription_payments")
+          .update({ payment_reference: providerReference })
+          .eq("id", identity.id)
+          .eq("tenant_id", identity.tenantId)
+          .eq("invoice_id", identity.invoiceId)
+          .eq("payment_reference", identity.localReference)
+          .eq("status", "pending")
+          .select("id"),
+      retire: (identity, status, processedAt) =>
+        supabase
+          .from("subscription_payments")
+          .update({ status, processed_at: processedAt })
+          .eq("id", identity.id)
+          .eq("tenant_id", identity.tenantId)
+          .eq("invoice_id", identity.invoiceId)
+          .eq("payment_reference", identity.localReference)
+          .eq("status", "pending")
+          .select("id"),
+    };
 
     // Resolve a previously completed reservation before applying the generic
     // pending-payment cooldown. A lost response / 3DS reload must be able to
@@ -327,12 +370,9 @@ serve(async (req: Request) => {
         .maybeSingle()
       : { data: null, error: null };
 
-    // --- Double-tap prevention (mirrors initiate-mpesa-payment) ---
-    // `alreadyPaid` above only counts 'completed' rows, so an in-flight charge
-    // on ANOTHER gateway (a hanging M-Pesa STK prompt) contributes 0 and this
-    // path would mint a live PaymentIntent for the full invoice total — both
-    // legs settle and the tenant is charged twice. Fetch two rows so a cached
-    // card intent is replayed only when it is the sole pending payment.
+    // Classify an exact retry/recovery before claiming a fresh collection slot.
+    // This read is not the concurrency guard: a provider-neutral atomic
+    // reservation below is still mandatory before any Stripe effect.
     const pendingLookup = await supabase
       .from("subscription_payments")
       .select("id, payment_reference, payment_method, amount, currency")
@@ -404,7 +444,7 @@ serve(async (req: Request) => {
           .eq("payment_reference", retryDecision.paymentIntentId)
           .eq("status", "pending")
           .select("id");
-        if (cancelError || !cancelledRows?.length) {
+        if (cancelError || cancelledRows?.length !== 1) {
           throw new Error(
             cancelError?.message ?? "Canceled payment matched no pending row",
           );
@@ -536,6 +576,73 @@ serve(async (req: Request) => {
     releaseReservation = () =>
       releaseStripeIntentReservation(reservationDeps, reservationKey);
 
+    // Claim the same provider-neutral subscription collection reservation used
+    // by M-Pesa, Airtel, and MTN. The tagged row is durable before Stripe is
+    // called, and the invoice-level partial unique index arbitrates even if two
+    // isolates somehow bypass the short identifier lock.
+    const collectionReservation = await reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
+      tenantId: userTenantId ?? "",
+      invoiceId: invoice_id,
+      amount: ledgerAmount,
+      currency,
+      paymentMethod: "card",
+      paymentReference: localCollectionReference,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId ?? "")
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(2),
+      readReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId ?? "")
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", localCollectionReference)
+          .eq("status", "pending")
+          .limit(2),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
+    });
+    if (!collectionReservation.allowed) {
+      await releaseReservation();
+      releaseReservation = null;
+      return new Response(
+        JSON.stringify({
+          error:
+            "Another payment provider already reserved this invoice. Complete or cancel it before retrying.",
+          code: "PAYMENT_IN_PROGRESS",
+        }),
+        {
+          status: 409,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const collectionIdentity: StripeSubscriptionCollectionIdentity = {
+      id: collectionReservation.value.id,
+      tenantId: userTenantId ?? "",
+      invoiceId: invoice_id,
+      localReference: localCollectionReference,
+    };
+    retireCollectionReservation = () =>
+      retireStripeSubscriptionCollection(
+        collectionStore,
+        collectionIdentity,
+        "failed",
+      );
+
     // Production: Create actual Stripe Payment Intent
     const stripe = new Stripe(stripeSecretKey, {
       apiVersion: "2023-10-16",
@@ -558,51 +665,15 @@ serve(async (req: Request) => {
       { idempotencyKey: reservationKey },
     );
 
-    // R10-11: the Stripe PaymentIntent is now LIVE (the client_secret below
-    // lets the payer confirm the charge). supabase-js .insert() RESOLVES with
-    // { error } on a DB/RLS failure (it does NOT throw), so a bare unchecked
-    // insert would silently lose the pending row while still returning success
-    // — the payer confirms, money is collected, and stripe-webhook has no row
-    // to reconcile against. Mirror the round-7 finance-momo two-phase guard:
-    // capture the error, log the orphaned reference, and surface a failure
-    // instead of a false success.
-    const pendingInsert = await supabase
-      .from("subscription_payments")
-      .insert({
-        invoice_id,
-        amount,
-        currency: currency.toLowerCase(),
-        payment_method: "card",
-        payment_reference: paymentIntent.id,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "Stripe PaymentIntent",
-      invoiceId: invoice_id,
-      tenantId: userTenantId,
-      reference: paymentIntent.id,
-    });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
-      await releaseReservation();
-      releaseReservation = null;
-      return new Response(
-        JSON.stringify({
-          error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: paymentIntent.id,
-        }),
-        {
-          status: 502,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
+    // Hand the exact pre-provider row to Stripe's canonical reference. Every
+    // supabase-js write result is checked; a missing/errored handoff cannot be
+    // mistaken for a successful ledger transition.
+    await handoffStripeSubscriptionCollection(
+      collectionStore,
+      collectionIdentity,
+      paymentIntent.id,
+    );
+    retireCollectionReservation = null;
 
     const responsePayload = {
       success: true,
@@ -637,6 +708,16 @@ serve(async (req: Request) => {
       },
     );
   } catch (error) {
+    if (retireCollectionReservation) {
+      try {
+        await retireCollectionReservation();
+      } catch (retirementError) {
+        console.error(
+          "Stripe subscription collection retirement error:",
+          retirementError,
+        );
+      }
+    }
     if (releaseReservation) {
       try {
         await releaseReservation();

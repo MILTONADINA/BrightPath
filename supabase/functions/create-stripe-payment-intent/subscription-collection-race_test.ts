@@ -1,6 +1,4 @@
-import {
-  assertEquals,
-} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import type { IdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import {
   reserveSubscriptionCollection,
@@ -109,7 +107,9 @@ function reservationOptions(input: {
 }
 
 async function stripeReservesBeforeProvider(): Promise<boolean> {
-  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
   const reservationAt = source.indexOf("reserveSubscriptionCollection({");
   const providerAt = source.indexOf("paymentIntents.create");
   return reservationAt >= 0 && providerAt > reservationAt;

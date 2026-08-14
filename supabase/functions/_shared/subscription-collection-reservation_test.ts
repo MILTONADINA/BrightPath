@@ -435,3 +435,90 @@ Deno.test("reservation transitions require the exact tagged row", async () => {
     );
   }
 });
+
+Deno.test("the database unique winner cleanly blocks a second isolate before provider effects", async () => {
+  const pending: SubscriptionCollectionInsert[] = [];
+  const insertedIds: string[] = [];
+  const readBarrier = Promise.withResolvers<void>();
+  let reads = 0;
+
+  const isolateOptions = (paymentMethod: string, paymentReference: string) =>
+    reservationOptions(pending, insertedIds, {
+      lockStore: new MemoryLockStore(),
+      paymentMethod,
+      paymentReference,
+      readPending: async () => {
+        reads += 1;
+        if (reads === 2) readBarrier.resolve();
+        await readBarrier.promise;
+        // Both isolates observed the same empty pre-insert snapshot.
+        return { data: [], error: null };
+      },
+      readReservation: () =>
+        Promise.resolve({
+          data: pending.flatMap((row, index) =>
+            row.payment_reference === paymentReference
+              ? [{
+                id: insertedIds[index],
+                payment_reference: row.payment_reference,
+              }]
+              : []
+          ),
+          error: null,
+        }),
+      insertPending: (row: SubscriptionCollectionInsert) => {
+        if (
+          pending.some((existing) =>
+            existing.tenant_id === row.tenant_id &&
+            existing.invoice_id === row.invoice_id &&
+            existing.status === "pending"
+          )
+        ) {
+          return Promise.resolve({
+            data: null,
+            error: {
+              code: "23505",
+              message:
+                'duplicate key violates "uniq_subscription_payments_one_pending_per_invoice"',
+            },
+          });
+        }
+        const id = `database-winner-${paymentReference}`;
+        insertedIds.push(id);
+        pending.push(row);
+        return Promise.resolve({
+          data: { id, payment_reference: row.payment_reference },
+          error: null,
+        });
+      },
+    });
+
+  const outcomes = await Promise.all([
+    reserveSubscriptionCollection(
+      isolateOptions("card", "stripe-tagged-isolate-431"),
+    ),
+    reserveSubscriptionCollection(
+      isolateOptions("mpesa", "mpesa-tagged-isolate-431"),
+    ),
+  ]);
+  const authorizedProviderCalls = outcomes.flatMap((outcome) =>
+    outcome.allowed ? [outcome.value.payment_reference] : []
+  );
+
+  assertEquals(authorizedProviderCalls.length, 1);
+  assertEquals(outcomes.filter((outcome) => !outcome.allowed).length, 1);
+  assertEquals(pending.length, 1);
+  assertEquals(pending[0], {
+    invoice_id: "invoice-a",
+    tenant_id: "tenant-a",
+    amount: 725,
+    currency: "KES",
+    payment_method: pending[0].payment_method,
+    payment_reference: authorizedProviderCalls[0],
+    status: "pending",
+  });
+  assertEquals(
+    ["card", "mpesa"].includes(pending[0].payment_method),
+    true,
+  );
+});

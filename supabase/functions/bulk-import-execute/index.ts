@@ -721,6 +721,8 @@ async function importStaff(
   await deliverAccountSetupOrRollback(
     supabase,
     {
+      accountId: authUser.user.id,
+      tenantId,
       email,
       role: targetRole,
       frontendUrl: accountSetup.frontendUrl,
@@ -889,6 +891,8 @@ async function importParent(
   await deliverAccountSetupOrRollback(
     supabase,
     {
+      accountId: authUser.user.id,
+      tenantId,
       email,
       role: "parent",
       frontendUrl: accountSetup.frontendUrl,

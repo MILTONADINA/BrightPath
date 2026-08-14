@@ -278,6 +278,7 @@ serve(async (req) => {
           ? { delivered: true }
           : invitationCreated
           ? await dispatchPrincipalInvitation(serviceClient, serviceKey, {
+            tenantId: context.tenantId,
             email: school.principal_email,
             token,
             schoolName: school.name,

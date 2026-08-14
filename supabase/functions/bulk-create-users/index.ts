@@ -412,6 +412,8 @@ serve(async (req: Request) => {
           await deliverAccountSetupOrRollback(
             supabase,
             {
+              accountId: authData.user.id,
+              tenantId: profile.tenant_id,
               email: userRecord.email,
               role: userRecord.role,
               frontendUrl,

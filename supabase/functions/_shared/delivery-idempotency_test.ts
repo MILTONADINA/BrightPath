@@ -260,6 +260,7 @@ Deno.test("all raw provider dispatches reserve before their network effect", asy
       ["send-sms", "fetch("],
       ["send-email-ses", "client.send(command)"],
       ["send-whatsapp", "const response = await fetch("],
+      ["send-invitation-email", "fetch("],
     ] as const
   ) {
     const source = await Deno.readTextFile(

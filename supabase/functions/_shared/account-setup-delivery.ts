@@ -32,6 +32,8 @@ export interface AccountSetupDeliveryClient {
 }
 
 export interface AccountSetupDeliveryParams {
+  accountId: string;
+  tenantId: string;
   email: string;
   role: string;
   frontendUrl: string;
@@ -39,7 +41,11 @@ export interface AccountSetupDeliveryParams {
 }
 
 export class AccountSetupDeliveryError extends Error {
-  constructor(readonly stage: "link" | "delivery", message: string) {
+  constructor(
+    readonly stage: "link" | "delivery",
+    readonly certainty: "definite" | "in_doubt",
+    message: string,
+  ) {
     super(message);
     this.name = "AccountSetupDeliveryError";
   }
@@ -58,6 +64,7 @@ export async function deliverAccountSetupLink(
   if (!params.serviceKey) {
     throw new AccountSetupDeliveryError(
       "delivery",
+      "definite",
       "Account setup service credential is unavailable",
     );
   }
@@ -69,12 +76,14 @@ export async function deliverAccountSetupLink(
   } catch {
     throw new AccountSetupDeliveryError(
       "link",
+      "definite",
       "Account setup redirect URL is unavailable",
     );
   }
   if (frontendUrl.protocol !== "https:" && frontendUrl.protocol !== "http:") {
     throw new AccountSetupDeliveryError(
       "link",
+      "definite",
       "Account setup redirect URL is unavailable",
     );
   }
@@ -89,6 +98,7 @@ export async function deliverAccountSetupLink(
   } catch {
     throw new AccountSetupDeliveryError(
       "link",
+      "definite",
       "Account setup link generation failed",
     );
   }
@@ -97,6 +107,7 @@ export async function deliverAccountSetupLink(
   if (linkResult.error || !actionLink) {
     throw new AccountSetupDeliveryError(
       "link",
+      "definite",
       "Account setup link generation failed",
     );
   }
@@ -104,16 +115,21 @@ export async function deliverAccountSetupLink(
   let sendResult: AccountSetupSendResult;
   try {
     sendResult = await client.functions.invoke("send-invitation-email", {
-      headers: { Authorization: `Bearer ${params.serviceKey}` },
       body: {
+        tenant_id: params.tenantId,
         email,
         invitation_url: actionLink,
         role: params.role,
+      },
+      headers: {
+        Authorization: `Bearer ${params.serviceKey}`,
+        "x-idempotency-key": `account-setup:${params.accountId}`,
       },
     });
   } catch {
     throw new AccountSetupDeliveryError(
       "delivery",
+      "in_doubt",
       "Account setup email delivery failed",
     );
   }
@@ -121,22 +137,51 @@ export async function deliverAccountSetupLink(
   const acknowledgement = sendResult.data as {
     success?: boolean;
     simulation?: boolean;
+    in_doubt?: boolean;
   } | null;
+  if (sendResult.error) {
+    throw new AccountSetupDeliveryError(
+      "delivery",
+      await deliveryFailureCertainty(sendResult.error),
+      "Account setup email delivery failed",
+    );
+  }
   if (
-    sendResult.error || acknowledgement?.success !== true ||
-    acknowledgement.simulation === true
+    acknowledgement?.success !== true || acknowledgement.simulation === true
   ) {
     throw new AccountSetupDeliveryError(
       "delivery",
+      acknowledgement?.in_doubt === true || acknowledgement === null
+        ? "in_doubt"
+        : "definite",
       "Account setup email delivery failed",
     );
   }
 }
 
+async function deliveryFailureCertainty(
+  error: unknown,
+): Promise<"definite" | "in_doubt"> {
+  if (!error || typeof error !== "object" || !("context" in error)) {
+    // A nested invocation transport error may occur after the mailer/provider
+    // accepted the request. Without an HTTP response, deletion is unsafe.
+    return "in_doubt";
+  }
+  const context = (error as { context?: unknown }).context;
+  if (!(context instanceof Response)) return "in_doubt";
+  if (context.status === 409) return "in_doubt";
+  // These statuses are emitted before provider acceptance (validation/auth/
+  // configuration) or after an explicit provider rejection (502).
+  if (
+    [400, 401, 403, 422, 502, 503].includes(context.status)
+  ) return "definite";
+  return "in_doubt";
+}
+
 /**
- * Provisioning is successful only after secure setup delivery. Any generation
- * or delivery failure invokes the caller's resource-aware compensation before
- * the failure propagates to the per-row tally.
+ * Provisioning is successful only after secure setup delivery. Compensate only
+ * failures proven to precede provider acceptance. An ambiguous response keeps
+ * the account and its durable replay reservation intact for reconciliation.
  */
 export async function deliverAccountSetupOrRollback(
   client: AccountSetupDeliveryClient,
@@ -146,7 +191,12 @@ export async function deliverAccountSetupOrRollback(
   try {
     await deliverAccountSetupLink(client, params);
   } catch (error) {
-    await rollback();
+    if (
+      error instanceof AccountSetupDeliveryError &&
+      error.certainty === "definite"
+    ) {
+      await rollback();
+    }
     throw error;
   }
 }

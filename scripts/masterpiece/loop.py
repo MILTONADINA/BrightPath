@@ -118,9 +118,21 @@ def render_common(state, tests_line, commits):
     fixed = state["fixed_titles"]
     fixed_txt = "; ".join(t for t in fixed[-160:])
     budget = state["harness"]["angle_file_budget"]
+    mode = state.get("next_round_plan", {}).get("mode", "fresh_sweep")
+    if mode == "repeat_sweep":
+        head = f"""=== ROUND {state['round']} — REPEAT SWEEP (THE STOP TEST) ===
+You are re-running the PREVIOUS round's exact question against a tree whose
+findings have since been fixed. This is not a new hunt for new territory — it
+is the convergence test. Zero here means two things at once: the fixes HELD,
+and they INJECTED NOTHING. So spend your budget re-walking the paths the last
+round flagged AND the code that changed around them, not on unrelated modules.
+A regression introduced by last round's fix is the single most valuable thing
+you can find — 8 of 12 findings in one earlier round were exactly that."""
+    else:
+        head = f"=== ROUND {state['round']} — FRESH WHOLE-PLATFORM SATURATION AUDIT ==="
     return f"""AUTHORIZED pre-launch defensive-security and correctness audit of our OWN codebase. Repo /Users/milto/Projects/BrightPath, branch agent/land-dependabot-222-225. READ-ONLY — you cannot write files; do not try.
 
-=== ROUND {state['round']} — FRESH WHOLE-PLATFORM SATURATION AUDIT ===
+{head}
 Base: {commits} commits, verified green: {tests_line}, ci-local-gates ALL PASS.
 Consecutive zero-finding rounds so far: {state['consecutive_zero_rounds']} (loop stops at {state['stop_after_consecutive_zeros']}).
 

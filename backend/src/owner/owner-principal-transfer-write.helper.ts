@@ -6,6 +6,7 @@ import {
 import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
+import { resolveTransferablePrincipalAssignment } from '../auth/principal-transfer-role.helper';
 
 /** Create one tenant-safe, idempotent owner principal-transfer request. */
 export async function createOwnerPrincipalTransferRequest(
@@ -46,6 +47,11 @@ export async function createOwnerPrincipalTransferRequest(
     tenantId,
     fromPrincipalId,
     'Source',
+  );
+  await resolveTransferablePrincipalAssignment(
+    prisma,
+    tenantId,
+    fromPrincipalId,
   );
   await assertActivePrincipalMember(
     prisma,

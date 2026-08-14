@@ -6,7 +6,10 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
+import {
+  resolveTransferablePrincipalAssignment,
+  transferResolvedPrincipalAssignment,
+} from '../auth/principal-transfer-role.helper';
 
 @Injectable()
 export class PlatformTransfersService {
@@ -93,24 +96,14 @@ export class PlatformTransfersService {
 
     const newStatus = action === 'approve' ? 'approved' : 'rejected';
 
-    // On approval, confirm the source user actually holds a principal role at
-    // this tenant before swapping it — otherwise the "transfer" silently just
-    // grants the target a principal role with no basis.
-    if (action === 'approve') {
-      const sourceRole = await this.prisma.user_roles.findFirst({
-        where: {
-          user_id: request.from_principal_id,
-          role: { contains: 'principal' },
-          tenant_id: request.tenant_id,
-        },
-        select: { id: true },
-      });
-      if (!sourceRole) {
-        throw new BadRequestException(
-          'Source user is not currently a principal of this tenant',
-        );
-      }
-    }
+    const sourceAssignment =
+      action === 'approve'
+        ? await resolveTransferablePrincipalAssignment(
+            this.prisma,
+            request.tenant_id,
+            request.from_principal_id,
+          )
+        : null;
 
     await this.prisma.$transaction(async (tx) => {
       // TOCTOU: the pending check above is advisory. Guard the flip atomically
@@ -132,27 +125,13 @@ export class PlatformTransfersService {
       }
 
       if (action === 'approve') {
-        await assertActivePrincipalMember(
+        await transferResolvedPrincipalAssignment(
           tx,
           request.tenant_id,
+          request.from_principal_id,
           request.to_principal_id,
-          'Target',
+          sourceAssignment!,
         );
-        await tx.user_roles.deleteMany({
-          where: {
-            user_id: request.from_principal_id,
-            role: { contains: 'principal' },
-            tenant_id: request.tenant_id,
-          },
-        });
-
-        await tx.user_roles.create({
-          data: {
-            user_id: request.to_principal_id,
-            role: 'principal',
-            tenant_id: request.tenant_id,
-          },
-        });
 
         try {
           await tx.$executeRaw`
@@ -160,7 +139,7 @@ export class PlatformTransfersService {
             VALUES (
               ${request.tenant_id}::uuid,
               ${request.to_principal_id}::uuid,
-              'principal',
+              ${sourceAssignment!.role},
               'granted',
               ${reviewerId}::uuid,
               ${`Principal transfer approved: ${request.reason}`}

@@ -8,7 +8,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
+import {
+  resolveTransferablePrincipalAssignment,
+  transferResolvedPrincipalAssignment,
+} from '../auth/principal-transfer-role.helper';
 
 /**
  * Caller-tenant principal-transfer-request decisions, backed by the existing
@@ -77,21 +80,13 @@ export class OrganizationTransferWriteService {
 
     const newStatus = approved ? 'approved' : 'rejected';
 
-    if (approved) {
-      const sourceRole = await this.prisma.user_roles.findFirst({
-        where: {
-          user_id: request.from_principal_id,
-          role: { contains: 'principal' },
-          tenant_id: tenantId,
-        },
-        select: { id: true },
-      });
-      if (!sourceRole) {
-        throw new BadRequestException(
-          'Source user is not currently a principal of this tenant',
-        );
-      }
-    }
+    const sourceAssignment = approved
+      ? await resolveTransferablePrincipalAssignment(
+          this.prisma,
+          tenantId,
+          request.from_principal_id,
+        )
+      : null;
 
     // TOCTOU: the pending check above is advisory only. Move the real guard
     // INTO the tx as a compare-and-set keyed on the source state — updateMany
@@ -116,26 +111,13 @@ export class OrganizationTransferWriteService {
         }
 
         if (approved) {
-          await assertActivePrincipalMember(
+          await transferResolvedPrincipalAssignment(
             tx,
             tenantId,
+            request.from_principal_id,
             request.to_principal_id,
-            'Target',
+            sourceAssignment!,
           );
-          await tx.user_roles.deleteMany({
-            where: {
-              user_id: request.from_principal_id,
-              role: { contains: 'principal' },
-              tenant_id: tenantId,
-            },
-          });
-          await tx.user_roles.create({
-            data: {
-              user_id: request.to_principal_id,
-              role: 'principal',
-              tenant_id: tenantId,
-            },
-          });
         }
       });
     } catch (e) {

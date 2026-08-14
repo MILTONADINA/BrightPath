@@ -22,6 +22,7 @@ describe('OwnerBilling', () => {
       findFirst: jest.Mock;
       findMany: jest.Mock;
     };
+    user_roles: { findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
     organizations: { findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
@@ -45,6 +46,13 @@ describe('OwnerBilling', () => {
         create: jest.fn(),
         findFirst: jest.fn(),
         findMany: jest.fn(),
+      },
+      user_roles: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'source-principal-role',
+          role: 'principal',
+          organization_id: null,
+        }),
       },
       profiles: { findMany: jest.fn() },
       organizations: { findMany: jest.fn() },

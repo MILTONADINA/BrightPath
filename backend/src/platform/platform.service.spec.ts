@@ -1054,7 +1054,11 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
         create: jest.fn(),
         // source user holds a principal role by default; reject test overrides
-        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'role-1',
+          role: 'principal',
+          organization_id: null,
+        }),
       };
       prisma.$transaction = jest.fn((cb: any) => cb(prisma));
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
@@ -1109,7 +1113,7 @@ describe('PlatformService', () => {
       prisma.principal_transfer_requests.updateMany.mockResolvedValue({
         count: 1,
       });
-      prisma.user_roles.deleteMany.mockResolvedValue({});
+      prisma.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       prisma.user_roles.create.mockResolvedValue({});
 
       const result = await service.reviewTransferRequest(
@@ -1475,9 +1479,13 @@ describe('PlatformService', () => {
         findMany: jest.fn(),
       };
       prisma.user_roles = {
-        deleteMany: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({}),
-        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'role-1',
+          role: 'principal',
+          organization_id: null,
+        }),
       };
       prisma.$queryRaw = jest
         .fn()

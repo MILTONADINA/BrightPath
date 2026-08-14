@@ -22,6 +22,13 @@ describe('OwnerBillingService', () => {
         create: jest.fn(),
         findFirst: jest.fn(),
       },
+      user_roles: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'source-principal-role',
+          role: 'principal',
+          organization_id: null,
+        }),
+      },
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
@@ -163,6 +170,82 @@ describe('OwnerBillingService', () => {
       expect(data.from_principal_id).toBe('cur-explicit');
       expect(data.reason).toBe('Restructure');
       expect(data.effective_date).toEqual(new Date('2026-09-01'));
+    });
+
+    it('rejects a deputy-principal-only source before creating a request', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.user_roles.findFirst.mockResolvedValueOnce({
+        id: 'deputy-role-row',
+        role: 'deputy_principal',
+        organization_id: 'org-1',
+      });
+      prisma.principal_transfer_requests.create.mockResolvedValueOnce({
+        id: 'illicit-deputy-transfer-request',
+      });
+
+      await expect(
+        service.createPrincipalTransferRequest(
+          { ...dto, currentPrincipalId: 'deputy-only' },
+          T,
+        ),
+      ).rejects.toThrow('Source user is not currently a principal');
+
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.user_roles.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.principal_transfer_requests.create).toHaveBeenCalledTimes(
+        0,
+      );
+    });
+
+    it('preserves a TVET principal as a valid transfer source', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.user_roles.findFirst.mockResolvedValueOnce({
+        id: 'tvet-role-row',
+        role: 'tvet_principal',
+        organization_id: 'tvet-org',
+      });
+      prisma.principal_transfer_requests.create.mockResolvedValueOnce({
+        id: 'tvet-transfer-request',
+        from_principal_id: 'tvet-source',
+        to_principal_id: 'new-1',
+      });
+
+      const out = await service.createPrincipalTransferRequest(
+        { ...dto, currentPrincipalId: 'tvet-source' },
+        T,
+      );
+
+      expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'tvet-source',
+          tenant_id: T,
+          role: { in: ['principal', 'tvet_principal'] },
+        },
+        select: { id: true, role: true, organization_id: true },
+        orderBy: [{ role: 'asc' }, { created_at: 'asc' }, { id: 'asc' }],
+      });
+      expect(prisma.principal_transfer_requests.create).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(
+        prisma.principal_transfer_requests.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        tenant_id: T,
+        from_principal_id: 'tvet-source',
+        to_principal_id: 'new-1',
+        status: 'pending',
+      });
+      expect(out).toEqual({
+        id: 'tvet-transfer-request',
+        from_principal_id: 'tvet-source',
+        to_principal_id: 'new-1',
+      });
     });
 
     it('rejects an explicit source principal who is not active staff in the tenant', async () => {

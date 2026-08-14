@@ -122,9 +122,9 @@
       "rule": "a user-visible control that does nothing \u2014 a filter/selector whose value is never applied, an Undo whose callback is empty, a checkbox with no effect. The user believes they acted. Seen: platform revenue time-range selector, attendance Undo, invoice delivery checkboxes. HUNT: every interactive control must be traced to a real effect; if none exists, WIRE IT or REMOVE IT \u2014 never leave it visible."
     },
     {
-      "class": "zero-decimal-currency-unit",
-      "seen": 4,
-      "rule": "KES/UGX/TZS are ZERO-DECIMAL: the provider's minor unit EQUALS the major unit, so the usual *100 or /100 is wrong and silently changes the amount by 100x. Seen: Stripe UGX charge 100x undercharge, KES/TZS refund over-reversal, fractional refund rounding, portal receivable labelling. HUNT: every place an amount crosses a provider boundary must branch on the currency's actual exponent, never assume 2dp."
+      "class": "currency-unit-is-per-provider",
+      "seen": 5,
+      "rule": "money units are defined by the PROVIDER, not by the currency alone, and not by ISO. The SAME currency takes different integers at different providers. Verified against this codebase: M-Pesa/Daraja takes WHOLE KES (no *100); Stripe treats KES and TZS as ordinary 2-decimal (so *100 IS correct); Stripe's true zero-decimal set is bif/clp/djf/gnf/jpy/kmf/krw/mga/pyg/rwf/vnd/vuv/xaf/xof/xpf; Stripe's three-decimal set is bhd/jod/kwd/omr/tnd; and ISK+UGX are a documented Stripe SPECIAL CASE \u2014 provider integers are x100 AND must be divisible by 100, while the local ledger stays in whole major units. NEVER 'fix' a *100 by reasoning from the currency name. Read the provider's exponent table (supabase/functions/_shared/stripe-amount.ts) and the ledger's own unit, then branch. CORRECTION: an earlier version of THIS rule claimed KES/UGX/TZS were flatly zero-decimal. That was wrong and would have caused a 100x UNDERCHARGE on Stripe KES. A lesson in this list can itself be a defect \u2014 when a fix contradicts a rule here, verify the rule before trusting it."
     },
     {
       "class": "instance-fixed-class-open",

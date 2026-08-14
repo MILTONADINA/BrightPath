@@ -140,6 +140,25 @@ describe('TVET instructor object scope', () => {
       },
       select: { id: true },
     });
+    expect(prisma.competency_units.findFirst).toHaveBeenCalledWith({
+      where: { id: 'unit-tagged-own', tenant_id: TENANT_ID },
+      select: { id: true, program_id: true },
+    });
+    expect(prisma.student_program_enrollments.findFirst).toHaveBeenCalledWith({
+      where: { id: 'enrollment-tagged-own', tenant_id: TENANT_ID },
+      select: { id: true, student_id: true, program_id: true },
+    });
+    expect(
+      prisma.tvet_unit_instructor_assignments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT_ID,
+        competency_unit_id: 'unit-tagged-own',
+        instructor_id: STAFF_ID,
+        is_active: true,
+      },
+      select: { id: true },
+    });
   });
 
   it('rejects a real in-tenant enrollment belonging to another trainee', async () => {
@@ -210,11 +229,16 @@ describe('TVET instructor object scope', () => {
   });
 
   it.each([
-    ['trainees', countInstructorTrainees, 41],
-    ['pending logbooks', countInstructorPendingLogbooks, 43],
+    ['trainees', countInstructorTrainees, 41, ['e', 'u', 'a']],
+    [
+      'pending logbooks',
+      countInstructorPendingLogbooks,
+      43,
+      ['l', 'ia', 'e', 'u', 'a'],
+    ],
   ])(
     'scopes the full-set %s count by tenant, instructor, and active assignment',
-    async (_label, count, taggedCount) => {
+    async (_label, count, taggedCount, tenantAliases) => {
       prisma.$queryRaw.mockResolvedValue([{ count: taggedCount }]);
 
       await expect(count(prisma as never, TENANT_ID, STAFF_ID)).resolves.toBe(
@@ -228,8 +252,12 @@ describe('TVET instructor object scope', () => {
       expect(sql).toContain('tvet_unit_instructor_assignments');
       expect(sql).toContain('a.instructor_id =');
       expect(sql).toContain('a.is_active = true');
-      expect(sql).toContain('a.tenant_id =');
-      expect(query.values).toContain(TENANT_ID);
+      for (const alias of tenantAliases) {
+        expect(sql).toContain(`${alias}.tenant_id =`);
+      }
+      expect(query.values.filter((value) => value === TENANT_ID)).toHaveLength(
+        tenantAliases.length,
+      );
       expect(query.values).toContain(STAFF_ID);
     },
   );

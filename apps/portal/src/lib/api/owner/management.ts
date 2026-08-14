@@ -155,12 +155,8 @@ export interface UsageSnapshot {
 }
 
 export async function fetchLatestUsageSnapshot(): Promise<UsageSnapshot> {
-  try {
-    const { data } = await backendApi.get<UsageSnapshot>('/owner/usage/latest');
-    return data;
-  } catch {
-    return { student_count: 0, storage_gb: 0 };
-  }
+  const { data } = await backendApi.get<UsageSnapshot>('/owner/usage/latest');
+  return data;
 }
 
 export async function fetchUsageHistory(tenantId: string): Promise<Array<{

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -79,70 +79,97 @@ const wrap = (ui: React.ReactElement) => (
 );
 
 describe('UsageOverageManager', () => {
-  it('renders without crashing', () => {
-    render(wrap(<UsageOverageManager />));
-    expect(screen.getByTestId('card')).toBeTruthy();
+  const usageMock = vi.mocked(fetchLatestUsageSnapshot);
+  const planMock = vi.mocked(fetchActivePlanInstance);
+  const invoiceMock = vi.mocked(generateOverageInvoice);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usageMock.mockResolvedValue({ student_count: 50, storage_gb: 5 });
+    planMock.mockResolvedValue({
+      id: 'plan1',
+      template_snapshot: { parameters: { max_students: 100, max_storage_gb: 10 } },
+    } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
+    invoiceMock.mockResolvedValue({ id: 'inv-overage' } as never);
   });
 
-  it('shows Usage Overage Management title', () => {
+  it('blocks invoice generation while the authoritative plan is still loading', async () => {
+    usageMock.mockResolvedValue({ student_count: 173, storage_gb: 24 });
+    planMock.mockReturnValue(new Promise(() => {}));
+
     render(wrap(<UsageOverageManager />));
-    expect(screen.getByText('Usage Overage Management')).toBeTruthy();
+
+    expect(await screen.findByText(/Loading verified usage and plan limits/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Generate Overage Invoice/i })).toBeDisabled();
+    expect(screen.queryByText('173 / 100 allowed')).toBeNull();
+    expect(screen.queryByText(/Usage within plan limits/i)).toBeNull();
+    expect(invoiceMock).not.toHaveBeenCalled();
   });
 
-  it('shows Monitor and bill description', () => {
+  it('shows a retryable error and blocks billing when the plan lookup fails', async () => {
+    usageMock.mockResolvedValue({ student_count: 173, storage_gb: 24 });
+    planMock.mockRejectedValue(new Error('plan service unavailable'));
+
     render(wrap(<UsageOverageManager />));
-    expect(screen.getByText(/Monitor and bill/i)).toBeTruthy();
+
+    expect(await screen.findByText('Billing data unavailable')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Retry billing data/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Generate Overage Invoice/i })).toBeDisabled();
+    expect(screen.queryByText('173 / 100 allowed')).toBeNull();
+    expect(screen.queryByText('KES 4,850')).toBeNull();
+    expect(invoiceMock).not.toHaveBeenCalled();
   });
 
-  it('shows Students section', () => {
+  it('does not turn a rejected usage snapshot into a false all-clear', async () => {
+    usageMock.mockRejectedValue(new Error('usage service unavailable'));
+
     render(wrap(<UsageOverageManager />));
-    expect(screen.getByText('Students')).toBeTruthy();
+
+    expect(await screen.findByText('Billing data unavailable')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Generate Overage Invoice/i })).toBeDisabled();
+    expect(screen.queryByText(/Usage within plan limits/i)).toBeNull();
+    expect(screen.queryByText('0 / 100 allowed')).toBeNull();
+    expect(invoiceMock).not.toHaveBeenCalled();
   });
 
-  it('shows Storage section', () => {
-    render(wrap(<UsageOverageManager />));
-    expect(screen.getByText('Storage')).toBeTruthy();
-  });
+  it('preserves a verified genuine-zero snapshot as a real all-clear', async () => {
+    usageMock.mockResolvedValue({ student_count: 0, storage_gb: 0 });
+    planMock.mockResolvedValue({
+      id: 'zero-plan',
+      template_snapshot: { parameters: { max_students: 73, max_storage_gb: 19 } },
+    } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
 
-  it('shows usage within plan limits message when no overage', () => {
     render(wrap(<UsageOverageManager />));
+
+    expect(await screen.findByText('0 / 73 allowed')).toBeTruthy();
+    expect(screen.getByText('0.0 GB / 19 GB allowed')).toBeTruthy();
     expect(screen.getByText(/Usage within plan limits/i)).toBeTruthy();
+    expect(screen.queryByText('Billing data unavailable')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Generate Overage Invoice/i })).toBeNull();
   });
 
-  it('shows no overage charges message when within limits', () => {
+  it('preserves default limits for a successfully loaded legacy plan snapshot', async () => {
+    usageMock.mockResolvedValue({ student_count: 0, storage_gb: 0 });
+    planMock.mockResolvedValue(({
+      id: 'legacy-plan', template_snapshot: {},
+    }) as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
+
     render(wrap(<UsageOverageManager />));
-    expect(screen.getByText(/No overage charges/i)).toBeTruthy();
-  });
 
-  it('does not show alert when usage is within limits', () => {
-    render(wrap(<UsageOverageManager />));
-    expect(screen.queryByTestId('alert')).toBeNull();
-  });
-
-  it('does not show Generate Overage Invoice button when no overage', () => {
-    render(wrap(<UsageOverageManager />));
-    expect(screen.queryByText(/Generate Overage Invoice/i)).toBeNull();
-  });
-
-  it('shows allowed usage display for students', () => {
-    const { container } = render(wrap(<UsageOverageManager />));
-    expect(container.textContent).toMatch(/allowed/);
-  });
-
-  it('shows storage GB display', () => {
-    render(wrap(<UsageOverageManager />));
-    expect(screen.getByText(/GB/)).toBeTruthy();
+    expect(await screen.findByText('0 / 100 allowed')).toBeTruthy();
+    expect(screen.getByText('0.0 GB / 10 GB allowed')).toBeTruthy();
+    expect(screen.getByText(/Usage within plan limits/i)).toBeTruthy();
   });
 
   describe('overage billing (money invariant)', () => {
     // Usage exceeds the plan limits (max_students 100, max_storage_gb 10):
     // 130 students -> 30 over; 12.5 GB -> 2.5 over.
     const setOverageScenario = () => {
-      (fetchLatestUsageSnapshot as ReturnType<typeof vi.fn>).mockResolvedValue({
+      usageMock.mockResolvedValue({
         student_count: 130,
         storage_gb: 12.5,
       });
-      (fetchActivePlanInstance as ReturnType<typeof vi.fn>).mockResolvedValue({
+      planMock.mockResolvedValue({
         id: 'plan1',
         template_snapshot: {
           // Canonical persisted keys. Decoy legacy keys must be ignored.
@@ -153,7 +180,7 @@ describe('UsageOverageManager', () => {
             storage_gb: 9999,
           },
         },
-      });
+      } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
     };
 
     it('the displayed total equals the sum of generateOverageInvoice item amounts', async () => {
@@ -168,10 +195,11 @@ describe('UsageOverageManager', () => {
       fireEvent.click(screen.getByText(/Generate Overage Invoice/i));
 
       await waitFor(() => {
-        expect(generateOverageInvoice as ReturnType<typeof vi.fn>).toHaveBeenCalled();
+        expect(invoiceMock).toHaveBeenCalled();
       });
 
-      const call = (generateOverageInvoice as ReturnType<typeof vi.fn>).mock.calls[0][0];
+      const call = invoiceMock.mock.calls[0][0];
+      expect(call.items.length).toBeGreaterThan(0);
       const sumOfAmounts = call.items.reduce(
         (s: number, it: { amount: number }) => s + it.amount,
         0,

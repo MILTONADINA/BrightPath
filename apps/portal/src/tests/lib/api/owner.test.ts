@@ -491,10 +491,10 @@ describe('Owner API', () => {
       expect(res.student_count).toBe(100);
     });
 
-    it('should return defaults on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchLatestUsageSnapshot();
-      expect(res).toEqual({ student_count: 0, storage_gb: 0 });
+    it('propagates an outage instead of fabricating a zero-usage snapshot', async () => {
+      mockGet.mockRejectedValue(new Error('usage snapshot unavailable'));
+
+      await expect(fetchLatestUsageSnapshot()).rejects.toThrow('usage snapshot unavailable');
     });
   });
 

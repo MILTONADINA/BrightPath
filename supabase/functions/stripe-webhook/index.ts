@@ -11,6 +11,10 @@ import {
   deriveSubscriptionInvoiceRefundStatus,
   recomputeSubscriptionInvoiceAfterRefund,
 } from "./subscription-refund-coverage.ts";
+import {
+  StripeWebhookVerificationError,
+  verifyStripeWebhookEvent,
+} from "./tenant-signing-secret.ts";
 
 export { deriveSubscriptionInvoiceRefundStatus };
 
@@ -1058,6 +1062,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
   try {
     const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (!stripeSecretKey) {
       return new Response(JSON.stringify({ error: "Stripe not configured" }), {
@@ -1074,42 +1081,43 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     const signature = req.headers.get("stripe-signature");
     const body = await req.text();
 
+    if (!signature) {
+      return new Response(JSON.stringify({ error: "Invalid signature" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     let event: Stripe.Event;
-
-    if (webhookSecret && signature) {
-      try {
-        event = await stripe.webhooks.constructEventAsync(
-          body,
-          signature,
-          webhookSecret,
-        );
-      } catch (err) {
-        console.error(
-          "Webhook signature verification failed:",
-          err instanceof Error ? err.message : String(err),
-        );
-        return new Response(JSON.stringify({ error: "Invalid signature" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    } else {
-      // SECURITY: Reject if no webhook secret configured (Fix #5)
+    try {
+      ({ event } = await verifyStripeWebhookEvent({
+        db: supabase,
+        body,
+        signature,
+        platformSecret: webhookSecret,
+        encryptionKey: Deno.env.get("ENCRYPTION_KEY"),
+        verify: (payload, header, secret) =>
+          stripe.webhooks.constructEventAsync(payload, header, secret),
+      }));
+    } catch (error) {
+      const status = error instanceof StripeWebhookVerificationError
+        ? error.status
+        : 503;
       console.error(
-        "STRIPE_WEBHOOK_SECRET not configured — rejecting unverified webhook",
+        "Webhook signature verification failed:",
+        error instanceof Error ? error.message : String(error),
       );
       return new Response(
-        JSON.stringify({ error: "Webhook secret not configured" }),
+        JSON.stringify({
+          error: status === 400
+            ? "Invalid signature"
+            : "Webhook verification unavailable",
+        }),
         {
-          status: 500,
+          status,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
     }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // This endpoint reconciles TWO independent flows that both deliver to the
     // same Stripe account webhook:

@@ -4,6 +4,11 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const { mockPdfText, mockAutoTable } = vi.hoisted(() => ({
+  mockPdfText: vi.fn(),
+  mockAutoTable: vi.fn(),
+}));
+
 // Mock jsPDF and autoTable
 vi.mock('jspdf', () => {
   class MockJsPDF {
@@ -12,7 +17,7 @@ vi.mock('jspdf', () => {
     setFontSize = vi.fn();
     setFont = vi.fn();
     setLineWidth = vi.fn();
-    text = vi.fn();
+    text = mockPdfText;
     line = vi.fn();
     setPage = vi.fn();
     getNumberOfPages = vi.fn().mockReturnValue(1);
@@ -22,7 +27,7 @@ vi.mock('jspdf', () => {
 });
 
 vi.mock('jspdf-autotable', () => ({
-  default: vi.fn(),
+  default: mockAutoTable,
 }));
 
 vi.mock('date-fns', () => ({
@@ -44,6 +49,10 @@ const mockBackendApi = vi.mocked(backendApi);
 describe('PDFGenerator', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockBackendApi.get.mockReset();
+    mockBackendApi.get.mockResolvedValue({
+      data: { present: 0, absent: 0, late: 0, total: 0, attendanceRate: 0 },
+    });
   });
 
   describe('constructor', () => {
@@ -132,6 +141,77 @@ describe('PDFGenerator', () => {
       const generator = new PDFGenerator();
       const result = await generator.generateReportCard('stu-004', 'term-001');
       expect(result).toBeInstanceOf(Blob);
+    });
+
+    it('omits every deselected section from the generated document', async () => {
+      mockBackendApi.get.mockResolvedValueOnce({ data: mockReportData });
+
+      await new PDFGenerator().generateReportCard('stu-sections-off', 'term-001', {
+        grades: false,
+        attendance: false,
+        comments: false,
+      });
+
+      const renderedText = mockPdfText.mock.calls.flat().join('\n');
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(renderedText).not.toContain('Total Subjects');
+      expect(renderedText).not.toContain('Attendance Records');
+      expect(renderedText).not.toContain('Teacher Comments');
+      expect(renderedText).not.toContain('Excellent');
+      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves grades, attendance, and tagged comments when all sections are selected', async () => {
+      mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
+        data: url.startsWith('/attendance/')
+          ? { present: 47, absent: 2, late: 1, total: 50, attendanceRate: 94 }
+          : mockReportData,
+      }));
+
+      await new PDFGenerator().generateReportCard('stu-all-sections', 'term-001', {
+        grades: true,
+        attendance: true,
+        comments: true,
+      });
+
+      expect(mockAutoTable).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          head: [['Subject', 'Assessment', 'Score', 'Grade', 'Points']],
+        })
+      );
+      expect(mockBackendApi.get).toHaveBeenNthCalledWith(
+        2,
+        '/attendance/stats/student/stu-all-sections'
+      );
+      const renderedText = mockPdfText.mock.calls.flat().join('\n');
+      expect(renderedText).toContain('Attendance Records');
+      expect(renderedText).toContain('Present: 47');
+      expect(renderedText).toContain('Teacher Comments');
+      expect(renderedText).toContain('Mathematics: Excellent');
+      expect(renderedText).toContain('English: Good');
+    });
+
+    it('preserves only the requested content for a mixed section selection', async () => {
+      mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
+        data: url.startsWith('/attendance/')
+          ? { present: 8, absent: 1, late: 1, total: 10, attendanceRate: 80 }
+          : mockReportData,
+      }));
+
+      await new PDFGenerator().generateReportCard('stu-attendance-only', 'term-001', {
+        grades: false,
+        attendance: true,
+        comments: false,
+      });
+
+      const renderedText = mockPdfText.mock.calls.flat().join('\n');
+      expect(renderedText).toContain('Attendance Records');
+      expect(renderedText).toContain('Present: 8');
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(renderedText).not.toContain('Total Subjects');
+      expect(renderedText).not.toContain('Teacher Comments');
+      expect(renderedText).not.toContain('Excellent');
     });
   });
 

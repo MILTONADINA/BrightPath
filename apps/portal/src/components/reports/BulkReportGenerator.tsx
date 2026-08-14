@@ -37,8 +37,15 @@ export function BulkReportGenerator() {
     if (!selectedClass || !selectedTerm) return;
 
     setIsGenerating(true);
-    await generateBulkReportCards(selectedClass, selectedTerm);
-    setIsGenerating(false);
+    try {
+      await generateBulkReportCards(selectedClass, selectedTerm, {
+        grades: includeGrades,
+        attendance: includeAttendance,
+        comments: includeComments,
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -123,7 +130,7 @@ export function BulkReportGenerator() {
               <Checkbox
                 id="grades"
                 checked={includeGrades}
-                onCheckedChange={(checked) => setIncludeGrades(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeGrades(checked === true)}
               />
               <label htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Grades and Performance
@@ -133,7 +140,7 @@ export function BulkReportGenerator() {
               <Checkbox
                 id="attendance"
                 checked={includeAttendance}
-                onCheckedChange={(checked) => setIncludeAttendance(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeAttendance(checked === true)}
               />
               <label htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Attendance Records
@@ -143,7 +150,7 @@ export function BulkReportGenerator() {
               <Checkbox
                 id="comments"
                 checked={includeComments}
-                onCheckedChange={(checked) => setIncludeComments(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeComments(checked === true)}
               />
               <label htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Teacher Comments

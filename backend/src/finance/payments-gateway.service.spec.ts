@@ -109,6 +109,13 @@ describe('PaymentsGatewayService', () => {
     expect(prisma.user_roles.findMany).toHaveBeenCalled();
   });
 
+  it('findByReference rejects a tenant member with no authorized role', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([]);
+
+    expect(await service.findByReference(U, 'pi_roleless_887')).toBeNull();
+    expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+  });
+
   // ---- airtelInitiate ----
 
   it('airtelInitiate maps a successful momo result', async () => {
@@ -329,6 +336,42 @@ describe('PaymentsGatewayService', () => {
       provider_status: 'pending',
       requested_amount: '731.25',
     });
+  });
+
+  it('fails closed when the provider refund identity cannot be persisted', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-unrecorded-613',
+      payment_reference: 'pi_unrecorded_613',
+      currency: 'USD',
+      amount: 1000,
+      invoice_id: 'inv-unrecorded-613',
+      status: 'completed',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({
+      data: { id: 're_unrecorded_613', status: 'pending' },
+    });
+    prisma.$executeRaw.mockResolvedValue(0);
+
+    await expect(
+      service.stripeRefund(
+        U,
+        {
+          transactionId: 'pay-unrecorded-613',
+          payment_intent_id: 'pi_unrecorded_613',
+          amount: 613.47,
+        },
+        REFUND_OPERATION,
+      ),
+    ).resolves.toEqual({
+      success: false,
+      refund_id: '',
+      status: 'failed',
+    });
+    expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('returns and records a provider-declined refund as failed, never completed', async () => {

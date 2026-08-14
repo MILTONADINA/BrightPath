@@ -19,7 +19,7 @@ import {
 type PaymentByReference = {
   id: string;
   status: string;
-  amount: number;
+  amount: number; // justified: serialized response value; no money arithmetic
   payment_reference: string | null;
   updated_at: string;
 } | null;

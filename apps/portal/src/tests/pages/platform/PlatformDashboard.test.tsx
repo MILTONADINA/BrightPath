@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, fireEvent, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,8 +16,16 @@ vi.mock('react-router-dom', async () => {
 
 let mockPlatformData: Record<string, unknown> = {
   searchQuery: '', setSearchQuery: vi.fn(),
-  platformMetrics: undefined, tenantsList: [], paymentIssues: { count: 0, tenants: [] },
-  quotaBreaches: [], isLoading: false, criticalError: null,
+  platformMetrics: {
+    totalTenants: 41, totalActiveUsers: 52, totalStudentsManaged: 630,
+    revenueThisMonth: 74000, revenueCurrency: 'KES', revenueUnconvertedCurrencies: [],
+  },
+  tenantsList: [], paymentIssues: { count: 0, tenants: [] },
+  paymentIssuesLoading: false, paymentIssuesError: null, refetchPaymentIssues: vi.fn(),
+  quotaBreaches: [], quotaBreachesLoading: false, quotaBreachesError: null, refetchQuotaBreaches: vi.fn(),
+  systemHealth: { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: '2026-08-14T12:34:56.000Z' },
+  systemHealthLoading: false, systemHealthError: null, refetchSystemHealth: vi.fn(),
+  isLoading: false, criticalError: null,
 };
 vi.mock('@/hooks/usePlatformDashboardData', () => ({
   usePlatformDashboardData: () => mockPlatformData,
@@ -88,14 +96,106 @@ describe('PlatformDashboard', () => {
     mockNavigate.mockClear();
     mockPlatformData = {
       searchQuery: '', setSearchQuery: vi.fn(),
-      platformMetrics: undefined, tenantsList: [], paymentIssues: { count: 0, tenants: [] },
-      quotaBreaches: [], isLoading: false, criticalError: null,
+      platformMetrics: {
+        totalTenants: 41, totalActiveUsers: 52, totalStudentsManaged: 630,
+        revenueThisMonth: 74000, revenueCurrency: 'KES', revenueUnconvertedCurrencies: [],
+      },
+      tenantsList: [], paymentIssues: { count: 0, tenants: [] },
+      paymentIssuesLoading: false, paymentIssuesError: null, refetchPaymentIssues: vi.fn(),
+      quotaBreaches: [], quotaBreachesLoading: false, quotaBreachesError: null, refetchQuotaBreaches: vi.fn(),
+      systemHealth: { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: '2026-08-14T12:34:56.000Z' },
+      systemHealthLoading: false, systemHealthError: null, refetchSystemHealth: vi.fn(),
+      isLoading: false, criticalError: null,
     };
   });
 
   it('renders without crashing', () => {
     const { container } = wrap(<PlatformDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders measured health and labels unsupported adoption/performance signals as not monitored', () => {
+    wrap(<PlatformDashboard />);
+
+    expect(screen.getByText('3 / 3 healthy')).toBeTruthy();
+    expect(screen.getByText('Operational')).toBeTruthy();
+    expect(screen.queryByText('100%')).toBeNull();
+    expect(screen.queryByText('120ms')).toBeNull();
+    expect(screen.queryByText('0.01%')).toBeNull();
+    expect(screen.queryByText(/Most used: Attendance, Grades, Finance/)).toBeNull();
+    const notMonitored = screen.getAllByText('Not monitored');
+    expect(notMonitored).toHaveLength(3);
+  });
+
+  it('shows measured degraded health instead of an unconditional green state', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      systemHealth: { database: 'healthy', storage: 'down', functions: 'healthy', lastChecked: 'health-check-77' },
+    };
+
+    wrap(<PlatformDashboard />);
+
+    expect(screen.getByText('2 / 3 healthy')).toBeTruthy();
+    expect(screen.getByText('Degraded')).toBeTruthy();
+    expect(screen.queryByText('3 / 3 healthy')).toBeNull();
+  });
+
+  it('shows a retryable system-health error without a fabricated percentage', () => {
+    const refetchSystemHealth = vi.fn();
+    mockPlatformData = {
+      ...mockPlatformData,
+      systemHealth: undefined,
+      systemHealthError: new Error('health probe unavailable'),
+      refetchSystemHealth,
+    };
+
+    wrap(<PlatformDashboard />);
+
+    const alert = screen.getByText('System health unavailable').closest('[role="alert"]');
+    expect(alert).toBeTruthy();
+    expect(screen.queryByText('100%')).toBeNull();
+    expect(screen.queryByText(/healthy$/)).toBeNull();
+    fireEvent.click(within(alert as HTMLElement).getByText('Retry'));
+    expect(refetchSystemHealth).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not turn a payment-query failure into a green all-clear', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      paymentIssues: undefined,
+      paymentIssuesError: new Error('payments unavailable'),
+    };
+
+    wrap(<PlatformDashboard />);
+
+    expect(screen.getByText('Payment issue data unavailable')).toBeTruthy();
+    expect(screen.queryByText('No payment issues at this time')).toBeNull();
+  });
+
+  it('does not render a zero quota count when the quota query fails', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      quotaBreaches: undefined,
+      quotaBreachesError: new Error('quota service unavailable'),
+    };
+
+    wrap(<PlatformDashboard />);
+
+    const quotaBlock = screen.getByText('Quota Breaches').parentElement as HTMLElement;
+    expect(within(quotaBlock).getByText('Quota breach data unavailable')).toBeTruthy();
+    expect(within(quotaBlock).queryByText('0')).toBeNull();
+    expect(within(quotaBlock).queryByText('Tenants currently over limits')).toBeNull();
+  });
+
+  it('preserves verified empty payment and quota results as real empty states', () => {
+    wrap(<PlatformDashboard />);
+
+    expect(screen.getByText('No payment issues at this time')).toBeTruthy();
+    const quotaBlock = screen.getByText('Quota Breaches').parentElement as HTMLElement;
+    expect(within(quotaBlock).getByText('0')).toBeTruthy();
+    expect(within(quotaBlock).getByText('Tenants currently over limits')).toBeTruthy();
+    expect(screen.queryByText('Payment issue data unavailable')).toBeNull();
+    expect(screen.queryByText('Quota breach data unavailable')).toBeNull();
   });
 
   // R6-28: "View All Payment Issues" must not carry the unread ?filter=issues

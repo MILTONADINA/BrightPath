@@ -115,8 +115,15 @@ export async function updateScheduledJob(id: string, job: Partial<ScheduledJob>)
 }
 
 // System Health
-export async function fetchSystemHealth() {
-    const { data } = await backendApi.get<{ database: string; storage: string; functions: string; lastChecked: string }>('/platform/system/health');
+export interface PlatformSystemHealth {
+    database: string;
+    storage: string;
+    functions: string;
+    lastChecked: string;
+}
+
+export async function fetchSystemHealth(): Promise<PlatformSystemHealth> {
+    const { data } = await backendApi.get<PlatformSystemHealth>('/platform/system/health');
     return data;
 }
 

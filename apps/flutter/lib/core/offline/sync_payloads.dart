@@ -55,10 +55,15 @@ class SyncPayloads {
     required Map<String, String> studentStatuses,
     required String tenantId,
     String userId = '',
+    String? recordId,
     String? status = attendanceStatusSubmitted,
     String? baseUpdatedAt,
   }) {
-    final id = stableAttendanceRecordId(classId: classId, date: date);
+    final id = recordId ??
+        stableAttendanceRecordId(
+          classId: classId,
+          date: date,
+        );
     return SyncOperation(
       id: _uuid.v4(),
       type: SyncOperationType.create,

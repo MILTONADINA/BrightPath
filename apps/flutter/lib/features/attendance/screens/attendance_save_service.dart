@@ -5,31 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_attendance_commit.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_payloads.dart';
-import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
-import '../../../shared/utils/uuid_validation.dart';
-import 'attendance_bulk_batches.dart';
 import 'attendance_models.dart';
+import 'attendance_offline_save.dart';
+import 'attendance_online_save.dart';
+import 'attendance_save_result.dart';
 
 // showAttendanceSaveSnackBar lives in attendance_save_feedback.dart
 // (file-size budget); re-exported so existing imports keep working.
 export 'attendance_save_feedback.dart' show showAttendanceSaveSnackBar;
-
-/// Result of an attendance save operation.
-class AttendanceSaveResult {
-  final bool success;
-  final bool savedOffline;
-  final String? errorMessage;
-
-  const AttendanceSaveResult({
-    required this.success,
-    this.savedOffline = false,
-    this.errorMessage,
-  });
-}
+export 'attendance_save_result.dart';
 
 /// Posts an arbitrary JSON body to a path on [ApiClient].
 typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
@@ -39,9 +27,6 @@ typedef IsOnline = bool Function();
 
 /// Returns the active tenant id, or null if none.
 typedef TenantIdProvider = String? Function();
-
-/// Enqueues a single sync operation for later replay.
-typedef EnqueueSync = Future<void> Function(SyncOperation operation);
 
 const _validAttendanceStatuses = {'present', 'absent', 'late', 'excused'};
 
@@ -57,9 +42,9 @@ String _normalizeAttendanceStatus(Object? value) {
 /// The previous `WidgetRef`-direct version forced every test to pump a
 /// widget tree just to verify save logic.
 class AttendanceSaveService {
-  final ApiPost _apiPost;
+  final AttendanceBulkPost _apiPost;
   final IsOnline _isOnline;
-  final EnqueueSync _enqueueSync;
+  final AttendanceEnqueue _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
   final UserIdProvider _userIdProvider;
 
@@ -77,24 +62,30 @@ class AttendanceSaveService {
   AttendanceSaveService.withDeps({
     required ApiPost apiPost,
     required IsOnline isOnline,
-    required EnqueueSync enqueueSync,
+    required AttendanceEnqueue enqueueSync,
     required TenantIdProvider tenantIdProvider,
     UserIdProvider? userIdProvider,
-  })  : _apiPost = apiPost,
+    AttendanceBulkPost? apiPostWithResponse,
+  })  : _apiPost = apiPostWithResponse ??
+            ((path, body) async {
+              await apiPost(path, body);
+              return null;
+            }),
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
         _tenantIdProvider = tenantIdProvider,
         _userIdProvider = userIdProvider ?? (() => null);
 
-  static ApiPost _apiPostFromRef(WidgetRef ref) {
+  static AttendanceBulkPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
-    return (path, body) async => api.post<dynamic>(path, data: body);
+    return (path, body) async =>
+        (await api.post<dynamic>(path, data: body)).data;
   }
 
   /// Saves attendance for [classId] today. Online: bulk endpoint. Offline / on
-  /// failure: enqueues ONE op (matching SyncPushAttendanceDto) under a stable
-  /// (class,date) UUID so replay is idempotent. [baseUpdatedAt] (when the load
-  /// surfaced the record's server updated_at) enables 409 stale-write detection.
+  /// failure: enqueues ONE op matching SyncPushAttendanceDto. A pure offline
+  /// create uses a stable (class,date) UUID; a partial online commit reuses the
+  /// returned server id/version. [baseUpdatedAt] enables stale-write detection.
   Future<AttendanceSaveResult> save({
     required String classId,
     required List<AttendanceStudent> students,
@@ -122,35 +113,40 @@ class AttendanceSaveService {
       idsByStatus.putIfAbsent(entry.value, () => []).add(entry.key);
     }
 
+    AttendanceReplayAnchor? replayAnchor;
     if (_isOnline()) {
-      try {
-        for (final group in idsByStatus.entries) {
-          for (final studentIds in attendanceBulkBatches(group.value)) {
-            await _apiPost('/attendance/records/bulk', {
-              'classId': classId,
-              'date': dateStr,
-              'studentIds': studentIds,
-              'status': group.key,
-            });
-          }
-        }
+      final attempt = await postAttendanceBatches(
+        post: _apiPost,
+        classId: classId,
+        date: dateStr,
+        idsByStatus: idsByStatus,
+      );
+      if (attempt.completed) {
         return const AttendanceSaveResult(success: true);
-      } catch (e) {
-        // R9-22: ONLY a connectivity drop falls to the offline queue. A server
-        // response (400 reject / 409 stale-write) means the write was REJECTED —
-        // queueing it makes a poison op that 400s forever and loses the marks.
-        if (!(e is DioException && SyncRetryPolicy.isConnectivityError(e))) {
-          return AttendanceSaveResult(success: false, errorMessage: '$e');
-        }
       }
+      final error = attempt.error!;
+      if (!(error is DioException &&
+          SyncRetryPolicy.isConnectivityError(error))) {
+        return AttendanceSaveResult(success: false, errorMessage: '$error');
+      }
+      if (attempt.hasUnanchoredPartialCommit) {
+        return const AttendanceSaveResult(
+          success: false,
+          errorMessage: 'Some attendance reached the school before the '
+              'connection dropped. Reconnect and reload this class.',
+        );
+      }
+      replayAnchor = attempt.replayAnchor;
     }
     try {
-      await _queueOffline(
-        classId,
-        dateStr,
-        studentStatuses,
-        baseUpdatedAt,
-        owner,
+      await enqueueAttendanceOffline(
+        enqueue: _enqueueSync,
+        classId: classId,
+        date: dateStr,
+        statuses: studentStatuses,
+        baseUpdatedAt: baseUpdatedAt,
+        owner: owner,
+        replayAnchor: replayAnchor,
       );
       return const AttendanceSaveResult(success: true, savedOffline: true);
     } catch (qe) {
@@ -160,40 +156,5 @@ class AttendanceSaveService {
         errorMessage: qe is StateError ? qe.message : '$qe',
       );
     }
-  }
-
-  Future<void> _queueOffline(
-    String classId,
-    String date,
-    Map<String, String> statuses,
-    String? baseUpdatedAt,
-    SyncOwnerScope owner,
-  ) async {
-    // One op per (class, date) carrying every student's attendance status in
-    // `entries`. The server upserts the parent record AND attendance_entries.
-    // Only UUID student ids are queued: SyncAttendanceEntryDto is @IsUUID()
-    // on entries[].student_id, so a malformed roster id would 400 on every
-    // replay (poison op) and silently lose the whole class's marks.
-    final studentStatuses = {
-      for (final entry in statuses.entries)
-        if (isUuid(entry.key)) entry.key: entry.value,
-    };
-    if (studentStatuses.isEmpty) {
-      throw StateError(
-        'No valid students to save — reload the class roster and retry.',
-      );
-    }
-    final op = SyncPayloads.attendanceOp(
-      classId: classId,
-      date: date,
-      studentStatuses: studentStatuses,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      // F-023: when the roster load fetched the existing record's server
-      // updated_at, send it so the server can detect a stale-write 409. Null on
-      // a first offline create (no base version to compare against).
-      baseUpdatedAt: baseUpdatedAt,
-    );
-    await _enqueueSync(op);
   }
 }

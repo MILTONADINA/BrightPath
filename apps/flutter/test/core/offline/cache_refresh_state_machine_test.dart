@@ -26,6 +26,11 @@ void main() {
       await proveD5(5505);
     });
 
+    test('D6/P10 a partial attendance commit replays from its server anchor',
+        () async {
+      await proveD6(6606);
+    });
+
     test('P1-P9 hold for 200 sequences of 32 generated operations', () async {
       await runRandomStateMachineBudget();
     }, timeout: const Timeout(Duration(seconds: 55)));

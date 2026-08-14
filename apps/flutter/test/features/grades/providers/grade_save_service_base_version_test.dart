@@ -20,6 +20,7 @@ class _Recorder {
 // Real UUIDs — both save services now refuse non-UUID ids before enqueueing
 // (poison-op guard mirroring the sync DTOs' @IsUUID validation).
 const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kClass = '33333333-3333-4333-8333-333333333333';
 const kSubj = '44444444-4444-4444-8444-444444444444';
 const kSec = '55555555-5555-4555-8555-555555555555';
 const kTerm = '66666666-6666-4666-8666-666666666666';
@@ -38,7 +39,7 @@ void main() {
       );
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: const [
           AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],
@@ -65,7 +66,7 @@ void main() {
       );
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: const [
           AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],

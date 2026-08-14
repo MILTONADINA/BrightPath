@@ -34,6 +34,8 @@ const stateMachineUser = 'state-machine-user';
 const stateMachineConversation = 'state-machine-conversation';
 const stateMachineAttendanceA = 'aaaaaaaa-1111-4111-8111-111111111111';
 const stateMachineAttendanceB = 'bbbbbbbb-2222-4222-8222-222222222222';
+const stateMachineAttendanceClass = '30000000-0000-4000-8000-000000000003';
+const stateMachineAttendanceRecord = '40000000-0000-4000-8000-000000000004';
 
 enum CacheOperationKind {
   serverInsert,
@@ -874,6 +876,110 @@ Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
         }
       } finally {
         await database.close();
+      }
+    });
+
+class _PartialAttendanceReplayApi extends ApiClient {
+  _PartialAttendanceReplayApi() : super(storage: FakeSecureStorage());
+
+  int replayPosts = 0;
+  Map<String, dynamic> record = const {
+    'id': stateMachineAttendanceRecord,
+    'class_id': stateMachineAttendanceClass,
+    'date': '2026-08-14T00:00:00.000Z',
+    'status': 'completed',
+    'updated_at': '2026-08-14T09:00:00.000Z',
+    'attendance_entries': [
+      {'student_id': stateMachineAttendanceA, 'status': 'present'},
+    ],
+  };
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async =>
+      Response<T>(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 200,
+        data: {'data': record} as T,
+      );
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    final payload = Map<String, dynamic>.from(data as Map);
+    if (path != '/sync/record/attendance_records' ||
+        payload['id'] != stateMachineAttendanceRecord ||
+        payload['_base_updated_at'] != '2026-08-14T09:00:00.000Z') {
+      throw StateError('partial attendance replay lost its commit anchor');
+    }
+    replayPosts++;
+    record = {
+      ...record,
+      'attendance_entries': payload['entries'],
+    };
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+Future<void> proveD6(int seed) => runPropertyTrace(seed, (trace) async {
+      final queue = SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+      await queue.init();
+      await queue.enqueue(
+        SyncPayloads.attendanceOp(
+          classId: stateMachineAttendanceClass,
+          date: '2026-08-14',
+          studentStatuses: const {
+            stateMachineAttendanceA: 'present',
+            stateMachineAttendanceB: 'absent',
+          },
+          tenantId: stateMachineTenant,
+          userId: stateMachineUser,
+          recordId: stateMachineAttendanceRecord,
+          baseUpdatedAt: '2026-08-14T09:00:00.000Z',
+        ),
+      );
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.serverInsert,
+          'attendance:first-bulk-only',
+        ),
+      );
+      final api = _PartialAttendanceReplayApi();
+      final processed = await SyncService(
+        api: api,
+        queue: queue,
+        currentTenantId: () => stateMachineTenant,
+        currentUserId: () => stateMachineUser,
+        allowLegacyUnownedOperations: false,
+      ).processQueue();
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.goOnline,
+          'attendance:resume-partial-commit',
+        ),
+      );
+      final statuses = {
+        for (final entry in api.record['attendance_entries'] as List)
+          (entry as Map)['student_id']: entry['status'],
+      };
+      if (processed != 1 ||
+          api.replayPosts != 1 ||
+          queue.all.isNotEmpty ||
+          statuses[stateMachineAttendanceA] != 'present' ||
+          statuses[stateMachineAttendanceB] != 'absent') {
+        _fail(
+          'P10',
+          seed,
+          trace,
+          'anchored partial attendance did not replay exactly once',
+        );
       }
     });
 

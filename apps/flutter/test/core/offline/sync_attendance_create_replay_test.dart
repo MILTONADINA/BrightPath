@@ -221,7 +221,7 @@ void main() {
     ]);
   });
 
-  test('random-id corrected record conflicts instead of being overwritten',
+  test('[R102 preservation] a genuine other-device record conflicts and parks',
       () async {
     final api = _RandomIdAttendanceApi();
     final operation = SyncOperation(
@@ -256,6 +256,14 @@ void main() {
       'limit': 1,
     });
     expect(queue.conflictedCount, 1);
+    expect(queue.all, hasLength(1));
+    expect(queue.all.single.status, SyncStatus.conflicted);
+    expect(
+      api.calls.where(
+        (call) => call == 'POST /sync/record/attendance_records',
+      ),
+      isEmpty,
+    );
   });
 
   test('identical random-id response-loss commit is completed without replay',

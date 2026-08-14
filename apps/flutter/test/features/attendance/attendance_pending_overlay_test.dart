@@ -17,7 +17,7 @@ import '../../helpers/fake_secure_storage.dart';
 
 const _tenant = 'tenant-a';
 const _teacher = 'teacher-a';
-const _classId = 'class-a';
+const _classId = '30000000-0000-4000-8000-000000000003';
 const _studentA = 'aaaaaaaa-1111-4111-8111-111111111111';
 const _studentB = 'bbbbbbbb-2222-4222-8222-222222222222';
 
@@ -138,6 +138,8 @@ void main() {
     );
     expect((first.success, first.savedOffline), (true, true));
     expect(queue.pending, hasLength(1));
+    expect(queue.pending.single.tenantId, _tenant);
+    expect(queue.pending.single.userId, _teacher);
 
     final reopened = await loadAttendanceRoster(
       api: _OfflineRosterApi(),
@@ -176,6 +178,15 @@ void main() {
       currentUserId: () => _teacher,
     ).processQueue(force: true);
     expect(processed, 1);
+    expect(
+      await SyncService(
+        api: api,
+        queue: queue,
+        currentTenantId: () => _tenant,
+        currentUserId: () => _teacher,
+      ).processQueue(force: true),
+      0,
+    );
     expect(api.posts, hasLength(1));
     expect(_dataStatuses(api.posts.single), {
       _studentA: 'absent',

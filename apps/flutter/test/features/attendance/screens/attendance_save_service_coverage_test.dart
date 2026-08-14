@@ -95,6 +95,7 @@ class _FakeAuthNotifier extends AuthNotifier {
 const kS1 = '11111111-1111-4111-8111-111111111111';
 const kS2 = '22222222-2222-4222-8222-222222222222';
 const kS3 = '33333333-3333-4333-8333-333333333333';
+const kClass = '44444444-4444-4444-8444-444444444444';
 
 const _students = [
   AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
@@ -170,7 +171,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: true, kS3: false},
         );
@@ -194,7 +195,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );
@@ -222,7 +223,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );
@@ -248,7 +249,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );

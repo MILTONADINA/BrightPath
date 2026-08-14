@@ -192,6 +192,26 @@ void main() {
       );
       expect(withBase.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
     });
+
+    test('a partial online commit anchors replay to the returned server row',
+        () {
+      const recordId = '40000000-0000-4000-8000-000000000004';
+      final anchored = SyncPayloads.attendanceOp(
+        classId: '30000000-0000-4000-8000-000000000003',
+        date: '2026-08-14',
+        studentStatuses: const {
+          '50000000-0000-4000-8000-000000000005': 'present',
+        },
+        tenantId: '10000000-0000-4000-8000-000000000001',
+        recordId: recordId,
+        baseUpdatedAt: '2026-08-14T09:00:00.000Z',
+      );
+
+      expect(anchored.entityId, recordId);
+      expect(anchored.data['id'], recordId);
+      expect(anchored.data['_base_updated_at'], '2026-08-14T09:00:00.000Z');
+      expect(anchored.data.keys.every(_attendanceAllowed.contains), isTrue);
+    });
   });
 
   group('clinic offline op matches SyncPushClinicVisitDto', () {

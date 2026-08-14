@@ -59,6 +59,24 @@ class _ApiPostRecorder {
       throw t;
     }
   }
+
+  Future<Object?> callWithResponse(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    await call(path, body);
+    return {
+      'data': [
+        for (final studentId in body['studentIds'] as List)
+          {
+            'attendance_record_id': kPartialRecord,
+            'student_id': studentId,
+            'status': body['status'],
+            'updated_at': '2026-08-14T09:0${calls.length}:00.000Z',
+          },
+      ],
+    };
+  }
 }
 
 AttendanceSaveService _buildService({
@@ -67,6 +85,7 @@ AttendanceSaveService _buildService({
   required bool isOnline,
   String? tenantId = 'tenant-1',
   String? userId = 'teacher-a',
+  bool captureResponses = false,
 }) {
   return AttendanceSaveService.withDeps(
     apiPost: api.call,
@@ -74,6 +93,7 @@ AttendanceSaveService _buildService({
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
     userIdProvider: () => userId,
+    apiPostWithResponse: captureResponses ? api.callWithResponse : null,
   );
 }
 
@@ -82,6 +102,10 @@ AttendanceSaveService _buildService({
 const kS1 = '11111111-1111-4111-8111-111111111111';
 const kS2 = '22222222-2222-4222-8222-222222222222';
 const kS3 = '33333333-3333-4333-8333-333333333333';
+const kClass = '44444444-4444-4444-8444-444444444444';
+const kLargeClass = '55555555-5555-4555-8555-555555555555';
+const kMixedClass = '66666666-6666-4666-8666-666666666666';
+const kPartialRecord = '77777777-7777-4777-8777-777777777777';
 
 const _students = [
   AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
@@ -137,10 +161,15 @@ void main() {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final roster = _largeRoster(101);
-      final service = _buildService(api: api, queue: queue, isOnline: true);
+      final service = _buildService(
+        api: api,
+        queue: queue,
+        isOnline: true,
+        captureResponses: true,
+      );
 
       final result = await service.save(
-        classId: 'class-large',
+        classId: kLargeClass,
         students: roster,
         attendance: {for (final student in roster) student.id: 'present'},
       );
@@ -166,14 +195,19 @@ void main() {
         ..throwOnCallNumber = 3;
       final queue = _RecordingQueue();
       final roster = _largeRoster(102);
-      final service = _buildService(api: api, queue: queue, isOnline: true);
+      final service = _buildService(
+        api: api,
+        queue: queue,
+        isOnline: true,
+        captureResponses: true,
+      );
       final statuses = {
         for (final student in roster) student.id: 'present',
         roster.first.id: 'absent',
       };
 
       final result = await service.save(
-        classId: 'class-mixed',
+        classId: kMixedClass,
         students: roster,
         attendance: statuses,
       );
@@ -184,10 +218,18 @@ void main() {
       expect(api.calls[0].body['status'], 'absent');
       expect(api.calls[0].body['studentIds'], [roster.first.id]);
       expect(api.calls[1].body['status'], 'present');
-      expect(api.calls[1].body['studentIds'],
-          roster.skip(1).take(100).map((student) => student.id).toList());
+      expect(
+        api.calls[1].body['studentIds'],
+        roster.skip(1).take(100).map((student) => student.id).toList(),
+      );
       expect(api.calls[2].body['studentIds'], [roster.last.id]);
       expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.entityId, kPartialRecord);
+      expect(queue.calls.single.data['id'], kPartialRecord);
+      expect(
+        queue.calls.single.data['_base_updated_at'],
+        '2026-08-14T09:02:00.000Z',
+      );
       final entries = (queue.calls.single.data['entries'] as List)
           .cast<Map<String, dynamic>>();
       expect(entries, hasLength(102));
@@ -207,13 +249,35 @@ void main() {
       });
     });
 
+    test(
+        'a partial commit without server identity fails instead of poison-queueing',
+        () async {
+      final api = _ApiPostRecorder()
+        ..throwOnCall = _connectionError()
+        ..throwOnCallNumber = 2;
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(
+        classId: kClass,
+        students: _students,
+        attendance: const {kS1: 'present', kS2: 'absent', kS3: 'absent'},
+      );
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, contains('Reconnect and reload'));
+      expect(api.calls, hasLength(2));
+      expect(queue.calls, isEmpty);
+    });
+
     test('posts both present and absent payloads', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: true, kS3: false},
       );
@@ -226,7 +290,7 @@ void main() {
       expect(api.calls[0].path, '/attendance/records/bulk');
       expect(api.calls[0].body['status'], 'present');
       expect(api.calls[0].body['studentIds'], [kS1, kS2]);
-      expect(api.calls[0].body['classId'], 'class-1');
+      expect(api.calls[0].body['classId'], kClass);
       expect(api.calls[1].body['status'], 'absent');
       expect(api.calls[1].body['studentIds'], [kS3]);
       expect(queue.calls, isEmpty);
@@ -238,7 +302,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: true, kS3: true},
       );
@@ -253,7 +317,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: false, kS2: false, kS3: false},
       );
@@ -268,7 +332,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true},
       );
@@ -283,7 +347,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -305,7 +369,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: false);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -322,7 +386,7 @@ void main() {
       expect(op.type, SyncOperationType.create);
       // data must match SyncPushAttendanceDto exactly — no bulk keys.
       expect(op.data['id'], isNotNull);
-      expect(op.data['class_id'], 'class-1');
+      expect(op.data['class_id'], kClass);
       expect(op.data.containsKey('date'), isTrue);
       expect(op.data.containsKey('classId'), isFalse);
       expect(op.data.containsKey('studentIds'), isFalse);
@@ -351,7 +415,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: false);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: 'present', kS2: 'late', kS3: 'excused'},
         baseUpdatedAt: '2026-07-31T08:00:00.000Z',
@@ -381,7 +445,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: false);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: 'present', kS2: 'absent', kS3: 'late'},
         baseUpdatedAt: attendanceAbsentCreateFence,
@@ -423,7 +487,7 @@ void main() {
         AttendanceStudent(id: 'stu-2', name: 'Bad Id', admissionNumber: 'A2'),
       ];
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: malformed,
         attendance: const {kS1: true, '': true, 'stu-2': false},
       );
@@ -438,7 +502,7 @@ void main() {
       final queue2 = _RecordingQueue();
       final service2 = _buildService(api: api, queue: queue2, isOnline: false);
       final result2 = await service2.save(
-        classId: 'class-1',
+        classId: kClass,
         students: const [
           AttendanceStudent(id: 'stu-9', name: 'Bad', admissionNumber: ''),
         ],
@@ -447,6 +511,25 @@ void main() {
       expect(result2.success, isFalse);
       expect(result2.errorMessage, contains('No valid students'));
       expect(queue2.calls, isEmpty);
+    });
+
+    test('refuses a non-UUID class id before it can become a poison op',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save(
+        classId: 'class-not-a-uuid',
+        students: _students,
+        attendance: const {kS1: 'present', kS2: 'absent', kS3: 'absent'},
+      );
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, contains('reload the class'));
+      expect(api.calls, isEmpty);
+      expect(queue.calls, isEmpty);
     });
 
     test('a missing owner fails closed without an unowned queue row', () async {
@@ -459,7 +542,7 @@ void main() {
         tenantId: null,
       );
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -473,7 +556,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: false);
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -516,7 +599,7 @@ void main() {
       );
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: 'late', kS2: 'present', kS3: 'absent'},
       );
@@ -538,7 +621,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -558,7 +641,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -595,7 +678,7 @@ void main() {
       );
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -625,7 +708,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -655,7 +738,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
@@ -671,7 +754,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );

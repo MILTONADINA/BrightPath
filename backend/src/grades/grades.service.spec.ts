@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
@@ -13,6 +15,7 @@ import { GradesUpsertService } from './grades-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
+import { CreateGradeDto } from './dto/create-grade.dto';
 
 describe('GradesService', () => {
   let service: GradesService;
@@ -344,6 +347,66 @@ describe('GradesService', () => {
         select: { max_marks: true },
       });
       expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+
+    it('validates and saves a legitimate fractional mark unchanged', async () => {
+      const tenantId = '3507334f-977c-4f75-a41d-c97e1570d916';
+      const studentId = '0dc676ec-f3a9-4afd-9136-cbc49ccdfbc3';
+      const subjectId = 'b6aeffa7-73b8-4ecb-80d1-75c41db192ea';
+      const assessmentId = '34c00976-6fad-41ce-8e1d-5969fcca74e6';
+      const sectionId = '58a48f16-6742-4a61-8bb1-225ae070d216';
+      const termId = 'f9322d70-cd28-4f47-8a82-937b9f84228c';
+      const dto = plainToInstance(CreateGradeDto, {
+        tenant_id: tenantId,
+        student_id: studentId,
+        subject_id: subjectId,
+        assessment_id: assessmentId,
+        class_id: sectionId,
+        term_id: termId,
+        marks_obtained: 85.25,
+        max_marks: 100,
+      });
+
+      await expect(validate(dto)).resolves.toHaveLength(0);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: tenantId,
+      });
+      mockPrismaService.assessments.findMany.mockImplementation(
+        async (args: any) => {
+          if (args?.select?.subject_id === true) {
+            return [
+              {
+                id: assessmentId,
+                subject_id: subjectId,
+                term_id: termId,
+                class_section_id: 'parent-class-1',
+              },
+            ];
+          }
+          return [{ id: assessmentId, max_marks: 100 }];
+        },
+      );
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        {
+          student_id: studentId,
+          class_section_id: sectionId,
+          term_id: termId,
+          class_sections: { class_id: 'parent-class-1' },
+        },
+      ]);
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.create.mockImplementation(async ({ data }) => ({
+        id: 'grade-fractional',
+        ...data,
+      }));
+
+      await service.create(dto, 'user-1', ['admin']);
+
+      expect(mockPrismaService.grades.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ marks_obtained: 85.25 }),
+      });
     });
 
     it('should throw DomainException when marks exceed assessment max', async () => {

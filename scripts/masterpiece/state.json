@@ -1,5 +1,5 @@
 {
-  "round": 103,
+  "round": 104,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "history": [
@@ -26,6 +26,11 @@
       "fixed": 40,
       "refuted": 0,
       "note": "10 bounded angles; first fresh whole-platform sweep"
+    },
+    {
+      "round": 103,
+      "findings": 43,
+      "high": 20
     }
   ],
   "angle_yield": {
@@ -73,7 +78,7 @@
   "learned_failure_classes": [
     {
       "class": "silent-failure",
-      "seen": 10,
+      "seen": 29,
       "rule": "an error rendered as legitimate data \u2014 a failed query as a zero, an outage as an empty state, a fabricated number. ERROR STATE MUST BE DISTINCT FROM GENUINE EMPTY."
     },
     {
@@ -83,12 +88,12 @@
     },
     {
       "class": "guard-over-reach",
-      "seen": 5,
+      "seen": 8,
       "rule": "a fix that blocks a legitimate path. Every guard needs PRESERVATION tests, mutation-proven by making the guard maximally strict."
     },
     {
       "class": "read-modify-write race",
-      "seen": 6,
+      "seen": 15,
       "rule": "two requests read, both decide, both write, both report success. Only the DB can serialize: unique index, CAS UPDATE, or serializable tx. Never another app-level check."
     },
     {
@@ -103,8 +108,33 @@
     },
     {
       "class": "capped-response-treated-as-complete",
-      "seen": 3,
+      "seen": 7,
       "rule": "a server cap read as authoritative emptiness, pruning valid data. Completeness must be explicit (meta.hasMore/total)."
+    },
+    {
+      "class": "assignable-but-inert-role",
+      "seen": 2,
+      "rule": "a canonical, assignable role that no controller allowlist grants \u2014 the user can be given the role and still get 403 on the workflow it exists for. Seen: university_bursar (29 controllers), instructor (TVET dashboard+assessments). HUNT: for every role the product can assign, verify at least one controller grants it, and that its core workflow is reachable. Fix by ALIASING or by making the role non-assignable \u2014 never by blanket-adding it to many allowlists."
+    },
+    {
+      "class": "inert-control",
+      "seen": 2,
+      "rule": "a user-visible control that does nothing \u2014 a filter/selector whose value is never applied, an Undo whose callback is empty, a checkbox with no effect. The user believes they acted. Seen: platform revenue time-range selector, attendance Undo, invoice delivery checkboxes. HUNT: every interactive control must be traced to a real effect; if none exists, WIRE IT or REMOVE IT \u2014 never leave it visible."
+    },
+    {
+      "class": "zero-decimal-currency-unit",
+      "seen": 4,
+      "rule": "KES/UGX/TZS are ZERO-DECIMAL: the provider's minor unit EQUALS the major unit, so the usual *100 or /100 is wrong and silently changes the amount by 100x. Seen: Stripe UGX charge 100x undercharge, KES/TZS refund over-reversal, fractional refund rounding, portal receivable labelling. HUNT: every place an amount crosses a provider boundary must branch on the currency's actual exponent, never assume 2dp."
+    },
+    {
+      "class": "instance-fixed-class-open",
+      "seen": 1,
+      "rule": "a past round fixed the INSTANCE, not the CLASS. 20260728083000 revoked the blanket grant for 3 tables and only for `anon`; the identical grant stayed open for `authenticated` across ~178 tables. When you find an existing fix, derive the bug's GENERAL form and grep for that \u2014 never assume the fix generalised."
+    },
+    {
+      "class": "grant-outranks-policy",
+      "seen": 1,
+      "rule": "an RLS policy is only as strong as the GRANT beneath it. `tenant_id = get_user_tenant_id()` is NOT a role gate: with write granted to `authenticated`, a student can write any table in their own tenant via PostgREST and bypass all backend RBAC. Read GRANTs before policies."
     }
   ],
   "harness": {
@@ -262,5 +292,95 @@
     "The production secondary-principal dashboard displays fabricated tenant analytics",
     "The production-backfill property generator cannot exercise continuation resumption with a changing head",
     "Verification-outage sign-out \u2014 proof: `if (retryErr.response?.statusCode == 401) await clearLocalAuthSession(_"
-  ]
+  ],
+  "angle_yield_by_round": {
+    "c1": [
+      3
+    ],
+    "c10": [
+      12
+    ],
+    "c2": [
+      1
+    ],
+    "c3": [
+      2
+    ],
+    "c4": [
+      3
+    ],
+    "c5": [
+      9
+    ],
+    "c6": [
+      6
+    ],
+    "c7": [
+      2
+    ],
+    "c8": [
+      3
+    ],
+    "c9": [
+      2
+    ]
+  },
+  "preservation_requirements": [
+    "Confirmed line 53: `context.go('/payments/pending', extra: widget.invo :: Forced successful results to always pending: exit 1; full-payment preservation found 0 widgets with `Received: KES 5,000",
+    "The portal cannot execute the accounting transition for an approved re :: Exposed Process for every non-processed row; preservation failed because tagged pending refund KES 5000 unexpectedly had",
+    "A lost response can turn one intended partial Stripe refund into two :: Retained the UUID after a terminal response; preservation failed because a distinct equal-amount refund reused the previ",
+    "Fractional refunds in zero-decimal African currencies are silently rou :: Rejected fractions for every currency; USD 19.73 preservation expected minor-unit amount \"1973\" but received null.",
+    "Monthly revenue dashboards bucket collections by invoice/payment creat :: Included pending attempts; preservation expected \"p.status = 'completed'\" but received \"p.status IN ('completed','pendin",
+    "Stripe refund initiation incorrectly reports asynchronous or failed pr :: Mapped succeeded refunds to pending; normal re_1 preservation failed with expected \"completed\", received \"pending\". A ze",
+    "Durably persist queued report delivery results :: Rejecting every `count === 0` result failed the preservation test: a genuine empty report job remained pending instead o",
+    "Expose advanced-analytics dependency failures :: Throwing on every genuine empty array failed the preservation test, which requires an empty at-risk response to remain s",
+    "Propagate attendance-summary outages without fabricated zeros :: Throwing whenever `totalStudents === 0` failed the preservation test for a genuinely empty school, which must still retu",
+    "Distinguish subscription outages from Free Tier :: Mapping a successful null subscription to `Subscription unavailable` failed the preservation test requiring a genuinely ",
+    "Distinguish invoice transport failures from not found :: Treating every query error as an outage failed the 404 preservation test, which requires a truly missing invoice to rend",
+    "Propagate activity-feed outages without false empty evidence :: Throwing whenever the database returned `rows=[]` failed the preservation test requiring a genuinely quiet feed to retur",
+    "PROVED attendance_list_screen.dart:71: appBar: AppBar(title: const Tex :: Hardcode French for every locale: English preservation failed; expected 'Type a message...', found 0. Restored full suit",
+    "PROVED timetable_screen.dart:46: final _days = ['Mon', 'Tue', 'Wed', ' :: Map unknown days to Monday: preservation failed because the unrecognized 'Orphaned' entry rendered; valid weekdays remai",
+    "PROVED grade_entry.dart:118: if (pct >= 90) return 'A'; Flutter now lo :: Assign every mark the highest band: default-scale preservation expected C but rendered A.",
+    "PROVED student_grade_row_parts.dart:82 used FilteringTextInputFormatte :: Accept arbitrary input: nonnumeric preservation failed because 'seven' was accepted; integer-mark preservation remains c",
+    "PROVED payment_provider.dart:96 set MpesaFlowStatus.failed after polli :: Treat authoritative failure as pending: preservation expected failed but received reconciliationPending.",
+    "PROVED clinic_visit_form_validators.dart:28: final parsed = num.tryPar :: Force every value to 37: invalid-input preservation failed because nonnumeric input returned no validation error.",
+    "PROVED payment_initiate_screen.dart:75 used a non-scrollable Column; t :: Compress the scroll list with itemExtent 1: preservation failed because the amount summary was not hit-testable; Arabic ",
+    "PROVED conversation_detail_screen.dart:84 rendered Text('Failed to sen :: Render a blank error: preservation failed because localized recovery guidance was absent.",
+    "Require and atomically consume a recent Supabase-signed password AMR p :: Trusting a client-supplied reauthenticated flag failed preservation: expected 401, received 201.",
+    "Explicitly allow bursar and university_bursar on only payment list, cr :: Allowing every role failed preservation: a teacher received 200 on GET /finance/payments instead of 403.",
+    "Reconciliation outages no longer render as All Reconciled :: Treating genuine empty data as an error failed the empty-state preservation test.",
+    "Payment exports are complete and fail closed :: Rejecting genuine empty exports failed the empty-export preservation test.",
+    "All Invoices fetches every server-paginated page :: Ignoring an explicit caller limit failed the limit-preservation test.",
+    "Analytics failures cannot produce successful empty exports :: Treating valid zero or optional-empty analytics as errors failed preservation tests.",
+    "Institution outages no longer render Total Institutions 0 :: Treating a genuine empty institution result as an error failed preservation.",
+    "Removed the inert revenue time-range selector :: Removing valid chart data failed the tagged-month preservation test.",
+    "Outstanding receivables remain separated by returned currency :: Refusing valid same-currency aggregation failed the tagged KES 50,000 preservation test.",
+    "MTN polling now performs the required OAuth exchange and reconciles mi :: Mapped MTN FAILED to completed: preservation expected failed, received completed.",
+    "Failed email delivery is recorded as retryable, never counted or cache :: Retried all cached outcomes: preservation observed 3 deliveries instead of 2. Restored verification: edge 1055/1055; fin",
+    "Atomic payment and invoice refund ledger :: Doubled-refund mutation failed once-only preservation: actual 200.00 vs expected 100.00; exit 1.",
+    "Refund-failure and dispute lifecycle reconciliation :: Treat-every-dispute-as-financial mutation failed preservation: reinstatement actual 372 vs expected 431 and warning disp",
+    "Airtel notification persistence uses the canonical schema and guardian :: Permanent FK error returned 503 instead of terminal 422; preservation test failed.",
+    "MTN notification persistence uses the canonical schema and guardian us :: Permanent FK error returned 503 instead of terminal 422; preservation test failed.",
+    "Align canonical grade-save DTO and OpenAPI validation bounds :: Replaced @IsNumber({maxDecimalPlaces:2}) with @IsInt(): preservation failed because valid marks_obtained=85.25 produced ",
+    "GradeEntryNotifier bypasses pre-await author capture for new grades :: Forcing an author suffix broke exact fallback-author preservation.",
+    "Online-to-offline daily saves can miss the durable queue after their s :: Swapping tenant and user ownership broke exact owner preservation.",
+    "Atomic grade save ownership snapshot :: Rejecting every fallback enqueue failed the same-scope preservation test: expected success=true, actual=false.",
+    "Replay-safe partial attendance commits :: Treating every natural-key match as self-committed failed genuine-conflict preservation: expected processed=0, actual=1."
+  ],
+  "round_mode_policy": {
+    "rule": "The stop test is a REPEAT sweep, not a fresh one. A round that invents 10 new angles mines virgin territory and can never reach zero \u2014 it measures the codebase's size, not its convergence. From R104 on, the default round re-runs the PREVIOUS round's exact angle set against the fixed tree. Two consecutive repeat-sweeps at zero = masterpiece.",
+    "modes": {
+      "repeat_sweep": "identical angle briefs re-run on the fixed tree. THE stop test. Zero here means the fixes held AND injected nothing.",
+      "fresh_sweep": "new angles over untouched territory. Expands coverage; does NOT count toward the zero streak on its own, but any finding it returns RESETS the streak (an open defect is an open defect).",
+      "regression_hunt": "diff-only review of the round's own fixes. Cheap, mandatory after every fix wave."
+    },
+    "counter_rule": "zero_streak increments ONLY on a repeat_sweep that returns zero after central verification. Any actionable finding from ANY mode resets it to 0.",
+    "learned_round": 103
+  },
+  "next_round_plan": {
+    "round": 104,
+    "mode": "repeat_sweep",
+    "angles": "identical to R103 c1-c10",
+    "gate": "launch only when writers==0 AND dirty==0"
+  }
 }

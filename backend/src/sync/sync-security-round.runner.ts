@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { assertNoConflict } from './sync-upsert.helpers';
+import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
 
@@ -70,10 +70,23 @@ export async function upsertSecurityRound(
     }
 
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-    const u = await prisma.security_rounds.update({
-      where: { id: existing.id },
-      data: { ...data, updated_at: new Date() },
+    const updatedAt = new Date(
+      Math.max(Date.now(), existing.updated_at.getTime() + 1),
+    );
+    const [u] = await prisma.security_rounds.updateManyAndReturn({
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        updated_at: existing.updated_at,
+      },
+      data: { ...data, updated_at: updatedAt },
     });
+    if (!u) {
+      const current = await prisma.security_rounds.findFirst({
+        where: { id: existing.id, tenant_id: tenantId },
+      });
+      throwSyncConflict(current ?? existing);
+    }
     audit.log({
       tenantId,
       userId,

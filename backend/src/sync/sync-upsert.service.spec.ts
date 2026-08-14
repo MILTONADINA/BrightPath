@@ -192,6 +192,9 @@ describe('SyncUpsertService', () => {
         update: jest
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        updateManyAndReturn: jest
+          .fn()
+          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
       },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
@@ -1696,7 +1699,7 @@ describe('SyncUpsertService', () => {
       ['admin'],
     );
     expect(res.created).toBe(false);
-    expect(prisma.security_rounds.update).toHaveBeenCalled();
+    expect(prisma.security_rounds.updateManyAndReturn).toHaveBeenCalled();
   });
 
   // ---- read-only tables ----

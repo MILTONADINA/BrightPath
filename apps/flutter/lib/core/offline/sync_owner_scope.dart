@@ -1,6 +1,9 @@
 final class SyncOwnerUnavailableException extends StateError {
   SyncOwnerUnavailableException()
-      : super('Session ownership is not ready. Please try again.');
+      : super(
+          'Session ownership is not ready. Your account and school may still '
+          'be loading; please try again.',
+        );
 }
 
 final class SyncOwnerScope {

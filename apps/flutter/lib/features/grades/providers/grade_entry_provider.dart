@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/auth/auth_service.dart';
 import '../data/grade_entry_snapshot_cache.dart';
 import '../models/grade_entry.dart';
@@ -74,13 +75,24 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
         .toList();
     if (filledEntries.isEmpty) return false;
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
+    late final SyncOwnerScope owner;
+    try {
+      final auth = ref.read(authProvider);
+      owner = SyncOwnerScope.require(
+        tenantId: auth.tenantId,
+        userId: auth.user?.id,
+      );
+    } catch (error) {
+      return _finishSave(false, const {}, false, error.toString());
+    }
     final service = GradeSaveService.withDeps(
       apiPost: generatedGradeApiPost(_api),
       // R7-21: read connectivity LIVE at save time (like the sibling save
       // services) — not a frozen build()-time snapshot that misroutes the save.
       isOnline: () => ref.read(isOnlineProvider),
       enqueueSync: _enqueue,
-      tenantIdProvider: () => _tenantId,
+      tenantIdProvider: () => owner.tenantId,
+      userIdProvider: () => owner.userId,
     );
     final accepted = <String>{};
     var savedOffline = false;
@@ -94,8 +106,8 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
           api: _api,
           enqueueSync: _enqueue,
           payload: _payloadFor(versionedEntries),
-          tenantId: _tenantId ?? '',
-          userId: ref.read(authProvider).user?.id ?? '',
+          tenantId: owner.tenantId,
+          userId: owner.userId,
         );
         accepted.addAll(versioned.acceptedStudentIds);
         savedOffline = versioned.savedOffline;

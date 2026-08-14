@@ -25,11 +25,14 @@
 //   - authProvider      → a fake AuthNotifier returning a fixed AuthState
 //                         (so build() never calls Supabase.instance)
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -67,6 +70,8 @@ class _FakeApiClient extends ApiClient {
   final List<({String path, dynamic data})> posts = [];
   bool postThrows = false;
   String? rejectStaleGradeBase;
+  Completer<void>? bulkGate;
+  final bulkStarted = Completer<void>();
 
   @override
   Future<Response<T>> get<T>(
@@ -128,6 +133,8 @@ class _FakeApiClient extends ApiClient {
   Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
     const path = '/grades/bulk-upsert';
     posts.add((path: path, data: grades));
+    if (!bulkStarted.isCompleted) bulkStarted.complete();
+    await bulkGate?.future;
     if (postThrows) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
@@ -152,6 +159,18 @@ class _FakeAuthNotifier extends FakeAuthNotifier {
           fakeRoles: const ['teacher'],
           fakeUserId: 'grade-entry-test-user',
         );
+
+  void switchUser(String userId) {
+    state = state.copyWith(
+      user: User(
+        id: userId,
+        appMetadata: const {},
+        userMetadata: const {},
+        aud: 'authenticated',
+        createdAt: '2026-08-14T00:00:00Z',
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -923,6 +942,33 @@ void main() {
       final op = ctx.queue.pending.single;
       expect(op.table, 'grades');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'grade-entry-test-user');
+    });
+
+    test(
+        '[R101 author regression] production notifier keeps the pre-await '
+        'teacher when the session changes before fallback', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
+      ctx.api
+        ..postThrows = true
+        ..bulkGate = Completer<void>();
+
+      final save = _notifier(ctx.container).saveGrades();
+      await ctx.api.bulkStarted.future;
+      (ctx.container.read(authProvider.notifier) as _FakeAuthNotifier)
+          .switchUser('replacement-teacher');
+      ctx.api.bulkGate!.complete();
+
+      expect(await save, isTrue);
+      expect(ctx.queue.pending, hasLength(1));
+      final operation = ctx.queue.pending.single;
+      expect(operation.userId, 'grade-entry-test-user');
+      expect(operation.userId, isNot('replacement-teacher'));
+      expect(operation.tenantId, 'tenant-1');
+      expect(operation.data['student_id'], kStu1);
+      expect(operation.data['marks_obtained'], 75);
     });
 
     test('offline path enqueues without hitting the network', () async {

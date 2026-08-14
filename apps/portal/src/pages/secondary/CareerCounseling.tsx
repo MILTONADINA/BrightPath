@@ -79,9 +79,14 @@ const CareerCounseling: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCareerSessions();
-  const { data: stats, isLoading: statsLoading } = useCareerCounselingStats();
+  const { data: stats, isLoading: statsLoading, error: statsError } = useCareerCounselingStats();
 
   const isLoading = sessionsLoading || statsLoading;
+  const dataError = sessionsError || statsError || (
+    !isLoading && (!sessions || !stats)
+      ? new Error('Career counseling data is unavailable.')
+      : null
+  );
 
   const filteredSessions = sessions?.filter(session =>
     searchTerm === '' ||
@@ -111,20 +116,23 @@ const CareerCounseling: React.FC = () => {
         </Box>
       )}
 
-      {sessionsError && !isLoading && (
-        <ErrorState error={sessionsError} title="Failed to load career counseling data"
+      {dataError && !isLoading && (
+        <ErrorState error={dataError} title="Failed to load career counseling data"
           message="Please try again or contact support if the problem persists."
-          retry={() => queryClient.invalidateQueries({ queryKey: ['career-sessions'] })} />
+          retry={() => void Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['career-sessions'] }),
+            queryClient.invalidateQueries({ queryKey: ['career-counseling-stats'] }),
+          ])} />
       )}
 
-      {!isLoading && !sessionsError && (
+      {!isLoading && !dataError && stats && sessions && (
         <>
           {/* Stats */}
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
             <Card>
               <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle></CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalSessions || sessions?.length || 0}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalSessions}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This academic year</Box>
               </CardContent>
             </Card>
@@ -132,23 +140,23 @@ const CareerCounseling: React.FC = () => {
               <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Counseled</CardTitle></CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
-                  {stats?.studentsCounseled || new Set(sessions?.map(s => s.student_id)).size || 0}
+                  {stats.studentsCounseled}
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  of {stats?.totalForm4Students || 'N/A'} Form 4s
+                  of {stats.totalForm4Students} Form 4s
                 </Box>
               </CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments Done</CardTitle></CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.assessmentsDone || sessions?.length || 0}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.assessmentsDone}</Box>
               </CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Reviews</CardTitle></CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats?.pendingReviews || 0}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.pendingReviews}</Box>
               </CardContent>
             </Card>
           </Box>

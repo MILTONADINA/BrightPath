@@ -1,33 +1,62 @@
 # Owner-Pending Migrations
 
-These committed migrations require the repository owner to run `supabase db push` against the intended Supabase project after reviewing the target environment.
+Migrations listed here are committed but **not applied**; the repository owner runs
+`supabase db push` after reviewing the target environment.
 
-## ⛔ DO NOT APPLY — blocked pending rewrite
+> **Currently: nothing is pending.** Do not run `supabase db push` for R103 work.
 
-An independent adversarial review (R103, verdict `unsafe`, 14 findings / 5 critical)
-found that the two migrations below **must not be applied**. They are staged for
-revert and rewrite; they are listed here only so nobody applies them in the interim.
+## Reverted: the R103 PostgREST/RLS lockdown
 
-| Migration | Status | Why blocked |
-| --- | --- | --- |
-| `20260814230000_restrict_authenticated_postgrest_access.sql` | **BLOCKED** | Revokes `EXECUTE` on helpers that `authenticated` RLS policies still invoke, so evaluation raises `42501`. Confirmed to break Realtime messaging (portal + Flutter), notification delivery, GDPR export/delete, and PDF report generation. Also leaves every public `SECURITY DEFINER` RPC executable, so the bypass it targets stays partly open, and never enables RLS on the tables it re-grants. |
-| `20260814230100_scope_organization_admin_rls.sql` | **BLOCKED** | **Deterministically aborts**: its all-policy assertion trips on legacy zero-argument `is_org_admin()` policies (created by `20260117000008` and copied by the dynamic loop in `20260119000009`) that this migration never replaces. Because the first file has already `COMMIT`ted by then, a `db push` leaves production **partially revoked — an outage** — with no rollback path. Its new org-scoped helper also rejects legacy owners whose `user_roles` rows never got an `organization_id`, and its organization INSERT policy is unsatisfiable for a not-yet-created organization. |
+`20260814230000_restrict_authenticated_postgrest_access.sql` and
+`20260814230100_scope_organization_admin_rls.sql` were committed (`629c23533`),
+reviewed independently, found **unsafe** (14 findings, 5 critical), and reverted
+before any apply. The in-progress follow-up edits are preserved in `fcb9cc311`
+and in the revert's history.
 
-### Required before either is unblocked
+Why they were rejected:
+
+- **Apply-order outage.** The second migration deterministically aborts — its
+  all-policy assertion trips on legacy zero-argument `is_org_admin()` policies
+  (from `20260117000008`, copied by the dynamic loop in `20260119000009`) that it
+  never replaces. The first file has already `COMMIT`ted by then, so a `db push`
+  leaves production **partially revoked**, with no rollback path.
+- **Six broken client paths.** `EXECUTE` was revoked on helpers that
+  `authenticated` RLS policies still invoke, so evaluation raises `42501`:
+  Realtime messaging (portal **and** Flutter), notification delivery, GDPR
+  export, GDPR delete, and PDF report generation.
+- **The hole stayed partly open.** Every public `SECURITY DEFINER` RPC remained
+  executable by `authenticated`, and RLS was never asserted enabled on the
+  re-granted tables.
+
+## The underlying defect is STILL OPEN
+
+`20260420140000_grant_postgrest_access.sql:43` grants `authenticated`
+`SELECT, INSERT, UPDATE, DELETE` on **every** table in `public`, with
+`ALTER DEFAULT PRIVILEGES` extending it to future tables. The RLS policies are
+tenant predicates, not role gates, so a student or parent can bypass the NestJS
+backend and write any table in their own tenant through PostgREST. Line 46
+grants `anon` blanket `SELECT` on the same scope.
+
+### Preconditions for any rewrite
 
 1. One transaction for the whole cutover, or a read-only preflight migration that
-   proves the second file can succeed before the first mutates anything.
+   proves the later steps can succeed before anything mutates privileges.
 2. RLS helpers relocated to a non-PostgREST-exposed schema **and every policy
    updated to call them there** — granting `EXECUTE` on a new copy is not enough
    while policies still reference the revoked `public.` originals.
-3. `EXECUTE` revoked on public routines with an audited signature allowlist.
-4. Assertions rewritten as **effective**-privilege checks
-   (`has_table_privilege`), not `acl.grantee = 'authenticated'` scans, which miss
-   privileges inherited via `PUBLIC` or role membership.
-5. `ALTER DEFAULT PRIVILEGES ... FOR ROLE <actual object owner>` — the un-qualified
-   form only affects objects created by the role running the migration.
+3. `EXECUTE` revoked on public routines, with an audited signature allowlist.
+4. Assertions written as **effective**-privilege checks (`has_table_privilege`),
+   not `acl.grantee = 'authenticated'` scans, which miss privileges inherited via
+   `PUBLIC` or role membership.
+5. `ALTER DEFAULT PRIVILEGES ... FOR ROLE <actual object owner>` — the
+   unqualified form only affects objects created by the role running the migration.
 6. RLS asserted enabled (`pg_class.relrowsecurity`) on every re-granted relation.
-7. Legacy `user_roles`/`org_users` backfill completed first, with an ambiguity report.
-8. `to_regclass` preflight so a divergent database fails **before** any privilege change.
-9. The parallel `anon` blanket SELECT grant (`20260420140000:46`) closed too — a prior
-   round revoked it for only three tables.
+7. Legacy `user_roles`/`org_users` backfill first, with an ambiguity report: the
+   org-scoped helper rejects owners whose role rows never got an `organization_id`.
+8. `to_regclass` preflight so a divergent database fails **before** any privilege
+   change, not halfway through one.
+9. The `anon` blanket SELECT closed as well — a prior round revoked it for only
+   three tables, which is why this class survived (`instance-fixed-class-open`).
+
+Every assertion must have a named pre-fix state that trips it. Three of the four
+in the rejected pair could not fail at all.

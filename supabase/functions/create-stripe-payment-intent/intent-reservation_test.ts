@@ -106,25 +106,25 @@ Deno.test("a canceled provider attempt advances to one stable replacement key", 
   );
 });
 
-Deno.test("provider idempotency and database reservation precede Stripe creation", async () => {
+Deno.test("atomic database reservation and provider idempotency precede Stripe creation", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const reserveAt = source.indexOf("reserveStripeIntent(");
+  const reserveAt = source.indexOf("reserveStripeSubscriptionCollection(");
   const createAt = source.indexOf("paymentIntents.create");
   assert(reserveAt >= 0 && createAt > reserveAt);
   const createBlock = source.slice(createAt, createAt + 700);
   assert(
-    createBlock.includes("idempotencyKey: reservationKey"),
-    "Stripe must receive the same stable key as the database claim",
+    createBlock.includes("idempotencyKey: reservation.reservationKey"),
+    "Stripe must receive the idempotency key embedded in the database claim",
   );
   assert(
-    source.includes("completeStripeIntentReservation("),
-    "the winning client secret must be cached for offline/network retries",
+    source.includes('reservation.outcome === "recover"'),
+    "a handed-off provider reference must be recoverable",
   );
   assert(
-    source.includes("Stripe intent reservation completion error:") &&
+    source.includes("A resume follows a failed reference handoff") &&
       source.includes("evaluateRecoveredStripeIntent"),
-    "cache completion failure must fall back to exact provider recovery",
+    "a failed handoff must retry the idempotent create and provider recovery",
   );
 });

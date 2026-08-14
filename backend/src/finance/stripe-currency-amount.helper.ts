@@ -32,7 +32,9 @@ const STRIPE_WHOLE_ONLY_TWO_PLACE_CURRENCIES = new Set(['isk', 'ugx']);
 export type StripeCurrencyExponent = 0 | 2 | 3;
 
 /** Stripe charge/refund API exponent, which intentionally differs from ISO. */
-export function stripeCurrencyExponent(currency: string): StripeCurrencyExponent {
+export function stripeCurrencyExponent(
+  currency: string,
+): StripeCurrencyExponent {
   const code = (currency || '').toLowerCase();
   if (STRIPE_ZERO_DECIMAL_CHARGE_CURRENCIES.has(code)) return 0;
   if (STRIPE_THREE_DECIMAL_CHARGE_CURRENCIES.has(code)) return 3;
@@ -42,17 +44,16 @@ export function stripeCurrencyExponent(currency: string): StripeCurrencyExponent
 function acceptedLedgerFractionDigits(currency: string): 0 | 2 {
   const code = (currency || '').toLowerCase();
   return stripeCurrencyExponent(code) === 0 ||
-      STRIPE_WHOLE_ONLY_TWO_PLACE_CURRENCIES.has(code)
+    STRIPE_WHOLE_ONLY_TWO_PLACE_CURRENCIES.has(code)
     ? 0
     : 2;
 }
 
 function exactMajorUnitParts(
-  amount: number | string,
+  amount: string,
   currency: string,
 ): { whole: string; fraction: string; majorUnit: string } | null {
-  if (typeof amount === 'number' && !Number.isFinite(amount)) return null;
-  const match = /^(\d+)(?:\.(\d+))?$/.exec(String(amount).trim());
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(amount.trim());
   if (!match) return null;
   const whole = match[1].replace(/^0+(?=\d)/, '');
   const fraction = (match[2] ?? '').replace(/0+$/, '');
@@ -66,7 +67,7 @@ function exactMajorUnitParts(
 
 /** Convert an exact major-unit Decimal to Stripe's integer API representation. */
 export function toStripeMinorUnit(
-  amount: number | string,
+  amount: string,
   currency: string,
 ): number | null {
   const parts = exactMajorUnitParts(amount, currency);
@@ -86,11 +87,12 @@ export function toStripeMinorUnit(
  * Decimal string; the provider side is an integer in Stripe's API exponent.
  */
 export function exactStripeChargeAmount(
-  amount: number | string,
+  amount: string,
   currency: string,
 ): { minorUnit: number; majorUnit: string } | null {
   const parts = exactMajorUnitParts(amount, currency);
-  if (!parts || BigInt(parts.whole || '0') === 0n && !parts.fraction) return null;
+  if (!parts || (BigInt(parts.whole || '0') === 0n && !parts.fraction))
+    return null;
   const minorUnit = toStripeMinorUnit(amount, currency);
   if (minorUnit === null || minorUnit <= 0) return null;
   return { minorUnit, majorUnit: parts.majorUnit };

@@ -156,6 +156,32 @@ function fakeSettlementDb(options: {
       fn: string,
       args: Record<string, unknown>,
     ) {
+      if (fn === "reconcile_stripe_subscription_payment") {
+        const payment = state.subscription;
+        if (
+          !payment || payment.payment_reference !== args.p_payment_reference ||
+          payment.status !== args.p_from_status
+        ) {
+          return Promise.resolve({ data: { applied: false }, error: null });
+        }
+        payment.status = String(args.p_status);
+        if (args.p_status === "completed") {
+          state.subscriptionClaims += 1;
+          if (state.subscriptionInvoice) {
+            state.subscriptionInvoice.status = "paid";
+            state.subscriptionInvoice.paid_at = "2026-08-14T12:00:00.000Z";
+            state.subscriptionInvoiceWrites += 1;
+          }
+        }
+        return Promise.resolve({
+          data: {
+            applied: true,
+            payment_status: payment.status,
+            invoice_status: state.subscriptionInvoice?.status ?? null,
+          },
+          error: null,
+        });
+      }
       if (fn === "settle_mobile_money_fee_payment") {
         const payment = state.fee;
         if (options.invoiceCreditError) {

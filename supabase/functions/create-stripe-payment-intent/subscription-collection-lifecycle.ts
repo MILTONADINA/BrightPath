@@ -35,6 +35,16 @@ export function buildStripeSubscriptionCollectionReference(
   return `stripe-reservation:${intentReservationKey}`;
 }
 
+/** Return the Stripe idempotency key embedded in a pre-handoff local row. */
+export function stripeSubscriptionReservationKey(
+  paymentReference: string,
+): string | null {
+  const prefix = "stripe-reservation:";
+  if (!paymentReference.startsWith(prefix)) return null;
+  const key = paymentReference.slice(prefix.length);
+  return key.length > 0 ? key : null;
+}
+
 export async function handoffStripeSubscriptionCollection(
   store: Pick<StripeSubscriptionCollectionStore, "handoff">,
   identity: StripeSubscriptionCollectionIdentity,

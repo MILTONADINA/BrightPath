@@ -93,48 +93,48 @@ describe('finance-gateway-invoice.helper', () => {
 
   describe('toStripeMinorUnit (R68-03)', () => {
     it('multiplies by 100 for normal two-decimal currencies', () => {
-      expect(toStripeMinorUnit(100, 'usd')).toBe(10000);
-      expect(toStripeMinorUnit(1500.5, 'kes')).toBe(150050);
-      expect(toStripeMinorUnit(9.99, 'eur')).toBe(999);
+      expect(toStripeMinorUnit('100', 'usd')).toBe(10000);
+      expect(toStripeMinorUnit('1500.5', 'kes')).toBe(150050);
+      expect(toStripeMinorUnit('9.99', 'eur')).toBe(999);
     });
 
     it('uses Stripe charge exponents, including the UGX compatibility representation', () => {
       // Stripe requires whole UGX but represents it with two trailing zeroes.
-      expect(toStripeMinorUnit(50_000, 'ugx')).toBe(5_000_000);
+      expect(toStripeMinorUnit('50000', 'ugx')).toBe(5_000_000);
       // True zero-decimal charge currencies remain unscaled.
-      expect(toStripeMinorUnit(2500, 'rwf')).toBe(2500);
-      expect(toStripeMinorUnit(10000, 'xof')).toBe(10000);
-      expect(toStripeMinorUnit(750, 'xaf')).toBe(750);
-      expect(toStripeMinorUnit(123.6, 'jpy')).toBeNull();
+      expect(toStripeMinorUnit('2500', 'rwf')).toBe(2500);
+      expect(toStripeMinorUnit('10000', 'xof')).toBe(10000);
+      expect(toStripeMinorUnit('750', 'xaf')).toBe(750);
+      expect(toStripeMinorUnit('123.6', 'jpy')).toBeNull();
     });
 
     it('multiplies three-decimal currencies by 1000 rounded to the nearest 10', () => {
-      expect(toStripeMinorUnit(10, 'bhd')).toBe(10000);
-      expect(toStripeMinorUnit(1.234, 'kwd')).toBeNull();
+      expect(toStripeMinorUnit('10', 'bhd')).toBe(10000);
+      expect(toStripeMinorUnit('1.234', 'kwd')).toBeNull();
     });
 
     it('is case-insensitive and tolerates an empty currency', () => {
-      expect(toStripeMinorUnit(10, 'UGX')).toBe(1000);
-      expect(toStripeMinorUnit(10, '')).toBe(1000);
+      expect(toStripeMinorUnit('10', 'UGX')).toBe(1000);
+      expect(toStripeMinorUnit('10', '')).toBe(1000);
     });
   });
 
   describe('exactStripeChargeAmount', () => {
     it('rejects values Stripe would round in zero- or three-decimal currencies', () => {
-      expect(exactStripeChargeAmount(1000.5, 'UGX')).toBeNull();
-      expect(exactStripeChargeAmount(1.234, 'KWD')).toBeNull();
+      expect(exactStripeChargeAmount('1000.5', 'UGX')).toBeNull();
+      expect(exactStripeChargeAmount('1.234', 'KWD')).toBeNull();
     });
 
     it('returns one identical provider/local amount for representable values', () => {
-      expect(exactStripeChargeAmount(50_000, 'UGX')).toEqual({
+      expect(exactStripeChargeAmount('50000', 'UGX')).toEqual({
         minorUnit: 5_000_000,
         majorUnit: '50000',
       });
-      expect(exactStripeChargeAmount(9.99, 'KES')).toEqual({
+      expect(exactStripeChargeAmount('9.99', 'KES')).toEqual({
         minorUnit: 999,
         majorUnit: '9.99',
       });
-      expect(exactStripeChargeAmount(42.37, 'USD')).toEqual({
+      expect(exactStripeChargeAmount('42.37', 'USD')).toEqual({
         minorUnit: 4237,
         majorUnit: '42.37',
       });

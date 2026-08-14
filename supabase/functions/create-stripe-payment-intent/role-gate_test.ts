@@ -16,11 +16,11 @@ Deno.test("create-stripe-payment-intent enforces the fail-closed finance-role ga
     "the caller's roles must be resolved from user_roles",
   );
   assert(
-    src.includes("hasFinanceRole") && src.includes("FIN_ROLES"),
+    src.includes("financeRoles") && src.includes("const authorized"),
     "a fail-closed FIN_ROLES gate must reject non-finance callers",
   );
   assert(
-    src.includes('status: 403'),
+    src.includes("jsonResponse(req, 403"),
     "a non-finance caller must be rejected with 403 Forbidden",
   );
 });
@@ -28,7 +28,7 @@ Deno.test("create-stripe-payment-intent enforces the fail-closed finance-role ga
 Deno.test("the role gate runs BEFORE the Stripe PaymentIntent is created", () => {
   // The gate must reject before any billable side effect (PaymentIntent create /
   // subscription_payments insert).
-  const gateIdx = src.indexOf("hasFinanceRole");
+  const gateIdx = src.indexOf("const authorized");
   const intentIdx = src.indexOf("paymentIntents.create");
   assert(gateIdx > -1, "the role gate must exist");
   assert(intentIdx > -1, "the PaymentIntent create call must exist");

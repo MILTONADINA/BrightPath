@@ -411,7 +411,7 @@ describe('PaymentsGatewayService', () => {
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the linked invoice currency for legacy Stripe rows defaulted to KES', async () => {
+  it('uses the linked invoice UGX exponent for legacy rows defaulted to KES', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-legacy',
       payment_reference: 'pi_ugx',
@@ -437,8 +437,9 @@ describe('PaymentsGatewayService', () => {
     );
 
     const body = mockedAxios.post.mock.calls[0][1] as string;
-    expect(body).toContain('amount=100');
-    expect(body).not.toContain('amount=10000');
+    expect(new URLSearchParams(body).get('payment_intent')).toBe('pi_ugx');
+    // Stripe represents whole-only 100 UGX with two compatibility zeroes.
+    expect(new URLSearchParams(body).get('amount')).toBe('10000');
   });
 
   it('rejects a fractional UGX refund before Stripe can round and over-refund it', async () => {

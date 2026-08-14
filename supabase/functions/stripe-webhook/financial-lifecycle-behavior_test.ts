@@ -124,13 +124,13 @@ function lifecycleHarness(options: {
         data: [
           {
             id: "re_still_active_23",
-            amount: 23,
+            amount: 2_300,
             currency: "kes",
             status: "succeeded",
           },
           {
             id: "re_failed_tag_114",
-            amount: 114,
+            amount: 11_400,
             currency: "kes",
             status: "failed",
           },
@@ -142,8 +142,8 @@ function lifecycleHarness(options: {
       state.gatewayRetrieveCount += 1;
       return Promise.resolve({
         id: "ch_lifecycle_137",
-        amount: 137,
-        amount_captured: 137,
+        amount: 13_700,
+        amount_captured: 13_700,
         currency: "kes",
         payment_intent: "pi_lifecycle_137",
       });
@@ -165,7 +165,7 @@ Deno.test("charge.refund.updated failed restores only the failed KES amount", as
     data: {
       object: {
         id: "re_failed_tag_114",
-        amount: 114,
+        amount: 11_400,
         currency: "kes",
         status: "failed",
         failure_reason: "declined",
@@ -184,7 +184,7 @@ Deno.test("charge.refund.updated failed restores only the failed KES amount", as
   assertEquals(fake.state.payment.status, "completed");
   assertEquals(fake.state.failedRefunds.size, 1);
   assertEquals(fake.state.rpcCalls.length, 1);
-  assertEquals(fake.state.rpcCalls[0].p_refunded_amount, "23");
+  assertEquals(fake.state.rpcCalls[0].p_refunded_amount, "23.00");
   assertEquals(fake.state.rpcCalls[0].p_effect_id, "re_failed_tag_114");
   assertEquals(fake.state.rpcCalls[0].p_failure_reason, "declined");
   assertEquals(fake.state.paymentAmountWrites, 1);
@@ -203,7 +203,7 @@ Deno.test("dispute withdrawal, reinstatement, and loss converge exactly", async 
   const fake = lifecycleHarness();
   const dispute = {
     id: "dp_tagged_59",
-    amount: 59,
+    amount: 5_900,
     currency: "kes",
     status: "needs_response",
     charge: "ch_lifecycle_137",
@@ -240,7 +240,7 @@ Deno.test("dispute withdrawal, reinstatement, and loss converge exactly", async 
     id: "evt_dispute_closed_lost_271",
     type: "charge.dispute.closed",
     data: {
-      object: { ...dispute, amount: 137, status: "lost" },
+      object: { ...dispute, amount: 13_700, status: "lost" },
     },
   });
   assertEquals(fake.state.invoicePaid, 294);

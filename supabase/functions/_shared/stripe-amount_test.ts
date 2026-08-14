@@ -17,10 +17,10 @@ import {
 } from "./stripe-amount.ts";
 
 Deno.test("R101 money3: KES, TZS, and USD use Stripe's two-decimal API exponent", () => {
-  assertEquals(toStripeAmount(100, "usd"), 10000);
-  assertEquals(toStripeAmount(5000, "kes"), 500000);
-  assertEquals(toStripeAmount(2250, "tzs"), 225000);
-  assertEquals(toStripeAmount(9.99, "eur"), 999);
+  assertEquals(toStripeAmount("100", "usd"), 10000);
+  assertEquals(toStripeAmount("5000", "kes"), 500000);
+  assertEquals(toStripeAmount("2250", "tzs"), 225000);
+  assertEquals(toStripeAmount("9.99", "eur"), 999);
 });
 
 Deno.test("R101 money3: UGX uses Stripe's two-place compatibility representation", () => {
@@ -30,21 +30,21 @@ Deno.test("R101 money3: UGX uses Stripe's two-place compatibility representation
 });
 
 Deno.test("true zero-decimal currencies are not multiplied", () => {
-  assertEquals(toStripeAmount(2500, "rwf"), 2500);
-  assertEquals(toStripeAmount(10000, "xof"), 10000);
-  assertEquals(toStripeAmount(750, "xaf"), 750);
-  assertThrows(() => toStripeAmount(123.6, "jpy"));
+  assertEquals(toStripeAmount("2500", "rwf"), 2500);
+  assertEquals(toStripeAmount("10000", "xof"), 10000);
+  assertEquals(toStripeAmount("750", "xaf"), 750);
+  assertThrows(() => toStripeAmount("123.6", "jpy"));
 });
 
 Deno.test("three-decimal currencies multiply by 1000 to the nearest 10", () => {
-  assertEquals(toStripeAmount(10, "bhd"), 10000);
-  assertThrows(() => toStripeAmount(1.234, "kwd"));
+  assertEquals(toStripeAmount("10", "bhd"), 10000);
+  assertThrows(() => toStripeAmount("1.234", "kwd"));
 });
 
 Deno.test("currency matching is case-insensitive and tolerates empty/undefined", () => {
-  assertEquals(toStripeAmount(50000, "UGX"), 5000000);
-  assertEquals(toStripeAmount(10, ""), 1000);
-  assertEquals(toStripeAmount(10, undefined as unknown as string), 1000);
+  assertEquals(toStripeAmount("50000", "UGX"), 5000000);
+  assertEquals(toStripeAmount("10", ""), 1000);
+  assertEquals(toStripeAmount("10", undefined as unknown as string), 1000);
 });
 
 // --- fromStripeAmount (read-side, R75 follow-up) -------------------------------
@@ -81,9 +81,15 @@ Deno.test("fromStripeAmount: case-insensitive and tolerates empty/undefined", ()
 
 Deno.test("round-trip: fromStripeAmount(toStripeAmount(x, c), c) === x", () => {
   // Whole-only UGX survives Stripe's two-place compatibility representation.
-  assertEquals(fromStripeAmount(toStripeAmount(50000, "ugx"), "ugx"), "50000.00");
+  assertEquals(
+    fromStripeAmount(toStripeAmount("50000", "ugx"), "ugx"),
+    "50000.00",
+  );
   // Two-decimal: a 2dp USD amount survives both directions.
-  assertEquals(fromStripeAmount(toStripeAmount(99.99, "usd"), "usd"), "99.99");
+  assertEquals(
+    fromStripeAmount(toStripeAmount("99.99", "usd"), "usd"),
+    "99.99",
+  );
 });
 
 Deno.test("stripeAmountToDecimal returns exact PostgreSQL Decimal strings", () => {

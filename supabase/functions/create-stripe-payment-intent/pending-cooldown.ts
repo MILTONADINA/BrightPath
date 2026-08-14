@@ -1,3 +1,7 @@
+import {
+  stripeSubscriptionReservationKey,
+} from "./subscription-collection-lifecycle.ts";
+
 // Guard: block a card charge while another subscription_payments row for the
 // same invoice is still 'pending'.
 //
@@ -39,6 +43,7 @@ export interface PaymentAttemptLookupResult {
 export type StripeIntentRetryDecision =
   | { kind: "proceed" }
   | { kind: "recover"; paymentIntentId: string }
+  | { kind: "resume_handoff"; paymentId: string; reservationKey: string }
   | { kind: "blocked"; cooldown: CooldownDecision }
   | { kind: "replay"; response: unknown; statusCode: number };
 
@@ -176,6 +181,21 @@ export function evaluateStripeIntentRetry(
     Math.abs(pendingAmount - expectedPayment.amount) < 0.000001 &&
     typeof soleRow?.currency === "string" &&
     soleRow.currency.toLowerCase() === expectedPayment.currency.toLowerCase();
+  const localReservationKey = typeof soleRow?.payment_reference === "string"
+    ? stripeSubscriptionReservationKey(soleRow.payment_reference)
+    : null;
+  if (
+    !pendingLookup.error &&
+    soleRow?.payment_method === "card" &&
+    typeof soleRow?.id === "string" &&
+    localReservationKey
+  ) {
+    return {
+      kind: "resume_handoff",
+      paymentId: soleRow.id,
+      reservationKey: localReservationKey,
+    };
+  }
   if (
     !pendingLookup.error &&
     soleRow?.payment_method === "card" &&

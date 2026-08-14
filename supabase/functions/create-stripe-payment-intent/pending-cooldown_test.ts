@@ -200,6 +200,30 @@ Deno.test("a sole pending card row recovers its provider intent when the respons
   });
 });
 
+Deno.test("R101 money3: a local handoff sentinel resumes the idempotent create instead of provider retrieve", () => {
+  const decision = evaluateStripeIntentRetry(
+    {
+      data: [{
+        id: "subscription-payment-handoff-431",
+        payment_reference: "stripe-reservation:reservation-key-handoff-431",
+        payment_method: "card",
+        amount: "431.00",
+        currency: "USD",
+      }],
+      error: null,
+    },
+    null,
+    undefined,
+    { amount: 431, currency: "usd" },
+  );
+
+  assertEquals(decision, {
+    kind: "resume_handoff",
+    paymentId: "subscription-payment-handoff-431",
+    reservationKey: "reservation-key-handoff-431",
+  });
+});
+
 Deno.test("pending card recovery rejects a stale amount or currency", () => {
   for (
     const row of [
@@ -240,13 +264,13 @@ Deno.test("the lookup FAILS CLOSED — a read error must not be read as 'no pend
   assertEquals(decision.body?.code, "PAYMENT_PRECHECK_FAILED");
 });
 
-Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIntent", async () => {
+Deno.test("index.ts runs the atomic invoice reservation BEFORE creating the PaymentIntent", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  const guardIdx = src.indexOf("evaluateStripeIntentRetry(");
+  const guardIdx = src.indexOf("reserveStripeSubscriptionCollection(");
   const intentIdx = src.indexOf("paymentIntents.create");
   assert(
     guardIdx > -1,
-    "the pending-payment guard must be wired into index.ts",
+    "the atomic invoice reservation must be wired into index.ts",
   );
   assert(intentIdx > -1, "the PaymentIntent create call must exist");
   assert(
@@ -254,22 +278,17 @@ Deno.test("index.ts runs the pending-payment guard BEFORE creating the PaymentIn
     "the guard must run before the live PaymentIntent is created",
   );
   assert(
-    src.includes(
-      '.select("id, payment_reference, payment_method, amount, currency")',
-    ) &&
-      src.includes('.eq("status", "pending")') &&
-      src.includes(".limit(2)") &&
-      !src.includes('.gte("created_at", cooldownCutoffIso())'),
-    "replay must inspect enough pending rows to reject a second in-flight gateway",
+    src.includes('reservation.outcome === "in_progress"') &&
+      src.includes('reservation.outcome === "recover"'),
+    "the RPC outcomes must block other providers and recover the exact card intent",
   );
   assert(
     !src.includes("Please wait 2 minutes before retrying"),
     "the response must not tell users an unsafe still-live intent has expired",
   );
   assert(
-    src.includes('.select("payment_reference, payment_method, status")') &&
-      src.includes("cachedAttemptLookup") &&
-      src.includes("cachedStripeIntentId"),
-    "a cached retry must load the exact attempt including failed state",
+    src.includes("reservation.paymentReference") &&
+      src.includes("reservation.reservationKey"),
+    "recovery must use the database-returned provider or local reservation key",
   );
 });

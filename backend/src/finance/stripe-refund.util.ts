@@ -31,7 +31,10 @@ export function buildStripeRefundRequest(
 ): { body: string; idempotencyKey: string } | null {
   const params = new URLSearchParams({ payment_intent: intentId });
   if (amount != null) {
-    const exact = exactStripeChargeAmount(amount, currency ?? DEFAULT_CURRENCY);
+    const exact = exactStripeChargeAmount(
+      String(amount),
+      currency ?? DEFAULT_CURRENCY,
+    );
     if (!exact) return null;
     params.set('amount', String(exact.minorUnit));
   }

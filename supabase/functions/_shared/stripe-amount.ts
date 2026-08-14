@@ -50,11 +50,10 @@ function acceptedLedgerFractionDigits(currency: string): 0 | 2 {
 }
 
 function exactMajorUnitParts(
-  amount: number | string,
+  amount: string,
   currency: string,
 ): { whole: string; fraction: string } | null {
-  if (typeof amount === "number" && !Number.isFinite(amount)) return null;
-  const match = /^(\d+)(?:\.(\d+))?$/.exec(String(amount).trim());
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(amount.trim());
   if (!match) return null;
   const fraction = (match[2] ?? "").replace(/0+$/, "");
   if (fraction.length > acceptedLedgerFractionDigits(currency)) return null;
@@ -63,7 +62,7 @@ function exactMajorUnitParts(
 
 /** Convert an exact major-unit Decimal to Stripe's integer API representation. */
 export function toStripeAmount(
-  amount: number | string,
+  amount: string,
   currency: string,
 ): number {
   const parts = exactMajorUnitParts(amount, currency);

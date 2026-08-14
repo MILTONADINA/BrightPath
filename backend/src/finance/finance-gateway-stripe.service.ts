@@ -62,7 +62,7 @@ export class FinanceGatewayStripeService {
     if (!t || !cfg?.is_enabled || !publishableKey || !secretKey) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
-    const charge = exactStripeChargeAmount(dto.amount, ctx.currency);
+    const charge = exactStripeChargeAmount(String(dto.amount), ctx.currency);
     if (!charge) return empty;
     // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
     // student (derived, never client-supplied) — otherwise a parent could create

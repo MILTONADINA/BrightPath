@@ -1,6 +1,7 @@
 import {
   assert,
   assertEquals,
+  assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import type { IdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import {
@@ -13,7 +14,20 @@ import {
   retireStripeSubscriptionCollection,
   type StripeSubscriptionCollectionIdentity,
   type StripeSubscriptionCollectionStore,
+  stripeSubscriptionReservationKey,
 } from "./subscription-collection-lifecycle.ts";
+
+Deno.test("local Stripe references preserve the exact provider idempotency key", () => {
+  const reference = buildStripeSubscriptionCollectionReference(
+    "intent-handoff-tagged-431",
+  );
+  assertEquals(reference, "stripe-reservation:intent-handoff-tagged-431");
+  assertEquals(
+    stripeSubscriptionReservationKey(reference),
+    "intent-handoff-tagged-431",
+  );
+  assertEquals(stripeSubscriptionReservationKey("pi_real_431"), null);
+});
 
 type LedgerRow = Omit<SubscriptionCollectionInsert, "status"> & {
   id: string;
@@ -287,6 +301,76 @@ Deno.test("a genuine Stripe retry succeeds after a declined or cancelled reserva
   }
 });
 
+Deno.test("a failed reference handoff retries one idempotent PaymentIntent and repairs the sentinel", async () => {
+  const rows: LedgerRow[] = [{
+    id: "ledger-handoff-tagged-431",
+    tenant_id: "tenant-handoff-tagged-431",
+    invoice_id: "invoice-handoff-tagged-431",
+    amount: "431.00",
+    currency: "USD",
+    payment_method: "card",
+    payment_reference: "stripe-reservation:key-handoff-tagged-431",
+    status: "pending",
+  }];
+  const identity: StripeSubscriptionCollectionIdentity = {
+    id: rows[0].id,
+    tenantId: rows[0].tenant_id,
+    invoiceId: rows[0].invoice_id,
+    localReference: rows[0].payment_reference,
+  };
+  const providerObjects = new Map<string, string>();
+  const providerAttempts: string[] = [];
+  const createIdempotently = (key: string) => {
+    providerAttempts.push(key);
+    const existing = providerObjects.get(key);
+    if (existing) return existing;
+    const created = "pi_handoff_tagged_431";
+    providerObjects.set(key, created);
+    return created;
+  };
+  const providerReference = createIdempotently("key-handoff-tagged-431");
+  const failingStore: StripeSubscriptionCollectionStore = {
+    ...collectionStore(rows),
+    handoff: () =>
+      Promise.resolve({
+        data: null,
+        error: { message: "database handoff unavailable" },
+      }),
+  };
+
+  await assertRejects(
+    () =>
+      handoffStripeSubscriptionCollection(
+        failingStore,
+        identity,
+        providerReference,
+      ),
+    Error,
+    "database handoff unavailable",
+  );
+  assertEquals(rows[0].payment_reference, identity.localReference);
+  assertEquals(rows[0].status, "pending");
+
+  const retryKey = stripeSubscriptionReservationKey(
+    rows[0].payment_reference,
+  );
+  assertEquals(retryKey, "key-handoff-tagged-431");
+  const retriedProviderReference = createIdempotently(retryKey!);
+  await handoffStripeSubscriptionCollection(
+    collectionStore(rows),
+    identity,
+    retriedProviderReference,
+  );
+
+  assertEquals(providerAttempts, [
+    "key-handoff-tagged-431",
+    "key-handoff-tagged-431",
+  ]);
+  assertEquals([...providerObjects.values()], ["pi_handoff_tagged_431"]);
+  assertEquals(rows[0].payment_reference, "pi_handoff_tagged_431");
+  assertEquals(rows[0].status, "pending");
+});
+
 Deno.test("Stripe collections for two different invoices both proceed", async () => {
   const rows: LedgerRow[] = [];
   const lockStore = new MemoryLockStore();
@@ -369,26 +453,21 @@ Deno.test("a mobile-money-only collection remains a single tagged provider effec
   });
 });
 
-Deno.test("the Stripe handler wires reserve, provider effect, exact handoff, and terminal retirement in order", async () => {
+Deno.test("the Stripe handler wires atomic reserve, provider effect, recoverable handoff, and terminal retirement", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const reserveAt = source.indexOf("reserveSubscriptionCollection({");
+  const reserveAt = source.indexOf("reserveStripeSubscriptionCollection(");
   const providerAt = source.indexOf("paymentIntents.create");
   const handoffAt = source.indexOf("handoffStripeSubscriptionCollection(");
-  const retirementClosureAt = source.indexOf(
-    "retireCollectionReservation = () =>",
-  );
-  const catchRetirementAt = source.lastIndexOf(
-    "if (retireCollectionReservation)",
-  );
-
   assert(reserveAt >= 0 && providerAt > reserveAt);
   assert(handoffAt > providerAt);
-  assert(retirementClosureAt > reserveAt && retirementClosureAt < providerAt);
-  assert(catchRetirementAt > handoffAt);
-  assertEquals(source.includes("stripeAmountToDecimal("), true);
-  assertEquals(source.includes('paymentMethod: "card"'), true);
+  assertEquals(source.includes("reservation.amount"), true);
+  assertEquals(source.includes("reservation.reservationKey"), true);
   assertEquals(source.includes('code: "PAYMENT_IN_PROGRESS"'), true);
   assertEquals(source.includes("retireStripeSubscriptionCollection("), true);
+  assertEquals(
+    source.includes("Do not retire this sentinel if the checked write fails"),
+    true,
+  );
 });

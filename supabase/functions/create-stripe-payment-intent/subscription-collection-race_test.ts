@@ -110,7 +110,7 @@ async function stripeReservesBeforeProvider(): Promise<boolean> {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const reservationAt = source.indexOf("reserveSubscriptionCollection({");
+  const reservationAt = source.indexOf("reserveStripeSubscriptionCollection(");
   const providerAt = source.indexOf("paymentIntents.create");
   return reservationAt >= 0 && providerAt > reservationAt;
 }

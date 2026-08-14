@@ -2,9 +2,11 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+type AssessmentWriteClient = Pick<PrismaService, 'assessments'>;
+
 /** Atomically mutate only while the persisted assessment is still editable. */
 export async function updateUnreleasedAssessment(
-  prisma: PrismaService,
+  prisma: AssessmentWriteClient,
   id: string,
   tenantId: string,
   data: Prisma.assessmentsUncheckedUpdateManyInput,

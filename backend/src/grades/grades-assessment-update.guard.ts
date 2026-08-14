@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertMaxMarksNotBelowGrades } from '../assessments/assessment-max-marks-guard';
 import { assertAssessmentRefsInTenant } from '../assessments/assessment-tenant-guard';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 
@@ -11,7 +10,8 @@ import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
  *   1) RELEASED/VERIFIED edit-lock — a published/verified assessment is frozen.
  *   2) FK tenant-scope — re-pointed subject/class/term must stay in-tenant
  *      (R16-03: else the list join leaks a foreign tenant's names).
- *   3) MAX-MARKS FLOOR — refuse to lower max_marks below an existing grade.
+ * The max-marks floor runs with the final write under a parent-row lock in
+ * updateAssessmentWithGradeFloor; doing it here would recreate the TOCTOU.
  * NOTE: this twin's DTO field is `max_marks` (not the sibling's `total_marks`).
  */
 export async function assertAssessmentUpdatable(
@@ -32,12 +32,4 @@ export async function assertAssessmentUpdatable(
     class_section_id: data.class_section_id,
     term_id: data.term_id,
   });
-
-  await assertMaxMarksNotBelowGrades(
-    prisma,
-    assessmentId,
-    tenantId,
-    current.max_marks ?? null,
-    data.max_marks,
-  );
 }

@@ -20,7 +20,7 @@ import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
 import { deleteGradesAssessment } from './grades-assessment-delete.helper';
-import { updateUnreleasedAssessment } from '../assessments/assessment-edit-cas';
+import { updateAssessmentWithGradeFloor } from '../assessments/assessment-grade-floor-update.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -29,7 +29,6 @@ export class GradesAssessmentsService {
     private gradesCrud: GradesCrudService,
     private ownership: GradesOwnershipService,
   ) {}
-
   async createAssessment(
     data: GradesCreateAssessmentDto,
     userId: string,
@@ -88,27 +87,34 @@ export class GradesAssessmentsService {
     await assertCallerCanMutateAssessment(this.prisma, a, tenantId, caller);
     // Sibling-parity locks: released/verified edit-lock + R16-03 FK guard + floor.
     await assertAssessmentUpdatable(this.prisma, id, tenantId, a, data);
-    return updateUnreleasedAssessment(this.prisma, id, tenantId, {
-      ...(data.name && { name: data.name }),
-      ...(data.type && { type: data.type }),
-      ...(data.weight !== undefined && { weight: data.weight }),
-      ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
-      ...(data.due_date && { due_date: new Date(data.due_date) }),
-      // Keep workflow_status + is_published in lock-step with status (twin).
-      ...(data.status && {
-        status: data.status,
-        workflow_status: data.status,
-        is_published: ['published', 'verified', 'released'].includes(
-          data.status,
-        ),
-      }),
-      ...(data.subject_id && { subject_id: data.subject_id }),
-      ...(data.class_section_id && {
-        class_section_id: data.class_section_id,
-      }),
-      ...(data.term_id && { term_id: data.term_id }),
-      updated_at: new Date(),
-    });
+    return updateAssessmentWithGradeFloor(
+      this.prisma,
+      id,
+      tenantId,
+      a.max_marks,
+      data.max_marks,
+      {
+        ...(data.name && { name: data.name }),
+        ...(data.type && { type: data.type }),
+        ...(data.weight !== undefined && { weight: data.weight }),
+        ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
+        ...(data.due_date && { due_date: new Date(data.due_date) }),
+        // Keep workflow_status + is_published in lock-step with status (twin).
+        ...(data.status && {
+          status: data.status,
+          workflow_status: data.status,
+          is_published: ['published', 'verified', 'released'].includes(
+            data.status,
+          ),
+        }),
+        ...(data.subject_id && { subject_id: data.subject_id }),
+        ...(data.class_section_id && {
+          class_section_id: data.class_section_id,
+        }),
+        ...(data.term_id && { term_id: data.term_id }),
+        updated_at: new Date(),
+      },
+    );
   }
 
   async deleteAssessment(id: string, tenantId: string) {

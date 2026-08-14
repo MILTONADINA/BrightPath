@@ -2652,6 +2652,10 @@ describe('GradesService', () => {
       });
       // One recorded grade (90) exceeds the proposed new cap (50).
       mockPrismaService.grades.count.mockResolvedValue(1);
+      mockPrismaService.$transaction.mockImplementation((callback: any) =>
+        callback(mockPrismaService),
+      );
+      mockPrismaService.$queryRaw.mockResolvedValue([{ max_marks: 100 }]);
       (mockPrismaService.assessments as any).update = jest.fn();
 
       await expect(
@@ -2672,6 +2676,10 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.$transaction.mockImplementation((callback: any) =>
+        callback(mockPrismaService),
+      );
+      mockPrismaService.$queryRaw.mockResolvedValue([{ max_marks: 100 }]);
       (mockPrismaService.assessments as any).update = jest
         .fn()
         .mockResolvedValue({ id: 'a1', max_marks: 50 });

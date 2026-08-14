@@ -11,13 +11,12 @@ import {
   assertAssessmentRefsInTenant,
   resolveSectionToClass,
 } from './assessment-tenant-guard';
-import { assertMaxMarksNotBelowGrades } from './assessment-max-marks-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from './assessment-ownership';
 import { transitionAssessmentStatus } from './assessment-status-transition';
-import { updateUnreleasedAssessment } from './assessment-edit-cas';
+import { updateAssessmentWithGradeFloor } from './assessment-grade-floor-update.helper';
 
 /** AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService. */
 @Injectable()
@@ -118,15 +117,6 @@ export class AssessmentsGradesService {
       term_id: updateDto.term_id,
     });
 
-    // Refuse to lower max_marks below an already-recorded grade.
-    await assertMaxMarksNotBelowGrades(
-      this.prisma,
-      id,
-      tenantId,
-      assessment.max_marks,
-      updateDto.total_marks,
-    );
-
     // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
     if (updateDto.status && updateDto.status !== assessment.status)
       await transitionAssessmentStatus(
@@ -143,18 +133,25 @@ export class AssessmentsGradesService {
       updateDto.class_section_id,
       tenantId,
     );
-    return updateUnreleasedAssessment(this.prisma, id, tenantId, {
-      name: updateDto.name,
-      description: updateDto.description,
-      type: updateDto.type,
-      subject_id: updateDto.subject_id,
-      class_section_id,
-      term_id: updateDto.term_id, // was omitted → term edit silently dropped
-      max_marks: updateDto.total_marks,
-      weight: updateDto.weight,
-      due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
-      updated_at: new Date(),
-    });
+    return updateAssessmentWithGradeFloor(
+      this.prisma,
+      id,
+      tenantId,
+      assessment.max_marks,
+      updateDto.total_marks,
+      {
+        name: updateDto.name,
+        description: updateDto.description,
+        type: updateDto.type,
+        subject_id: updateDto.subject_id,
+        class_section_id,
+        term_id: updateDto.term_id, // was omitted → term edit silently dropped
+        max_marks: updateDto.total_marks,
+        weight: updateDto.weight,
+        due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
+        updated_at: new Date(),
+      },
+    );
   }
 
   updateStatus(

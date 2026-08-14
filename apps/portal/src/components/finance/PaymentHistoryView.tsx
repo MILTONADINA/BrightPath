@@ -8,7 +8,6 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import BusinessIcon from "@mui/icons-material/Business";
 
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -31,6 +30,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { buildPaymentHistoryCsv } from './payment-history-csv';
 import { Box } from "@mui/material";
 
 export function PaymentHistoryView() {
@@ -74,20 +74,7 @@ export function PaymentHistoryView() {
   };
 
   const exportToCSV = () => {
-    const headers = ['Date', 'Type', 'Method', 'Amount', 'Status', 'Transaction ID', 'Description'];
-    const rows = filteredHistory.map((h) => [
-      new Date(h.created_at).toLocaleString(),
-      h.payment_type,
-      h.payment_method,
-      `${h.amount} ${h.currency}`,
-      h.status,
-      h.transaction_id || h.transaction_ref || '-',
-      h.description || '-',
-    ]);
-
-    const csv = [headers, ...rows]
-      .map((row) => row.map(neutralizeSpreadsheetValue).join(','))
-      .join('\n');
+    const csv = buildPaymentHistoryCsv(filteredHistory);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');

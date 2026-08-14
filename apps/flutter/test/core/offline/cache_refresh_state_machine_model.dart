@@ -466,6 +466,7 @@ class ControlledMessagesRepository implements MessagesRepository {
 }
 
 const _proofBackfillRequestBudget = 4;
+typedef _MessagePageCall = ({String? after, int limit});
 
 /// A bounded server snapshot used by generated P6/P8 operations.
 ///
@@ -483,7 +484,18 @@ class BoundedSnapshotMessagesRepository implements MessagesRepository {
   bool offline = true;
   bool budgetExceeded = false;
   int backfillRequests = 0;
-  final List<({String? after, int limit})> listCalls = [];
+  final List<_MessagePageCall> listCalls = [];
+  final List<List<_MessagePageCall>> reconnectRuns = [];
+
+  void beginReconnectProof() => reconnectRuns.add(<_MessagePageCall>[]);
+
+  void insertAtHead(Iterable<Message> rows) {
+    _snapshot.addAll(rows);
+    _snapshot.sort((left, right) {
+      final byTime = right.createdAt.compareTo(left.createdAt);
+      return byTime != 0 ? byTime : right.id.compareTo(left.id);
+    });
+  }
 
   @override
   Future<PaginatedMessages> listMessages({
@@ -491,10 +503,15 @@ class BoundedSnapshotMessagesRepository implements MessagesRepository {
     String? after,
     int limit = 50,
   }) async {
-    listCalls.add((after: after, limit: limit));
+    final call = (after: after, limit: limit);
+    listCalls.add(call);
     if (offline) throw connectivityError();
+    if (reconnectRuns.isEmpty) {
+      throw StateError('online backfill started outside a reconnect proof');
+    }
+    final reconnectCalls = reconnectRuns.last..add(call);
     backfillRequests++;
-    if (backfillRequests > _proofBackfillRequestBudget) {
+    if (reconnectCalls.length > _proofBackfillRequestBudget) {
       budgetExceeded = true;
       throw StateError('production backfill exceeded proof request budget');
     }
@@ -506,13 +523,22 @@ class BoundedSnapshotMessagesRepository implements MessagesRepository {
         hasMore: true,
       );
     }
-    final start = int.tryParse(after ?? '') ?? 0;
+    // Production returns the last RETURNED row as nextCursor and treats
+    // `after` EXCLUSIVELY. Stable row ids keep this boundary correct when new
+    // rows are inserted at the head between reconnects.
+    final boundary =
+        after == null ? -1 : _snapshot.indexWhere((row) => row.id == after);
+    if (after != null && boundary < 0) {
+      throw StateError('unknown exclusive proof cursor: $after');
+    }
+    final start = boundary + 1;
     final end = min(start + limit, _snapshot.length);
     final rows = _snapshot.sublist(start, end);
+    final hasMore = end < _snapshot.length;
     return PaginatedMessages(
       data: rows,
-      nextCursor: end < _snapshot.length ? '$end' : null,
-      hasMore: end < _snapshot.length,
+      nextCursor: hasMore && rows.isNotEmpty ? rows.last.id : null,
+      hasMore: hasMore,
     );
   }
 
@@ -895,6 +921,8 @@ class CacheRefreshStateMachine {
   int generatedBackfillRuns = 0;
   int generatedGapProofs = 0;
   int generatedCycleProofs = 0;
+  int generatedContinuationProofs = 0;
+  int generatedChangingHeadProofs = 0;
   int _executedOperations = 0;
   int _operationBudget = 0;
   bool _online = true;
@@ -1118,7 +1146,7 @@ class CacheRefreshStateMachine {
     final proofIndex = generatedBackfillRuns++;
     final repeatsCursor = forceCycle ?? (seed + proofIndex).isOdd;
     final prefix = 'proof-$seed-$proofIndex';
-    final rowCount = repeatsCursor ? 2 : 51 + ((seed + proofIndex) % 99);
+    final rowCount = repeatsCursor ? 2 : 202 + ((seed + proofIndex) % 98);
     final snapshot = [
       for (var index = 0; index < rowCount; index++)
         message('$prefix-m${index.toString().padLeft(3, '0')}', index),
@@ -1158,23 +1186,32 @@ class CacheRefreshStateMachine {
         CacheOperationKind.beginLoad,
         'backfillMessages:${repeatsCursor ? 'cycle' : 'gap'}:$rowCount',
       );
+      repository.beginReconnectProof();
       reconnect();
       for (var turn = 0; turn < 100; turn++) {
         await drainEvents(1);
         if (repository.budgetExceeded) break;
-        if (repeatsCursor && repository.backfillRequests >= 2) break;
-        if (!repeatsCursor && history.rows.length == snapshot.length) break;
+        final runCalls = repository.reconnectRuns.single;
+        if (repeatsCursor && runCalls.length >= 2) break;
+        if (!repeatsCursor &&
+            runCalls.length >= _proofBackfillRequestBudget &&
+            history.metadata.backfillCursor == snapshot[rowCount - 200].id) {
+          break;
+        }
       }
-      await drainEvents(5);
+      await drainEvents(10);
       _record(
         CacheOperationKind.completeLoad,
-        'backfillMessages:requests=${repository.backfillRequests}',
+        'backfillMessages:first-requests='
+        '${repository.reconnectRuns.single.length}',
       );
 
       // P8 executes the production reconnect loop against a hard fake-server
       // budget. A missing overlap/cursor/terminal stop crosses this boundary.
       if (repository.budgetExceeded ||
-          repository.backfillRequests > _proofBackfillRequestBudget) {
+          repository.reconnectRuns.any(
+            (run) => run.length > _proofBackfillRequestBudget,
+          )) {
         _fail(
           'P8',
           seed,
@@ -1183,9 +1220,23 @@ class CacheRefreshStateMachine {
         );
       }
       if (repeatsCursor) {
-        if (repository.backfillRequests != 2 ||
-            !snapshot
-                .every((row) => history.rows[row.id]?.content == row.content)) {
+        final cycleCalls = repository.reconnectRuns.first;
+        final exactCycleRows = snapshot.every(
+          (row) => history.rows[row.id]?.content == row.content,
+        );
+        final exactCycleState = snapshot.every(
+          (row) =>
+              controller.state.messages
+                  .where((visible) => visible.id == row.id)
+                  .length ==
+              1,
+        );
+        if (repository.reconnectRuns.length != 1 ||
+            cycleCalls.length != 2 ||
+            cycleCalls.map((call) => call.after).join('|') !=
+                'null|repeated-proof-cursor' ||
+            !exactCycleRows ||
+            !exactCycleState) {
           _fail(
             'P8',
             seed,
@@ -1196,28 +1247,150 @@ class CacheRefreshStateMachine {
         return;
       }
 
-      // P6 is non-vacuous: every generated range has at least 51 tagged rows,
-      // starts with only its two endpoints cached, and uses lawful <=50 pages.
-      final expected = {for (final row in snapshot) row.id: row.content};
-      final missing = expected.entries
-          .where((entry) => history.rows[entry.key]?.content != entry.value)
-          .map((entry) => entry.key)
-          .toList(growable: false);
-      final expectedRequests = (snapshot.length / 50).ceil();
-      if (snapshot.length < 51 ||
-          history.rows.length != snapshot.length ||
-          missing.isNotEmpty ||
-          repository.backfillRequests != expectedRequests ||
-          repository.listCalls.skip(1).any((call) => call.limit != 50)) {
+      // P6 first forces a real continuation: >200 tagged rows cannot finish
+      // within the four-request production budget. The saved cursor is the
+      // last RETURNED row and is therefore exclusive on the resumed query.
+      final firstRun = repository.reconnectRuns.single;
+      if (rowCount <= 200) {
         _fail(
           'P6',
           seed,
           trace,
-          'gap remained: expected=${snapshot.length} '
-              'actual=${history.rows.length} missing=${missing.take(3).toList()} '
-              'requests=${repository.backfillRequests}/$expectedRequests',
+          'generated dataset cannot reach continuation: rows=$rowCount',
         );
       }
+      final savedCursorRow = snapshot[rowCount - 200];
+      final firstExpectedAfter = <String?>[
+        null,
+        snapshot[rowCount - 50].id,
+        snapshot[rowCount - 100].id,
+        snapshot[rowCount - 150].id,
+      ];
+      final firstExpectedHeadIds = snapshot.reversed
+          .take(50)
+          .map((row) => row.id)
+          .toList(growable: false);
+      if (firstRun.length != _proofBackfillRequestBudget ||
+          firstRun.map((call) => call.after).join('|') !=
+              firstExpectedAfter.join('|') ||
+          history.metadata.backfillCursor != savedCursorRow.id ||
+          history.metadata.pendingNewestIds.join('|') !=
+              firstExpectedHeadIds.join('|') ||
+          history.rows.length != 201 ||
+          history.rows.containsKey(snapshot[rowCount - 201].id)) {
+        _fail(
+          'P6',
+          seed,
+          trace,
+          'four-page continuation was not persisted exactly: '
+              'rows=$rowCount cached=${history.rows.length} '
+              'cursor=${history.metadata.backfillCursor} '
+              'calls=${firstRun.map((call) => call.after).toList()}',
+        );
+      }
+      generatedContinuationProofs++;
+
+      final inserted = [
+        for (var index = 0; index < 1 + ((seed + proofIndex) % 3); index++)
+          message(
+            '$prefix-between-reconnects-$index',
+            rowCount + index,
+          ),
+      ];
+      repository.insertAtHead(inserted);
+      _record(
+        CacheOperationKind.serverInsert,
+        'backfillMessages:head-mutation:${inserted.length}',
+      );
+      repository.beginReconnectProof();
+      reconnect();
+      final expectedRows = [...snapshot, ...inserted];
+      for (var turn = 0; turn < 100; turn++) {
+        await drainEvents(1);
+        if (repository.budgetExceeded) break;
+        if (history.metadata.backfillCursor == null &&
+            history.rows.length == expectedRows.length) {
+          break;
+        }
+      }
+      await drainEvents(10);
+      _record(
+        CacheOperationKind.completeLoad,
+        'backfillMessages:resume-requests='
+        '${repository.reconnectRuns.last.length}',
+      );
+      if (repository.budgetExceeded ||
+          repository.reconnectRuns.any(
+            (run) => run.length > _proofBackfillRequestBudget,
+          )) {
+        _fail(
+          'P8',
+          seed,
+          trace,
+          'a reconnect exceeded the per-run request budget: '
+              '${repository.reconnectRuns.map((run) => run.length).toList()}',
+        );
+      }
+
+      // P6 asserts counts and tagged content in both durable and visible state.
+      // The page boundary, first unreturned row, new head, and resumed tail must
+      // each appear exactly once after the changing-head continuation clears.
+      final expected = {for (final row in expectedRows) row.id: row.content};
+      final missing = expected.entries
+          .where((entry) => history.rows[entry.key]?.content != entry.value)
+          .map((entry) => entry.key)
+          .toList(growable: false);
+      final unexpected = history.rows.keys
+          .where((id) => !expected.containsKey(id))
+          .toList(growable: false);
+      final resumeCalls = repository.reconnectRuns.last;
+      final expectedResumeRequests = 1 + ((rowCount - 200) / 50).ceil();
+      final boundaryIds = <String>{
+        inserted.first.id,
+        snapshot[rowCount - 50].id,
+        savedCursorRow.id,
+        snapshot[rowCount - 201].id,
+      };
+      final duplicatedVisible = boundaryIds
+          .where(
+            (id) =>
+                controller.state.messages.where((row) => row.id == id).length !=
+                1,
+          )
+          .toList(growable: false);
+      final expectedHeadIds = [
+        ...inserted.reversed.map((row) => row.id),
+        ...snapshot.reversed.map((row) => row.id),
+      ].take(50).toList(growable: false);
+      if (repository.reconnectRuns.length != 2 ||
+          history.rows.length != expectedRows.length ||
+          missing.isNotEmpty ||
+          unexpected.isNotEmpty ||
+          controller.state.messages.length != expectedRows.length ||
+          duplicatedVisible.isNotEmpty ||
+          resumeCalls.length != expectedResumeRequests ||
+          resumeCalls.first.after != null ||
+          resumeCalls[1].after != savedCursorRow.id ||
+          repository.reconnectRuns
+              .expand((run) => run)
+              .any((call) => call.limit != 50) ||
+          history.metadata.backfillCursor != null ||
+          history.metadata.pendingNewestIds.isNotEmpty ||
+          history.metadata.contiguousIds.join('|') !=
+              expectedHeadIds.join('|')) {
+        _fail(
+          'P6',
+          seed,
+          trace,
+          'changing-head resume diverged: expected=${expectedRows.length} '
+              'actual=${history.rows.length} missing=${missing.take(3).toList()} '
+              'extra=${unexpected.take(3).toList()} '
+              'duplicates=${duplicatedVisible.take(3).toList()} '
+              'runs=${repository.reconnectRuns.map((run) => run.length).toList()} '
+              'cursor=${history.metadata.backfillCursor}',
+        );
+      }
+      generatedChangingHeadProofs++;
     } finally {
       controller.dispose();
     }
@@ -1629,6 +1802,8 @@ Future<void> runRandomStateMachineBudget({
   var generatedBackfills = 0;
   var generatedGapProofs = 0;
   var generatedCycleProofs = 0;
+  var generatedContinuationProofs = 0;
+  var generatedChangingHeadProofs = 0;
   for (var index = 0; index < sequences; index++) {
     final seed = 900000 + index;
     final machine = await CacheRefreshStateMachine.create(seed);
@@ -1642,18 +1817,26 @@ Future<void> runRandomStateMachineBudget({
       generatedBackfills += machine.generatedBackfillRuns;
       generatedGapProofs += machine.generatedGapProofs;
       generatedCycleProofs += machine.generatedCycleProofs;
+      generatedContinuationProofs += machine.generatedContinuationProofs;
+      generatedChangingHeadProofs += machine.generatedChangingHeadProofs;
       await machine.close();
     }
   }
+  final minimumGapProofs = (sequences + 1) ~/ 2;
+  final minimumCycleProofs = sequences ~/ 2;
   if (generatedBackfills < sequences ||
-      generatedGapProofs < sequences ~/ 2 ||
-      generatedCycleProofs < sequences ~/ 2) {
+      generatedGapProofs < minimumGapProofs ||
+      generatedCycleProofs < minimumCycleProofs ||
+      generatedContinuationProofs < minimumGapProofs ||
+      generatedChangingHeadProofs < minimumGapProofs) {
     _fail(
       'P6/P8',
       0,
       const [],
       'generated preconditions missing: backfills=$generatedBackfills '
-          'gaps=$generatedGapProofs cycles=$generatedCycleProofs',
+          'gaps=$generatedGapProofs cycles=$generatedCycleProofs '
+          'continuations=$generatedContinuationProofs '
+          'changingHeads=$generatedChangingHeadProofs',
     );
   }
 }

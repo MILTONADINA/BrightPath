@@ -301,6 +301,32 @@ describe('PaymentsGatewayService', () => {
     expect(body).not.toContain('amount=10000');
   });
 
+  it('rejects a fractional UGX refund before Stripe can round and over-refund it', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-ugx-fraction',
+      payment_reference: 'pi_ugx_fraction',
+      currency: 'UGX',
+      amount: '10.00',
+      invoice_id: 'inv-ugx',
+      status: 'completed',
+      invoices: { currency: 'UGX', tenant_id: T },
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+
+    await expect(
+      service.stripeRefund(
+        U,
+        {
+          transactionId: 'pay-ugx-fraction',
+          payment_intent_id: 'pi_ugx_fraction',
+          amount: 1.5,
+        },
+        REFUND_OPERATION,
+      ),
+    ).rejects.toThrow('cannot be represented exactly in UGX');
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
   it('stripeRefund sends a stable Stripe Idempotency-Key so a retried/concurrent refund cannot move money twice', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',

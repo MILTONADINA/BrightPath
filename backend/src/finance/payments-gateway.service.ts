@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
@@ -156,23 +156,32 @@ export class PaymentsGatewayService {
     if (!cfg || !cfg.is_enabled || !cfg.secret_key) return fail;
     const intentId = dto.payment_intent_id ?? pay.payment_reference;
     if (!intentId) return fail;
+    const refundRequest = buildStripeRefundRequest(
+      pay.id,
+      intentId,
+      dto.amount,
+      pay.currency,
+      operationId,
+    );
+    if (!refundRequest) {
+      throw new BadRequestException(
+        `Refund amount cannot be represented exactly in ${pay.currency ?? 'the payment currency'}`,
+      );
+    }
     let refundId = '';
     try {
-      const { body, idempotencyKey } = buildStripeRefundRequest(
-        pay.id,
-        intentId,
-        dto.amount,
-        pay.currency,
-        operationId,
-      );
-      const res = await axios.post('https://api.stripe.com/v1/refunds', body, {
-        headers: {
-          Authorization: `Bearer ${cfg.secret_key as string}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Idempotency-Key': idempotencyKey,
+      const res = await axios.post(
+        'https://api.stripe.com/v1/refunds',
+        refundRequest.body,
+        {
+          headers: {
+            Authorization: `Bearer ${cfg.secret_key as string}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Idempotency-Key': refundRequest.idempotencyKey,
+          },
+          timeout: 15000,
         },
-        timeout: 15000,
-      });
+      );
       refundId = (res.data as { id?: string }).id ?? '';
     } catch (err) {
       this.logger.error(

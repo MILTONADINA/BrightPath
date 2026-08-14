@@ -138,17 +138,26 @@ export function exactStripeChargeAmount(
 ): { minorUnit: number; majorUnit: number } | null {
   if (!Number.isFinite(amount) || amount <= 0) return null;
   const code = (currency || '').toLowerCase();
-  const scale = STRIPE_ZERO_DECIMAL.has(code)
-    ? 1
+  const providerDigits = STRIPE_ZERO_DECIMAL.has(code)
+    ? 0
     : STRIPE_THREE_DECIMAL.has(code)
-      ? 1000
-      : 100;
-  const minorUnit = toStripeMinorUnit(amount, code);
-  const majorUnit = minorUnit / scale;
-  if (!Number.isSafeInteger(minorUnit) || Math.abs(majorUnit - amount) > 1e-9) {
-    return null;
-  }
-  return { minorUnit, majorUnit };
+      ? 3
+      : 2;
+  // Stripe's three-decimal currencies require the provider integer to be a
+  // multiple of ten, so both they and ordinary currencies accept at most two
+  // major-unit decimal places. Parse the validated JSON number's decimal text
+  // into an integer; no floating-point money multiplication or rounding.
+  const acceptedDigits = providerDigits === 0 ? 0 : 2;
+  const text = amount.toString();
+  if (text.includes('e') || text.includes('E')) return null;
+  const [whole, fraction = ''] = text.split('.');
+  if (fraction.length > acceptedDigits) return null;
+  const acceptedFraction = fraction.padEnd(acceptedDigits, '0');
+  const providerFraction = acceptedFraction.padEnd(providerDigits, '0');
+  const minorText = `${whole}${providerFraction}`.replace(/^0+(?=\d)/, '');
+  const minorUnit = Number(BigInt(minorText || '0'));
+  if (!Number.isSafeInteger(minorUnit)) return null;
+  return { minorUnit, majorUnit: amount };
 }
 
 /**

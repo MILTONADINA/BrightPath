@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { toStripeMinorUnit } from './finance-gateway-invoice.helper';
+import { exactStripeChargeAmount } from './finance-gateway-invoice.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 
 /** A payment whose money has already been reversed must never be re-refunded. */
@@ -28,11 +28,12 @@ export function buildStripeRefundRequest(
   amount: number | null | undefined,
   currency: string | null | undefined,
   operationId: string,
-): { body: string; idempotencyKey: string } {
+): { body: string; idempotencyKey: string } | null {
   const params = new URLSearchParams({ payment_intent: intentId });
   if (amount != null) {
-    const minor = toStripeMinorUnit(amount, currency ?? DEFAULT_CURRENCY);
-    params.set('amount', String(minor));
+    const exact = exactStripeChargeAmount(amount, currency ?? DEFAULT_CURRENCY);
+    if (!exact) return null;
+    params.set('amount', String(exact.minorUnit));
   }
   const operationDigest = createHash('sha256')
     .update(operationId)

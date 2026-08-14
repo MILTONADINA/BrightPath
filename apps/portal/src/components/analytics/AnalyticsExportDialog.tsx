@@ -83,16 +83,22 @@ export function AnalyticsExportDialog({
       return;
     }
 
+    const dataToExport = selected.reduce((acc, section) => {
+      const data = analyticsData[section as keyof typeof analyticsData];
+      if (data && data.length > 0) {
+        acc[section] = data;
+      }
+      return acc;
+    }, {} as Record<string, Record<string, unknown>[]>);
+
+    if (Object.keys(dataToExport).length === 0) {
+      toast.error("No verified analytics data is available to export");
+      return;
+    }
+
     setIsExporting(true);
 
     try {
-      const dataToExport = selected.reduce((acc, section) => {
-        const data = analyticsData[section as keyof typeof analyticsData];
-        if (data && data.length > 0) {
-          acc[section] = data;
-        }
-        return acc;
-      }, {} as Record<string, Record<string, unknown>[]>);
 
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `analytics_report_${timestamp}`;

@@ -4,9 +4,33 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { mockExportToCSV, mockExportToJSON } = vi.hoisted(() => ({
+const {
+  mockAddRow,
+  mockAddWorksheet,
+  mockAnchorClick,
+  mockCreateObjectURL,
+  mockExportToCSV,
+  mockExportToJSON,
+  mockRevokeObjectURL,
+  mockWriteBuffer,
+} = vi.hoisted(() => ({
+  mockAddRow: vi.fn(),
+  mockAddWorksheet: vi.fn(),
+  mockAnchorClick: vi.fn(),
+  mockCreateObjectURL: vi.fn(() => 'blob:analytics-export'),
   mockExportToCSV: vi.fn(),
   mockExportToJSON: vi.fn(),
+  mockRevokeObjectURL: vi.fn(),
+  mockWriteBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+}));
+
+mockAddWorksheet.mockReturnValue({ addRow: mockAddRow });
+
+vi.mock('exceljs', () => ({
+  Workbook: class MockWorkbook {
+    addWorksheet = mockAddWorksheet;
+    xlsx = { writeBuffer: mockWriteBuffer };
+  },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -105,9 +129,28 @@ const populatedData = {
 
 describe('AnalyticsExportDialog', () => {
   beforeEach(() => {
+    mockAddRow.mockClear();
+    mockAddWorksheet.mockClear();
+    mockAnchorClick.mockClear();
+    mockCreateObjectURL.mockClear();
     mockExportToCSV.mockClear();
     mockExportToJSON.mockClear();
+    mockRevokeObjectURL.mockClear();
+    mockWriteBuffer.mockClear();
+    (toast.error as ReturnType<typeof vi.fn>).mockClear();
     (toast.success as ReturnType<typeof vi.fn>).mockClear();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: mockCreateObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: mockRevokeObjectURL,
+    });
+    Object.defineProperty(HTMLAnchorElement.prototype, 'click', {
+      configurable: true,
+      value: mockAnchorClick,
+    });
   });
 
   it('renders FeatureGate wrapper even when closed', () => {
@@ -163,6 +206,25 @@ describe('AnalyticsExportDialog', () => {
     expect(getByText('Export Report')).toBeTruthy();
   });
 
+  it('does not create a successful empty Excel download', async () => {
+    const onOpenChange = vi.fn();
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={emptyData} />
+    );
+
+    fireEvent.click(getByText('Export Report'));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'No verified analytics data is available to export',
+      );
+    });
+    expect(mockWriteBuffer).not.toHaveBeenCalled();
+    expect(mockCreateObjectURL).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('calls onOpenChange(false) when Cancel clicked', () => {
     const onOpenChange = vi.fn();
     const { getByText } = wrap(
@@ -196,6 +258,23 @@ describe('AnalyticsExportDialog', () => {
     expect(mockExportToCSV).not.toHaveBeenCalled();
     const [rows] = mockExportToJSON.mock.calls[0];
     expect(rows).toEqual([{ section: 'overview', metric: 'students', value: 120 }]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('preserves a populated Excel export with its tagged data row', async () => {
+    const onOpenChange = vi.fn();
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
+    );
+
+    fireEvent.click(getByText('Export Report'));
+
+    await waitFor(() => expect(mockCreateObjectURL).toHaveBeenCalledTimes(1));
+    expect(mockAddWorksheet).toHaveBeenCalledWith('overview');
+    expect(mockAddRow).toHaveBeenNthCalledWith(1, ['metric', 'value']);
+    expect(mockAddRow).toHaveBeenNthCalledWith(2, ['students', 120]);
+    expect(mockAnchorClick).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith('Excel report exported successfully');
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

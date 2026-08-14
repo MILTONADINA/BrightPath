@@ -28,7 +28,7 @@ export default function CommunicationHub() {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, gap: 4, mb: 4 }}>
+      <Box data-testid="communication-summary" sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(2, 1fr)' }, gap: 4, mb: 4 }}>
         <Card>
           <CardHeader sx={{ pb: 1.5 }}>
             <CardDescription>Active Templates</CardDescription>
@@ -55,18 +55,6 @@ export default function CommunicationHub() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader sx={{ pb: 1.5 }}>
-            <CardDescription>Messages Sent (30d)</CardDescription>
-            <CardTitle sx={{ fontSize: '1.875rem' }}>0</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '1.125rem', color: 'text.secondary' }}>
-              <MailIcon sx={{ height: 16, width: 16 }} />
-              <span>Across all channels</span>
-            </Box>
-          </CardContent>
-        </Card>
       </Box>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>

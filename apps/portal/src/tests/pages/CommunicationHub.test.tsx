@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,7 +15,19 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/hooks/useCommunicationTemplates', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
-  const hookReturn = { templates: [], pendingApprovals: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() };
+  const hookReturn = {
+    templates: [
+      { id: 'template-alpha', template_name: 'Template Alpha', template_type: 'email', subject_template: 'Alpha subject', default_channels: ['email'], requires_approval: false },
+      { id: 'template-beta', template_name: 'Template Beta', template_type: 'sms', subject_template: 'Beta subject', default_channels: ['sms'], requires_approval: true },
+    ],
+    pendingApprovals: [{ id: 'approval-gamma', status: 'pending' }],
+    isLoading: false,
+    error: null,
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    isPending: false,
+    refetch: vi.fn(),
+  };
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     mocked[key] = typeof val === 'function' && key.startsWith('use') ? () => hookReturn : val;
@@ -27,7 +39,7 @@ vi.mock('@/components/communication/CommunicationTemplateForm', () => ({ Communi
 vi.mock('@/components/communication/ApprovalQueue', () => ({ ApprovalQueue: () => <div>ApprovalQueue</div> }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div {...props}>{children}</div>,
@@ -54,8 +66,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationHub', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CommunicationHub />);
-    expect(container).toBeTruthy();
+  it('shows only supported summary metrics with their exact counts', () => {
+    const { getByTestId } = wrap(<CommunicationHub />);
+    const summary = within(getByTestId('communication-summary'));
+
+    expect(summary.getAllByTestId('card')).toHaveLength(2);
+    expect(summary.getByText('Active Templates')).toBeTruthy();
+    expect(summary.getByText('2')).toBeTruthy();
+    expect(summary.getByText('Ready to use')).toBeTruthy();
+    expect(summary.getByText('Pending Approvals')).toBeTruthy();
+    expect(summary.getByText('1')).toBeTruthy();
+    expect(summary.getByText('Awaiting review')).toBeTruthy();
+    expect(summary.queryByText('Messages Sent (30d)')).toBeNull();
+    expect(summary.queryByText('Across all channels')).toBeNull();
   });
 });

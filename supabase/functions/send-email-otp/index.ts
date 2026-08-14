@@ -14,6 +14,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  createSupabaseIdentifierLockStore,
+  IdentifierRateLimitError,
+  reserveRateLimitedAction,
+} from "../_shared/identifier-rate-limit.ts";
+import {
   cleanupUndeliveredOtp,
   OtpSendIntegrityError,
   requirePersistedOtp,
@@ -52,28 +57,6 @@ serve(async (req: Request) => {
     // DoS), and the per-IP intent was broken (clientIp was computed but never
     // used). Per-recipient scoping both caps inbox spam and removes the global
     // lockout.
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
-      .toISOString();
-    const rateLimitResult = await rateLimitClient
-      .from("email_otps")
-      .select("*", { count: "exact", head: true })
-      .eq("email", normalizedEmail)
-      .gte("created_at", fifteenMinutesAgo);
-    const count = requireRateLimitCount(rateLimitResult);
-
-    if (count >= 5) {
-      return new Response(
-        JSON.stringify({ error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     // Generate 6-digit OTP using a CSPRNG (see generateNumericOtp / file header).
     const otp = generateNumericOtp();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -90,19 +73,52 @@ serve(async (req: Request) => {
 
     const supabase = rateLimitClient;
 
-    // Store hashed OTP (not plaintext). Capture the row id so a failed provider
-    // send can be rolled back — otherwise the orphaned row still counts against
-    // the per-recipient rate-limit budget even though no code reached the user.
-    const otpInsertResult = await supabase
-      .from("email_otps")
-      .insert({
-        email: normalizedEmail,
-        otp: otpHash,
-        expires_at: expiresAt.toISOString(),
-      })
-      .select("id")
-      .single();
-    const otpRowId = requirePersistedOtp(otpInsertResult);
+    // Serialize the recent-count read and OTP-row insert for this email. The row
+    // itself is the durable slot reservation, so a worker termination cannot let
+    // parallel callers all pass the same stale count.
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
+      .toISOString();
+    const slot = await reserveRateLimitedAction({
+      store: createSupabaseIdentifierLockStore(supabase),
+      namespace: "email-otp-send",
+      identifier: normalizedEmail,
+      limit: 5,
+      count: async () =>
+        requireRateLimitCount(
+          await rateLimitClient
+            .from("email_otps")
+            .select("*", { count: "exact", head: true })
+            .eq("email", normalizedEmail)
+            .gte("created_at", fifteenMinutesAgo),
+        ),
+      // Store hashed OTP (not plaintext). Capture the row id so a failed
+      // provider send can return the definite-failure slot to the recipient.
+      reserve: async () =>
+        requirePersistedOtp(
+          await supabase
+            .from("email_otps")
+            .insert({
+              email: normalizedEmail,
+              otp: otpHash,
+              expires_at: expiresAt.toISOString(),
+            })
+            .select("id")
+            .single(),
+        ),
+    });
+    if (!slot.allowed) {
+      return new Response(
+        JSON.stringify({ error: "Too many requests. Please try again later." }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const otpRowId = slot.value;
 
     // Send email. supabase-js `invoke` RESOLVES (does not throw) with a non-null
     // `error` when the invoked function returns a non-2xx status. Require an
@@ -171,7 +187,10 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Send OTP error:", error);
-    const status = error instanceof OtpSendIntegrityError ? 503 : 500;
+    const status = error instanceof OtpSendIntegrityError ||
+        error instanceof IdentifierRateLimitError
+      ? 503
+      : 500;
     return new Response(
       JSON.stringify({ error: "Failed to send OTP" }),
       {

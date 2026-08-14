@@ -4,11 +4,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  createSupabaseIdentifierLockStore,
+  IdentifierRateLimitError,
+  reserveRateLimitedAction,
+} from "../_shared/identifier-rate-limit.ts";
+import {
   requireFailedAttemptCount,
+  requireVerifyAttemptReservation,
   VerifyOtpIntegrityError,
   verifyOtpWithReservedAttempt,
 } from "./integrity.ts";
-import { isVerifyRateLimited, verifyWindowStartIso } from "./rate-limit.ts";
+import { verifyWindowStartIso } from "./rate-limit.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -60,16 +66,40 @@ serve(async (req: Request) => {
     // FAILED verify attempts for this email and lock out once the cap is hit.
     // Attempts are recorded in `login_attempts` (RLS insert WITH CHECK (true)),
     // mirroring the send-email-otp "count rows in a window" approach.
-    const failedAttemptCountResult = await supabase
-      .from("login_attempts")
-      .select("*", { count: "exact", head: true })
-      .eq("email", normalizedEmail)
-      .eq("success", false)
-      .eq("failure_reason", "email_otp_verify")
-      .gte("created_at", verifyWindowStartIso());
-    const recentFailed = requireFailedAttemptCount(failedAttemptCountResult);
+    const attemptSlot = await reserveRateLimitedAction({
+      store: createSupabaseIdentifierLockStore(supabase),
+      namespace: "email-otp-verify",
+      identifier: normalizedEmail,
+      limit: 10,
+      count: async () =>
+        requireFailedAttemptCount(
+          await supabase
+            .from("login_attempts")
+            .select("*", { count: "exact", head: true })
+            .eq("email", normalizedEmail)
+            .eq("success", false)
+            .eq("failure_reason", "email_otp_verify")
+            .gte("created_at", verifyWindowStartIso()),
+        ),
+      // Reserve success=false while the identifier lock is held. The OTP lookup
+      // happens only after this durable guess slot exists.
+      reserve: async () =>
+        requireVerifyAttemptReservation(
+          await supabase
+            .from("login_attempts")
+            .insert({
+              email: normalizedEmail,
+              ip_address: clientIp,
+              user_agent: req.headers.get("user-agent"),
+              success: false,
+              failure_reason: "email_otp_verify",
+            })
+            .select("id")
+            .single(),
+        ),
+    });
 
-    if (isVerifyRateLimited(recentFailed)) {
+    if (!attemptSlot.allowed) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -96,20 +126,9 @@ serve(async (req: Request) => {
       .join("");
 
     const verification = await verifyOtpWithReservedAttempt({
-      // Reserve success=false BEFORE the OTP lookup. A failed reservation
-      // returns 503 without revealing whether the submitted code matched.
-      reserveAttempt: async () =>
-        await supabase
-          .from("login_attempts")
-          .insert({
-            email: normalizedEmail,
-            ip_address: clientIp,
-            user_agent: req.headers.get("user-agent"),
-            success: false,
-            failure_reason: "email_otp_verify",
-          })
-          .select("id")
-          .single(),
+      // The database row was atomically reserved above, before this OTP lookup.
+      reserveAttempt: () =>
+        Promise.resolve({ data: { id: attemptSlot.value }, error: null }),
       lookupOtp: async () =>
         await supabase
           .from("email_otps")
@@ -174,7 +193,10 @@ serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("Verify OTP error:", error);
-    const status = error instanceof VerifyOtpIntegrityError ? 503 : 500;
+    const status = error instanceof VerifyOtpIntegrityError ||
+        error instanceof IdentifierRateLimitError
+      ? 503
+      : 500;
     return new Response(
       JSON.stringify({ error: "Verification failed" }),
       {

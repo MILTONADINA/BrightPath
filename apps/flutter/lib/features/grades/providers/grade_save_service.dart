@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../models/grade_entry.dart';
@@ -12,21 +13,9 @@ import 'grade_dto_mapper.dart';
 import 'grade_generated_api.dart';
 import 'grade_offline_enqueue.dart';
 import 'grade_payload_validator.dart';
+import 'grade_save_result.dart';
 
-/// Result of a grade-save attempt.
-class GradeSaveResult {
-  final bool success;
-  final bool savedOffline;
-  final Set<String> committedOnlineStudentIds;
-  final String? errorMessage;
-
-  const GradeSaveResult({
-    required this.success,
-    this.savedOffline = false,
-    this.committedOnlineStudentIds = const {},
-    this.errorMessage,
-  });
-}
+export 'grade_save_result.dart';
 
 typedef ApiPost = Future<void> Function(String path, Object body);
 
@@ -116,8 +105,13 @@ class GradeSaveService {
     if (validationError != null) {
       return GradeSaveResult(success: false, errorMessage: validationError);
     }
-    // Captured BEFORE the network attempt (see attendance_save_service).
-    final authorId = _userIdProvider() ?? '';
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const GradeSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
     final committedOnline = <String>{};
     if (_isOnline()) {
       final dtos = toCreateGradeDtos(payload);
@@ -141,7 +135,7 @@ class GradeSaveService {
             return _queueOffline(
               remaining,
               originalError: e,
-              authorId: authorId,
+              owner: owner,
               committedOnlineStudentIds: committedOnline,
             );
           }
@@ -160,7 +154,7 @@ class GradeSaveService {
     return _queueOffline(
       payload,
       originalError: null,
-      authorId: authorId,
+      owner: owner,
       committedOnlineStudentIds: committedOnline,
     );
   }
@@ -168,15 +162,14 @@ class GradeSaveService {
   Future<GradeSaveResult> _queueOffline(
     Map<String, dynamic> payload, {
     required Object? originalError,
-    String authorId = '',
+    required SyncOwnerScope owner,
     Set<String> committedOnlineStudentIds = const {},
   }) async {
     try {
-      final tenantId = _tenantIdProvider() ?? '';
       await enqueueOfflineGradePayload(
         payload: payload,
-        tenantId: tenantId,
-        authorId: authorId,
+        tenantId: owner.tenantId,
+        authorId: owner.userId,
         enqueue: _enqueueSync,
       );
       return GradeSaveResult(

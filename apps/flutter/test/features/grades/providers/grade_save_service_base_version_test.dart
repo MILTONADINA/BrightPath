@@ -85,6 +85,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(
@@ -124,6 +125,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(

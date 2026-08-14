@@ -625,7 +625,9 @@ describe('Platform API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
       const filters = { action: 'login', tenant_id: 't1' };
       const res = await fetchFilteredAuditLogs(filters);
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', {
+        params: { ...filters, limit: 100 },
+      });
       expect(res).toEqual([{ id: 'al1' }]);
     });
   });
@@ -867,7 +869,7 @@ describe('Platform API', () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchPlatformAuditLogsFiltered({ action: 'login' });
       expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', {
-        params: { action: 'login' },
+        params: { action: 'login', limit: 100 },
       });
     });
   });

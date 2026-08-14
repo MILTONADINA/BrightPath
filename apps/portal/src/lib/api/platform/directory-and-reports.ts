@@ -5,6 +5,7 @@
 import { backendApi } from '../backend-api-client';
 import type { AuditLogEntry, Tenant } from './types';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { fetchAllFilteredAuditLogs } from './audit-log-pages';
 
 // ============================================================================
 // TENANT DIRECTORY
@@ -145,10 +146,7 @@ export interface FilteredAuditLogEntry extends AuditLogEntry {
 }
 
 export async function fetchFilteredAuditLogs(filters: AuditLogFilters): Promise<FilteredAuditLogEntry[]> {
-  const { data } = await backendApi.get<FilteredAuditLogEntry[]>('/platform/audit-logs/search', {
-    params: filters,
-  });
-  return data;
+  return fetchAllFilteredAuditLogs<FilteredAuditLogEntry>(filters);
 }
 
 export async function fetchAuditLogActions(): Promise<string[]> {

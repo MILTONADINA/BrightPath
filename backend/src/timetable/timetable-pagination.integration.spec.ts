@@ -23,10 +23,11 @@ const rows = Array.from({ length: 101 }, (_, index) => ({
 const prisma = {
   timetable_entries: {
     count: jest.fn().mockResolvedValue(rows.length),
-    findMany: jest.fn().mockImplementation((query: { cursor?: { id: string }; take: number }) => {
-      const start = query.cursor
-        ? rows.findIndex((row) => row.id === query.cursor?.id) + 1
-        : 0;
+    findMany: jest.fn().mockImplementation((query: { cursor?: { id: string }; skip?: number; take: number }) => {
+      const cursorIndex = query.cursor
+        ? rows.findIndex((row) => row.id === query.cursor?.id)
+        : -1;
+      const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
       return rows.slice(start, start + query.take);
     }),
   },

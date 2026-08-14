@@ -6,6 +6,7 @@ import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { ConvertedRevenue } from './platform-revenue-currency.helper';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 import { loadPreviousSubscriptionMrr } from './platform-mrr.helper';
+import { searchAuditLogPage } from './platform-audit-pagination.helper';
 
 /**
  * Read-only platform analytics surface backing the portal platform-admin pages:
@@ -60,35 +61,8 @@ export class PlatformInsightsService {
 
   /** GET /platform/audit-logs/search — filtered query over the audit_logs table. */
   async searchAuditLogs(filters: SearchAuditLogsDto) {
-    const where: Prisma.audit_logsWhereInput = {};
-    if (filters.action) where.action = filters.action;
-    if (filters.entity_type) where.resource_type = filters.entity_type;
-    if (filters.tenant_id) where.tenant_id = filters.tenant_id;
-    if (filters.user_id) where.user_id = filters.user_id;
-    if (filters.dateFrom || filters.dateTo) {
-      where.created_at = {};
-      if (filters.dateFrom) where.created_at.gte = new Date(filters.dateFrom);
-      if (filters.dateTo) {
-        // created_at is Timestamptz: a date-only `dateTo` parses to UTC-midnight,
-        // so `lte` would drop that final day's rows. Extend to end-of-day.
-        const to = new Date(filters.dateTo);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo))
-          to.setUTCHours(23, 59, 59, 999);
-        where.created_at.lte = to;
-      }
-    }
-    if (filters.search) {
-      where.OR = [
-        { action: { contains: filters.search, mode: 'insensitive' } },
-        { resource_type: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-    const rows = await this.prisma.audit_logs.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => this.mapAuditRow(r));
+    const page = await searchAuditLogPage(this.prisma, filters);
+    return { ...page, data: page.data.map((row) => this.mapAuditRow(row)) };
   }
 
   private mapAuditRow(r: {

@@ -10,7 +10,7 @@ describe('PlatformInsightsService', () => {
   let prisma: {
     $queryRaw: jest.Mock;
     tenants: { count: jest.Mock };
-    audit_logs: { findMany: jest.Mock };
+    audit_logs: { findMany: jest.Mock; count: jest.Mock };
     tenant_subscription: { findMany: jest.Mock };
   };
   let stats: { getPlatformMetrics: jest.Mock };
@@ -22,7 +22,10 @@ describe('PlatformInsightsService', () => {
     prisma = {
       $queryRaw: jest.fn(),
       tenants: { count: jest.fn() },
-      audit_logs: { findMany: jest.fn() },
+      audit_logs: {
+        findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
       tenant_subscription: { findMany: jest.fn() },
     };
     stats = { getPlatformMetrics: jest.fn() };
@@ -152,6 +155,7 @@ describe('PlatformInsightsService', () => {
 
     it('applies all filters and maps rows to the portal shape', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([baseRow]);
+      prisma.audit_logs.count.mockResolvedValue(1);
 
       const result = await service.searchAuditLogs({
         action: 'UPDATE',
@@ -171,7 +175,7 @@ describe('PlatformInsightsService', () => {
       expect(where.created_at.gte).toBeInstanceOf(Date);
       expect(where.created_at.lte).toBeInstanceOf(Date);
       expect(where.OR).toHaveLength(2);
-      expect(result[0]).toEqual({
+      expect(result.data[0]).toEqual({
         id: 'a1',
         tenant_id: 't1',
         user_id: 'u1',
@@ -197,15 +201,38 @@ describe('PlatformInsightsService', () => {
           user_agent: null,
         },
       ]);
+      prisma.audit_logs.count.mockResolvedValue(1);
 
       const result = await service.searchAuditLogs({});
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where).toEqual({});
-      expect(result[0].tenant_id).toBe('');
-      expect(result[0].old_values).toBeNull();
-      expect(result[0].new_values).toBeNull();
-      expect(result[0].metadata).toBeNull();
+      expect(result.data[0].tenant_id).toBe('');
+      expect(result.data[0].old_values).toBeNull();
+      expect(result.data[0].new_values).toBeNull();
+      expect(result.data[0].metadata).toBeNull();
+    });
+
+    it('honours offset page/limit and reconciles totals', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([baseRow]);
+      prisma.audit_logs.count.mockResolvedValue(201);
+
+      const result = await service.searchAuditLogs({ page: 3, limit: 7 });
+
+      expect(result.data.map((row) => row.id)).toEqual(['a1']);
+      expect(result.meta).toEqual({
+        total: 201,
+        page: 3,
+        limit: 7,
+        hasMore: true,
+      });
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          skip: 14,
+          take: 7,
+        }),
+      );
     });
 
     it('handles only-dateFrom and string created_at', async () => {
@@ -215,26 +242,28 @@ describe('PlatformInsightsService', () => {
           created_at: '2026-03-03T00:00:00.000Z' as unknown as Date,
         },
       ]);
+      prisma.audit_logs.count.mockResolvedValue(1);
 
       const result = await service.searchAuditLogs({ dateFrom: '2026-03-01' });
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.created_at.gte).toBeInstanceOf(Date);
       expect(where.created_at.lte).toBeUndefined();
-      expect(result[0].created_at).toBe('2026-03-03T00:00:00.000Z');
+      expect(result.data[0].created_at).toBe('2026-03-03T00:00:00.000Z');
     });
 
     it('handles only-dateTo and null resource_type', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([
         { ...baseRow, resource_type: null as unknown as string },
       ]);
+      prisma.audit_logs.count.mockResolvedValue(1);
 
       const result = await service.searchAuditLogs({ dateTo: '2026-04-01' });
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.created_at.gte).toBeUndefined();
       expect(where.created_at.lte).toBeInstanceOf(Date);
-      expect(result[0].entity_type).toBeNull();
+      expect(result.data[0].entity_type).toBeNull();
     });
 
     it('extends a date-only dateTo to end-of-day so the final days rows are not dropped (created_at is Timestamptz)', async () => {

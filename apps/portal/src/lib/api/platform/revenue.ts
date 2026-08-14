@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { fetchAllFilteredAuditLogs } from './audit-log-pages';
 import type { RateLimitConfig } from './types';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
 
@@ -187,10 +188,7 @@ export interface PlatformAuditLogFilters {
 }
 
 export async function fetchPlatformAuditLogsFiltered(filters: PlatformAuditLogFilters): Promise<PlatformAuditLogEntry[]> {
-  const { data } = await backendApi.get<PlatformAuditLogEntry[]>('/platform/audit-logs/search', {
-    params: filters,
-  });
-  return data;
+  return fetchAllFilteredAuditLogs<PlatformAuditLogEntry>(filters);
 }
 
 export async function fetchAuditLogUniqueActions(): Promise<string[]> {

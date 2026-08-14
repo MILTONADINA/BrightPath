@@ -31,10 +31,11 @@ const prisma = {
     findMany: jest
       .fn()
       .mockImplementation(
-        (query: { cursor?: { id: string }; take: number }) => {
-          const start = query.cursor
-            ? gradeRows.findIndex((row) => row.id === query.cursor?.id) + 1
-            : 0;
+      (query: { cursor?: { id: string }; skip?: number; take: number }) => {
+        const cursorIndex = query.cursor
+          ? gradeRows.findIndex((row) => row.id === query.cursor?.id)
+          : -1;
+        const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
           return gradeRows.slice(start, start + query.take);
         },
       ),

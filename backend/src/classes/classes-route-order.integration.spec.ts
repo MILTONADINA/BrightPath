@@ -42,11 +42,12 @@ const sectionRows = Array.from({ length: 101 }, (_, index) => ({
 const prisma = {
   profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
   class_sections: {
-    findMany: jest.fn().mockImplementation((query: { cursor?: { id: string }; take: number }) => {
+    findMany: jest.fn().mockImplementation((query: { cursor?: { id: string }; skip?: number; take: number }) => {
       const cursorIndex = query.cursor
-        ? sectionRows.findIndex((row) => row.id === query.cursor?.id) + 1
-        : 0;
-      return sectionRows.slice(cursorIndex, cursorIndex + query.take);
+        ? sectionRows.findIndex((row) => row.id === query.cursor?.id)
+        : -1;
+      const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
+      return sectionRows.slice(start, start + query.take);
     }),
     count: jest.fn().mockResolvedValue(sectionRows.length),
   },

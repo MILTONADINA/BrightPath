@@ -1,6 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { assertNoConflict, assertOwnedInTenant } from './sync-upsert.helpers';
+import {
+  assertNoConflict,
+  assertOwnedInTenant,
+  throwSyncConflict,
+} from './sync-upsert.helpers';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
 
@@ -140,10 +144,39 @@ export async function upsertClinicVisit(
   });
   if (existing) {
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-    const u = await prisma.clinic_visits.update({
-      where: { id: existing.id },
-      data: { ...buildClinicUpdate(dto, userId), updated_at: new Date() },
-    });
+    const updatedAt = new Date(
+      Math.max(Date.now(), existing.updated_at.getTime() + 1),
+    );
+    const data = { ...buildClinicUpdate(dto, userId), updated_at: updatedAt };
+    let u;
+    if (dto._base_updated_at) {
+      // Compare-and-swap the exact version checked above. PostgreSQL rechecks
+      // this predicate after a concurrent row updater commits, so only one
+      // writer based on version T can win. updateManyAndReturn also gives us
+      // the exact committed version without a racy post-success read.
+      [u] = await prisma.clinic_visits.updateManyAndReturn({
+        where: {
+          id: existing.id,
+          tenant_id: tenantId,
+          updated_at: existing.updated_at,
+        },
+        data,
+      });
+      if (!u) {
+        const current = await prisma.clinic_visits.findFirst({
+          where: { id: existing.id, tenant_id: tenantId },
+        });
+        throwSyncConflict(current ?? existing);
+      }
+    } else {
+      // Legacy create-shaped replays have no optimistic base and retain their
+      // existing last-write-wins contract. Keep the write tenant-scoped even
+      // though id is globally unique because the backend bypasses RLS.
+      u = await prisma.clinic_visits.update({
+        where: { id: existing.id, tenant_id: tenantId },
+        data,
+      });
+    }
     audit.log({
       tenantId,
       userId,

@@ -58,17 +58,27 @@ export function assertNoConflict(
   // No base version supplied ⇒ conflict detection is opt-in; client write wins.
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
-    const { tenant_id: _t, ...safe } = serverRecord;
-    throw new DomainException(
-      ErrorCode.SYNC_CONFLICT,
-      'Record was modified by another client',
-      {
-        server_id: serverRecord.id,
-        server_updated_at: serverUpdatedAt.toISOString(),
-        server_record: safe,
-      },
-    );
+    throwSyncConflict(serverRecord);
   }
+}
+
+/** Return the standard sync conflict after an atomic compare-and-swap loses.
+ * The post-failure read is only for response content; the database predicate,
+ * not this helper, is what prevents the stale write. */
+export function throwSyncConflict(
+  serverRecord: Record<string, unknown>,
+): never {
+  const { tenant_id: _t, ...safe } = serverRecord;
+  const updatedAt = serverRecord.updated_at as Date;
+  throw new DomainException(
+    ErrorCode.SYNC_CONFLICT,
+    'Record was modified by another client',
+    {
+      server_id: serverRecord.id,
+      server_updated_at: updatedAt.toISOString(),
+      server_record: safe,
+    },
+  );
 }
 
 /** Confirm an FK belongs to the caller's tenant (cross-tenant write guard).

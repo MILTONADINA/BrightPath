@@ -10,6 +10,7 @@ import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../shared/utils/uuid_validation.dart';
+import 'attendance_bulk_batches.dart';
 import 'attendance_models.dart';
 
 // showAttendanceSaveSnackBar lives in attendance_save_feedback.dart
@@ -117,12 +118,14 @@ class AttendanceSaveService {
     if (_isOnline()) {
       try {
         for (final group in idsByStatus.entries) {
-          await _apiPost('/attendance/records/bulk', {
-            'classId': classId,
-            'date': dateStr,
-            'studentIds': group.value,
-            'status': group.key,
-          });
+          for (final studentIds in attendanceBulkBatches(group.value)) {
+            await _apiPost('/attendance/records/bulk', {
+              'classId': classId,
+              'date': dateStr,
+              'studentIds': studentIds,
+              'status': group.key,
+            });
+          }
         }
         return const AttendanceSaveResult(success: true);
       } catch (e) {

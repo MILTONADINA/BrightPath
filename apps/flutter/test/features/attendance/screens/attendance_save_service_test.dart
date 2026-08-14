@@ -45,9 +45,14 @@ class _RecordingQueue {
 class _ApiPostRecorder {
   final List<({String path, Map<String, dynamic> body})> calls = [];
   Object? throwOnCall;
+  int? throwOnCallNumber;
 
   Future<void> call(String path, Map<String, dynamic> body) async {
     calls.add((path: path, body: body));
+    if (throwOnCallNumber != null) {
+      if (calls.length == throwOnCallNumber) throw throwOnCall!;
+      return;
+    }
     final t = throwOnCall;
     if (t != null) {
       throwOnCall = null;
@@ -82,6 +87,18 @@ const _students = [
   AttendanceStudent(id: kS3, name: 'Margaret', admissionNumber: 'A3'),
 ];
 
+String _studentUuid(int index) =>
+    '00000000-0000-4000-8000-${index.toRadixString(16).padLeft(12, '0')}';
+
+List<AttendanceStudent> _largeRoster(int count) => [
+      for (var index = 1; index <= count; index++)
+        AttendanceStudent(
+          id: _studentUuid(index),
+          name: 'Student $index',
+          admissionNumber: 'R$index',
+        ),
+    ];
+
 void main() {
   // ---------------------------------------------------------------------------
   // AttendanceSaveResult — pure model tests
@@ -113,6 +130,81 @@ void main() {
   // save() — online success
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — online success path', () {
+    test('[R101 bulk regression] chunks 101 identical statuses as 100 + 1',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final roster = _largeRoster(101);
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(
+        classId: 'class-large',
+        students: roster,
+        attendance: {for (final student in roster) student.id: 'present'},
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isFalse);
+      expect(api.calls, hasLength(2));
+      final first = (api.calls[0].body['studentIds'] as List).cast<String>();
+      final second = (api.calls[1].body['studentIds'] as List).cast<String>();
+      expect(first, hasLength(100));
+      expect(first.first, _studentUuid(1));
+      expect(first.last, _studentUuid(100));
+      expect(second, [_studentUuid(101)]);
+      expect({...first, ...second}, hasLength(101));
+      expect(queue.calls, isEmpty);
+    });
+
+    test(
+        '[R101 bulk preservation] partial connectivity failure queues the '
+        'entire tagged roster exactly once', () async {
+      final api = _ApiPostRecorder()
+        ..throwOnCall = _connectionError()
+        ..throwOnCallNumber = 3;
+      final queue = _RecordingQueue();
+      final roster = _largeRoster(102);
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+      final statuses = {
+        for (final student in roster) student.id: 'present',
+        roster.first.id: 'absent',
+      };
+
+      final result = await service.save(
+        classId: 'class-mixed',
+        students: roster,
+        attendance: statuses,
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(3));
+      expect(api.calls[0].body['status'], 'absent');
+      expect(api.calls[0].body['studentIds'], [roster.first.id]);
+      expect(api.calls[1].body['status'], 'present');
+      expect(api.calls[1].body['studentIds'],
+          roster.skip(1).take(100).map((student) => student.id).toList());
+      expect(api.calls[2].body['studentIds'], [roster.last.id]);
+      expect(queue.calls, hasLength(1));
+      final entries = (queue.calls.single.data['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(entries, hasLength(102));
+      expect(
+        entries.where((entry) => entry['status'] == 'absent').toList(),
+        [
+          {'student_id': roster.first.id, 'status': 'absent'},
+        ],
+      );
+      expect(
+        entries.where((entry) => entry['status'] == 'present'),
+        hasLength(101),
+      );
+      expect(entries.last, {
+        'student_id': roster.last.id,
+        'status': 'present',
+      });
+    });
+
     test('posts both present and absent payloads', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();

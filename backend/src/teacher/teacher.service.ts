@@ -87,15 +87,7 @@ export class TeacherService {
   getHomework(userId: string, tenantId: string, classId?: string) {
     return this.lms.getHomework(userId, tenantId, classId);
   }
-  createHomework(data: {
-    title: string;
-    description?: string;
-    class_id: string;
-    subject_id: string;
-    due_date?: string;
-    created_by: string;
-    tenant_id: string;
-  }) {
+  createHomework(data: Parameters<TeacherLmsService['createHomework']>[0]) {
     return this.lms.createHomework(data);
   }
   getTeacherAssessments(userId: string, tenantId: string) {

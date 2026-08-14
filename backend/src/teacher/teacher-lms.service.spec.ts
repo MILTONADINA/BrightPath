@@ -22,6 +22,9 @@ describe('TeacherLmsService', () => {
     subjects: {
       findFirst: jest.fn(),
     },
+    class_subjects: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -39,6 +42,9 @@ describe('TeacherLmsService', () => {
     // Default: the createHomework FK lookups resolve in-tenant (happy path).
     mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
     mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+    mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+      id: 'assigned-pair',
+    });
   });
 
   afterEach(() => {
@@ -244,6 +250,92 @@ describe('TeacherLmsService', () => {
   });
 
   describe('createHomework', () => {
+    it('rejects a plain teacher creating homework for an unrelated class-subject pair', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'phantom-homework',
+      });
+
+      await expect(
+        service.createHomework({
+          title: 'Phantom Mathematics Homework',
+          class_id: 'form-4',
+          subject_id: 'mathematics',
+          created_by: 'geography-teacher',
+          tenant_id: 'tenant-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(
+        'You can only modify an assessment for a class/subject you teach',
+      );
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves homework creation for the assigned class-subject teacher', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+        id: 'geography-form-4-assignment',
+      });
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'assigned-homework',
+        title: 'Map Skills',
+      });
+
+      const result = await service.createHomework({
+        title: 'Map Skills',
+        class_id: 'form-4',
+        subject_id: 'geography',
+        created_by: 'geography-teacher',
+        tenant_id: 'tenant-1',
+        roles: ['teacher'],
+      });
+
+      expect(result).toEqual({ id: 'assigned-homework', title: 'Map Skills' });
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          subject_id: 'geography',
+          teacher_id: 'geography-teacher',
+          class_sections: { class_id: 'form-4' },
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.lms_assignments.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        class_id: 'form-4',
+        subject_id: 'geography',
+        created_by: 'geography-teacher',
+      });
+    });
+
+    it('preserves tenant-wide homework creation for an admin', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'admin-homework',
+        title: 'Institution Exercise',
+      });
+
+      const result = await service.createHomework({
+        title: 'Institution Exercise',
+        class_id: 'form-4',
+        subject_id: 'mathematics',
+        created_by: 'admin-user',
+        tenant_id: 'tenant-1',
+        roles: ['admin'],
+      });
+
+      expect(result).toEqual({
+        id: 'admin-homework',
+        title: 'Institution Exercise',
+      });
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
+        0,
+      );
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(1);
+    });
+
     it('should create a homework assignment', async () => {
       const homeworkData = {
         title: 'Chapter 5 Exercises',

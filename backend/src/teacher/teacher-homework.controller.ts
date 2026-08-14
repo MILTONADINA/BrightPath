@@ -115,6 +115,7 @@ export class TeacherHomeworkController {
       ...dto,
       created_by: req.user.sub,
       tenant_id: tenantId,
+      roles: req.userRoles,
     });
   }
 }

@@ -348,6 +348,7 @@ describe('TeacherController', () => {
           title: 'Math HW',
           created_by: 'user-1',
           tenant_id: 'tenant-1',
+          roles: mockReq.userRoles,
         }),
       );
       expect(result).toEqual({ id: 'hw-1' });
@@ -883,7 +884,11 @@ describe('TeacherController', () => {
       mockTeacherService.createHomework.mockResolvedValue({});
       await controller.createHomework(reqNoTenant, { title: 'HW' } as any);
       expect(mockTeacherService.createHomework).toHaveBeenCalledWith(
-        expect.objectContaining({ created_by: 'u1', tenant_id: '' }),
+        expect.objectContaining({
+          created_by: 'u1',
+          tenant_id: '',
+          roles: reqNoTenant.userRoles,
+        }),
       );
     });
 
@@ -1304,6 +1309,7 @@ describe('TeacherController', () => {
           title: 'Math HW',
           created_by: 'user-1',
           tenant_id: 'tenant-1',
+          roles: mockReq.userRoles,
         }),
       );
     });

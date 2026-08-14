@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { assertCallerCanMutateAssessment } from '../assessments/assessment-ownership';
 
 @Injectable()
 export class TeacherLmsService {
@@ -83,6 +84,7 @@ export class TeacherLmsService {
     due_date?: string;
     created_by: string;
     tenant_id: string;
+    roles?: string[];
   }) {
     // R12-04 sibling: class_id/subject_id are client-supplied FKs. The DB role
     // bypasses RLS, so an unchecked FK only needs to exist in SOME tenant — a
@@ -101,6 +103,12 @@ export class TeacherLmsService {
     ]);
     if (!cls) throw new NotFoundException('Class not found');
     if (!subj) throw new NotFoundException('Subject not found');
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      { class_section_id: data.class_id, subject_id: data.subject_id },
+      data.tenant_id,
+      { userId: data.created_by, roles: data.roles },
+    );
 
     return this.prisma.lms_assignments.create({
       data: {

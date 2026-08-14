@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/usePreprimary', () => ({
-  useECDChildren: () => ({ data: [], isLoading: false, error: null }),
-  useDailyReportStats: () => ({ data: null }),
-  useECDAttendanceToday: () => ({ data: null, isLoading: false, error: null }),
-  useECDSchedule: () => ({ data: null, isLoading: false, error: null }),
+  useECDChildren: () => ({ data: [{ id: 'child-alpha' }, { id: 'child-beta' }], isLoading: false, error: null }),
+  useDailyReportStats: () => ({ data: { completed: 3 } }),
+  useECDAttendanceToday: () => ({ data: { total: 7, present: 5 }, isLoading: false, error: null }),
+  useECDSchedule: () => ({ data: [{ time: '08:00', activity: 'API schedule marker', status: 'upcoming' }], isLoading: false, error: null }),
 }));
 
 vi.mock('@/pages/preprimary/ECDDailySchedule', () => ({
@@ -81,10 +81,20 @@ describe('ECDDashboard', () => {
     expect(getByText('ECD Dashboard')).toBeTruthy();
   });
 
-  it('renders stat cards', () => {
-    const { getByText, getAllByText } = wrap(<ECDDashboard />);
-    expect(getByText('Children Present')).toBeTruthy();
-    expect(getAllByText('Daily Reports').length).toBeGreaterThan(0);
+  it('renders exactly the API-backed operational status cards', () => {
+    const { getByTestId } = wrap(<ECDDashboard />);
+    const stats = within(getByTestId('ecd-operational-stats'));
+
+    expect(stats.getAllByTestId('card')).toHaveLength(2);
+    expect(stats.getByText('Children Present')).toBeTruthy();
+    expect(stats.getByText('5/7')).toBeTruthy();
+    expect(stats.getByText('Daily Reports')).toBeTruthy();
+    expect(stats.getByText('3 completed')).toBeTruthy();
+    expect(stats.getByText('4 pending')).toBeTruthy();
+    expect(stats.queryByText('Meals Logged')).toBeNull();
+    expect(stats.queryByText('Breakfast ✓')).toBeNull();
+    expect(stats.queryByText('Nap Time')).toBeNull();
+    expect(stats.queryByText('1:00 - 2:30 PM')).toBeNull();
   });
 
   it('renders quick actions', () => {

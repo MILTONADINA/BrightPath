@@ -64,8 +64,6 @@ const ECDDashboard: React.FC = () => {
   const statsCards = [
     { title: 'Children Present', value: `${classStats?.presentToday || 0}/${classStats?.totalChildren || 0}`, icon: PeopleIcon, color: 'text-blue-500', bgColor: 'bg-blue-50' },
     { title: 'Daily Reports', value: `${reportStats?.completed || 0} completed`, icon: AssignmentIcon, color: 'text-green-500', bgColor: 'bg-green-50', badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined },
-    { title: 'Meals Logged', value: 'Breakfast ✓', icon: RestaurantIcon, color: 'text-orange-500', bgColor: 'bg-orange-50' },
-    { title: 'Nap Time', value: '1:00 - 2:30 PM', icon: DarkModeIcon, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   ];
 
   const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useECDSchedule(today);
@@ -139,7 +137,7 @@ const ECDDashboard: React.FC = () => {
         </Box>
 
         {/* Stats Cards */}
-        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Box data-testid="ecd-operational-stats" sx={{ gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {statsCards.map((stat) => (
             <Card key={stat.title}>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

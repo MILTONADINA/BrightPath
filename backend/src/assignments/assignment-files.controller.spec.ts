@@ -41,10 +41,12 @@ describe('AssignmentFilesController', () => {
     expect(result).toEqual({ id: 'f1', deleted: true });
   });
 
-  it('delegates submission-file delete with JWT subject', async () => {
+  it('delegates submission-file delete with JWT subject and roles', async () => {
     service.removeSubmissionFile.mockResolvedValue({ id: 's1', deleted: true });
     await controller.removeSubmissionFile('s1', req);
-    expect(service.removeSubmissionFile).toHaveBeenCalledWith('s1', 'u1');
+    expect(service.removeSubmissionFile).toHaveBeenCalledWith('s1', 'u1', [
+      'teacher',
+    ]);
   });
 
   it('delegates reminder delete with JWT subject and roles', async () => {

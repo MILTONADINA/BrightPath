@@ -383,6 +383,7 @@ describe('AssignmentFileUploadsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 's1',
+        status: 'submitted',
       });
       prisma.students.findFirst.mockResolvedValue({ id: 's1' });
       prisma.submission_files.create.mockResolvedValue({
@@ -397,6 +398,95 @@ describe('AssignmentFileUploadsService', () => {
         makeFile(),
       );
       expect(result.id).toBe('sf1');
+    });
+
+    it('rejects a student upload after the submission is graded', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-graded',
+        status: 'graded',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-graded' });
+      prisma.submission_files.create.mockResolvedValue({
+        id: 'replacement-evidence',
+        file_name: 'replacement.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      await expect(
+        service.uploadSubmissionFile(
+          'graded-student-user',
+          'graded-submission',
+          makeFile(),
+          ['student'],
+        ),
+      ).rejects.toThrow(
+        'Graded submission attachments can no longer be changed',
+      );
+
+      expect(upload).toHaveBeenCalledTimes(0);
+      expect(prisma.submission_files.create).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves a student upload after staff returns work for revision', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-revising',
+        status: 'returned',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
+      prisma.submission_files.create.mockResolvedValue({
+        id: 'revision-evidence',
+        file_name: 'my_report_.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      const result = await service.uploadSubmissionFile(
+        'revising-student-user',
+        'returned-submission',
+        makeFile(),
+        ['student'],
+      );
+
+      expect(result.id).toBe('revision-evidence');
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(prisma.submission_files.create).toHaveBeenCalledTimes(1);
+      expect(
+        prisma.submission_files.create.mock.calls[0][0].data.submission_id,
+      ).toBe('returned-submission');
+    });
+
+    it('preserves an authorized teacher upload to a graded submission', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-graded',
+        status: 'graded',
+        lms_assignments: {
+          created_by: 'owner-teacher',
+          class_id: 'class-1',
+          subject_id: 'subject-1',
+        },
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.submission_files.create.mockResolvedValue({
+        id: 'staff-feedback-evidence',
+        file_name: 'my_report_.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      const result = await service.uploadSubmissionFile(
+        'owner-teacher',
+        'graded-submission',
+        makeFile(),
+        ['teacher'],
+      );
+
+      expect(result.id).toBe('staff-feedback-evidence');
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(prisma.submission_files.create).toHaveBeenCalledTimes(1);
     });
 
     it('blocks a student attaching to another student submission (IDOR)', async () => {

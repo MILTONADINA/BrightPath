@@ -18,6 +18,7 @@ describe('AssignmentFilesService', () => {
       submission_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
       students: { findFirst: jest.fn() },
       assignment_submissions: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
     };
@@ -123,22 +124,45 @@ describe('AssignmentFilesService', () => {
   });
 
   describe('removeSubmissionFile (hard delete)', () => {
-    it('lets a staff caller (no student record) delete by tenant-scope', async () => {
+    it('preserves an admin deleting a graded submission file', async () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
         submission_id: 'sub1',
       });
       prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-graded',
+        status: 'graded',
+        lms_assignments: {
+          created_by: 'teacher-b',
+          class_id: 'class-b',
+          subject_id: 'subject-b',
+        },
+      });
       prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.removeSubmissionFile('s1', 'u1');
+      const result = await service.removeSubmissionFile('s1', 'admin-a', [
+        'admin',
+      ]);
 
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { profile_id: 'u1', tenant_id: 't1', deleted_at: null },
+        where: {
+          profile_id: 'admin-a',
+          tenant_id: 't1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
-      // staff path never resolves the submission ownership chain
-      expect(prisma.assignment_submissions.findFirst).not.toHaveBeenCalled();
+      expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'sub1', tenant_id: 't1' },
+        select: {
+          student_id: true,
+          status: true,
+          lms_assignments: {
+            select: { created_by: true, class_id: true, subject_id: true },
+          },
+        },
+      });
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 't1' },
       });
@@ -153,6 +177,7 @@ describe('AssignmentFilesService', () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 'stu1',
+        status: 'submitted',
       });
       prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -160,7 +185,13 @@ describe('AssignmentFilesService', () => {
 
       expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
         where: { id: 'sub1', tenant_id: 't1' },
-        select: { student_id: true },
+        select: {
+          student_id: true,
+          status: true,
+          lms_assignments: {
+            select: { created_by: true, class_id: true, subject_id: true },
+          },
+        },
       });
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 't1' },
@@ -177,6 +208,7 @@ describe('AssignmentFilesService', () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
         student_id: 'stu-classmate',
+        status: 'submitted',
       });
 
       await expect(
@@ -197,6 +229,105 @@ describe('AssignmentFilesService', () => {
         service.removeSubmissionFile('s1', 'u1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a student deleting evidence after grading', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 'graded-file',
+        submission_id: 'graded-submission',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-graded' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-graded',
+        status: 'graded',
+      });
+
+      await expect(
+        service.removeSubmissionFile('graded-file', 'student-user', [
+          'student',
+        ]),
+      ).rejects.toThrow(
+        'Graded submission attachments can no longer be changed',
+      );
+
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves a student deleting a returned file before resubmission', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 'returned-file',
+        submission_id: 'returned-submission',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-revising',
+        status: 'returned',
+      });
+      prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeSubmissionFile(
+        'returned-file',
+        'student-user',
+        ['student'],
+      );
+
+      expect(result).toEqual({ id: 'returned-file', deleted: true });
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(1);
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'returned-file', tenant_id: 't1' },
+      });
+    });
+
+    it('rejects an unrelated plain teacher deleting submission evidence', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 'victim-file',
+        submission_id: 'victim-submission',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'victim-student',
+        status: 'graded',
+        lms_assignments: {
+          created_by: 'teacher-b',
+          class_id: 'class-b',
+          subject_id: 'subject-b',
+        },
+      });
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.removeSubmissionFile('victim-file', 'teacher-a', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves the assignment owner deleting graded submission evidence', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 'owner-file',
+        submission_id: 'owner-submission',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'student-graded',
+        status: 'graded',
+        lms_assignments: {
+          created_by: 'teacher-owner',
+          class_id: 'class-owned',
+          subject_id: 'subject-owned',
+        },
+      });
+      prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeSubmissionFile(
+        'owner-file',
+        'teacher-owner',
+        ['teacher'],
+      );
+
+      expect(result).toEqual({ id: 'owner-file', deleted: true });
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(1);
     });
 
     it('throws 404 when not in caller tenant', async () => {

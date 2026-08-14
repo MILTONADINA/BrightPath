@@ -13,7 +13,7 @@ import {
   insertOrCompensate,
   type StorageBucket,
 } from '../common/storage-object';
-import { assertSubmissionUploadAllowed } from './assignment-submission-access.helper';
+import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertAssignmentMutator } from './assignment-tenant-guard';
 
 const STORAGE_BUCKET = 'uploads';
@@ -161,7 +161,7 @@ export class AssignmentFileUploadsService {
   ): Promise<UploadedFileDto> {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
-    await assertSubmissionUploadAllowed(this.prisma, {
+    await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
       userId,
       roles,

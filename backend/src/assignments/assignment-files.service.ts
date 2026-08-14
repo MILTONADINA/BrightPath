@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertAssignmentMutator } from './assignment-tenant-guard';
+import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -72,16 +73,15 @@ export class AssignmentFilesService {
    *
    * Object-level authz: the Prisma DB role bypasses RLS, so tenant-scope alone
    * would let a STUDENT JWT permanently delete ANY classmate's submission
-   * attachment by enumerated UUID. If the caller owns a `students` row we
-   * require the ownership chain
-   *   submission_files.submission_id -> assignment_submissions.student_id
-   * to match that student before deleting; otherwise (staff callers, who have
-   * no student record) the @Roles gate plus tenant-scope is sufficient. A
-   * mismatch throws 404 to avoid enumeration disclosure.
+   * attachment by enumerated UUID. Students must own the parent submission and
+   * cannot alter graded evidence. Staff pass the same assignment-owner/teaching
+   * authorization used by grading and submission uploads. Ownership mismatches
+   * throw 404 to avoid enumeration disclosure.
    */
   async removeSubmissionFile(
     fileId: string,
     userId: string,
+    roles: string[] = [],
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.submission_files.findFirst({
@@ -92,19 +92,12 @@ export class AssignmentFilesService {
       throw new NotFoundException('Submission file not found');
     }
 
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+    await assertSubmissionFileMutationAllowed(this.prisma, {
+      tenantId,
+      userId,
+      roles,
+      submissionId: file.submission_id,
     });
-    if (student) {
-      const submission = await this.prisma.assignment_submissions.findFirst({
-        where: { id: file.submission_id, tenant_id: tenantId },
-        select: { student_id: true },
-      });
-      if (submission?.student_id !== student.id) {
-        throw new NotFoundException('Submission file not found');
-      }
-    }
 
     await this.prisma.submission_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },

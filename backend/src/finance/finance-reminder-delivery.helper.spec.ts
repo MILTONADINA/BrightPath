@@ -31,6 +31,57 @@ describe('deliverInvoiceReminder (R16-06)', () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
+  it('binds SMS idempotency identities to recipients, not query order', async () => {
+    const invoke = jest.fn().mockResolvedValue({
+      data: { success: true },
+      error: null,
+    });
+    const base = {
+      channel: 'sms',
+      tenantId: 'tenant-order-proof',
+      invoiceId: 'invoice-order-proof',
+      dispatchId: 'dispatch-order-proof',
+      relay: { functions: { invoke } } as never,
+    };
+
+    expect(
+      await deliverInvoiceReminder({
+        ...base,
+        phones: ['+254700000001', '+254700000002'],
+      }),
+    ).toEqual({ status: 'sent' });
+    expect(
+      await deliverInvoiceReminder({
+        ...base,
+        phones: ['+254700000002', '+254700000001'],
+      }),
+    ).toEqual({ status: 'sent' });
+
+    const calls = invoke.mock.calls.map(([, options]) => ({
+      phone: options.body.phone_number as string,
+      key: options.headers['x-idempotency-key'] as string,
+    }));
+    expect(calls).toHaveLength(4);
+    const keysByPhone = new Map<string, string[]>();
+    for (const call of calls) {
+      keysByPhone.set(call.phone, [
+        ...(keysByPhone.get(call.phone) ?? []),
+        call.key,
+      ]);
+    }
+    expect([...keysByPhone.keys()].sort()).toEqual([
+      '+254700000001',
+      '+254700000002',
+    ]);
+    expect(keysByPhone.get('+254700000001')).toHaveLength(2);
+    expect(keysByPhone.get('+254700000002')).toHaveLength(2);
+    expect(new Set(keysByPhone.get('+254700000001')).size).toBe(1);
+    expect(new Set(keysByPhone.get('+254700000002')).size).toBe(1);
+    expect(keysByPhone.get('+254700000001')![0]).not.toBe(
+      keysByPhone.get('+254700000002')![0],
+    );
+  });
+
   it('email with no recipients => failed (no fabricated sent)', async () => {
     process.env.SMTP_HOST = 'smtp.example';
     const out = await deliverInvoiceReminder({ channel: 'email', emails: [] });

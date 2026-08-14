@@ -120,29 +120,40 @@ async function deliverPhoneReminder(
   }
 
   const message = payload.message ?? 'You have an outstanding fee invoice.';
-  const bodies =
+  const bodies: Array<{
+    functionName: string;
+    body: Record<string, unknown>;
+    recipientIdentity: string;
+  }> =
     payload.channel === 'sms'
       ? phones.map((phone) => ({
           functionName: 'send-sms',
           body: { phone_number: phone, message, tenant_id: payload.tenantId },
+          recipientIdentity: phone,
         }))
       : [
           {
             functionName: 'send-whatsapp',
             body: { to: phones, message, tenant_id: payload.tenantId },
+            recipientIdentity: [...phones].sort().join('\u0000'),
           },
         ];
   const attempts = await Promise.all(
-    bodies.map(async ({ functionName, body }, index) => {
+    bodies.map(async ({ functionName, body, recipientIdentity }) => {
       try {
+        const recipientKey = createHash('sha256')
+          .update(recipientIdentity)
+          .digest('hex')
+          .slice(0, 24);
         const result = await payload.relay!.functions.invoke(functionName, {
           body,
           headers: {
             // dispatchId is a durable fee_reminder_logs claim created before
             // provider I/O. A reporting-log failure therefore cannot mint a
-            // fresh provider identity on retry. The ordinal separates the
-            // canonical SMS recipients within one claimed dispatch.
-            'x-idempotency-key': `invoice-reminder:${payload.tenantId}:${payload.invoiceId}:${payload.channel}:${payload.dispatchId}:${index}`,
+            // fresh provider identity on retry. A digest of the canonical
+            // recipient keeps each SMS identity stable even if an unordered
+            // guardian query returns the same recipients in another order.
+            'x-idempotency-key': `invoice-reminder:${payload.tenantId}:${payload.invoiceId}:${payload.channel}:${payload.dispatchId}:${recipientKey}`,
           },
         });
         return result.error == null && relayAccepted(result.data);

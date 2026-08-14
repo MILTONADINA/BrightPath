@@ -192,14 +192,14 @@ export function createClassPerformanceHandler(
       const grades = studentIds.length > 0 && targetYearTermIds.length > 0
         ? await fetchAllPaginatedRows((from, to) =>
           supabase
-            .from("grades")
+            .from('grades')
             .select("percentage, marks_obtained, student_id, assessment_id")
             .in("student_id", studentIds)
             .eq("class_section_id", classSectionId)
             .in("term_id", targetYearTermIds)
             .eq("tenant_id", tenantId)
             .is("deleted_at", null)
-            .order("id", { ascending: true })
+            .order('id', { ascending: true })
             .range(from, to)
         )
         : [];

@@ -171,17 +171,17 @@ export function createAttendanceReportHandler(
       const attendanceEntries = studentIds.length > 0 && section.class_id
         ? await fetchAllPaginatedRows((from, to) =>
           supabase
-            .from("attendance_entries")
+            .from('attendance_entries')
             .select(
               "student_id, status, attendance_records!inner(class_id, date, tenant_id)",
             )
             .in("student_id", studentIds)
             .eq("tenant_id", tenantId)
-            .eq("attendance_records.tenant_id", tenantId)
+            .eq('attendance_records.tenant_id', tenantId)
             .eq("attendance_records.class_id", section.class_id)
             .gte("attendance_records.date", startDate)
             .lte("attendance_records.date", endDate)
-            .order("id", { ascending: true })
+            .order('id', { ascending: true })
             .range(from, to)
         )
         : [];

@@ -3523,6 +3523,9 @@
           "400": {
             "description": "Invalid role"
           },
+          "401": {
+            "description": "Recent re-authentication required"
+          },
           "403": {
             "description": "Forbidden — insufficient role"
           }
@@ -3622,6 +3625,9 @@
           },
           "400": {
             "description": "Invalid role in set"
+          },
+          "401": {
+            "description": "Recent re-authentication required"
           },
           "403": {
             "description": "Forbidden — insufficient role"
@@ -62052,7 +62058,8 @@
             "description": "Marks obtained",
             "example": 85,
             "minimum": 0,
-            "maximum": 9999.99
+            "maximum": 9999.99,
+            "multipleOf": 0.01
           },
           "max_marks": {
             "type": "integer",
@@ -62065,18 +62072,22 @@
           "letter_grade": {
             "type": "string",
             "description": "Letter grade (e.g., A, B+, C)",
-            "example": "A"
+            "example": "A",
+            "maxLength": 5
           },
           "points": {
             "type": "integer",
             "description": "Grade points",
             "format": "int32",
-            "example": 12
+            "example": 12,
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "remarks": {
             "type": "string",
             "description": "Teacher remarks",
-            "example": "Excellent performance"
+            "example": "Excellent performance",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -62128,7 +62139,8 @@
             "description": "Marks obtained",
             "example": 85,
             "minimum": 0,
-            "maximum": 9999.99
+            "maximum": 9999.99,
+            "multipleOf": 0.01
           },
           "max_marks": {
             "type": "integer",
@@ -62141,18 +62153,22 @@
           "letter_grade": {
             "type": "string",
             "description": "Letter grade (e.g., A, B+, C)",
-            "example": "A"
+            "example": "A",
+            "maxLength": 5
           },
           "points": {
             "type": "integer",
             "description": "Grade points",
             "format": "int32",
-            "example": 12
+            "example": 12,
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "remarks": {
             "type": "string",
             "description": "Teacher remarks",
-            "example": "Excellent performance"
+            "example": "Excellent performance",
+            "maxLength": 2000
           }
         }
       },

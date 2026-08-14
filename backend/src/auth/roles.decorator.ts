@@ -9,12 +9,6 @@ import { APP_ROLES, type AppRole } from './app-roles';
  */
 export const UserRole = APP_ROLES;
 
-/** Canonical bursar variants; route owners opt in explicitly to avoid widening. */
-export const BURSAR_ROLES = [
-  APP_ROLES.BURSAR,
-  APP_ROLES.UNIVERSITY_BURSAR,
-] as const;
-
 /**
  * Type alias for backward compatibility
  */

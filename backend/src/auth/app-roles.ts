@@ -284,6 +284,8 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 export const ROLE_ALIASES: Record<string, AppRole> = {
   school_admin: APP_ROLES.ADMIN,
   school_owner: APP_ROLES.OWNER,
+  // Institution-specific CFO title; permissions are the canonical bursar set.
+  university_bursar: APP_ROLES.BURSAR,
   finance_officer: APP_ROLES.FINANCE,
   accountant: APP_ROLES.FINANCE,
   head_of_department: APP_ROLES.HOD,

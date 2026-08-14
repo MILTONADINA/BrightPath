@@ -86,6 +86,11 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       id,
       status: 'completed',
     })),
+    findByInvoice: jest.fn((userId: string, id: string) => ({
+      tag: `invoice-payments-read-by-${userId}`,
+      invoice_id: id,
+      data: [{ id: `invoice-payment-for-${userId}` }],
+    })),
     findRecent: jest.fn((userId: string) => ({
       tag: `recent-payments-for-${userId}`,
     })),
@@ -157,12 +162,21 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
         .set('x-test-role', role)
         .send({ receiptNumber: `RECON-${role}` }),
     ]);
+    const invoicePayments = await request(app.getHttpServer())
+      .get(`/finance/invoices/${paymentId}/payments`)
+      .set('x-test-role', role);
 
     expect({
       list: list.status,
       create: create.status,
       reconcile: reconcile.status,
-    }).toEqual({ list: 200, create: 201, reconcile: 201 });
+      invoicePayments: invoicePayments.status,
+    }).toEqual({
+      list: 200,
+      create: 201,
+      reconcile: 201,
+      invoicePayments: 200,
+    });
     expect(list.body).toEqual({
       tag: `payment-list-for-${userId}`,
       data: [{ id: `listed-payment-for-${userId}` }],
@@ -178,14 +192,19 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       id: paymentId,
       status: 'completed',
     });
+    expect(invoicePayments.body).toEqual({
+      tag: `invoice-payments-read-by-${userId}`,
+      invoice_id: paymentId,
+      data: [{ id: `invoice-payment-for-${userId}` }],
+    });
   };
 
   it.each(['bursar', 'university_bursar'])(
-    'allows a %s-only user to list, create, and reconcile payments',
+    'allows a %s-only user to perform the core payment workflow',
     exerciseCentralPaymentWorkflow,
   );
 
-  it('keeps a user with no finance-capable role forbidden on all three operations', async () => {
+  it('keeps a user with no finance-capable role forbidden on all four operations', async () => {
     const [list, create, reconcile] = await Promise.all([
       request(app.getHttpServer())
         .get('/finance/payments')
@@ -205,8 +224,11 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
         .set('x-test-role', 'teacher')
         .send({ receiptNumber: 'RECON-NON-FINANCE-TEACHER' }),
     ]);
+    const invoicePayments = await request(app.getHttpServer())
+      .get(`/finance/invoices/${paymentId}/payments`)
+      .set('x-test-role', 'teacher');
 
-    for (const response of [list, create, reconcile]) {
+    for (const response of [list, create, reconcile, invoicePayments]) {
       expect(response.status).toBe(403);
       expect(response.body).toMatchObject({
         statusCode: 403,
@@ -217,18 +239,22 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
     expect(paymentService.findAll).not.toHaveBeenCalled();
     expect(paymentService.create).not.toHaveBeenCalled();
     expect(paymentService.reconcile).not.toHaveBeenCalled();
+    expect(paymentService.findByInvoice).not.toHaveBeenCalled();
   });
 
-  it('does not grant bursars an unrelated payment route', async () => {
-    const res = await request(app.getHttpServer())
-      .get('/finance/payments/recent')
-      .set('x-test-role', 'bursar')
-      .expect(403);
+  it.each(['bursar', 'university_bursar'])(
+    'does not grant a %s an unrelated payment route',
+    async (role) => {
+      const res = await request(app.getHttpServer())
+        .get('/finance/payments/recent')
+        .set('x-test-role', role)
+        .expect(403);
 
-    expect(res.body).toMatchObject({ statusCode: 403, error: 'Forbidden' });
-    expect(res.body.message).toContain('Insufficient permissions');
-    expect(paymentService.findRecent).not.toHaveBeenCalled();
-  });
+      expect(res.body).toMatchObject({ statusCode: 403, error: 'Forbidden' });
+      expect(res.body.message).toContain('Insufficient permissions');
+      expect(paymentService.findRecent).not.toHaveBeenCalled();
+    },
+  );
 
   it('retains the JWT tenant scope and rejects a spoofed payment tenant', async () => {
     const allowed = await request(app.getHttpServer())

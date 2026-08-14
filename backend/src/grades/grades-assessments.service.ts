@@ -13,7 +13,7 @@ import {
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import {
-  scopeAssessmentToCaller,
+  authorizeAssessmentCreate,
   dedupeOrCreateAssessment,
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
@@ -29,14 +29,17 @@ export class GradesAssessmentsService {
     private ownership: GradesOwnershipService,
   ) {}
 
-  async createAssessment(data: GradesCreateAssessmentDto, userId: string) {
-    // R8-12: ignore body tenant_id (mass-assignment); resolve + FK-validate.
-    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+  async createAssessment(
+    data: GradesCreateAssessmentDto,
+    userId: string,
+    roles?: string[],
+  ) {
+    const { tenantId, classSectionId } = await authorizeAssessmentCreate(
       this.prisma,
       userId,
+      roles,
       data,
     );
-    // Idempotency: dedup on the natural key before insert (returns existing row).
     return dedupeOrCreateAssessment(
       this.prisma,
       tenantId,

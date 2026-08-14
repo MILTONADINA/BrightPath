@@ -623,6 +623,146 @@ describe('AssessmentsService', () => {
   // Additional coverage: create, findGrades, updateStatus, update verified
   // =========================================================================
 
+  it('create rejects an unrelated teacher before deduplication or insertion', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'phantom-mathematics-assessment',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'phantom-mathematics-assessment',
+    });
+
+    await expect(
+      service.create(
+        {
+          name: 'Unauthorized Mathematics Exam',
+          subject_id: 'mathematics',
+          class_section_id: 'form-4-section',
+          status: 'published',
+        } as any,
+        'geography-teacher',
+        ['teacher'],
+      ),
+    ).rejects.toThrow(
+      'You can only modify an assessment for a class/subject you teach',
+    );
+
+    expect(mockPrisma.assessments.findFirst).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('create preserves an assigned teacher and the published initial state', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue({
+      id: 'geography-form-4-assignment',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'assigned-geography-assessment',
+      status: 'published',
+    });
+
+    const result = await service.create(
+      {
+        name: 'Geography Fieldwork',
+        subject_id: 'geography',
+        class_section_id: 'form-4-section',
+        status: 'published',
+      } as any,
+      'geography-teacher',
+      ['teacher'],
+    );
+
+    expect(result).toEqual({
+      id: 'assigned-geography-assessment',
+      status: 'published',
+    });
+    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: tenantId,
+        subject_id: 'geography',
+        teacher_id: 'geography-teacher',
+        class_sections: { class_id: 'form-4' },
+      },
+      select: { id: true },
+    });
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.assessments.create.mock.calls[0][0].data).toMatchObject({
+      class_section_id: 'form-4',
+      subject_id: 'geography',
+      status: 'published',
+    });
+  });
+
+  it('create preserves an admin creating a generic unscoped assessment', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'admin-generic-assessment',
+      name: 'Institution Benchmark',
+    });
+
+    const result = await service.create(
+      { name: 'Institution Benchmark' } as any,
+      'admin-user',
+      ['admin'],
+    );
+
+    expect(result).toEqual({
+      id: 'admin-generic-assessment',
+      name: 'Institution Benchmark',
+    });
+    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('create preserves an HOD assessment inside their department', async () => {
+    armHodDeptGuard('dept-sci');
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'science-hod-assessment',
+      subject_id: 'physics',
+    });
+
+    const result = await service.create(
+      {
+        name: 'Physics Practical',
+        subject_id: 'physics',
+        class_section_id: 'form-4-section',
+      } as any,
+      'science-hod',
+      ['hod'],
+    );
+
+    expect(result.id).toBe('science-hod-assessment');
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+  });
+
+  it('create retains the HOD department boundary', async () => {
+    armHodDeptGuard('dept-history');
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+
+    await expect(
+      service.create(
+        {
+          name: 'History Assessment',
+          subject_id: 'history',
+          class_section_id: 'form-4-section',
+        } as any,
+        'science-hod',
+        ['hod'],
+      ),
+    ).rejects.toThrow('outside your headship');
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(0);
+  });
+
   it('create is idempotent: returns the prior row on a duplicate natural key', async () => {
     // A double-submit must not create a second assessment. A row matching the
     // natural key short-circuits the create; the prior row is re-fetched (with

@@ -1993,6 +1993,104 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
     });
 
+    it('rejects an unrelated teacher before deduplication or insertion', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        class_id: 'form-4',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'phantom-grades-assessment',
+      });
+      mockPrismaService.assessments.create.mockResolvedValue({
+        id: 'phantom-grades-assessment',
+      });
+
+      await expect(
+        service.createAssessment(
+          {
+            name: 'Unauthorized Mathematics Exam',
+            subject_id: 'mathematics',
+            class_section_id: 'form-4-section',
+            status: 'published',
+          } as any,
+          'geography-teacher',
+          ['teacher'],
+        ),
+      ).rejects.toThrow(
+        'You can only modify an assessment for a class/subject you teach',
+      );
+
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledTimes(0);
+      expect(mockPrismaService.assessments.create).toHaveBeenCalledTimes(0);
+    });
+
+    it('preserves an assigned teacher assessment with tagged content', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        class_id: 'form-4',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+        id: 'geography-form-4-assignment',
+      });
+      mockPrismaService.assessments.create.mockResolvedValue({
+        id: 'grades-geography-assessment',
+        name: 'Map Reading',
+      });
+
+      const result = await service.createAssessment(
+        {
+          name: 'Map Reading',
+          subject_id: 'geography',
+          class_section_id: 'form-4-section',
+        } as any,
+        'geography-teacher',
+        ['teacher'],
+      );
+
+      expect(result).toEqual({
+        id: 'grades-geography-assessment',
+        name: 'Map Reading',
+      });
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          subject_id: 'geography',
+          teacher_id: 'geography-teacher',
+          class_sections: { class_id: 'form-4' },
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.assessments.create).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.assessments.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        class_section_id: 'form-4',
+        subject_id: 'geography',
+      });
+    });
+
+    it('preserves an admin creating a generic unscoped assessment', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.assessments.create.mockResolvedValue({
+        id: 'grades-admin-generic',
+        name: 'Institution Benchmark',
+      });
+
+      const result = await service.createAssessment(
+        { name: 'Institution Benchmark' } as any,
+        'admin-user',
+        ['admin'],
+      );
+
+      expect(result).toEqual({
+        id: 'grades-admin-generic',
+        name: 'Institution Benchmark',
+      });
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
+        0,
+      );
+      expect(mockPrismaService.assessments.create).toHaveBeenCalledTimes(1);
+    });
+
     it('is idempotent: returns the existing row on a duplicate natural key', async () => {
       // A double-submit must not create a second assessment. A row matching
       // (tenant_id, name, subject_id, class_section_id, term_id) short-circuits

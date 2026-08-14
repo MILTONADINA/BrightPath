@@ -43,7 +43,11 @@ export class AssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
-    return this.assessmentsService.create(createDto, userId);
+    return this.assessmentsService.create(
+      createDto,
+      userId,
+      req.userRoles ?? [],
+    );
   }
 
   @Patch(':id')

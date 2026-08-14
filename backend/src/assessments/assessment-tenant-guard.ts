@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { clampCreateAssessmentStatus } from './assessment-status-transition';
+import { assertCallerCanMutateAssessment } from './assessment-ownership';
 
 /**
  * Server-authoritative tenant enforcement for assessment writes.
@@ -73,6 +74,26 @@ export async function scopeAssessmentToCaller(
   );
 
   return { tenantId, classSectionId };
+}
+
+/** Tenant-scope and object-authorize either public assessment-create surface. */
+export async function authorizeAssessmentCreate(
+  prisma: PrismaService,
+  userId: string,
+  roles: string[] | undefined,
+  refs: Parameters<typeof scopeAssessmentToCaller>[2],
+): Promise<{ tenantId: string; classSectionId: string | null | undefined }> {
+  const scoped = await scopeAssessmentToCaller(prisma, userId, refs);
+  await assertCallerCanMutateAssessment(
+    prisma,
+    {
+      class_section_id: scoped.classSectionId ?? null,
+      subject_id: refs.subject_id ?? null,
+    },
+    scoped.tenantId,
+    roles === undefined ? undefined : { userId, roles },
+  );
+  return scoped;
 }
 
 /**

@@ -78,7 +78,10 @@ describe('AssessmentsController', () => {
     expect(controller.remove).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
+  };
 
   describe('create', () => {
     it('should delegate to service with userId', async () => {
@@ -87,6 +90,7 @@ describe('AssessmentsController', () => {
       expect(mockAssessmentsService.create).toHaveBeenCalledWith(
         { name: 'Midterm' },
         'u1',
+        ['teacher'],
       );
       expect(result).toEqual({ id: 'a1' });
     });

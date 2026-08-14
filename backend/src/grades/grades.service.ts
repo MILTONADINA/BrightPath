@@ -107,8 +107,12 @@ export class GradesService {
     return r.getGradeStatistics(tenantId, classId, subjectId, assessmentId);
   }
   // ---- ASSESSMENTS ----
-  createAssessment(data: GradesCreateAssessmentDto, userId: string) {
-    return this.assessments.createAssessment(data, userId);
+  createAssessment(
+    data: GradesCreateAssessmentDto,
+    userId: string,
+    roles?: string[],
+  ) {
+    return this.assessments.createAssessment(data, userId, roles);
   }
   findAllAssessments(
     tenantId: string,

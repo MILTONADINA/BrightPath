@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { type AssessmentCaller } from './assessment-ownership';
 import {
-  scopeAssessmentToCaller,
+  authorizeAssessmentCreate,
   findDuplicateAssessment,
 } from './assessment-tenant-guard';
 import { clampCreateAssessmentStatus } from './assessment-status-transition';
@@ -24,15 +24,20 @@ export class AssessmentsService {
     private gradesService: AssessmentsGradesService,
   ) {}
 
-  async create(createDto: CreateAssessmentDto, userId: string) {
+  async create(
+    createDto: CreateAssessmentDto,
+    userId: string,
+    roles?: string[],
+  ) {
     // R8-03: never trust body tenant_id (mass-assignment). Resolve the caller's
     // tenant server-side and confirm every referenced FK is theirs before the
     // create — the DB role bypasses RLS so isolation is code-enforced here.
     // classSectionId is the submitted class_sections.id resolved to its parent
     // classes.id (the FK target) — persist THAT, not the raw section id.
-    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+    const { tenantId, classSectionId } = await authorizeAssessmentCreate(
       this.prisma,
       userId,
+      roles,
       {
         subject_id: createDto.subject_id,
         class_section_id: createDto.class_section_id,

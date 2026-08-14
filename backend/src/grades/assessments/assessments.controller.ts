@@ -36,7 +36,11 @@ export class GradesAssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
-    return this.gradesService.createAssessment(createDto, userId);
+    return this.gradesService.createAssessment(
+      createDto,
+      userId,
+      req.userRoles ?? [],
+    );
   }
 
   @Get()

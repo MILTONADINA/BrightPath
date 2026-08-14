@@ -97,6 +97,9 @@ describe('SyncUpsertService', () => {
         update: jest
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        updateManyAndReturn: jest
+          .fn()
+          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
       },
       attendance_entries: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -329,6 +332,8 @@ describe('SyncUpsertService', () => {
   it('updates an existing record (client newer) and reports created:false', async () => {
     tx.attendance_records.findFirst.mockResolvedValueOnce({
       id: U.id,
+      class_id: U.class,
+      date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'draft',
       notes: 'old',
       updated_at: new Date('2026-05-01T00:00:00Z'), // older than base → no conflict
@@ -341,7 +346,16 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
     expect(res.created).toBe(false);
-    expect(tx.attendance_records.update).toHaveBeenCalled();
+    expect(tx.attendance_records.updateManyAndReturn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: U.id,
+          tenant_id: TENANT,
+          class_id: U.class,
+          date: new Date('2026-06-02T00:00:00.000Z'),
+        }),
+      }),
+    );
   });
 
   // ---- per-student attendance entries (offline marks must round-trip) ----
@@ -478,6 +492,8 @@ describe('SyncUpsertService', () => {
   it('returns 409 SYNC_CONFLICT when the server record is newer than the client base', async () => {
     tx.attendance_records.findFirst.mockResolvedValueOnce({
       id: U.id,
+      class_id: U.class,
+      date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'approved',
       notes: 'server',
       tenant_id: TENANT,

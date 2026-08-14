@@ -92,6 +92,24 @@ function assertSameGradeIdentity(
   }
 }
 
+function assertSameAttendanceIdentity(
+  existing: { id: string; class_id: string; date: Date },
+  dto: SyncPushAttendanceDto,
+): void {
+  const incomingDate = new Date(dto.date);
+  const mismatched = [
+    existing.class_id === dto.class_id ? null : 'class_id',
+    existing.date.getTime() === incomingDate.getTime() ? null : 'date',
+  ].filter((field): field is string => field !== null);
+  if (mismatched.length > 0) {
+    throw new DomainException(
+      ErrorCode.SYNC_CONFLICT,
+      'Sync record id belongs to a different attendance record',
+      { server_id: existing.id, fields: mismatched },
+    );
+  }
+}
+
 /** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline attendance
  *  record. See SyncUpsertService for the full contract. */
 export async function upsertAttendance(
@@ -102,16 +120,12 @@ export async function upsertAttendance(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
-  await assertOwnedInTenant(prisma, 'classes', dto.class_id, tenantId, 'Class');
-  // Object-level authz parity with the online markBulkAttendance: a plain
-  // teacher may only mark a class assigned to them. Without this, the sync route
-  // is a back-door to overwrite another teacher's class attendance.
-  await assertCanMarkClass(prisma, userId, dto.class_id, tenantId, roles);
   return prisma.$transaction(async (tx) => {
+    const existingById = await tx.attendance_records.findFirst({
+      where: { id: dto.id, tenant_id: tenantId },
+    });
     const existing =
-      (await tx.attendance_records.findFirst({
-        where: { id: dto.id, tenant_id: tenantId },
-      })) ??
+      existingById ??
       (await tx.attendance_records.findFirst({
         where: {
           tenant_id: tenantId,
@@ -119,19 +133,53 @@ export async function upsertAttendance(
           date: new Date(dto.date),
         },
       }));
+    const authorizedClassId = existing?.class_id ?? dto.class_id;
+    await assertOwnedInTenant(
+      prisma,
+      'classes',
+      authorizedClassId,
+      tenantId,
+      'Class',
+    );
+    // Authorize the persisted target, not merely the client-claimed class. A
+    // supplied UUID may resolve to another class's record, and that class owns
+    // the object-level permission decision.
+    await assertCanMarkClass(
+      prisma,
+      userId,
+      authorizedClassId,
+      tenantId,
+      roles,
+    );
+    if (existingById) assertSameAttendanceIdentity(existingById, dto);
     let recordId: string;
     let updatedAt: Date;
     let created: boolean;
     if (existing) {
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-      const u = await tx.attendance_records.update({
-        where: { id: existing.id },
+      // The identity predicate is the database-level backstop: even if another
+      // path retargets the row after our read, this write cannot land on an
+      // object other than the class/date that was authorized above.
+      const [u] = await tx.attendance_records.updateManyAndReturn({
+        where: {
+          id: existing.id,
+          tenant_id: tenantId,
+          class_id: authorizedClassId,
+          date: existing.date,
+        },
         data: {
           status: dto.status ?? existing.status,
           notes: dto.notes ?? existing.notes,
           updated_at: new Date(),
         },
       });
+      if (!u) {
+        throw new DomainException(
+          ErrorCode.SYNC_CONFLICT,
+          'Attendance record identity changed during sync',
+          { server_id: existing.id },
+        );
+      }
       recordId = existing.id;
       updatedAt = u.updated_at;
       created = false;
@@ -169,7 +217,7 @@ export async function upsertAttendance(
       dto.entries ?? [],
       recordId,
       tenantId,
-      dto.class_id,
+      authorizedClassId,
     );
     return result(recordId, updatedAt, created);
   }, SERIALIZABLE);

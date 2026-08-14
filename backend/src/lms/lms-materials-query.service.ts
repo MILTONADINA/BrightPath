@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
+import {
+  hasTenantMaterialAccess,
+  resolveMaterialClassIdsForCaller,
+} from './lms-material-access.helper';
 import {
   MATERIAL_DETAIL_CAP,
   MATERIAL_PAGE_CAP,
@@ -12,13 +15,6 @@ import {
 
 // Re-exported so existing importers (lms.controller) keep their import path.
 export type { CourseMaterialWithDetails };
-
-const STAFF_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
-  UserRole.ADMIN,
-  UserRole.TEACHER,
-  UserRole.HOD,
-  UserRole.PRINCIPAL,
-]);
 
 const STUDENT_VISIBLE = ['students_only', 'public'] as const;
 
@@ -35,14 +31,19 @@ export class LmsMaterialsQueryService {
     classId?: string;
   }): Promise<CourseMaterialWithDetails[]> {
     const { tenantId, userId, userRoles, classId } = params;
-    const isStaff = userRoles.some((r) => STAFF_ROLES.has(r));
+    const isStaff = hasTenantMaterialAccess(userRoles);
 
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
     let allowedClassIds: string[] | null = null;
 
     if (!isStaff) {
-      allowedClassIds = await this.getEnrolledClassIds(userId, tenantId);
-      if (allowedClassIds.length === 0) {
+      allowedClassIds = await resolveMaterialClassIdsForCaller(
+        this.prisma,
+        userId,
+        tenantId,
+        userRoles,
+      );
+      if (!allowedClassIds?.length) {
         return [];
       }
       where.visibility = { in: [...STUDENT_VISIBLE] };
@@ -102,13 +103,19 @@ export class LmsMaterialsQueryService {
     classId: string;
   }) {
     const { tenantId, userId, userRoles, classId } = params;
-    const isStaff = userRoles.some((r) => STAFF_ROLES.has(r));
+    const isStaff = hasTenantMaterialAccess(userRoles);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       class_id: classId,
     };
     if (!isStaff) {
-      const allowed = await this.getEnrolledClassIds(userId, tenantId);
+      const allowed =
+        (await resolveMaterialClassIdsForCaller(
+          this.prisma,
+          userId,
+          tenantId,
+          userRoles,
+        )) ?? [];
       if (!allowed.includes(classId)) {
         return [];
       }
@@ -131,13 +138,19 @@ export class LmsMaterialsQueryService {
     courseIds: string[];
   }) {
     const { tenantId, userId, userRoles, courseIds } = params;
-    const isStaff = userRoles.some((r) => STAFF_ROLES.has(r));
+    const isStaff = hasTenantMaterialAccess(userRoles);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       course_id: { in: courseIds },
     };
     if (!isStaff) {
-      const allowed = await this.getEnrolledClassIds(userId, tenantId);
+      const allowed =
+        (await resolveMaterialClassIdsForCaller(
+          this.prisma,
+          userId,
+          tenantId,
+          userRoles,
+        )) ?? [];
       if (allowed.length === 0) {
         return [];
       }
@@ -150,47 +163,5 @@ export class LmsMaterialsQueryService {
       take: MATERIAL_PAGE_CAP,
     });
     return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses');
-  }
-
-  // Resolve the classes.id set a user is enrolled in (profile_id →
-  // student_enrollments → class_sections.class_id), tenant-scoped.
-  private async getEnrolledClassIds(
-    userId: string | undefined,
-    tenantId: string,
-  ): Promise<string[]> {
-    if (!userId) {
-      return [];
-    }
-
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) {
-      return [];
-    }
-
-    const enrollments = warnIfCapped(
-      await this.prisma.student_enrollments.findMany({
-        where: {
-          student_id: student.id,
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        select: { class_sections: { select: { class_id: true } } },
-        take: MATERIAL_PAGE_CAP,
-      }),
-      MATERIAL_PAGE_CAP,
-      'getEnrolledClassIds',
-    );
-
-    const classIds = new Set<string>();
-    for (const e of enrollments) {
-      const classId = e.class_sections?.class_id;
-      if (classId) {
-        classIds.add(classId);
-      }
-    }
-    return [...classIds];
   }
 }

@@ -7,6 +7,7 @@ describe('LmsMaterialsQueryService', () => {
   let prisma: {
     course_materials: { findMany: jest.Mock };
     students: { findFirst: jest.Mock };
+    student_guardians: { findMany: jest.Mock };
     student_enrollments: { findMany: jest.Mock };
   };
 
@@ -32,6 +33,7 @@ describe('LmsMaterialsQueryService', () => {
           useValue: {
             course_materials: { findMany: jest.fn() },
             students: { findFirst: jest.fn() },
+            student_guardians: { findMany: jest.fn() },
             student_enrollments: { findMany: jest.fn() },
           },
         },
@@ -73,6 +75,28 @@ describe('LmsMaterialsQueryService', () => {
       });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where).toEqual({ tenant_id: 't1', class_id: 'class-9' });
+    });
+
+    it('preserves tenant-wide access for a school admin', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([
+        { ...sampleRow, id: 'school-admin-private', visibility: 'private' },
+      ]);
+
+      const result = await service.listDetailed({
+        tenantId: 't1',
+        userId: 'school-admin',
+        userRoles: ['school_admin'],
+      });
+
+      expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.course_materials.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+      });
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        id: 'school-admin-private',
+        visibility: 'private',
+      });
     });
   });
 

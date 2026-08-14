@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import type { AppRole } from '../auth/app-roles';
+import {
+  hasTenantMaterialAccess,
+  resolveMaterialClassIdsForCaller,
+  STUDENT_MATERIAL_VISIBILITY,
+} from './lms-material-access.helper';
 
 /** Portal-facing CourseMaterial shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -42,14 +47,6 @@ interface MaterialFilter {
   classId?: string;
 }
 
-const STUDENT_VISIBLE = ['students_only', 'public'];
-const LMS_STAFF_ROLES = new Set<AppRole>([
-  APP_ROLES.ADMIN,
-  APP_ROLES.PRINCIPAL,
-  APP_ROLES.HOD,
-  APP_ROLES.TEACHER,
-]);
-
 /**
  * LmsReadsService — tenant-scoped list reads for course materials and a
  * student's learning progress. Tenant is resolved from the JWT; students only
@@ -67,11 +64,6 @@ export class LmsReadsService {
     return u?.tenant_id ?? null;
   }
 
-  /** Only staff roles explicitly admitted by the LMS route see every material. */
-  private isStaff(roles: AppRole[]): boolean {
-    return roles.some((role) => LMS_STAFF_ROLES.has(role));
-  }
-
   /** List course materials for the caller's tenant, optionally filtered. */
   async listMaterials(
     userId: string,
@@ -83,8 +75,21 @@ export class LmsReadsService {
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
     if (filter.courseId) where.course_id = filter.courseId;
     if (filter.subjectId) where.subject_id = filter.subjectId;
-    if (filter.classId) where.class_id = filter.classId;
-    if (!this.isStaff(roles)) where.visibility = { in: STUDENT_VISIBLE };
+    if (hasTenantMaterialAccess(roles)) {
+      if (filter.classId) where.class_id = filter.classId;
+    } else {
+      const allowedClassIds = await resolveMaterialClassIdsForCaller(
+        this.prisma,
+        userId,
+        tenantId,
+        roles,
+      );
+      if (!allowedClassIds?.length) return [];
+      if (filter.classId && !allowedClassIds.includes(filter.classId))
+        return [];
+      where.visibility = { in: [...STUDENT_MATERIAL_VISIBILITY] };
+      where.class_id = filter.classId ?? { in: allowedClassIds };
+    }
     const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],

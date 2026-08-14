@@ -35,6 +35,9 @@ describe('LmsReadsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      students: { findFirst: jest.fn() },
+      student_guardians: { findMany: jest.fn() },
+      student_enrollments: { findMany: jest.fn() },
       course_materials: { findMany: jest.fn() },
       material_progress: { findMany: jest.fn() },
     };
@@ -50,6 +53,13 @@ describe('LmsReadsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('listMaterials', () => {
+    function enrollStudent(classIds: string[]) {
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.student_enrollments.findMany.mockResolvedValue(
+        classIds.map((classId) => ({ class_sections: { class_id: classId } })),
+      );
+    }
+
     it('returns [] when the caller has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       expect(await service.listMaterials('u1', {}, ['teacher'])).toEqual([]);
@@ -75,34 +85,115 @@ describe('LmsReadsService', () => {
       expect(out[0]).toMatchObject({ id: 'm1', file_size_bytes: 2048 });
     });
 
-    it('non-staff callers only see published materials', async () => {
+    it('an enrolled student only sees published material in their classes', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      enrollStudent(['class-a']);
       prisma.course_materials.findMany.mockResolvedValue([
-        materialRow({ file_size_bytes: null, visibility: null }),
+        materialRow({
+          id: 'enrolled-material',
+          class_id: 'class-a',
+          file_size_bytes: null,
+          visibility: null,
+        }),
       ]);
       const out = await service.listMaterials('u1', {}, ['student']);
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
-      expect(out[0].file_size_bytes).toBeNull();
-      expect(out[0].visibility).toBe('students_only');
+      expect(where.class_id).toEqual({ in: ['class-a'] });
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({
+        id: 'enrolled-material',
+        class_id: 'class-a',
+        file_size_bytes: null,
+        visibility: 'students_only',
+      });
     });
 
-    it('does not treat a support role outside the LMS route as LMS staff', async () => {
+    it('rejects a student-supplied class filter outside their enrolment', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.course_materials.findMany.mockResolvedValue([]);
+      enrollStudent(['class-a']);
+      prisma.course_materials.findMany.mockResolvedValue([
+        materialRow({ id: 'foreign-class-leak', class_id: 'class-b' }),
+      ]);
 
-      await service.listMaterials('nurse-1', {}, ['nurse']);
+      const out = await service.listMaterials(
+        'student-user',
+        { classId: 'class-b' },
+        ['student'],
+      );
 
-      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
-      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+      expect(out).toEqual([]);
+      expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(0);
     });
 
-    it('treats empty roles as non-staff', async () => {
+    it('allows a linked parent to read published material for the child class', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.course_materials.findMany.mockResolvedValue([]);
-      await service.listMaterials('u1', {}, []);
+      prisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'child-1' },
+      ]);
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { class_sections: { class_id: 'child-class' } },
+      ]);
+      prisma.course_materials.findMany.mockResolvedValue([
+        materialRow({ id: 'child-material', class_id: 'child-class' }),
+      ]);
+
+      const out = await service.listMaterials('parent-user', {}, ['parent']);
+
+      expect(prisma.student_guardians.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          guardians: { user_id: 'parent-user', tenant_id: 't1' },
+          students: { tenant_id: 't1', deleted_at: null },
+        },
+        select: { student_id: true },
+        take: 100,
+      });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
-      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+      expect(where).toEqual({
+        tenant_id: 't1',
+        visibility: { in: ['students_only', 'public'] },
+        class_id: { in: ['child-class'] },
+      });
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({
+        id: 'child-material',
+        class_id: 'child-class',
+      });
+    });
+
+    it.each([
+      ['nurse', 'nurse-user'],
+      [undefined, 'roleless-user'],
+    ])(
+      'fails closed for %s callers without a learner relationship',
+      async (role, userId) => {
+        prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        const out = await service.listMaterials(userId, {}, role ? [role] : []);
+        expect(out).toEqual([]);
+        expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(0);
+      },
+    );
+
+    it('preserves tenant-wide private material access for school admins', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([
+        materialRow({ id: 'admin-private', visibility: 'private' }),
+      ]);
+
+      const out = await service.listMaterials('school-admin', {}, [
+        'school_admin',
+      ]);
+
+      expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.course_materials.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+      });
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({
+        id: 'admin-private',
+        visibility: 'private',
+      });
     });
   });
 

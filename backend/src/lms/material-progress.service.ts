@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { TrackMaterialProgressDto } from './dto/material-progress.dto';
+import { studentAccessibleMaterialWhere } from './lms-material-access.helper';
 
 /**
  * MaterialProgressService — per-student learning progress against a course
@@ -55,10 +56,18 @@ export class MaterialProgressService {
   ) {
     const { tenantId, studentId } = await this.resolveTenantAndStudent(userId);
 
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId },
-      select: { id: true },
-    });
+    const materialWhere = await studentAccessibleMaterialWhere(
+      this.prisma,
+      tenantId,
+      studentId,
+      materialId,
+    );
+    const material = materialWhere
+      ? await this.prisma.course_materials.findFirst({
+          where: materialWhere,
+          select: { id: true },
+        })
+      : null;
     if (!material) {
       throw new NotFoundException('Course material not found');
     }

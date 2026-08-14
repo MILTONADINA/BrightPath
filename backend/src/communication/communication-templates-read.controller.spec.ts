@@ -51,8 +51,9 @@ describe('CommunicationTemplatesReadController', () => {
   it('forwards the caller sub to the service', async () => {
     service.list.mockResolvedValue([{ id: 'tpl-1' }]);
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } };
-    const res = await controller.list(req as never);
-    expect(service.list).toHaveBeenCalledWith('u-1');
+    const query = { page: 2, limit: 10 };
+    const res = await controller.list(req as never, query);
+    expect(service.list).toHaveBeenCalledWith('u-1', query);
     expect(res).toEqual([{ id: 'tpl-1' }]);
   });
 });

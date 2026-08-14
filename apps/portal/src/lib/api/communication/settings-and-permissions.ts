@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllPendingMessageApprovals } from './list-pages';
 
 // COMMUNICATION SETTINGS & PERMISSIONS
 // ============================================================================
@@ -138,8 +139,7 @@ export interface MessageApproval {
 }
 
 export async function fetchMessageApprovals(_tenantId?: string) {
-  const { data } = await backendApi.get('/communication/approvals');
-  return data;
+  return fetchAllPendingMessageApprovals<MessageApproval>();
 }
 
 export async function approveOrRejectMessage(

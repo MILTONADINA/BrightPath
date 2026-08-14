@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
+import {
+  CommunicationPageQuery,
+  listMessageApprovalPage,
+} from './communication-list-pagination.helper';
 
 /**
  * Message approval queue. Tenant-scoped on top of RLS. `message_id` references
@@ -18,13 +22,18 @@ import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
 export class CommunicationApprovalsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(tenantId: string) {
-    const approvals = await this.prisma.message_approvals.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    if (approvals.length === 0) return [];
+  async list(
+    tenantId: string,
+    query: CommunicationPageQuery & { status?: string } = {},
+  ) {
+    const page = await listMessageApprovalPage(
+      this.prisma,
+      tenantId,
+      query.status ?? 'pending',
+      query,
+    );
+    const approvals = page.data;
+    if (approvals.length === 0) return page;
 
     const templateIds = [
       ...new Set(
@@ -57,7 +66,7 @@ export class CommunicationApprovalsService {
     const tplById = new Map(templates.map((t) => [t.id, t]));
     const nameById = new Map(profiles.map((p) => [p.id, p.full_name]));
 
-    return approvals.map((a) => {
+    const data = approvals.map((a) => {
       const tpl = a.message_id ? tplById.get(a.message_id) : undefined;
       return {
         ...a,
@@ -78,6 +87,7 @@ export class CommunicationApprovalsService {
         },
       };
     });
+    return { ...page, data };
   }
 
   async create(tenantId: string, requestedBy: string, dto: CreateApprovalDto) {

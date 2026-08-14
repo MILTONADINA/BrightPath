@@ -10,6 +10,10 @@ import { useToast } from "@/hooks/useToast";
 import type { CommunicationTemplate, MessageApproval } from "@/types/communication";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import {
+  fetchAllCommunicationTemplates,
+  fetchAllPendingMessageApprovals,
+} from "@/lib/api/communication/list-pages";
 
 export type { CommunicationTemplate, MessageApproval };
 
@@ -22,9 +26,7 @@ export function useCommunicationTemplates() {
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as CommunicationTemplate[];
-      const response = await backendApi.get<CommunicationTemplate[] | { data?: CommunicationTemplate[] }>('/communication/templates');
-      const body = response.data;
-      return (Array.isArray(body) ? body : (body?.data ?? [])) as CommunicationTemplate[];
+      return fetchAllCommunicationTemplates<CommunicationTemplate>();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -33,10 +35,7 @@ export function useCommunicationTemplates() {
     queryKey: ["pending-approvals", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as MessageApproval[];
-      // Backend route is GET /communication/approvals (returns the approval queue).
-      const response = await backendApi.get<MessageApproval[] | { data?: MessageApproval[] }>('/communication/approvals');
-      const body = response.data;
-      return (Array.isArray(body) ? body : (body?.data ?? [])) as MessageApproval[];
+      return fetchAllPendingMessageApprovals<MessageApproval>();
     },
     enabled: !!profile?.tenant_id,
   });

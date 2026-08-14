@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -11,8 +11,8 @@ import { Roles } from '../auth/roles.decorator';
 import { COMM_SENDER_ROLES } from './comm-admin.access';
 import {
   CommunicationTemplatesReadService,
-  CommunicationTemplateResponse,
 } from './communication-templates-read.service';
+import { CommunicationListQueryDto } from './dto/communication-list-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -31,7 +31,8 @@ export class CommunicationTemplatesReadController {
   @ApiResponse({ status: 200, description: 'Communication template list' })
   async list(
     @Request() req: AuthenticatedRequest,
-  ): Promise<CommunicationTemplateResponse[]> {
-    return this.service.list(req.user.sub);
+    @Query() query: CommunicationListQueryDto,
+  ) {
+    return this.service.list(req.user.sub, query);
   }
 }

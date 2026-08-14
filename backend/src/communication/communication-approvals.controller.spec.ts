@@ -41,8 +41,9 @@ describe('CommunicationApprovalsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('list delegates + audits the read', async () => {
-    await controller.list(req());
-    expect(service.list).toHaveBeenCalledWith('t-1');
+    const query = { status: 'pending' } as never;
+    await controller.list(req(), query);
+    expect(service.list).toHaveBeenCalledWith('t-1', query);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'READ',
@@ -83,7 +84,7 @@ describe('CommunicationApprovalsController', () => {
   });
 
   it('throws Forbidden without tenant context', () => {
-    expect(() => controller.list(req({ user: {} }))).toThrow(
+    expect(() => controller.list(req({ user: {} }), {})).toThrow(
       ForbiddenException,
     );
     expect(() =>

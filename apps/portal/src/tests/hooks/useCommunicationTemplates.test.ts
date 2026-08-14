@@ -14,6 +14,10 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { get: backendGet },
+}));
+
 vi.mock('@/hooks/useToast', () => ({
   toast: vi.fn(),
   useToast: () => ({ toast: vi.fn() }),
@@ -111,7 +115,9 @@ describe('useCommunicationTemplates', () => {
     expect(result.current.templates).toHaveLength(0);
     expect(result.current.pendingApprovals).toHaveLength(1);
     expect(result.current.pendingApprovals[0].id).toBe('approval-survives');
-    expect(backendGet).toHaveBeenCalledWith('/communication/templates');
+    expect(backendGet).toHaveBeenCalledWith('/communication/templates', {
+      params: { limit: 100 },
+    });
   });
 
   it('preserves a legitimate empty template response as a successful empty state', async () => {

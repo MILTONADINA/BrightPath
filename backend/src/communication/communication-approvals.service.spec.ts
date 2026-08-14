@@ -27,6 +27,7 @@ describe('CommunicationApprovalsService', () => {
   let prisma: {
     message_approvals: {
       findMany: jest.Mock;
+      count: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
       updateMany: jest.Mock;
@@ -40,6 +41,7 @@ describe('CommunicationApprovalsService', () => {
     prisma = {
       message_approvals: {
         findMany: jest.fn().mockResolvedValue([approval()]),
+        count: jest.fn().mockResolvedValue(1),
         // 1st call = existence read; 2nd call = post-claim re-read.
         findFirst: jest
           .fn()
@@ -78,12 +80,40 @@ describe('CommunicationApprovalsService', () => {
 
   it('returns [] when there are no approvals (no joins issued)', async () => {
     prisma.message_approvals.findMany.mockResolvedValueOnce([]);
-    expect(await service.list(TENANT)).toEqual([]);
+    prisma.message_approvals.count.mockResolvedValueOnce(0);
+    expect(await service.list(TENANT)).toEqual({
+      data: [],
+      meta: {
+        total: 0,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
     expect(prisma.communication_templates.findMany).not.toHaveBeenCalled();
   });
 
+  it('queries pending rows by default and honours an explicit status + limit', async () => {
+    await service.list(TENANT);
+    expect(prisma.message_approvals.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: TENANT, status: 'pending' },
+        take: 101,
+      }),
+    );
+
+    await service.list(TENANT, { status: 'approved', page: 2, limit: 7 });
+    expect(prisma.message_approvals.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: TENANT, status: 'approved' },
+        skip: 7,
+        take: 7,
+      }),
+    );
+  });
+
   it('composes template body + requester name + zero recipients', async () => {
-    const [item] = await service.list(TENANT);
+    const [item] = (await service.list(TENANT)).data;
     expect(item.communication.body).toBe('Hello');
     expect(item.communication.subject).toBe('Welcome');
     expect(item.communication.recipients).toEqual([{ count: 0 }]);
@@ -95,7 +125,7 @@ describe('CommunicationApprovalsService', () => {
     prisma.message_approvals.findMany.mockResolvedValueOnce([
       approval({ message_id: null, requested_by: null }),
     ]);
-    const [item] = await service.list(TENANT);
+    const [item] = (await service.list(TENANT)).data;
     expect(item.communication.body).toBe('');
     expect(item.requested_by_profile.full_name).toBeNull();
   });

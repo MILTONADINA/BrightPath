@@ -324,7 +324,9 @@ describe('Communication API', () => {
     it('should get approvals', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'ap1' }] });
       const res = await fetchMessageApprovals();
-      expect(mockGet).toHaveBeenCalledWith('/communication/approvals');
+      expect(mockGet).toHaveBeenCalledWith('/communication/approvals', {
+        params: { status: 'pending', limit: 100 },
+      });
       expect(res).toEqual([{ id: 'ap1' }]);
     });
   });

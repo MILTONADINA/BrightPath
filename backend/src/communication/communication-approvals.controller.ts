@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,6 +28,7 @@ import {
   commTenantOrThrow,
   auditComm,
 } from './comm-admin.access';
+import { ApprovalListQueryDto } from './dto/communication-list-query.dto';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -41,10 +43,10 @@ export class CommunicationApprovalsController {
   @Get()
   @Roles(...COMM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List message approvals (with preview + counts)' })
-  list(@Req() req: Request) {
+  list(@Req() req: Request, @Query() query: ApprovalListQueryDto) {
     const tenantId = commTenantOrThrow(req);
     auditComm(this.auditService, req, 'READ', 'MessageApproval', 'list');
-    return this.service.list(tenantId);
+    return this.service.list(tenantId, query);
   }
 
   @Post()

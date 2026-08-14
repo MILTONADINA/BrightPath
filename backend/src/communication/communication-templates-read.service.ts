@@ -1,5 +1,9 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CommunicationPageQuery,
+  listCommunicationTemplatePage,
+} from './communication-list-pagination.helper';
 
 export interface CommunicationTemplateResponse {
   id: string;
@@ -39,14 +43,14 @@ export class CommunicationTemplatesReadService {
     return profile.tenant_id;
   }
 
-  async list(userId: string): Promise<CommunicationTemplateResponse[]> {
+  async list(userId: string, query: CommunicationPageQuery = {}) {
     const tenantId = await this.resolveTenant(userId);
-    const rows = await this.prisma.communication_templates.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => this.toResponse(r));
+    const page = await listCommunicationTemplatePage(
+      this.prisma,
+      tenantId,
+      query,
+    );
+    return { ...page, data: page.data.map((row) => this.toResponse(row)) };
   }
 
   private toResponse(

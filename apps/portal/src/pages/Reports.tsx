@@ -21,7 +21,7 @@ import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
 import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchStudentsBasicList } from "@/lib/api/students";
-import { fetchAcademicYears } from "@/lib/api/settings";
+import { fetchReportTerms } from "@/lib/api/reports";
 import { useAuth } from "@/contexts/AuthContext";
 import type { StudentWithProfile } from "@/types/database";
 import Box from "@mui/material/Box";
@@ -57,12 +57,11 @@ const Reports = () => {
     enabled: !!profile?.school_id
   });
 
-  // Fetch academic years/terms
+  // Fetch real term rows. Academic-year IDs are a different UUID namespace and
+  // must never be passed to term-scoped grade and attendance contracts.
   const { data: terms, isLoading: termsLoading, isError: termsError } = useQuery({
-    queryKey: ["academic-years", profile?.school_id],
-    queryFn: async () => {
-      return fetchAcademicYears();
-    },
+    queryKey: ["report-terms", profile?.school_id],
+    queryFn: fetchReportTerms,
     enabled: !!profile?.school_id
   });
 
@@ -164,14 +163,14 @@ const Reports = () => {
                   </Box>
                 </Box>
 
-                <Button disabled={!selectedStudent} onClick={handleGenerateReport}>
+                <Button disabled={!selectedStudent || !selectedTerm} onClick={handleGenerateReport}>
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Generate Report
                 </Button>
               </CardContent>
             </Card>
 
-            {selectedStudent && (
+            {selectedStudent && selectedTerm && (
               <TermReportCard studentId={selectedStudent} termId={selectedTerm} />
             )}
           </TabsContent>

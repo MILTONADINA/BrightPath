@@ -1,28 +1,20 @@
 /**
  * Student Report Composition
  *
- * There is NO `GET /reports/student/:id` backend route (the only
- * `@Controller('reports')` is report-templates). Compose the student report from
- * the real, built, tenant-scoped + ParentChild-guarded endpoints instead:
- *   - GET /grades/student/:id/card        → subject averages + overall
- *   - GET /grades/student/:id (?termId)   → per-subject assessment counts
- *   - GET /attendance/stats/student/:id   → attendance totals
- *   - GET /students/:id                    → student identity
- * Every source is required for an official report. Transport and authorization
- * failures reject the composition so callers cannot print invented zero values.
+ * Compose one term-scoped report from the canonical official report-card route
+ * and attendance bounded by that same term's dates. Both sources are required;
+ * failures reject so callers cannot print invented or mixed-period values.
  */
 
 import { backendApi } from './backendApi';
 import { SubjectPerformance } from '@/types/common';
 import type { StudentReport, StudentReportData } from './reports-types';
 
-interface GradeCardResponse {
-  subjects: Array<{ name: string; score: number; grade: string }>;
-  overallAverage: number;
-}
-
-interface EnrichedGradeRow {
-  subjects: { id: string; name: string; code: string } | null;
+export interface ReportTerm {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
 }
 
 interface AttendanceStatsResponse {
@@ -33,87 +25,77 @@ interface AttendanceStatsResponse {
   attendanceRate?: number;
 }
 
-interface StudentIdentity {
-  admission_number?: string | null;
-  first_name?: string | null;
-  last_name?: string | null;
-  full_name?: string | null;
-  class_name?: string | null;
-  grade_level?: string | null;
+interface OfficialReportCardResponse {
+  student: {
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+    student_enrollments?: Array<{
+      class_sections?: { id: string; name: string } | null;
+    }>;
+  };
+  term: ReportTerm;
+  generatedAt: string;
+  subjects: Array<{
+    subject: string | null;
+    percentage: number | string;
+    assessments: Array<{ assessment: string; marks: number; maxMarks: number }>;
+  }>;
+  summary: { average: number | string; subjectsCount: number };
+}
+
+export async function fetchReportTerms(): Promise<ReportTerm[]> {
+  const { data } = await backendApi.get<ReportTerm[]>('/academic/terms');
+  return data ?? [];
 }
 
 export async function generateStudentReport(
   studentId: string,
   termId?: string
 ): Promise<StudentReportData | null> {
-  // Grade card: subject averages + overall.
-  const cardP = backendApi
-    .get<GradeCardResponse>(`/grades/student/${studentId}/card`)
-    .then((r) => r.data);
+  if (!termId) throw new Error('A term is required to generate a student report');
 
-  // Enriched grade rows → per-subject assessment counts (UI shows "N assessments").
-  const gradesP = backendApi
-    .get<EnrichedGradeRow[]>(`/grades/student/${studentId}`, {
-      params: { termId },
-    })
-    .then((r) => (Array.isArray(r.data) ? r.data : []));
-
-  // Attendance totals for the report period.
-  const attendanceP = backendApi
-    .get<AttendanceStatsResponse>(`/attendance/stats/student/${studentId}`)
-    .then((r) => r.data);
-
-  // Student identity (name + admission number).
-  const studentP = backendApi
-    .get<StudentIdentity>(`/students/${studentId}`)
-    .then((r) => r.data);
-
-  const [card, grades, attendance, student] = await Promise.all([
-    cardP,
-    gradesP,
-    attendanceP,
-    studentP,
-  ]);
-
-  // Per-subject assessment counts grouped by subject name.
-  const countBySubject = new Map<string, number>();
-  for (const g of grades) {
-    const name = g.subjects?.name ?? 'Subject';
-    countBySubject.set(name, (countBySubject.get(name) ?? 0) + 1);
-  }
+  const { data: card } = await backendApi.get<OfficialReportCardResponse>(
+    `/grades/report-card/${studentId}`,
+    { params: { termId } }
+  );
+  const { data: attendance } = await backendApi.get<AttendanceStatsResponse>(
+    `/attendance/stats/student/${studentId}`,
+    { params: { startDate: card.term.start_date, endDate: card.term.end_date } }
+  );
 
   const subjectPerformance: SubjectPerformance[] = (card.subjects ?? []).map(
-    (s) => ({
-      subject: s.name,
-      average: Number(s.score) || 0,
-      total: countBySubject.get(s.name) ?? 0,
-      percentage: Number(s.score) || 0,
+    (subject) => ({
+      subject: subject.subject ?? 'Subject',
+      average: Number(subject.percentage) || 0,
+      total: subject.assessments.length,
+      percentage: Number(subject.percentage) || 0,
     })
   );
 
-  const totalAssessments = grades.length;
+  const totalAssessments = subjectPerformance.reduce((sum, subject) => sum + subject.total, 0);
   const present = Number(attendance?.present) || 0;
   const absent = Number(attendance?.absent) || 0;
   const total = Number(attendance?.total) || 0;
   const rate = total > 0 ? Math.round((present / total) * 1000) / 10 : 0;
 
-  const fullName =
-    student?.full_name ??
-    `${student?.first_name ?? ''} ${student?.last_name ?? ''}`.trim();
+  const fullName = `${card.student.first_name ?? ''} ${card.student.last_name ?? ''}`.trim();
+  const className = card.student.student_enrollments?.[0]?.class_sections?.name ?? '';
 
   const report: StudentReport = {
     student: {
       name: fullName || 'Student',
-      class: student?.class_name ?? student?.grade_level ?? '',
-      admissionNumber: student?.admission_number ?? '',
+      class: className,
+      admissionNumber: card.student.admission_number ?? '',
     },
+    term: { id: card.term.id, name: card.term.name },
     attendance: { total, present, absent, rate },
     academics: {
-      overallAverage: Number(card.overallAverage) || 0,
+      overallAverage: Number(card.summary.average) || 0,
       totalAssessments,
       subjectPerformance,
     },
-    generatedAt: new Date().toISOString(),
+    generatedAt: card.generatedAt,
   };
 
   return { report };

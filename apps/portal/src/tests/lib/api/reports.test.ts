@@ -20,6 +20,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   generateFinancialReport,
+  fetchReportTerms,
   generateStudentReport,
   fetchReportTemplates,
   createReportTemplate,
@@ -52,32 +53,45 @@ describe('api/reports', () => {
     expect(result.collectionRate).toBe(80);
   });
 
-  // There is NO GET /reports/student/:id backend route. The report card is
-  // composed from real, built endpoints (grade card + grade rows + attendance
-  // stats + student identity). These tests lock that the dead route is gone.
+  // The official report-card response owns student identity, term, weighted
+  // subject results and assessment counts. Attendance is then bounded to the
+  // exact dates returned for that same term.
   const mockReportRoutes = (failingUrl?: string) => {
     mockGet.mockImplementation((url: string) => {
       if (url === failingUrl) {
         return Promise.reject(new Error(`required source failed: ${url}`));
       }
-      if (url === '/grades/student/s1/card') {
+      if (url === '/grades/report-card/s1') {
         return Promise.resolve({
           data: {
+            student: {
+              first_name: 'Alice',
+              last_name: 'M',
+              admission_number: 'A001',
+              student_enrollments: [{ class_sections: { id: 'section-row-uuid', name: '3A' } }],
+            },
+            term: {
+              id: 'term-row-uuid',
+              name: 'Term One',
+              start_date: '2026-01-05',
+              end_date: '2026-04-02',
+            },
+            generatedAt: '2026-04-03T08:30:00.000Z',
             subjects: [
-              { name: 'Math', score: 90, grade: 'A' },
-              { name: 'English', score: 80, grade: 'B' },
+              {
+                subject: 'Math', percentage: 90,
+                assessments: [
+                  { assessment: 'Math Quiz', marks: 9, maxMarks: 10 },
+                  { assessment: 'Math Exam', marks: 81, maxMarks: 90 },
+                ],
+              },
+              {
+                subject: 'English', percentage: 80,
+                assessments: [{ assessment: 'English Exam', marks: 80, maxMarks: 100 }],
+              },
             ],
-            overallAverage: 85,
+            summary: { average: 85, subjectsCount: 2 },
           },
-        });
-      }
-      if (url === '/grades/student/s1') {
-        return Promise.resolve({
-          data: [
-            { subjects: { id: 'm', name: 'Math', code: 'M1' } },
-            { subjects: { id: 'm', name: 'Math', code: 'M1' } },
-            { subjects: { id: 'e', name: 'English', code: 'E1' } },
-          ],
         });
       }
       if (url === '/attendance/stats/student/s1') {
@@ -85,33 +99,43 @@ describe('api/reports', () => {
           data: { present: 95, absent: 5, late: 0, total: 100, attendanceRate: 95 },
         });
       }
-      if (url === '/students/s1') {
-        return Promise.resolve({
-          data: { admission_number: 'A001', first_name: 'Alice', last_name: 'M', class_name: '3A' },
-        });
-      }
-      return Promise.resolve({ data: null });
+      return Promise.reject(new Error(`unexpected route: ${url}`));
     });
   };
 
-  it('generateStudentReport composes the report from real endpoints (no dead /reports/student route)', async () => {
+  it('fetchReportTerms returns real term IDs rather than academic-year IDs', async () => {
+    mockGet.mockResolvedValue({
+      data: [{
+        id: 'term-row-uuid', name: 'Term One', start_date: '2026-01-05',
+        end_date: '2026-04-02', academic_year_id: 'academic-year-uuid',
+      }],
+    });
+
+    const terms = await fetchReportTerms();
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet).toHaveBeenCalledWith('/academic/terms');
+    expect(terms).toHaveLength(1);
+    expect(terms[0].id).toBe('term-row-uuid');
+    expect(terms[0].id).not.toBe('academic-year-uuid');
+  });
+
+  it('generateStudentReport composes one canonical term-scoped report', async () => {
     mockReportRoutes();
 
-    const result = await generateStudentReport('s1', 'term1');
+    const result = await generateStudentReport('s1', 'term-row-uuid');
 
-    // Must NOT call the unregistered /reports/student/:id route.
-    expect(mockGet).not.toHaveBeenCalledWith(
-      '/reports/student/s1',
-      expect.anything()
-    );
-    // Pulls from the canonical built endpoints.
-    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/card');
-    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
-    expect(mockGet).toHaveBeenCalledWith('/attendance/stats/student/s1');
-    expect(mockGet).toHaveBeenCalledWith('/students/s1');
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/grades/report-card/s1', {
+      params: { termId: 'term-row-uuid' },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/attendance/stats/student/s1', {
+      params: { startDate: '2026-01-05', endDate: '2026-04-02' },
+    });
 
     const report = result!.report;
     expect(report.student).toEqual({ name: 'Alice M', class: '3A', admissionNumber: 'A001' });
+    expect(report.term).toEqual({ id: 'term-row-uuid', name: 'Term One' });
     expect(report.attendance).toEqual({ total: 100, present: 95, absent: 5, rate: 95 });
     expect(report.academics.overallAverage).toBe(85);
     expect(report.academics.totalAssessments).toBe(3);
@@ -119,44 +143,53 @@ describe('api/reports', () => {
       { subject: 'Math', average: 90, total: 2, percentage: 90 },
       { subject: 'English', average: 80, total: 1, percentage: 80 },
     ]);
-    expect(typeof report.generatedAt).toBe('string');
+    expect(report.generatedAt).toBe('2026-04-03T08:30:00.000Z');
   });
 
   it.each([
-    '/grades/student/s1/card',
-    '/grades/student/s1',
-    '/attendance/stats/student/s1',
-    '/students/s1',
-  ])('generateStudentReport rejects when required source %s fails', async (failingUrl) => {
+    ['/grades/report-card/s1', 1],
+    ['/attendance/stats/student/s1', 2],
+  ])('generateStudentReport rejects when required source %s fails', async (failingUrl, callCount) => {
     mockReportRoutes(failingUrl);
 
-    await expect(generateStudentReport('s1', 'term1')).rejects.toThrow(
+    await expect(generateStudentReport('s1', 'term-row-uuid')).rejects.toThrow(
       `required source failed: ${failingUrl}`
     );
-    expect(mockGet).toHaveBeenCalledTimes(4);
+    expect(mockGet).toHaveBeenCalledTimes(callCount);
   });
 
   it('generateStudentReport preserves verified zero and empty source data', async () => {
     mockGet.mockImplementation((url: string) => {
-      if (url === '/grades/student/s1/card') {
-        return Promise.resolve({ data: { subjects: [], overallAverage: 0 } });
-      }
-      if (url === '/grades/student/s1') return Promise.resolve({ data: [] });
+      if (url === '/grades/report-card/s1') return Promise.resolve({ data: {
+        student: {
+          first_name: 'Zero', last_name: 'Learner', admission_number: 'ZERO-1',
+          student_enrollments: [{ class_sections: { id: 'section-zero', name: '3Z' } }],
+        },
+        term: { id: 'term-zero', name: 'Empty Term', start_date: '2026-05-01', end_date: '2026-07-31' },
+        generatedAt: '2026-08-01T00:00:00.000Z', subjects: [],
+        summary: { average: 0, subjectsCount: 0 },
+      } });
       if (url === '/attendance/stats/student/s1') {
         return Promise.resolve({ data: { present: 0, absent: 0, late: 0, total: 0 } });
-      }
-      if (url === '/students/s1') {
-        return Promise.resolve({ data: { admission_number: 'ZERO-1', full_name: 'Zero Learner', class_name: '3Z' } });
       }
       return Promise.reject(new Error(`unexpected route: ${url}`));
     });
 
     const report = (await generateStudentReport('s1', 'term-zero'))!.report;
 
-    expect(mockGet).toHaveBeenCalledTimes(4);
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/attendance/stats/student/s1', {
+      params: { startDate: '2026-05-01', endDate: '2026-07-31' },
+    });
     expect(report.student).toEqual({ name: 'Zero Learner', class: '3Z', admissionNumber: 'ZERO-1' });
+    expect(report.term).toEqual({ id: 'term-zero', name: 'Empty Term' });
     expect(report.attendance).toEqual({ total: 0, present: 0, absent: 0, rate: 0 });
     expect(report.academics).toEqual({ overallAverage: 0, totalAssessments: 0, subjectPerformance: [] });
+  });
+
+  it('generateStudentReport refuses to mix periods when no term is selected', async () => {
+    await expect(generateStudentReport('s1')).rejects.toThrow('A term is required');
+    expect(mockGet).toHaveBeenCalledTimes(0);
   });
 
   // ---- Report Templates ----

@@ -85,6 +85,7 @@ describe('TermReportCard', () => {
     mockUseStudentReport.mockReturnValue({
       data: {
         student: { name: 'Zero Learner', class: '3Z', admissionNumber: 'ZERO-1' },
+        term: { id: 'term-zero', name: 'Empty Term' },
         attendance: { total: 0, present: 0, absent: 0, rate: 0 },
         academics: { overallAverage: 0, totalAssessments: 0, subjectPerformance: [] },
         generatedAt: '2026-08-14T00:00:00.000Z',
@@ -96,7 +97,7 @@ describe('TermReportCard', () => {
     wrap(<TermReportCard studentId="student-zero" termId="term-zero" />);
 
     expect(screen.getByText('Zero Learner')).toBeInTheDocument();
-    expect(screen.getByText('3Z • ZERO-1')).toBeInTheDocument();
+    expect(screen.getByText('Empty Term • 3Z • ZERO-1')).toBeInTheDocument();
     expect(screen.getByText('Print')).toBeInTheDocument();
     expect(screen.getByText('Download')).toBeInTheDocument();
   });

@@ -98,7 +98,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             {report.student.name}
           </CardTitle>
           <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mt: { sm: 0.5 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {report.student.class} • {report.student.admissionNumber}
+            {report.term.name} • {report.student.class} • {report.student.admissionNumber}
           </Box>
         </Box>
 

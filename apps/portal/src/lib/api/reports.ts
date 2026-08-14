@@ -49,7 +49,8 @@ export interface ReportTemplate {
 // StudentReport / StudentReportData are defined in ./reports-types and
 // re-exported below; generateStudentReport lives in ./reports-student.
 export type { StudentReport, StudentReportData } from './reports-types';
-export { generateStudentReport } from './reports-student';
+export { fetchReportTerms, generateStudentReport } from './reports-student';
+export type { ReportTerm } from './reports-student';
 
 export interface PDFGenerationResult {
   /** Base64 data-url returned by the backend ({ url }). */

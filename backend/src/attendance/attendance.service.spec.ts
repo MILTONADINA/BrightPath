@@ -24,6 +24,7 @@ describe('AttendanceService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
     },
@@ -1095,10 +1096,17 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-1',
       });
+      mockPrismaService.attendance_records.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      // Mock bulkUpsertEntries via $transaction. R9-11: new entries are written
-      // through per-pair upsert (idempotent), not createMany.
+      // The parent and every entry share one transaction. R9-11: new entries
+      // are written through per-pair upsert (idempotent), not createMany.
       const mockTx = {
+        attendance_records: {
+          upsert: mockPrismaService.attendance_records.upsert,
+          updateMany: mockPrismaService.attendance_records.updateMany,
+        },
         attendance_entries: {
           findMany: jest
             .fn()
@@ -1123,6 +1131,14 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(2);
       // Two brand-new pairs → one idempotent upsert each, no createMany.
       expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrismaService.attendance_records.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'rec-1', tenant_id: 'tenant-1' },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
     });
 
     it('upserts the record on the (tenant, class, date) key', async () => {
@@ -1137,8 +1153,15 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-new',
       });
+      mockPrismaService.attendance_records.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const mockTx = {
+        attendance_records: {
+          upsert: mockPrismaService.attendance_records.upsert,
+          updateMany: mockPrismaService.attendance_records.updateMany,
+        },
         attendance_entries: {
           findMany: jest
             .fn()
@@ -1169,6 +1192,7 @@ describe('AttendanceService', () => {
       expect(call.create).toMatchObject({
         tenant_id: 'tenant-1',
         class_id: 'class-1',
+        status: 'draft',
       });
       expect(
         mockPrismaService.attendance_records.create,

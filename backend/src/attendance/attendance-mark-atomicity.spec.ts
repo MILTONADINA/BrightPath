@@ -1,0 +1,300 @@
+import { AuditService } from '../audit/audit.service';
+import { NotificationService } from '../notifications/notification.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { AttendanceBulkService } from './attendance-bulk.service';
+import { AttendanceMarkService } from './attendance-mark.service';
+
+type RecordRow = {
+  id: string;
+  tenant_id: string;
+  class_id: string;
+  date: Date;
+  marked_by: string;
+  marked_at: Date;
+  status: string;
+};
+type EntryRow = {
+  id: string;
+  tenant_id: string;
+  attendance_record_id: string;
+  student_id: string;
+  status: string;
+};
+
+describe('bulk attendance commit atomicity', () => {
+  const TENANT = '11111111-1111-4111-8111-111111111111';
+  const OTHER_TENANT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const USER = '22222222-2222-4222-8222-222222222222';
+  const CLASS = '33333333-3333-4333-8333-333333333333';
+  const STUDENT_A = '44444444-4444-4444-8444-444444444444';
+  const STUDENT_B = '55555555-5555-4555-8555-555555555555';
+  const DATE = new Date('2026-08-14T00:00:00.000Z');
+
+  function statefulService() {
+    const records: RecordRow[] = [
+      {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        tenant_id: OTHER_TENANT,
+        class_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        date: new Date(DATE),
+        marked_by: 'other-user',
+        marked_at: new Date(),
+        status: 'completed',
+      },
+    ];
+    const entries: EntryRow[] = [
+      {
+        id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        tenant_id: OTHER_TENANT,
+        attendance_record_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        student_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        status: 'present',
+      },
+    ];
+    let failNextEntry = false;
+
+    const recordApi = {
+      upsert: jest.fn(async ({ where, create }: any) => {
+        const key = where.tenant_id_class_id_date;
+        let row = records.find(
+          (candidate) =>
+            candidate.tenant_id === key.tenant_id &&
+            candidate.class_id === key.class_id &&
+            candidate.date.getTime() === new Date(key.date).getTime(),
+        );
+        if (!row) {
+          row = { ...create, id: `record-${records.length}` } as RecordRow;
+          records.push(row);
+        }
+        return { ...row };
+      }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const row = records.find(
+          (candidate) =>
+            candidate.id === where.id &&
+            candidate.tenant_id === where.tenant_id,
+        );
+        if (!row) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      }),
+      findMany: jest.fn(async ({ where }: any) =>
+        records
+          .filter(
+            (row) =>
+              where.id.in.includes(row.id) && row.tenant_id === where.tenant_id,
+          )
+          .map(({ id }) => ({ id })),
+      ),
+    };
+    const entryApi = {
+      findMany: jest.fn(async ({ where }: any) =>
+        entries
+          .filter(
+            (row) =>
+              where.attendance_record_id.in.includes(
+                row.attendance_record_id,
+              ) &&
+              where.student_id.in.includes(row.student_id) &&
+              row.tenant_id === where.tenant_id,
+          )
+          .map((row) => ({ ...row })),
+      ),
+      update: jest.fn(async ({ where, data }: any) => {
+        const row = entries.find((candidate) => candidate.id === where.id)!;
+        Object.assign(row, data);
+        return { ...row };
+      }),
+      upsert: jest.fn(async ({ where, create, update }: any) => {
+        if (failNextEntry) {
+          failNextEntry = false;
+          throw new Error('WRITER-A-ENTRY-WRITE-FAILED');
+        }
+        const key = where.attendance_record_id_student_id;
+        let row = entries.find(
+          (candidate) =>
+            candidate.attendance_record_id === key.attendance_record_id &&
+            candidate.student_id === key.student_id,
+        );
+        if (row) {
+          Object.assign(row, update);
+        } else {
+          row = { ...create, id: `entry-${entries.length}` } as EntryRow;
+          entries.push(row);
+        }
+        return { ...row };
+      }),
+    };
+    const prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+      },
+      class_sections: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'section-1', class_teacher_id: USER }]),
+      },
+      class_subjects: { findFirst: jest.fn() },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            Promise.resolve(
+              where.student_id.in.map((student_id: string) => ({ student_id })),
+            ),
+          ),
+      },
+      attendance_records: recordApi,
+      attendance_entries: entryApi,
+      students: {
+        findMany: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            Promise.resolve(where.id.in.map((id: string) => ({ id }))),
+          ),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+        const recordsBefore = records.map((row) => ({ ...row }));
+        const entriesBefore = entries.map((row) => ({ ...row }));
+        try {
+          return await callback({
+            attendance_records: recordApi,
+            attendance_entries: entryApi,
+          });
+        } catch (error) {
+          records.splice(0, records.length, ...recordsBefore);
+          entries.splice(0, entries.length, ...entriesBefore);
+          throw error;
+        }
+      }),
+    } as unknown as PrismaService;
+    const bulk = new AttendanceBulkService(prisma);
+    const service = new AttendanceMarkService(
+      prisma,
+      { notifyAbsence: jest.fn() } as unknown as NotificationService,
+      bulk,
+      { log: jest.fn() } as unknown as AuditService,
+    );
+
+    return {
+      service,
+      records,
+      entries,
+      failOnce: () => {
+        failNextEntry = true;
+      },
+      tenantRecords: () => records.filter((row) => row.tenant_id === TENANT),
+      tenantEntries: () => entries.filter((row) => row.tenant_id === TENANT),
+      otherRecord: () => records[0],
+      otherEntry: () => entries[0],
+    };
+  }
+
+  it('rolls back the session when an entry write fails after parent upsert', async () => {
+    const db = statefulService();
+    db.failOnce();
+
+    await expect(
+      db.service.markBulkAttendance(
+        USER,
+        CLASS,
+        DATE,
+        [STUDENT_A, STUDENT_B],
+        'present',
+        ['teacher'],
+      ),
+    ).rejects.toThrow('WRITER-A-ENTRY-WRITE-FAILED');
+
+    expect(db.tenantRecords()).toHaveLength(0);
+    expect(db.tenantEntries()).toHaveLength(0);
+    expect(db.records).toHaveLength(1);
+    expect(db.entries).toHaveLength(1);
+    expect(db.otherRecord()).toMatchObject({
+      tenant_id: OTHER_TENANT,
+      status: 'completed',
+    });
+    expect(db.otherEntry()).toMatchObject({
+      tenant_id: OTHER_TENANT,
+      status: 'present',
+    });
+  });
+
+  it('commits completed only with every mark and supports a sequential correction', async () => {
+    const db = statefulService();
+
+    const created = await db.service.markBulkAttendance(
+      USER,
+      CLASS,
+      DATE,
+      [STUDENT_A, STUDENT_B],
+      'present',
+      ['teacher'],
+    );
+    expect(created).toHaveLength(2);
+    expect(db.tenantRecords()).toHaveLength(1);
+    expect(db.tenantRecords()[0].status).toBe('completed');
+    expect(db.tenantEntries()).toHaveLength(2);
+    expect(db.tenantEntries().map((row) => row.status)).toEqual([
+      'present',
+      'present',
+    ]);
+
+    const corrected = await db.service.markBulkAttendance(
+      USER,
+      CLASS,
+      DATE,
+      [STUDENT_A, STUDENT_B],
+      'absent',
+      ['teacher'],
+    );
+    expect(corrected).toHaveLength(2);
+    expect(db.tenantRecords()).toHaveLength(1);
+    expect(db.tenantRecords()[0].status).toBe('completed');
+    expect(db.tenantEntries()).toHaveLength(2);
+    expect(db.tenantEntries().map((row) => row.status)).toEqual([
+      'absent',
+      'absent',
+    ]);
+    expect(db.records).toHaveLength(2);
+    expect(db.entries).toHaveLength(3);
+    expect(db.otherEntry().status).toBe('present');
+  });
+
+  it('allows a genuine retry after rollback and persists the complete roster', async () => {
+    const db = statefulService();
+    db.failOnce();
+    await expect(
+      db.service.markBulkAttendance(
+        USER,
+        CLASS,
+        DATE,
+        [STUDENT_A, STUDENT_B],
+        'present',
+        ['teacher'],
+      ),
+    ).rejects.toThrow('WRITER-A-ENTRY-WRITE-FAILED');
+
+    const retried = await db.service.markBulkAttendance(
+      USER,
+      CLASS,
+      DATE,
+      [STUDENT_A, STUDENT_B],
+      'present',
+      ['teacher'],
+    );
+    expect(retried).toHaveLength(2);
+    expect(db.tenantRecords()).toHaveLength(1);
+    expect(db.tenantRecords()[0].status).toBe('completed');
+    expect(db.tenantEntries()).toHaveLength(2);
+    expect(
+      db
+        .tenantEntries()
+        .map((row) => row.student_id)
+        .sort(),
+    ).toEqual([STUDENT_A, STUDENT_B].sort());
+    expect(db.records).toHaveLength(2);
+    expect(db.entries).toHaveLength(3);
+    expect(db.otherRecord().tenant_id).toBe(OTHER_TENANT);
+  });
+});

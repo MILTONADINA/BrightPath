@@ -32,6 +32,7 @@ describe('AttendanceMarkService', () => {
         findUnique: jest.fn(),
         create: jest.fn(),
         upsert: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         // R16-01: bulkUpsertEntries FK-guards the referenced record; echo the
         // requested ids back (all owned) so the mark path reaches the write.
         findMany: jest.fn().mockImplementation(({ where }: any) => {
@@ -58,6 +59,10 @@ describe('AttendanceMarkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          attendance_records: {
+            upsert: prisma.attendance_records.upsert,
+            updateMany: prisma.attendance_records.updateMany,
+          },
           attendance_entries: {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
@@ -181,7 +186,7 @@ describe('AttendanceMarkService', () => {
       ).resolves.toBeDefined();
     });
 
-    it('upserts the attendance record on the unique class+date key (R8-27)', async () => {
+    it('upserts a draft record and completes it only after every entry', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
@@ -214,11 +219,18 @@ describe('AttendanceMarkService', () => {
             tenant_id: 'tenant-1',
             class_id: 'class-1',
             marked_by: 'user-1',
-            status: 'completed',
+            status: 'draft',
           }),
           update: {},
         }),
       );
+      expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rec-new', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          status: 'completed',
+          marked_by: 'user-1',
+        }),
+      });
       expect(prisma.attendance_records.create).not.toHaveBeenCalled();
       expect(prisma.attendance_records.findUnique).not.toHaveBeenCalled();
     });

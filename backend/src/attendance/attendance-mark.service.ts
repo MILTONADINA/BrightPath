@@ -7,10 +7,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { Prisma } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -53,39 +53,14 @@ export class AttendanceMarkService {
       user.tenant_id,
     );
 
-    // R8-27: upsert on the @@unique([tenant_id, class_id, date]) key instead of
-    // read-then-create. Daily attendance is the high-frequency native-app
-    // workflow and offline sync can replay the same class+date from several
-    // devices; a plain find-then-create both-read-null and the losing create()
-    // threw P2002 -> 500. The upsert reuses the existing record on a concurrent
-    // submit, so a duplicate replay is idempotent rather than a hard failure.
-    const record = await this.prisma.attendance_records.upsert({
-      where: {
-        tenant_id_class_id_date: {
-          tenant_id: user.tenant_id,
-          class_id: classId,
-          date,
-        },
-      },
-      create: {
-        tenant_id: user.tenant_id,
-        class_id: classId,
-        date,
-        marked_by: userId,
-        marked_at: new Date(),
-        status: 'completed',
-      },
-      update: {},
+    const { record, results } = await commitBulkAttendance(this.prisma, {
+      tenantId: user.tenant_id,
+      userId,
+      classId,
+      date,
+      studentIds,
+      status,
     });
-
-    const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
-      studentIds.map((studentId) => ({
-        tenant_id: user.tenant_id!,
-        attendance_record_id: record.id,
-        student_id: studentId,
-        status,
-      }));
-    const results = await this.bulk.bulkUpsertEntries(entries, user.tenant_id);
 
     this.auditService.log({
       tenantId: user.tenant_id,

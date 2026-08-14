@@ -49,7 +49,9 @@ describe('LibraryBooksService delete/borrow serialization', () => {
         deleteMany: jest.fn(async ({ where }: any) => {
           if (!bookLockHeld) await borrowCommitted.promise;
           const count =
-            bookExists && where.id === BOOK && where.tenant_id === TENANT ? 1 : 0;
+            bookExists && where.id === BOOK && where.tenant_id === TENANT
+              ? 1
+              : 0;
           if (count === 1) {
             bookExists = false;
             // Mirrors the real ON DELETE CASCADE that destroys the racing loan.

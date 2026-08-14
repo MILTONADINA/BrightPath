@@ -71,7 +71,10 @@ describe('offline attendance object identity', () => {
     const findRecord = (where: Record<string, unknown>) =>
       records.find((row) => {
         if (where.id !== undefined && row.id !== where.id) return false;
-        if (where.tenant_id !== undefined && row.tenant_id !== where.tenant_id) {
+        if (
+          where.tenant_id !== undefined &&
+          row.tenant_id !== where.tenant_id
+        ) {
           return false;
         }
         if (where.class_id !== undefined && row.class_id !== where.class_id) {
@@ -141,7 +144,9 @@ describe('offline attendance object identity', () => {
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       student_enrollments: {
         findMany: jest.fn(async ({ where }: any) =>
-          (where.student_id.in as string[]).map((student_id) => ({ student_id })),
+          (where.student_id.in as string[]).map((student_id) => ({
+            student_id,
+          })),
         ),
       },
       attendance_entries: {

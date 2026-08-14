@@ -88,9 +88,11 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
         update: jest
           .fn()
           .mockResolvedValue({ updated_at: new Date('2026-06-01T00:00:00Z') }),
-        updateManyAndReturn: jest.fn().mockResolvedValue([
-          { id: VISIT, updated_at: new Date('2026-06-01T00:00:00Z') },
-        ]),
+        updateManyAndReturn: jest
+          .fn()
+          .mockResolvedValue([
+            { id: VISIT, updated_at: new Date('2026-06-01T00:00:00Z') },
+          ]),
         create: jest.fn().mockResolvedValue({
           id: VISIT,
           updated_at: new Date('2026-06-01T00:00:00Z'),

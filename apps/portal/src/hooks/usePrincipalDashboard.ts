@@ -103,7 +103,7 @@ export function usePrincipalDashboard() {
 
   // Calculate metrics
   const totalStudents = studentStats?.totalStudents || 0;
-  const totalStaff = staffData?.length || 0;
+  const totalStaff = staffData?.totalStaff ?? 0;
   const attendanceRate = attendanceStats?.attendanceRate || 0;
   const feeCollectionRate =
     feeStats && feeStats.totalInvoiced > 0

@@ -1,7 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+let staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -20,7 +22,7 @@ vi.mock('@/hooks/useSchoolStats', () => ({
 
 vi.mock('@/hooks/useStaff', () => ({
   useStaffStats: () => ({
-    data: [{ id: '1' }, { id: '2' }],
+    data: staffStats,
     isLoading: false,
     error: null,
   }),
@@ -68,6 +70,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('usePrincipalDashboard', () => {
+  beforeEach(() => {
+    staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+  });
+
   it('returns all expected fields', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current).toHaveProperty('isLoading');
@@ -89,9 +95,18 @@ describe('usePrincipalDashboard', () => {
     expect(result.current.totalStudents).toBe(120);
   });
 
-  it('computes totalStaff from staff data array length', () => {
+  it('uses the authoritative total staff count instead of treating StaffStats as an array', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
-    expect(result.current.totalStaff).toBe(2);
+    expect(result.current.totalStaff).toBe(37);
+    expect(result.current.totalStaff).not.toBe(staffStats.teachers);
+  });
+
+  it('preserves an authoritative zero total without fabricating staff', () => {
+    staffStats = { totalStaff: 0, teachers: 0, admin: 0, support: 0 };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.totalStaff).toBe(0);
   });
 
   it('computes attendanceRate from attendance stats', () => {

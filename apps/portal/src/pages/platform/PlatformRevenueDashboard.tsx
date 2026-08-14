@@ -4,7 +4,6 @@
  * Shows MRR, ARR, revenue by plan/country, top tenants, trends
  */
 
-import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -16,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { RevenueTrendChart, RevenueByPlanChart, RevenueByCountryChart } from "./RevenueChartsSection";
 import {
@@ -32,8 +30,6 @@ import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import Box from "@mui/material/Box";
 
 export default function PlatformRevenueDashboard() {
-  const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
-
   // Use hooks instead of inline queries
   const { data: mrrData, error: mrrError, isLoading: mrrLoading, refetch: refetchMrr } = useMrrData();
   const { data: monthlyRevenue, error: revenueError, isLoading: revenueLoading, refetch: refetchRevenue } = useMonthlyRevenue();
@@ -108,16 +104,6 @@ export default function PlatformRevenueDashboard() {
               Financial analytics and revenue tracking
             </Box>
           </div>
-          <Select value={timeRange} onValueChange={(v) => setTimeRange(v as typeof timeRange)}>
-            <SelectTrigger sx={{ width: 128 }}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="6m">Last 6 months</SelectItem>
-              <SelectItem value="12m">Last 12 months</SelectItem>
-              <SelectItem value="all">All time</SelectItem>
-            </SelectContent>
-          </Select>
         </Box>
 
         {/* Key Metrics */}

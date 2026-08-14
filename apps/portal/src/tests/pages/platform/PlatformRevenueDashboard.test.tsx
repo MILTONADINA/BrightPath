@@ -95,7 +95,14 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/pages/platform/RevenueChartsSection', () => ({
-  RevenueTrendChart: (props: any) => <div data-testid="RevenueTrendChart">RevenueTrendChart</div>,
+  RevenueTrendChart: (props: any) => (
+    <div
+      data-testid="RevenueTrendChart"
+      data-months={props.monthlyRevenue?.map((row: any) => row.month).join(',') ?? ''}
+    >
+      RevenueTrendChart
+    </div>
+  ),
   RevenueByPlanChart: (props: any) => <div data-testid="RevenueByPlanChart">RevenueByPlanChart</div>,
   RevenueByCountryChart: (props: any) => <div data-testid="RevenueByCountryChart">RevenueByCountryChart</div>,
 }));
@@ -136,6 +143,21 @@ describe('PlatformRevenueDashboard', () => {
     const { getByText } = wrap(<PlatformRevenueDashboard />);
     expect(getByText('USD 120,000')).toBeTruthy();
     expect(getByText('USD 1,440,000')).toBeTruthy();
+  });
+
+  it('does not show a range selector that leaves every revenue query unchanged', () => {
+    const { getByTestId, queryByTestId, queryByText } = wrap(
+      <PlatformRevenueDashboard />,
+    );
+
+    expect(queryByTestId('select')).toBeNull();
+    expect(queryByText('Last 6 months')).toBeNull();
+    expect(queryByText('Last 12 months')).toBeNull();
+    expect(queryByText('All time')).toBeNull();
+    expect(getByTestId('RevenueTrendChart')).toHaveAttribute(
+      'data-months',
+      '2026-01,2026-02',
+    );
   });
 
   it.each(['mrr', 'monthly', 'plan', 'country', 'tenants'] as const)(

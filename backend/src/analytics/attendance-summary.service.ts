@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -23,8 +23,6 @@ export type { AttendanceSummary } from './attendance-summary.util';
  */
 @Injectable()
 export class AttendanceSummaryService {
-  private readonly logger = new Logger(AttendanceSummaryService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly dashboard: StatsDashboardService,
@@ -34,21 +32,20 @@ export class AttendanceSummaryService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return emptyAttendanceSummary();
 
-    try {
-      const today = await resolveTenantLocalDate(this.prisma, tenantId);
-      const yesterday = shiftDate(today, 1);
-      const weekStart = shiftDate(today, 6); // trailing 7 days incl. today
-      const windowStart = shiftDate(today, 13); // two 7-day windows
+    const today = await resolveTenantLocalDate(this.prisma, tenantId);
+    const yesterday = shiftDate(today, 1);
+    const weekStart = shiftDate(today, 6); // trailing 7 days incl. today
+    const windowStart = shiftDate(today, 13); // two 7-day windows
 
-      const [totalStudents, daily, studentRates] = await Promise.all([
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            current_status: 'active',
-          },
-        }),
-        this.prisma.$queryRaw<AttendanceDailyRow[]>`
+    const [totalStudents, daily, studentRates] = await Promise.all([
+      this.prisma.students.count({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
+      }),
+      this.prisma.$queryRaw<AttendanceDailyRow[]>`
           SELECT to_char(ar.date, 'YYYY-MM-DD') as day,
             lower(ae.status) as status, COUNT(*)::int as count
           FROM attendance_entries ae
@@ -58,7 +55,7 @@ export class AttendanceSummaryService {
           GROUP BY ar.date, lower(ae.status)
           ORDER BY ar.date
         `,
-        this.prisma.$queryRaw<AttendanceStudentRateRow[]>`
+      this.prisma.$queryRaw<AttendanceStudentRateRow[]>`
           SELECT COUNT(*)::int as total,
             COUNT(*) FILTER (WHERE lower(ae.status) = 'present')::int as present
           FROM attendance_entries ae
@@ -67,22 +64,15 @@ export class AttendanceSummaryService {
             AND ar.date >= ${weekStart}::date
           GROUP BY ae.student_id
         `,
-      ]);
+    ]);
 
-      return assembleAttendanceSummary({
-        totalStudents,
-        daily,
-        studentRates,
-        today,
-        yesterday,
-        weekStart,
-      });
-    } catch (error) {
-      this.logger.error(
-        'getAttendanceSummary failed',
-        error instanceof Error ? error.message : error,
-      );
-      return emptyAttendanceSummary();
-    }
+    return assembleAttendanceSummary({
+      totalStudents,
+      daily,
+      studentRates,
+      today,
+      yesterday,
+      weekStart,
+    });
   }
 }

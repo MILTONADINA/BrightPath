@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -33,8 +33,6 @@ interface AuditLogRow {
  */
 @Injectable()
 export class ActivityFeedService {
-  private readonly logger = new Logger(ActivityFeedService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   /** Resolve the caller's tenant from their profile. */
@@ -76,31 +74,23 @@ export class ActivityFeedService {
   ): Promise<ActivityFeedItem[]> {
     const take = Math.min(Math.max(1, limit), 100);
     const skip = Math.max(0, offset);
-    try {
-      const rows = (await this.prisma.audit_logs.findMany({
-        where,
-        take,
-        skip,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        select: {
-          id: true,
-          tenant_id: true,
-          user_id: true,
-          action: true,
-          resource_type: true,
-          resource_id: true,
-          changes: true,
-          created_at: true,
-        },
-      })) as AuditLogRow[];
-      return rows.map((row) => this.toFeedItem(row));
-    } catch (error) {
-      this.logger.error(
-        'activity-feed query failed',
-        error instanceof Error ? error.message : error,
-      );
-      return [];
-    }
+    const rows = (await this.prisma.audit_logs.findMany({
+      where,
+      take,
+      skip,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        tenant_id: true,
+        user_id: true,
+        action: true,
+        resource_type: true,
+        resource_id: true,
+        changes: true,
+        created_at: true,
+      },
+    })) as AuditLogRow[];
+    return rows.map((row) => this.toFeedItem(row));
   }
 
   private toFeedItem(row: AuditLogRow): ActivityFeedItem {

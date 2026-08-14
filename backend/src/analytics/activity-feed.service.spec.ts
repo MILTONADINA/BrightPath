@@ -124,22 +124,40 @@ describe('ActivityFeedService', () => {
       );
     });
 
-    it('returns an empty array when the query throws', async () => {
+    it('R101: propagates a tagged audit-query outage instead of returning an empty feed', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrisma.audit_logs.findMany.mockRejectedValue(new Error('db down'));
+      mockPrisma.audit_logs.findMany.mockRejectedValue(
+        new Error('audit DB unavailable R101'),
+      );
 
-      await expect(service.getTenantFeed('user-1')).resolves.toEqual([]);
+      await expect(service.getTenantFeed('user-1')).rejects.toThrow(
+        'audit DB unavailable R101',
+      );
     });
 
-    it('logs a non-Error rejection without throwing', async () => {
+    it('preserves a non-Error dependency rejection', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrisma.audit_logs.findMany.mockRejectedValue('boom');
+      mockPrisma.audit_logs.findMany.mockRejectedValue('audit rejection R101');
 
-      await expect(service.getTenantFeed('user-1')).resolves.toEqual([]);
+      await expect(service.getTenantFeed('user-1')).rejects.toBe(
+        'audit rejection R101',
+      );
+    });
+
+    it('preserves a successful genuinely quiet tenant as an empty feed', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-quiet',
+      });
+      mockPrisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await expect(service.getTenantFeed('user-quiet')).resolves.toEqual([]);
+      expect(mockPrisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-quiet' } }),
+      );
     });
   });
 

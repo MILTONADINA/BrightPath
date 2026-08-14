@@ -28,6 +28,10 @@ import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 import Box from "@mui/material/Box";
 import { getInvoiceStatusColor } from "./invoiceStatusUtils";
+import {
+  InvoiceDetailLoadState,
+  resolveInvoiceDetailState,
+} from "@/hooks/invoice-detail-state";
 
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
@@ -55,21 +59,23 @@ const InvoiceDetail = () => {
     }
   };
 
-  const { data: invoice, isLoading } = useInvoice(invoiceId!);
+  const { data: invoice, isLoading, isError, error, refetch } = useInvoice(invoiceId!);
   usePayments(invoiceId);
 
-  if (isLoading) {
+  const loadState = resolveInvoiceDetailState({
+    isLoading,
+    isError,
+    error,
+    hasInvoice: !!invoice,
+  });
+  if (loadState !== "ready") {
     return (
       <DashboardLayout>
-        <div>Loading...</div>
-      </DashboardLayout>
-    );
-  }
-
-  if (!invoice) {
-    return (
-      <DashboardLayout>
-        <div>Invoice not found</div>
+        <InvoiceDetailLoadState
+          state={loadState}
+          error={error}
+          onRetry={() => { void refetch(); }}
+        />
       </DashboardLayout>
     );
   }
@@ -80,7 +86,6 @@ const InvoiceDetail = () => {
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
@@ -132,7 +137,6 @@ const InvoiceDetail = () => {
         </Box>
 
         <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
-          {/* Invoice Details */}
           <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -143,7 +147,6 @@ const InvoiceDetail = () => {
               </Box>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {/* Student Info */}
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student</Box>
@@ -169,7 +172,6 @@ const InvoiceDetail = () => {
 
               <Separator />
 
-              {/* Invoice Info */}
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term</Box>
@@ -187,7 +189,6 @@ const InvoiceDetail = () => {
 
               <Separator />
 
-              {/* Invoice Items */}
               <div>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1.5 }}>Invoice Items</Box>
                 <Table>
@@ -228,7 +229,6 @@ const InvoiceDetail = () => {
             </CardContent>
           </Card>
 
-          {/* Payment Summary */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
               <CardHeader>
@@ -266,7 +266,6 @@ const InvoiceDetail = () => {
               </CardContent>
             </Card>
 
-            {/* Payment History */}
             <PaymentHistoryCard invoiceId={invoice.id} />
           </Box>
         </Box>

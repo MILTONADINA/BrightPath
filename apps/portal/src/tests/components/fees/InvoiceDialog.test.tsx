@@ -131,9 +131,12 @@ describe('CreateInvoiceDialog', () => {
     expect(screen.getByText('Add Item')).toBeInTheDocument();
   });
 
-  it('should render notification options', () => {
+  it('does not advertise delivery channels that invoice creation does not dispatch', () => {
     renderDialog();
-    expect(screen.getByTestId('notification-options')).toBeInTheDocument();
+    expect(screen.queryByTestId('notification-options')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send Notification to Parent/Guardian')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send Email')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send SMS')).not.toBeInTheDocument();
   });
 
   it('should render Cancel and Create buttons', () => {
@@ -223,7 +226,15 @@ describe('CreateInvoiceDialog', () => {
     expect(payload.invoice_number).toMatch(/^INV-\d+$/);
     expect(payload.issue_date).toBe('2026-08-10');
     expect(payload.client_request_id).toBeTruthy();
+    expect(payload.items).toHaveLength(1);
+    expect(payload.items[0]).toEqual({
+      description: 'Tuition', amount: 15000, fee_profile_id: undefined,
+      quantity: 1, unit_price: 15000,
+    });
     expect(payload).not.toHaveProperty('description');
+    expect(payload).not.toHaveProperty('sendNotification');
+    expect(payload).not.toHaveProperty('sendEmail');
+    expect(payload).not.toHaveProperty('sendSMS');
     // Currency is display-only here: the backend derives it from the tenant,
     // and the whitelisted create DTO rejects a client-authored currency field.
     expect(payload).not.toHaveProperty('currency');

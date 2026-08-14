@@ -23,7 +23,6 @@ import {
 import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
-import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
 import type { InvoiceItemInput } from "@/hooks/useFees";
 import { useInvoiceCurrency } from "@/hooks/useInvoiceCurrency";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
@@ -56,9 +55,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   });
   type InvoiceItem = { description: string; amount: number; fee_profile_id?: string; id: string };
   const [items, setItems] = useState<InvoiceItem[]>([{ description: "", amount: 0, id: crypto.randomUUID() }]);
-  const [sendNotification, setSendNotification] = useState(true);
-  const [sendEmail, setSendEmail] = useState(true);
-  const [sendSMS, setSendSMS] = useState(false);
   const addItem = () => setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
   // Functional updater so chained calls in one handler compose (applyFeeProfile
@@ -100,9 +96,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       onSuccess: async () => {
         setFormData({ student_id: "", term_id: "", due_date: "", notes: "" });
         setItems([{ description: "", amount: 0, id: crypto.randomUUID() }]);
-        setSendNotification(true);
-        setSendEmail(true);
-        setSendSMS(false);
         onOpenChange(false);
       }
     });
@@ -276,14 +269,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
               />
             </Box>
 
-            <InvoiceNotificationOptions
-              sendNotification={sendNotification}
-              onSendNotificationChange={setSendNotification}
-              sendEmail={sendEmail}
-              onSendEmailChange={setSendEmail}
-              sendSMS={sendSMS}
-              onSendSMSChange={setSendSMS}
-            />
           </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

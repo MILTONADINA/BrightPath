@@ -1,18 +1,19 @@
-import { useState, useEffect, useCallback } from "react";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import ErrorIcon from "@mui/icons-material/Error";
 import InfoIcon from "@mui/icons-material/Info";
+import { Box } from "@mui/material";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Invoice } from "@/types/common";
+import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { StripeProvider } from "@/components/payments/StripeProvider";
+import type { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
-import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStripe";
+import { useInitiateStripePayment } from "@/hooks/useStripe";
 import { useToast } from "@/hooks/useToast";
-import { Box } from "@mui/material";
 
 interface StripePaymentDialogProps {
   open: boolean;
@@ -21,64 +22,54 @@ interface StripePaymentDialogProps {
   balance: number;
 }
 
+interface StripeIntentView {
+  clientSecret: string;
+  paymentIntentId: string;
+  publishableKey: string;
+}
+
 export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: StripePaymentDialogProps) {
-  const [lastPaymentId, setLastPaymentId] = useState<string | null>(null);
+  const [intent, setIntent] = useState<StripeIntentView | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const initiateStripeMutation = useInitiateStripePayment();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const initiateStripeMutation = useInitiateStripePayment();
-  const { data: paymentStatus, isLoading: isCheckingStatus } = useStripePaymentStatus(lastPaymentId);
-
   const handleClose = useCallback(() => {
-    setLastPaymentId(null);
+    setIntent(null);
     setErrorMessage(null);
     onOpenChange(false);
   }, [onOpenChange]);
 
-  useEffect(() => {
-    if (paymentStatus?.status === "completed") {
-      toast({
-        title: "Payment Successful",
-        description: "Your payment has been processed successfully.",
-      });
-      const timeoutId = setTimeout(() => {
-        handleClose();
-      }, 2000);
-      return () => clearTimeout(timeoutId);
-    } else if (paymentStatus?.status === "failed") {
-      setErrorMessage("Payment failed. Please try again or use a different payment method.");
-    }
-  }, [paymentStatus, toast, handleClose]);
-
   const handleSubmit = async () => {
     setErrorMessage(null);
-
     try {
       const result = await initiateStripeMutation.mutateAsync({
         invoiceId: invoice.id,
         amount: balance,
       });
-
-      if (result?.paymentId) {
-        setLastPaymentId(result.paymentId);
-        // Redirect to Stripe Checkout or show payment form
-        if (result?.checkoutUrl) {
-          window.location.href = result.checkoutUrl;
-        } else if (result?.clientSecret) {
-          // In a full implementation, you would initialize Stripe Elements here
-          // For now, we'll show a message
-          toast({
-            title: "Payment Processing",
-            description: "Please complete the payment using the secure form.",
-          });
-        }
-      } else if (result?.success === false) {
-        setErrorMessage(result.error || "Failed to initiate payment");
+      if (result?.clientSecret && result?.paymentIntentId && result?.publishableKey) {
+        setIntent({
+          clientSecret: result.clientSecret,
+          paymentIntentId: result.paymentIntentId,
+          publishableKey: result.publishableKey,
+        });
+        return;
       }
+      setErrorMessage("Failed to open the secure card form");
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      setErrorMessage(errorMessage);
+      setErrorMessage(error instanceof Error ? error.message : String(error));
     }
+  };
+
+  const handleConfirmed = () => {
+    void queryClient.invalidateQueries({ queryKey: ["payments"] });
+    void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    toast({
+      title: "Payment Confirmed",
+      description: "Stripe accepted the payment. Your invoice is being updated.",
+    });
+    handleClose();
   };
 
   return (
@@ -90,11 +81,9 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             Card Payment (Stripe)
           </DialogTitle>
           <DialogDescription>
-            {lastPaymentId ? (
-              "Processing your payment..."
-            ) : (
-              `Pay ${formatCurrency(balance)} using a credit or debit card`
-            )}
+            {intent
+              ? `Complete the secure card form for ${formatCurrency(balance)}`
+              : `Pay ${formatCurrency(balance)} using a credit or debit card`}
           </DialogDescription>
         </DialogHeader>
 
@@ -105,121 +94,61 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
           </Alert>
         )}
 
-        {lastPaymentId ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
-              {isCheckingStatus ? (
-                <>
-                  <CircularProgress size={16} />
-                  <AlertDescription>Processing payment...</AlertDescription>
-                </>
-              ) : paymentStatus?.status === "completed" ? (
-                <>
-                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription>Payment successful! Your invoice has been updated.</AlertDescription>
-                </>
-              ) : paymentStatus?.status === "failed" ? (
-                <>
-                  <ErrorIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription>Payment failed. Please try again or contact support.</AlertDescription>
-                </>
-              ) : (
-                <>
-                  <CircularProgress size={16} />
-                  <AlertDescription>
-                    Waiting for payment confirmation...
-                  </AlertDescription>
-                </>
-              )}
-            </Alert>
-
-            {paymentStatus && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Status:</Box>
-                  <Badge variant={
-                    paymentStatus.status === "completed" ? "default" :
-                    paymentStatus.status === "failed" ? "destructive" : "secondary"
-                  }>
-                    {paymentStatus.status}
-                  </Badge>
-                </Box>
-                {paymentStatus.transaction_ref && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentStatus.transaction_ref}</Box>
-                  </Box>
-                )}
-                {paymentStatus.amount && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatCurrency(paymentStatus.amount)}</Box>
-                  </Box>
-                )}
-              </Box>
-            )}
-          </Box>
+        {intent ? (
+          <StripeProvider
+            clientSecret={intent.clientSecret}
+            publishableKey={intent.publishableKey}
+          >
+            <StripeCardForm
+              amount={balance}
+              onSuccess={handleConfirmed}
+              onError={setErrorMessage}
+            />
+          </StripeProvider>
         ) : (
           <>
             <Alert>
               <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                Your payment will be processed securely through Stripe. You can use any major credit or debit card.
+                Your card details are collected and confirmed directly by Stripe.
               </AlertDescription>
             </Alert>
-
             <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
-                <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatCurrency(balance)}</Box>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Amount to pay:</Box>
+                <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
+                  {formatCurrency(balance)}
+                </Box>
               </Box>
             </Box>
           </>
         )}
 
         <DialogFooter>
-          {lastPaymentId ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={handleClose}
-                disabled={isCheckingStatus}
-              >
-                Close
-              </Button>
-              {paymentStatus?.status === "completed" && (
-                <Button onClick={handleClose}>
-                  <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  Done
-                </Button>
+          <Button
+            variant="outline"
+            onClick={handleClose}
+            disabled={initiateStripeMutation.isPending}
+          >
+            Cancel
+          </Button>
+          {!intent && (
+            <Button onClick={handleSubmit} disabled={initiateStripeMutation.isPending}>
+              {initiateStripeMutation.isPending ? (
+                <>
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
+                  Opening secure form...
+                </>
+              ) : (
+                <>
+                  <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Pay with Card
+                </>
               )}
-            </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={handleClose} disabled={initiateStripeMutation.isPending}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSubmit}
-                disabled={initiateStripeMutation.isPending}
-              >
-                {initiateStripeMutation.isPending ? (
-                  <>
-                    <CircularProgress size={16} sx={{ mr: 1 }} />
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Pay with Card
-                  </>
-                )}
-              </Button>
-            </>
+            </Button>
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-

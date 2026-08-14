@@ -190,10 +190,7 @@ export interface MpesaPaymentResult {
   status: 'initiated' | 'pending' | 'completed' | 'failed';
 }
 
-export interface StripePaymentIntentResult {
-  clientSecret: string;
-  paymentIntentId: string;
-}
+export type { StripePaymentIntentResult } from './stripe-types';
 
 export interface MobileMoneyPaymentResult {
   success: boolean;

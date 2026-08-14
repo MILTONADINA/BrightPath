@@ -74,6 +74,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         clientSecret: 'cs_backend_123',
         paymentIntentId: 'pi_backend_123',
+        publishableKey: 'pk_test_tenant',
       });
       mockGetInvoiceTenantId.mockResolvedValue('tenant1');
       mockCreatePendingPayment.mockResolvedValue('duplicate-payment-row');
@@ -92,6 +93,7 @@ describe('useStripe', () => {
         success: true,
         clientSecret: 'cs_backend_123',
         paymentIntentId: 'pi_backend_123',
+        publishableKey: 'pk_test_tenant',
       });
       expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
@@ -100,6 +102,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_123',
         clientSecret: 'cs_123',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -110,9 +113,9 @@ describe('useStripe', () => {
           amount: 50000,
         });
         expect(res.success).toBe(true);
-        expect(res.paymentId).toBeUndefined();
         expect(res.clientSecret).toBe('cs_123');
         expect(res.paymentIntentId).toBe('pi_123');
+        expect(res.publishableKey).toBe('pk_test_tenant');
       });
 
       expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000);
@@ -154,6 +157,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_1',
         clientSecret: 'cs_1',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -215,6 +219,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_1',
         clientSecret: 'cs_1',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -226,7 +231,7 @@ describe('useStripe', () => {
 
       expect(res!.clientSecret).toBe('cs_1');
       expect(res!.paymentIntentId).toBe('pi_1');
-      expect(res!.checkoutUrl).toBeUndefined();
+      expect(res!.publishableKey).toBe('pk_test_tenant');
     });
   });
 

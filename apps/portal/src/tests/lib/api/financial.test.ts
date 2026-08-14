@@ -673,7 +673,11 @@ describe('Financial API Service', () => {
   describe('createStripePaymentIntent', () => {
     it('should create Stripe payment intent', async () => {
       mockPost.mockResolvedValue({
-        data: { clientSecret: 'cs_test', paymentIntentId: 'pi_test' },
+        data: {
+          clientSecret: 'cs_test',
+          paymentIntentId: 'pi_test',
+          publishableKey: 'pk_test_tenant',
+        },
       });
       const result = await createStripePaymentIntent('inv1', 5000);
       expect(mockPost).toHaveBeenCalledWith('/finance/stripe/create-intent', {
@@ -681,6 +685,7 @@ describe('Financial API Service', () => {
         amount: 5000,
       });
       expect(result.clientSecret).toBe('cs_test');
+      expect(result.publishableKey).toBe('pk_test_tenant');
     });
   });
 

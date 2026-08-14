@@ -35,7 +35,9 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/onboarding?payment=success`,
+          // Preserve the payer's current fee/invoice route after 3DS or another
+          // redirect-based authentication step.
+          return_url: window.location.href,
         },
         redirect: 'if_required', // Only redirect if necessary (3D Secure)
       });

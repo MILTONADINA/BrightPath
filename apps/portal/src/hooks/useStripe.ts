@@ -26,7 +26,7 @@ export function useInitiateStripePayment() {
 
       // Create payment intent via edge function
       const data = await financialApi.createStripePaymentIntent(invoiceId, amount);
-      if (!data?.clientSecret || !data?.paymentIntentId) {
+      if (!data?.clientSecret || !data?.paymentIntentId || !data?.publishableKey) {
         throw new Error("Stripe did not return a usable payment intent");
       }
 
@@ -42,12 +42,9 @@ export function useInitiateStripePayment() {
 
       return {
         success: true,
-        // The backend has already persisted the canonical pending row. It does
-        // not return that database row id, so never fabricate one for polling.
-        paymentId: undefined,
         clientSecret: data.clientSecret,
-        checkoutUrl: undefined,
         paymentIntentId: data.paymentIntentId,
+        publishableKey: data.publishableKey,
       };
     },
     onSuccess: (data) => {

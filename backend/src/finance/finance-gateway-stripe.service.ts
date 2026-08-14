@@ -46,11 +46,20 @@ export class FinanceGatewayStripeService {
     userId: string,
     dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
     authorizedRoles?: string[],
-  ): Promise<{ clientSecret: string; paymentIntentId: string }> {
+  ): Promise<{
+    clientSecret: string;
+    paymentIntentId: string;
+    publishableKey?: string;
+  }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'stripe');
-    if (!t || !cfg || !cfg.is_enabled) return empty;
+    const publishableKey =
+      typeof cfg?.publishable_key === 'string' ? cfg.publishable_key : '';
+    const secretKey = typeof cfg?.secret_key === 'string' ? cfg.secret_key : '';
+    // A PaymentIntent is unusable without the publishable key from the SAME
+    // tenant gateway row. Fail before creating money-moving provider state.
+    if (!t || !cfg?.is_enabled || !publishableKey || !secretKey) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
     const charge = exactStripeChargeAmount(dto.amount, ctx.currency);
@@ -78,11 +87,11 @@ export class FinanceGatewayStripeService {
     });
     if (dupRef) {
       const existing = await fetchStripePendingIntent(
-        cfg.secret_key as string,
+        secretKey,
         dupRef,
         this.logger,
       );
-      if (existing) return existing;
+      if (existing) return { ...existing, publishableKey };
     }
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
@@ -114,7 +123,7 @@ export class FinanceGatewayStripeService {
         body.toString(),
         {
           headers: {
-            Authorization: `Bearer ${cfg.secret_key as string}`,
+            Authorization: `Bearer ${secretKey}`,
             'Content-Type': 'application/x-www-form-urlencoded',
             'Idempotency-Key': reservation.token,
           },
@@ -132,7 +141,7 @@ export class FinanceGatewayStripeService {
       return empty;
     }
 
-    if (!paymentIntentId) {
+    if (!paymentIntentId || !clientSecret) {
       await releaseInvoicePaymentAttempt(this.prisma, reservation, 'stripe');
       return empty;
     }
@@ -169,6 +178,6 @@ export class FinanceGatewayStripeService {
       );
     }
 
-    return { clientSecret, paymentIntentId };
+    return { clientSecret, paymentIntentId, publishableKey };
   }
 }

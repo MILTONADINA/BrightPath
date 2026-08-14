@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -53,6 +53,12 @@ const defaultProps = {
 };
 
 describe('StripeCardForm', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useStripe).mockReturnValue(null);
+    vi.mocked(useElements).mockReturnValue(null);
+  });
+
   it('renders the form', () => {
     wrap(<StripeCardForm {...defaultProps} />);
     expect(screen.getByTestId('payment-element')).toBeTruthy();
@@ -93,6 +99,45 @@ describe('StripeCardForm', () => {
     wrap(<StripeCardForm {...defaultProps} />);
     const btn = screen.getByRole('button');
     expect(btn).toHaveProperty('disabled', false);
+  });
+
+  it('confirms the mounted Elements exactly once with the current fee route', async () => {
+    const confirmPayment = vi.fn().mockResolvedValue({
+      paymentIntent: { id: 'pi_confirmed', status: 'succeeded' },
+    });
+    const elements = { tagged: 'tenant-elements' } as any;
+    vi.mocked(useStripe).mockReturnValue({ confirmPayment } as any);
+    vi.mocked(useElements).mockReturnValue(elements);
+
+    wrap(<StripeCardForm {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => expect(confirmPayment).toHaveBeenCalledTimes(1));
+    expect(confirmPayment).toHaveBeenCalledWith({
+      elements,
+      confirmParams: { return_url: window.location.href },
+      redirect: 'if_required',
+    });
+    expect(await screen.findByText(/Payment successful/)).toBeTruthy();
+    expect(confirmPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces Stripe confirmation errors without reporting success', async () => {
+    const onError = vi.fn();
+    const onSuccess = vi.fn();
+    const confirmPayment = vi.fn().mockResolvedValue({
+      error: { message: 'Card was declined' },
+    });
+    vi.mocked(useStripe).mockReturnValue({ confirmPayment } as any);
+    vi.mocked(useElements).mockReturnValue({} as any);
+
+    wrap(<StripeCardForm amount={5000} onError={onError} onSuccess={onSuccess} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(await screen.findByText('Card was declined')).toBeTruthy();
+    expect(confirmPayment).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith('Card was declined');
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 
   it('does not show error alert initially', () => {

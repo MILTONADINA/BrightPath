@@ -2,26 +2,46 @@
  * Tests for StripePaymentDialog component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
 
-// Mock hooks
 const mockMutateAsync = vi.fn();
-let mockPaymentStatus: { status: string; transaction_ref?: string; amount?: number } | null = null;
-let mockIsCheckingStatus = false;
 
 vi.mock('@/hooks/useStripe', () => ({
   useInitiateStripePayment: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
   }),
-  useStripePaymentStatus: () => ({
-    data: mockPaymentStatus,
-    isLoading: mockIsCheckingStatus,
-  }),
+}));
+
+vi.mock('@/components/payments/StripeProvider', () => ({
+  StripeProvider: ({ children, clientSecret, publishableKey }: {
+    children: React.ReactNode;
+    clientSecret: string;
+    publishableKey: string;
+  }) => (
+    <div
+      data-testid="stripe-elements-provider"
+      data-client-secret={clientSecret}
+      data-publishable-key={publishableKey}
+    >
+      {children}
+    </div>
+  ),
+}));
+
+vi.mock('@/components/payments/StripeCardForm', () => ({
+  StripeCardForm: ({ amount, onSuccess }: {
+    amount: number;
+    onSuccess: () => void;
+  }) => (
+    <button data-testid="stripe-card-form" onClick={onSuccess}>
+      Confirm {amount}
+    </button>
+  ),
 }));
 
 const mockToast = vi.fn();
@@ -52,8 +72,6 @@ describe('StripePaymentDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockPaymentStatus = null;
-    mockIsCheckingStatus = false;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -101,7 +119,7 @@ describe('StripePaymentDialog', () => {
 
   it('shows Stripe security notice', () => {
     renderDialog();
-    expect(screen.getByText(/processed securely through Stripe/)).toBeTruthy();
+    expect(screen.getByText(/collected and confirmed directly by Stripe/)).toBeTruthy();
   });
 
   it('renders Pay with Card button', () => {
@@ -122,8 +140,9 @@ describe('StripePaymentDialog', () => {
 
   it('calls mutateAsync on Pay with Card click', async () => {
     mockMutateAsync.mockResolvedValue({
-      paymentId: 'pay-123',
       clientSecret: 'secret_123',
+      paymentIntentId: 'pi_123',
+      publishableKey: 'pk_test_tenant',
     });
     renderDialog();
     fireEvent.click(screen.getByText('Pay with Card'));
@@ -135,6 +154,29 @@ describe('StripePaymentDialog', () => {
     });
   });
 
+  it('presents the tenant-matched Stripe form and completes its confirmation path', async () => {
+    mockMutateAsync.mockResolvedValue({
+      success: true,
+      clientSecret: 'secret_beyond_intent_creation',
+      paymentIntentId: 'pi_beyond_intent_creation',
+      publishableKey: 'pk_test_same_tenant',
+    });
+    renderDialog();
+
+    fireEvent.click(screen.getByText('Pay with Card'));
+
+    const provider = await screen.findByTestId('stripe-elements-provider');
+    expect(provider.getAttribute('data-client-secret')).toBe('secret_beyond_intent_creation');
+    expect(provider.getAttribute('data-publishable-key')).toBe('pk_test_same_tenant');
+    expect(screen.getByTestId('stripe-card-form')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('stripe-card-form'));
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Payment Confirmed' }),
+    );
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it('shows error message when payment fails', async () => {
     mockMutateAsync.mockRejectedValue(new Error('Payment declined'));
     renderDialog();
@@ -144,16 +186,18 @@ describe('StripePaymentDialog', () => {
     });
   });
 
-  it('shows error when mutation returns success=false', async () => {
+  it('does not expose a dead card path when the matching publishable key is absent', async () => {
     mockMutateAsync.mockResolvedValue({
-      success: false,
-      error: 'Card expired',
+      success: true,
+      clientSecret: 'secret_without_key',
+      paymentIntentId: 'pi_without_key',
     });
     renderDialog();
     fireEvent.click(screen.getByText('Pay with Card'));
     await waitFor(() => {
-      expect(screen.getByText('Card expired')).toBeTruthy();
+      expect(screen.getByText('Failed to open the secure card form')).toBeTruthy();
     });
+    expect(screen.queryByTestId('stripe-card-form')).toBeNull();
   });
 
   it('does not render when open is false', () => {

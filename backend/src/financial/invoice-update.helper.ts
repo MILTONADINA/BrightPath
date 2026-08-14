@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -23,12 +27,17 @@ import { deriveInvoiceBalance } from './invoice-balance.helper';
  * tenant-scoped read both verifies the invoice belongs to the caller's tenant
  * (404 otherwise) and supplies total_amount.
  */
-export async function buildInvoiceUpdateData(
+type InvoiceUpdatePlan = {
+  data: Record<string, unknown>;
+  expectedAmountPaid: unknown;
+};
+
+async function buildInvoiceUpdatePlan(
   prisma: PrismaService,
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
+): Promise<InvoiceUpdatePlan> {
   // Always read the invoice (status + total) — a written-off invoice must not be
   // mutated via the generic PATCH regardless of which fields are sent. A
   // {status:'paid'} or amount_paid write against a cancelled/void/refunded
@@ -58,7 +67,10 @@ export async function buildInvoiceUpdateData(
   );
   const { amount_paid: rawPaid, ...rest } = data;
   if (rawPaid === undefined) {
-    return { ...rest, updated_at: new Date() };
+    return {
+      data: { ...rest, updated_at: new Date() },
+      expectedAmountPaid: invoice.amount_paid,
+    };
   }
   // ValidationPipe restricts UpdateInvoiceDto.amount_paid to a finite number.
   const rawNewPaid = new Prisma.Decimal(rawPaid as number).toDecimalPlaces(2);
@@ -96,5 +108,44 @@ export async function buildInvoiceUpdateData(
       total.toNumber(),
     );
   }
-  return updateData;
+  return { data: updateData, expectedAmountPaid: invoice.amount_paid };
+}
+
+export async function buildInvoiceUpdateData(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  return (await buildInvoiceUpdatePlan(prisma, tenantId, id, data)).data;
+}
+
+/**
+ * Apply the pre-read plan only while amount_paid is still the exact value the
+ * validation and derived balance/status used. A payment credit uses an atomic
+ * SQL increment, so PostgreSQL rechecks this predicate after that writer and a
+ * stale absolute PATCH cleanly loses instead of erasing the credit.
+ */
+export async function updateInvoiceWithPaidCas(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+  data: Record<string, unknown>,
+) {
+  const plan = await buildInvoiceUpdatePlan(prisma, tenantId, id, data);
+  const updated = await prisma.invoices.updateMany({
+    where: {
+      id,
+      tenant_id: tenantId,
+      status: { notIn: TERMINAL_CREDIT_STATUSES },
+      amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,
+    },
+    data: plan.data,
+  });
+  if (updated.count !== 1) {
+    throw new ConflictException(
+      'Invoice changed while the update was being applied; refresh and retry',
+    );
+  }
+  return updated;
 }

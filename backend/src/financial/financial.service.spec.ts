@@ -656,6 +656,7 @@ describe('FinancialService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: 0,
         },
         data: expect.objectContaining({
           status: 'overdue',

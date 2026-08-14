@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { buildInvoiceUpdateData } from './invoice-update.helper';
+import { updateInvoiceWithPaidCas } from './invoice-update.helper';
 import {
   buildInvoiceCreateData,
   findExistingInvoice,
 } from './invoice-create.helper';
 import { createInvoiceWithNumberRetry } from './invoice-number.helper';
-import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 // prettier-ignore
 import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
@@ -174,22 +173,6 @@ export class FinancialFeesService {
   ) {
     // R18-03: the paid amount maps to the real `amount_paid` column (Decimal),
     // not the non-existent `paid_amount`; the helper also recomputes status.
-    const updateData = await buildInvoiceUpdateData(
-      this.prisma,
-      tenantId,
-      id,
-      data,
-    );
-    // Defense-in-depth: the terminal-status filter in the WHERE makes the write
-    // race-safe (the helper already rejects a terminal invoice, but a concurrent
-    // cancel between the helper read and this write must not slip through).
-    return this.prisma.invoices.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: { notIn: TERMINAL_CREDIT_STATUSES },
-      },
-      data: updateData,
-    });
+    return updateInvoiceWithPaidCas(this.prisma, tenantId, id, data);
   }
 }

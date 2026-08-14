@@ -3,7 +3,9 @@ import { NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
+import { canonicalizePhone } from '../common/phone-normalization.helper';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
+import { reconcileGuardianReminderContacts } from './finance-reminder-contacts.helper';
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
@@ -174,7 +176,7 @@ export async function resolveInvoiceReminderContacts(
   tenantId: string,
   studentId: string,
 ): Promise<{ contacts: ReminderContacts; studentName: string }> {
-  const [student, links] = await Promise.all([
+  const [student, links, tenant] = await Promise.all([
     prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       select: {
@@ -204,8 +206,12 @@ export async function resolveInvoiceReminderContacts(
       },
       take: MAX_REMINDER_GUARDIANS,
     }),
+    prisma.tenants.findFirst({
+      where: { id: tenantId },
+      select: { country_code: true },
+    }),
   ]);
-  if (!student) throw new NotFoundException('Invoice not found');
+  if (!student || !tenant) throw new NotFoundException('Invoice not found');
 
   const profileIds = unique([
     student.profile_id,
@@ -222,32 +228,33 @@ export async function resolveInvoiceReminderContacts(
   const studentProfile = student.profile_id
     ? profileById.get(student.profile_id)
     : undefined;
-  const directPhones = unique([studentProfile?.phone]);
+  const directPhones = unique([
+    canonicalizePhone(studentProfile?.phone, tenant.country_code),
+  ]);
   const directEmails = unique([studentProfile?.email]);
-  const guardianPhones: Array<string | null | undefined> = [
-    student.guardian_phone,
-  ];
-  const guardianEmails: Array<string | null | undefined> = [
-    student.guardian_email,
-  ];
-  for (const { guardians: guardian } of links) {
-    const linkedProfile = guardian.user_id
-      ? profileById.get(guardian.user_id)
-      : undefined;
-    if (guardian.sms_opt_in) {
-      guardianPhones.push(guardian.phone_primary, linkedProfile?.phone);
-    }
-    if (guardian.email_opt_in) {
-      guardianEmails.push(guardian.email, linkedProfile?.email);
-    }
-  }
+  const guardianContacts = reconcileGuardianReminderContacts({
+    countryCode: tenant.country_code,
+    fallbackPhones: [student.guardian_phone],
+    fallbackEmails: [student.guardian_email],
+    guardians: links.map(({ guardians: guardian }) => {
+      const linkedProfile = guardian.user_id
+        ? profileById.get(guardian.user_id)
+        : undefined;
+      return {
+        smsOptIn: guardian.sms_opt_in,
+        emailOptIn: guardian.email_opt_in,
+        phones: [guardian.phone_primary, linkedProfile?.phone],
+        emails: [guardian.email, linkedProfile?.email],
+      };
+    }),
+  });
   return {
     contacts: {
       // Guardian contacts are fallbacks. A student profile that already has a
       // channel address must behave exactly as before and receive one reminder,
       // rather than unexpectedly fanning out to every linked guardian.
-      phones: directPhones.length > 0 ? directPhones : unique(guardianPhones),
-      emails: directEmails.length > 0 ? directEmails : unique(guardianEmails),
+      phones: directPhones.length > 0 ? directPhones : guardianContacts.phones,
+      emails: directEmails.length > 0 ? directEmails : guardianContacts.emails,
     },
     studentName: `${student.first_name} ${student.last_name}`.trim(),
   };

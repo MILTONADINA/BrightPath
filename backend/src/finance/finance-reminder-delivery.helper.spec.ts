@@ -122,11 +122,15 @@ describe('resolveInvoiceReminderContacts', () => {
     student: Record<string, unknown>,
     links: Array<Record<string, unknown>> = [],
     profiles: Array<Record<string, unknown>> = [],
+    countryCode = 'KE',
   ) {
     return {
       students: { findFirst: jest.fn().mockResolvedValue(student) },
       student_guardians: { findMany: jest.fn().mockResolvedValue(links) },
       profiles: { findMany: jest.fn().mockResolvedValue(profiles) },
+      tenants: {
+        findFirst: jest.fn().mockResolvedValue({ country_code: countryCode }),
+      },
     };
   }
 
@@ -283,6 +287,85 @@ describe('resolveInvoiceReminderContacts', () => {
     });
     expect(result.contacts.phones).toHaveLength(1);
     expect(result.contacts.emails).toHaveLength(1);
+  });
+
+  it('lets an explicit opt-out veto the matching denormalized phone alias', async () => {
+    const prisma = contactPrisma(
+      {
+        first_name: 'Opted',
+        last_name: 'Out',
+        profile_id: null,
+        guardian_phone: '0712345678',
+        guardian_email: null,
+      },
+      [
+        {
+          guardians: {
+            user_id: 'guardian-opted-out',
+            phone_primary: '+254712345678',
+            email: null,
+            sms_opt_in: false,
+            email_opt_in: true,
+          },
+        },
+      ],
+      [
+        {
+          id: 'guardian-opted-out',
+          phone: '254712345678',
+          email: null,
+        },
+      ],
+    );
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts.phones).toEqual([]);
+    expect(result.contacts.phones).toHaveLength(0);
+  });
+
+  it('deduplicates national, international, and profile aliases before send', async () => {
+    const prisma = contactPrisma(
+      {
+        first_name: 'One',
+        last_name: 'Phone',
+        profile_id: null,
+        guardian_phone: '0803 123 4567',
+        guardian_email: null,
+      },
+      [
+        {
+          guardians: {
+            user_id: 'guardian-opted-in',
+            phone_primary: '+2348031234567',
+            email: null,
+            sms_opt_in: true,
+            email_opt_in: true,
+          },
+        },
+      ],
+      [
+        {
+          id: 'guardian-opted-in',
+          phone: '234-803-123-4567',
+          email: null,
+        },
+      ],
+      'NG',
+    );
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts.phones).toEqual(['+2348031234567']);
+    expect(result.contacts.phones).toHaveLength(1);
   });
 
   it('returns explicit empty recipient sets when no contact exists anywhere', async () => {

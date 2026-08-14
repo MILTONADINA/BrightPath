@@ -18,6 +18,7 @@ describe('FinanceInvoiceActionsService', () => {
   let relayInvoke: jest.Mock;
   let prisma: {
     profiles: { findUnique: jest.Mock; findMany: jest.Mock };
+    tenants: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
     student_guardians: { findMany: jest.Mock };
     invoices: {
@@ -39,6 +40,9 @@ describe('FinanceInvoiceActionsService', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
         findMany: jest.fn().mockResolvedValue([]),
+      },
+      tenants: {
+        findFirst: jest.fn().mockResolvedValue({ country_code: 'KE' }),
       },
       students: {
         findFirst: jest.fn().mockResolvedValue({

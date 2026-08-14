@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+type GradeCountClient = Pick<Prisma.TransactionClient, 'grades'>;
 
 /**
  * F-003 guard: an assessment must NOT be hard-deleted while it still has any
@@ -10,7 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * too. Tenant-scoped. Throws BadRequestException if any grade exists.
  */
 export async function assertAssessmentHasNoGrades(
-  prisma: PrismaService,
+  prisma: GradeCountClient,
   assessmentId: string,
   tenantId: string,
 ): Promise<void> {
@@ -25,4 +28,26 @@ export async function assertAssessmentHasNoGrades(
         `Delete or reassign the grades first.`,
     );
   }
+}
+
+/** Lock, check every grade (including tombstones), and delete as one unit. */
+export async function deleteAssessmentWithoutGrades(
+  prisma: PrismaService,
+  assessmentId: string,
+  tenantId: string,
+  notFound: () => Error,
+) {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id FROM public.assessments
+      WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
+      FOR UPDATE
+    `);
+    if (locked.length === 0) throw notFound();
+
+    await assertAssessmentHasNoGrades(tx, assessmentId, tenantId);
+    return tx.assessments.deleteMany({
+      where: { id: assessmentId, tenant_id: tenantId },
+    });
+  });
 }

@@ -7,7 +7,6 @@ import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
-import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -20,6 +19,7 @@ import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
+import { deleteGradesAssessment } from './grades-assessment-delete.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -115,11 +115,7 @@ export class GradesAssessmentsService {
 
   async deleteAssessment(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
-    // F-003: block the cascade that would destroy grades (incl. tombstones).
-    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
-    return this.prisma.assessments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteGradesAssessment(this.prisma, id, tenantId);
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {

@@ -27,6 +27,7 @@ describe('AssessmentsService', () => {
     // count/avg/max/min + a FILTER pass-count in one $queryRaw, never a
     // capped grades.findMany reduced in JS.
     $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
     // and each referenced FK is owned by that tenant by default (echo the id).
     profiles: {
@@ -117,6 +118,10 @@ describe('AssessmentsService', () => {
     }).compile();
     service = module.get<AssessmentsService>(AssessmentsService);
     jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation(
+      (callback: (tx: unknown) => unknown) => callback(mockPrisma),
+    );
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 'a1' }]);
     armTenantGuard();
   });
 

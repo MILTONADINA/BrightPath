@@ -6,7 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
-import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
+import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
 import {
   assertAssessmentRefsInTenant,
   resolveSectionToClass,
@@ -190,11 +190,11 @@ export class AssessmentsGradesService {
       caller,
     );
 
-    // F-003: count ALL grades (incl. tombstoned) — the FK cascade would erase soft-deleted grade history too, bypassing the BDB-3 soft-delete control.
-    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
-
-    return this.prisma.assessments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteAssessmentWithoutGrades(
+      this.prisma,
+      id,
+      tenantId,
+      () => new NotFoundException(`Assessment with ID ${id} not found`),
+    );
   }
 }

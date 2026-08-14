@@ -2721,6 +2721,13 @@ describe('GradesService', () => {
   });
 
   describe('deleteAssessment', () => {
+    beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation((callback: any) =>
+        callback(mockPrismaService),
+      );
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'a1' }]);
+    });
+
     it('should delete an assessment', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
       mockPrismaService.grades.count.mockResolvedValue(0);

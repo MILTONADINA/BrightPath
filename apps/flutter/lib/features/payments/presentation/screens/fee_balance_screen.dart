@@ -8,6 +8,8 @@ import '../../domain/mpesa_payment_rules.dart';
 import '../../domain/payment_model.dart';
 import 'invoice_status_l10n.dart';
 
+part 'fee_invoice_card.dart';
+
 /// Shows outstanding fees per child — entry point for parent payment flow
 class FeeBalanceScreen extends ConsumerWidget {
   final String studentId;
@@ -111,89 +113,6 @@ class FeeBalanceScreen extends ConsumerWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _InvoiceCard extends StatelessWidget {
-  final Invoice invoice;
-  final VoidCallback onPayPressed;
-
-  const _InvoiceCard({required this.invoice, required this.onPayPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final fmt = feeMoneyFormat(invoice.currency);
-    final isOverdue = invoice.status == 'overdue';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(invoice.invoiceNumber, style: theme.textTheme.titleSmall),
-                Chip(
-                  label: Text(localizedInvoiceStatus(context, invoice.status),
-                      style: const TextStyle(fontSize: 11)),
-                  backgroundColor:
-                      isOverdue ? Colors.red.shade100 : Colors.orange.shade100,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ...invoice.items.map(
-              (item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(item.description, style: theme.textTheme.bodyMedium),
-                    Text(fmt.format(item.amount),
-                        style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-            ),
-            const Divider(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.balanceDue,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    Text(
-                      fmt.format(invoice.balance),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isOverdue ? Colors.red : null,
-                      ),
-                    ),
-                  ],
-                ),
-                FilledButton.icon(
-                  onPressed: mpesaInvoiceBlockReason(invoice) == null
-                      ? onPayPressed
-                      : null,
-                  icon: const Icon(Icons.phone_android, size: 18),
-                  label: Text(context.l10n.payViaMpesa),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

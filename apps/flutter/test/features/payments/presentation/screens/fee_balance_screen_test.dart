@@ -211,5 +211,54 @@ void main() {
       expect(find.text('Tuition Fee'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);
     });
+
+    testWidgets('keeps a long fee description and amount readable at 320dp',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const description =
+          'Boarding accommodation and supervised evening study programme';
+      final invoices = [
+        _makeInvoice(
+          balance: 5000,
+          items: const [
+            InvoiceItem(id: 'long', description: description, amount: 9876543),
+          ],
+        ),
+      ];
+
+      await tester.pumpWidget(_buildWithData(invoices));
+      await tester.pumpAndSettle();
+
+      final amount = find.text('KES 9,876,543.00');
+      expect(find.text(description), findsOneWidget);
+      expect(amount, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text(description)).right,
+          lessThan(tester.getRect(amount).left));
+      expect(tester.getRect(amount).right, lessThanOrEqualTo(320));
+    });
+
+    testWidgets('wide fee line items retain their single-row alignment',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final invoices = [
+        _makeInvoice(
+          items: const [
+            InvoiceItem(id: 'wide', description: 'Tuition Fee', amount: 12000),
+          ],
+        ),
+      ];
+
+      await tester.pumpWidget(_buildWithData(invoices));
+      await tester.pumpAndSettle();
+
+      final descriptionRect = tester.getRect(find.text('Tuition Fee'));
+      final amountRect = tester.getRect(find.text('KES 12,000.00'));
+      expect(descriptionRect.center.dy, amountRect.center.dy);
+      expect(descriptionRect.left, lessThan(amountRect.left));
+      expect(tester.takeException(), isNull);
+    });
   });
 }

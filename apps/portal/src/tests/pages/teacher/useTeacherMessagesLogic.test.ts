@@ -27,11 +27,16 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-const fetchAllParents = vi.fn();
+const fetchOrganizationParents = vi.fn();
 const fetchClassParents = vi.fn();
 vi.mock('@/lib/api/students', () => ({
-  fetchAllParents: (...a: unknown[]) => fetchAllParents(...a),
+  fetchAllParents: (...a: unknown[]) => fetchOrganizationParents(...a),
   fetchClassParents: (...a: unknown[]) => fetchClassParents(...a),
+}));
+
+const fetchTeacherParents = vi.fn();
+vi.mock('@/lib/api/teacher', () => ({
+  fetchAllParents: (...a: unknown[]) => fetchTeacherParents(...a),
 }));
 
 vi.mock('@/lib/api/notifications', () => ({
@@ -83,12 +88,27 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fetchAllParents.mockResolvedValue([
+    fetchTeacherParents.mockResolvedValue([
       { id: 'p1', full_name: 'Parent One', email: 'p1@example.com', phone: '111' },
       { id: 'p2', full_name: 'Parent Two', email: 'p2@example.com', phone: '222' },
       { id: 'p3', full_name: 'Parent Three', email: 'p3@example.com', phone: '333' },
     ]);
     fetchClassParents.mockResolvedValue([]);
+  });
+
+  it('loads the all-parent audience from the JWT-scoped teacher endpoint', async () => {
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    await waitFor(() => expect(result.current.recipientCount).toBe(3));
+
+    expect((result.current.allParents as Array<{ id: string }>).map((parent) => parent.id)).toEqual([
+      'p1',
+      'p2',
+      'p3',
+    ]);
+    expect(fetchTeacherParents).toHaveBeenCalledTimes(1);
+    expect(fetchTeacherParents).toHaveBeenCalledWith('s1');
+    expect(fetchOrganizationParents).not.toHaveBeenCalled();
   });
 
   it('resolves selected individual recipients from the loaded list (no /users/profiles/by-ids)', async () => {
@@ -145,5 +165,30 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     expect(sendSMSAsync).toHaveBeenCalledTimes(1);
     expect(sendSMSAsync.mock.calls[0][0].to).toEqual(['222']);
     expect(fetchProfilesByIds).not.toHaveBeenCalled();
+  });
+
+  it('preserves the class-recipient path without loading the all-parent audience', async () => {
+    fetchClassParents.mockResolvedValue([
+      { id: 'class-p1', full_name: 'Class Parent One', phone: '441' },
+      { id: 'class-p2', full_name: 'Class Parent Two', phone: '442' },
+    ]);
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    await waitFor(() => expect(fetchTeacherParents).toHaveBeenCalledTimes(1));
+    fetchTeacherParents.mockClear();
+
+    act(() => result.current.setRecipientType('class'));
+    act(() => result.current.setSelectedClassId('class-section-real'));
+
+    await waitFor(() => expect(result.current.recipientCount).toBe(2));
+
+    expect((result.current.classParents as Array<{ id: string }>).map((parent) => parent.id)).toEqual([
+      'class-p1',
+      'class-p2',
+    ]);
+    expect(fetchClassParents).toHaveBeenCalledTimes(1);
+    expect(fetchClassParents).toHaveBeenCalledWith('class-section-real');
+    expect(fetchTeacherParents).not.toHaveBeenCalled();
+    expect(fetchOrganizationParents).not.toHaveBeenCalled();
   });
 });

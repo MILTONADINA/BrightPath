@@ -10,7 +10,8 @@ import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useQuota } from "@/hooks/useQuota";
 import { useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useAIMessageDraft } from "@/hooks/useAI";
-import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
+import { fetchClassParents } from "@/lib/api/students";
+import { fetchAllParents as fetchTeacherParents } from "@/lib/api/teacher";
 import { fetchSentNotifications } from "@/lib/api/notifications";
 import { toast } from "sonner";
 
@@ -104,7 +105,7 @@ export function useTeacherMessagesLogic() {
 
   const { data: allParents, isLoading: allParentsLoading } = useQuery({
     queryKey: ["all-parents", profile?.school_id],
-    queryFn: () => fetchAllParents(profile?.school_id || ""),
+    queryFn: () => fetchTeacherParents(profile?.school_id || ""),
     // Needed for the "all_parents" send AND to populate the "individual"
     // recipient checkbox list (TeacherMessageComposer renders from allParents).
     enabled:

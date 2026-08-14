@@ -22,26 +22,47 @@ export async function listSecurityAuditPage(
   const cursor = decodeCreatedAtCursor(after);
   const take = safeLimit + 1;
   try {
+    // Cursor convention is explicit: v3 names the first UNRETURNED row and is
+    // inclusive; legacy v1/v2 name the last RETURNED row and are exclusive.
+    // Keep both tuple arms aligned so nullable and non-null timestamps cannot
+    // disagree at a page boundary.
+    const boundaryComparison = cursor?.inclusive
+      ? Prisma.sql`(
+          (
+            cursor_row.created_at IS NULL
+            AND audit_logs.created_at IS NULL
+            AND audit_logs.id <= cursor_row.id
+          )
+          OR (
+            cursor_row.created_at IS NOT NULL
+            AND (
+              audit_logs.created_at IS NULL
+              OR (audit_logs.created_at, audit_logs.id)
+                <= (cursor_row.created_at, cursor_row.id)
+            )
+          )
+        )`
+      : Prisma.sql`(
+          (
+            cursor_row.created_at IS NULL
+            AND audit_logs.created_at IS NULL
+            AND audit_logs.id < cursor_row.id
+          )
+          OR (
+            cursor_row.created_at IS NOT NULL
+            AND (
+              audit_logs.created_at IS NULL
+              OR (audit_logs.created_at, audit_logs.id)
+                < (cursor_row.created_at, cursor_row.id)
+            )
+          )
+        )`;
     const cursorSql = cursor
       ? Prisma.sql`WHERE EXISTS (
           SELECT 1
           FROM audit_logs AS cursor_row
           WHERE cursor_row.id = CAST(${cursor.id} AS uuid)
-            AND (
-              (
-                cursor_row.created_at IS NULL
-                AND audit_logs.created_at IS NULL
-                AND audit_logs.id < cursor_row.id
-              )
-              OR (
-                cursor_row.created_at IS NOT NULL
-                AND (
-                  audit_logs.created_at IS NULL
-                  OR (audit_logs.created_at, audit_logs.id)
-                    < (cursor_row.created_at, cursor_row.id)
-                )
-              )
-            )
+            AND ${boundaryComparison}
         )`
       : Prisma.empty;
     const [rows, totals] = await Promise.all([

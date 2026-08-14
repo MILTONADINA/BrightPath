@@ -137,3 +137,41 @@ Deno.test("a fully successful student report preserves tagged data and HTML", as
   assertStringIncludes(body.reportHtml, "Amina Tagged");
   assert(!body.reportHtml.includes("No records"));
 });
+
+Deno.test("a genuinely empty grades query still renders its empty report", async () => {
+  const response = await handler("grades", { data: [], error: null })(
+    request("grades"),
+  );
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.success, true);
+  assertEquals(body.title, "Grades Report");
+  assertEquals(body.data, []);
+  assertStringIncludes(body.reportHtml, "No records");
+  assertStringIncludes(body.reportHtml, "Records: 0");
+});
+
+Deno.test("a fully successful grades report preserves tagged artifact content", async () => {
+  const response = await handler("grades", {
+    data: [{
+      student: { first_name: "Amina", last_name: "Tagged" },
+      subject: { name: "Mathematics Tagged" },
+      letter_grade: "A-TAGGED",
+    }],
+    error: null,
+  })(request("grades"));
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.success, true);
+  assertEquals(body.data, [{
+    student: "Amina Tagged",
+    subject: "Mathematics Tagged",
+    grade: "A-TAGGED",
+  }]);
+  assertStringIncludes(body.reportHtml, "Amina Tagged");
+  assertStringIncludes(body.reportHtml, "Mathematics Tagged");
+  assertStringIncludes(body.reportHtml, "A-TAGGED");
+  assert(!body.reportHtml.includes("No records"));
+});

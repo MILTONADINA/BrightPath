@@ -332,7 +332,7 @@ elif [ -n "$AUTH_SEED" ]; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[17] All migration semantic regression suites (R93 through R100)."
+hr; echo "[17] All migration semantic regression suites."
 # The glob automatically includes every migration test file, while the runner
 # also pins the current filenames and minimum counts. Deleting, emptying, or
 # failing a suite must therefore turn this all-PR gate red.

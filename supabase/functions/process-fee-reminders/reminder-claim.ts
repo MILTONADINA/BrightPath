@@ -1,3 +1,13 @@
+import {
+  createSupabaseIdentifierLockStore,
+  reserveRateLimitedAction,
+} from "../_shared/identifier-rate-limit.ts";
+import {
+  newReminderDeliveryKey,
+  readReminderAttempt,
+  writeReminderAttempt,
+} from "./reminder-attempt.ts";
+
 export interface ReminderClaimInput {
   tenant_id: string;
   rule_id: string;
@@ -9,8 +19,18 @@ export interface ReminderClaimInput {
 }
 
 export type ReminderClaimResult =
-  | { claimed: true; id: string; lease_token: string }
-  | { claimed: false; id: string; lease_token: null };
+  | {
+    claimed: true;
+    id: string;
+    lease_token: string;
+    delivery_key: string;
+  }
+  | {
+    claimed: false;
+    id: string;
+    lease_token: null;
+    delivery_key: null;
+  };
 
 const REMINDER_CLAIM_LEASE_MS = 10 * 60 * 1000;
 
@@ -57,6 +77,33 @@ export async function claimReminderDelivery(
   nowMs = Date.now(),
 ): Promise<ReminderClaimResult> {
   const id = await reminderClaimId(input);
+  const reservation = await reserveRateLimitedAction({
+    store: createSupabaseIdentifierLockStore(client),
+    namespace: "fee-reminder-claim",
+    identifier: `${input.tenant_id}:${id}`,
+    limit: 1,
+    count: () => Promise.resolve(0),
+    reserve: () => claimReminderDeliveryUnderLock(client, input, id, nowMs),
+    nowMs,
+  });
+  if (!reservation.allowed) {
+    return {
+      claimed: false,
+      id,
+      lease_token: null,
+      delivery_key: null,
+    };
+  }
+  return reservation.value;
+}
+
+async function claimReminderDeliveryUnderLock(
+  // deno-lint-ignore no-explicit-any
+  client: any,
+  input: ReminderClaimInput,
+  id: string,
+  nowMs: number,
+): Promise<ReminderClaimResult> {
   const now = new Date(nowMs).toISOString();
   const staleBefore = new Date(nowMs - REMINDER_CLAIM_LEASE_MS).toISOString();
   const { data: inserted, error: insertError } = await client
@@ -76,7 +123,20 @@ export async function claimReminderDelivery(
     .select("id, updated_at")
     .single();
   if (!insertError && inserted?.updated_at) {
-    return { claimed: true, id, lease_token: inserted.updated_at };
+    // A retry can be prepared and then released because no recipient contact
+    // exists. If contact is added later the same day, the logical row is new
+    // again but the still-unused retry key must remain the provider attempt.
+    const preparedAttempt = await readReminderAttempt(
+      client,
+      id,
+      input.tenant_id,
+    );
+    return {
+      claimed: true,
+      id,
+      lease_token: inserted.updated_at,
+      delivery_key: preparedAttempt?.delivery_key ?? id,
+    };
   }
   if (!insertError) {
     throw new Error(
@@ -96,38 +156,93 @@ export async function claimReminderDelivery(
     );
   }
 
-  // A prior definite provider failure is retryable. The status compare-and-set
-  // lets only one later invocation reclaim it.
-  const { data: reclaimed, error: reclaimError } = await client
+  const { data: existing, error: existingError } = await client
     .from("fee_reminder_logs")
-    .update({ status: "pending", sent_at: null, updated_at: now })
+    .select("id, status, updated_at")
     .eq("id", id)
     .eq("tenant_id", input.tenant_id)
-    .eq("status", "failed")
-    .select("id, updated_at")
     .maybeSingle();
-  if (reclaimError) {
+  if (existingError) {
     throw new Error(
-      `fee reminder reservation reclaim failed for invoice ${input.invoice_id}: ${
-        errorText(reclaimError)
+      `fee reminder reservation lookup failed for invoice ${input.invoice_id}: ${
+        errorText(existingError)
       }`,
     );
   }
-  if (reclaimed?.updated_at) {
-    return { claimed: true, id, lease_token: reclaimed.updated_at };
+  if (!existing?.updated_at) {
+    throw new Error(
+      `fee reminder reservation lookup failed for invoice ${input.invoice_id}: duplicate claim row was not found`,
+    );
+  }
+
+  // A prior definite provider failure is retryable, but it must not reuse the
+  // raw sender's completed failure replay. Persist a fresh delivery key BEFORE
+  // reopening the logical row. If this worker terminates between those writes,
+  // the next worker sees `prepared` and resumes this exact unused attempt.
+  if (existing.status === "failed") {
+    const priorAttempt = await readReminderAttempt(
+      client,
+      id,
+      input.tenant_id,
+    );
+    const deliveryKey = priorAttempt?.state === "prepared"
+      ? priorAttempt.delivery_key
+      : newReminderDeliveryKey(id);
+    await writeReminderAttempt(
+      client,
+      id,
+      input.tenant_id,
+      { delivery_key: deliveryKey, state: "prepared" },
+      nowMs,
+    );
+    const { data: reclaimed, error: reclaimError } = await client
+      .from("fee_reminder_logs")
+      .update({ status: "pending", sent_at: null, updated_at: now })
+      .eq("id", id)
+      .eq("tenant_id", input.tenant_id)
+      .eq("status", "failed")
+      .eq("updated_at", existing.updated_at)
+      .select("id, updated_at")
+      .maybeSingle();
+    if (reclaimError || !reclaimed?.updated_at) {
+      throw new Error(
+        `fee reminder reservation reclaim failed for invoice ${input.invoice_id}: ${
+          reclaimError
+            ? errorText(reclaimError)
+            : "failed row changed before it could be reclaimed"
+        }`,
+      );
+    }
+    return {
+      claimed: true,
+      id,
+      lease_token: reclaimed.updated_at,
+      delivery_key: deliveryKey,
+    };
   }
 
   // A worker can terminate after reserving but before it finalizes. Treat
   // updated_at as a lease heartbeat and atomically take over only after it has
-  // expired. The downstream raw sender receives this same deterministic `id`
-  // as its durable idempotency key, so recovery either replays its cached
-  // provider result or records an uncertain outcome without a second send.
+  // expired. The downstream raw sender receives the same durable attempt key,
+  // so recovery either replays its cached provider result or records an
+  // uncertain outcome without a second send.
+  if (existing.status !== "pending" || existing.updated_at >= staleBefore) {
+    return {
+      claimed: false,
+      id,
+      lease_token: null,
+      delivery_key: null,
+    };
+  }
+  const priorAttempt = await readReminderAttempt(client, id, input.tenant_id);
+  const deliveryKey = priorAttempt?.delivery_key ?? id;
   const { data: stale, error: staleError } = await client
     .from("fee_reminder_logs")
     .update({ status: "pending", sent_at: null, updated_at: now })
     .eq("id", id)
     .eq("tenant_id", input.tenant_id)
     .eq("status", "pending")
+    .eq("updated_at", existing.updated_at)
     .lt("updated_at", staleBefore)
     .select("id, updated_at")
     .maybeSingle();
@@ -139,9 +254,19 @@ export async function claimReminderDelivery(
     );
   }
   if (stale?.updated_at) {
-    return { claimed: true, id, lease_token: stale.updated_at };
+    return {
+      claimed: true,
+      id,
+      lease_token: stale.updated_at,
+      delivery_key: deliveryKey,
+    };
   }
-  return { claimed: false, id, lease_token: null };
+  return {
+    claimed: false,
+    id,
+    lease_token: null,
+    delivery_key: null,
+  };
 }
 
 /** Confirm the real provider outcome on the claim won before dispatch. */
@@ -152,8 +277,71 @@ export async function finalizeReminderClaim(
   tenantId: string,
   status: "sent" | "failed" | "uncertain",
   leaseToken: string,
+  deliveryKey: string,
+  nowMs = Date.now(),
 ): Promise<void> {
-  const now = new Date().toISOString();
+  const reservation = await reserveRateLimitedAction({
+    store: createSupabaseIdentifierLockStore(client),
+    namespace: "fee-reminder-claim",
+    identifier: `${tenantId}:${id}`,
+    limit: 1,
+    count: () => Promise.resolve(0),
+    reserve: async () => {
+      const { data: owned, error: ownerError } = await client
+        .from("fee_reminder_logs")
+        .select("id")
+        .eq("id", id)
+        .eq("tenant_id", tenantId)
+        .eq("status", "pending")
+        .eq("updated_at", leaseToken)
+        .maybeSingle();
+      if (ownerError || !owned) {
+        throw new Error(
+          `fee reminder claim finalization failed for ${id}: ${
+            ownerError ? errorText(ownerError) : "claim matched no pending row"
+          }`,
+        );
+      }
+      if (status === "failed") {
+        // Mark this exact replay as consumed before making the logical reminder
+        // retryable. A crash after this write leaves the row pending, so stale
+        // recovery safely replays the same key instead of sending twice.
+        await writeReminderAttempt(
+          client,
+          id,
+          tenantId,
+          { delivery_key: deliveryKey, state: "failed" },
+          nowMs,
+        );
+      }
+      await finalizeReminderClaimUnderLock(
+        client,
+        id,
+        tenantId,
+        status,
+        leaseToken,
+        nowMs,
+      );
+    },
+    nowMs,
+  });
+  if (!reservation.allowed) {
+    throw new Error(
+      `fee reminder claim finalization failed for ${id}: lock busy`,
+    );
+  }
+}
+
+async function finalizeReminderClaimUnderLock(
+  // deno-lint-ignore no-explicit-any
+  client: any,
+  id: string,
+  tenantId: string,
+  status: "sent" | "failed" | "uncertain",
+  leaseToken: string,
+  nowMs: number,
+): Promise<void> {
+  const now = new Date(nowMs).toISOString();
   const { data, error } = await client
     .from("fee_reminder_logs")
     .update({

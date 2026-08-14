@@ -185,7 +185,7 @@ const handleProcessFeeReminders = async (req: Request) => {
                   invoice,
                   rule,
                   tenant_id: rule.tenant_id,
-                  idempotency_key: claim.id,
+                  idempotency_key: claim.delivery_key,
                 }),
               );
             } catch (err) {
@@ -227,6 +227,7 @@ const handleProcessFeeReminders = async (req: Request) => {
               rule.tenant_id,
               status,
               claim.lease_token,
+              claim.delivery_key,
             );
           }
         }

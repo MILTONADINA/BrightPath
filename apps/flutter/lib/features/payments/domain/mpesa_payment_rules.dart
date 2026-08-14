@@ -19,17 +19,18 @@ String? mpesaInvoiceBlockReason(Invoice invoice) {
   return null;
 }
 
-double defaultMpesaAmount(Invoice invoice) => invoice.balance.floorToDouble();
+int defaultMpesaAmount(Invoice invoice) => invoice.balance.floor();
 
 String? validateMpesaAmount(String? value, Invoice invoice) {
   final blocked = mpesaInvoiceBlockReason(invoice);
   if (blocked != null) return blocked;
-  final amount = double.tryParse(value?.trim() ?? '');
-  if (amount == null || !amount.isFinite || amount <= 0) {
-    return 'Enter a positive amount.';
-  }
-  if (amount != amount.truncateToDouble()) {
+  final raw = value?.trim() ?? '';
+  final amount = int.tryParse(raw);
+  if (amount == null && RegExp(r'^[-+]?\d+\.\d+$').hasMatch(raw)) {
     return 'M-Pesa accepts whole KES amounts only.';
+  }
+  if (amount == null || amount <= 0) {
+    return 'Enter a positive amount.';
   }
   if (amount > invoice.balance) {
     return 'Amount cannot exceed the outstanding balance.';

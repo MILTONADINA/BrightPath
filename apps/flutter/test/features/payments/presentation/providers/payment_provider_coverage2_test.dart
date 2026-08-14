@@ -34,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/features/payments/data/payment_api.dart';
+import 'package:brightpath/features/payments/domain/mpesa_payment_confirmation.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
 
@@ -91,7 +92,7 @@ class _PollPaymentApi extends PaymentApi {
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     return const MpesaInitiateResponse(
       checkoutRequestId: 'ws_CO_poll',
@@ -111,6 +112,21 @@ class _PollPaymentApi extends PaymentApi {
         ? statusSequence[index]
         : statusSequence.last;
   }
+
+  @override
+  Future<MpesaPaymentConfirmation?> getMpesaConfirmation({
+    required String paymentId,
+    required String invoiceId,
+  }) async =>
+      MpesaPaymentConfirmation(
+        paymentId: paymentId,
+        invoiceId: invoiceId,
+        invoiceNumber: 'INV-POLL',
+        currency: 'KES',
+        receivedAmountMinor: 1500,
+        balanceMinor: 3500,
+        receiptNumber: 'RCP-999',
+      );
 }
 
 /// Creates the container, pumps a trivial widget so the test binding's fake
@@ -129,11 +145,13 @@ Future<({MpesaFlowNotifier notifier, ProviderContainer container})> _startFlow(
   await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox())));
 
   final notifier = container.read(mpesaFlowProvider.notifier);
-  unawaited(notifier.initiate(
-    invoiceId: 'inv-poll',
-    phoneNumber: '254700000000',
-    amount: 1500,
-  ),);
+  unawaited(
+    notifier.initiate(
+      invoiceId: 'inv-poll',
+      phoneNumber: '254700000000',
+      amount: 1500,
+    ),
+  );
   // Let the (already-resolved) initiate future settle so the polling timer is
   // armed and state is waitingForCallback.
   await tester.pump();
@@ -148,7 +166,10 @@ void main() {
       final api = _PollPaymentApi(
         statusSequence: const [
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-999',),
+            id: 'pay-poll',
+            status: 'completed',
+            receiptNumber: 'RCP-999',
+          ),
         ],
       );
       final flow = await _startFlow(tester, api);
@@ -183,7 +204,10 @@ void main() {
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-1',),
+            id: 'pay-poll',
+            status: 'completed',
+            receiptNumber: 'RCP-1',
+          ),
         ],
       );
       final flow = await _startFlow(tester, api);

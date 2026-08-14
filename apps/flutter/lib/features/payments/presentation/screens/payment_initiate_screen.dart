@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../money_format.dart';
+import '../../domain/mpesa_payment_confirmation.dart';
 import '../../domain/mpesa_payment_rules.dart';
 import '../../domain/payment_model.dart';
 import '../providers/payment_provider.dart';
@@ -31,8 +32,7 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
     super.initState();
     // Pre-fill with 254 prefix
     _phoneController.text = '254';
-    _amountController.text =
-        defaultMpesaAmount(widget.invoice).toStringAsFixed(0);
+    _amountController.text = defaultMpesaAmount(widget.invoice).toString();
   }
 
   @override
@@ -49,8 +49,20 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
 
     // Navigate to pending screen when STK Push is initiated
     ref.listen(mpesaFlowProvider, (prev, next) {
-      if (next.status == MpesaFlowStatus.waitingForCallback) {
-        context.go('/payments/pending', extra: widget.invoice);
+      final requestedAmount = int.tryParse(_amountController.text.trim());
+      if (next.status == MpesaFlowStatus.waitingForCallback &&
+          next.paymentId != null &&
+          next.checkoutRequestId != null &&
+          requestedAmount != null) {
+        context.go(
+          '/payments/pending',
+          extra: MpesaPaymentAttempt(
+            invoice: widget.invoice,
+            paymentId: next.paymentId!,
+            checkoutRequestId: next.checkoutRequestId!,
+            requestedAmountMinor: requestedAmount,
+          ),
+        );
       }
     });
 
@@ -152,7 +164,7 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                           ref.read(mpesaFlowProvider.notifier).initiate(
                                 invoiceId: widget.invoice.id,
                                 phoneNumber: _phoneController.text.trim(),
-                                amount: double.parse(_amountController.text),
+                                amount: int.parse(_amountController.text),
                               );
                         }
                       },
@@ -165,7 +177,7 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                 label: Text(
                   mpesaState.status == MpesaFlowStatus.initiating
                       ? 'Sending to your phone...'
-                      : 'Pay ${_currencyFormat.format(double.tryParse(_amountController.text) ?? 0)} via M-Pesa',
+                      : 'Pay ${_currencyFormat.format(int.tryParse(_amountController.text) ?? 0)} via M-Pesa',
                 ),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(double.infinity, 56),

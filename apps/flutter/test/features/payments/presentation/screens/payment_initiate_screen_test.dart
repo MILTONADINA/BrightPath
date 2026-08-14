@@ -50,13 +50,13 @@ class _StubMpesaNotifier extends MpesaFlowNotifier {
   @override
   MpesaFlowState build() => _initial;
 
-  double? initiatedAmount;
+  int? initiatedAmount;
 
   @override
   Future<void> initiate({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     initiatedAmount = amount;
   }

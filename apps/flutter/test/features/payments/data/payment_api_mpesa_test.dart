@@ -20,7 +20,7 @@ void main() {
       final result = await api.initiateMpesaPayment(
         invoiceId: 'inv-1',
         phoneNumber: '254712345678',
-        amount: 5000.0,
+        amount: 5000,
       );
 
       expect(result, isA<MpesaInitiateResponse>());
@@ -42,7 +42,7 @@ void main() {
       final result = await api.initiateMpesaPayment(
         invoiceId: 'inv-2',
         phoneNumber: '254700000000',
-        amount: 1000.0,
+        amount: 1000,
       );
 
       expect(result.checkoutRequestId, 'ws_CO_camel');
@@ -107,6 +107,84 @@ void main() {
       expect(status.status, 'pending');
       expect(status.receiptNumber, isNull);
       expect(status.failureReason, isNull);
+    });
+  });
+
+  group('PaymentApi.getMpesaConfirmation', () {
+    test('parses exact Decimal strings for received 2000 and balance 3000',
+        () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              {
+                'id': 'pay-partial',
+                'invoice_id': 'inv-partial',
+                'status': 'completed',
+                'amount': '2000.00',
+                'currency': 'KES',
+                'receipt_number': 'RCP-PARTIAL-2000',
+              },
+            ],
+          },
+          '/financial/invoices/inv-partial': {
+            'data': {
+              'id': 'inv-partial',
+              'invoice_number': 'INV-5000',
+              'total_amount': '5000.00',
+              'amount_paid': '2000.00',
+              // Deliberately stale: confirmation must recompute 5000 - 2000.
+              'balance': '5000.00',
+              'currency': 'KES',
+            },
+          },
+        },
+      );
+
+      final result = await PaymentApi(fakeApi).getMpesaConfirmation(
+        paymentId: 'pay-partial',
+        invoiceId: 'inv-partial',
+      );
+
+      expect(result, isNotNull);
+      expect(result!.receivedAmountMinor, 2000);
+      expect(result.balanceMinor, 3000);
+      expect(result.receiptNumber, 'RCP-PARTIAL-2000');
+      expect(result.paidInFull, isFalse);
+    });
+
+    test('returns null unless the exact payment is completed', () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              {
+                'id': 'pay-pending',
+                'invoice_id': 'inv-pending',
+                'status': 'pending',
+                'amount': '2000.00',
+                'currency': 'KES',
+              },
+            ],
+          },
+          '/financial/invoices/inv-pending': {
+            'data': {
+              'id': 'inv-pending',
+              'invoice_number': 'INV-PENDING',
+              'total_amount': '5000.00',
+              'amount_paid': '0.00',
+              'currency': 'KES',
+            },
+          },
+        },
+      );
+
+      final result = await PaymentApi(fakeApi).getMpesaConfirmation(
+        paymentId: 'pay-pending',
+        invoiceId: 'inv-pending',
+      );
+
+      expect(result, isNull);
     });
   });
 }

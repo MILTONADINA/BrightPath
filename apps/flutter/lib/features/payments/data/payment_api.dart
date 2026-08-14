@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../domain/mpesa_payment_confirmation.dart';
 import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
 
@@ -54,7 +55,7 @@ class PaymentApi {
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     final response = await _api.post<dynamic>(
       '/finance/mpesa/initiate',
@@ -76,6 +77,37 @@ class PaymentApi {
     return PaymentStatus.fromJson(_unwrap(response.data));
   }
 
+  /// Loads receipt money only after the status endpoint reports completion.
+  /// The exact payment row proves what was accepted; the family-scoped invoice
+  /// detail supplies the post-payment ledger used to recompute the balance.
+  Future<MpesaPaymentConfirmation?> getMpesaConfirmation({
+    required String paymentId,
+    required String invoiceId,
+  }) async {
+    final responses = await Future.wait([
+      _api.get<dynamic>(
+        '/finance/payments/by-invoices',
+        queryParameters: {'invoiceIds': invoiceId},
+      ),
+      _api.get<dynamic>('/financial/invoices/$invoiceId'),
+    ]);
+    final payments = _unwrapList(responses[0].data);
+    Map<String, dynamic>? exactPayment;
+    for (final row in payments) {
+      if (row['id'] == paymentId) {
+        exactPayment = row;
+        break;
+      }
+    }
+    if (exactPayment == null) return null;
+    return MpesaPaymentConfirmation.tryFromApi(
+      payment: exactPayment,
+      invoice: _unwrap(responses[1].data),
+      expectedPaymentId: paymentId,
+      expectedInvoiceId: invoiceId,
+    );
+  }
+
   /// Unwraps the backend's {success, data} envelope; tolerates a bare object.
   Map<String, dynamic> _unwrap(dynamic body) {
     if (body is Map && body['data'] is Map) {
@@ -83,5 +115,14 @@ class PaymentApi {
     }
     if (body is Map) return body.cast<String, dynamic>();
     return <String, dynamic>{};
+  }
+
+  List<Map<String, dynamic>> _unwrapList(dynamic body) {
+    final data = body is Map && body['data'] is List ? body['data'] : body;
+    if (data is! List) return const [];
+    return data
+        .whereType<Map<Object?, Object?>>()
+        .map((row) => row.cast<String, dynamic>())
+        .toList();
   }
 }

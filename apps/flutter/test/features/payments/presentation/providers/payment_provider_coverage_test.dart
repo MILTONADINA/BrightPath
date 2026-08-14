@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/features/payments/data/payment_api.dart';
+import 'package:brightpath/features/payments/domain/mpesa_payment_confirmation.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
 
@@ -71,6 +72,7 @@ class _FakePaymentApi extends PaymentApi {
     this.initiateThrows,
     this.statusResult,
     this.statusThrows = false,
+    this.confirmationUnavailable = false,
   }) : super(_RecordingApiClient());
 
   final List<Invoice> invoices;
@@ -78,12 +80,13 @@ class _FakePaymentApi extends PaymentApi {
   final Object? initiateThrows;
   final PaymentStatus? statusResult;
   final bool statusThrows;
+  final bool confirmationUnavailable;
 
   int initiateCalls = 0;
   int statusCalls = 0;
   String? lastInvoiceId;
   String? lastPhoneNumber;
-  double? lastAmount;
+  int? lastAmount;
   String? lastCheckoutRequestId;
 
   @override
@@ -93,7 +96,7 @@ class _FakePaymentApi extends PaymentApi {
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     initiateCalls++;
     lastInvoiceId = invoiceId;
@@ -118,6 +121,23 @@ class _FakePaymentApi extends PaymentApi {
     }
     return statusResult ??
         const PaymentStatus(id: 'pay-default', status: 'pending');
+  }
+
+  @override
+  Future<MpesaPaymentConfirmation?> getMpesaConfirmation({
+    required String paymentId,
+    required String invoiceId,
+  }) async {
+    if (confirmationUnavailable) return null;
+    return MpesaPaymentConfirmation(
+      paymentId: paymentId,
+      invoiceId: invoiceId,
+      invoiceNumber: 'INV-5000',
+      currency: 'KES',
+      receivedAmountMinor: 2000,
+      balanceMinor: 3000,
+      receiptNumber: 'RCP-DONE-1',
+    );
   }
 }
 
@@ -232,6 +252,7 @@ void main() {
       expect(state.status, MpesaFlowStatus.waitingForCallback);
       expect(state.checkoutRequestId, 'ws_CO_777');
       expect(state.paymentId, 'pay-777');
+      expect(state.invoiceId, 'inv-9');
       expect(state.error, isNull);
 
       // Arguments were forwarded to the API.
@@ -260,8 +281,10 @@ void main() {
         phoneNumber: '254700000000',
         amount: 100,
       );
-      expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.initiating,);
+      expect(
+        container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.initiating,
+      );
 
       // Let it finish and stop the resulting timer.
       return future.then((_) => notifier.reset());
@@ -310,8 +333,10 @@ void main() {
 
       final state = container.read(mpesaFlowProvider);
       expect(state.status, MpesaFlowStatus.failed);
-      expect(state.error,
-          'A payment is already being processed. Please wait 2 minutes.',);
+      expect(
+        state.error,
+        'A payment is already being processed. Please wait 2 minutes.',
+      );
     });
 
     test(
@@ -397,8 +422,10 @@ void main() {
         phoneNumber: '254700000000',
         amount: 100,
       );
-      expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.waitingForCallback,);
+      expect(
+        container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.waitingForCallback,
+      );
 
       notifier.reset();
 
@@ -445,8 +472,10 @@ void main() {
         phoneNumber: '254712345678',
         amount: 1500,
       );
-      expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.waitingForCallback,);
+      expect(
+        container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.waitingForCallback,
+      );
       return container;
     }
 
@@ -500,6 +529,32 @@ void main() {
       final state = container.read(mpesaFlowProvider);
       expect(state.status, MpesaFlowStatus.completed);
       expect(state.receiptNumber, 'RCP-DONE-1');
+      expect(state.confirmation!.receivedAmountMinor, 2000);
+      expect(state.confirmation!.balanceMinor, 3000);
+    });
+
+    test('completed status without authoritative money remains pending',
+        () async {
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_offline',
+          paymentId: 'pay-offline',
+        ),
+        statusResult: const PaymentStatus(
+          id: 'pay-offline',
+          status: 'completed',
+        ),
+        confirmationUnavailable: true,
+      );
+      final container = await waiting(fakeApi);
+
+      await container.read(mpesaFlowProvider.notifier).forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.waitingForCallback);
+      expect(state.confirmation, isNull);
+      expect(state.receiptNumber, isNull);
+      container.read(mpesaFlowProvider.notifier).reset();
     });
 
     test('resolves to failed when the backend reports a failed status',
@@ -614,8 +669,10 @@ void main() {
         phoneNumber: '254700000000',
         amount: 100,
       );
-      expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.waitingForCallback,);
+      expect(
+        container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.waitingForCallback,
+      );
 
       // This triggers ref.onDispose -> _pollingTimer.cancel(). If the timer
       // were left dangling, flutter_test would flag a pending timer.

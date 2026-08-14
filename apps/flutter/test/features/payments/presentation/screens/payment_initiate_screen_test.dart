@@ -200,8 +200,12 @@ void main() {
       );
 
       expect(
-        find.text('Failed to initiate payment. Please try again.'),
+        find.text('The payment could not be completed. Please try again.'),
         findsOneWidget,
+      );
+      expect(
+        find.text('Failed to initiate payment. Please try again.'),
+        findsNothing,
       );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });

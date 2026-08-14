@@ -149,7 +149,8 @@ void main() {
       ),);
       await tester.pumpAndSettle();
 
-      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Failed to load students'), findsOneWidget);
+      expect(find.textContaining('Something went wrong'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
     });
   });

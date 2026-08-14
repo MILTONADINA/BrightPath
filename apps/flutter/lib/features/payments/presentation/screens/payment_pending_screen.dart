@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../l10n/l10n_context.dart';
 import '../providers/payment_provider.dart';
 import '../../domain/mpesa_payment_confirmation.dart';
 import '../../domain/payment_model.dart';
@@ -39,7 +40,7 @@ class PaymentPendingScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Processing Payment'),
+        title: Text(context.l10n.processingPayment),
         automaticallyImplyLeading:
             false, // Don't allow back — payment in progress
       ),
@@ -63,17 +64,17 @@ class PaymentPendingScreen extends ConsumerWidget {
               const SizedBox(height: 32),
 
               Text(
-                needsReconciliation ? 'Payment pending' : 'Check your phone',
+                needsReconciliation
+                    ? context.l10n.paymentPendingHeadline
+                    : context.l10n.checkYourPhone,
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               Text(
                 needsReconciliation
-                    ? 'We could not confirm the final M-Pesa outcome. Your '
-                        'payment is still pending and can be checked again.'
-                    : 'An M-Pesa prompt has been sent to your phone.\n'
-                        'Enter your M-Pesa PIN to complete the payment.',
+                    ? context.l10n.mpesaUnknownPending
+                    : context.l10n.mpesaPromptPendingInstruction,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
@@ -89,8 +90,8 @@ class PaymentPendingScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 needsReconciliation
-                    ? 'Confirmation remains pending — this is not a failure.'
-                    : 'Waiting for confirmation...',
+                    ? context.l10n.pendingNotFailure
+                    : context.l10n.waitingForConfirmation,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -109,7 +110,7 @@ class PaymentPendingScreen extends ConsumerWidget {
                     // using the preserved checkoutRequestId and keeps polling.
                     ref.read(mpesaFlowProvider.notifier).forceCheck();
                   },
-                  child: const Text('Check Status'),
+                  child: Text(context.l10n.checkStatus),
                 ),
             ],
           ),

@@ -12,10 +12,58 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'BrightPath';
 
   @override
+  String get clinic => 'Infirmerie';
+
+  @override
+  String get schoolClinic => 'Infirmerie scolaire';
+
+  @override
+  String get worksOfflineSync =>
+      'Fonctionne hors ligne — synchronisation à la connexion';
+
+  @override
+  String get todaysVisits => 'Visites du jour';
+
+  @override
+  String get viewAll => 'Tout afficher';
+
+  @override
+  String get noVisitsToday => 'Aucune visite enregistrée aujourd’hui.';
+
+  @override
+  String visitsToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visites aujourd’hui',
+      one: '1 visite aujourd’hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goodMorning => 'Bonjour';
+
+  @override
+  String get goodAfternoon => 'Bon après-midi';
+
+  @override
+  String get goodEvening => 'Bonsoir';
+
+  @override
   String get attendance => 'Présence';
 
   @override
   String get grades => 'Notes';
+
+  @override
+  String get failedLoadGrades => 'Impossible de charger les notes';
+
+  @override
+  String get noGradesAvailable => 'Aucune note disponible pour le moment';
+
+  @override
+  String get subjectFallback => 'Matière';
 
   @override
   String get messages => 'Messages';
@@ -34,6 +82,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get savedOffline => 'Sauvegardé hors ligne';
+
+  @override
+  String changesNeedReview(int count) {
+    return '$count modifications à vérifier — une version serveur plus récente existe';
+  }
+
+  @override
+  String get offlineChangesSync =>
+      'Hors ligne — les modifications seront synchronisées à la connexion';
+
+  @override
+  String changesSyncing(int count) {
+    return 'Synchronisation de $count modifications...';
+  }
+
+  @override
+  String syncFailures(int count) {
+    return '$count échecs de synchronisation';
+  }
+
+  @override
+  String get allSynced => 'Tout est synchronisé';
 
   @override
   String get retry => 'Réessayer';
@@ -70,6 +140,35 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fees => 'Frais';
+
+  @override
+  String studentFees(String name) {
+    return '$name — Frais';
+  }
+
+  @override
+  String get failedLoadFees => 'Impossible de charger les frais';
+
+  @override
+  String get noOutstandingFees => 'Aucun frais impayé';
+
+  @override
+  String get totalOutstanding => 'Total impayé';
+
+  @override
+  String get balanceDue => 'Solde dû';
+
+  @override
+  String get invoicePending => 'EN ATTENTE';
+
+  @override
+  String get invoicePartial => 'PARTIEL';
+
+  @override
+  String get invoiceOverdue => 'EN RETARD';
+
+  @override
+  String get invoicePaid => 'PAYÉ';
 
   @override
   String get reports => 'Rapports';
@@ -127,4 +226,491 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get no => 'Non';
+
+  @override
+  String get savedOfflineWillSync =>
+      'Enregistré hors ligne — sera synchronisé dès la connexion';
+
+  @override
+  String get saving => 'Enregistrement...';
+
+  @override
+  String get failedLoadClasses => 'Impossible de charger les classes';
+
+  @override
+  String get failedLoadStudents => 'Impossible de charger les élèves';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'Vérifiez votre connexion et réessayez.';
+
+  @override
+  String todayDate(String date) {
+    return 'Aujourd’hui — $date';
+  }
+
+  @override
+  String capacityCount(int count) {
+    return 'capacité $count';
+  }
+
+  @override
+  String get done => 'Terminé';
+
+  @override
+  String get allPresent => 'Tous présents';
+
+  @override
+  String get present => 'Présent';
+
+  @override
+  String get absent => 'Absent';
+
+  @override
+  String get late => 'En retard';
+
+  @override
+  String get excused => 'Excusé';
+
+  @override
+  String attendanceCountSummary(int presentCount, int absentCount) {
+    return '$presentCount présents · $absentCount absents';
+  }
+
+  @override
+  String get saveAttendance => 'Enregistrer les présences';
+
+  @override
+  String get searchStudents => 'Rechercher des élèves...';
+
+  @override
+  String attendanceSavedSummary(int presentCount, int absentCount) {
+    return 'Présences enregistrées — $presentCount présents, $absentCount absents';
+  }
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get failedSaveAttendance =>
+      'Impossible d’enregistrer les présences. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get enterGrades => 'Saisir les notes';
+
+  @override
+  String enterGradesForClass(String className) {
+    return 'Saisir les notes — $className';
+  }
+
+  @override
+  String get gradesSavedOffline =>
+      'Notes enregistrées hors ligne — elles seront synchronisées dès la connexion';
+
+  @override
+  String gradesSavedCount(int count) {
+    return 'Notes enregistrées pour $count élèves';
+  }
+
+  @override
+  String get failedSaveGrades => 'Impossible d’enregistrer les notes';
+
+  @override
+  String get selectClassAssessment =>
+      'Sélectionnez une classe et une évaluation pour commencer';
+
+  @override
+  String get selectAssessment => 'Sélectionnez une évaluation';
+
+  @override
+  String get selectAssessmentLabel => 'Sélectionner une évaluation';
+
+  @override
+  String get noStudentsEnrolled => 'Aucun élève inscrit';
+
+  @override
+  String get selectClass => 'Sélectionner une classe';
+
+  @override
+  String get noAssessmentsForClass =>
+      'Aucune évaluation trouvée pour cette classe';
+
+  @override
+  String assessmentOption(String name, String subject, int maxMarks) {
+    return '$name (${subject}maximum : $maxMarks)';
+  }
+
+  @override
+  String studentsGraded(int filledCount, int totalCount) {
+    return '$filledCount élèves notés sur $totalCount';
+  }
+
+  @override
+  String get saveGrades => 'Enregistrer les notes';
+
+  @override
+  String get addRemarks => 'Ajouter des remarques';
+
+  @override
+  String get optionalRemarks => 'Remarques facultatives...';
+
+  @override
+  String get mondayShort => 'Lun';
+
+  @override
+  String get tuesdayShort => 'Mar';
+
+  @override
+  String get wednesdayShort => 'Mer';
+
+  @override
+  String get thursdayShort => 'Jeu';
+
+  @override
+  String get fridayShort => 'Ven';
+
+  @override
+  String get saturdayShort => 'Sam';
+
+  @override
+  String get sundayShort => 'Dim';
+
+  @override
+  String get failedLoadTimetable => 'Impossible de charger l’emploi du temps';
+
+  @override
+  String get noClassesScheduled => 'Aucun cours programmé';
+
+  @override
+  String get classFallback => 'Cours';
+
+  @override
+  String get logClinicVisit => 'Enregistrer une visite à l’infirmerie';
+
+  @override
+  String get studentRequired => 'Élève *';
+
+  @override
+  String get searchStudentHint => 'Rechercher par nom ou numéro d’admission';
+
+  @override
+  String get selectStudentFromList =>
+      'Recherchez et sélectionnez un élève dans la liste';
+
+  @override
+  String get complaintRequiredLabel => 'Motif *';
+
+  @override
+  String get complaintRequired => 'Le motif est obligatoire';
+
+  @override
+  String get diagnosis => 'Diagnostic';
+
+  @override
+  String get treatment => 'Traitement';
+
+  @override
+  String get temperatureCelsius => 'Température (°C)';
+
+  @override
+  String get enterNumberCelsius => 'Saisissez un nombre (°C)';
+
+  @override
+  String get temperatureRange =>
+      'La température doit être comprise entre 25 et 45 °C';
+
+  @override
+  String get status => 'Statut';
+
+  @override
+  String get returnToClass => 'Retourner en classe';
+
+  @override
+  String get saveVisit => 'Enregistrer la visite';
+
+  @override
+  String get underObservation => 'Sous observation';
+
+  @override
+  String get discharged => 'Sorti';
+
+  @override
+  String get admitted => 'Admis';
+
+  @override
+  String get referred => 'Orienté';
+
+  @override
+  String get clinicVisitSaved => 'Visite à l’infirmerie enregistrée';
+
+  @override
+  String get clinicVisits => 'Visites à l’infirmerie';
+
+  @override
+  String get logVisit => 'Enregistrer une visite';
+
+  @override
+  String get clinicVisit => 'Visite à l’infirmerie';
+
+  @override
+  String get noClinicVisits => 'Aucune visite pour le moment';
+
+  @override
+  String get logVisitHint =>
+      'Touchez « Enregistrer une visite » pour noter la visite d’un élève.';
+
+  @override
+  String get syncFailed => 'Échec de la synchronisation';
+
+  @override
+  String get needsReview => 'À vérifier';
+
+  @override
+  String get pendingSync => 'Synchronisation en attente';
+
+  @override
+  String get couldNotSaveClinicVisit =>
+      'Impossible d’enregistrer la visite. Vérifiez les informations et réessayez.';
+
+  @override
+  String get closeAttachment => 'Fermer';
+
+  @override
+  String get attachImage => 'Joindre une image';
+
+  @override
+  String get typeMessage => 'Écrire un message...';
+
+  @override
+  String get sendPhoto => 'Envoyer une photo';
+
+  @override
+  String get choosePhoto =>
+      'Touchez la zone pour choisir une photo depuis l’appareil ou la photothèque.';
+
+  @override
+  String get noConversations => 'Aucune conversation';
+
+  @override
+  String get startConversationHint =>
+      'Démarrez une conversation avec le bouton de rédaction';
+
+  @override
+  String get failedLoadConversations =>
+      'Impossible de charger les conversations';
+
+  @override
+  String get couldNotLoadMessages =>
+      'Impossible de charger les messages. Vérifiez votre connexion.';
+
+  @override
+  String get noMessages => 'Aucun message.\nEnvoyez le premier message !';
+
+  @override
+  String get couldNotSendMessage =>
+      'Impossible d’envoyer le message. Conservez votre brouillon et réessayez.';
+
+  @override
+  String get conversation => 'Conversation';
+
+  @override
+  String get newConversation => 'Nouvelle conversation';
+
+  @override
+  String get selectConversation => 'Sélectionnez une conversation';
+
+  @override
+  String get conversationSavedOffline =>
+      'Conversation enregistrée hors ligne — elle démarrera à la reconnexion';
+
+  @override
+  String get couldNotStartConversation =>
+      'Impossible de démarrer la conversation';
+
+  @override
+  String get searchPeople => 'Rechercher des personnes';
+
+  @override
+  String get failedLoadPeople => 'Impossible de charger les personnes';
+
+  @override
+  String get noOneAvailable => 'Personne n’est disponible pour la messagerie';
+
+  @override
+  String get noMatches => 'Aucun résultat';
+
+  @override
+  String get payViaMpesa => 'Payer par M-Pesa';
+
+  @override
+  String get amountToPay => 'Montant à payer';
+
+  @override
+  String outstandingAmount(String amount) {
+    return 'Solde dû : $amount';
+  }
+
+  @override
+  String get wholeKesAmount => 'Montant entier en KES';
+
+  @override
+  String get partialPaymentHint => 'Vous pouvez effectuer un paiement partiel';
+
+  @override
+  String invoiceLabel(String number) {
+    return 'Facture : $number';
+  }
+
+  @override
+  String get mpesaPhoneNumber => 'Numéro de téléphone M-Pesa';
+
+  @override
+  String get kenyaPhoneFormat => 'Format : 254XXXXXXXXX (Kenya)';
+
+  @override
+  String get invalidKenyaPhone =>
+      'Saisissez un numéro kényan valide (254XXXXXXXXX)';
+
+  @override
+  String get sendingToPhone => 'Envoi vers votre téléphone...';
+
+  @override
+  String payAmountViaMpesa(String amount) {
+    return 'Payer $amount par M-Pesa';
+  }
+
+  @override
+  String get mpesaPromptInstruction =>
+      'Vous recevrez une demande M-Pesa sur votre téléphone. Saisissez votre code PIN pour terminer le paiement.';
+
+  @override
+  String get processingPayment => 'Traitement du paiement';
+
+  @override
+  String get paymentPending => 'Paiement en attente';
+
+  @override
+  String get paymentPendingHeadline => 'Paiement en attente';
+
+  @override
+  String get checkYourPhone => 'Consultez votre téléphone';
+
+  @override
+  String get mpesaUnknownPending =>
+      'Nous n’avons pas pu confirmer le résultat final M-Pesa. Votre paiement reste en attente et peut être vérifié à nouveau.';
+
+  @override
+  String get mpesaPromptPendingInstruction =>
+      'Une demande M-Pesa a été envoyée sur votre téléphone.\nSaisissez votre code PIN M-Pesa pour terminer le paiement.';
+
+  @override
+  String get pendingNotFailure =>
+      'La confirmation reste en attente — ce n’est pas un échec.';
+
+  @override
+  String get waitingForConfirmation => 'En attente de confirmation...';
+
+  @override
+  String get checkStatus => 'Vérifier le statut';
+
+  @override
+  String get paymentSuccessful => 'Paiement réussi';
+
+  @override
+  String get paymentFailed => 'Échec du paiement';
+
+  @override
+  String get paymentReceived => 'Paiement reçu !';
+
+  @override
+  String get confirmationPending => 'Confirmation en attente';
+
+  @override
+  String receivedAmount(String amount) {
+    return 'Reçu : $amount';
+  }
+
+  @override
+  String balanceRemaining(String amount) {
+    return 'Solde restant : $amount';
+  }
+
+  @override
+  String get paidInFull => 'Entièrement payé';
+
+  @override
+  String receiptLabel(String number) {
+    return 'Reçu : $number';
+  }
+
+  @override
+  String get mpesaReceiptPending =>
+      'M-Pesa n’a pas encore fourni les détails définitifs du reçu. Vérifiez à nouveau lorsque vous êtes connecté.';
+
+  @override
+  String get paymentCouldNotComplete =>
+      'Le paiement n’a pas pu être effectué. Veuillez réessayer.';
+
+  @override
+  String get paymentTryAgain => 'Réessayer';
+
+  @override
+  String get backToHome => 'Retour à l’accueil';
+
+  @override
+  String maximumCharacters(int count) {
+    return 'Maximum $count caractères';
+  }
+
+  @override
+  String get invoiceUnavailable => 'Cette facture ne peut pas être payée.';
+
+  @override
+  String get mpesaKesOnly =>
+      'M-Pesa est disponible uniquement pour les factures en KES.';
+
+  @override
+  String get belowWholeShilling =>
+      'Le solde est inférieur au paiement minimum d’un shilling entier.';
+
+  @override
+  String get wholeKesOnly =>
+      'M-Pesa accepte uniquement les montants entiers en KES.';
+
+  @override
+  String get positiveAmount => 'Saisissez un montant positif.';
+
+  @override
+  String get amountExceedsBalance =>
+      'Le montant ne peut pas dépasser le solde restant.';
+
+  @override
+  String offlineLastSynced(String age) {
+    return 'Hors ligne — dernière synchronisation $age';
+  }
+
+  @override
+  String get justNow => 'à l’instant';
+
+  @override
+  String minutesAgo(int count) {
+    return 'il y a $count min';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return 'il y a $count h';
+  }
+
+  @override
+  String get selectClassToMarkAttendance =>
+      'Sélectionnez une classe pour noter les présences';
+
+  @override
+  String get attendanceAlreadyMarked => 'Présences déjà enregistrées';
+
+  @override
+  String daysAgo(int count) {
+    return 'il y a $count j';
+  }
 }

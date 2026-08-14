@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/grades_view_provider.dart';
 
 export '../providers/grades_view_provider.dart' show gradesProvider;
@@ -20,12 +21,12 @@ class GradesScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Grades')),
+      appBar: AppBar(title: Text(context.l10n.grades)),
       floatingActionButton: canEnterGrades
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/grades/entry'),
               icon: const Icon(Icons.edit),
-              label: const Text('Enter Grades'),
+              label: Text(context.l10n.enterGrades),
             )
           : null,
       body: gradesAsync.when(
@@ -36,11 +37,11 @@ class GradesScreen extends ConsumerWidget {
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 16),
-              const Text('Failed to load grades'),
+              Text(context.l10n.failedLoadGrades),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: () => ref.invalidate(gradesProvider),
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),
@@ -57,7 +58,7 @@ class GradesScreen extends ConsumerWidget {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(height: 16),
-                  const Text('No grades available yet'),
+                  Text(context.l10n.noGradesAvailable),
                 ],
               ),
             );
@@ -91,7 +92,7 @@ class GradesScreen extends ConsumerWidget {
                     title: Text(
                       g['subject_name'] as String? ??
                           g['name'] as String? ??
-                          'Subject',
+                          context.l10n.subjectFallback,
                     ),
                     // Staff rows carry the student's name (tenant-wide
                     // list); self-service rows fall back to teacher.

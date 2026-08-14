@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../models/message_models.dart';
 import '../providers/messages_providers.dart';
 import '../providers/new_conversation_providers.dart';
@@ -33,9 +34,8 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
       if (!mounted) return;
       if (result.queuedOffline) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content:
-                Text('Conversation saved offline — will start on reconnect'),
+          SnackBar(
+            content: Text(context.l10n.conversationSavedOffline),
           ),
         );
         if (context.canPop()) {
@@ -55,7 +55,7 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
       setState(() => _creating = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Could not start conversation'),
+          content: Text(context.l10n.couldNotStartConversation),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -68,16 +68,16 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New conversation')),
+      appBar: AppBar(title: Text(context.l10n.newConversation)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search people',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.l10n.searchPeople,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
@@ -98,14 +98,14 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Failed to load people',
+                      context.l10n.failedLoadPeople,
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     FilledButton(
                       onPressed: () =>
                           ref.invalidate(newConversationRecipientsProvider),
-                      child: const Text('Retry'),
+                      child: Text(context.l10n.retry),
                     ),
                   ],
                 ),
@@ -134,8 +134,8 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                         const SizedBox(height: 12),
                         Text(
                           recipients.isEmpty
-                              ? 'No one available to message'
-                              : 'No matches',
+                              ? context.l10n.noOneAvailable
+                              : context.l10n.noMatches,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

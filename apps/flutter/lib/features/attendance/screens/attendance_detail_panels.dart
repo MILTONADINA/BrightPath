@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import 'attendance_marking_body.dart';
 import 'attendance_models.dart';
@@ -23,7 +24,7 @@ class AttendanceEmptyDetail extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Select a class to mark attendance',
+            context.l10n.selectClassToMarkAttendance,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -56,7 +57,7 @@ class AttendanceAlreadyMarkedPanel extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Attendance already marked',
+            context.l10n.attendanceAlreadyMarked,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -114,7 +115,8 @@ class MarkAttendanceScreen extends ConsumerWidget {
           children: [
             Text(className, style: const TextStyle(fontSize: 16)),
             Text(
-              formatAttendanceDate(DateTime.now()),
+              MaterialLocalizations.of(context)
+                  .formatMediumDate(DateTime.now()),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

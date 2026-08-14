@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../shared/utils/localized_decimal.dart';
 import '../models/grade_entry.dart';
@@ -112,9 +113,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
       if (gradeState.savedOffline) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Grades saved offline — will sync when connected',
-            ),
+            content: Text(context.l10n.gradesSavedOffline),
             backgroundColor: Colors.orange.shade700,
             duration: const Duration(seconds: 4),
           ),
@@ -123,7 +122,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Grades saved for ${gradeState.filledCount} students',
+              context.l10n.gradesSavedCount(gradeState.filledCount),
             ),
             duration: const Duration(seconds: 3),
           ),
@@ -132,7 +131,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(gradeState.error ?? 'Failed to save grades'),
+          content: Text(context.l10n.failedSaveGrades),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 4),
         ),
@@ -157,8 +156,8 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
           assessment != null
               ? assessment.name
               : _selectedClassName != null
-                  ? 'Enter Grades — $_selectedClassName'
-                  : 'Enter Grades',
+                  ? context.l10n.enterGradesForClass(_selectedClassName!)
+                  : context.l10n.enterGrades,
         ),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),

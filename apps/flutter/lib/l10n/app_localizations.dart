@@ -114,6 +114,66 @@ abstract class AppLocalizations {
   /// **'BrightPath'**
   String get appTitle;
 
+  /// No description provided for @clinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic'**
+  String get clinic;
+
+  /// No description provided for @schoolClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'School clinic'**
+  String get schoolClinic;
+
+  /// No description provided for @worksOfflineSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Works offline — syncs when connected'**
+  String get worksOfflineSync;
+
+  /// No description provided for @todaysVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Visits'**
+  String get todaysVisits;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @noVisitsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No visits logged yet today.'**
+  String get noVisitsToday;
+
+  /// No description provided for @visitsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 visit today} other{{count} visits today}}'**
+  String visitsToday(int count);
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get goodMorning;
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get goodEvening;
+
   /// Attendance screen title
   ///
   /// In en, this message translates to:
@@ -125,6 +185,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grades'**
   String get grades;
+
+  /// No description provided for @failedLoadGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load grades'**
+  String get failedLoadGrades;
+
+  /// No description provided for @noGradesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No grades available yet'**
+  String get noGradesAvailable;
+
+  /// No description provided for @subjectFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get subjectFallback;
 
   /// Messages screen title
   ///
@@ -161,6 +239,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved offline'**
   String get savedOffline;
+
+  /// No description provided for @changesNeedReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes need review — a newer server version exists'**
+  String changesNeedReview(int count);
+
+  /// No description provided for @offlineChangesSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — changes will sync when connected'**
+  String get offlineChangesSync;
+
+  /// No description provided for @changesSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes syncing...'**
+  String changesSyncing(int count);
+
+  /// No description provided for @syncFailures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sync failures'**
+  String syncFailures(int count);
+
+  /// No description provided for @allSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'All synced'**
+  String get allSynced;
 
   /// Retry action button
   ///
@@ -233,6 +341,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fees'**
   String get fees;
+
+  /// No description provided for @studentFees.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — Fees'**
+  String studentFees(String name);
+
+  /// No description provided for @failedLoadFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load fees'**
+  String get failedLoadFees;
+
+  /// No description provided for @noOutstandingFees.
+  ///
+  /// In en, this message translates to:
+  /// **'No outstanding fees'**
+  String get noOutstandingFees;
+
+  /// No description provided for @totalOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Outstanding'**
+  String get totalOutstanding;
+
+  /// No description provided for @balanceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Due'**
+  String get balanceDue;
+
+  /// No description provided for @invoicePending.
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING'**
+  String get invoicePending;
+
+  /// No description provided for @invoicePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'PARTIAL'**
+  String get invoicePartial;
+
+  /// No description provided for @invoiceOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'OVERDUE'**
+  String get invoiceOverdue;
+
+  /// No description provided for @invoicePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'PAID'**
+  String get invoicePaid;
 
   /// Reports section title
   ///
@@ -347,6 +509,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No'**
   String get no;
+
+  /// No description provided for @savedOfflineWillSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline — will sync when connected'**
+  String get savedOfflineWillSync;
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get saving;
+
+  /// No description provided for @failedLoadClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load classes'**
+  String get failedLoadClasses;
+
+  /// No description provided for @failedLoadStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load students'**
+  String get failedLoadStudents;
+
+  /// No description provided for @checkConnectionTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get checkConnectionTryAgain;
+
+  /// No description provided for @todayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Today — {date}'**
+  String todayDate(String date);
+
+  /// No description provided for @capacityCount.
+  ///
+  /// In en, this message translates to:
+  /// **'capacity {count}'**
+  String capacityCount(int count);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @allPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'All Present'**
+  String get allPresent;
+
+  /// No description provided for @present.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get present;
+
+  /// No description provided for @absent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get absent;
+
+  /// No description provided for @late.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get late;
+
+  /// No description provided for @excused.
+  ///
+  /// In en, this message translates to:
+  /// **'Excused'**
+  String get excused;
+
+  /// No description provided for @attendanceCountSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{presentCount} Present · {absentCount} Absent'**
+  String attendanceCountSummary(int presentCount, int absentCount);
+
+  /// No description provided for @saveAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Attendance'**
+  String get saveAttendance;
+
+  /// No description provided for @searchStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Search students...'**
+  String get searchStudents;
+
+  /// No description provided for @attendanceSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance saved — {presentCount} present, {absentCount} absent'**
+  String attendanceSavedSummary(int presentCount, int absentCount);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @failedSaveAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save attendance. Check your connection and try again.'**
+  String get failedSaveAttendance;
+
+  /// No description provided for @enterGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Grades'**
+  String get enterGrades;
+
+  /// No description provided for @enterGradesForClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Grades — {className}'**
+  String enterGradesForClass(String className);
+
+  /// No description provided for @gradesSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades saved offline — will sync when connected'**
+  String get gradesSavedOffline;
+
+  /// No description provided for @gradesSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades saved for {count} students'**
+  String gradesSavedCount(int count);
+
+  /// No description provided for @failedSaveGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save grades'**
+  String get failedSaveGrades;
+
+  /// No description provided for @selectClassAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a class and assessment to begin'**
+  String get selectClassAssessment;
+
+  /// No description provided for @selectAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an assessment'**
+  String get selectAssessment;
+
+  /// No description provided for @selectAssessmentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Assessment'**
+  String get selectAssessmentLabel;
+
+  /// No description provided for @noStudentsEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'No students enrolled'**
+  String get noStudentsEnrolled;
+
+  /// No description provided for @selectClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Class'**
+  String get selectClass;
+
+  /// No description provided for @noAssessmentsForClass.
+  ///
+  /// In en, this message translates to:
+  /// **'No assessments found for this class'**
+  String get noAssessmentsForClass;
+
+  /// No description provided for @assessmentOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({subject}max: {maxMarks})'**
+  String assessmentOption(String name, String subject, int maxMarks);
+
+  /// No description provided for @studentsGraded.
+  ///
+  /// In en, this message translates to:
+  /// **'{filledCount} of {totalCount} students graded'**
+  String studentsGraded(int filledCount, int totalCount);
+
+  /// No description provided for @saveGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Grades'**
+  String get saveGrades;
+
+  /// No description provided for @addRemarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Add remarks'**
+  String get addRemarks;
+
+  /// No description provided for @optionalRemarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional remarks...'**
+  String get optionalRemarks;
+
+  /// No description provided for @mondayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get mondayShort;
+
+  /// No description provided for @tuesdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get tuesdayShort;
+
+  /// No description provided for @wednesdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get wednesdayShort;
+
+  /// No description provided for @thursdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get thursdayShort;
+
+  /// No description provided for @fridayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get fridayShort;
+
+  /// No description provided for @saturdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get saturdayShort;
+
+  /// No description provided for @sundayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get sundayShort;
+
+  /// No description provided for @failedLoadTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load timetable'**
+  String get failedLoadTimetable;
+
+  /// No description provided for @noClassesScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes scheduled'**
+  String get noClassesScheduled;
+
+  /// No description provided for @classFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get classFallback;
+
+  /// No description provided for @logClinicVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Clinic Visit'**
+  String get logClinicVisit;
+
+  /// No description provided for @studentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Student *'**
+  String get studentRequired;
+
+  /// No description provided for @searchStudentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or admission number'**
+  String get searchStudentHint;
+
+  /// No description provided for @selectStudentFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and select a student from the list'**
+  String get selectStudentFromList;
+
+  /// No description provided for @complaintRequiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint *'**
+  String get complaintRequiredLabel;
+
+  /// No description provided for @complaintRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint is required'**
+  String get complaintRequired;
+
+  /// No description provided for @diagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnosis'**
+  String get diagnosis;
+
+  /// No description provided for @treatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment'**
+  String get treatment;
+
+  /// No description provided for @temperatureCelsius.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature (°C)'**
+  String get temperatureCelsius;
+
+  /// No description provided for @enterNumberCelsius.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number (°C)'**
+  String get enterNumberCelsius;
+
+  /// No description provided for @temperatureRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature must be between 25 and 45 °C'**
+  String get temperatureRange;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @returnToClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to class'**
+  String get returnToClass;
+
+  /// No description provided for @saveVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Visit'**
+  String get saveVisit;
+
+  /// No description provided for @underObservation.
+  ///
+  /// In en, this message translates to:
+  /// **'Under observation'**
+  String get underObservation;
+
+  /// No description provided for @discharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Discharged'**
+  String get discharged;
+
+  /// No description provided for @admitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Admitted'**
+  String get admitted;
+
+  /// No description provided for @referred.
+  ///
+  /// In en, this message translates to:
+  /// **'Referred'**
+  String get referred;
+
+  /// No description provided for @clinicVisitSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic visit saved'**
+  String get clinicVisitSaved;
+
+  /// No description provided for @clinicVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic Visits'**
+  String get clinicVisits;
+
+  /// No description provided for @logVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Visit'**
+  String get logVisit;
+
+  /// No description provided for @clinicVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic visit'**
+  String get clinicVisit;
+
+  /// No description provided for @noClinicVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'No clinic visits yet'**
+  String get noClinicVisits;
+
+  /// No description provided for @logVisitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Log Visit\" to record a student visit.'**
+  String get logVisitHint;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncFailed;
+
+  /// No description provided for @needsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get needsReview;
+
+  /// No description provided for @pendingSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get pendingSync;
+
+  /// No description provided for @couldNotSaveClinicVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the clinic visit. Check the details and try again.'**
+  String get couldNotSaveClinicVisit;
+
+  /// No description provided for @closeAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeAttachment;
+
+  /// No description provided for @attachImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach image'**
+  String get attachImage;
+
+  /// No description provided for @typeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message...'**
+  String get typeMessage;
+
+  /// No description provided for @sendPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a photo'**
+  String get sendPhoto;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the box to choose from your camera or photo library.'**
+  String get choosePhoto;
+
+  /// No description provided for @noConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet'**
+  String get noConversations;
+
+  /// No description provided for @startConversationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new conversation using the compose button'**
+  String get startConversationHint;
+
+  /// No description provided for @failedLoadConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load conversations'**
+  String get failedLoadConversations;
+
+  /// No description provided for @couldNotLoadMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load messages. Check your connection.'**
+  String get couldNotLoadMessages;
+
+  /// No description provided for @noMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.\nSend the first message!'**
+  String get noMessages;
+
+  /// No description provided for @couldNotSendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the message. Keep your draft and try again.'**
+  String get couldNotSendMessage;
+
+  /// No description provided for @conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get conversation;
+
+  /// No description provided for @newConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get newConversation;
+
+  /// No description provided for @selectConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a conversation'**
+  String get selectConversation;
+
+  /// No description provided for @conversationSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation saved offline — will start on reconnect'**
+  String get conversationSavedOffline;
+
+  /// No description provided for @couldNotStartConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start conversation'**
+  String get couldNotStartConversation;
+
+  /// No description provided for @searchPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get searchPeople;
+
+  /// No description provided for @failedLoadPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load people'**
+  String get failedLoadPeople;
+
+  /// No description provided for @noOneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No one available to message'**
+  String get noOneAvailable;
+
+  /// No description provided for @noMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get noMatches;
+
+  /// No description provided for @payViaMpesa.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via M-Pesa'**
+  String get payViaMpesa;
+
+  /// No description provided for @amountToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to Pay'**
+  String get amountToPay;
+
+  /// No description provided for @outstandingAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding: {amount}'**
+  String outstandingAmount(String amount);
+
+  /// No description provided for @wholeKesAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole KES amount'**
+  String get wholeKesAmount;
+
+  /// No description provided for @partialPaymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You may make a partial payment'**
+  String get partialPaymentHint;
+
+  /// No description provided for @invoiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice: {number}'**
+  String invoiceLabel(String number);
+
+  /// No description provided for @mpesaPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa Phone Number'**
+  String get mpesaPhoneNumber;
+
+  /// No description provided for @kenyaPhoneFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format: 254XXXXXXXXX (Kenya)'**
+  String get kenyaPhoneFormat;
+
+  /// No description provided for @invalidKenyaPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Kenyan phone number (254XXXXXXXXX)'**
+  String get invalidKenyaPhone;
+
+  /// No description provided for @sendingToPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to your phone...'**
+  String get sendingToPhone;
+
+  /// No description provided for @payAmountViaMpesa.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} via M-Pesa'**
+  String payAmountViaMpesa(String amount);
+
+  /// No description provided for @mpesaPromptInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'You will receive an M-Pesa prompt on your phone. Enter your PIN to complete the payment.'**
+  String get mpesaPromptInstruction;
+
+  /// No description provided for @processingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing Payment'**
+  String get processingPayment;
+
+  /// No description provided for @paymentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Pending'**
+  String get paymentPending;
+
+  /// No description provided for @paymentPendingHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment pending'**
+  String get paymentPendingHeadline;
+
+  /// No description provided for @checkYourPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your phone'**
+  String get checkYourPhone;
+
+  /// No description provided for @mpesaUnknownPending.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm the final M-Pesa outcome. Your payment is still pending and can be checked again.'**
+  String get mpesaUnknownPending;
+
+  /// No description provided for @mpesaPromptPendingInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'An M-Pesa prompt has been sent to your phone.\nEnter your M-Pesa PIN to complete the payment.'**
+  String get mpesaPromptPendingInstruction;
+
+  /// No description provided for @pendingNotFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation remains pending — this is not a failure.'**
+  String get pendingNotFailure;
+
+  /// No description provided for @waitingForConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation...'**
+  String get waitingForConfirmation;
+
+  /// No description provided for @checkStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Status'**
+  String get checkStatus;
+
+  /// No description provided for @paymentSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Successful'**
+  String get paymentSuccessful;
+
+  /// No description provided for @paymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Failed'**
+  String get paymentFailed;
+
+  /// No description provided for @paymentReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Received!'**
+  String get paymentReceived;
+
+  /// No description provided for @confirmationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation pending'**
+  String get confirmationPending;
+
+  /// No description provided for @receivedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Received: {amount}'**
+  String receivedAmount(String amount);
+
+  /// No description provided for @balanceRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance remaining: {amount}'**
+  String balanceRemaining(String amount);
+
+  /// No description provided for @paidInFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in full'**
+  String get paidInFull;
+
+  /// No description provided for @receiptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt: {number}'**
+  String receiptLabel(String number);
+
+  /// No description provided for @mpesaReceiptPending.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa has not supplied the final receipt details yet. Check again when you have a connection.'**
+  String get mpesaReceiptPending;
+
+  /// No description provided for @paymentCouldNotComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment could not be completed. Please try again.'**
+  String get paymentCouldNotComplete;
+
+  /// No description provided for @paymentTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get paymentTryAgain;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get backToHome;
+
+  /// No description provided for @maximumCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum {count} characters'**
+  String maximumCharacters(int count);
+
+  /// No description provided for @invoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice is not available for payment.'**
+  String get invoiceUnavailable;
+
+  /// No description provided for @mpesaKesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa is available only for KES invoices.'**
+  String get mpesaKesOnly;
+
+  /// No description provided for @belowWholeShilling.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance is below the minimum whole-shilling payment.'**
+  String get belowWholeShilling;
+
+  /// No description provided for @wholeKesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa accepts whole KES amounts only.'**
+  String get wholeKesOnly;
+
+  /// No description provided for @positiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount.'**
+  String get positiveAmount;
+
+  /// No description provided for @amountExceedsBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount cannot exceed the outstanding balance.'**
+  String get amountExceedsBalance;
+
+  /// No description provided for @offlineLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — last synced {age}'**
+  String offlineLastSynced(String age);
+
+  /// No description provided for @justNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get justNow;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String minutesAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String hoursAgo(int count);
+
+  /// No description provided for @selectClassToMarkAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a class to mark attendance'**
+  String get selectClassToMarkAttendance;
+
+  /// No description provided for @attendanceAlreadyMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance already marked'**
+  String get attendanceAlreadyMarked;
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String daysAgo(int count);
 }
 
 class _AppLocalizationsDelegate

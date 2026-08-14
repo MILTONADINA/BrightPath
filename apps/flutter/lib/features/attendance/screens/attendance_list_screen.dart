@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_builder.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../providers/attendance_classes_provider.dart';
 import 'attendance_class_card.dart';
@@ -68,18 +69,18 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
 
   Widget _buildErrorScaffold() {
     return Scaffold(
-      appBar: AppBar(title: const Text('Attendance')),
+      appBar: AppBar(title: Text(context.l10n.attendance)),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.error_outline, size: 48, color: Colors.red),
             const SizedBox(height: 16),
-            const Text('Failed to load classes'),
+            Text(context.l10n.failedLoadClasses),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () => ref.invalidate(attendanceClassesProvider),
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),
@@ -104,7 +105,7 @@ class _MobileAttendanceView extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Attendance'),
+        title: Text(context.l10n.attendance),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       body: AttendanceClassList(
@@ -112,7 +113,9 @@ class _MobileAttendanceView extends StatelessWidget {
         selectedId: null,
         onTap: onClassTap,
         dateHeader: Text(
-          'Today — ${formatAttendanceDate(DateTime.now())}',
+          context.l10n.todayDate(
+            MaterialLocalizations.of(context).formatMediumDate(DateTime.now()),
+          ),
           style: theme.textTheme.titleMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),

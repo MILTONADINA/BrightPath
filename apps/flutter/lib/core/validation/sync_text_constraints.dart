@@ -12,9 +12,12 @@ String? validateBoundedSyncText(
   String? value, {
   required int maxLength,
   String? requiredMessage,
+  String? maxLengthMessage,
 }) {
   final text = value?.trim() ?? '';
   if (text.isEmpty && requiredMessage != null) return requiredMessage;
-  if (text.length > maxLength) return 'Maximum $maxLength characters';
+  if (text.length > maxLength) {
+    return maxLengthMessage ?? 'Maximum $maxLength characters';
+  }
   return null;
 }

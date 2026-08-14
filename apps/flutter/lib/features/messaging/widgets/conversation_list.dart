@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../l10n/l10n_context.dart';
 import '../models/message_models.dart';
 import 'conversation_tile.dart';
 
@@ -73,10 +74,13 @@ class _EmptyConversations extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 16),
-            Text('No conversations yet', style: theme.textTheme.titleMedium),
+            Text(
+              context.l10n.noConversations,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(
-              'Start a new conversation using the compose button',
+              context.l10n.startConversationHint,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -108,12 +112,12 @@ class _ErrorView extends StatelessWidget {
             Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
-              'Failed to load conversations',
+              context.l10n.failedLoadConversations,
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
-              'Check your connection and try again.',
+              context.l10n.checkConnectionTryAgain,
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
               maxLines: 3,
@@ -123,7 +127,7 @@ class _ErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(context.l10n.retry),
             ),
           ],
         ),

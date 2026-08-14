@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n_context.dart';
 import '../models/message_models.dart';
 import 'message_bubble.dart';
 
@@ -38,11 +39,11 @@ class MessageList extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Could not load messages. Check your connection.'),
+            Text(context.l10n.couldNotLoadMessages),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),
@@ -52,7 +53,7 @@ class MessageList extends StatelessWidget {
     if (messages.isEmpty) {
       return Center(
         child: Text(
-          'No messages yet.\nSend the first message!',
+          context.l10n.noMessages,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

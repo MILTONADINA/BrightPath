@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/validation/sync_text_constraints.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/utils/localized_decimal.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../data/student_directory_sync.dart';
@@ -11,27 +12,16 @@ import '../data/student_option.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
 import 'clinic_visit_form_validators.dart';
+import 'clinic_visit_status_label.dart';
 import 'clinic_visit_save_service.dart';
 import 'student_picker_field.dart';
 
-/// New clinic-visit form. Route: /clinic/visit/new.
-///
-/// Works offline at the point of care: on save the visit goes to the API, or
-/// falls back to the offline sync queue. Mirrors the attendance save+snackbar
-/// UX (showClinicVisitSaveSnackBar).
-///
-/// The student is bound via [StudentPickerField] — the visit can only save
-/// once a real student UUID is selected, because a free-text student id made
-/// every offline visit a poison sync op (backend @IsUUID 400s each replay
-/// until the op is silently evicted — medical-record loss).
 class ClinicVisitFormScreen extends ConsumerStatefulWidget {
   const ClinicVisitFormScreen({super.key});
-
   @override
   ConsumerState<ClinicVisitFormScreen> createState() =>
       _ClinicVisitFormScreenState();
 }
-
 class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _complaintController = TextEditingController();
@@ -43,7 +33,6 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   bool _returnToClass = true;
   bool _isSaving = false;
   StudentOption? _selectedStudent;
-
   @override
   void dispose() {
     _complaintController.dispose();
@@ -52,15 +41,12 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
     _temperatureController.dispose();
     super.dispose();
   }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
     try {
       final service = ClinicVisitSaveService(ref);
       final result = await service.save(
-        // Non-null: the picker's validator blocks save until a student is
-        // selected, so this is always a real backend UUID.
         studentId: _selectedStudent!.id,
         complaint: _complaintController.text.trim(),
         diagnosis: _diagnosisController.text.trim(),
@@ -84,13 +70,12 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
       if (mounted) setState(() => _isSaving = false);
     }
   }
-
   @override
   Widget build(BuildContext context) {
     ref.watch(clinicStudentDirectoryPrimeProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Log Clinic Visit'),
+        title: Text(context.l10n.logClinicVisit),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       body: SafeArea(
@@ -108,64 +93,77 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _complaintController,
-                decoration: const InputDecoration(
-                  labelText: 'Complaint *',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.complaintRequiredLabel,
+                  border: const OutlineInputBorder(),
                 ),
                 maxLines: 2,
                 validator: (v) => validateBoundedSyncText(
                   v,
                   maxLength: syncLongTextMaxLength,
-                  requiredMessage: 'Complaint is required',
+                  requiredMessage: context.l10n.complaintRequired,
+                  maxLengthMessage: context.l10n.maximumCharacters(
+                    syncLongTextMaxLength,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _diagnosisController,
-                decoration: const InputDecoration(
-                  labelText: 'Diagnosis',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.diagnosis,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (v) => validateBoundedSyncText(
                   v,
                   maxLength: syncLongTextMaxLength,
+                  maxLengthMessage: context.l10n.maximumCharacters(
+                    syncLongTextMaxLength,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _treatmentController,
-                decoration: const InputDecoration(
-                  labelText: 'Treatment',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.treatment,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (v) => validateBoundedSyncText(
                   v,
                   maxLength: syncLongTextMaxLength,
+                  maxLengthMessage: context.l10n.maximumCharacters(
+                    syncLongTextMaxLength,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _temperatureController,
-                decoration: const InputDecoration(
-                  labelText: 'Temperature (°C)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.temperatureCelsius,
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                validator: validateClinicTemperature,
+                validator: (value) => validateClinicTemperature(
+                  value,
+                  invalidNumberMessage: context.l10n.enterNumberCelsius,
+                  rangeMessage: context.l10n.temperatureRange,
+                ),
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: const InputDecoration(
-                  labelText: 'Status',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.status,
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   for (final s in clinicVisitStatuses)
                     DropdownMenuItem(
                       value: s,
-                      child: Text(clinicVisitStatusLabel(s)),
+                      child: Text(localizedClinicVisitStatusLabel(context, s)),
                     ),
                 ],
                 onChanged: (v) =>
@@ -173,7 +171,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
               ),
               const SizedBox(height: 8),
               SwitchListTile(
-                title: const Text('Return to class'),
+                title: Text(context.l10n.returnToClass),
                 value: _returnToClass,
                 onChanged: (v) => setState(() => _returnToClass = v),
                 contentPadding: EdgeInsets.zero,
@@ -188,7 +186,9 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save),
-                label: Text(_isSaving ? 'Saving...' : 'Save Visit'),
+                label: Text(
+                  _isSaving ? context.l10n.saving : context.l10n.saveVisit,
+                ),
               ),
             ],
           ),

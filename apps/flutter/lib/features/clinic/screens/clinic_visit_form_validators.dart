@@ -24,15 +24,17 @@ const double kMaxClinicTemperatureC = 45.0;
 /// Returns an error string for non-numeric or out-of-range input so the form
 /// blocks save before an out-of-bounds reading (e.g. a Fahrenheit 98.6 or a
 /// 370 typo for 37.0) can be queued offline.
-String? validateClinicTemperature(String? value) {
+String? validateClinicTemperature(
+  String? value, {
+  String invalidNumberMessage = 'Enter a number (°C)',
+  String rangeMessage = 'Temperature must be between 25 and 45 °C',
+}) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return null; // optional
   final parsed = parseLocalizedDecimal(text);
-  if (parsed == null) return 'Enter a number (°C)';
+  if (parsed == null) return invalidNumberMessage;
   if (parsed < kMinClinicTemperatureC || parsed > kMaxClinicTemperatureC) {
-    return 'Temperature must be between '
-        '${kMinClinicTemperatureC.toStringAsFixed(0)} and '
-        '${kMaxClinicTemperatureC.toStringAsFixed(0)} °C';
+    return rangeMessage;
   }
   return null;
 }

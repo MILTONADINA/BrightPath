@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
+
 import 'attendance_models.dart';
 
 /// A single row in the student attendance list.
@@ -75,7 +77,12 @@ class _AttendanceStatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        status.toUpperCase(),
+        switch (status) {
+          'late' => context.l10n.late,
+          'excused' => context.l10n.excused,
+          _ => context.l10n.absent,
+        }
+            .toUpperCase(),
         style: const TextStyle(
           color: Colors.red,
           fontSize: 11,

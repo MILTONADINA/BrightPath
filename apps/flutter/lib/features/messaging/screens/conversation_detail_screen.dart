@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
 import 'conversation_detail_body.dart';
@@ -81,9 +82,9 @@ class _ConversationDetailScreenState
       debugPrint('[Messages] send failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Could not send the message. Keep your draft and try again.',
+              context.l10n.couldNotSendMessage,
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -159,7 +160,7 @@ class _ConversationDetailScreenState
     if (widget.embedded) return body;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Conversation')),
+      appBar: AppBar(title: Text(context.l10n.conversation)),
       body: body,
     );
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/l10n_context.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
@@ -32,8 +33,7 @@ class SyncStatusIndicator extends ConsumerWidget {
     // device is offline or unrelated mutations are still pending.
     if (syncState.conflictedCount > 0) {
       return Tooltip(
-        message: '${syncState.conflictedCount} changes need review '
-            '— a newer server version exists',
+        message: context.l10n.changesNeedReview(syncState.conflictedCount),
         child: InkWell(
           onTap: () => _showConflictSheet(context, ref),
           child: Badge(
@@ -46,15 +46,15 @@ class SyncStatusIndicator extends ConsumerWidget {
     }
 
     if (!isOnline) {
-      return const Tooltip(
-        message: 'Offline — changes will sync when connected',
-        child: Icon(Icons.cloud_off, size: 20, color: Colors.orange),
+      return Tooltip(
+        message: context.l10n.offlineChangesSync,
+        child: const Icon(Icons.cloud_off, size: 20, color: Colors.orange),
       );
     }
 
     if (syncState.pendingCount > 0) {
       return Tooltip(
-        message: '${syncState.pendingCount} changes syncing...',
+        message: context.l10n.changesSyncing(syncState.pendingCount),
         child: Badge(
           label: Text('${syncState.pendingCount}'),
           child: const Icon(Icons.sync, size: 20),
@@ -64,7 +64,7 @@ class SyncStatusIndicator extends ConsumerWidget {
 
     if (syncState.failedCount > 0) {
       return Tooltip(
-        message: '${syncState.failedCount} sync failures',
+        message: context.l10n.syncFailures(syncState.failedCount),
         child: Badge(
           label: Text('${syncState.failedCount}'),
           backgroundColor: Colors.red,
@@ -73,9 +73,9 @@ class SyncStatusIndicator extends ConsumerWidget {
       );
     }
 
-    return const Tooltip(
-      message: 'All synced',
-      child: Icon(Icons.cloud_done, size: 20, color: Colors.green),
+    return Tooltip(
+      message: context.l10n.allSynced,
+      child: const Icon(Icons.cloud_done, size: 20, color: Colors.green),
     );
   }
 

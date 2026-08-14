@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
 import '../providers/payment_provider.dart';
 import '../../domain/mpesa_payment_confirmation.dart';
@@ -43,10 +44,10 @@ class PaymentResultScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(confirmed
-            ? 'Payment Successful'
+            ? context.l10n.paymentSuccessful
             : pending
-                ? 'Payment Pending'
-                : 'Payment Failed'),
+                ? context.l10n.paymentPending
+                : context.l10n.paymentFailed),
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -77,10 +78,10 @@ class PaymentResultScreen extends ConsumerWidget {
 
               Text(
                 confirmed
-                    ? 'Payment Received!'
+                    ? context.l10n.paymentReceived
                     : pending
-                        ? 'Confirmation pending'
-                        : 'Payment Failed',
+                        ? context.l10n.confirmationPending
+                        : context.l10n.paymentFailed,
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
@@ -88,7 +89,11 @@ class PaymentResultScreen extends ConsumerWidget {
 
               if (confirmed) ...[
                 Text(
-                  'Received: ${_money(confirmation!).format(confirmation!.receivedAmountMinor)}',
+                  context.l10n.receivedAmount(
+                    _money(confirmation!).format(
+                      confirmation!.receivedAmountMinor,
+                    ),
+                  ),
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Colors.green,
@@ -96,29 +101,32 @@ class PaymentResultScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Balance remaining: ${_money(confirmation!).format(confirmation!.balanceMinor)}',
+                  context.l10n.balanceRemaining(
+                    _money(confirmation!).format(confirmation!.balanceMinor),
+                  ),
                   style: theme.textTheme.titleMedium,
                 ),
                 if (confirmation!.paidInFull) ...[
                   const SizedBox(height: 4),
-                  const Text('Paid in full'),
+                  Text(context.l10n.paidInFull),
                 ],
                 const SizedBox(height: 8),
                 if ((receiptNumber ?? confirmation!.receiptNumber) != null)
                   Text(
-                    'Receipt: ${receiptNumber ?? confirmation!.receiptNumber}',
+                    context.l10n.receiptLabel(
+                      receiptNumber ?? confirmation!.receiptNumber!,
+                    ),
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  'Invoice: ${confirmation!.invoiceNumber}',
+                  context.l10n.invoiceLabel(confirmation!.invoiceNumber),
                   style: theme.textTheme.bodySmall,
                 ),
               ] else if (pending) ...[
                 Text(
-                  'M-Pesa has not supplied the final receipt details yet. '
-                  'Check again when you have a connection.',
+                  context.l10n.mpesaReceiptPending,
                   style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
@@ -130,8 +138,7 @@ class PaymentResultScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    error ??
-                        'The payment could not be completed. Please try again.',
+                    context.l10n.paymentCouldNotComplete,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: Colors.red.shade800),
                     textAlign: TextAlign.center,
@@ -149,7 +156,7 @@ class PaymentResultScreen extends ConsumerWidget {
                     context.go('/payments/initiate', extra: invoice);
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try Again'),
+                  label: Text(context.l10n.paymentTryAgain),
                   style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48)),
                 ),
@@ -161,7 +168,7 @@ class PaymentResultScreen extends ConsumerWidget {
                 },
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 48)),
-                child: const Text('Back to Home'),
+                child: Text(context.l10n.backToHome),
               ),
             ],
           ),

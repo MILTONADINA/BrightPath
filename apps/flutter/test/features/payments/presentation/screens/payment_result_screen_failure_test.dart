@@ -40,7 +40,8 @@ void main() {
       expect(find.byIcon(Icons.cancel), findsOneWidget);
     });
 
-    testWidgets('shows error message when provided', (tester) async {
+    testWidgets('hides raw error and shows safe recovery guidance',
+        (tester) async {
       await tester.pumpWidget(
         buildScreen(
           invoice: makeInvoice(),
@@ -49,9 +50,10 @@ void main() {
         ),
       );
       expect(
-        find.text('Insufficient funds in M-Pesa wallet'),
+        find.text('The payment could not be completed. Please try again.'),
         findsOneWidget,
       );
+      expect(find.textContaining('Insufficient funds'), findsNothing);
     });
 
     testWidgets('shows default error message when error is null',

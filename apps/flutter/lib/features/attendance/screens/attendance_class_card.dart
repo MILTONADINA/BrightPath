@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
+
 import 'attendance_models.dart';
 
 /// A card representing a single class in the attendance class list.
@@ -34,8 +36,8 @@ class AttendanceClassCard extends StatelessWidget {
             children: [
               _buildIcon(theme),
               const SizedBox(width: 16),
-              Expanded(child: _buildDetails(theme)),
-              _buildTrailing(theme),
+              Expanded(child: _buildDetails(context, theme)),
+              _buildTrailing(context, theme),
             ],
           ),
         ),
@@ -60,7 +62,7 @@ class AttendanceClassCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDetails(ThemeData theme) {
+  Widget _buildDetails(BuildContext context, ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -76,7 +78,8 @@ class AttendanceClassCard extends StatelessWidget {
           // whatever is absent instead of rendering "· 0 students ·".
           [
             if (classItem.subject.isNotEmpty) classItem.subject,
-            if (classItem.students > 0) 'capacity ${classItem.students}',
+            if (classItem.students > 0)
+              context.l10n.capacityCount(classItem.students),
             if (classItem.time.isNotEmpty) classItem.time,
           ].join(' · '),
           style: theme.textTheme.bodySmall
@@ -86,7 +89,7 @@ class AttendanceClassCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTrailing(ThemeData theme) {
+  Widget _buildTrailing(BuildContext context, ThemeData theme) {
     if (classItem.marked) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -94,9 +97,9 @@ class AttendanceClassCard extends StatelessWidget {
           color: Colors.green.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(4),
         ),
-        child: const Text(
-          'Done',
-          style: TextStyle(
+        child: Text(
+          context.l10n.done,
+          style: const TextStyle(
             color: Colors.green,
             fontSize: 12,
             fontWeight: FontWeight.w600,

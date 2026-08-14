@@ -7,6 +7,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_conflict_refresh.dart';
 import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../l10n/l10n_context.dart';
 import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
@@ -163,7 +164,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         children: [
           const Icon(Icons.error_outline, size: 48, color: Colors.red),
           const SizedBox(height: 16),
-          const Text('Failed to load students'),
+          Text(context.l10n.failedLoadStudents),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: () {
@@ -173,7 +174,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
               });
               _loadStudents();
             },
-            child: const Text('Retry'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),

@@ -12,119 +12,681 @@ class AppLocalizationsAm extends AppLocalizations {
   String get appTitle => 'BrightPath';
 
   @override
-  String get attendance => 'Attendance';
+  String get clinic => 'ክሊኒክ';
 
   @override
-  String get grades => 'Grades';
+  String get schoolClinic => 'የትምህርት ቤት ክሊኒክ';
 
   @override
-  String get messages => 'Messages';
+  String get worksOfflineSync => 'ከመስመር ውጭ ይሰራል — ሲገናኝ ይመሳሰላል';
 
   @override
-  String get timetable => 'Timetable';
+  String get todaysVisits => 'የዛሬ ጉብኝቶች';
 
   @override
-  String get settings => 'Settings';
+  String get viewAll => 'ሁሉንም ይመልከቱ';
 
   @override
-  String get offline => 'Offline';
+  String get noVisitsToday => 'ዛሬ ምንም ጉብኝት አልተመዘገበም።';
 
   @override
-  String get syncPending => 'Syncing...';
+  String visitsToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ዛሬ $count ጉብኝቶች',
+      one: 'ዛሬ 1 ጉብኝት',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get savedOffline => 'Saved offline';
+  String get goodMorning => 'እንደምን አደሩ';
 
   @override
-  String get retry => 'Retry';
+  String get goodAfternoon => 'እንደምን ዋሉ';
 
   @override
-  String get cancel => 'Cancel';
+  String get goodEvening => 'እንደምን አመሹ';
 
   @override
-  String get save => 'Save';
+  String get attendance => 'መገኘት';
 
   @override
-  String get search => 'Search';
+  String get grades => 'ውጤቶች';
 
   @override
-  String get noData => 'No data available';
+  String get failedLoadGrades => 'ውጤቶችን መጫን አልተቻለም';
 
   @override
-  String get dashboard => 'Dashboard';
+  String get noGradesAvailable => 'እስካሁን ምንም ውጤት የለም';
 
   @override
-  String get students => 'Students';
+  String get subjectFallback => 'ትምህርት';
 
   @override
-  String get teachers => 'Teachers';
+  String get messages => 'መልዕክቶች';
 
   @override
-  String get parents => 'Parents';
+  String get timetable => 'የጊዜ ሰሌዳ';
 
   @override
-  String get classes => 'Classes';
+  String get settings => 'ቅንብሮች';
 
   @override
-  String get subjects => 'Subjects';
+  String get offline => 'ከመስመር ውጭ';
 
   @override
-  String get fees => 'Fees';
+  String get syncPending => 'በማመሳሰል ላይ...';
 
   @override
-  String get reports => 'Reports';
+  String get savedOffline => 'ከመስመር ውጭ ተቀምጧል';
 
   @override
-  String get notifications => 'Notifications';
+  String changesNeedReview(int count) {
+    return '$count ለውጦች ግምገማ ይፈልጋሉ — አዲስ የአገልጋይ ስሪት አለ';
+  }
 
   @override
-  String get profile => 'Profile';
+  String get offlineChangesSync => 'ከመስመር ውጭ — ሲገናኝ ለውጦች ይመሳሰላሉ';
 
   @override
-  String get logout => 'Log out';
+  String changesSyncing(int count) {
+    return '$count ለውጦችን በማመሳሰል ላይ...';
+  }
 
   @override
-  String get login => 'Log in';
+  String syncFailures(int count) {
+    return '$count የማመሳሰል ውድቀቶች';
+  }
 
   @override
-  String get email => 'Email';
+  String get allSynced => 'ሁሉም ተመሳስሏል';
 
   @override
-  String get password => 'Password';
+  String get retry => 'እንደገና ሞክር';
 
   @override
-  String get forgotPassword => 'Forgot password?';
+  String get cancel => 'ሰርዝ';
 
   @override
-  String get welcome => 'Welcome';
+  String get save => 'አስቀምጥ';
 
   @override
-  String get loading => 'Loading...';
+  String get search => 'ፈልግ';
 
   @override
-  String get error => 'Error';
+  String get noData => 'ምንም ውሂብ የለም';
 
   @override
-  String get tryAgain => 'Try again';
+  String get dashboard => 'ዳሽቦርድ';
 
   @override
-  String get delete => 'Delete';
+  String get students => 'ተማሪዎች';
 
   @override
-  String get edit => 'Edit';
+  String get teachers => 'መምህራን';
 
   @override
-  String get add => 'Add';
+  String get parents => 'ወላጆች';
 
   @override
-  String get confirm => 'Confirm';
+  String get classes => 'ክፍሎች';
 
   @override
-  String get close => 'Close';
+  String get subjects => 'ትምህርቶች';
 
   @override
-  String get yes => 'Yes';
+  String get fees => 'ክፍያዎች';
 
   @override
-  String get no => 'No';
+  String studentFees(String name) {
+    return '$name — ክፍያዎች';
+  }
+
+  @override
+  String get failedLoadFees => 'ክፍያዎችን መጫን አልተቻለም';
+
+  @override
+  String get noOutstandingFees => 'ምንም ያልተከፈለ ክፍያ የለም';
+
+  @override
+  String get totalOutstanding => 'ጠቅላላ ቀሪ';
+
+  @override
+  String get balanceDue => 'የሚከፈል ቀሪ';
+
+  @override
+  String get invoicePending => 'በመጠባበቅ ላይ';
+
+  @override
+  String get invoicePartial => 'በከፊል ተከፍሏል';
+
+  @override
+  String get invoiceOverdue => 'ጊዜው ያለፈ';
+
+  @override
+  String get invoicePaid => 'ተከፍሏል';
+
+  @override
+  String get reports => 'ሪፖርቶች';
+
+  @override
+  String get notifications => 'ማሳወቂያዎች';
+
+  @override
+  String get profile => 'መገለጫ';
+
+  @override
+  String get logout => 'ውጣ';
+
+  @override
+  String get login => 'ግባ';
+
+  @override
+  String get email => 'ኢሜይል';
+
+  @override
+  String get password => 'የይለፍ ቃል';
+
+  @override
+  String get forgotPassword => 'የይለፍ ቃል ረሱ?';
+
+  @override
+  String get welcome => 'እንኳን ደህና መጡ';
+
+  @override
+  String get loading => 'በመጫን ላይ...';
+
+  @override
+  String get error => 'ስህተት';
+
+  @override
+  String get tryAgain => 'እንደገና ሞክር';
+
+  @override
+  String get delete => 'ሰርዝ';
+
+  @override
+  String get edit => 'አርትዕ';
+
+  @override
+  String get add => 'ጨምር';
+
+  @override
+  String get confirm => 'አረጋግጥ';
+
+  @override
+  String get close => 'ዝጋ';
+
+  @override
+  String get yes => 'አዎ';
+
+  @override
+  String get no => 'አይ';
+
+  @override
+  String get savedOfflineWillSync => 'ከመስመር ውጭ ተቀምጧል — ሲገናኝ ይመሳሰላል';
+
+  @override
+  String get saving => 'በማስቀመጥ ላይ...';
+
+  @override
+  String get failedLoadClasses => 'ክፍሎችን መጫን አልተቻለም';
+
+  @override
+  String get failedLoadStudents => 'ተማሪዎችን መጫን አልተቻለም';
+
+  @override
+  String get checkConnectionTryAgain => 'ግንኙነትዎን ይፈትሹና እንደገና ይሞክሩ።';
+
+  @override
+  String todayDate(String date) {
+    return 'ዛሬ — $date';
+  }
+
+  @override
+  String capacityCount(int count) {
+    return 'አቅም $count';
+  }
+
+  @override
+  String get done => 'ተጠናቋል';
+
+  @override
+  String get allPresent => 'ሁሉም ተገኝተዋል';
+
+  @override
+  String get present => 'ተገኝቷል';
+
+  @override
+  String get absent => 'ቀርቷል';
+
+  @override
+  String get late => 'ዘግይቷል';
+
+  @override
+  String get excused => 'በምክንያት የቀረ';
+
+  @override
+  String attendanceCountSummary(int presentCount, int absentCount) {
+    return '$presentCount ተገኝተዋል · $absentCount ቀርተዋል';
+  }
+
+  @override
+  String get saveAttendance => 'መገኘትን አስቀምጥ';
+
+  @override
+  String get searchStudents => 'ተማሪዎችን ፈልግ...';
+
+  @override
+  String attendanceSavedSummary(int presentCount, int absentCount) {
+    return 'መገኘት ተቀምጧል — $presentCount ተገኝተዋል፣ $absentCount ቀርተዋል';
+  }
+
+  @override
+  String get undo => 'መልስ';
+
+  @override
+  String get failedSaveAttendance =>
+      'መገኘትን ማስቀመጥ አልተቻለም። ግንኙነትዎን ፈትሸው እንደገና ይሞክሩ።';
+
+  @override
+  String get enterGrades => 'ውጤቶችን ያስገቡ';
+
+  @override
+  String enterGradesForClass(String className) {
+    return 'ውጤቶችን ያስገቡ — $className';
+  }
+
+  @override
+  String get gradesSavedOffline => 'ውጤቶች ከመስመር ውጭ ተቀምጠዋል — ሲገናኝ ይመሳሰላሉ';
+
+  @override
+  String gradesSavedCount(int count) {
+    return 'የ$count ተማሪዎች ውጤት ተቀምጧል';
+  }
+
+  @override
+  String get failedSaveGrades => 'ውጤቶችን ማስቀመጥ አልተቻለም';
+
+  @override
+  String get selectClassAssessment => 'ለመጀመር ክፍልና ግምገማ ይምረጡ';
+
+  @override
+  String get selectAssessment => 'ግምገማ ይምረጡ';
+
+  @override
+  String get selectAssessmentLabel => 'ግምገማ ይምረጡ';
+
+  @override
+  String get noStudentsEnrolled => 'ምንም ተማሪ አልተመዘገበም';
+
+  @override
+  String get selectClass => 'ክፍል ይምረጡ';
+
+  @override
+  String get noAssessmentsForClass => 'ለዚህ ክፍል ግምገማ አልተገኘም';
+
+  @override
+  String assessmentOption(String name, String subject, int maxMarks) {
+    return '$name ($subjectከፍተኛ: $maxMarks)';
+  }
+
+  @override
+  String studentsGraded(int filledCount, int totalCount) {
+    return 'ከ$totalCount ተማሪዎች $filledCount ውጤት ተሰጥቷቸዋል';
+  }
+
+  @override
+  String get saveGrades => 'ውጤቶችን አስቀምጥ';
+
+  @override
+  String get addRemarks => 'አስተያየት ጨምር';
+
+  @override
+  String get optionalRemarks => 'አማራጭ አስተያየት...';
+
+  @override
+  String get mondayShort => 'ሰኞ';
+
+  @override
+  String get tuesdayShort => 'ማክ';
+
+  @override
+  String get wednesdayShort => 'ረቡ';
+
+  @override
+  String get thursdayShort => 'ሐሙ';
+
+  @override
+  String get fridayShort => 'ዓር';
+
+  @override
+  String get saturdayShort => 'ቅዳ';
+
+  @override
+  String get sundayShort => 'እሑ';
+
+  @override
+  String get failedLoadTimetable => 'የጊዜ ሰሌዳውን መጫን አልተቻለም';
+
+  @override
+  String get noClassesScheduled => 'ምንም ክፍል አልተያዘም';
+
+  @override
+  String get classFallback => 'ክፍል';
+
+  @override
+  String get logClinicVisit => 'የክሊኒክ ጉብኝት መዝግብ';
+
+  @override
+  String get studentRequired => 'ተማሪ *';
+
+  @override
+  String get searchStudentHint => 'በስም ወይም በመግቢያ ቁጥር ፈልግ';
+
+  @override
+  String get selectStudentFromList => 'ተማሪ ፈልገው ከዝርዝሩ ይምረጡ';
+
+  @override
+  String get complaintRequiredLabel => 'ቅሬታ *';
+
+  @override
+  String get complaintRequired => 'ቅሬታ ያስፈልጋል';
+
+  @override
+  String get diagnosis => 'ምርመራ';
+
+  @override
+  String get treatment => 'ሕክምና';
+
+  @override
+  String get temperatureCelsius => 'የሙቀት መጠን (°C)';
+
+  @override
+  String get enterNumberCelsius => 'ቁጥር ያስገቡ (°C)';
+
+  @override
+  String get temperatureRange => 'የሙቀት መጠኑ ከ25 እስከ 45 °C መሆን አለበት';
+
+  @override
+  String get status => 'ሁኔታ';
+
+  @override
+  String get returnToClass => 'ወደ ክፍል መመለስ';
+
+  @override
+  String get saveVisit => 'ጉብኝትን አስቀምጥ';
+
+  @override
+  String get underObservation => 'በክትትል ላይ';
+
+  @override
+  String get discharged => 'ተሰናብቷል';
+
+  @override
+  String get admitted => 'ገብቷል';
+
+  @override
+  String get referred => 'ተልኳል';
+
+  @override
+  String get clinicVisitSaved => 'የክሊኒክ ጉብኝት ተቀምጧል';
+
+  @override
+  String get clinicVisits => 'የክሊኒክ ጉብኝቶች';
+
+  @override
+  String get logVisit => 'ጉብኝት ይመዝግቡ';
+
+  @override
+  String get clinicVisit => 'የክሊኒክ ጉብኝት';
+
+  @override
+  String get noClinicVisits => 'እስካሁን የክሊኒክ ጉብኝት የለም';
+
+  @override
+  String get logVisitHint => 'የተማሪ ጉብኝትን ለመመዝገብ «ጉብኝት ይመዝግቡ»ን ይንኩ።';
+
+  @override
+  String get syncFailed => 'ማመሳሰል አልተሳካም';
+
+  @override
+  String get needsReview => 'ግምገማ ያስፈልገዋል';
+
+  @override
+  String get pendingSync => 'ማመሳሰልን በመጠበቅ ላይ';
+
+  @override
+  String get couldNotSaveClinicVisit =>
+      'የክሊኒክ ጉብኝቱን ማስቀመጥ አልተቻለም። ዝርዝሩን ፈትሸው እንደገና ይሞክሩ።';
+
+  @override
+  String get closeAttachment => 'ዝጋ';
+
+  @override
+  String get attachImage => 'ምስል አያይዝ';
+
+  @override
+  String get typeMessage => 'መልዕክት ይጻፉ...';
+
+  @override
+  String get sendPhoto => 'ፎቶ ላክ';
+
+  @override
+  String get choosePhoto => 'ከካሜራዎ ወይም ከፎቶ ማከማቻዎ ለመምረጥ ሳጥኑን ይንኩ።';
+
+  @override
+  String get noConversations => 'ገና ውይይት የለም';
+
+  @override
+  String get startConversationHint => 'በመጻፊያ አዝራሩ አዲስ ውይይት ይጀምሩ';
+
+  @override
+  String get failedLoadConversations => 'ውይይቶችን መጫን አልተቻለም';
+
+  @override
+  String get couldNotLoadMessages => 'መልዕክቶችን መጫን አልተቻለም። ግንኙነትዎን ይፈትሹ።';
+
+  @override
+  String get noMessages => 'ገና መልዕክት የለም።\nየመጀመሪያውን መልዕክት ይላኩ!';
+
+  @override
+  String get couldNotSendMessage => 'መልዕክቱን መላክ አልተቻለም። ረቂቁን ይያዙና እንደገና ይሞክሩ።';
+
+  @override
+  String get conversation => 'ውይይት';
+
+  @override
+  String get newConversation => 'አዲስ ውይይት';
+
+  @override
+  String get selectConversation => 'ውይይት ይምረጡ';
+
+  @override
+  String get conversationSavedOffline =>
+      'ውይይቱ ከመስመር ውጭ ተቀምጧል — ግንኙነት ሲመለስ ይጀምራል';
+
+  @override
+  String get couldNotStartConversation => 'ውይይት መጀመር አልተቻለም';
+
+  @override
+  String get searchPeople => 'ሰዎችን ይፈልጉ';
+
+  @override
+  String get failedLoadPeople => 'ሰዎችን መጫን አልተቻለም';
+
+  @override
+  String get noOneAvailable => 'ለመልዕክት የሚገኝ ሰው የለም';
+
+  @override
+  String get noMatches => 'ምንም ውጤት የለም';
+
+  @override
+  String get payViaMpesa => 'በM-Pesa ይክፈሉ';
+
+  @override
+  String get amountToPay => 'የሚከፈል መጠን';
+
+  @override
+  String outstandingAmount(String amount) {
+    return 'የቀረ: $amount';
+  }
+
+  @override
+  String get wholeKesAmount => 'ሙሉ የKES መጠን';
+
+  @override
+  String get partialPaymentHint => 'ከፊል ክፍያ ማድረግ ይችላሉ';
+
+  @override
+  String invoiceLabel(String number) {
+    return 'ደረሰኝ: $number';
+  }
+
+  @override
+  String get mpesaPhoneNumber => 'የM-Pesa ስልክ ቁጥር';
+
+  @override
+  String get kenyaPhoneFormat => 'ቅርጸት: 254XXXXXXXXX (ኬንያ)';
+
+  @override
+  String get invalidKenyaPhone => 'ትክክለኛ የኬንያ ስልክ ቁጥር ያስገቡ (254XXXXXXXXX)';
+
+  @override
+  String get sendingToPhone => 'ወደ ስልክዎ በመላክ ላይ...';
+
+  @override
+  String payAmountViaMpesa(String amount) {
+    return '$amount በM-Pesa ይክፈሉ';
+  }
+
+  @override
+  String get mpesaPromptInstruction =>
+      'የM-Pesa ጥያቄ በስልክዎ ይደርሳል። ክፍያውን ለማጠናቀቅ PINዎን ያስገቡ።';
+
+  @override
+  String get processingPayment => 'ክፍያ በሂደት ላይ';
+
+  @override
+  String get paymentPending => 'ክፍያ በመጠባበቅ ላይ';
+
+  @override
+  String get paymentPendingHeadline => 'ክፍያ በመጠባበቅ ላይ';
+
+  @override
+  String get checkYourPhone => 'ስልክዎን ይፈትሹ';
+
+  @override
+  String get mpesaUnknownPending =>
+      'የM-Pesa የመጨረሻ ውጤት ማረጋገጥ አልቻልንም። ክፍያዎ አሁንም በመጠባበቅ ላይ ነውና እንደገና ሊፈተሽ ይችላል።';
+
+  @override
+  String get mpesaPromptPendingInstruction =>
+      'የM-Pesa ጥያቄ ወደ ስልክዎ ተልኳል።\nክፍያውን ለማጠናቀቅ የM-Pesa PINዎን ያስገቡ።';
+
+  @override
+  String get pendingNotFailure => 'ማረጋገጫው አሁንም በመጠባበቅ ላይ ነው — ይህ ውድቀት አይደለም።';
+
+  @override
+  String get waitingForConfirmation => 'ማረጋገጫ በመጠበቅ ላይ...';
+
+  @override
+  String get checkStatus => 'ሁኔታውን ይፈትሹ';
+
+  @override
+  String get paymentSuccessful => 'ክፍያው ተሳክቷል';
+
+  @override
+  String get paymentFailed => 'ክፍያው አልተሳካም';
+
+  @override
+  String get paymentReceived => 'ክፍያው ደርሷል!';
+
+  @override
+  String get confirmationPending => 'ማረጋገጫ በመጠባበቅ ላይ';
+
+  @override
+  String receivedAmount(String amount) {
+    return 'የደረሰ: $amount';
+  }
+
+  @override
+  String balanceRemaining(String amount) {
+    return 'የቀረ ሂሳብ: $amount';
+  }
+
+  @override
+  String get paidInFull => 'ሙሉ በሙሉ ተከፍሏል';
+
+  @override
+  String receiptLabel(String number) {
+    return 'ደረሰኝ: $number';
+  }
+
+  @override
+  String get mpesaReceiptPending =>
+      'M-Pesa የመጨረሻውን የደረሰኝ ዝርዝር ገና አልሰጠም። ግንኙነት ሲኖር እንደገና ይፈትሹ።';
+
+  @override
+  String get paymentCouldNotComplete => 'ክፍያውን ማጠናቀቅ አልተቻለም። እንደገና ይሞክሩ።';
+
+  @override
+  String get paymentTryAgain => 'እንደገና ይሞክሩ';
+
+  @override
+  String get backToHome => 'ወደ መነሻ ተመለስ';
+
+  @override
+  String maximumCharacters(int count) {
+    return 'ከፍተኛው $count ፊደላት';
+  }
+
+  @override
+  String get invoiceUnavailable => 'ይህ ደረሰኝ ለክፍያ አይገኝም።';
+
+  @override
+  String get mpesaKesOnly => 'M-Pesa ለKES ደረሰኞች ብቻ ይገኛል።';
+
+  @override
+  String get belowWholeShilling => 'ቀሪው ሂሳብ ከአንድ ሙሉ ሽልንግ በታች ነው።';
+
+  @override
+  String get wholeKesOnly => 'M-Pesa ሙሉ የKES መጠን ብቻ ይቀበላል።';
+
+  @override
+  String get positiveAmount => 'ከዜሮ በላይ የሆነ መጠን ያስገቡ።';
+
+  @override
+  String get amountExceedsBalance => 'መጠኑ ከቀሪው ሂሳብ ሊበልጥ አይችልም።';
+
+  @override
+  String offlineLastSynced(String age) {
+    return 'ከመስመር ውጭ — መጨረሻ የተመሳሰለው $age';
+  }
+
+  @override
+  String get justNow => 'አሁን';
+
+  @override
+  String minutesAgo(int count) {
+    return 'ከ$count ደቂቃ በፊት';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return 'ከ$count ሰዓት በፊት';
+  }
+
+  @override
+  String get selectClassToMarkAttendance => 'መገኘትን ለመመዝገብ ክፍል ይምረጡ';
+
+  @override
+  String get attendanceAlreadyMarked => 'መገኘት አስቀድሞ ተመዝግቧል';
+
+  @override
+  String daysAgo(int count) {
+    return 'ከ$count ቀን በፊት';
+  }
 }

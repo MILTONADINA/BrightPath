@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
 import '../widgets/conversation_list.dart';
@@ -21,10 +22,10 @@ class MobileMessagesView extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Messages'),
+        title: Text(context.l10n.messages),
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'New conversation',
+        tooltip: context.l10n.newConversation,
         onPressed: () => context.push('/messages/new'),
         child: const Icon(Icons.edit),
       ),
@@ -114,14 +115,14 @@ class MasterHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Messages',
+              context.l10n.messages,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.edit),
-            tooltip: 'New conversation',
+            tooltip: context.l10n.newConversation,
             onPressed: () => context.push('/messages/new'),
           ),
         ],
@@ -149,7 +150,7 @@ class EmptyDetail extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Select a conversation',
+            context.l10n.selectConversation,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

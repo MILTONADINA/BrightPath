@@ -329,7 +329,8 @@ void main() {
       expect(find.text('Undo'), findsNothing);
     });
 
-    testWidgets('failure shows the error message branch', (tester) async {
+    testWidgets('failure hides raw details and shows recovery guidance',
+        (tester) async {
       await pumpAndShow(
         tester,
         const AttendanceSaveResult(
@@ -339,9 +340,12 @@ void main() {
       );
 
       expect(
-        find.text('Failed to save attendance: Server exploded'),
+        find.text(
+          'Could not save attendance. Check your connection and try again.',
+        ),
         findsOneWidget,
       );
+      expect(find.textContaining('Server exploded'), findsNothing);
     });
 
     testWidgets('does nothing when the context is unmounted', (tester) async {

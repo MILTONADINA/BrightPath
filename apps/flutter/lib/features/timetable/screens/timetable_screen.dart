@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
 import 'timetable_offline_banner.dart';
@@ -43,7 +44,6 @@ int? weekdayFromDayOfWeek(dynamic raw) {
 class _TimetableScreenState extends ConsumerState<TimetableScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   final _dayNumbers = [1, 2, 3, 4, 5, 6, 7]; // DateTime.weekday values
 
   @override
@@ -67,14 +67,23 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
   @override
   Widget build(BuildContext context) {
     final timetableAsync = ref.watch(timetableFeedProvider);
+    final days = [
+      context.l10n.mondayShort,
+      context.l10n.tuesdayShort,
+      context.l10n.wednesdayShort,
+      context.l10n.thursdayShort,
+      context.l10n.fridayShort,
+      context.l10n.saturdayShort,
+      context.l10n.sundayShort,
+    ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Timetable'),
+        title: Text(context.l10n.timetable),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: _days.map((d) => Tab(text: d)).toList(),
+          tabs: days.map((d) => Tab(text: d)).toList(),
         ),
       ),
       body: timetableAsync.when(
@@ -85,11 +94,11 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 16),
-              const Text('Failed to load timetable'),
+              Text(context.l10n.failedLoadTimetable),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: () => ref.invalidate(timetableFeedProvider),
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),
@@ -124,8 +133,8 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
                   children: _dayNumbers.map((dayNum) {
                     final slots = byDay[dayNum] ?? [];
                     if (slots.isEmpty) {
-                      return const Center(
-                        child: Text('No classes scheduled'),
+                      return Center(
+                        child: Text(context.l10n.noClassesScheduled),
                       );
                     }
                     return ListView.builder(

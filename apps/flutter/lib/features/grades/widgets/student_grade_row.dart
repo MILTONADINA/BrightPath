@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/validation/sync_text_constraints.dart';
+import '../../../l10n/l10n_context.dart';
 import '../models/grade_entry.dart';
 import 'student_grade_row_parts.dart';
 
@@ -90,7 +91,7 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
                       minWidth: 32,
                       minHeight: 32,
                     ),
-                    tooltip: 'Add remarks',
+                    tooltip: context.l10n.addRemarks,
                     onPressed: () {
                       setState(() => _showRemarks = !_showRemarks);
                     },
@@ -105,12 +106,12 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
                 padding: const EdgeInsets.only(left: 28, top: 8),
                 child: TextField(
                   controller: widget.remarksController,
-                  decoration: const InputDecoration(
-                    hintText: 'Optional remarks...',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.optionalRemarks,
                     isDense: true,
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: const OutlineInputBorder(),
                   ),
                   style: theme.textTheme.bodySmall,
                   maxLines: 1,

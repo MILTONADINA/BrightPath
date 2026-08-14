@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
 import '../providers/payment_provider.dart';
 import '../../domain/mpesa_payment_rules.dart';
 import '../../domain/payment_model.dart';
+import 'invoice_status_l10n.dart';
 
 /// Shows outstanding fees per child — entry point for parent payment flow
 class FeeBalanceScreen extends ConsumerWidget {
@@ -17,16 +19,13 @@ class FeeBalanceScreen extends ConsumerWidget {
     required this.studentName,
   });
 
-  // Formatter is built per-invoice from its own currency (see money_format.dart)
-  // — a static 'KES' one mislabeled every non-KES tenant's fees.
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final invoicesAsync = ref.watch(studentInvoicesProvider(studentId));
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text('$studentName — Fees')),
+      appBar: AppBar(title: Text(context.l10n.studentFees(studentName))),
       body: invoicesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
@@ -35,12 +34,15 @@ class FeeBalanceScreen extends ConsumerWidget {
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 16),
-              Text('Failed to load fees', style: theme.textTheme.titleMedium),
+              Text(
+                context.l10n.failedLoadFees,
+                style: theme.textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: () =>
                     ref.invalidate(studentInvoicesProvider(studentId)),
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),
@@ -54,7 +56,7 @@ class FeeBalanceScreen extends ConsumerWidget {
                   Icon(Icons.check_circle_outline,
                       size: 64, color: theme.colorScheme.primary),
                   const SizedBox(height: 16),
-                  Text('No outstanding fees',
+                  Text(context.l10n.noOutstandingFees,
                       style: theme.textTheme.titleMedium),
                 ],
               ),
@@ -73,7 +75,7 @@ class FeeBalanceScreen extends ConsumerWidget {
                 color: theme.colorScheme.primaryContainer,
                 child: Column(
                   children: [
-                    Text('Total Outstanding',
+                    Text(context.l10n.totalOutstanding,
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 4),
                     Text(
@@ -138,7 +140,7 @@ class _InvoiceCard extends StatelessWidget {
               children: [
                 Text(invoice.invoiceNumber, style: theme.textTheme.titleSmall),
                 Chip(
-                  label: Text(invoice.status.toUpperCase(),
+                  label: Text(localizedInvoiceStatus(context, invoice.status),
                       style: const TextStyle(fontSize: 11)),
                   backgroundColor:
                       isOverdue ? Colors.red.shade100 : Colors.orange.shade100,
@@ -168,7 +170,10 @@ class _InvoiceCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Balance Due', style: theme.textTheme.bodySmall),
+                    Text(
+                      context.l10n.balanceDue,
+                      style: theme.textTheme.bodySmall,
+                    ),
                     Text(
                       fmt.format(invoice.balance),
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -183,7 +188,7 @@ class _InvoiceCard extends StatelessWidget {
                       ? onPayPressed
                       : null,
                   icon: const Icon(Icons.phone_android, size: 18),
-                  label: const Text('Pay via M-Pesa'),
+                  label: Text(context.l10n.payViaMpesa),
                 ),
               ],
             ),

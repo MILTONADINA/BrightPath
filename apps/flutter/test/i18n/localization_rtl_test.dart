@@ -5,9 +5,7 @@
 //   2. A MaterialApp configured with the Arabic locale resolves a right-to-left
 //      Directionality at runtime (mirrors BrightPathApp's builder), and English
 //      resolves left-to-right.
-//   3. The three newly added locales (Hausa, Yoruba, Amharic) are registered in
-//      supportedLocales and resolve through AppLocalizations with their
-//      (pending) English fallback values.
+//   3. Hausa, Yoruba, and Amharic are registered with translated values.
 //   4. The LoginScreen exposes Semantics labels on key interactive widgets for
 //      TalkBack / VoiceOver.
 
@@ -82,7 +80,8 @@ void main() {
     });
 
     test('Arabic with a country subtag still resolves to RTL', () {
-      expect(textDirectionForLocale(const Locale('ar', 'EG')), TextDirection.rtl);
+      expect(
+          textDirectionForLocale(const Locale('ar', 'EG')), TextDirection.rtl);
     });
   });
 
@@ -118,21 +117,16 @@ void main() {
 
   group('supportedLocales registration', () {
     test('all seven languages are registered', () {
-      final codes = AppLocalizations.supportedLocales
-          .map((l) => l.languageCode)
-          .toSet();
-      expect(codes, containsAll(<String>['en', 'fr', 'sw', 'ar', 'ha', 'yo', 'am']));
+      final codes =
+          AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet();
+      expect(codes,
+          containsAll(<String>['en', 'fr', 'sw', 'ar', 'ha', 'yo', 'am']));
     });
 
-    test('new locales resolve with English fallback values (pending translation)',
-        () {
-      // ha / yo / am ship English placeholder values until professional
-      // translators provide content — assert the fallback is in place.
-      for (final code in <String>['ha', 'yo', 'am']) {
-        final l10n = lookupAppLocalizations(Locale(code));
-        expect(l10n.login, 'Log in', reason: 'locale $code fallback');
-        expect(l10n.attendance, 'Attendance', reason: 'locale $code fallback');
-      }
+    test('new locales resolve translated values', () {
+      expect(lookupAppLocalizations(const Locale('ha')).attendance, 'Halarta');
+      expect(lookupAppLocalizations(const Locale('yo')).attendance, 'Wíwà');
+      expect(lookupAppLocalizations(const Locale('am')).attendance, 'መገኘት');
     });
   });
 

@@ -1,18 +1,16 @@
+import {
+  beginProvisioningCleanup,
+  completeProvisioningCleanup,
+} from "./provisioning-cleanup-audit.ts";
+
 export interface CleanupResult {
+  data?: Array<{ id?: string }> | { id?: string } | null;
   error?: unknown;
 }
 
 export interface ProvisioningCleanupClient {
-  from(table: string): {
-    delete(): {
-      eq(column: string, value: string): {
-        eq(
-          column: string,
-          value: string,
-        ): PromiseLike<CleanupResult>;
-      };
-    };
-  };
+  // deno-lint-ignore no-explicit-any
+  from(table: string): any;
   auth: {
     admin: {
       deleteUser(userId: string): PromiseLike<CleanupResult>;
@@ -45,9 +43,10 @@ export class ProvisioningRollbackError extends Error {
 
 /**
  * Remove only the rows known to have been created by the current provisioning
- * attempt. Public-table deletes are doubly scoped by the fresh auth id and the
- * caller-derived tenant. Auth is last so FK cascades cannot race the explicit
- * dependent-row cleanup.
+ * attempt. A durable repair item is written first, then auth deletion gates all
+ * public cleanup: if auth rejects, the tenant rows remain coherent and the
+ * email is not left occupied by a rowless identity. Public-table deletes are
+ * doubly scoped by the fresh auth id and the caller-derived tenant.
  *
  * supabase-js resolves failed writes as `{ error }`; it does not throw. Every
  * result is therefore inspected, and a failed step never prevents the later
@@ -67,6 +66,25 @@ export async function rollbackProvisionedUser(
       .delete()
       .eq(idColumn, userId)
       .eq("tenant_id", tenantId);
+
+  let auditId: string;
+  try {
+    auditId = await beginProvisioningCleanup(client, resources);
+  } catch {
+    throw new ProvisioningRollbackError(["cleanup_audit"]);
+  }
+
+  // Auth is the irreversible gate. If it cannot be removed, stop before
+  // deleting any tenant rows; the unresolved audit remains a durable repair
+  // item and the existing email still belongs to a coherent account.
+  try {
+    const authResult = await client.auth.admin.deleteUser(userId);
+    if (authResult?.error) {
+      throw new Error("auth delete failed");
+    }
+  } catch {
+    throw new ProvisioningRollbackError(["auth"]);
+  }
 
   const steps: CleanupStep[] = [];
   if (resources.student) {
@@ -105,11 +123,6 @@ export async function rollbackProvisionedUser(
       run: () => scopedDelete("profiles", "id"),
     });
   }
-  steps.push({
-    name: "auth",
-    run: () => client.auth.admin.deleteUser(userId),
-  });
-
   const failures: string[] = [];
   for (const step of steps) {
     try {
@@ -121,5 +134,10 @@ export async function rollbackProvisionedUser(
   }
   if (failures.length > 0) {
     throw new ProvisioningRollbackError(failures);
+  }
+  try {
+    await completeProvisioningCleanup(client, auditId, tenantId);
+  } catch {
+    throw new ProvisioningRollbackError(["cleanup_audit_resolution"]);
   }
 }

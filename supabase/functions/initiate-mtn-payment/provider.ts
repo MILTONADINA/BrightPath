@@ -28,6 +28,16 @@ type Fetcher = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+export class MtnProviderRequestError extends Error {
+  constructor(
+    message: string,
+    readonly collectionMayExist: boolean,
+  ) {
+    super(message);
+    this.name = "MtnProviderRequestError";
+  }
+}
+
 /** Resolve the documented provider contract without defaulting credentials. */
 export function resolveMtnProviderConfig(
   env: MtnProviderEnv,
@@ -73,44 +83,72 @@ export async function sendMtnRequestToPay(
   request: MtnRequestToPay,
 ): Promise<Response> {
   const baseUrl = mtnBaseUrl(config.environment);
-  const tokenResponse = await fetcher(`${baseUrl}/collection/token/`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${btoa(`${config.apiUser}:${config.apiKey}`)}`,
-      "Ocp-Apim-Subscription-Key": config.subscriptionKey,
-    },
-  });
+  let tokenResponse: Response;
+  try {
+    tokenResponse = await fetcher(`${baseUrl}/collection/token/`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${config.apiUser}:${config.apiKey}`)}`,
+        "Ocp-Apim-Subscription-Key": config.subscriptionKey,
+      },
+    });
+  } catch (error) {
+    throw new MtnProviderRequestError(
+      `MTN token exchange failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      false,
+    );
+  }
   if (!tokenResponse.ok) {
-    throw new Error(`MTN token exchange failed (${tokenResponse.status})`);
+    throw new MtnProviderRequestError(
+      `MTN token exchange failed (${tokenResponse.status})`,
+      false,
+    );
   }
   const tokenPayload = await tokenResponse.json() as { access_token?: unknown };
   const accessToken = typeof tokenPayload.access_token === "string"
     ? tokenPayload.access_token.trim()
     : "";
   if (!accessToken) {
-    throw new Error("MTN token exchange returned no access token");
+    throw new MtnProviderRequestError(
+      "MTN token exchange returned no access token",
+      false,
+    );
   }
 
-  return await fetcher(`${baseUrl}/collection/v1_0/requesttopay`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "X-Reference-Id": request.externalId,
-      "X-Target-Environment": config.environment,
-      "Ocp-Apim-Subscription-Key": config.subscriptionKey,
-      "X-Callback-Url": config.callbackUrl,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      amount: String(request.amount),
-      currency: "UGX",
-      externalId: request.externalId,
-      payer: {
-        partyIdType: "MSISDN",
-        partyId: request.phoneNumber,
+  try {
+    return await fetcher(`${baseUrl}/collection/v1_0/requesttopay`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "X-Reference-Id": request.externalId,
+        "X-Target-Environment": config.environment,
+        "Ocp-Apim-Subscription-Key": config.subscriptionKey,
+        "X-Callback-Url": config.callbackUrl,
+        "Content-Type": "application/json",
       },
-      payerMessage: request.payerMessage,
-      payeeNote: request.payeeNote,
-    }),
-  });
+      body: JSON.stringify({
+        amount: String(request.amount),
+        currency: "UGX",
+        externalId: request.externalId,
+        payer: {
+          partyIdType: "MSISDN",
+          partyId: request.phoneNumber,
+        },
+        payerMessage: request.payerMessage,
+        payeeNote: request.payeeNote,
+      }),
+    });
+  } catch (error) {
+    // A lost response after request dispatch is ambiguous: MTN may have accepted
+    // the stable X-Reference-Id. Keep the pre-provider pending reservation so a
+    // retry cannot mint a second live collection prompt.
+    throw new MtnProviderRequestError(
+      `MTN request-to-pay response was lost: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      true,
+    );
+  }
 }

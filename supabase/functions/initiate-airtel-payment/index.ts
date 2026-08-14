@@ -3,7 +3,11 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import {
+  requireExactSubscriptionReservationWrite,
+  reserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
@@ -219,42 +223,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // --- 2-minute cooldown: prevent duplicate payment initiation ---
-    const supabaseUrlCooldown = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKeyCooldown = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const cooldownClient = createClient(
-      supabaseUrlCooldown,
-      supabaseKeyCooldown,
-    );
-
-    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
-    // never the student-fee `payments` table.
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: recentPending } = await cooldownClient
-      .from("subscription_payments")
-      .select("id, created_at")
-      .eq("invoice_id", invoice_id)
-      .eq("status", "pending")
-      .gte("created_at", twoMinutesAgo)
-      .limit(1)
-      .maybeSingle();
-
-    if (recentPending) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
-        }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     // Format phone number for Airtel (remove leading 0, add country code)
     const formattedPhone = formatAirtelPhone(phone_number);
 
@@ -288,32 +256,103 @@ serve(async (req: Request) => {
       );
     }
 
+    // Airtel accepts this caller-generated ID and returns it in the webhook, so
+    // persist it before dispatch. A tenant/invoice lock plus the pending row is
+    // provider-neutral: M-Pesa, MTN, or Airtel attempts all block each other.
+    const transactionId = `TXN${crypto.randomUUID()}`;
+    const reservation = await reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
+      tenantId: userTenantId,
+      invoiceId: invoice_id,
+      amount: Math.round(amount),
+      currency: "KES",
+      paymentMethod: "airtel_money",
+      paymentReference: transactionId,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(1),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
+    });
+    if (!reservation.allowed) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "A payment for this invoice is already being processed. Reconcile it before retrying.",
+          code: "PAYMENT_COOLDOWN",
+        }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const reservedPayment = reservation.value;
+    const retireDefiniteFailure = async (context: string) => {
+      const result = await supabase
+        .from("subscription_payments")
+        .update({ status: "failed", processed_at: new Date().toISOString() })
+        .eq("id", reservedPayment.id)
+        .eq("tenant_id", userTenantId)
+        .eq("payment_reference", transactionId)
+        .eq("status", "pending")
+        .select("id");
+      requireExactSubscriptionReservationWrite(
+        result,
+        reservedPayment.id,
+        context,
+      );
+    };
+
     // Production: Get access token
     const baseUrl = environment === "production"
       ? "https://openapi.airtel.africa"
       : "https://openapiuat.airtel.africa";
 
-    const tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        client_id: clientId,
-        client_secret: clientSecret,
-        grant_type: "client_credentials",
-      }),
-    });
+    let tokenResponse: Response;
+    try {
+      tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: "client_credentials",
+        }),
+      });
+    } catch (error) {
+      await retireDefiniteFailure("Airtel token request failed");
+      throw error;
+    }
 
     if (!tokenResponse.ok) {
+      await retireDefiniteFailure("Airtel token request was rejected");
       throw new Error("Failed to get Airtel access token");
     }
 
-    const { access_token } = await tokenResponse.json();
+    let access_token: string;
+    try {
+      ({ access_token } = await tokenResponse.json());
+    } catch (error) {
+      await retireDefiniteFailure("Airtel token response was invalid");
+      throw error;
+    }
 
     // Initiate collection request
-    // R48: crypto-random (not `TXN${Date.now()}`) — a millisecond reference
-    // collides across concurrent initiations (webhook 2-row match → money
-    // collected, never credited) and is guessable.
-    const transactionId = `TXN${crypto.randomUUID()}`;
+    // A thrown fetch or unreadable response after dispatch is ambiguous. Keep
+    // the pre-provider reservation pending so a retry cannot double-prompt.
     const collectionResponse = await fetch(`${baseUrl}/merchant/v1/payments/`, {
       method: "POST",
       headers: {
@@ -341,58 +380,9 @@ serve(async (req: Request) => {
     const collectionData = await collectionResponse.json();
 
     if (collectionData.status?.code !== "200") {
+      await retireDefiniteFailure("Airtel collection request was rejected");
       throw new Error(
         collectionData.status?.message || "Collection request failed",
-      );
-    }
-
-    // R10-11: the Airtel collection request is now LIVE. supabase-js .insert()
-    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
-    // bare unchecked insert would silently lose the pending row while still
-    // returning success — the payer confirms, money is collected, and
-    // airtel-webhook later returns "Payment not found" with nothing to
-    // reconcile. Mirror the round-7 finance-momo two-phase guard: capture the
-    // error, log the orphaned reference, and surface a failure instead of a
-    // false success.
-    const pendingInsert = await supabase
-      .from("subscription_payments")
-      .insert({
-        invoice_id,
-        // Store the SAME rounded value that was charged to the provider
-        // (Airtel collection above uses transaction.amount = Math.round(amount)).
-        // Storing the unrounded fractional `amount` here made airtel-webhook's
-        // reconcileSubscription reject the genuine callback, because the
-        // callback mirrors the rounded charged value and
-        // Math.abs(callbackAmount - pendingSub.amount) > 0.01.
-        amount: Math.round(amount),
-        currency: "KES",
-        payment_method: "airtel_money",
-        payment_reference: transactionId,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "Airtel collection",
-      invoiceId: invoice_id,
-      tenantId: userTenantId,
-      reference: transactionId,
-    });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
-      return new Response(
-        JSON.stringify({
-          error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: transactionId,
-        }),
-        {
-          status: 502,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
       );
     }
 

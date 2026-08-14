@@ -4,6 +4,7 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   type MtnProviderConfig,
+  MtnProviderRequestError,
   resolveMtnProviderConfig,
   sendMtnRequestToPay,
 } from "./provider.ts";
@@ -127,8 +128,47 @@ Deno.test("a token response without an access token fails closed", async () => {
   const calls: FetchCall[] = [];
   await assertRejects(
     () => sendMtnRequestToPay(fakeMtn(calls, {}), CONFIG, REQUEST),
-    Error,
+    MtnProviderRequestError,
     "access token",
   );
   assertEquals(calls.length, 1);
+});
+
+Deno.test("token failure is definitely pre-collection but a lost request response is ambiguous", async () => {
+  const tokenFailure = await assertRejects(
+    () =>
+      sendMtnRequestToPay(
+        () => Promise.reject(new Error("token network down")),
+        CONFIG,
+        REQUEST,
+      ),
+    MtnProviderRequestError,
+    "token network down",
+  );
+  assertEquals(tokenFailure.collectionMayExist, false);
+
+  let calls = 0;
+  const requestFailure = await assertRejects(
+    () =>
+      sendMtnRequestToPay(
+        () => {
+          calls += 1;
+          if (calls === 1) {
+            return Promise.resolve(
+              new Response(JSON.stringify({ access_token: "token" }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+              }),
+            );
+          }
+          return Promise.reject(new Error("response lost"));
+        },
+        CONFIG,
+        REQUEST,
+      ),
+    MtnProviderRequestError,
+    "response lost",
+  );
+  assertEquals(requestFailure.collectionMayExist, true);
+  assertEquals(calls, 2);
 });

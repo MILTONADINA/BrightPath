@@ -2,7 +2,11 @@
 // Integrates with Safaricom Daraja API for STK Push
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import {
+  requireExactSubscriptionReservationWrite,
+  reserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
 import { resolveMpesaCallbackUrl } from "./callback-url.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
@@ -171,7 +175,10 @@ serve(async (req: Request) => {
           error: "Could not verify prior payments; please retry",
           code: "PAYMENT_PRECHECK_FAILED",
         }),
-        { status: 503, headers: { ...cors, "Content-Type": "application/json" } },
+        {
+          status: 503,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
       );
     }
     const alreadyPaid = (priorPaid ?? []).reduce(
@@ -186,7 +193,10 @@ serve(async (req: Request) => {
           error: "Invoice is already fully paid",
           code: "INVOICE_NOT_PAYABLE",
         }),
-        { status: 409, headers: { ...cors, "Content-Type": "application/json" } },
+        {
+          status: 409,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
       );
     }
 
@@ -210,56 +220,18 @@ serve(async (req: Request) => {
       );
     }
 
-    // --- Double-tap prevention ---
-    // Block duplicate STK Push for the same invoice within 2 minutes.
-    // Prevents parents from accidentally initiating two payments.
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
-    // It writes to `subscription_payments` (NOT the student-fee `payments`
-    // table). Student fee payments use the backend /finance/* gateway path.
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: recentPending } = await supabase
-      .from("subscription_payments")
-      .select("id")
-      .eq("invoice_id", invoice_id)
-      .eq("status", "pending")
-      .gte("created_at", twoMinutesAgo)
-      .limit(1);
-
-    if (recentPending && recentPending.length > 0) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
-          code: "PAYMENT_COOLDOWN",
-        }),
-        {
-          status: 429,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    // Format phone number (ensure 254XXXXXXXXX format)
-    const formattedPhone = formatPhoneNumber(phone_number);
-
-    // Get M-Pesa credentials from environment
+    // Get M-Pesa credentials before reserving a payment attempt. Missing config
+    // is a definite pre-provider failure and must not consume a durable slot.
     const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
     const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
     const passkey = Deno.env.get("MPESA_PASSKEY");
-    const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379"; // Sandbox default
+    const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379";
     const callbackUrl = resolveMpesaCallbackUrl(
       Deno.env.get("MPESA_CALLBACK_URL"),
       Deno.env.get("MPESA_WEBHOOK_SECRET"),
     );
     const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
-    // Fail-closed when the provider is not configured. We never fabricate a
-    // success or insert a fabricated payment row (mirrors the backend
-    // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
     if (!consumerKey || !consumerSecret || !callbackUrl) {
       console.error(
         "[initiate-mpesa-payment] M-Pesa credentials or callback URL not configured correctly — failing closed",
@@ -276,6 +248,72 @@ serve(async (req: Request) => {
       );
     }
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Atomically insert a provider-neutral pending row BEFORE any Daraja call.
+    // The per-tenant/invoice identifier lock serializes every mobile-money
+    // provider; the durable pending row continues blocking after the lock is
+    // released, including when a provider response is lost.
+    const localReference = `mpesa-reservation:${crypto.randomUUID()}`;
+    const reservation = await reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
+      tenantId: userTenantId,
+      invoiceId: invoice_id,
+      amount: Math.round(amount),
+      currency: "KES",
+      paymentMethod: "mpesa",
+      paymentReference: localReference,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(1),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
+    });
+    if (!reservation.allowed) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "A payment for this invoice is already being processed. Reconcile it before retrying.",
+          code: "PAYMENT_COOLDOWN",
+        }),
+        {
+          status: 429,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
+      );
+    }
+    const reservedPayment = reservation.value;
+
+    // Format phone number (ensure 254XXXXXXXXX format)
+    const formattedPhone = formatPhoneNumber(phone_number);
+
+    const retireDefiniteFailure = async (context: string) => {
+      const result = await supabase
+        .from("subscription_payments")
+        .update({ status: "failed", processed_at: new Date().toISOString() })
+        .eq("id", reservedPayment.id)
+        .eq("tenant_id", userTenantId)
+        .eq("payment_reference", localReference)
+        .eq("status", "pending")
+        .select("id");
+      requireExactSubscriptionReservationWrite(
+        result,
+        reservedPayment.id,
+        context,
+      );
+    };
+
     // Production mode - call Daraja API
     const baseUrl = environment === "production"
       ? "https://api.safaricom.co.ke"
@@ -283,21 +321,34 @@ serve(async (req: Request) => {
 
     // Step 1: Get access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
-    const tokenResponse = await fetch(
-      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Basic ${authString}`,
+    let tokenResponse: Response;
+    try {
+      tokenResponse = await fetch(
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Basic ${authString}`,
+          },
         },
-      },
-    );
+      );
+    } catch (error) {
+      await retireDefiniteFailure("M-Pesa token request failed");
+      throw error;
+    }
 
     if (!tokenResponse.ok) {
+      await retireDefiniteFailure("M-Pesa token request was rejected");
       throw new Error("Failed to get M-Pesa access token");
     }
 
-    const tokenData: MpesaTokenResponse = await tokenResponse.json();
+    let tokenData: MpesaTokenResponse;
+    try {
+      tokenData = await tokenResponse.json();
+    } catch (error) {
+      await retireDefiniteFailure("M-Pesa token response was invalid");
+      throw error;
+    }
     const accessToken = tokenData.access_token;
 
     // Step 2: Generate timestamp and password
@@ -320,6 +371,9 @@ serve(async (req: Request) => {
       TransactionDesc: description || "School Fee Payment",
     };
 
+    // A thrown fetch / unreadable response after dispatch is ambiguous: Daraja
+    // may have accepted the prompt. Leave the reservation pending so a retry
+    // cannot create a second live prompt.
     const stkResponse = await fetch(
       `${baseUrl}/mpesa/stkpush/v1/processrequest`,
       {
@@ -335,58 +389,26 @@ serve(async (req: Request) => {
     const stkData: StkPushResponse = await stkResponse.json();
 
     if (stkData.ResponseCode !== "0") {
+      await retireDefiniteFailure("M-Pesa STK request was rejected");
       throw new Error(stkData.ResponseDescription || "STK Push failed");
     }
 
-    // Store pending transaction (reuse the service-role client from the
-    // double-tap guard above — re-declaring supabase/supabaseUrl in the same
-    // scope was a redeclaration error).
-    //
-    // R10-11: the STK push is now LIVE at Safaricom. supabase-js .insert()
-    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
-    // bare unchecked insert would silently lose the pending row while still
-    // returning success — the payer confirms, money is collected, and the
-    // webhook has no row to reconcile against ("No pending payment found").
-    // Mirror the round-7 finance-momo two-phase guard: capture the error,
-    // log the orphaned reference for manual reconciliation, and surface a
-    // failure instead of a false success.
-    const pendingInsert = await supabase
+    // Replace the local reservation reference with the provider callback key.
+    // If this write is indeterminate the local row stays pending and blocks a
+    // duplicate; the returned CheckoutRequestID is logged by the outer error.
+    const referenceUpdate = await supabase
       .from("subscription_payments")
-      .insert({
-        invoice_id,
-        // R62-02: store the SAME rounded value that was charged to Daraja
-        // (Amount: Math.round(amount) above). Storing the unrounded fractional
-        // total here disagrees with the charge by up to ~1 unit on every
-        // fractional-total invoice — the sibling MTN/Airtel initiators were
-        // aligned to the rounded store in round 59.
-        amount: Math.round(amount),
-        currency: "KES",
-        payment_method: "mpesa",
-        payment_reference: stkData.CheckoutRequestID,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "M-Pesa STK push",
-      invoiceId: invoice_id,
-      tenantId: userTenantId,
-      reference: stkData.CheckoutRequestID,
-    });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
-      return new Response(
-        JSON.stringify({
-          error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: stkData.CheckoutRequestID,
-        }),
-        {
-          status: 502,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
+      .update({ payment_reference: stkData.CheckoutRequestID })
+      .eq("id", reservedPayment.id)
+      .eq("tenant_id", userTenantId)
+      .eq("payment_reference", localReference)
+      .eq("status", "pending")
+      .select("id");
+    requireExactSubscriptionReservationWrite(
+      referenceUpdate,
+      reservedPayment.id,
+      `M-Pesa reference handoff ${stkData.CheckoutRequestID}`,
+    );
 
     return new Response(
       JSON.stringify({

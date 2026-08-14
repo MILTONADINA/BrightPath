@@ -3,10 +3,18 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import {
+  requireExactSubscriptionReservationWrite,
+  reserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
 import { isMtnSupportedCurrency } from "./currency-guard.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
-import { resolveMtnProviderConfig, sendMtnRequestToPay } from "./provider.ts";
+import {
+  MtnProviderRequestError,
+  resolveMtnProviderConfig,
+  sendMtnRequestToPay,
+} from "./provider.ts";
 
 interface MtnRequest {
   phone_number: string;
@@ -219,40 +227,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // --- 2-minute cooldown: prevent duplicate payment initiation ---
-    const cooldownClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-
-    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
-    // never the student-fee `payments` table.
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: recentPending } = await cooldownClient
-      .from("subscription_payments")
-      .select("id, created_at")
-      .eq("invoice_id", invoice_id)
-      .eq("status", "pending")
-      .gte("created_at", twoMinutesAgo)
-      .limit(1)
-      .maybeSingle();
-
-    if (recentPending) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
-        }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     const providerConfig = resolveMtnProviderConfig({
       MTN_SUBSCRIPTION_KEY: Deno.env.get("MTN_SUBSCRIPTION_KEY"),
       MTN_API_USER: Deno.env.get("MTN_API_USER"),
@@ -288,72 +262,91 @@ serve(async (req: Request) => {
       );
     }
 
-    // R48: a crypto-random UUID (not `TXN${Date.now()}`) — a millisecond
-    // reference collides across concurrent/cross-tenant initiations (the webhook
-    // .maybeSingle() then errors on a 2-row match → money collected, never
-    // credited) and is guessable. A UUID is also the valid X-Reference-Id shape.
+    // MTN accepts this caller-generated X-Reference-Id, so persist it before
+    // dispatch. The lock/pending-row pair is provider-neutral across all mobile
+    // money initiators for the tenant invoice.
     const externalId = crypto.randomUUID();
-
-    const response = await sendMtnRequestToPay(fetch, providerConfig, {
-      externalId,
-      amount: Math.round(amount),
-      phoneNumber: formattedPhone,
-      payerMessage: reference || "School Fee Payment",
-      payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
-    });
-
-    if (!response.ok && response.status !== 202) {
-      const errorData = await response.text();
-      throw new Error(`MTN API error: ${errorData}`);
-    }
-
-    // R10-11: the MTN request-to-pay is now LIVE. supabase-js .insert()
-    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
-    // bare unchecked insert would silently lose the pending row while still
-    // returning success — the payer confirms, money is collected, and
-    // mtn-webhook later returns "Payment not found" with nothing to reconcile.
-    // Mirror the round-7 finance-momo two-phase guard: capture the error, log
-    // the orphaned reference, and surface a failure instead of a false success.
-    const pendingInsert = await supabase
-      .from("subscription_payments")
-      .insert({
-        invoice_id,
-        // Store the SAME rounded value that was charged to the provider
-        // (MTN request-to-pay above uses String(Math.round(amount))). Storing
-        // the unrounded fractional `amount` here made mtn-webhook's
-        // reconcileSubscription reject the genuine callback, because the
-        // callback mirrors the rounded charged value and
-        // Math.abs(callbackAmount - pendingSub.amount) > 0.01.
-        amount: Math.round(amount),
-        currency: "UGX",
-        payment_method: "mtn_mobile_money",
-        payment_reference: externalId,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "MTN request-to-pay",
-      invoiceId: invoice_id,
+    const reservation = await reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
-      reference: externalId,
+      invoiceId: invoice_id,
+      amount: Math.round(amount),
+      currency: "UGX",
+      paymentMethod: "mtn_mobile_money",
+      paymentReference: externalId,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(1),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
     });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
+    if (!reservation.allowed) {
       return new Response(
         JSON.stringify({
           error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: externalId,
+            "A payment for this invoice is already being processed. Reconcile it before retrying.",
+          code: "PAYMENT_COOLDOWN",
         }),
         {
-          status: 502,
+          status: 429,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
           },
         },
       );
+    }
+    const reservedPayment = reservation.value;
+    const retireDefiniteFailure = async (context: string) => {
+      const result = await supabase
+        .from("subscription_payments")
+        .update({ status: "failed", processed_at: new Date().toISOString() })
+        .eq("id", reservedPayment.id)
+        .eq("tenant_id", userTenantId)
+        .eq("payment_reference", externalId)
+        .eq("status", "pending")
+        .select("id");
+      requireExactSubscriptionReservationWrite(
+        result,
+        reservedPayment.id,
+        context,
+      );
+    };
+
+    let response: Response;
+    try {
+      response = await sendMtnRequestToPay(fetch, providerConfig, {
+        externalId,
+        amount: Math.round(amount),
+        phoneNumber: formattedPhone,
+        payerMessage: reference || "School Fee Payment",
+        payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
+      });
+    } catch (error) {
+      if (
+        error instanceof MtnProviderRequestError &&
+        !error.collectionMayExist
+      ) {
+        await retireDefiniteFailure("MTN pre-collection request failed");
+      }
+      // A lost request-to-pay response is ambiguous. Its stable externalId row
+      // stays pending and prevents a duplicate prompt until reconciled.
+      throw error;
+    }
+
+    if (!response.ok && response.status !== 202) {
+      const errorData = await response.text();
+      await retireDefiniteFailure("MTN request-to-pay was rejected");
+      throw new Error(`MTN API error: ${errorData}`);
     }
 
     return new Response(

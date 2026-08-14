@@ -24,9 +24,11 @@ describe('PaymentsGatewayController', () => {
     service = {
       findByReference: jest.fn().mockResolvedValue({ id: 'pay-1' }),
       airtelInitiate: jest.fn().mockResolvedValue({ id: 'pay-2' }),
-      stripeRefund: jest
-        .fn()
-        .mockResolvedValue({ success: true, refund_id: 're_1' }),
+      stripeRefund: jest.fn().mockResolvedValue({
+        success: true,
+        refund_id: 're_1',
+        status: 'completed',
+      }),
     } as unknown as jest.Mocked<PaymentsGatewayService>;
     bank = {
       bankInitiate: jest.fn().mockResolvedValue({ id: 'pay-3' }),

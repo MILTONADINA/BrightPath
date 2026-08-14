@@ -236,7 +236,7 @@ describe('StripeGateway', () => {
       });
 
       mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_001' },
+        data: { success: true, refund_id: 'ref_001', status: 'completed' },
       });
 
       const result = await gateway.refund('p1');
@@ -259,7 +259,7 @@ describe('StripeGateway', () => {
       });
 
       mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_002' },
+        data: { success: true, refund_id: 'ref_002', status: 'completed' },
       });
 
       const result = await gateway.refund('p2', 2500);
@@ -269,6 +269,65 @@ describe('StripeGateway', () => {
         '/payments/stripe/refund',
         expect.objectContaining({ amount: 2500 })
       );
+    });
+
+    it('reports an accepted asynchronous refund as pending, not completed', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          id: 'p-pending-731',
+          amount: 1000,
+          payment_reference: 'pi_pending_731',
+          metadata: null,
+          status: 'completed',
+        },
+      });
+      mockPost.mockResolvedValue({
+        data: {
+          success: true,
+          refund_id: 're_pending_731',
+          status: 'pending',
+        },
+      });
+
+      const result = await gateway.refund('p-pending-731', 731.25);
+
+      expect(result).toEqual({
+        success: true,
+        refundId: 're_pending_731',
+        amount: 731.25,
+        status: 'pending',
+      });
+      expect(mockPatch).not.toHaveBeenCalled();
+    });
+
+    it('preserves a provider-declined refund as failed instead of opening a manual request', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          id: 'p-failed-419',
+          amount: 1000,
+          payment_reference: 'pi_failed_419',
+          metadata: null,
+          status: 'completed',
+        },
+      });
+      mockPost.mockResolvedValue({
+        data: {
+          success: false,
+          refund_id: 're_failed_419',
+          status: 'failed',
+          failure_reason: 'lost_or_stolen_card',
+        },
+      });
+
+      const result = await gateway.refund('p-failed-419', 419.87);
+
+      expect(result).toEqual({
+        success: false,
+        refundId: 're_failed_419',
+        amount: 419.87,
+        status: 'failed',
+      });
+      expect(mockPatch).not.toHaveBeenCalled();
     });
 
     it('falls back to refund_requested status when endpoint not available', async () => {

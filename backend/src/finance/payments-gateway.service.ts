@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
@@ -11,6 +10,11 @@ import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
 import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
+import {
+  FAILED_REFUND_RESULT,
+  issueStripeRefund,
+  type RefundResult,
+} from './stripe-refund-provider.helper';
 
 type PaymentByReference = {
   id: string;
@@ -19,7 +23,6 @@ type PaymentByReference = {
   payment_reference: string | null;
   updated_at: string;
 } | null;
-type RefundResult = { success: boolean; refund_id: string };
 type AirtelResult = { id: string; transactionId?: string; error?: string };
 
 /**
@@ -140,7 +143,7 @@ export class PaymentsGatewayService {
     dto: StripeRefundDto,
     operationId?: string,
   ): Promise<RefundResult> {
-    const fail: RefundResult = { success: false, refund_id: '' };
+    const fail = FAILED_REFUND_RESULT;
     // A caller-supplied logical operation id is the only way to distinguish a
     // retry from a separate equal-amount partial refund. Fail closed rather
     // than let either case move the wrong amount of money.
@@ -168,33 +171,20 @@ export class PaymentsGatewayService {
         `Refund amount cannot be represented exactly in ${pay.currency ?? 'the payment currency'}`,
       );
     }
-    let refundId = '';
     try {
-      const res = await axios.post(
-        'https://api.stripe.com/v1/refunds',
-        refundRequest.body,
-        {
-          headers: {
-            Authorization: `Bearer ${cfg.secret_key as string}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Idempotency-Key': refundRequest.idempotencyKey,
-          },
-          timeout: 15000,
-        },
-      );
-      refundId = (res.data as { id?: string }).id ?? '';
+      return await issueStripeRefund(this.prisma, {
+        tenantId: t,
+        paymentId: pay.id,
+        secretKey: cfg.secret_key as string,
+        body: refundRequest.body,
+        idempotencyKey: refundRequest.idempotencyKey,
+        requestedAmount: dto.amount,
+      });
     } catch (err) {
       this.logger.error(
         `Stripe refund failed for payment ${pay.id} (tenant ${t}): ${(err as Error)?.message ?? err}`,
       );
       return fail;
     }
-    if (!refundId) return fail;
-    // Do NOT mutate the local ledger here. A partial refund must leave the row
-    // `completed` so charge.refunded can match it and book its cumulative delta.
-    // The old eager write set every partial to terminal `refunded`; the webhook
-    // then matched no row, later partials dead-ended, and completed-payment
-    // reports dropped the whole capture instead of only the refunded portion.
-    return { success: true, refund_id: refundId };
   }
 }

@@ -130,18 +130,20 @@ export class StripeGateway implements PaymentGateway {
             const { data } = await backendApi.post<{
                 success: boolean;
                 refund_id: string;
+                status: 'pending' | 'completed' | 'failed';
+                failure_reason?: string;
             }>('/payments/stripe/refund', {
                 payment_intent_id: payment.payment_reference,
                 amount: refundAmount,
                 transactionId,
             });
 
-            if (data?.success) {
+            if (data?.refund_id) {
                 return {
-                    success: true,
+                    success: data.success,
                     refundId: data.refund_id,
                     amount: refundAmount,
-                    status: 'completed',
+                    status: data.status,
                 };
             }
         } catch {

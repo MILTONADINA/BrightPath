@@ -135,7 +135,7 @@ describe('FinancialAnalytics', () => {
     const chart = screen.getByTestId('TrendChart').textContent || '';
     expect(chart).toContain('"value":150000');
     expect(chart).toContain('Apr');
-    expect(chart).toContain('Collections by Invoice Issue Month');
+    expect(chart).toContain('Collections by Settlement Month');
     // Static fabricated series must be gone
     expect(chart).not.toContain('920000');
   });

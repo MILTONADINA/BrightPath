@@ -15,6 +15,7 @@ import {
   netCompletedPaymentsByMethod,
   sumNetCompletedPayments,
 } from './net-payment-analytics.helper';
+import { NET_PAYMENT_AMOUNT_SQL } from './net-payment-amount-sql.helper';
 
 /**
  * Finance dashboard analytics — aggregates over invoices/payments in the exact
@@ -33,17 +34,19 @@ export class FinanceAnalyticsService {
     return u?.tenant_id ?? null;
   }
 
-  /** Revenue by month (last 12) — MonthlyRevenueTrend[]. */
+  /** Net collections by settlement month (last 12) — MonthlyRevenueTrend[]. */
   async monthlyRevenue(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.$queryRaw<MonthRow[]>(Prisma.sql`
-      SELECT to_char(date_trunc('month', issue_date), 'YYYY-MM') AS month,
-             COALESCE(SUM(amount_paid), 0) AS revenue,
-             COUNT(*)::int AS invoice_count,
-             COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_count
-      FROM invoices
-      WHERE tenant_id = ${t}::uuid AND deleted_at IS NULL
+      SELECT to_char(date_trunc('month', p.payment_date), 'YYYY-MM') AS month,
+             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue,
+             COUNT(DISTINCT p.invoice_id)::int AS invoice_count,
+             COUNT(*)::int AS paid_count
+      FROM payments p
+      WHERE p.tenant_id = ${t}::uuid
+        AND p.status = 'completed'
+        AND p.deleted_at IS NULL
       GROUP BY 1 ORDER BY 1 DESC LIMIT 12
     `);
     return rows

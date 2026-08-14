@@ -169,7 +169,7 @@ export function FinancialAnalytics() {
       {/* Charts */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <TrendChart
-          title="Collections by Invoice Issue Month"
+          title="Collections by Settlement Month"
           data={chartData}
         />
         <FeeCollectionCard />

@@ -33,19 +33,43 @@ describe('FinanceAnalyticsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('monthlyRevenue maps + chronologically re-orders the raw rows', async () => {
+  it('monthlyRevenue maps + chronologically re-orders settlement-month rows', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([
-      { month: '2026-05', revenue: '2000', invoice_count: 3, paid_count: 2 },
-      { month: '2026-04', revenue: '1000', invoice_count: 1, paid_count: 1 },
+      { month: '2026-05', revenue: '2713.27', invoice_count: 4, paid_count: 6 },
+      { month: '2026-04', revenue: '1109.41', invoice_count: 2, paid_count: 3 },
     ]);
     const res = await service.monthlyRevenue(U);
     expect(res[0]).toEqual({
       month: '2026-04',
-      revenue: 1000,
-      invoice_count: 1,
-      paid_count: 1,
+      revenue: 1109.41,
+      invoice_count: 2,
+      paid_count: 3,
     });
-    expect(res[1].revenue).toBe(2000);
+    expect(res[1]).toEqual({
+      month: '2026-05',
+      revenue: 2713.27,
+      invoice_count: 4,
+      paid_count: 6,
+    });
+  });
+
+  it('monthlyRevenue buckets cash by payment_date, never invoice issue_date', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    await service.monthlyRevenue(U);
+    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+
+    expect(sql).toContain("date_trunc('month', p.payment_date)");
+    expect(sql).not.toContain('issue_date');
+  });
+
+  it('monthlyRevenue preserves completed-only net collection accounting', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    await service.monthlyRevenue(U);
+    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+
+    expect(sql).toContain("p.status = 'completed'");
+    expect(sql).toContain("p.metadata->'refunded_amount'");
+    expect(sql).toContain("p.metadata->'manual_refunded_amount'");
   });
 
   it('mrr computes growth from current vs previous month', async () => {

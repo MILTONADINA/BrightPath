@@ -59,6 +59,8 @@ describe('useFinanceExport', () => {
     expect(result.current).toHaveProperty('setDateRange');
     expect(result.current).toHaveProperty('invoices');
     expect(result.current).toHaveProperty('isLoadingInvoices');
+    expect(result.current).toHaveProperty('invoicesError');
+    expect(result.current).toHaveProperty('refetchInvoices');
     expect(result.current).toHaveProperty('isLoadingPayments');
     expect(result.current).toHaveProperty('paymentsError');
     expect(result.current).toHaveProperty('refetchPayments');
@@ -109,6 +111,38 @@ describe('useFinanceExport', () => {
     expect(clickSpy).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Payment data is unavailable'));
     expect(toast.success).not.toHaveBeenCalledWith('Financial report exported successfully');
+  });
+
+  it('exposes invoice failure and blocks export instead of treating it as no data', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error('invoices offline'),
+    );
+    (fetchPaymentsForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    (toast.error as ReturnType<typeof vi.fn>).mockClear();
+    (toast.success as ReturnType<typeof vi.fn>).mockClear();
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoicesError).toBeInstanceOf(Error));
+    await act(async () => { await result.current.handleExport(); });
+
+    expect(clickSpy).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining('Invoice data is unavailable'),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith('No data to export');
+    expect(toast.success).not.toHaveBeenCalledWith('Financial report exported successfully');
+  });
+
+  it('preserves a genuine empty invoice result without inventing an outage', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    (fetchPaymentsForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.isLoadingInvoices).toBe(false));
+
+    expect(result.current.invoices).toEqual([]);
+    expect(result.current.invoicesError).toBeNull();
   });
 
   it('CSV export maps the flat backend fields (student name, paid amount, term)', async () => {

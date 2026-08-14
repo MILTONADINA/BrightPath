@@ -34,7 +34,12 @@ export function useFinanceExport() {
   const [exportFormat, setExportFormat] = useState<"excel" | "csv">("excel");
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
 
-  const { data: invoices, isLoading: isLoadingInvoices } = useQuery({
+  const {
+    data: invoices,
+    isLoading: isLoadingInvoices,
+    error: invoicesError,
+    refetch: refetchInvoices,
+  } = useQuery({
     queryKey: [
       "finance-export-invoices",
       profile?.school_id,
@@ -74,6 +79,10 @@ export function useFinanceExport() {
   });
 
   const handleExport = async () => {
+    if (invoicesError || isLoadingInvoices || invoices === undefined) {
+      toast.error("Invoice data is unavailable. Retry before exporting a complete report.");
+      return;
+    }
     if (paymentsError || isLoadingPayments || payments === undefined) {
       toast.error("Payment data is unavailable. Retry before exporting a complete report.");
       return;
@@ -271,6 +280,8 @@ export function useFinanceExport() {
     setDateRange,
     invoices,
     isLoadingInvoices,
+    invoicesError,
+    refetchInvoices,
     isLoadingPayments,
     paymentsError,
     refetchPayments,

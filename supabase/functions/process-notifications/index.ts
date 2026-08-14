@@ -40,7 +40,16 @@ const extendedCorsHeaders = (origin: string | null) => ({
     ", x-signature, x-timestamp",
 });
 
-serve(async (req: Request) => {
+export interface ProcessNotificationsDependencies {
+  // deno-lint-ignore no-explicit-any
+  supabase?: any;
+  hmacSecret?: string | null;
+}
+
+export const handleProcessNotifications = async (
+  req: Request,
+  dependencies: ProcessNotificationsDependencies = {},
+) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: extendedCorsHeaders(req.headers.get("origin")),
@@ -62,7 +71,9 @@ serve(async (req: Request) => {
     // all when the secret was unconfigured) spoof service-role notifications.
     const body = await req.text();
     const auth = await verifyHmacAuth(
-      Deno.env.get("WEBHOOK_HMAC_SECRET"),
+      dependencies.hmacSecret === undefined
+        ? Deno.env.get("WEBHOOK_HMAC_SECRET")
+        : dependencies.hmacSecret,
       req.headers.get("x-signature"),
       req.headers.get("x-timestamp"),
       body,
@@ -98,7 +109,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const supabase = createSupabaseClient(true);
+    const supabase = dependencies.supabase ?? createSupabaseClient(true);
 
     // Freshness alone does not prevent replay within the five-minute HMAC
     // window. Atomically reserve the exact authenticated timestamp/body before
@@ -239,4 +250,8 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) {
+  serve((req) => handleProcessNotifications(req));
+}

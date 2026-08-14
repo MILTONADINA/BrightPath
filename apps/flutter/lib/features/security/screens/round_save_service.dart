@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
@@ -103,7 +104,13 @@ class RoundSaveService {
 
     // Captured BEFORE the network attempt — the offline fallback below runs
     // after that await, by which point a shared device may have changed hands.
-    final authorId = _userIdProvider() ?? '';
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const RoundSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
 
     // Re-queues the SAME roundId offline so a committed-but-lost write dedupes.
     Future<RoundSaveResult> queueOffline(Object? cause) async {
@@ -113,14 +120,15 @@ class RoundSaveService {
           checkpoint: checkpoint,
           status: status,
           notes: notes,
-          authorId: authorId,
+          owner: owner,
         );
         return const RoundSaveResult(success: true, savedOffline: true);
       } catch (qe) {
         // Queue-full StateError carries the actionable guidance — surface it.
         return RoundSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
+          errorMessage:
+              qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
     }
@@ -145,16 +153,15 @@ class RoundSaveService {
   Future<void> _queueOffline({
     required String roundId,
     required String checkpoint,
-    required String authorId,
+    required SyncOwnerScope owner,
     String? status,
     String? notes,
   }) async {
-    final tenantId = _tenantIdProvider() ?? '';
     final op = SyncFieldPayloads.securityRoundOp(
       roundId: roundId,
       checkpoint: checkpoint,
-      tenantId: tenantId,
-      userId: authorId,
+      tenantId: owner.tenantId,
+      userId: owner.userId,
       // The on-device patrol time — replay may happen after reconnect and the
       // round must keep the time it was actually walked, not the sync time.
       roundTime: DateTime.now().toUtc().toIso8601String(),

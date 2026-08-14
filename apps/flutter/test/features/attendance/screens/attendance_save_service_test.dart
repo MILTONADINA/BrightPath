@@ -66,12 +66,14 @@ AttendanceSaveService _buildService({
   required _RecordingQueue queue,
   required bool isOnline,
   String? tenantId = 'tenant-1',
+  String? userId = 'teacher-a',
 }) {
   return AttendanceSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
+    userIdProvider: () => userId,
   );
 }
 
@@ -316,6 +318,7 @@ void main() {
       final op = queue.calls.single;
       expect(op.table, 'attendance_records');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'teacher-a');
       expect(op.type, SyncOperationType.create);
       // data must match SyncPushAttendanceDto exactly — no bulk keys.
       expect(op.data['id'], isNotNull);
@@ -446,7 +449,7 @@ void main() {
       expect(queue2.calls, isEmpty);
     });
 
-    test('uses empty string when tenant id is null', () async {
+    test('a missing owner fails closed without an unowned queue row', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(
@@ -455,12 +458,13 @@ void main() {
         isOnline: false,
         tenantId: null,
       );
-      await service.save(
+      final result = await service.save(
         classId: 'class-1',
         students: _students,
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
-      expect(queue.calls.first.tenantId, '');
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
     });
 
     test('op carries a random id and a stable (class,date) entityId', () async {
@@ -486,6 +490,47 @@ void main() {
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — connectivity drop → offline fallback',
       () {
+    test('[R101 dispose regression] fallback never re-reads disposed identity',
+        () async {
+      var disposed = false;
+      var tenantReads = 0;
+      var userReads = 0;
+      final queue = _RecordingQueue();
+      final service = AttendanceSaveService.withDeps(
+        apiPost: (_, __) async {
+          disposed = true;
+          throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: queue.enqueue,
+        tenantIdProvider: () {
+          tenantReads++;
+          if (disposed) throw StateError('disposed tenant read');
+          return 'tenant-before-dispose';
+        },
+        userIdProvider: () {
+          userReads++;
+          if (disposed) throw StateError('disposed user read');
+          return 'teacher-before-dispose';
+        },
+      );
+
+      final result = await service.save(
+        classId: 'class-1',
+        students: _students,
+        attendance: const {kS1: 'late', kS2: 'present', kS3: 'absent'},
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(tenantReads, 1);
+      expect(userReads, 1);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.tenantId, 'tenant-before-dispose');
+      expect(queue.calls.single.userId, 'teacher-before-dispose');
+      expect(queue.calls.single.data['entries'], hasLength(3));
+    });
+
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
@@ -531,7 +576,13 @@ void main() {
       final manager = SyncQueueManager(storage: FakeSecureStorage());
       await manager.init();
       for (var i = 0; i < SyncQueueManager.maxQueueSize; i++) {
-        await manager.enqueue(makeOp(id: 'op-$i', entityId: 'entity-$i'));
+        await manager.enqueue(
+          makeOp(
+            id: 'op-$i',
+            entityId: 'entity-$i',
+            userId: 'teacher-a',
+          ),
+        );
       }
 
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
@@ -540,6 +591,7 @@ void main() {
         isOnline: () => true,
         enqueueSync: manager.enqueue,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final result = await service.save(

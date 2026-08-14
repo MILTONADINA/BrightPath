@@ -6,6 +6,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
@@ -105,7 +106,13 @@ class AttendanceSaveService {
     // fallback runs after that await, and on a shared device the session can
     // have changed by then — stamping at enqueue time filed one teacher's
     // marks under whoever signed in next.
-    final authorId = _userIdProvider() ?? '';
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const AttendanceSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
     final studentStatuses = {
       for (final student in students)
         student.id: _normalizeAttendanceStatus(attendance[student.id]),
@@ -143,7 +150,7 @@ class AttendanceSaveService {
         dateStr,
         studentStatuses,
         baseUpdatedAt,
-        authorId,
+        owner,
       );
       return const AttendanceSaveResult(success: true, savedOffline: true);
     } catch (qe) {
@@ -160,9 +167,8 @@ class AttendanceSaveService {
     String date,
     Map<String, String> statuses,
     String? baseUpdatedAt,
-    String authorId,
+    SyncOwnerScope owner,
   ) async {
-    final tenantId = _tenantIdProvider() ?? '';
     // One op per (class, date) carrying every student's attendance status in
     // `entries`. The server upserts the parent record AND attendance_entries.
     // Only UUID student ids are queued: SyncAttendanceEntryDto is @IsUUID()
@@ -181,8 +187,8 @@ class AttendanceSaveService {
       classId: classId,
       date: date,
       studentStatuses: studentStatuses,
-      tenantId: tenantId,
-      userId: authorId,
+      tenantId: owner.tenantId,
+      userId: owner.userId,
       // F-023: when the roster load fetched the existing record's server
       // updated_at, send it so the server can detect a stale-write 409. Null on
       // a first offline create (no base version to compare against).

@@ -62,12 +62,14 @@ RoundSaveService _buildService({
   required _RecordingQueue queue,
   required bool isOnline,
   String? tenantId = 'tenant-1',
+  String? userId = 'guard-a',
 }) {
   return RoundSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
+    userIdProvider: () => userId,
   );
 }
 
@@ -173,6 +175,7 @@ void main() {
       final op = queue.calls.single;
       expect(op.table, 'security_rounds');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'guard-a');
       expect(op.type, SyncOperationType.create);
       // data must match SyncPushSecurityRoundDto exactly (snake_case).
       expect(op.data['id'], isNotNull);
@@ -185,7 +188,7 @@ void main() {
       expect(op.data.containsKey('officer_id'), isFalse);
     });
 
-    test('uses empty string when tenant id is null', () async {
+    test('a missing owner fails closed without an unowned queue row', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(
@@ -195,9 +198,11 @@ void main() {
         tenantId: null,
       );
 
-      await service.saveRound(checkpoint: 'Main Gate', status: 'clear');
+      final result =
+          await service.saveRound(checkpoint: 'Main Gate', status: 'clear');
 
-      expect(queue.calls.single.tenantId, '');
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
     });
   });
 
@@ -206,6 +211,46 @@ void main() {
   // ---------------------------------------------------------------------------
   group('RoundSaveService.saveRound — connectivity drop → offline fallback',
       () {
+    test('[R101 dispose regression] fallback never re-reads disposed identity',
+        () async {
+      var disposed = false;
+      var tenantReads = 0;
+      var userReads = 0;
+      final queue = _RecordingQueue();
+      final service = RoundSaveService.withDeps(
+        apiPost: (_, __) async {
+          disposed = true;
+          throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: queue.enqueue,
+        tenantIdProvider: () {
+          tenantReads++;
+          if (disposed) throw StateError('disposed tenant read');
+          return 'tenant-before-dispose';
+        },
+        userIdProvider: () {
+          userReads++;
+          if (disposed) throw StateError('disposed user read');
+          return 'guard-before-dispose';
+        },
+      );
+
+      final result = await service.saveRound(
+        checkpoint: 'Tagged checkpoint',
+        status: 'issue',
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(tenantReads, 1);
+      expect(userReads, 1);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.tenantId, 'tenant-before-dispose');
+      expect(queue.calls.single.userId, 'guard-before-dispose');
+      expect(queue.calls.single.data['checkpoint'], 'Tagged checkpoint');
+    });
+
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
@@ -241,8 +286,11 @@ void main() {
       final queuedId = queue.calls.single.data['id'];
       expect(postedId, isNotNull);
       expect(queuedId, isNotNull);
-      expect(queuedId, postedId,
-          reason: 'a committed-but-lost POST must replay under the same id',);
+      expect(
+        queuedId,
+        postedId,
+        reason: 'a committed-but-lost POST must replay under the same id',
+      );
       expect(queue.calls.single.entityId, postedId);
     });
 

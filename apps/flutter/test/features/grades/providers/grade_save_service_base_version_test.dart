@@ -34,6 +34,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueue,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-1',
       );
 
       await service.save(
@@ -60,6 +61,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueue,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-1',
       );
 
       await service.save(

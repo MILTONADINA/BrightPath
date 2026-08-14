@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
@@ -96,13 +97,11 @@ class ClinicVisitSaveService {
     String? status,
   }) async {
     // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
-    // offline on EVERY replay until silent eviction (medical-record loss).
     // The picker binds a real UUID; this keeps any call site poison-op-safe.
     if (!isUuid(studentId)) {
       return const ClinicVisitSaveResult(
         success: false,
-        errorMessage:
-            'Select a student from the search results before saving.',
+        errorMessage: 'Select a student from the search results before saving.',
       );
     }
     final visitId = _uuid.v4();
@@ -118,11 +117,14 @@ class ClinicVisitSaveService {
       if (status != null) 'status': status,
     };
 
-    // Captured BEFORE the network attempt — the offline fallback below runs
-    // after that await, by which point a shared device may have changed hands.
-    final authorId = _userIdProvider() ?? '';
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
 
-    // Re-queues the SAME visitId offline so a committed-but-lost write dedupes.
     Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
         await _queueOffline(
@@ -135,14 +137,15 @@ class ClinicVisitSaveService {
           notes: notes,
           returnToClass: returnToClass,
           status: status,
-          authorId: authorId,
+          owner: owner,
         );
         return const ClinicVisitSaveResult(success: true, savedOffline: true);
       } catch (qe) {
         // Queue-full StateError carries the actionable guidance — surface it.
         return ClinicVisitSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
+          errorMessage:
+              qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
     }
@@ -167,7 +170,7 @@ class ClinicVisitSaveService {
     required String visitId,
     required String studentId,
     required String complaint,
-    required String authorId,
+    required SyncOwnerScope owner,
     String? diagnosis,
     String? treatment,
     num? temperature,
@@ -175,15 +178,14 @@ class ClinicVisitSaveService {
     bool? returnToClass,
     String? status,
   }) async {
-    final tenantId = _tenantIdProvider() ?? '';
     // On-device visit time — replay later must keep when it actually happened.
     final iso = DateTime.now().toIso8601String();
     final op = SyncFieldPayloads.clinicVisitOp(
       visitId: visitId,
       studentId: studentId,
       complaint: complaint,
-      tenantId: tenantId,
-      userId: authorId,
+      tenantId: owner.tenantId,
+      userId: owner.userId,
       visitDate: iso.split('T').first,
       visitTime: iso.split('T').last.substring(0, 8),
       diagnosis: diagnosis,

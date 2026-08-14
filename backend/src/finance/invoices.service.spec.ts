@@ -817,7 +817,8 @@ describe('InvoicesService', () => {
       ],
       [
         'deletion',
-        (rows: Array<{ id: string; created_at: Date }>) => rows.slice(1),
+        (rows: Array<{ id: string; created_at: Date }>) =>
+          rows.filter((row) => row.id !== 'invoice-b'),
       ],
     ])(
       'does not duplicate or skip unchanged invoices after a live %s between cursor reads',
@@ -869,8 +870,8 @@ describe('InvoicesService', () => {
         expect(mockPrismaService.invoices.findMany).toHaveBeenNthCalledWith(
           2,
           expect.objectContaining({
-            cursor: { id: 'invoice-b' },
-            skip: 1,
+            cursor: { id: 'invoice-c' },
+            skip: 0,
           }),
         );
       },

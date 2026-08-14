@@ -18,19 +18,13 @@ export function useCommunicationTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading } = useQuery({
+  const { data: templates, isLoading, error, refetch } = useQuery({
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as CommunicationTemplate[];
-      // NOTE: there is no GET /communication/templates on the backend yet.
-      // Degrade gracefully to an empty list instead of crashing the page.
-      try {
-        const response = await backendApi.get<CommunicationTemplate[] | { data?: CommunicationTemplate[] }>('/communication/templates');
-        const body = response.data;
-        return (Array.isArray(body) ? body : (body?.data ?? [])) as CommunicationTemplate[];
-      } catch {
-        return [] as CommunicationTemplate[];
-      }
+      const response = await backendApi.get<CommunicationTemplate[] | { data?: CommunicationTemplate[] }>('/communication/templates');
+      const body = response.data;
+      return (Array.isArray(body) ? body : (body?.data ?? [])) as CommunicationTemplate[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -123,7 +117,7 @@ export function useCommunicationTemplates() {
   });
 
   return {
-    templates: templates || [], pendingApprovals: pendingApprovals || [], isLoading,
+    templates: templates ?? [], pendingApprovals: pendingApprovals ?? [], isLoading, error, refetch,
     createTemplate: createTemplateMutation.mutate, requestApproval: requestApprovalMutation.mutate, reviewApproval: reviewApprovalMutation.mutate,
     isCreating: createTemplateMutation.isPending, isRequesting: requestApprovalMutation.isPending, isReviewing: reviewApprovalMutation.isPending,
   };

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,12 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const useCommunicationTemplatesMock = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useCommunicationTemplates', () => ({
-  useCommunicationTemplates: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCommunicationTemplates: useCommunicationTemplatesMock,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message, retry }: { title: string; message: string; retry?: () => void }) => (
+    <div data-testid="errorstate">
+      <span>{title}</span><span>{message}</span>
+      {retry ? <button onClick={retry}>Retry template load</button> : null}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -61,8 +67,37 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationTemplatesManager', () => {
+  beforeEach(() => {
+    useCommunicationTemplatesMock.mockReturnValue({
+      templates: [], pendingApprovals: [], isLoading: false, error: null, refetch: vi.fn(),
+    });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CommunicationTemplatesManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of the empty-template state', () => {
+    const refetch = vi.fn();
+    useCommunicationTemplatesMock.mockReturnValue({
+      templates: [], pendingApprovals: [], isLoading: false,
+      error: new Error('template service unavailable'), refetch,
+    });
+
+    wrap(<CommunicationTemplatesManager />);
+
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('Failed to load');
+    expect(screen.queryByText('No templates')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry template load' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the truthful empty state after a successful empty response', () => {
+    wrap(<CommunicationTemplatesManager />);
+
+    expect(screen.getByText('No templates')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
+    expect(screen.getAllByText('0')).toHaveLength(4);
   });
 });

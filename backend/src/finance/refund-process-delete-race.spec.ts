@@ -4,12 +4,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RefundsService } from './refunds.service';
 import { RefundsWorkflowService } from './refunds-workflow.service';
 
+// These state-machine fixtures use exact whole currency units after the
+// service boundary has converted Prisma Decimal values.
+type ExactFixtureMoney = number;
+
 type RefundRow = {
   id: string;
   tenant_id: string;
   payment_id: string;
   student_id: string;
-  amount: number;
+  amount: ExactFixtureMoney;
   currency: string;
   reason: string;
   refund_method: string;

@@ -2,6 +2,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from '../finance/invoices.service';
 import { FinancialFeesService } from './financial-fees.service';
 
+// These state-machine fixtures use exact whole currency units after the
+// service boundary has converted Prisma Decimal values.
+type ExactFixtureMoney = number;
+
 type InvoiceRow = {
   id: string;
   tenant_id: string;
@@ -14,7 +18,7 @@ type InvoiceRow = {
   invoiceItems: Array<{
     description: string;
     fee_structure_id: string | null;
-    amount: number;
+    amount: ExactFixtureMoney;
   }>;
 };
 

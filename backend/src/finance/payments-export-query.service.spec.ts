@@ -4,7 +4,9 @@ describe('PaymentsExportQueryService', () => {
   const tenantId = '00000000-0000-4000-8000-000000000001';
   const rows = Array.from({ length: 101 }, (_, index) => ({
     id: `payment-${String(index + 1).padStart(3, '0')}`,
-    created_at: new Date(`2026-08-01T10:${String(index % 60).padStart(2, '0')}:00.000Z`),
+    created_at: new Date(
+      `2026-08-01T10:${String(index % 60).padStart(2, '0')}:00.000Z`,
+    ),
   }));
   const prisma = {
     profiles: { findUnique: jest.fn() },
@@ -42,7 +44,10 @@ describe('PaymentsExportQueryService', () => {
     expect(prisma.payments.findMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId, deleted_at: null }),
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          deleted_at: null,
+        }),
         cursor: { id: rows[100].id },
         skip: 0,
         take: 101,

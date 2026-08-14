@@ -142,7 +142,7 @@ export async function createFinancialInvoiceSerialized(
       tenantId,
       clientRequestId: data.client_request_id as string | undefined,
       studentId: data.student_id as string,
-      academicYearId: createData.academic_year_id as string,
+      academicYearId: createData.academic_year_id,
       dueDate: createData.due_date as Date,
       totalAmount: amount,
       lines: [

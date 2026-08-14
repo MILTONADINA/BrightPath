@@ -3,13 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
 
+// These state-machine fixtures use exact whole currency units after the
+// service boundary has converted Prisma Decimal values.
+type ExactFixtureMoney = number;
+
 type InvoiceRow = {
   id: string;
   tenant_id: string;
   student_id: string;
   total_amount: number;
-  amount_paid: number;
-  balance: number;
+  amount_paid: ExactFixtureMoney;
+  balance: ExactFixtureMoney;
   status: string;
   currency: string;
   notes: string | null;
@@ -268,4 +272,3 @@ describe('manual invoice paid-total concurrency', () => {
     expect(db.invoices).toHaveLength(2);
   });
 });
-

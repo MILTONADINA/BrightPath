@@ -55,8 +55,11 @@ describe('api/reports', () => {
   // There is NO GET /reports/student/:id backend route. The report card is
   // composed from real, built endpoints (grade card + grade rows + attendance
   // stats + student identity). These tests lock that the dead route is gone.
-  const mockReportRoutes = () => {
+  const mockReportRoutes = (failingUrl?: string) => {
     mockGet.mockImplementation((url: string) => {
+      if (url === failingUrl) {
+        return Promise.reject(new Error(`required source failed: ${url}`));
+      }
       if (url === '/grades/student/s1/card') {
         return Promise.resolve({
           data: {
@@ -119,18 +122,41 @@ describe('api/reports', () => {
     expect(typeof report.generatedAt).toBe('string');
   });
 
-  it('generateStudentReport degrades to an empty-but-valid report when sources fail', async () => {
-    mockGet.mockRejectedValue(new Error('404'));
+  it.each([
+    '/grades/student/s1/card',
+    '/grades/student/s1',
+    '/attendance/stats/student/s1',
+    '/students/s1',
+  ])('generateStudentReport rejects when required source %s fails', async (failingUrl) => {
+    mockReportRoutes(failingUrl);
 
-    const result = await generateStudentReport('s1');
+    await expect(generateStudentReport('s1', 'term1')).rejects.toThrow(
+      `required source failed: ${failingUrl}`
+    );
+    expect(mockGet).toHaveBeenCalledTimes(4);
+  });
 
-    expect(result).not.toBeNull();
-    const report = result!.report;
-    expect(report.student.name).toBe('Student');
+  it('generateStudentReport preserves verified zero and empty source data', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/grades/student/s1/card') {
+        return Promise.resolve({ data: { subjects: [], overallAverage: 0 } });
+      }
+      if (url === '/grades/student/s1') return Promise.resolve({ data: [] });
+      if (url === '/attendance/stats/student/s1') {
+        return Promise.resolve({ data: { present: 0, absent: 0, late: 0, total: 0 } });
+      }
+      if (url === '/students/s1') {
+        return Promise.resolve({ data: { admission_number: 'ZERO-1', full_name: 'Zero Learner', class_name: '3Z' } });
+      }
+      return Promise.reject(new Error(`unexpected route: ${url}`));
+    });
+
+    const report = (await generateStudentReport('s1', 'term-zero'))!.report;
+
+    expect(mockGet).toHaveBeenCalledTimes(4);
+    expect(report.student).toEqual({ name: 'Zero Learner', class: '3Z', admissionNumber: 'ZERO-1' });
     expect(report.attendance).toEqual({ total: 0, present: 0, absent: 0, rate: 0 });
-    expect(report.academics.subjectPerformance).toEqual([]);
-    expect(report.academics.totalAssessments).toBe(0);
-    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: undefined } });
+    expect(report.academics).toEqual({ overallAverage: 0, totalAssessments: 0, subjectPerformance: [] });
   });
 
   // ---- Report Templates ----

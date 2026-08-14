@@ -8,8 +8,8 @@
  *   - GET /grades/student/:id (?termId)   → per-subject assessment counts
  *   - GET /attendance/stats/student/:id   → attendance totals
  *   - GET /students/:id                    → student identity
- * Each source degrades independently so a single empty/404 source still yields a
- * usable card rather than the misleading "No Report Available" empty state.
+ * Every source is required for an official report. Transport and authorization
+ * failures reject the composition so callers cannot print invented zero values.
  */
 
 import { backendApi } from './backendApi';
@@ -49,28 +49,24 @@ export async function generateStudentReport(
   // Grade card: subject averages + overall.
   const cardP = backendApi
     .get<GradeCardResponse>(`/grades/student/${studentId}/card`)
-    .then((r) => r.data)
-    .catch(() => ({ subjects: [], overallAverage: 0 }) as GradeCardResponse);
+    .then((r) => r.data);
 
   // Enriched grade rows → per-subject assessment counts (UI shows "N assessments").
   const gradesP = backendApi
     .get<EnrichedGradeRow[]>(`/grades/student/${studentId}`, {
       params: { termId },
     })
-    .then((r) => (Array.isArray(r.data) ? r.data : []))
-    .catch(() => [] as EnrichedGradeRow[]);
+    .then((r) => (Array.isArray(r.data) ? r.data : []));
 
   // Attendance totals for the report period.
   const attendanceP = backendApi
     .get<AttendanceStatsResponse>(`/attendance/stats/student/${studentId}`)
-    .then((r) => r.data)
-    .catch(() => null);
+    .then((r) => r.data);
 
   // Student identity (name + admission number).
   const studentP = backendApi
     .get<StudentIdentity>(`/students/${studentId}`)
-    .then((r) => r.data)
-    .catch(() => null);
+    .then((r) => r.data);
 
   const [card, grades, attendance, student] = await Promise.all([
     cardP,

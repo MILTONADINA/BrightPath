@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
 import { GRADE_RANGES } from "@/lib/constants/grades";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface TermReportCardProps {
   studentId: string;
@@ -15,7 +16,7 @@ interface TermReportCardProps {
 }
 
 export function TermReportCard({ studentId, termId }: TermReportCardProps) {
-  const { data: report, isLoading } = useStudentReport(studentId, termId);
+  const { data: report, isLoading, error, refetch } = useStudentReport(studentId, termId);
 
   const handleDownload = () => {
     if (!report) return;
@@ -56,6 +57,19 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             ))}
           </Box>
         </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <ErrorState
+          error={error}
+          title="Report unavailable"
+          message="Required student, grade, or attendance data could not be verified. Printing and download are disabled."
+          retry={() => void refetch()}
+        />
       </Card>
     );
   }

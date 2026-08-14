@@ -25,7 +25,9 @@ function client() {
       status: "pending",
       amount: 731.25,
       student_id: IDS.student,
-      guardian_id: IDS.guardian,
+      // The canonical backend MoMo initiator currently leaves guardian_id null,
+      // so exercise the tenant-scoped student_guardians fallback used in prod.
+      guardian_id: null,
       tenant_id: IDS.tenant,
       invoice_id: IDS.invoice,
       metadata: { regression_tag: "airtel-row-content-v1" },

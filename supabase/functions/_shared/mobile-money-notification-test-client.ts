@@ -168,7 +168,10 @@ export class MobileMoneyNotificationTestClient {
         student_id: this.payment.student_id,
         guardian_id: this.payment.guardian_id,
         is_primary_contact: true,
-        guardians: { user_id: this.guardianUserId },
+        guardians: {
+          user_id: this.guardianUserId,
+          tenant_id: this.payment.tenant_id,
+        },
       }];
     }
     if (table === "notifications") return this.notifications;

@@ -1,7 +1,11 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildAirtelPaymentNotification } from "./payment-notification.ts";
+import { persistAirtelPaymentNotification } from "./payment-notification.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
+import {
+  type MobileMoneyNotificationPayment,
+  notificationFailureStatus,
+} from "../_shared/mobile-money-payment-notification.ts";
 import {
   hasAuthenticatedAmountMismatch,
   quarantineAuthenticatedAmountMismatch,
@@ -25,7 +29,36 @@ interface AirtelCallback {
   };
 }
 
-const handleAirtelWebhook = async (req: Request) => {
+export interface AirtelWebhookDependencies {
+  supabase?: any;
+  webhookSecret?: string;
+}
+
+async function persistNotificationOrRespond(
+  supabase: any,
+  payment: MobileMoneyNotificationPayment,
+): Promise<Response | null> {
+  const result = await persistAirtelPaymentNotification(supabase, payment);
+  const failureStatus = notificationFailureStatus(result);
+  if (failureStatus === null) return null;
+
+  console.error(
+    "[Airtel Webhook] Payment notification persistence failed:",
+    result.error,
+  );
+  return new Response(
+    JSON.stringify({
+      error: "Payment notification persistence failed",
+      retryable: failureStatus === 503,
+    }),
+    { status: failureStatus, headers: JSON_HEADERS },
+  );
+}
+
+export const handleAirtelWebhook = async (
+  req: Request,
+  dependencies: AirtelWebhookDependencies = {},
+) => {
   // Webhooks accept POST only — no OPTIONS preflight needed.
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
@@ -38,7 +71,8 @@ const handleAirtelWebhook = async (req: Request) => {
     // --- Webhook secret validation ---
     // Airtel sends a pre-shared token in the Authorization header or X-Callback-Token.
     // Reject requests without a valid token to prevent spoofed callbacks.
-    const webhookSecret = Deno.env.get("AIRTEL_WEBHOOK_SECRET");
+    const webhookSecret = dependencies.webhookSecret ??
+      Deno.env.get("AIRTEL_WEBHOOK_SECRET");
     if (webhookSecret) {
       const authHeader = req.headers.get("authorization") ||
         req.headers.get("x-callback-token") || "";
@@ -63,9 +97,10 @@ const handleAirtelWebhook = async (req: Request) => {
       );
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = dependencies.supabase ?? createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
 
     const data: AirtelCallback = await req.json();
     const transactionId = data.transaction?.id;
@@ -93,7 +128,9 @@ const handleAirtelWebhook = async (req: Request) => {
     const { data: existingPayment, error: existingPaymentError } =
       await supabase
         .from("payments")
-        .select("id, status")
+        .select(
+          "id, status, amount, student_id, guardian_id, tenant_id, invoice_id, metadata",
+        )
         .eq("payment_reference", transactionId)
         .in("status", ["completed", "failed"])
         .maybeSingle();
@@ -118,6 +155,16 @@ const handleAirtelWebhook = async (req: Request) => {
     }
 
     if (existingPayment || existingSub) {
+      if (
+        existingPayment?.status === "completed" &&
+        (status === "SUCCESS" || status === "TS")
+      ) {
+        const notificationFailure = await persistNotificationOrRespond(
+          supabase,
+          existingPayment,
+        );
+        if (notificationFailure) return notificationFailure;
+      }
       console.info(
         "[Airtel Webhook] Already processed:",
         transactionId,
@@ -133,7 +180,7 @@ const handleAirtelWebhook = async (req: Request) => {
     const { data: pendingPayment, error: pendingPaymentError } = await supabase
       .from("payments")
       .select(
-        "id, payment_reference, status, metadata, invoice_id, amount, student_id, tenant_id",
+        "id, payment_reference, status, metadata, invoice_id, amount, student_id, guardian_id, tenant_id",
       )
       .eq("payment_reference", transactionId)
       .eq("status", "pending")
@@ -218,7 +265,7 @@ const handleAirtelWebhook = async (req: Request) => {
           eventReference: transactionId,
           providerReference: data.transaction?.airtel_money_id,
           expectedAmount: pendingPayment.amount,
-          callbackAmount,
+          callbackAmount: callbackAmount!,
           existingMetadata: pendingPayment.metadata as
             | Record<string, unknown>
             | null,
@@ -268,57 +315,21 @@ const handleAirtelWebhook = async (req: Request) => {
       }
 
       // A clean 'unchanged' result means another callback won the pending-row
-      // lock and committed the whole transaction. It is safe to acknowledge.
+      // lock and committed the settlement. The deterministic notification
+      // insert below is still required: the winner may have lost its response
+      // after settlement, and a replay is how delivery recovers.
       if (settlement.state === "unchanged") {
         console.info(
           "[Airtel Webhook] Concurrent processing detected for:",
           transactionId,
         );
-        return new Response(JSON.stringify({ message: "Already processed" }), {
-          status: 200,
-          headers: JSON_HEADERS,
-        });
       }
 
-      // Create notification (best-effort side-channel — NEVER affects the
-      // payment 200). The notifications.recipient_id FK references
-      // public_users(id) == students.profile_id, NOT the students.id record
-      // PK held in pendingPayment.student_id. Resolve profile_id first and
-      // skip silently when the student has no linked user identity. The
-      // insert error is checked and logged so a swallowed FK/NOT-NULL
-      // violation can no longer pass for success (R32-03/05).
-      if (pendingPayment.student_id) {
-        try {
-          const { data: student } = await supabase
-            .from("students")
-            .select("profile_id")
-            .eq("id", pendingPayment.student_id)
-            .maybeSingle();
-
-          if (student?.profile_id) {
-            const { error: notifError } = await supabase
-              .from("notifications")
-              .insert(buildAirtelPaymentNotification(
-                student.profile_id,
-                pendingPayment.tenant_id,
-                pendingPayment.amount,
-                pendingPayment.id,
-              ));
-            if (notifError) {
-              console.error(
-                "[Airtel Webhook] Payment notification insert failed:",
-                notifError,
-              );
-            }
-          }
-        } catch (notifErr) {
-          // Notification is non-critical; the payment is already credited.
-          console.error(
-            "[Airtel Webhook] Payment notification error (ignored):",
-            notifErr,
-          );
-        }
-      }
+      const notificationFailure = await persistNotificationOrRespond(
+        supabase,
+        pendingPayment,
+      );
+      if (notificationFailure) return notificationFailure;
     } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
       const failure = await transitionPaymentState(supabase, {
@@ -372,7 +383,7 @@ const handleAirtelWebhook = async (req: Request) => {
 // reconcileSubscription in tests must not bind 0.0.0.0:8000: sibling test
 // imports otherwise collide on that port, and restricted sandboxes reject it.
 if (import.meta.main) {
-  serve(handleAirtelWebhook);
+  serve((req) => handleAirtelWebhook(req));
 }
 
 // Reconcile an owner-subscription payment (subscription_payments). Only real
@@ -412,7 +423,7 @@ export async function reconcileSubscription(
             pendingSub.id,
         providerReference,
         expectedAmount: pendingSub.amount,
-        callbackAmount,
+        callbackAmount: callbackAmount!,
       });
       if (mismatch.state === "retryable-error") {
         console.error(

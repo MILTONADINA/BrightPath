@@ -57,6 +57,7 @@ export class AssignmentFileUploadsController {
       req.user?.sub ?? '',
       assignmentId,
       file,
+      req.userRoles ?? [],
     );
   }
 

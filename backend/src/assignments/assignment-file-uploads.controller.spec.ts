@@ -52,6 +52,7 @@ describe('AssignmentFileUploadsController', () => {
       'user-1',
       'a1',
       file,
+      ['teacher'],
     );
     expect(result).toEqual({ id: 'f1' });
   });
@@ -73,6 +74,11 @@ describe('AssignmentFileUploadsController', () => {
       file,
       {} as AuthenticatedRequest,
     );
-    expect(service.uploadAssignmentFile).toHaveBeenCalledWith('', 'a1', file);
+    expect(service.uploadAssignmentFile).toHaveBeenCalledWith(
+      '',
+      'a1',
+      file,
+      [],
+    );
   });
 });

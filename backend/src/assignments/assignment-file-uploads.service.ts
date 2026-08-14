@@ -14,6 +14,7 @@ import {
   type StorageBucket,
 } from '../common/storage-object';
 import { assertSubmissionUploadAllowed } from './assignment-submission-access.helper';
+import { assertAssignmentMutator } from './assignment-tenant-guard';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -105,14 +106,16 @@ export class AssignmentFileUploadsService {
     userId: string,
     assignmentId: string,
     file?: UploadedFileLike,
+    roles: string[] = [],
   ): Promise<UploadedFileDto> {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, created_by: true },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
+    assertAssignmentMutator(assignment.created_by, userId, roles);
     // Persist the SANITISED type so the DB record + read path match the stored
     // object's (downgraded) Content-Type — never the raw client mimetype.
     const type = safeContentType(file.mimetype);

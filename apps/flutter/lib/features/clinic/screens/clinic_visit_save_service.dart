@@ -8,10 +8,10 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../shared/utils/uuid_validation.dart';
+import 'clinic_visit_offline_enqueue.dart';
 
 // showClinicVisitSaveSnackBar lives in clinic_visit_save_feedback.dart
 // (file-size budget); re-exported so existing imports keep working.
@@ -95,6 +95,7 @@ class ClinicVisitSaveService {
     String? notes,
     bool? returnToClass,
     String? status,
+    DateTime Function() now = DateTime.now,
   }) async {
     // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
     // The picker binds a real UUID; this keeps any call site poison-op-safe.
@@ -105,10 +106,13 @@ class ClinicVisitSaveService {
       );
     }
     final visitId = _uuid.v4();
+    final occurrence = ClinicVisitOccurrence.from(now());
     final body = <String, dynamic>{
       'id': visitId,
       'student_id': studentId,
       'complaint': complaint,
+      'visit_date': occurrence.date,
+      'visit_time': occurrence.time,
       if (diagnosis != null && diagnosis.isNotEmpty) 'diagnosis': diagnosis,
       if (treatment != null && treatment.isNotEmpty) 'treatment': treatment,
       if (temperature != null) 'temperature': temperature,
@@ -127,7 +131,10 @@ class ClinicVisitSaveService {
 
     Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
-        await _queueOffline(
+        await enqueueClinicVisitOffline(
+          enqueue: _enqueueSync,
+          owner: owner,
+          occurrence: occurrence,
           visitId: visitId,
           studentId: studentId,
           complaint: complaint,
@@ -137,7 +144,6 @@ class ClinicVisitSaveService {
           notes: notes,
           returnToClass: returnToClass,
           status: status,
-          owner: owner,
         );
         return const ClinicVisitSaveResult(success: true, savedOffline: true);
       } catch (qe) {
@@ -164,37 +170,5 @@ class ClinicVisitSaveService {
       }
       return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }
-  }
-
-  Future<void> _queueOffline({
-    required String visitId,
-    required String studentId,
-    required String complaint,
-    required SyncOwnerScope owner,
-    String? diagnosis,
-    String? treatment,
-    num? temperature,
-    String? notes,
-    bool? returnToClass,
-    String? status,
-  }) async {
-    // On-device visit time — replay later must keep when it actually happened.
-    final iso = DateTime.now().toIso8601String();
-    final op = SyncFieldPayloads.clinicVisitOp(
-      visitId: visitId,
-      studentId: studentId,
-      complaint: complaint,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      visitDate: iso.split('T').first,
-      visitTime: iso.split('T').last.substring(0, 8),
-      diagnosis: diagnosis,
-      treatment: treatment,
-      temperature: temperature,
-      notes: notes,
-      returnToClass: returnToClass,
-      status: status,
-    );
-    await _enqueueSync(op);
   }
 }

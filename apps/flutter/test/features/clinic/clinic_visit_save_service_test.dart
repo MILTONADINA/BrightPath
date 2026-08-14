@@ -281,6 +281,35 @@ void main() {
   // ---------------------------------------------------------------------------
   group('ClinicVisitSaveService.save — connectivity drop → offline fallback',
       () {
+    test('[R101 time regression] preserves the pre-request clinic occurrence',
+        () async {
+      var clock = DateTime(2026, 8, 14, 23, 59, 58);
+      final api = _ApiPostRecorder();
+      api.throwOnCall = _connectionError();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(
+        studentId: kStudentUuid,
+        complaint: 'Boundary headache',
+        now: () {
+          final sampled = clock;
+          clock = DateTime(2026, 8, 15, 0, 0, 12);
+          return sampled;
+        },
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.body['visit_date'], '2026-08-14');
+      expect(api.calls.single.body['visit_time'], '23:59:58');
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.data['visit_date'], '2026-08-14');
+      expect(queue.calls.single.data['visit_time'], '23:59:58');
+      expect(queue.calls.single.data['complaint'], 'Boundary headache');
+    });
+
     test('[R101 dispose regression] fallback never re-reads disposed identity',
         () async {
       var disposed = false;

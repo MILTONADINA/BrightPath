@@ -129,6 +129,7 @@ void main() {
       expect(body['checkpoint'], 'Main Gate');
       expect(body['status'], 'clear');
       expect(body['notes'], 'All quiet');
+      expect(body.containsKey('round_time'), isFalse);
       // tenant_id + officer_id are server-derived — never sent.
       expect(body.containsKey('tenant_id'), isFalse);
       expect(body.containsKey('officer_id'), isFalse);
@@ -211,6 +212,32 @@ void main() {
   // ---------------------------------------------------------------------------
   group('RoundSaveService.saveRound — connectivity drop → offline fallback',
       () {
+    test('[R101 time regression] preserves the pre-request patrol occurrence',
+        () async {
+      var clock = DateTime.parse('2026-08-14T20:59:58.000Z');
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.saveRound(
+        checkpoint: 'Boundary checkpoint',
+        status: 'issue',
+        now: () {
+          final sampled = clock;
+          clock = DateTime.parse('2026-08-15T00:00:12.000Z');
+          return sampled;
+        },
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.body.containsKey('round_time'), isFalse);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.data['round_time'], '2026-08-14T20:59:58.000Z');
+      expect(queue.calls.single.data['checkpoint'], 'Boundary checkpoint');
+    });
+
     test('[R101 dispose regression] fallback never re-reads disposed identity',
         () async {
       var disposed = false;

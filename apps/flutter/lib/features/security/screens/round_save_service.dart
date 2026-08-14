@@ -8,9 +8,9 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import 'round_offline_enqueue.dart';
 
 /// Result of a patrol-round save operation.
 class RoundSaveResult {
@@ -93,8 +93,10 @@ class RoundSaveService {
     required String checkpoint,
     String? status,
     String? notes,
+    DateTime Function() now = DateTime.now,
   }) async {
     final roundId = _uuid.v4();
+    final occurredAt = now();
     final body = <String, dynamic>{
       'id': roundId,
       'checkpoint': checkpoint,
@@ -115,12 +117,14 @@ class RoundSaveService {
     // Re-queues the SAME roundId offline so a committed-but-lost write dedupes.
     Future<RoundSaveResult> queueOffline(Object? cause) async {
       try {
-        await _queueOffline(
+        await enqueueRoundOffline(
+          enqueue: _enqueueSync,
+          owner: owner,
+          occurredAt: occurredAt,
           roundId: roundId,
           checkpoint: checkpoint,
           status: status,
           notes: notes,
-          owner: owner,
         );
         return const RoundSaveResult(success: true, savedOffline: true);
       } catch (qe) {
@@ -148,27 +152,6 @@ class RoundSaveService {
       }
       return RoundSaveResult(success: false, errorMessage: e.toString());
     }
-  }
-
-  Future<void> _queueOffline({
-    required String roundId,
-    required String checkpoint,
-    required SyncOwnerScope owner,
-    String? status,
-    String? notes,
-  }) async {
-    final op = SyncFieldPayloads.securityRoundOp(
-      roundId: roundId,
-      checkpoint: checkpoint,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      // The on-device patrol time — replay may happen after reconnect and the
-      // round must keep the time it was actually walked, not the sync time.
-      roundTime: DateTime.now().toUtc().toIso8601String(),
-      status: status,
-      notes: (notes != null && notes.isEmpty) ? null : notes,
-    );
-    await _enqueueSync(op);
   }
 }
 

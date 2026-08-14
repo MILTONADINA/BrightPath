@@ -14,8 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MatchPaymentDialog } from "./MatchPaymentDialog";
+import { ReconciliationDatasetState, ReconciliationSummary } from "./ReconciliationDatasetState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,14 +40,24 @@ const Reconciliation = () => {
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>("");
 
   // Fetch unmatched payments (invoice_id is null)
-  const { data: unmatchedPayments, isLoading: paymentsLoading } = useQuery({
+  const {
+    data: unmatchedPayments,
+    isLoading: paymentsLoading,
+    error: paymentsError,
+    refetch: refetchPayments,
+  } = useQuery({
     queryKey: ["unmatched-payments", profile?.tenant_id],
     queryFn: () => fetchUnmatchedPayments(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
   });
 
   // Fetch unpaid invoices (balance > 0)
-  const { data: unpaidInvoices, isLoading: invoicesLoading } = useQuery({
+  const {
+    data: unpaidInvoices,
+    isLoading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices,
+  } = useQuery({
     queryKey: ["unpaid-invoices", profile?.tenant_id],
     queryFn: () => fetchUnpaidInvoices(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
@@ -105,8 +115,10 @@ const Reconciliation = () => {
     );
   }
 
-  const unmatchedCount = unmatchedPayments?.length || 0;
-  const unpaidCount = unpaidInvoices?.length || 0;
+  const paymentsAvailable = !paymentsError && Array.isArray(unmatchedPayments);
+  const invoicesAvailable = !invoicesError && Array.isArray(unpaidInvoices);
+  const unmatchedCount = paymentsAvailable ? unmatchedPayments.length : null;
+  const unpaidCount = invoicesAvailable ? unpaidInvoices.length : null;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -116,39 +128,14 @@ const Reconciliation = () => {
         />
         <Button
           onClick={() => autoMatchMutation.mutate()}
-          disabled={autoMatchMutation.isPending || unmatchedCount === 0}
+          disabled={autoMatchMutation.isPending || unmatchedCount === null || unmatchedCount === 0}
         >
           <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {autoMatchMutation.isPending ? "Matching..." : "Auto-Match"}
         </Button>
       </Box>
 
-      {/* Summary */}
-      <Card>
-        <CardContent sx={{ py: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
-              <Box>
-                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unmatchedCount} Unmatched Payments</Box>
-                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require matching to invoices</Box>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ReceiptIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
-              <Box>
-                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unpaidCount} Unpaid Invoices</Box>
-                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding balances</Box>
-              </Box>
-            </Box>
-            {unmatchedCount === 0 && unpaidCount === 0 && (
-              <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
-                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> All Reconciled
-              </Badge>
-            )}
-          </Box>
-        </CardContent>
-      </Card>
+      <ReconciliationSummary unmatchedCount={unmatchedCount} unpaidCount={unpaidCount} />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -180,14 +167,14 @@ const Reconciliation = () => {
               <CardDescription>Payments that have not been linked to an invoice</CardDescription>
             </CardHeader>
             <CardContent>
-              {unmatchedCount === 0 ? (
-                <Alert>
-                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                  <AlertDescription>
-                    All payments have been matched to invoices.
-                  </AlertDescription>
-                </Alert>
-              ) : (
+              <ReconciliationDatasetState
+                error={paymentsError}
+                errorMessage="Unable to load unmatched payments. The reconciliation status is unknown."
+                onRetry={() => { void refetchPayments(); }}
+                retryLabel="Retry unmatched payments"
+                empty={paymentsAvailable && unmatchedCount === 0}
+                emptyMessage="All payments have been matched to invoices."
+              >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unmatchedPayments?.map((payment) => (
                     <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
@@ -216,7 +203,7 @@ const Reconciliation = () => {
                     </Box>
                   ))}
                 </Box>
-              )}
+              </ReconciliationDatasetState>
             </CardContent>
           </Card>
         </TabsContent>
@@ -232,14 +219,14 @@ const Reconciliation = () => {
               <CardDescription>Invoices with outstanding balances</CardDescription>
             </CardHeader>
             <CardContent>
-              {unpaidCount === 0 ? (
-                <Alert>
-                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                  <AlertDescription>
-                    All invoices have been fully paid.
-                  </AlertDescription>
-                </Alert>
-              ) : (
+              <ReconciliationDatasetState
+                error={invoicesError}
+                errorMessage="Unable to load unpaid invoices. The reconciliation status is unknown."
+                onRetry={() => { void refetchInvoices(); }}
+                retryLabel="Retry unpaid invoices"
+                empty={invoicesAvailable && unpaidCount === 0}
+                emptyMessage="All invoices have been fully paid."
+              >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unpaidInvoices?.map((invoice) => (
                     <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
@@ -273,7 +260,7 @@ const Reconciliation = () => {
                     </Box>
                   ))}
                 </Box>
-              )}
+              </ReconciliationDatasetState>
             </CardContent>
           </Card>
         </TabsContent>

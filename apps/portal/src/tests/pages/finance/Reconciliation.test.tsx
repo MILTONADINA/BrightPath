@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,6 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
 vi.mock('@/lib/api/finance', () => ({
   fetchUnmatchedPayments: vi.fn(),
   fetchUnpaidInvoices: vi.fn(),
@@ -24,7 +22,7 @@ vi.mock('@/lib/api/finance', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (value: number) => `KES ${value}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -36,7 +34,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -51,7 +49,7 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  Alert: ({ children, ...props }: any) => <div data-testid="alert" role={props.role} {...props}>{children}</div>,
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
 }));
 
@@ -68,15 +66,82 @@ vi.mock('@/pages/finance/MatchPaymentDialog', () => ({
 }));
 
 import Reconciliation from '@/pages/finance/Reconciliation';
+import { fetchUnmatchedPayments, fetchUnpaidInvoices } from '@/lib/api/finance';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const payment = {
+  id: 'payment-outage-guard',
+  receipt_number: 'PAY-TAGGED-101',
+  payment_method: 'mpesa',
+  amount: 4100,
+  payment_date: '2026-08-01T10:00:00.000Z',
+  payment_reference: 'MPESA-TAGGED',
+  student_id: 'student-1',
+  students: { first_name: 'Amina', last_name: 'Guard', admission_number: 'ADM-TAG' },
+};
+
+const invoice = {
+  id: 'invoice-outage-guard',
+  invoice_number: 'INV-TAGGED-202',
+  status: 'partial',
+  total_amount: 8000,
+  amount_paid: 3900,
+  balance: 4100,
+  due_date: '2026-08-20T00:00:00.000Z',
+  students: { first_name: 'Amina', last_name: 'Guard', admission_number: 'ADM-TAG' },
+};
 
 describe('Reconciliation', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Reconciliation />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.mocked(fetchUnmatchedPayments).mockReset();
+    vi.mocked(fetchUnpaidInvoices).mockReset();
+  });
+
+  it('renders a retryable payments error without declaring the failed ledger reconciled', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockRejectedValue(new Error('payments offline'));
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([]);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load unmatched payments');
+    expect(screen.queryByText('All Reconciled')).not.toBeInTheDocument();
+    expect(screen.queryByText('All payments have been matched to invoices.')).not.toBeInTheDocument();
+    expect(screen.queryByText('0 Unmatched Payments')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry unmatched payments' }));
+    await waitFor(() => expect(fetchUnmatchedPayments).toHaveBeenCalledTimes(2));
+  });
+
+  it('preserves the genuine empty-ledger success state', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([]);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([]);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByText('All Reconciled')).toBeInTheDocument();
+    expect(screen.getByText('0 Unmatched Payments')).toBeInTheDocument();
+    expect(screen.getByText('0 Unpaid Invoices')).toBeInTheDocument();
+    expect(screen.getByText('All payments have been matched to invoices.')).toBeInTheDocument();
+    expect(screen.getByText('All invoices have been fully paid.')).toBeInTheDocument();
+    expect(screen.queryByText(/Unable to load/)).not.toBeInTheDocument();
+  });
+
+  it('preserves tagged payment and invoice rows with truthful counts', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([payment] as never);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([invoice] as never);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByText('PAY-TAGGED-101')).toBeInTheDocument();
+    expect(screen.getByText('INV-TAGGED-202')).toBeInTheDocument();
+    expect(screen.getByText('1 Unmatched Payments')).toBeInTheDocument();
+    expect(screen.getByText('1 Unpaid Invoices')).toBeInTheDocument();
+    expect(screen.queryByText('All Reconciled')).not.toBeInTheDocument();
   });
 });

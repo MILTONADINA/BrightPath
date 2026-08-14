@@ -50,20 +50,25 @@ class ConversationStartService {
     if (participants.isEmpty) {
       throw ArgumentError.value(participantIds, 'participantIds', 'is empty');
     }
-    if (!_isOnline()) return _queue(participants);
+    // Capture the complete owner before the network attempt. A slow failure
+    // may outlive the compose route or the signed-in session on a shared phone.
+    final owner = _owner();
+    if (!_isOnline()) return _queue(participants, owner);
     try {
       final id = await _create(participantIds: participants);
       return ConversationStartResult.online(id);
     } on DioException catch (error) {
       if (SyncRetryPolicy.isConnectivityError(error)) {
-        return _queue(participants);
+        return _queue(participants, owner);
       }
       rethrow;
     }
   }
 
-  Future<ConversationStartResult> _queue(List<String> participants) async {
-    final owner = _owner();
+  Future<ConversationStartResult> _queue(
+    List<String> participants,
+    SyncOwnerScope owner,
+  ) async {
     final localId = _newId();
     await _enqueue(
       SyncOperation(

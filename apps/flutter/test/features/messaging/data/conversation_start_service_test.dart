@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,6 +67,57 @@ void main() {
     ]);
     expect(queued, hasLength(1));
   });
+
+  for (final responseWasLost in [false, true]) {
+    test(
+        '[R101 owner regression] ${responseWasLost ? 'response-lost' : 'uncommitted'} '
+        'create remains owned by the pre-await user', () async {
+      var activeUser = 'user-a';
+      var committedCount = 0;
+      final createStarted = Completer<void>();
+      final finishRequest = Completer<void>();
+      final error = DioException(
+        requestOptions: RequestOptions(path: '/conversations'),
+        type: DioExceptionType.connectionError,
+      );
+      final subject = ConversationStartService(
+        create: ({required participantIds, type = 'direct', name}) async {
+          creates.add(participantIds);
+          createStarted.complete();
+          await finishRequest.future;
+          if (responseWasLost) committedCount++;
+          throw error;
+        },
+        isOnline: () => true,
+        enqueue: (operation) async => queued.add(operation),
+        owner: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: activeUser,
+        ),
+        newId: () => 'tagged-local-id',
+      );
+
+      final start = subject.start(['recipient-c', 'recipient-c']);
+      await createStarted.future;
+      activeUser = 'user-b';
+      finishRequest.complete();
+
+      final result = await start;
+      expect(result.queuedOffline, isTrue);
+      expect(committedCount, responseWasLost ? 1 : 0);
+      expect(creates, [
+        ['recipient-c'],
+      ]);
+      expect(queued, hasLength(1));
+      final operation = queued.single;
+      expect(operation.userId, 'user-a');
+      expect(operation.userId, isNot('user-b'));
+      expect(operation.tenantId, 'tenant-1');
+      expect(operation.id, 'conversation_tagged-local-id');
+      expect(operation.entityId, 'direct:recipient-c');
+      expect(operation.data['participantIds'], ['recipient-c']);
+    });
+  }
 
   test('HTTP rejection is surfaced and never converted into a queued create',
       () async {

@@ -17,6 +17,8 @@ class PaymentPendingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mpesaState = ref.watch(mpesaFlowProvider);
     final theme = Theme.of(context);
+    final needsReconciliation =
+        mpesaState.status == MpesaFlowStatus.reconciliationPending;
 
     // Navigate to result when payment resolves
     ref.listen(mpesaFlowProvider, (prev, next) {
@@ -61,13 +63,17 @@ class PaymentPendingScreen extends ConsumerWidget {
               const SizedBox(height: 32),
 
               Text(
-                'Check your phone',
+                needsReconciliation ? 'Payment pending' : 'Check your phone',
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               Text(
-                'An M-Pesa prompt has been sent to your phone.\nEnter your M-Pesa PIN to complete the payment.',
+                needsReconciliation
+                    ? 'We could not confirm the final M-Pesa outcome. Your '
+                        'payment is still pending and can be checked again.'
+                    : 'An M-Pesa prompt has been sent to your phone.\n'
+                        'Enter your M-Pesa PIN to complete the payment.',
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
@@ -75,20 +81,24 @@ class PaymentPendingScreen extends ConsumerWidget {
               const SizedBox(height: 32),
 
               // Progress indicator
-              const SizedBox(
-                width: 200,
-                child: LinearProgressIndicator(),
-              ),
+              if (!needsReconciliation)
+                const SizedBox(
+                  width: 200,
+                  child: LinearProgressIndicator(),
+                ),
               const SizedBox(height: 12),
               Text(
-                'Waiting for confirmation...',
+                needsReconciliation
+                    ? 'Confirmation remains pending — this is not a failure.'
+                    : 'Waiting for confirmation...',
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 48),
 
               // Manual check button
-              if (mpesaState.status == MpesaFlowStatus.waitingForCallback)
+              if (mpesaState.status == MpesaFlowStatus.waitingForCallback ||
+                  needsReconciliation)
                 OutlinedButton(
                   onPressed: () {
                     // Force an immediate status check WITHOUT tearing down the

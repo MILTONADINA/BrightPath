@@ -243,9 +243,10 @@ void main() {
 
       expect(harness.controller.sendCount, 1);
       expect(
-        find.textContaining('Failed to send message'),
+        find.text('Could not send the message. Keep your draft and try again.'),
         findsOneWidget,
       );
+      expect(find.textContaining('send failed'), findsNothing);
       expect(
         find.text('will fail'),
         findsOneWidget,

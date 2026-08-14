@@ -33,11 +33,12 @@ class MessageList extends StatelessWidget {
     }
 
     if (error != null && messages.isEmpty) {
+      debugPrint('[Messages] message load failed: $error');
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Error: $error'),
+            const Text('Could not load messages. Check your connection.'),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: onRetry,

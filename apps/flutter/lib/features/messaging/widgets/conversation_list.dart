@@ -27,7 +27,10 @@ class ConversationList extends ConsumerWidget {
       onRefresh: onRefresh,
       child: conversationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _ErrorView(error: error, onRetry: onRefresh),
+        error: (error, _) {
+          debugPrint('[Messages] conversation load failed: $error');
+          return _ErrorView(onRetry: onRefresh);
+        },
         data: (conversations) {
           if (conversations.isEmpty) {
             return const _EmptyConversations();
@@ -89,10 +92,9 @@ class _EmptyConversations extends StatelessWidget {
 // ── Error state ──────────────────────────────────────────────────────────
 
 class _ErrorView extends StatelessWidget {
-  final Object error;
   final Future<void> Function() onRetry;
 
-  const _ErrorView({required this.error, required this.onRetry});
+  const _ErrorView({required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -105,11 +107,13 @@ class _ErrorView extends StatelessWidget {
           children: [
             Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
             const SizedBox(height: 16),
-            Text('Failed to load conversations',
-                style: theme.textTheme.titleMedium,),
+            Text(
+              'Failed to load conversations',
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(
-              error.toString(),
+              'Check your connection and try again.',
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
               maxLines: 3,

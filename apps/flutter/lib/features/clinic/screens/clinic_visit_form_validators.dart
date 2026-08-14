@@ -5,6 +5,8 @@
 /// isolation.
 library;
 
+import '../../../shared/utils/localized_decimal.dart';
+
 /// Inclusive clinical temperature range (°C) the backend accepts.
 ///
 /// Mirrors `@Min(25) @Max(45)` on `SyncPushClinicVisitDto.temperature`
@@ -25,7 +27,7 @@ const double kMaxClinicTemperatureC = 45.0;
 String? validateClinicTemperature(String? value) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return null; // optional
-  final parsed = num.tryParse(text);
+  final parsed = parseLocalizedDecimal(text);
   if (parsed == null) return 'Enter a number (°C)';
   if (parsed < kMinClinicTemperatureC || parsed > kMaxClinicTemperatureC) {
     return 'Temperature must be between '

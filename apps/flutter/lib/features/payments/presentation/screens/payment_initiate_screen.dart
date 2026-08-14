@@ -68,12 +68,12 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pay via M-Pesa')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      body: SafeArea(
         child: Form(
           key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               // Amount display
               Card(
@@ -153,7 +153,7 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                   ),
                 ),
 
-              const Spacer(),
+              const SizedBox(height: 32),
 
               // Pay button
               FilledButton.icon(

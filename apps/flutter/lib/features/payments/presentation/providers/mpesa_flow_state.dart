@@ -1,6 +1,13 @@
 import '../../domain/mpesa_payment_confirmation.dart';
 
-enum MpesaFlowStatus { idle, initiating, waitingForCallback, completed, failed }
+enum MpesaFlowStatus {
+  idle,
+  initiating,
+  waitingForCallback,
+  reconciliationPending,
+  completed,
+  failed,
+}
 
 class MpesaFlowState {
   final MpesaFlowStatus status;

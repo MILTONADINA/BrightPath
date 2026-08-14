@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/validation/sync_text_constraints.dart';
+import '../../../shared/utils/localized_decimal.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../data/student_directory_sync.dart';
 import '../data/student_lookup_service.dart';
@@ -64,7 +65,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
         complaint: _complaintController.text.trim(),
         diagnosis: _diagnosisController.text.trim(),
         treatment: _treatmentController.text.trim(),
-        temperature: num.tryParse(_temperatureController.text.trim()),
+        temperature: parseLocalizedDecimal(_temperatureController.text),
         returnToClass: _returnToClass,
         status: _status,
       );

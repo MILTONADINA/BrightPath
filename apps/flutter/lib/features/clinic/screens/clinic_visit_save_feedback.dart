@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'clinic_visit_save_service.dart' show ClinicVisitSaveResult;
@@ -21,8 +22,13 @@ void showClinicVisitSaveSnackBar(
       ),
     );
   } else {
+    debugPrint('[ClinicVisit] save failed: ${result.errorMessage}');
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to save visit: ${result.errorMessage}')),
+      const SnackBar(
+        content: Text(
+          'Could not save the clinic visit. Check the details and try again.',
+        ),
+      ),
     );
   }
 }

@@ -107,6 +107,42 @@ void main() {
       await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
       expect(find.text('M-Pesa Phone Number'), findsOneWidget);
     });
+
+    testWidgets('small Android viewport stays scrollable above the keyboard',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      addTearDown(() {
+        tester.binding.setSurfaceSize(null);
+        tester.view.resetViewInsets();
+      });
+
+      await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
+      expect(tester.takeException(), isNull);
+
+      final payButton = find.byType(FilledButton);
+      await tester.scrollUntilVisible(
+        payButton,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+
+      expect(payButton.hitTestable(), findsOneWidget);
+      expect(find.textContaining('via M-Pesa'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('amount summary remains initially reachable', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_buildScreen(invoice: _makeInvoice()));
+
+      expect(find.text('Amount to Pay').hitTestable(), findsOneWidget);
+      expect(
+          find.textContaining('You will receive').hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('PaymentInitiateScreen — form validation', () {

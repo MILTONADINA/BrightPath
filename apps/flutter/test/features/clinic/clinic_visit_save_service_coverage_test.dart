@@ -259,7 +259,8 @@ void main() {
       );
     });
 
-    testWidgets('failure shows the error message branch', (tester) async {
+    testWidgets('failure hides raw details and shows safe recovery guidance',
+        (tester) async {
       await pumpAndShow(
         tester,
         const ClinicVisitSaveResult(
@@ -268,10 +269,9 @@ void main() {
         ),
       );
 
-      expect(
-        find.text('Failed to save visit: Server exploded'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Check the details and try again'),
+          findsOneWidget);
+      expect(find.textContaining('Server exploded'), findsNothing);
     });
 
     testWidgets('does nothing when the context is unmounted', (tester) async {

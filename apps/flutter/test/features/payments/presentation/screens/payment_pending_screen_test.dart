@@ -112,6 +112,24 @@ void main() {
   });
 
   group('PaymentPendingScreen — state variations', () {
+    testWidgets('unknown outcome renders pending, never failed',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(
+          invoice: _makeInvoice(),
+          state: const MpesaFlowState(
+            status: MpesaFlowStatus.reconciliationPending,
+            checkoutRequestId: 'ws_CO_test',
+          ),
+        ),
+      );
+
+      expect(find.text('Payment pending'), findsOneWidget);
+      expect(find.textContaining('not a failure'), findsOneWidget);
+      expect(find.text('Payment Failed'), findsNothing);
+      expect(find.text('Check Status'), findsOneWidget);
+    });
+
     testWidgets('Check Status button absent in idle state', (tester) async {
       await tester.pumpWidget(
         _buildScreen(

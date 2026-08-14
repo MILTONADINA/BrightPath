@@ -78,10 +78,13 @@ class _ConversationDetailScreenState
       }
       _scrollToBottom();
     } catch (e) {
+      debugPrint('[Messages] send failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to send message: $e'),
+          const SnackBar(
+            content: Text(
+              'Could not send the message. Keep your draft and try again.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );

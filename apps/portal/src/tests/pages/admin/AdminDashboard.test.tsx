@@ -14,7 +14,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useSchoolStats', () => ({
   useSchoolStats: () => ({
-    data: { totalStudents: 120, totalStaff: 15, activeTerms: 2, pendingInvites: 3 },
+    data: { totalStudents: 120, totalStaff: 15, totalClasses: 2, pendingInvites: 3 },
     isLoading: false,
     error: null,
   }),

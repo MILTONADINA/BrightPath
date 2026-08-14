@@ -15,9 +15,8 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
-vi.mock('@/hooks/useSchoolStats', () => ({
-  useSchoolStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+const schoolStatsMock = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useSchoolStats', () => ({ useSchoolStats: () => schoolStatsMock() }));
 
 const gradeLevelOverviewMock = vi.fn();
 const announcementsMock = vi.fn();
@@ -51,6 +50,14 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: (props: any) => <div data-testid="school-stats-error">{props.title}</div>
+}));
+
+vi.mock('@/components/shared/LoadingSpinner', () => ({
+  LoadingSpinner: () => <div data-testid="school-stats-loading">Loading school statistics</div>
+}));
+
 import PrimaryDashboard from '@/pages/primary/PrimaryDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -59,6 +66,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 beforeEach(() => {
+  schoolStatsMock.mockReset();
+  schoolStatsMock.mockReturnValue({
+    data: {
+      totalStudents: 731, activeStudents: 709, totalStaff: 29, totalClasses: 17,
+      attendanceRate: 93, passRate: 81, pendingInvites: 3,
+    },
+    isLoading: false, error: null, refetch: vi.fn(),
+  });
   gradeLevelOverviewMock.mockReset();
   announcementsMock.mockReset();
   calendarEventsMock.mockReset();
@@ -72,6 +87,56 @@ describe('PrimaryDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<PrimaryDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows an error and no fabricated headline zeroes when school stats fail', () => {
+    schoolStatsMock.mockReturnValue({
+      data: undefined, isLoading: false, error: new Error('stats unavailable'), refetch: vi.fn(),
+    });
+
+    const { getByTestId, queryByText } = wrap(<PrimaryDashboard />);
+
+    expect(getByTestId('school-stats-error')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
+    expect(queryByText('0')).toBeNull();
+    expect(queryByText('Classes')).toBeNull();
+  });
+
+  it('does not render headline metrics while school stats are loading', () => {
+    schoolStatsMock.mockReturnValue({
+      data: undefined, isLoading: true, error: null, refetch: vi.fn(),
+    });
+
+    const { getByTestId, queryByText } = wrap(<PrimaryDashboard />);
+
+    expect(getByTestId('school-stats-loading')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
+    expect(queryByText('Total Students')).toBeNull();
+  });
+
+  it('renders the exact successful class and attendance values from the shared adapter', () => {
+    const { getByText } = wrap(<PrimaryDashboard />);
+
+    expect(getByText('731')).toBeTruthy();
+    expect(getByText('29')).toBeTruthy();
+    expect(getByText('17')).toBeTruthy();
+    expect(getByText('93%')).toBeTruthy();
+  });
+
+  it('preserves a successful all-zero stats response as genuine zeroes', () => {
+    schoolStatsMock.mockReturnValue({
+      data: {
+        totalStudents: 0, activeStudents: 0, totalStaff: 0, totalClasses: 0,
+        attendanceRate: 0, passRate: 0, pendingInvites: 0,
+      },
+      isLoading: false, error: null, refetch: vi.fn(),
+    });
+
+    const { getAllByText, getByText, queryByTestId } = wrap(<PrimaryDashboard />);
+
+    expect(getAllByText('0')).toHaveLength(3);
+    expect(getByText('0%')).toBeTruthy();
+    expect(queryByTestId('school-stats-error')).toBeNull();
   });
 
   it('points the Mark Attendance quick action at the registered tracker (not unrouted /attendance/mark)', () => {

@@ -2,24 +2,16 @@
  * Tests for useSchoolStats hook (src/hooks/useSchoolStats.ts)
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const getMock = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({
-      data: {
-        totalStudents: 120,
-        activeStudents: 110,
-        totalStaff: 20,
-        totalClasses: 8,
-        attendanceRate: 0.95,
-        collectionRate: 0.88,
-        pendingInvites: 3,
-      },
-    }),
+    get: getMock,
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
@@ -41,6 +33,23 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSchoolStats', () => {
+  beforeEach(() => {
+    getMock.mockReset();
+    getMock.mockResolvedValue({
+      data: {
+        totalStudents: 731,
+        activeStudents: 709,
+        totalStaff: 29,
+        totalClasses: 17,
+        attendanceRate: 93,
+        passRate: 81,
+        collectionRate: 88,
+        revenue: 456789,
+        pendingInvites: 3,
+      },
+    });
+  });
+
   it('returns query object with data and isLoading', () => {
     const { result } = renderHook(() => useSchoolStats(), { wrapper });
     expect(result.current).toHaveProperty('data');
@@ -51,17 +60,38 @@ describe('useSchoolStats', () => {
     const { result } = renderHook(() => useSchoolStats(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toEqual({
-      totalStudents: 120,
-      totalStaff: 20,
-      activeTerms: 8,
+      totalStudents: 731,
+      activeStudents: 709,
+      totalStaff: 29,
+      totalClasses: 17,
+      attendanceRate: 93,
+      passRate: 81,
+      collectionRate: 88,
+      revenue: 456789,
       pendingInvites: 3,
     });
   });
 
-  it('maps totalClasses to activeTerms', async () => {
+  it('preserves genuine zero class and attendance values', async () => {
+    getMock.mockResolvedValue({
+      data: {
+        totalStudents: 0, activeStudents: 0, totalStaff: 0, totalClasses: 0,
+        attendanceRate: 0, passRate: 0, pendingInvites: 0,
+      },
+    });
     const { result } = renderHook(() => useSchoolStats(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.data?.activeTerms).toBe(8);
+    expect(result.current.data).toMatchObject({
+      totalStudents: 0, totalStaff: 0, totalClasses: 0, attendanceRate: 0,
+    });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('propagates request failures instead of returning a zero-shaped result', async () => {
+    getMock.mockRejectedValue(new Error('school stats unavailable'));
+    const { result } = renderHook(() => useSchoolStats(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.data).toBeUndefined();
   });
 });
 

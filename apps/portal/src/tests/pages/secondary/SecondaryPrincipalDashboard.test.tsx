@@ -16,7 +16,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/hooks/useSchoolStats', () => ({
-  useSchoolStats: () => ({ data: { totalStudents: 432, totalStaff: 38, activeTerms: 12, pendingInvites: 4 }, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSchoolStats: () => ({ data: { totalStudents: 432, totalStaff: 38, totalClasses: 12, attendanceRate: 91, pendingInvites: 4 }, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({

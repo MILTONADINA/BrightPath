@@ -14,6 +14,8 @@ import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { useGradeLevelOverview } from '@/hooks/useGradeLevelOverview';
 import { useAnnouncements } from '@/hooks/useAnnouncements';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +28,7 @@ const PrimaryDashboard: React.FC = () => {
   useAuth();
 
   // Use existing hook instead of inline queries
-  const { data: schoolStats } = useSchoolStats();
+  const { data: schoolStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSchoolStats();
   const { data: gradeLevels = [], isLoading: gradeLevelsLoading } = useGradeLevelOverview();
   const { announcements, isLoading: announcementsLoading } = useAnnouncements();
 
@@ -42,32 +44,40 @@ const PrimaryDashboard: React.FC = () => {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 5);
 
+  if (statsLoading) {
+    return <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: 400 }}><LoadingSpinner /></Box>;
+  }
+  if (statsError || !schoolStats) {
+    return <ErrorState error={statsError || new Error('School statistics unavailable')}
+      title="Failed to load school statistics" retry={() => void refetchStats()} />;
+  }
+
   // Quick stats cards
   const statsCards = [
     {
       title: 'Total Students',
-      value: schoolStats?.totalStudents || 0,
+      value: schoolStats.totalStudents,
       icon: PeopleIcon,
       color: '#3b82f6',
       bgColor: '#eff6ff'
     },
     {
       title: 'Teaching Staff',
-      value: schoolStats?.totalStaff || 0,
+      value: schoolStats.totalStaff,
       icon: SchoolIcon,
       color: '#22c55e',
       bgColor: '#f0fdf4'
     },
     {
       title: 'Classes',
-      value: schoolStats?.totalClasses || 0,
+      value: schoolStats.totalClasses,
       icon: MenuBookIcon,
       color: '#a855f7',
       bgColor: '#faf5ff'
     },
     {
       title: 'Attendance Rate',
-      value: `${schoolStats?.attendanceRate || 0}%`,
+      value: `${schoolStats.attendanceRate}%`,
       icon: AssignmentTurnedInIcon,
       color: '#f97316',
       bgColor: '#fff7ed'

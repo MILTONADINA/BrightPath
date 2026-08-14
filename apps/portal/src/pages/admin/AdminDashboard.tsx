@@ -40,7 +40,7 @@ export default function AdminDashboard() {
     );
   }
 
-  if (statsError) {
+  if (statsError || !stats) {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error" icon={<ErrorOutlineIcon />}>
@@ -58,12 +58,7 @@ export default function AdminDashboard() {
     );
   }
 
-  const displayStats = stats || {
-    totalStudents: 0,
-    totalStaff: 0,
-    activeTerms: 0,
-    pendingInvites: 0,
-  };
+  const displayStats = stats;
 
   const statItems = [
     {
@@ -79,8 +74,8 @@ export default function AdminDashboard() {
       color: "text.primary",
     },
     {
-      label: "Active Terms",
-      value: displayStats.activeTerms.toString(),
+      label: "Active Classes",
+      value: displayStats.totalClasses.toString(),
       icon: MenuBookIcon,
       color: "text.primary",
     },

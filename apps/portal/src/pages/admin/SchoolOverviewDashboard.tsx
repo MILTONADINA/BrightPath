@@ -24,7 +24,7 @@ export default function SchoolOverviewDashboard() {
   }
 
   // Error state
-  if (error) {
+  if (error || !stats) {
     return (
       <ErrorState
         error={error}
@@ -33,7 +33,7 @@ export default function SchoolOverviewDashboard() {
       />
     );
   }
-  const typedStats = stats || { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+  const typedStats = stats;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -62,12 +62,12 @@ export default function SchoolOverviewDashboard() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Terms</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Classes</CardTitle>
             <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.activeTerms}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Current term(s)</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.totalClasses}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Currently active</Box>
           </CardContent>
         </Card>
         <Card>

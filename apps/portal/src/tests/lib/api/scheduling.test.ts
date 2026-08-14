@@ -206,7 +206,7 @@ describe('api/scheduling', () => {
       data: { data: [{ id: 'c1', name: 'Form 1A' }], meta: { hasMore: false } },
     });
     const result = await fetchScheduleClasses();
-    expect(mockGet).toHaveBeenCalledWith('/classes');
+    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { page: 1, limit: 100 } });
     expect(Array.isArray(result)).toBe(true);
     expect(result).toHaveLength(1);
     expect(result[0].name).toBe('Form 1A');
@@ -222,7 +222,9 @@ describe('api/scheduling', () => {
   it('fetchScheduleTeachers calls GET /staff filtering teaching staff', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'st1', user_id: 'u1' }] });
     const result = await fetchScheduleTeachers();
-    expect(mockGet).toHaveBeenCalledWith('/staff', { params: { isTeachingStaff: true } });
+    expect(mockGet).toHaveBeenCalledWith('/staff', {
+      params: { isTeachingStaff: true, page: 1, limit: 100 },
+    });
     expect(result[0].id).toBe('st1');
   });
 

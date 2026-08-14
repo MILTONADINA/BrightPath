@@ -14,6 +14,7 @@ import type {
   TransportAssignment,
 } from './timetables';
 import { fetchActiveTimetable } from './timetables';
+import { fetchAllNumberedRows } from './numbered-pages';
 
 // ============================================================================
 // TIMETABLE ENTRIES
@@ -144,13 +145,7 @@ export async function getClassSchedule(
 // ============================================================================
 
 export async function fetchScheduleClasses(): Promise<ScheduleClass[]> {
-  // GET /classes is paginated, so unwrap the `{ data, meta }` envelope. Returning
-  // it raw made the ScheduleEntryDialog treat the envelope object as an array and
-  // crash/empty the class Select.
-  const { data } = await backendApi.get<
-    ScheduleClass[] | { data?: ScheduleClass[] }
-  >('/classes');
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  return fetchAllNumberedRows<ScheduleClass>('/classes');
 }
 
 export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {
@@ -168,12 +163,8 @@ export async function fetchScheduleCreatorSubjects(): Promise<ScheduleSubject[]>
 
 export async function fetchScheduleTeachers(): Promise<ScheduleTeacher[]> {
   // The staff endpoint filters teaching staff via `isTeachingStaff`; the legacy
-  // `role` query param is not whitelisted (400). It is paginated, so unwrap the
-  // `{ data, meta }` envelope.
-  const { data } = await backendApi.get<
-    ScheduleTeacher[] | { data?: ScheduleTeacher[] }
-  >('/staff', { params: { isTeachingStaff: true } });
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  // `role` query param is not whitelisted (400).
+  return fetchAllNumberedRows<ScheduleTeacher>('/staff', { isTeachingStaff: true });
 }
 
 export async function fetchScheduleCreatorTeachers(): Promise<ScheduleTeacher[]> {

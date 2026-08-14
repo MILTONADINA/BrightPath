@@ -20,9 +20,11 @@ vi.mock('@/hooks/useAdvancedAnalytics', () => ({
 
 const monthlyTrend = vi.fn();
 const paymentSummary = vi.fn();
+const monthlyCollected = vi.fn();
 vi.mock('@/hooks/useFinanceAnalytics', () => ({
   useMonthlyRevenueTrend: () => monthlyTrend(),
   usePaymentAnalyticsSummary: () => paymentSummary(),
+  useMonthlyCollectedRevenue: () => monthlyCollected(),
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -59,7 +61,7 @@ vi.mock('@/components/auth/PlanGate', () => ({
 }));
 
 vi.mock('@/components/analytics/TrendChart', () => ({
-  TrendChart: (props: any) => <div data-testid="TrendChart">{JSON.stringify(props.data)}</div>
+  TrendChart: (props: any) => <div data-testid="TrendChart">{props.title}{JSON.stringify(props.data)}</div>
 }));
 
 vi.mock('@/components/analytics/FeeCollectionCard', () => ({
@@ -84,6 +86,7 @@ const ok = () => {
     { month: '2026-04', revenue: 150000, invoice_count: 12, paid_count: 9 },
   ] });
   paymentSummary.mockReturnValue({ data: { total_collected: 500000, total_pending: 30000, total_overdue: 20000, collection_rate: 64.5, avg_payment_time_days: 3, payment_method_breakdown: [] } });
+  monthlyCollected.mockReturnValue({ data: { current_mrr: 275000, previous_mrr: 250000, growth_percentage: 10.5 }, isLoading: false, error: null, refetch: vi.fn() });
 };
 
 describe('FinancialAnalytics', () => {
@@ -91,6 +94,7 @@ describe('FinancialAnalytics', () => {
     advancedAnalytics.mockReturnValue({ data: null, isLoading: true, error: null });
     monthlyTrend.mockReturnValue({ data: [] });
     paymentSummary.mockReturnValue({ data: null });
+    monthlyCollected.mockReturnValue({ data: null, isLoading: false, error: null });
     wrap(<FinancialAnalytics />);
     expect(screen.getByTestId('loadingspinner')).toBeTruthy();
   });
@@ -103,10 +107,11 @@ describe('FinancialAnalytics', () => {
     expect(text).toContain('KES 500000'); // total collected
     expect(text).toContain('64.5%');      // collection rate from overview
     expect(text).toContain('KES 30000');  // outstanding already includes overdue
-    expect(text).toContain('KES 150000'); // paid this month = last month revenue
-    expect(text).toContain('9 invoices paid');
-    // Period-over-period delta computed from the trend (150k vs 100k => +50%)
-    expect(text).toContain('+50.0% from last month');
+    const collectedCard = screen.getByText('Collected This Month').closest('[data-testid="card"]');
+    expect(collectedCard).not.toBeNull();
+    expect(within(collectedCard as HTMLElement).getByText('KES 275000')).toBeTruthy();
+    expect(within(collectedCard as HTMLElement).getByText('+10.5% from last month')).toBeTruthy();
+    expect(within(collectedCard as HTMLElement).queryByText('9 invoices paid')).toBeNull();
     // None of the fabricated placeholders survive
     expect(text).not.toContain('KES 4250000');
     expect(text).not.toContain('87.3%');
@@ -130,6 +135,7 @@ describe('FinancialAnalytics', () => {
     const chart = screen.getByTestId('TrendChart').textContent || '';
     expect(chart).toContain('"value":150000');
     expect(chart).toContain('Apr');
+    expect(chart).toContain('Collections by Invoice Issue Month');
     // Static fabricated series must be gone
     expect(chart).not.toContain('920000');
   });
@@ -154,6 +160,12 @@ describe('FinancialAnalytics', () => {
       error: null,
       refetch: vi.fn(),
     });
+    monthlyCollected.mockReturnValue({
+      data: { current_mrr: 275000, previous_mrr: 250000, growth_percentage: 10.5 },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
 
     wrap(<FinancialAnalytics />);
 
@@ -165,6 +177,7 @@ describe('FinancialAnalytics', () => {
     advancedAnalytics.mockReturnValue({ data: null, isLoading: false, error: null });
     monthlyTrend.mockReturnValue({ data: [] });
     paymentSummary.mockReturnValue({ data: null });
+    monthlyCollected.mockReturnValue({ data: { current_mrr: 0, previous_mrr: 0, growth_percentage: 0 } });
     wrap(<FinancialAnalytics />);
     const text = document.body.textContent || '';
     expect(text).toContain('KES 0');

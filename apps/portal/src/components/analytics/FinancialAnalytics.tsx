@@ -10,6 +10,7 @@ import { InvoiceSummaryCard } from "./InvoiceSummaryCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
 import {
   useMonthlyRevenueTrend,
+  useMonthlyCollectedRevenue,
   usePaymentAnalyticsSummary,
 } from "@/hooks/useFinanceAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -45,12 +46,18 @@ export function FinancialAnalytics() {
     error: paymentsError,
     refetch: refetchPayments,
   } = usePaymentAnalyticsSummary();
+  const {
+    data: monthlyCollections,
+    isLoading: collectionsLoading,
+    error: collectionsError,
+    refetch: refetchCollections,
+  } = useMonthlyCollectedRevenue();
 
-  if (overviewLoading || monthlyLoading || paymentsLoading) {
+  if (overviewLoading || monthlyLoading || paymentsLoading || collectionsLoading) {
     return <LoadingSpinner />;
   }
 
-  const error = overviewError ?? monthlyError ?? paymentsError;
+  const error = overviewError ?? monthlyError ?? paymentsError ?? collectionsError;
   if (error) {
     return (
       <ErrorState
@@ -62,6 +69,7 @@ export function FinancialAnalytics() {
             refetchOverview(),
             refetchMonthly(),
             refetchPayments(),
+            refetchCollections(),
           ]);
         }}
       />
@@ -75,14 +83,8 @@ export function FinancialAnalytics() {
   // The backend's total_pending is the complete outstanding set and already
   // includes overdue invoices; total_overdue is its informational subset.
   const outstanding = payments?.total_pending ?? 0;
-  const lastMonth = trend[trend.length - 1];
-  const prevMonth = trend[trend.length - 2];
-  const paidThisMonth = lastMonth?.revenue ?? 0;
-  const paidCount = lastMonth?.paid_count ?? 0;
-  const revenueDelta =
-    prevMonth && prevMonth.revenue > 0
-      ? ((paidThisMonth - prevMonth.revenue) / prevMonth.revenue) * 100
-      : null;
+  const collectedThisMonth = monthlyCollections?.current_mrr ?? 0;
+  const collectionDelta = monthlyCollections?.growth_percentage;
   const chartData = trend.map((m) => ({
     month: monthLabel(m.month),
     value: m.revenue,
@@ -121,11 +123,7 @@ export function FinancialAnalytics() {
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
             <Box sx={statBox}>{formatCurrency(totalRevenue)}</Box>
-            <Box component="p" sx={subText}>
-              {revenueDelta === null
-                ? "Collected to date"
-                : `${revenueDelta >= 0 ? "+" : ""}${revenueDelta.toFixed(1)}% from last month`}
-            </Box>
+            <Box component="p" sx={subText}>Collected to date</Box>
           </CardContent>
         </Card>
         <Card>
@@ -154,13 +152,15 @@ export function FinancialAnalytics() {
         </Card>
         <Card>
           <CardHeader sx={headerSx}>
-            <CardTitle sx={titleSx}>Paid This Month</CardTitle>
+            <CardTitle sx={titleSx}>Collected This Month</CardTitle>
             <CheckCircleIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={statBox}>{formatCurrency(paidThisMonth)}</Box>
+            <Box sx={statBox}>{formatCurrency(collectedThisMonth)}</Box>
             <Box component="p" sx={subText}>
-              {paidCount} invoices paid
+              {collectionDelta === undefined
+                ? "Settlement data unavailable"
+                : `${collectionDelta >= 0 ? "+" : ""}${collectionDelta.toFixed(1)}% from last month`}
             </Box>
           </CardContent>
         </Card>
@@ -169,7 +169,7 @@ export function FinancialAnalytics() {
       {/* Charts */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <TrendChart
-          title="Monthly Revenue Trend"
+          title="Collections by Invoice Issue Month"
           data={chartData}
         />
         <FeeCollectionCard />

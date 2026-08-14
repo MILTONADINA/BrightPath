@@ -9,21 +9,27 @@ final class _RangeRevision {
 
 final class _CacheScopeState {
   Future<void> _tail = Future.value();
+  int _pendingActions = 0;
   final Set<int> activeLoads = {};
   final Map<String, int> keyRevisions = {};
   final List<_RangeRevision> rangeRevisions = [];
 
   Future<R> run<R>(Future<R> Function() action) {
     final result = Completer<R>();
+    _pendingActions++;
     _tail = _tail.then((_) async {
       try {
         result.complete(await action());
       } catch (error, stack) {
         result.completeError(error, stack);
+      } finally {
+        _pendingActions--;
       }
     });
     return result.future;
   }
+
+  bool get canRetire => activeLoads.isEmpty && _pendingActions == 0;
 
   bool isProtected<T>(CacheLoadToken token, String key, T row) =>
       (keyRevisions[key] ?? 0) > token.generation ||

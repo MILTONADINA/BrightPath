@@ -50,7 +50,10 @@ CacheLoadToken beginScopedCacheLoad(
 }) {
   final generation = ++_nextCacheGeneration;
   final cacheScope = durableScope ?? logicalScope;
-  final state = _states.putIfAbsent(cacheScope, _CacheScopeState.new);
+  final previous = _states[cacheScope];
+  final state =
+      previous == null || previous.canRetire ? _CacheScopeState() : previous;
+  _states[cacheScope] = state;
   state.activeLoads.add(generation);
   _latestLoadByLogicalScope[logicalScope] = generation;
   return CacheLoadToken._(logicalScope, cacheScope, generation, state);

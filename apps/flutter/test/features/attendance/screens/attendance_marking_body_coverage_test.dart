@@ -170,6 +170,22 @@ Future<SyncQueueManager> _makeQueue() async {
   return queue;
 }
 
+Future<void> _pumpUntilLoaded(WidgetTester tester) async {
+  for (var frame = 0; frame < 30; frame++) {
+    await tester.pump();
+    if (find.byType(CircularProgressIndicator).evaluate().isEmpty) return;
+  }
+  fail('attendance body did not finish loading within 30 frames');
+}
+
+Future<void> _pumpUntilSaveFinished(WidgetTester tester) async {
+  for (var frame = 0; frame < 30; frame++) {
+    await tester.pump();
+    if (find.text('Save Attendance').evaluate().isNotEmpty) return;
+  }
+  fail('attendance save did not finish within 30 frames');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -185,7 +201,7 @@ void main() {
       final queue = await _makeQueue();
 
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       // Loading and error states are gone; data UI is present.
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -208,17 +224,17 @@ void main() {
       final queue = await _makeQueue();
 
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       await tester.enterText(find.byType(TextField), 'amara');
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(find.text('Amara Okafor'), findsOneWidget);
       expect(find.text('Biko Mensah'), findsNothing);
 
       // Searching by admission number also matches.
       await tester.enterText(find.byType(TextField), 'ADM-002');
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(find.text('Biko Mensah'), findsOneWidget);
       expect(find.text('Amara Okafor'), findsNothing);
     });
@@ -233,13 +249,13 @@ void main() {
       final queue = await _makeQueue();
 
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       // Initially everyone present, no ABSENT badge.
       expect(find.text('ABSENT'), findsNothing);
 
       await tester.tap(find.text('Amara Okafor'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       // One student now absent → badge appears, counts recompute to 1/1.
       expect(find.text('ABSENT'), findsOneWidget);
@@ -256,12 +272,12 @@ void main() {
       final api = _FakeApiClient(enrollments: _twoStudents());
       final queue = await _makeQueue();
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
       expect(find.text('Amara Okafor'), findsOneWidget);
       expect(find.text('Biko Mensah'), findsOneWidget);
 
       await tester.tap(find.text('Amara Okafor'));
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(find.text('ABSENT'), findsOneWidget);
 
       api.attendanceRecords = <dynamic>[
@@ -295,7 +311,7 @@ void main() {
           },
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(find.text('ABSENT'), findsNothing);
       expect(find.textContaining('2 Present'), findsOneWidget);
@@ -311,7 +327,7 @@ void main() {
       final queue = await _makeQueue();
 
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       expect(find.text('Failed to load students'), findsNothing);
       expect(find.text('Save Attendance'), findsOneWidget);
@@ -340,14 +356,14 @@ void main() {
           },
         ),
       );
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       // Mark one student absent so we exercise both present and absent posts.
       await tester.tap(find.text('Biko Mensah'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       await tester.tap(find.text('Save Attendance'));
-      await tester.pumpAndSettle();
+      await _pumpUntilSaveFinished(tester);
 
       // Online save → two bulk posts (present + absent), no offline queue.
       expect(api.posts, isNotEmpty);
@@ -375,7 +391,7 @@ void main() {
       await tester.pumpWidget(
         _buildBody(api: api, queue: queue, useAllPresentLabel: true),
       );
-      await tester.pumpAndSettle();
+      await _pumpUntilLoaded(tester);
 
       // With everyone present (absentCount == 0) the "All Present" label shows.
       // The chip renders the label plus the count ("All Present 2"), so match

@@ -20,6 +20,9 @@ const FinanceReports = () => {
     setDateRange,
     invoices,
     isLoadingInvoices,
+    isLoadingPayments,
+    paymentsError,
+    refetchPayments,
     handleExport,
   } = useFinanceExport();
 
@@ -80,7 +83,10 @@ const FinanceReports = () => {
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         isLoadingInvoices={isLoadingInvoices}
+        isLoadingPayments={isLoadingPayments}
         invoiceCount={invoices?.length}
+        paymentsError={paymentsError}
+        onRetryPayments={() => { void refetchPayments(); }}
         isExporting={isExporting}
         onExport={handleExport}
       />

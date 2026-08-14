@@ -314,19 +314,60 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchPaymentsForExport', () => {
-    it('passes the selected date range to the supported payments filters', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+    beforeEach(() => mockGet.mockReset());
+
+    it('loads every advancing server page so exports include records after row 100', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({ id: `payment-${index + 1}` }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: firstPage, meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'cursor-101' } },
+        })
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'payment-tagged-101' }], meta: { total: 101, limit: 100, hasMore: false, nextCursor: null } },
+        });
+
       const rows = await fetchPaymentsForExport({ fromDate: '2026-01-01', toDate: '2026-12-31' });
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
-        params: { start_date: '2026-01-01', end_date: '2026-12-31' },
+
+      expect(rows).toHaveLength(101);
+      expect(rows.at(-1)).toEqual({ id: 'payment-tagged-101' });
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/payments/export-page', {
+        params: { start_date: '2026-01-01', end_date: '2026-12-31', limit: 100 },
       });
-      expect(rows).toEqual([{ id: 'p1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/payments/export-page', {
+        params: { start_date: '2026-01-01', end_date: '2026-12-31', limit: 100, after: 'cursor-101' },
+      });
     });
 
-    it('degrades to an empty list when the request fails', async () => {
-      mockGet.mockRejectedValue(new Error('boom'));
-      const rows = await fetchPaymentsForExport();
-      expect(rows).toEqual([]);
+    it('propagates a failed page instead of manufacturing an empty payment export', async () => {
+      mockGet
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false } } });
+      const outcome = await fetchPaymentsForExport().then(
+        () => ({ ok: true as const }),
+        (error: Error) => ({ ok: false as const, error }),
+      );
+      expect(outcome.ok).toBe(false);
+      if (!outcome.ok) expect(outcome.error.message).toBe('boom');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves a successful single-page response', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'payment-single-page' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } },
+      });
+
+      await expect(fetchPaymentsForExport()).resolves.toEqual([{ id: 'payment-single-page' }]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves a verified empty payment dataset', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } },
+      });
+
+      await expect(fetchPaymentsForExport()).resolves.toEqual([]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
   });
 

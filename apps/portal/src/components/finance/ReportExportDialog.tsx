@@ -28,7 +28,10 @@ interface ReportExportDialogProps {
   dateRange: { start: string; end: string };
   onDateRangeChange: (range: { start: string; end: string }) => void;
   isLoadingInvoices: boolean;
+  isLoadingPayments: boolean;
   invoiceCount: number | undefined;
+  paymentsError: unknown;
+  onRetryPayments: () => void;
   isExporting: boolean;
   onExport: () => void;
 }
@@ -41,7 +44,10 @@ export function ReportExportDialog({
   dateRange,
   onDateRangeChange,
   isLoadingInvoices,
+  isLoadingPayments,
   invoiceCount,
+  paymentsError,
+  onRetryPayments,
   isExporting,
   onExport,
 }: ReportExportDialogProps) {
@@ -102,7 +108,7 @@ export function ReportExportDialog({
               />
             </Box>
           </Box>
-          {isLoadingInvoices && (
+          {(isLoadingInvoices || isLoadingPayments) && (
             <Box
               sx={{
                 display: "flex",
@@ -120,7 +126,17 @@ export function ReportExportDialog({
               </Box>
             </Box>
           )}
-          {!isLoadingInvoices && invoiceCount !== undefined && (
+          {paymentsError && (
+            <Box role="alert" sx={{ borderRadius: 1, bgcolor: "error.light", p: 1.5 }}>
+              <Box component="p" sx={{ fontSize: "0.875rem", mb: 1 }}>
+                Payment data is unavailable. Export is blocked to prevent an incomplete report.
+              </Box>
+              <Button variant="outline" size="sm" onClick={onRetryPayments}>
+                Retry payment data
+              </Button>
+            </Box>
+          )}
+          {!isLoadingInvoices && !isLoadingPayments && invoiceCount !== undefined && (
             <Box
               sx={{
                 borderRadius: 1,
@@ -148,6 +164,8 @@ export function ReportExportDialog({
             disabled={
               isExporting ||
               isLoadingInvoices ||
+              isLoadingPayments ||
+              Boolean(paymentsError) ||
               !invoiceCount ||
               invoiceCount === 0
             }

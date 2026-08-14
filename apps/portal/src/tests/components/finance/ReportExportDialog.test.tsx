@@ -77,7 +77,10 @@ const baseProps = {
   dateRange: { start: '', end: '' },
   onDateRangeChange: vi.fn(),
   isLoadingInvoices: false,
+  isLoadingPayments: false,
   invoiceCount: 5,
+  paymentsError: null,
+  onRetryPayments: vi.fn(),
   isExporting: false,
   onExport: vi.fn(),
 };
@@ -107,6 +110,23 @@ describe('ReportExportDialog', () => {
   it('shows loading spinner when isLoadingInvoices', () => {
     wrap(<ReportExportDialog {...baseProps} isLoadingInvoices={true} invoiceCount={undefined} />);
     expect(screen.getByTestId('loading-spinner')).toBeTruthy();
+  });
+
+  it('shows a retryable payment error and blocks the incomplete export', () => {
+    const onRetryPayments = vi.fn();
+    wrap(
+      <ReportExportDialog
+        {...baseProps}
+        paymentsError={new Error('payments offline')}
+        onRetryPayments={onRetryPayments}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Payment data is unavailable');
+    const exportButton = screen.getByRole('button', { name: /^export$/i });
+    expect(exportButton).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry payment data' }));
+    expect(onRetryPayments).toHaveBeenCalledTimes(1);
   });
 
   it('calls onExport when export button clicked', () => {

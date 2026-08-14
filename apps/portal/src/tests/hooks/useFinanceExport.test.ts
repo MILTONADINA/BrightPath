@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   fetchInvoicesForExport,
   fetchPaymentsForExport,
@@ -58,6 +59,9 @@ describe('useFinanceExport', () => {
     expect(result.current).toHaveProperty('setDateRange');
     expect(result.current).toHaveProperty('invoices');
     expect(result.current).toHaveProperty('isLoadingInvoices');
+    expect(result.current).toHaveProperty('isLoadingPayments');
+    expect(result.current).toHaveProperty('paymentsError');
+    expect(result.current).toHaveProperty('refetchPayments');
     expect(result.current).toHaveProperty('handleExport');
   });
 
@@ -85,6 +89,26 @@ describe('useFinanceExport', () => {
   it('handleExport is a function', () => {
     const { result } = renderHook(() => useFinanceExport(), { wrapper });
     expect(typeof result.current.handleExport).toBe('function');
+  });
+
+  it('does not create or report a successful artifact when payment data rejects', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { invoice_number: 'INV-OUTAGE', total_amount: 1000, amount_paid: 0, status: 'pending' },
+    ]);
+    (fetchPaymentsForExport as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error('payments offline'),
+    );
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    (toast.error as ReturnType<typeof vi.fn>).mockClear();
+    (toast.success as ReturnType<typeof vi.fn>).mockClear();
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.paymentsError).toBeInstanceOf(Error));
+    await act(async () => { await result.current.handleExport(); });
+
+    expect(clickSpy).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Payment data is unavailable'));
+    expect(toast.success).not.toHaveBeenCalledWith('Financial report exported successfully');
   });
 
   it('CSV export maps the flat backend fields (student name, paid amount, term)', async () => {

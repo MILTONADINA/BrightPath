@@ -8,6 +8,7 @@ import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
+import { PaymentsExportQueryService } from './payments-export-query.service';
 import { FinanceStudentsService } from './finance-students.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
@@ -144,6 +145,7 @@ import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
     PaymentsPlansService,
     PaymentInstallmentsService,
     PaymentsWriteService,
+    PaymentsExportQueryService,
     FinanceStudentsService,
     FinancePaymentsExtraService,
     FinanceAnalyticsService,

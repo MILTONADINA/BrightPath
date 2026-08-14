@@ -23,6 +23,8 @@ import { PaymentsService } from './payments.service';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { PaymentsQueryDto } from './dto/payments-query.dto';
+import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -46,6 +48,7 @@ export class FinancePaymentsExtraController {
   constructor(
     private readonly payments: PaymentsService,
     private readonly extra: FinancePaymentsExtraService,
+    private readonly paymentExports: PaymentsExportQueryService,
   ) {}
 
   private sub(req: Request): string {
@@ -59,6 +62,13 @@ export class FinancePaymentsExtraController {
   })
   unreconciledPayments(@Req() req: Request) {
     return this.payments.findUnmatched(this.sub(req));
+  }
+
+  @Get('payments/export-page')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @ApiOperation({ summary: 'List a complete, cursor-paginated payment export' })
+  exportPaymentsPage(@Req() req: Request, @Query() query: PaymentsQueryDto) {
+    return this.paymentExports.findPage(this.sub(req), query);
   }
 
   @Get('payments/check-duplicate')

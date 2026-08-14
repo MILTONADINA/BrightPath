@@ -51,7 +51,12 @@ export function useFinanceExport() {
     enabled: !!profile?.school_id,
   });
 
-  const { data: payments } = useQuery({
+  const {
+    data: payments,
+    isLoading: isLoadingPayments,
+    error: paymentsError,
+    refetch: refetchPayments,
+  } = useQuery({
     queryKey: [
       "finance-export-payments",
       profile?.school_id,
@@ -69,6 +74,10 @@ export function useFinanceExport() {
   });
 
   const handleExport = async () => {
+    if (paymentsError || isLoadingPayments || payments === undefined) {
+      toast.error("Payment data is unavailable. Retry before exporting a complete report.");
+      return;
+    }
     if (!invoices || invoices.length === 0) {
       toast.error("No data to export");
       return;
@@ -262,6 +271,9 @@ export function useFinanceExport() {
     setDateRange,
     invoices,
     isLoadingInvoices,
+    isLoadingPayments,
+    paymentsError,
+    refetchPayments,
     handleExport,
   };
 }

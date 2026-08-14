@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAllRows } from '../pagination';
 import type {
   Payment, RecordPaymentInput, MpesaPaymentInput, MpesaPaymentResult,
   StripePaymentIntentResult, MobileMoneyPaymentResult,
@@ -66,19 +67,16 @@ export async function recordPaymentFromHook(input: RecordPaymentInput) {
 }
 
 export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
-  // There is no dedicated /finance/payments/export route on the backend
-  // (that path collides with payments/:id → 400). The payments sheet is a
-  // supplementary part of the report, so source it from the payments list
-  // endpoint and degrade to an empty list rather than failing the export.
-  try {
-    const query: Record<string, string> = {};
-    if (params?.fromDate) query.start_date = params.fromDate;
-    if (params?.toDate) query.end_date = params.toDate;
-    const { data } = await backendApi.get('/finance/payments', { params: query });
-    return Array.isArray(data) ? data : ((data as { data?: unknown[] })?.data ?? []);
-  } catch {
-    return [];
-  }
+  return fetchAllRows<Payment>((after) =>
+    backendApi.get<Payment[]>('/finance/payments/export-page', {
+      params: {
+        ...(params?.fromDate ? { start_date: params.fromDate } : {}),
+        ...(params?.toDate ? { end_date: params.toDate } : {}),
+        limit: 100,
+        ...(after ? { after } : {}),
+      },
+    })
+  );
 }
 
 export async function fetchPaymentById(id: string) {

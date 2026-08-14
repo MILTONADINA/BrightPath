@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
   InternalServerErrorException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AuthIdentityController } from './auth-identity.controller';
 import { PrismaService } from '../prisma/prisma.service';
@@ -180,6 +181,17 @@ describe('AuthIdentityController', () => {
   });
 
   describe('triggerReauth (R4-25)', () => {
+    it('rethrows a missing-proof rejection without converting it to a 500', async () => {
+      const noProof = {
+        user: { sub: 'reauth-unit-bare-user', tenant_id: 't-1' },
+      } as never;
+
+      await expect(
+        controller.triggerReauth(noProof, 'reauth-unit-bare-user'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped', async () => {
       prisma.$executeRaw.mockResolvedValue(1);
 

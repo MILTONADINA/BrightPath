@@ -76,6 +76,27 @@ describe('SupabaseStrategy', () => {
     });
   });
 
+  it('rejects an explicitly revoked Supabase device session', async () => {
+    mockPrisma.user_sessions.findMany.mockResolvedValue([
+      {
+        session_token: 'revoked-session-fixture',
+        is_active: false,
+        ended_at: new Date(),
+      },
+    ]);
+
+    await expect(
+      strategy.validate({
+        sub: 'revoked-session-user',
+        email: 'revoked-session@example.com',
+        role: 'authenticated',
+        session_id: 'revoked-session-fixture',
+        iat: 1_786_729_200,
+      }),
+    ).rejects.toThrow('This session has been signed out');
+    expect(mockPrisma.user_sessions.create).not.toHaveBeenCalled();
+  });
+
   it('should handle missing email in payload', async () => {
     const result = await strategy.validate({
       sub: 'user-123',

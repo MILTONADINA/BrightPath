@@ -94,6 +94,25 @@ describe('session tracking', () => {
       expect(data.expires_at).toEqual(new Date(exp * 1000));
     });
 
+    it('uses a bounded one-hour expiry when a verified payload omits exp', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
+      const earliestExpiry = Date.now() + 3_599_000;
+
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'session-exp-fallback-user',
+        tenantId: 'session-exp-fallback-tenant',
+        payload: { session_id: 'session-exp-fallback-id' },
+        ip: null,
+        userAgent: null,
+      });
+
+      const expiresAt =
+        prisma.user_sessions.updateMany.mock.calls[0][0].data.expires_at;
+      expect(expiresAt).toBeInstanceOf(Date);
+      expect(expiresAt.getTime()).toBeGreaterThanOrEqual(earliestExpiry);
+      expect(expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 3_601_000);
+    });
+
     // Refresh rather than stack, or the device list fills with duplicates of
     // the same session on every sign-in.
     it('refreshes an existing row instead of creating a duplicate', async () => {

@@ -118,6 +118,17 @@ describe('MustChangePasswordGuard', () => {
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
+  it('allows an unflagged req.user fast path without a profile lookup', async () => {
+    await expect(
+      guard.canActivate(
+        context({
+          user: { sub: 'unflagged-fast-user', mustChangePassword: false },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+  });
+
   it('lets @Public() routes through', async () => {
     await expect(guard.canActivate(context({ isPublic: true }))).resolves.toBe(
       true,

@@ -313,6 +313,108 @@ describe('Auth flow integration (contract tests)', () => {
     });
   });
 
+  describe('step-up proof is bound to Supabase-signed JWT claims', () => {
+    it('rejects a valid bearer that has no timestamped password proof', async () => {
+      const token = signTestToken({ sub: 'reauth-signed-bare-attacker' });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-bare-attacker/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ reauthenticated: true })
+        .expect(401);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        error: {
+          message: 'Fresh password re-authentication proof required',
+        },
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('accepts a recent provider-signed password AMR and records its timestamp', async () => {
+      const authenticatedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-valid-user',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/ignored-signed-path-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(201);
+
+      expect(res.body).toMatchObject({
+        success: true,
+        message: 'Re-authentication recorded',
+      });
+      expect(mockPrisma.$executeRaw.mock.calls[0]).toContain(
+        'reauth-signed-valid-user',
+      );
+      expect(mockPrisma.$executeRaw.mock.calls[0]).toContain('tenant-001');
+      expect(mockPrisma.$executeRaw.mock.calls[0]).not.toContain(
+        'ignored-signed-path-user',
+      );
+      expect(mockPrisma.$executeRaw.mock.calls[0]).toContainEqual(
+        new Date(authenticatedAt * 1000),
+      );
+    });
+
+    it('rejects a provider-signed token whose password event is stale', async () => {
+      const issuedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-stale-user',
+        iat: issuedAt,
+        amr: [{ method: 'password', timestamp: issuedAt - 300 }],
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-stale-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(401);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        error: { message: 'Re-authentication proof is stale' },
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('rejects replay of the same signed password event', async () => {
+      const authenticatedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-replay-user',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+      });
+      mockPrisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+      const first = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-replay-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(201);
+      const replay = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-replay-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(401);
+
+      expect(first.body).toEqual({
+        success: true,
+        message: 'Re-authentication recorded',
+      });
+      expect(replay.body).toMatchObject({
+        success: false,
+        error: { message: 'Re-authentication proof already used' },
+      });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+    });
+  });
+
   // ── 4. Public endpoint is callable without a token ───────────────────────
 
   describe('public endpoint (no auth required)', () => {

@@ -31,7 +31,11 @@ class _HangingSyncService extends SyncService {
   final drain = Completer<int>();
 
   @override
-  Future<int> processQueue({bool force = false}) => drain.future;
+  Future<int> processQueue({
+    bool force = false,
+    bool connectivityRestored = false,
+  }) =>
+      drain.future;
 }
 
 class _TrackedGradeNotifier extends GradeEntryNotifier {

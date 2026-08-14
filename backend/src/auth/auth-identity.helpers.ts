@@ -88,17 +88,19 @@ export async function setIdentityUsername(
 }
 
 /**
- * Stamp last_reauth_at = NOW() for the AUTHENTICATED caller only (never a
- * client-supplied id), scoped to their tenant. This is what makes the
- * "verified for 15 minutes" step-up control actually persist server-side.
+ * Atomically consume the provider-authenticated timestamp for the caller and
+ * tenant. The strict comparison makes a second use of the same proof a no-op.
  */
 export async function recordReauth(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-): Promise<void> {
-  await prisma.$executeRaw`
-    UPDATE user_identity SET last_reauth_at = NOW(), updated_at = NOW()
+  authenticatedAt: Date,
+): Promise<number> {
+  return prisma.$executeRaw`
+    UPDATE user_identity
+    SET last_reauth_at = ${authenticatedAt}, updated_at = NOW()
     WHERE user_id = ${userId} AND tenant_id = ${tenantId}::uuid
+      AND (last_reauth_at IS NULL OR last_reauth_at < ${authenticatedAt})
   `;
 }

@@ -1,5 +1,11 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import request = require('supertest');
 import { FinancePaymentsController } from './finance-payments.controller';
 import { PaymentsService } from './payments.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 
 describe('FinancePaymentsController role scope', () => {
   const paymentService = { findByInvoiceIds: jest.fn() };
@@ -42,5 +48,216 @@ describe('FinancePaymentsController role scope', () => {
       [invoiceId],
       ['parent', 'finance'],
     );
+  });
+});
+
+describe('FinancePaymentsController bursar HTTP permissions', () => {
+  let app: INestApplication;
+  const tenantId = '22222222-2222-4222-8222-222222222222';
+  const paymentId = '33333333-3333-4333-8333-333333333333';
+  const studentId = '44444444-4444-4444-8444-444444444444';
+  const rolesByUser = new Map<string, string>();
+  const prisma = {
+    user_roles: {
+      findMany: jest.fn(
+        ({ where }: { where: { user_id: string; tenant_id: string } }) => [
+          {
+            role: rolesByUser.get(where.user_id) ?? 'teacher',
+            tenant_id: where.tenant_id,
+          },
+        ],
+      ),
+      findFirst: jest.fn(),
+    },
+  };
+  const paymentService = {
+    findAll: jest.fn((userId: string) => ({
+      tag: `payment-list-for-${userId}`,
+      data: [{ id: `listed-payment-for-${userId}` }],
+      total: 1,
+    })),
+    create: jest.fn((userId: string) => ({
+      tag: `payment-created-by-${userId}`,
+      id: `created-payment-for-${userId}`,
+      status: 'completed',
+    })),
+    reconcile: jest.fn((userId: string, id: string) => ({
+      tag: `payment-reconciled-by-${userId}`,
+      id,
+      status: 'completed',
+    })),
+    findRecent: jest.fn((userId: string) => ({
+      tag: `recent-payments-for-${userId}`,
+    })),
+  };
+
+  beforeAll(async () => {
+    const authGuard = {
+      canActivate: (context: {
+        switchToHttp: () => { getRequest: () => Record<string, unknown> };
+      }) => {
+        const req = context.switchToHttp().getRequest() as {
+          headers: Record<string, string | undefined>;
+          user?: Record<string, string>;
+        };
+        const role = req.headers['x-test-role'] ?? 'teacher';
+        const userId = `payments-${role}-only-user`;
+        rolesByUser.set(userId, role);
+        req.user = { sub: userId, tenant_id: tenantId };
+        return true;
+      },
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinancePaymentsController],
+      providers: [
+        RolesGuard,
+        { provide: PrismaService, useValue: prisma },
+        { provide: PaymentsService, useValue: paymentService },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue(authGuard)
+      .compile();
+
+    app = module.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+  });
+
+  afterAll(async () => app.close());
+
+  beforeEach(() => jest.clearAllMocks());
+
+  const exerciseCentralPaymentWorkflow = async (role: string) => {
+    const userId = `payments-${role}-only-user`;
+    const [list, create, reconcile] = await Promise.all([
+      request(app.getHttpServer())
+        .get('/finance/payments')
+        .set('x-test-role', role),
+      request(app.getHttpServer())
+        .post('/finance/payments')
+        .set('x-test-role', role)
+        .send({
+          receipt_number: `RCP-${role}`,
+          student_id: studentId,
+          amount: 725.5,
+          payment_method: 'cash',
+          payment_date: '2026-08-14',
+          status: 'completed',
+        }),
+      request(app.getHttpServer())
+        .post(`/finance/payments/${paymentId}/reconcile`)
+        .set('x-test-role', role)
+        .send({ receiptNumber: `RECON-${role}` }),
+    ]);
+
+    expect({
+      list: list.status,
+      create: create.status,
+      reconcile: reconcile.status,
+    }).toEqual({ list: 200, create: 201, reconcile: 201 });
+    expect(list.body).toEqual({
+      tag: `payment-list-for-${userId}`,
+      data: [{ id: `listed-payment-for-${userId}` }],
+      total: 1,
+    });
+    expect(create.body).toEqual({
+      tag: `payment-created-by-${userId}`,
+      id: `created-payment-for-${userId}`,
+      status: 'completed',
+    });
+    expect(reconcile.body).toEqual({
+      tag: `payment-reconciled-by-${userId}`,
+      id: paymentId,
+      status: 'completed',
+    });
+  };
+
+  it.each(['bursar', 'university_bursar'])(
+    'allows a %s-only user to list, create, and reconcile payments',
+    exerciseCentralPaymentWorkflow,
+  );
+
+  it('keeps a user with no finance-capable role forbidden on all three operations', async () => {
+    const [list, create, reconcile] = await Promise.all([
+      request(app.getHttpServer())
+        .get('/finance/payments')
+        .set('x-test-role', 'teacher'),
+      request(app.getHttpServer())
+        .post('/finance/payments')
+        .set('x-test-role', 'teacher')
+        .send({
+          receipt_number: 'RCP-NON-FINANCE-TEACHER',
+          student_id: studentId,
+          amount: 10,
+          payment_method: 'cash',
+          payment_date: '2026-08-14',
+        }),
+      request(app.getHttpServer())
+        .post(`/finance/payments/${paymentId}/reconcile`)
+        .set('x-test-role', 'teacher')
+        .send({ receiptNumber: 'RECON-NON-FINANCE-TEACHER' }),
+    ]);
+
+    for (const response of [list, create, reconcile]) {
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({
+        statusCode: 403,
+        error: 'Forbidden',
+      });
+      expect(response.body.message).toContain('Insufficient permissions');
+    }
+    expect(paymentService.findAll).not.toHaveBeenCalled();
+    expect(paymentService.create).not.toHaveBeenCalled();
+    expect(paymentService.reconcile).not.toHaveBeenCalled();
+  });
+
+  it('does not grant bursars an unrelated payment route', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/finance/payments/recent')
+      .set('x-test-role', 'bursar')
+      .expect(403);
+
+    expect(res.body).toMatchObject({ statusCode: 403, error: 'Forbidden' });
+    expect(res.body.message).toContain('Insufficient permissions');
+    expect(paymentService.findRecent).not.toHaveBeenCalled();
+  });
+
+  it('retains the JWT tenant scope and rejects a spoofed payment tenant', async () => {
+    const allowed = await request(app.getHttpServer())
+      .get('/finance/payments')
+      .set('x-test-role', 'bursar')
+      .expect(200);
+
+    expect(allowed.body.tag).toBe('payment-list-for-payments-bursar-only-user');
+    expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          user_id: 'payments-bursar-only-user',
+          tenant_id: tenantId,
+        },
+      }),
+    );
+
+    jest.clearAllMocks();
+    const spoofed = await request(app.getHttpServer())
+      .get('/finance/payments')
+      .set('x-test-role', 'bursar')
+      .set('x-tenant-id', '55555555-5555-4555-8555-555555555555')
+      .expect(403);
+
+    expect(spoofed.body).toMatchObject({
+      statusCode: 403,
+      message: 'Tenant context mismatch',
+      error: 'Forbidden',
+    });
+    expect(paymentService.findAll).not.toHaveBeenCalled();
   });
 });

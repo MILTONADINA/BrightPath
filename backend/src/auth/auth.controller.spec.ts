@@ -45,11 +45,18 @@ describe('AuthController', () => {
     };
   };
 
-  const mockReq = (
-    overrides?: Partial<{ sub: string; tenant_id: string }>,
-  ) => ({
-    user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
-  });
+  const mockReq = (overrides?: Partial<{ sub: string; tenant_id: string }>) => {
+    const authenticatedAt = Math.floor(Date.now() / 1000);
+    return {
+      user: {
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+        ...overrides,
+      },
+    };
+  };
 
   beforeEach(async () => {
     mockPrisma = createMockPrisma() as any;

@@ -35,7 +35,15 @@ describe('AuthIdentityController', () => {
   };
 
   // tenant comes from the signed JWT, never the client.
-  const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+  const proofTimestamp = Math.floor(Date.now() / 1000);
+  const req = {
+    user: {
+      sub: 'u-1',
+      tenant_id: 't-1',
+      iat: proofTimestamp,
+      amr: [{ method: 'password', timestamp: proofTimestamp }],
+    },
+  } as never;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -188,6 +196,7 @@ describe('AuthIdentityController', () => {
       expect(boundValues(call)).toContain('u-1');
       expect(boundValues(call)).toContain('t-1');
       expect(boundValues(call)).not.toContain('someone-else');
+      expect(boundValues(call)).toContainEqual(new Date(proofTimestamp * 1000));
     });
 
     it('does not write and reports failure when tenant context is missing', async () => {

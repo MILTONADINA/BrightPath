@@ -269,6 +269,23 @@ describe('SupabaseStrategy', () => {
     expect(result.userMetadata).toEqual({ name: 'Test' });
   });
 
+  it('preserves provider-signed iat and AMR claims for step-up proof', async () => {
+    const amr = [{ method: 'password', timestamp: 1_786_729_200 }];
+    const result = await strategy.validate({
+      sub: 'reauth-claims-user',
+      email: 'reauth-claims@example.com',
+      role: 'authenticated',
+      iat: 1_786_729_200,
+      amr,
+    });
+
+    expect(result).toMatchObject({
+      sub: 'reauth-claims-user',
+      iat: 1_786_729_200,
+      amr,
+    });
+  });
+
   it('should throw when SUPABASE_JWT_SECRET is not set', () => {
     delete process.env.SUPABASE_JWT_SECRET;
     expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow(

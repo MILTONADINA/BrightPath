@@ -10,6 +10,7 @@ import {
   Logger,
   InternalServerErrorException,
   ForbiddenException,
+  HttpException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -18,16 +19,13 @@ import { RolesGuard } from './roles.guard';
 import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SetUsernameDto } from './dto/auth.dto';
+import type { AuthenticatedRequest } from './authenticated-request.interface';
 import {
   findIdentityById,
   findIdentityByUsername,
-  recordReauth,
   setIdentityUsername,
 } from './auth-identity.helpers';
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+import { consumeFreshReauthProof } from './auth-reauth-proof.helper';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -123,8 +121,6 @@ export class AuthIdentityController {
 
   @Post('identity/:userId/reauth')
   @ApiOperation({ summary: 'Record a fresh re-authentication for the caller' })
-  // SECURITY (R4-25): MUST persist the timestamp (else the 15-min re-auth
-  // window never holds). Target is ALWAYS the caller, never the path :userId.
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,
@@ -136,9 +132,10 @@ export class AuthIdentityController {
       return { success: false, message: 'Re-authentication required' };
     }
     try {
-      await recordReauth(this.prisma, tenantId, userId);
+      await consumeFreshReauthProof(this.prisma, req.user, tenantId);
       return { success: true, message: 'Re-authentication recorded' };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error(
         'triggerReauth failed',
         (error as Error)?.message || error,

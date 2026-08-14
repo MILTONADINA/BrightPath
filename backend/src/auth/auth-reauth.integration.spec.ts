@@ -1,0 +1,167 @@
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import request = require('supertest');
+import { AuthIdentityController } from './auth-identity.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+
+type RawCall = [TemplateStringsArray, ...unknown[]];
+const sqlText = (call: RawCall): string => Array.from(call[0]).join(' ');
+const boundValues = (call: RawCall): unknown[] => call.slice(1);
+
+describe('POST /auth/identity/:userId/reauth proof contract', () => {
+  let app: INestApplication;
+  const prisma = { $executeRaw: jest.fn() };
+
+  beforeAll(async () => {
+    const authGuard = {
+      canActivate: (context: {
+        switchToHttp: () => { getRequest: () => Record<string, unknown> };
+      }) => {
+        const req = context.switchToHttp().getRequest() as {
+          headers: Record<string, string | undefined>;
+          user?: Record<string, unknown>;
+        };
+        const authenticatedAt = Number(
+          req.headers['x-test-authenticated-at'] ??
+            Math.floor(Date.now() / 1000),
+        );
+        const proofState = req.headers['x-test-proof'];
+        req.user = {
+          sub: req.headers['x-test-user-id'] ?? 'reauth-default-user',
+          tenant_id:
+            req.headers['x-test-tenant-id'] ??
+            '11111111-1111-4111-8111-111111111111',
+          iat: authenticatedAt,
+          ...(proofState === 'fresh' || proofState === 'expired'
+            ? { amr: [{ method: 'password', timestamp: authenticatedAt }] }
+            : {}),
+        };
+        return true;
+      },
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthIdentityController],
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue(authGuard)
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    app = module.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => app.close());
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.$executeRaw.mockResolvedValue(1);
+  });
+
+  it('rejects a bare authenticated call and does not stamp freshness', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/identity/reauth-bare-attacker/reauth')
+      .set('x-test-user-id', 'reauth-bare-attacker')
+      .send({})
+      .expect(401);
+
+    expect(res.body).toMatchObject({
+      statusCode: 401,
+      message: 'Fresh password re-authentication proof required',
+      error: 'Unauthorized',
+    });
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('accepts a genuine fresh password proof and stamps only its caller and tenant', async () => {
+    const authenticatedAt = Math.floor(Date.now() / 1000);
+    const res = await request(app.getHttpServer())
+      .post('/auth/identity/ignored-path-target/reauth')
+      .set('x-test-user-id', 'reauth-valid-proof-user')
+      .set('x-test-proof', 'fresh')
+      .set('x-test-authenticated-at', String(authenticatedAt))
+      .send({})
+      .expect(201);
+
+    expect(res.body).toEqual({
+      success: true,
+      message: 'Re-authentication recorded',
+    });
+    const call = prisma.$executeRaw.mock.calls[0] as RawCall;
+    expect(sqlText(call)).toContain('last_reauth_at');
+    expect(sqlText(call)).toContain('tenant_id');
+    expect(boundValues(call)).toContain('reauth-valid-proof-user');
+    expect(boundValues(call)).toContain('11111111-1111-4111-8111-111111111111');
+    expect(boundValues(call)).not.toContain('ignored-path-target');
+    expect(boundValues(call)).toContainEqual(new Date(authenticatedAt * 1000));
+  });
+
+  it('rejects an expired password proof without stamping freshness', async () => {
+    const expiredAt = Math.floor(Date.now() / 1000) - 300;
+    const res = await request(app.getHttpServer())
+      .post('/auth/identity/reauth-expired-proof-user/reauth')
+      .set('x-test-user-id', 'reauth-expired-proof-user')
+      .set('x-test-proof', 'expired')
+      .set('x-test-authenticated-at', String(expiredAt))
+      .send({})
+      .expect(401);
+
+    expect(res.body).toMatchObject({
+      statusCode: 401,
+      message: 'Re-authentication proof is stale',
+      error: 'Unauthorized',
+    });
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('rejects replay of an already-consumed proof', async () => {
+    const authenticatedAt = Math.floor(Date.now() / 1000);
+    prisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+    const first = await request(app.getHttpServer())
+      .post('/auth/identity/reauth-replay-user/reauth')
+      .set('x-test-user-id', 'reauth-replay-user')
+      .set('x-test-proof', 'fresh')
+      .set('x-test-authenticated-at', String(authenticatedAt))
+      .send({})
+      .expect(201);
+    const replay = await request(app.getHttpServer())
+      .post('/auth/identity/reauth-replay-user/reauth')
+      .set('x-test-user-id', 'reauth-replay-user')
+      .set('x-test-proof', 'fresh')
+      .set('x-test-authenticated-at', String(authenticatedAt))
+      .send({})
+      .expect(401);
+
+    expect(first.body).toEqual({
+      success: true,
+      message: 'Re-authentication recorded',
+    });
+    expect(replay.body).toMatchObject({
+      statusCode: 401,
+      message: 'Re-authentication proof already used',
+      error: 'Unauthorized',
+    });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not trust a client-supplied success flag as proof', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/identity/reauth-flag-attacker/reauth')
+      .set('x-test-user-id', 'reauth-flag-attacker')
+      .send({ reauthenticated: true })
+      .expect(401);
+
+    expect(res.body).toMatchObject({
+      statusCode: 401,
+      message: 'Fresh password re-authentication proof required',
+      error: 'Unauthorized',
+    });
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+});

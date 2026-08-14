@@ -213,7 +213,9 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       // Supabase's required session_id claim — lets the login hook record this
       // device session and lets revocation target one device.
       sessionId: sessionIdFromPayload(payload),
+      iat: typeof payload.iat === 'number' ? payload.iat : undefined,
       exp: typeof payload.exp === 'number' ? payload.exp : undefined,
+      amr: Array.isArray(payload.amr) ? payload.amr : undefined,
       appMetadata: payload.app_metadata,
       userMetadata: payload.user_metadata,
     };

@@ -22,6 +22,8 @@ export interface JwtPayload {
   aud?: string;
   /** Role from Supabase (if set) */
   role?: string;
+  /** Supabase-signed authentication methods and their provider timestamps. */
+  amr?: unknown[];
 }
 
 /**

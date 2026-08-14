@@ -17,7 +17,7 @@ import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { BURSAR_ROLES, Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
@@ -33,7 +33,7 @@ export class FinancePaymentsController {
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, ...BURSAR_ROLES)
   createPayment(
     @Request() req: AuthenticatedRequest,
     @Body() data: CreatePaymentDto,
@@ -46,7 +46,7 @@ export class FinancePaymentsController {
 
   @Post('payments/:id/reconcile')
   @ApiOperation({ summary: 'Reconcile a payment with a receipt' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, ...BURSAR_ROLES)
   reconcilePayment(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -57,7 +57,7 @@ export class FinancePaymentsController {
 
   @Get('payments')
   @ApiOperation({ summary: 'List all payments' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, ...BURSAR_ROLES)
   findAllPayments(
     @Request() req: AuthenticatedRequest,
     @Query() query: PaymentsQueryDto,

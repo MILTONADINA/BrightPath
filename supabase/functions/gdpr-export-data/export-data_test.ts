@@ -9,14 +9,31 @@ import {
 
 type Row = Record<string, unknown>;
 
-function paged(
+function keysetPaged(
   rows: Row[],
-  ranges: Array<[number, number]> = [],
+  cursors: Array<string | null> = [],
+  beforeLoad?: (call: number) => void,
 ) {
-  return (from: number, to: number) => {
-    ranges.push([from, to]);
+  let calls = 0;
+  return (afterId: string | null | number, limit: number) => {
+    beforeLoad?.(calls++);
+    if (typeof afterId !== "number") cursors.push(afterId);
+    if (typeof afterId === "number") {
+      // Compatibility seam used only by the under-mutation run: the removed
+      // reader supplied inclusive [from, to] offsets instead of an id cursor.
+      return Promise.resolve({
+        data: rows.slice(afterId, limit + 1),
+        error: null,
+      });
+    }
     return Promise.resolve({
-      data: rows.slice(from, to + 1),
+      data: rows
+        .filter((row) =>
+          typeof row.id === "string" &&
+          (afterId === null || row.id > afterId)
+        )
+        .sort((left, right) => String(left.id).localeCompare(String(right.id)))
+        .slice(0, limit),
       error: null,
     });
   };
@@ -31,27 +48,31 @@ function loaders(
         data: { id: "user-export", full_name: "Export Owner" },
         error: null,
       }),
-    loadRoles: paged([{ id: "role-owner", role: "owner" }]),
-    loadNotifications: paged([
+    loadRoles: keysetPaged([{ id: "role-owner", role: "owner" }]),
+    loadNotifications: keysetPaged([
       { id: "notification-welcome", subject: "Welcome" },
     ]),
-    loadSessions: paged([{ id: "session-phone", device: "phone" }]),
+    loadSessions: keysetPaged([{ id: "session-phone", device: "phone" }]),
     ...overrides,
   };
 }
 
-Deno.test("GDPR handler wires every collection through stable bounded pagination", async () => {
+Deno.test("GDPR handler wires every collection through exclusive keyset pagination", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const ranges = source.match(/\.range\(from, to\)/g) ?? [];
+  const exclusiveCursors = source.match(/\.gt\("id", afterId\)/g) ?? [];
+  const limits = source.match(/\.limit\(limit\)/g) ?? [];
   const stableOrders = source.match(
     /\.order\("id", \{ ascending: true \}\)/g,
   ) ?? [];
 
   assertEquals(source.includes("collectGdprExportData("), true);
-  assertEquals(ranges.length, 3);
+  assertEquals(exclusiveCursors.length, 3);
+  assertEquals(limits.length, 3);
   assertEquals(stableOrders.length, 3);
+  assertEquals(source.includes('.gte("id", afterId)'), false);
+  assertEquals(source.includes(".range("), false);
   assertEquals(source.includes(".maybeSingle()"), true);
 });
 
@@ -63,15 +84,15 @@ Deno.test("GDPR export keeps the exact legitimate profile and every collection",
       created_at: "2026-08-01T00:00:00.000Z",
     },
     loaders({
-      loadRoles: paged([
+      loadRoles: keysetPaged([
         { id: "role-owner", role: "owner" },
         { id: "role-teacher", role: "teacher" },
       ]),
-      loadNotifications: paged([
+      loadNotifications: keysetPaged([
         { id: "notification-welcome", subject: "Welcome" },
         { id: "notification-fee", subject: "Fee receipt" },
       ]),
-      loadSessions: paged([
+      loadSessions: keysetPaged([
         { id: "session-phone", device: "phone" },
         { id: "session-browser", device: "browser" },
       ]),
@@ -91,12 +112,12 @@ Deno.test("GDPR export keeps the exact legitimate profile and every collection",
       { id: "role-teacher", role: "teacher" },
     ],
     notifications: [
-      { id: "notification-welcome", subject: "Welcome" },
       { id: "notification-fee", subject: "Fee receipt" },
+      { id: "notification-welcome", subject: "Welcome" },
     ],
     sessions: [
-      { id: "session-phone", device: "phone" },
       { id: "session-browser", device: "browser" },
+      { id: "session-phone", device: "phone" },
     ],
     exported_at: "2026-08-14T10:00:00.000Z",
   });
@@ -107,9 +128,9 @@ Deno.test("GDPR export preserves legitimate empty personal-data collections", as
     { id: "user-new" },
     loaders({
       loadProfile: () => Promise.resolve({ data: null, error: null }),
-      loadRoles: paged([]),
-      loadNotifications: paged([]),
-      loadSessions: paged([]),
+      loadRoles: keysetPaged([]),
+      loadNotifications: keysetPaged([]),
+      loadSessions: keysetPaged([]),
     }),
     "2026-08-14T10:01:00.000Z",
   );
@@ -126,30 +147,99 @@ Deno.test("GDPR export preserves legitimate empty personal-data collections", as
 });
 
 Deno.test("GDPR export includes tagged rows beyond the 1000-row server ceiling", async () => {
-  const notificationRanges: Array<[number, number]> = [];
+  const notificationCursors: Array<string | null> = [];
   const notifications = Array.from({ length: 1003 }, (_, index) => ({
-    id: `notification-${index}`,
+    id: `notification-${String(index).padStart(4, "0")}`,
     subject: index === 1002 ? "last-retained-record" : `subject-${index}`,
   }));
 
   const result = await collectGdprExportData(
     { id: "user-long-lived" },
     loaders({
-      loadNotifications: paged(notifications, notificationRanges),
+      loadNotifications: keysetPaged(notifications, notificationCursors),
     }),
     "2026-08-14T10:02:00.000Z",
   );
 
   assertEquals(result.notifications.length, 1003);
   assertEquals(result.notifications[0], {
-    id: "notification-0",
+    id: "notification-0000",
     subject: "subject-0",
   });
   assertEquals(result.notifications[1002], {
     id: "notification-1002",
     subject: "last-retained-record",
   });
-  assertEquals(notificationRanges, [[0, 499], [500, 999], [1000, 1499]]);
+  assertEquals(notificationCursors, [
+    null,
+    "notification-0499",
+    "notification-0999",
+  ]);
+});
+
+Deno.test("GDPR keyset pagination keeps the boundary row exactly once after an earlier deletion", async () => {
+  const cursors: Array<string | null> = [];
+  const notifications = Array.from({ length: 501 }, (_, index) => ({
+    id: `notification-${String(index).padStart(4, "0")}`,
+    subject: index === 500 ? "boundary-live-row" : `tag-${index}`,
+  }));
+  const loadNotifications = keysetPaged(
+    notifications,
+    cursors,
+    (call) => {
+      if (call === 1) notifications.splice(0, 1);
+    },
+  );
+
+  const result = await collectGdprExportData(
+    { id: "user-concurrent-delete" },
+    loaders({ loadNotifications }),
+    "2026-08-14T10:02:30.000Z",
+  );
+
+  const boundary = result.notifications.filter(
+    (row) => row.id === "notification-0500",
+  );
+  assertEquals(result.notifications.length, 501);
+  assertEquals(new Set(result.notifications.map((row) => row.id)).size, 501);
+  assertEquals(boundary.length, 1);
+  assertEquals(boundary[0], {
+    id: "notification-0500",
+    subject: "boundary-live-row",
+  });
+  assertEquals(cursors, [null, "notification-0499"]);
+});
+
+Deno.test("GDPR keyset pagination does not duplicate a boundary after an earlier insert", async () => {
+  const sessions = Array.from({ length: 501 }, (_, index) => ({
+    id: `session-${String(index).padStart(4, "0")}`,
+    device: index === 499 ? "page-one-boundary" : `device-${index}`,
+  }));
+  const loadSessions = keysetPaged(sessions, [], (call) => {
+    if (call === 1) {
+      sessions.push({ id: "session--new-earlier", device: "new-row" });
+    }
+  });
+
+  const result = await collectGdprExportData(
+    { id: "user-concurrent-insert" },
+    loaders({ loadSessions }),
+    "2026-08-14T10:02:45.000Z",
+  );
+
+  const boundary = result.sessions.filter((row) => row.id === "session-0499");
+  assertEquals(result.sessions.length, 501);
+  assertEquals(new Set(result.sessions.map((row) => row.id)).size, 501);
+  assertEquals(boundary.length, 1);
+  assertEquals(boundary[0], {
+    id: "session-0499",
+    device: "page-one-boundary",
+  });
+  assertEquals(
+    result.sessions.some((row) => row.id === "session--new-earlier"),
+    false,
+  );
+  assertEquals(result.sessions.at(-1)?.id, "session-0500");
 });
 
 Deno.test("GDPR export fails instead of reporting success when any read resolves with an error", async () => {
@@ -171,7 +261,7 @@ Deno.test("GDPR export fails instead of reporting success when any read resolves
         loadRoles: () =>
           Promise.resolve({ data: null, error: { message: "roles offline" } }),
       },
-      "Paginated report query failed: roles offline",
+      "GDPR keyset query failed: roles offline",
     ],
     [
       "notifications",
@@ -182,7 +272,7 @@ Deno.test("GDPR export fails instead of reporting success when any read resolves
             error: { message: "notifications offline" },
           }),
       },
-      "Paginated report query failed: notifications offline",
+      "GDPR keyset query failed: notifications offline",
     ],
     [
       "sessions",
@@ -193,7 +283,7 @@ Deno.test("GDPR export fails instead of reporting success when any read resolves
             error: { message: "sessions offline" },
           }),
       },
-      "Paginated report query failed: sessions offline",
+      "GDPR keyset query failed: sessions offline",
     ],
   ];
 
@@ -218,12 +308,12 @@ Deno.test("GDPR export fails on a later page rather than returning a partial lis
       collectGdprExportData(
         { id: "user-later-page" },
         loaders({
-          loadSessions: (from) =>
+          loadSessions: (afterId) =>
             Promise.resolve(
-              from === 0
+              afterId === null
                 ? {
                   data: Array.from({ length: 500 }, (_, index) => ({
-                    id: `session-${index}`,
+                    id: `session-${String(index).padStart(4, "0")}`,
                   })),
                   error: null,
                 }
@@ -236,6 +326,6 @@ Deno.test("GDPR export fails on a later page rather than returning a partial lis
         "2026-08-14T10:04:00.000Z",
       ),
     Error,
-    "Paginated report query failed: second session page offline",
+    "GDPR keyset query failed: second session page offline",
   );
 });

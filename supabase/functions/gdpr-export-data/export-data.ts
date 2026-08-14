@@ -1,5 +1,3 @@
-import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
-
 export interface ExportUser {
   id: string;
   email?: string;
@@ -12,8 +10,8 @@ interface ReadResult<T> {
 }
 
 type PageLoader<T> = (
-  from: number,
-  to: number,
+  afterId: string | null,
+  limit: number,
 ) => PromiseLike<ReadResult<T[]>>;
 
 export interface GdprExportLoaders {
@@ -31,6 +29,46 @@ function errorText(error: unknown): string {
   return String(error);
 }
 
+async function fetchAllGdprRows<T extends Record<string, unknown>>(
+  loadPage: PageLoader<T>,
+  pageSize = 500,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let afterId: string | null = null;
+  for (;;) {
+    // Cursor convention: `afterId` names the last RETURNED row, so the next
+    // query must be EXCLUSIVE (`id > afterId`). Using `>=` would duplicate the
+    // boundary forever. A first-unreturned cursor would require an inclusive
+    // query, but this reader never emits that alternate convention.
+    const page = await loadPage(afterId, pageSize);
+    if (page.error) {
+      throw new Error(
+        `GDPR keyset query failed: ${errorText(page.error)}`,
+      );
+    }
+    const batch = page.data ?? [];
+    if (batch.length > pageSize) {
+      throw new Error("GDPR keyset query exceeded its page limit");
+    }
+    let previousId = afterId;
+    for (const row of batch) {
+      const id = row.id;
+      if (
+        typeof id !== "string" || !id ||
+        (previousId !== null && id <= previousId)
+      ) {
+        throw new Error(
+          "GDPR keyset query returned a missing or non-increasing id",
+        );
+      }
+      rows.push(row);
+      previousId = id;
+    }
+    if (batch.length < pageSize) return rows;
+    afterId = previousId;
+  }
+}
+
 export async function collectGdprExportData(
   user: ExportUser,
   loaders: GdprExportLoaders,
@@ -44,9 +82,9 @@ export async function collectGdprExportData(
   }
 
   const [roles, notifications, sessions] = await Promise.all([
-    fetchAllPaginatedRows(loaders.loadRoles),
-    fetchAllPaginatedRows(loaders.loadNotifications),
-    fetchAllPaginatedRows(loaders.loadSessions),
+    fetchAllGdprRows(loaders.loadRoles),
+    fetchAllGdprRows(loaders.loadNotifications),
+    fetchAllGdprRows(loaders.loadSessions),
   ]);
 
   return {

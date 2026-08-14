@@ -44,8 +44,8 @@ serve(async (req: Request) => {
     }
 
     // Every resolved Supabase read error aborts the export. Collection reads
-    // use stable range pages so PostgREST max_rows cannot silently truncate a
-    // long-lived user's retained data.
+    // use immutable UUID keysets so concurrent deletes cannot shift a later
+    // live row behind an offset, and PostgREST max_rows cannot truncate it.
     const exportData = await collectGdprExportData(
       user,
       {
@@ -55,28 +55,37 @@ serve(async (req: Request) => {
             .select()
             .eq("id", user.id)
             .maybeSingle(),
-        loadRoles: (from, to) =>
-          supabase
+        loadRoles: (afterId, limit) => {
+          let query = supabase
             .from("user_roles")
             .select()
             .eq("user_id", user.id)
             .order("id", { ascending: true })
-            .range(from, to),
+            .limit(limit);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query;
+        },
         // Notifications use recipient_id (FK -> public_users.id), not user_id.
-        loadNotifications: (from, to) =>
-          supabase
+        loadNotifications: (afterId, limit) => {
+          let query = supabase
             .from("notifications")
             .select()
             .eq("recipient_id", user.id)
             .order("id", { ascending: true })
-            .range(from, to),
-        loadSessions: (from, to) =>
-          supabase
+            .limit(limit);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query;
+        },
+        loadSessions: (afterId, limit) => {
+          let query = supabase
             .from("user_sessions")
             .select()
             .eq("user_id", user.id)
             .order("id", { ascending: true })
-            .range(from, to),
+            .limit(limit);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query;
+        },
       },
       new Date().toISOString(),
     );

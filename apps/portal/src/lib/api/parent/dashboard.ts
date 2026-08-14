@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 
 // ============================================================================
 // TYPES
@@ -52,8 +53,7 @@ export async function fetchParentChildren(parentId: string): Promise<ParentChild
  * Fetch child's grades
  */
 export async function fetchChildGrades(studentId: string): Promise<ChildGrade[]> {
-  const { data } = await backendApi.get<ChildGrade[]>(`/grades/student/${studentId}`);
-  return data;
+  return fetchAllStudentGradeRows<ChildGrade>(studentId);
 }
 
 /**
@@ -219,9 +219,5 @@ export async function fetchParentGradesForTerm(
 ): Promise<GradeWithDetails[]> {
   // Canonical route: GET /grades/student/:studentId returns the enriched
   // shape (subjects + assessments{terms}); the parent view filters by term.
-  const { data } = await backendApi.get<GradeWithDetails[]>(
-    `/grades/student/${studentId}`,
-    { params: { termId } }
-  );
-  return data;
+  return fetchAllStudentGradeRows<GradeWithDetails>(studentId, { termId });
 }

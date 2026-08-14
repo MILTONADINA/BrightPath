@@ -68,13 +68,13 @@ describe('api/student-portal - studentPortalService', () => {
   it('getStudentGrades calls GET /grades/student/:id with termId param when provided', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'g1' }] });
     await studentPortalService.getStudentGrades('s1', 'term1');
-    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1', limit: 100 } });
   });
 
   it('getStudentGrades omits params when termId is "all"', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await studentPortalService.getStudentGrades('s1', 'all');
-    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 100 } });
   });
 
   // ---- Finance ----

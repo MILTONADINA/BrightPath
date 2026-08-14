@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { GradesCrudService } from './grades-crud.service';
-import {
-  GradesReadsService,
-  type GradesReadFilters,
-} from './grades-reads.service';
+import { GradesReadsService, type GradesReadFilters } from './grades-reads.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
@@ -15,6 +12,7 @@ import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { type AssessmentCaller } from '../assessments/assessment-ownership';
+import { type StudentGradesPageQuery } from './grades-student-pagination.helper';
 
 /**
  * GradesService — thin facade that delegates to focused sub-services.
@@ -54,8 +52,9 @@ export class GradesService {
     tenantId: string,
     termId?: string,
     learnerOnly = false,
+    pagination?: StudentGradesPageQuery,
   ) {
-    return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly);
+    return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly, pagination);
   }
   calculateStudentAverage(
     studentId: string,

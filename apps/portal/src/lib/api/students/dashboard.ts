@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -117,18 +118,14 @@ export async function fetchStudentCoursesCount(studentId: string, _tenantId?: st
  * Fetch student recent grades
  */
 export async function fetchStudentRecentGrades(studentId: string, limit = 5): Promise<StudentGrade[]> {
-  const { data } = await backendApi.get<StudentGrade[]>(`/grades/student/${studentId}`, {
-    params: { limit },
-  });
-  return data;
+  return fetchStudentGradePage<StudentGrade>(studentId, limit);
 }
 
 /**
  * Fetch all student grades
  */
 export async function fetchStudentAllGrades(studentId: string): Promise<StudentGrade[]> {
-  const { data } = await backendApi.get<StudentGrade[]>(`/grades/student/${studentId}`);
-  return data;
+  return fetchAllStudentGradeRows<StudentGrade>(studentId);
 }
 
 /**

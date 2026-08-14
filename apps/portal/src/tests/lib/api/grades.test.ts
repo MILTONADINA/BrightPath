@@ -242,7 +242,7 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: raw });
 
       const result = await fetchStudentGrades('s1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 't1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 't1', limit: 100 } });
       expect(result[0].name).toBe('Math');
       expect(result[0].code).toBe('MTH');
       expect(result[0].category).toBe('Science');
@@ -1034,7 +1034,7 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
 
       const result = await fetchStudentGradeResults('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 100 } });
       expect(result).toHaveLength(1);
     });
   });

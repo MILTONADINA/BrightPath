@@ -367,7 +367,7 @@ describe('Students API', () => {
     it('should fetch all grades', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'g1' }] } as never);
       const result = await fetchStudentAllGrades('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 100 } });
       expect(result).toEqual([{ id: 'g1' }]);
     });
   });
@@ -586,14 +586,14 @@ describe('Students API', () => {
     it('should fetch grades from the canonical route with termId', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'g1', marks_obtained: 85 }] } as never);
       const result = await fetchStudentGradesWithDetails('s1', 'term1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1', limit: 100 } });
       expect(result).toEqual([{ id: 'g1', marks_obtained: 85 }]);
     });
 
     it('should fetch without termId', async () => {
       mockGet.mockResolvedValue({ data: [] } as never);
       await fetchStudentGradesWithDetails('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: undefined } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: undefined, limit: 100 } });
     });
 
     it('never calls the non-existent /detailed alias (F-009 regression)', async () => {

@@ -994,10 +994,19 @@ describe('GradesService', () => {
     it('should return grades for a student', async () => {
       const mockGrades = [{ id: 'g1', student_id: 's1' }];
       mockPrismaService.grades.findMany.mockResolvedValue(mockGrades);
+      mockPrismaService.grades.count.mockResolvedValue(1);
 
       const result = await service.findByStudent('s1', 'tenant-1');
 
-      expect(result).toEqual(mockGrades);
+      expect(result).toEqual({
+        data: mockGrades,
+        meta: {
+          total: 1,
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
       const call = mockPrismaService.grades.findMany.mock.calls[0][0];
       expect(call.where.student_id).toBe('s1');
       expect(call.where.tenant_id).toBe('tenant-1');

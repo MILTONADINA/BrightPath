@@ -36,7 +36,8 @@ describe('learner grade visibility', () => {
     );
 
     controller.findAll({ studentId: 'student-1' } as any, req);
-    controller.findByStudent('student-1', 'term-1', req);
+    const query = { termId: 'term-1' } as any;
+    controller.findByStudent('student-1', query, req);
     controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
     expect(grades.findAll).toHaveBeenCalledWith(
       'tenant-1',
@@ -47,6 +48,7 @@ describe('learner grade visibility', () => {
       'tenant-1',
       'term-1',
       true,
+      query,
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -70,7 +72,8 @@ describe('learner grade visibility', () => {
     } as any;
 
     controller.findAll({ studentId: 'student-1' } as any, req);
-    controller.findByStudent('student-1', 'term-1', req);
+    const query = { termId: 'term-1' } as any;
+    controller.findByStudent('student-1', query, req);
     controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
 
     expect(grades.findAll).toHaveBeenCalledWith(
@@ -82,6 +85,7 @@ describe('learner grade visibility', () => {
       'tenant-1',
       'term-1',
       true,
+      query,
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -112,8 +116,9 @@ describe('learner grade visibility', () => {
 
   it('preserves the staff draft-grade view', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
     const service = new GradesReadsService({
-      grades: { findMany },
+      grades: { findMany, count },
     } as any);
 
     await service.findByStudent('student-1', 'tenant-1');

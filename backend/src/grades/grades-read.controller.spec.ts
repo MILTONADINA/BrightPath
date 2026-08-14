@@ -149,22 +149,28 @@ describe('GradesReadController', () => {
   describe('findByStudent', () => {
     it('should return grades for a specific student', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s-1', 'term-1', mockReq);
+      const query = { termId: 'term-1' } as any;
+      controller.findByStudent('s-1', query, mockReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's-1',
         'tenant-1',
         'term-1',
+        false,
+        query,
       );
     });
 
     it('should fall back to empty tenant_id when missing', () => {
       const noTenantReq = { user: { sub: 'u1' } } as any;
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s1', 't1', noTenantReq);
+      const query = { termId: 't1' } as any;
+      controller.findByStudent('s1', query, noTenantReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's1',
         '',
         't1',
+        false,
+        query,
       );
     });
   });
@@ -215,7 +221,7 @@ describe('GradesReadController', () => {
   it('findByStudent — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findByStudent('id', undefined as any, { user: {} } as any),
+        controller.findByStudent('id', {} as any, { user: {} } as any),
       );
     } catch (_) {}
   });

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows } from './student-grade-pages';
 import { fetchStudentIdByProfile } from '../students/pages';
 
 // ============================================================================
@@ -277,8 +278,5 @@ export async function fetchStudentByProfileId(
 export async function fetchStudentGradeResults(
   studentId: string
 ): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<Record<string, unknown>[]>(
-    `/grades/student/${studentId}`
-  );
-  return data;
+  return fetchAllStudentGradeRows<Record<string, unknown>>(studentId);
 }

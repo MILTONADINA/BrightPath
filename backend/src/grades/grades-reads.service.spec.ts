@@ -10,13 +10,15 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('GradesReadsService.findByStudent (F-009 enriched include)', () => {
   let service: GradesReadsService;
   const findMany = jest.fn();
+  const count = jest.fn();
 
   beforeEach(async () => {
     findMany.mockReset();
+    count.mockReset().mockResolvedValue(0);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GradesReadsService,
-        { provide: PrismaService, useValue: { grades: { findMany } } },
+        { provide: PrismaService, useValue: { grades: { findMany, count } } },
       ],
     }).compile();
     service = module.get(GradesReadsService);

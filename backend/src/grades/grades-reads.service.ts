@@ -5,6 +5,10 @@ import {
   currentStudentGradeWhere,
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
+import {
+  listStudentGradesPage,
+  StudentGradesPageQuery,
+} from './grades-student-pagination.helper';
 
 export interface GradesReadFilters {
   studentId?: string;
@@ -81,6 +85,7 @@ export class GradesReadsService {
     tenantId: string,
     termId?: string,
     learnerOnly = false,
+    pagination: StudentGradesPageQuery = {},
   ) {
     const where: Prisma.gradesWhereInput = {
       student_id: studentId,
@@ -89,20 +94,9 @@ export class GradesReadsService {
       ...learnerGradeVisibilityWhere(learnerOnly),
     };
     if (termId) where.term_id = termId;
-    return this.prisma.grades.findMany({
-      where,
-      // Enriched include so the canonical student-grades route also satisfies
-      // the portal Student Details "Academics" tab and the parent grades-for-term
-      // view, which render assessment name/type/max_marks/due_date/is_published
-      // and the assessment's term. (Replaces the dead /grades/student/:id/detailed
-      // alias the portal previously called — see audit F-009.)
-      include: {
-        subjects: true,
-        assessments: { include: { terms: true } },
-      },
-      orderBy: [{ entered_at: 'desc' }],
-      take: 100,
-    });
+    // The page helper retains the enriched subjects + assessments{terms} shape
+    // used by Student Details and parent/student history views.
+    return listStudentGradesPage(this.prisma, where, pagination);
   }
 
   async getGradeStatistics(

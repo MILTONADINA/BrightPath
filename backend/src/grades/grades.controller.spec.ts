@@ -171,11 +171,14 @@ describe('GradesController', () => {
   describe('findByStudent', () => {
     it('should return grades for a specific student', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s-1', 'term-1', mockReq);
+      const query = { termId: 'term-1' } as any;
+      controller.findByStudent('s-1', query, mockReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's-1',
         'tenant-1',
         'term-1',
+        false,
+        query,
       );
     });
   });
@@ -254,11 +257,14 @@ describe('GradesController', () => {
   describe('branch: findByStudent with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s1', 't1', noTenantReq2);
+      const query = { termId: 't1' } as any;
+      controller.findByStudent('s1', query, noTenantReq2);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's1',
         '',
         't1',
+        false,
+        query,
       );
     });
   });
@@ -354,11 +360,14 @@ describe('GradesController', () => {
 
     it('findByStudent with tenant present', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s1', 't1', mockReq);
+      const query = { termId: 't1' } as any;
+      controller.findByStudent('s1', query, mockReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's1',
         'tenant-1',
         't1',
+        false,
+        query,
       );
     });
 
@@ -451,7 +460,7 @@ describe('GradesController', () => {
       await Promise.resolve(
         controller.findByStudent(
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          {} as any,
           { user: { sub: '', tenant_id: '' } } as any,
         ),
       );
@@ -528,7 +537,7 @@ describe('GradesController', () => {
   it('findByStudent — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findByStudent('id', undefined as any, { user: {} } as any),
+        controller.findByStudent('id', {} as any, { user: {} } as any),
       );
     } catch (_) {}
   });

@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 
@@ -157,22 +158,17 @@ export const studentPortalService = {
    * Get recent grades for a student
    */
   async getRecentGrades(studentId: string): Promise<StudentGrade[]> {
-    const { data } = await backendApi.get<StudentGrade[]>(
-      `/grades/student/${studentId}`,
-      { params: { limit: 5 } }
-    );
-    return data;
+    return fetchStudentGradePage<StudentGrade>(studentId, 5);
   },
 
   /**
    * Get detailed grades for a student, optionally filtered by term
    */
   async getStudentGrades(studentId: string, termId?: string): Promise<DetailedGrade[]> {
-    const { data } = await backendApi.get<DetailedGrade[]>(
-      `/grades/student/${studentId}`,
-      { params: termId && termId !== "all" ? { termId } : undefined }
+    return fetchAllStudentGradeRows<DetailedGrade>(
+      studentId,
+      termId && termId !== "all" ? { termId } : {}
     );
-    return data;
   },
 
   /**

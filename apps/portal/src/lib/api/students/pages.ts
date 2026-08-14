@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentPayment } from './dashboard';
 
@@ -67,11 +68,7 @@ export async function fetchStudentGradesWithDetails(
 ): Promise<GradeWithFullDetails[]> {
   // Canonical route: GET /grades/student/:studentId returns the enriched
   // shape (subjects + assessments{terms}) the Academics tab renders.
-  const { data } = await backendApi.get<GradeWithFullDetails[]>(
-    `/grades/student/${studentId}`,
-    { params: { termId } }
-  );
-  return data;
+  return fetchAllStudentGradeRows<GradeWithFullDetails>(studentId, { termId });
 }
 
 // ============================================================================

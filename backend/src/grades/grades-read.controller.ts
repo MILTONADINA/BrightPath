@@ -87,19 +87,18 @@ export class GradesReadController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query('termId') termId: string,
+    @Query() query: GradesQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
-      return this.gradesService.findByStudent(
-        studentId,
-        tenantId,
-        termId,
-        true,
-      );
-    }
-    return this.gradesService.findByStudent(studentId, tenantId, termId);
+    const learnerOnly = isLearnerOnly(req.authorizedRoles ?? req.userRoles);
+    return this.gradesService.findByStudent(
+      studentId,
+      tenantId,
+      query.termId,
+      learnerOnly,
+      query,
+    );
   }
 
   @Get('average/:studentId/:subjectId/:termId')

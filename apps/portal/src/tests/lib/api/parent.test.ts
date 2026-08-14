@@ -81,7 +81,7 @@ describe('Parent API', () => {
 
       const result = await fetchChildGrades('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1', { params: { limit: 100 } });
       expect(result).toEqual(grades);
     });
   });
@@ -226,7 +226,7 @@ describe('Parent API', () => {
       const result = await fetchParentGradesForTerm('stu-1', 'term-1');
 
       expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1', {
-        params: { termId: 'term-1' },
+        params: { termId: 'term-1', limit: 100 },
       });
       expect(result).toEqual(grades);
     });

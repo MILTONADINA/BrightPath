@@ -171,6 +171,12 @@ class SyncService {
   Future<void> _executeOperation(SyncOperation op) async {
     if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
     if (op.table == 'messages') return _messageReplay!(op); // offline chat send
+    if (op.table == 'clinic_visits' &&
+        op.type == SyncOperationType.create &&
+        !op.data.containsKey('_base_updated_at')) {
+      await _api.post<void>('/clinic-visits', data: op.data);
+      return;
+    }
     switch (op.type) {
       case SyncOperationType.create:
         await _api.post<void>('/sync/record/${op.table}', data: op.data);

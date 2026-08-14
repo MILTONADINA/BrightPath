@@ -232,7 +232,7 @@ void main() {
     expect(api.posts, isEmpty);
   });
 
-  test('runQueueFlush drains a persisted op via /sync/record/:table', () async {
+  test('runQueueFlush drains a persisted clinic create canonically', () async {
     final storage = FakeSecureStorage();
     // Seed a pending clinic-visit op, then persist it.
     final seed = SyncQueueManager(storage: storage);
@@ -254,7 +254,7 @@ void main() {
     final processed = await runQueueFlush(api: api, queue: queue);
 
     expect(processed, 1);
-    expect(api.posts, contains('/sync/record/clinic_visits'));
+    expect(api.posts, ['/clinic-visits']);
   });
 
   // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via

@@ -90,7 +90,7 @@ void main() {
           requestOptions: RequestOptions(method: method, path: path),
         );
 
-    test('generic tables share method handlers but not other methods', () {
+    test('canonical clinic creates have their own handler bucket', () {
       final grade = makeOp(id: 'grade', table: 'grades');
       final clinic = makeOp(id: 'clinic', table: 'clinic_visits');
 
@@ -103,10 +103,10 @@ void main() {
       );
       expect(
         SyncRateLimitBuckets.failedFor(
-          failure('POST', '/sync/record/clinic_visits'),
+          failure('POST', '/clinic-visits'),
           clinic,
         ),
-        SyncRateLimitBuckets.syncCreate,
+        SyncRateLimitBuckets.clinicCreate,
       );
       expect(
         SyncRateLimitBuckets.failedFor(
@@ -266,7 +266,7 @@ void main() {
       );
       final queue = await makeQueue([
         makeOp(id: 'op-1'),
-        makeOp(id: 'op-2', table: 'clinic_visits'),
+        makeOp(id: 'op-2'),
       ]);
       final service = SyncService(api: api, queue: queue);
 
@@ -351,7 +351,7 @@ void main() {
       expect(messageCalls, 1);
       expect(
         api.calls,
-        ['POST /sync/record/grades', 'POST /sync/record/clinic_visits'],
+        ['POST /sync/record/grades', 'POST /clinic-visits'],
       );
       expect(
         queue.all.map((op) => op.id).toSet(),

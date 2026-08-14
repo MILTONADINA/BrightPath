@@ -14,6 +14,7 @@ class SyncRateLimitBuckets {
   static const syncUpdate = 'sync-record:update';
   static const syncDelete = 'sync-record:delete';
   static const attendanceRecordRead = 'attendance:record-read';
+  static const clinicCreate = 'clinic-visits:create';
   static const messageSend = 'messages:send';
   static const fileReserve = 'files:upload-url';
   static const fileConfirm = 'files:confirm';
@@ -36,6 +37,7 @@ class SyncRateLimitBuckets {
     if (method == 'GET' && _attendanceItemPath.hasMatch(path)) {
       return attendanceRecordRead;
     }
+    if (method == 'POST' && path == '/clinic-visits') return clinicCreate;
     if (method == 'POST' && path == '/messages') return messageSend;
     if (method == 'POST' && path == '/files/upload-url') return fileReserve;
     if (method == 'POST' && path == '/files/confirm') return fileConfirm;
@@ -76,6 +78,11 @@ class SyncRateLimitBuckets {
     if (operation.table == 'attendance_records' &&
         operation.type == SyncOperationType.create) {
       possible.add(attendanceRecordRead);
+    }
+    if (operation.table == 'clinic_visits' &&
+        operation.type == SyncOperationType.create &&
+        !operation.data.containsKey('_base_updated_at')) {
+      return possible..add(clinicCreate);
     }
     switch (operation.type) {
       case SyncOperationType.create:

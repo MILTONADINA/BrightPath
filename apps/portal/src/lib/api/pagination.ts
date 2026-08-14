@@ -1,6 +1,9 @@
 export interface PageMeta {
   hasMore?: boolean;
   nextCursor?: string | null;
+  total?: number;
+  page?: number;
+  limit?: number;
 }
 
 export interface PageResponse<T> {
@@ -65,4 +68,37 @@ export async function fetchAllRows<T>(
 ): Promise<T[]> {
   const pages = await fetchAllPages(fetchPage, (rows) => rows.length === 0);
   return pages.flat();
+}
+
+/** Exhaust a numbered-page endpoint using only authoritative server metadata. */
+export async function fetchAllNumberedRows<T>(
+  fetchPage: (page: number) => Promise<PageResponse<T[]>>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let page = 1;
+
+  while (true) {
+    const current = unwrapPage(await fetchPage(page));
+    const meta = current.meta;
+    rows.push(...current.data);
+
+    const hasMore = meta?.hasMore ?? (
+      typeof meta?.total === "number" &&
+      typeof meta?.page === "number" &&
+      typeof meta?.limit === "number"
+        ? meta.page * meta.limit < meta.total
+        : undefined
+    );
+    if (hasMore === undefined) {
+      throw new Error("Paginated response omitted authoritative page metadata");
+    }
+    if (!hasMore) return rows;
+    if (current.data.length === 0) {
+      throw new Error("Paginated response claimed more rows but returned an empty page");
+    }
+    if (meta?.page !== undefined && meta.page !== page) {
+      throw new Error(`Paginated response returned page ${meta.page} while page ${page} was requested`);
+    }
+    page += 1;
+  }
 }

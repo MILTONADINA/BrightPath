@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows } from '../pagination';
 import type { CourseMaterial } from './materials';
 
 // ============================================================================
@@ -118,10 +119,12 @@ function normaliseReportStatus(status?: string | null): ClassEnrollmentForReport
 }
 
 export async function fetchClassEnrollmentsForReports(classId: string): Promise<ClassEnrollmentForReport[]> {
-  const { data } = await backendApi.get<DetailedEnrollmentRow[]>(`/enrollments/class/${classId}/detailed`, {
-    params: { status: 'enrolled' },
-  });
-  return data.map((row) => {
+  const enrollments = await fetchAllNumberedRows<DetailedEnrollmentRow>((page) =>
+    backendApi.get<DetailedEnrollmentRow[]>('/enrollments', {
+      params: { classSectionId: classId, status: 'enrolled', page, limit: 100 },
+    }),
+  );
+  return enrollments.map((row) => {
     const student = row.students;
     const fullName =
       student?.profiles?.full_name ||

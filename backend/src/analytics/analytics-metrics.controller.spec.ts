@@ -183,14 +183,34 @@ describe('AnalyticsMetricsController', () => {
   });
 
   it('getAttendanceSummary delegates to AttendanceSummaryService scoped by userId', async () => {
-    mockAttendanceSummaryService.getAttendanceSummary.mockResolvedValue({
-      cards: [],
+    const emptySummary = {
+      totalStudents: 0,
+      overallAttendanceRate: 0,
+      attendanceRateDelta: 0,
+      absentToday: 0,
+      lateArrivals: 0,
+      lateArrivalsDelta: 0,
+      chronicAbsence: 0,
       weeklyTrend: [],
-    });
-    await controller.getAttendanceSummary(mockUser);
+    };
+    mockAttendanceSummaryService.getAttendanceSummary.mockResolvedValue(
+      emptySummary,
+    );
+    const result = await controller.getAttendanceSummary(mockUser);
     expect(
       mockAttendanceSummaryService.getAttendanceSummary,
     ).toHaveBeenCalledWith('user-1');
+    expect(result).toEqual(emptySummary);
+  });
+
+  it('getAttendanceSummary propagates a tagged outage through the API boundary', async () => {
+    mockAttendanceSummaryService.getAttendanceSummary.mockRejectedValue(
+      new Error('attendance API unavailable R101'),
+    );
+
+    await expect(controller.getAttendanceSummary(mockUser)).rejects.toThrow(
+      'attendance API unavailable R101',
+    );
   });
 
   it('getAttendanceByClass should call service with tenant_id', async () => {

@@ -49,9 +49,20 @@ describe('AnalyticsActivityController', () => {
   it('applies defaults when query params are absent', async () => {
     mockService.getTenantFeed.mockResolvedValue([]);
 
-    await controller.getActivityFeed(mockUser, {});
+    const result = await controller.getActivityFeed(mockUser, {});
 
     expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 20, 0);
+    expect(result).toEqual([]);
+  });
+
+  it('propagates a tagged feed outage through the API boundary', async () => {
+    mockService.getTenantFeed.mockRejectedValue(
+      new Error('activity API unavailable R101'),
+    );
+
+    await expect(controller.getActivityFeed(mockUser, {})).rejects.toThrow(
+      'activity API unavailable R101',
+    );
   });
 
   it('restricts the tenant-wide feed to leadership (excludes TEACHER)', () => {

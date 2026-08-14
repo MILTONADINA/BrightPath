@@ -199,4 +199,9 @@ Deno.test("charge.refunded is wired through the atomic helper", async () => {
     refundCase.includes("await applyFeeRefund("),
     "the serving handler must not bypass the tested atomic refund helper",
   );
+  assert(
+    refundCase.includes("activeStripeChargeRefundSnapshot(") &&
+      refundCase.includes("authoritative_refunded_amount"),
+    "the serving handler must not trust a stale charge.refunded snapshot",
+  );
 });

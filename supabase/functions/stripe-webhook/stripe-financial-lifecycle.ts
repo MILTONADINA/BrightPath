@@ -61,6 +61,12 @@ export interface StripeLifecycleGateway {
   retrieveCharge(chargeId: string): Promise<ChargeLike>;
 }
 
+export type ActiveChargeRefundSnapshot = {
+  minorAmount: number;
+  decimalAmount: string;
+  currency: string;
+};
+
 export type StripeLifecycleResult =
   | "unrelated"
   | "handled-no-effect"
@@ -191,11 +197,11 @@ export async function applyStripeFinancialRpc(
   return data as StripeFinancialRpcResult;
 }
 
-async function activeChargeRefundAmount(
+export async function activeStripeChargeRefundSnapshot(
   gateway: StripeLifecycleGateway,
   chargeId: string,
   fallbackCurrency: string,
-): Promise<string> {
+): Promise<ActiveChargeRefundSnapshot> {
   let startingAfter: string | undefined;
   let currency = fallbackCurrency.toLowerCase();
   let total = 0;
@@ -234,7 +240,11 @@ async function activeChargeRefundAmount(
     startingAfter = lastId;
   }
 
-  return stripeAmountToDecimal(total, currency);
+  return {
+    minorAmount: total,
+    decimalAmount: stripeAmountToDecimal(total, currency),
+    currency,
+  };
 }
 
 async function chargeForIntent(
@@ -269,6 +279,19 @@ function originalAmountForTarget(
     "Stripe charge capture",
   );
   return stripeAmountToDecimal(amount, currency);
+}
+
+function requireTargetCurrency(
+  target: StripeFinancialTarget,
+  providerCurrency: string,
+): void {
+  const localCurrency = (target.currency ??
+    (target.domain === "fee" ? "KES" : "USD")).toLowerCase();
+  if (localCurrency !== providerCurrency.toLowerCase()) {
+    throw new Error(
+      `Stripe ${providerCurrency.toUpperCase()} effect cannot change ${localCurrency.toUpperCase()} ${target.domain} ledgers`,
+    );
+  }
 }
 
 export function disputeTargetMinorAmount(
@@ -318,7 +341,8 @@ async function processRefundFailure(
     refund.currency,
     `Stripe refund ${refundId}`,
   );
-  const refundedAmount = await activeChargeRefundAmount(
+  requireTargetCurrency(target, currency);
+  const refundSnapshot = await activeStripeChargeRefundSnapshot(
     gateway,
     chargeId,
     currency,
@@ -329,7 +353,7 @@ async function processRefundFailure(
     effectType: "refund_failure",
     effectId: refundId,
     originalAmount: originalAmountForTarget(target, charge),
-    refundedAmount,
+    refundedAmount: refundSnapshot.decimalAmount,
     disputeAmount: null,
     providerStatus: "failed",
     failureReason: typeof refund.failure_reason === "string"
@@ -375,6 +399,7 @@ async function processDispute(
     dispute.amount,
     `Stripe dispute ${disputeId}`,
   );
+  requireTargetCurrency(target, currency);
   const targetMinor = disputeTargetMinorAmount(eventType, status, amount);
   await applyStripeFinancialRpc(db, {
     target,
@@ -401,8 +426,7 @@ export async function processStripeFinancialLifecycleEvent(
   event: { id: string; type: string; data: { object: unknown } },
 ): Promise<StripeLifecycleResult> {
   switch (event.type) {
-    case "charge.refund.updated":
-    case "refund.updated": {
+    case "charge.refund.updated": {
       const refund = event.data.object as RefundLike;
       if (refund.status !== "failed") return "handled-no-effect";
       return await processRefundFailure(db, gateway, refund, event.id);

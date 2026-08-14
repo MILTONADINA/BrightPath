@@ -11,6 +11,7 @@ import {
   stripeAmountToDecimal,
 } from "../_shared/stripe-amount.ts";
 import {
+  activeStripeChargeRefundSnapshot,
   applyStripeFinancialRpc,
   processStripeFinancialLifecycleEvent,
   resolveStripeFinancialTarget,
@@ -949,11 +950,18 @@ export async function applyFeeRefund(
   charge: {
     amount_refunded?: number | null;
     currency?: string | null;
+    authoritative_refunded_amount?: string | null;
   },
 ): Promise<boolean> {
   const target = await resolveStripeFinancialTarget(db, intentId);
   if (!target || target.domain !== "fee") return false;
   const currency = charge.currency ?? "";
+  const localCurrency = (target.currency ?? "KES").toLowerCase();
+  if (localCurrency !== currency.toLowerCase()) {
+    throw new Error(
+      `Stripe ${currency.toUpperCase()} refund cannot change ${localCurrency.toUpperCase()} fee ledgers`,
+    );
+  }
   const amount = Number(charge.amount_refunded ?? 0);
   await applyStripeFinancialRpc(db, {
     target,
@@ -961,7 +969,8 @@ export async function applyFeeRefund(
     effectType: "refund",
     effectId: "charge_refunds",
     originalAmount: String(target.amount),
-    refundedAmount: stripeAmountToDecimal(amount, currency),
+    refundedAmount: charge.authoritative_refunded_amount ??
+      stripeAmountToDecimal(amount, currency),
     disputeAmount: null,
     providerStatus: "succeeded",
   });
@@ -1293,16 +1302,30 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             `Stripe refund arrived before local success settlement for ${intentId}`,
           );
         }
+        // The event's cumulative snapshot can be stale when Stripe delivers
+        // partial refunds and a later failure out of order. Re-read the current
+        // refund objects and derive one authoritative active total. A Stripe API
+        // failure throws, so the webhook never acknowledges a stale ledger.
+        const activeRefund = refundTarget === "fee" ||
+            refundTarget === "subscription"
+          ? await activeStripeChargeRefundSnapshot(
+            lifecycleGateway,
+            charge.id,
+            charge.currency,
+          )
+          : null;
         if (refundTarget === "fee") {
           await applyFeeRefund(supabase, intentId, event.id, {
             amount_refunded: charge.amount_refunded,
             currency: charge.currency,
+            authoritative_refunded_amount: activeRefund?.decimalAmount,
           });
         } else if (refundTarget === "subscription") {
           // Book EXACTLY the refunded amount (partial refunds reduce the
           // payment's net; only a full refund is terminal).
           await applySubscriptionRefund(supabase, intentId, {
-            amount_refunded: charge.amount_refunded,
+            amount_refunded: activeRefund?.minorAmount ??
+              charge.amount_refunded,
             amount_captured: charge.amount_captured,
             amount: charge.amount,
             currency: charge.currency,

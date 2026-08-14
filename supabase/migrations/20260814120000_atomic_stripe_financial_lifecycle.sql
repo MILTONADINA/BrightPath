@@ -341,25 +341,11 @@ BEGIN
             effect_type,
             effect_id
         ) DO UPDATE SET
-            -- charge.refunded totals are cumulative and monotonic. A delayed
-            -- older delivery must never restore money already reversed by a
-            -- newer delivery. Only refund_failure carries an authoritative
-            -- lower total and is allowed to decrease the aggregate.
-            active_amount = CASE
-                WHEN p_effect_type = 'refund' THEN GREATEST(
-                    stripe_financial_effects.active_amount,
-                    EXCLUDED.active_amount
-                )
-                ELSE EXCLUDED.active_amount
-            END,
-            state = CASE
-                WHEN p_effect_type = 'refund'
-                  AND GREATEST(
-                      stripe_financial_effects.active_amount,
-                      EXCLUDED.active_amount
-                  ) > 0 THEN 'active'
-                ELSE EXCLUDED.state
-            END,
+            -- The Edge Function derives this target from Stripe's current
+            -- refund objects, not the possibly stale event snapshot. It can
+            -- increase after a new refund or decrease after a failure.
+            active_amount = EXCLUDED.active_amount,
+            state = EXCLUDED.state,
             provider_status = EXCLUDED.provider_status,
             failure_reason = EXCLUDED.failure_reason,
             last_event_id = EXCLUDED.last_event_id,
@@ -633,12 +619,13 @@ BEGIN
         'outcome', CASE WHEN v_delta = 0 THEN 'unchanged' ELSE 'applied' END,
         'payment_status', v_payment_status,
         'invoice_status', v_invoice_status,
-        'original_amount', v_original_amount::text,
-        'refunded_amount', v_next_refunded::text,
-        'disputed_amount', v_next_disputed::text,
-        'effective_reversal', v_next_effective::text,
-        'payment_amount', (v_original_amount - v_next_effective)::text,
-        'invoice_amount_paid', v_invoice_amount_paid::text
+        'original_amount', v_original_amount::numeric(15, 2)::text,
+        'refunded_amount', v_next_refunded::numeric(15, 2)::text,
+        'disputed_amount', v_next_disputed::numeric(15, 2)::text,
+        'effective_reversal', v_next_effective::numeric(15, 2)::text,
+        'payment_amount',
+            (v_original_amount - v_next_effective)::numeric(15, 2)::text,
+        'invoice_amount_paid', v_invoice_amount_paid::numeric(15, 2)::text
     );
 END;
 $$;

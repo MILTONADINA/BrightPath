@@ -286,6 +286,14 @@ Deno.test("non-failed refund updates and unrelated events are untouched", async 
   );
   assertEquals(
     await processStripeFinancialLifecycleEvent(fake.db, fake.gateway, {
+      id: "evt_cash_balance_refund_282",
+      type: "refund.updated",
+      data: { object: { id: "re_cash_balance", status: "failed" } },
+    }),
+    "unrelated",
+  );
+  assertEquals(
+    await processStripeFinancialLifecycleEvent(fake.db, fake.gateway, {
       id: "evt_customer_unrelated_283",
       type: "customer.updated",
       data: { object: { id: "cus_unrelated_283" } },
@@ -322,6 +330,122 @@ Deno.test("a resolved lifecycle RPC error is thrown for provider retry", async (
     Error,
     "atomic Stripe financial effect failed",
   );
+  assertEquals(fake.state.invoicePaid, 431);
+  assertEquals(fake.state.paymentAmountWrites, 0);
+  assertEquals(fake.state.invoiceAmountWrites, 0);
+});
+
+Deno.test("subscription disputes use the exact captured USD Decimal", async () => {
+  const rpcCalls: Array<Record<string, unknown>> = [];
+  let chargeReads = 0;
+  const db = {
+    from(table: string) {
+      return {
+        select(_columns: string) {
+          const query = {
+            eq(_column: string, _value: unknown) {
+              return query;
+            },
+            maybeSingle() {
+              return Promise.resolve({
+                data: table === "subscription_payments"
+                  ? {
+                    id: "sub-payment-400",
+                    tenant_id: "11111111-1111-1111-1111-111111111500",
+                    amount: "400.00",
+                    currency: "USD",
+                    status: "completed",
+                  }
+                  : null,
+                error: null,
+              });
+            },
+          };
+          return query;
+        },
+      };
+    },
+    rpc(_fn: string, args: Record<string, unknown>) {
+      rpcCalls.push(args);
+      return Promise.resolve({
+        data: {
+          outcome: "applied",
+          payment_status: "completed",
+          invoice_status: "partial",
+          original_amount: "500.00",
+          refunded_amount: "100.00",
+          disputed_amount: "50.00",
+          effective_reversal: "150.00",
+          payment_amount: "350.00",
+          invoice_amount_paid: null,
+        },
+        error: null,
+      });
+    },
+  };
+  const gateway: StripeLifecycleGateway = {
+    listChargeRefunds() {
+      throw new Error("disputes do not need a refund-list read");
+    },
+    retrieveCharge() {
+      chargeReads += 1;
+      return Promise.resolve({
+        id: "ch_subscription_500",
+        amount: 50_000,
+        amount_captured: 50_000,
+        currency: "usd",
+        payment_intent: "pi_subscription_500",
+      });
+    },
+  };
+
+  assertEquals(
+    await processStripeFinancialLifecycleEvent(db, gateway, {
+      id: "evt_subscription_dispute_317",
+      type: "charge.dispute.created",
+      data: {
+        object: {
+          id: "dp_subscription_50",
+          amount: 5_000,
+          currency: "usd",
+          status: "needs_response",
+          charge: "ch_subscription_500",
+          payment_intent: "pi_subscription_500",
+        },
+      },
+    }),
+    "handled-applied",
+  );
+  assertEquals(chargeReads, 1);
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(rpcCalls[0].p_payment_domain, "subscription");
+  assertEquals(rpcCalls[0].p_original_amount, "500.00");
+  assertEquals(rpcCalls[0].p_dispute_amount, "50.00");
+  assertEquals(rpcCalls[0].p_refunded_amount, null);
+});
+
+Deno.test("a provider currency mismatch fails before either ledger moves", async () => {
+  const fake = lifecycleHarness();
+  await assertRejects(
+    () =>
+      processStripeFinancialLifecycleEvent(fake.db, fake.gateway, {
+        id: "evt_currency_mismatch_331",
+        type: "charge.dispute.created",
+        data: {
+          object: {
+            id: "dp_usd_into_kes",
+            amount: 5_900,
+            currency: "usd",
+            status: "needs_response",
+            charge: "ch_lifecycle_137",
+            payment_intent: "pi_lifecycle_137",
+          },
+        },
+      }),
+    Error,
+    "USD effect cannot change KES fee ledgers",
+  );
+  assertEquals(fake.state.rpcCalls.length, 0);
   assertEquals(fake.state.invoicePaid, 431);
   assertEquals(fake.state.paymentAmountWrites, 0);
   assertEquals(fake.state.invoiceAmountWrites, 0);

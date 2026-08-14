@@ -15,6 +15,9 @@ const migrationName =
 const TENANT = "10000000-0000-0000-0000-000000000043";
 const INVOICE = "20000000-0000-0000-0000-000000000059";
 const PAYMENT = "30000000-0000-0000-0000-000000000137";
+const SUBSCRIPTION_INVOICE = "40000000-0000-0000-0000-000000000500";
+const SUBSCRIPTION_PAYMENT = "50000000-0000-0000-0000-000000000400";
+const SUBSCRIPTION_TOP_UP = "50000000-0000-0000-0000-000000000100";
 
 async function setupDatabase() {
   const database = new PGlite();
@@ -152,6 +155,59 @@ async function ledgerState(database) {
     effect_count: Number(row.effect_count),
     failure_count: Number(row.failure_count),
     dispute_count: Number(row.dispute_count),
+  };
+}
+
+async function applySubscriptionEffect(database, {
+  eventId,
+  effectType,
+  effectId,
+  refundedAmount = null,
+  disputeAmount = null,
+  providerStatus,
+}) {
+  const sqlValue = (value) => value === null
+    ? "NULL"
+    : `'${String(value).replaceAll("'", "''")}'`;
+  const result = await database.query(`
+    SELECT public.apply_stripe_financial_effect(
+      'subscription',
+      '${SUBSCRIPTION_PAYMENT}',
+      '${TENANT}',
+      ${sqlValue(eventId)},
+      ${sqlValue(effectType)},
+      ${sqlValue(effectId)},
+      500,
+      ${sqlValue(refundedAmount)},
+      ${sqlValue(disputeAmount)},
+      ${sqlValue(providerStatus)},
+      NULL
+    ) AS result
+  `);
+  return result.rows[0].result;
+}
+
+async function subscriptionLedgerState(database) {
+  const result = await database.query(`
+    SELECT
+      payment.amount AS payment_amount,
+      payment.status AS payment_status,
+      invoice.status AS invoice_status,
+      invoice.paid_at IS NOT NULL AS invoice_paid,
+      (SELECT count(*) FROM stripe_financial_effects
+        WHERE payment_domain = 'subscription') AS effect_count,
+      (SELECT COALESCE(sum(active_amount), 0)::numeric(15, 2)
+        FROM stripe_financial_effects
+        WHERE payment_domain = 'subscription'
+          AND effect_type = 'dispute') AS active_dispute_amount
+    FROM subscription_payments AS payment
+    CROSS JOIN subscription_invoices AS invoice
+    WHERE payment.id = '${SUBSCRIPTION_PAYMENT}'
+      AND invoice.id = '${SUBSCRIPTION_INVOICE}'
+  `);
+  return {
+    ...result.rows[0],
+    effect_count: Number(result.rows[0].effect_count),
   };
 }
 
@@ -336,6 +392,84 @@ test("#R100 failed refunds and disputes converge without double application", as
     assert.equal(state.payment_status, "disputed");
     assert.equal(state.effect_count, 3);
     assert.equal(state.active_dispute_amount, "137.00");
+  } finally {
+    await database.close();
+  }
+});
+
+test("#R100 reconciles subscription refund failures and disputes atomically", async () => {
+  const database = await setupDatabase();
+  try {
+    await database.exec(`
+      INSERT INTO subscription_invoices (
+        id, tenant_id, total_amount, currency, status, paid_at
+      ) VALUES (
+        '${SUBSCRIPTION_INVOICE}', '${TENANT}', 500, 'USD', 'paid', now()
+      );
+      INSERT INTO subscription_payments (
+        id, tenant_id, invoice_id, amount, currency, status, processed_at
+      ) VALUES
+        (
+          '${SUBSCRIPTION_PAYMENT}', '${TENANT}', '${SUBSCRIPTION_INVOICE}',
+          400, 'USD', 'completed', now()
+        ),
+        (
+          '${SUBSCRIPTION_TOP_UP}', '${TENANT}', '${SUBSCRIPTION_INVOICE}',
+          100, 'USD', 'completed', now()
+        );
+    `);
+
+    const restored = await applySubscriptionEffect(database, {
+      eventId: "evt_subscription_refund_failed_307",
+      effectType: "refund_failure",
+      effectId: "re_subscription_failed_60",
+      refundedAmount: "40.00",
+      providerStatus: "failed",
+    });
+    assert.equal(restored.outcome, "applied");
+    assert.equal(restored.original_amount, "500.00");
+    assert.equal(restored.refunded_amount, "40.00");
+    assert.equal(restored.payment_amount, "460.00");
+    assert.deepEqual(await subscriptionLedgerState(database), {
+      payment_amount: "460.00",
+      payment_status: "completed",
+      invoice_status: "paid",
+      invoice_paid: true,
+      effect_count: 2,
+      active_dispute_amount: "0.00",
+    });
+
+    await applySubscriptionEffect(database, {
+      eventId: "evt_subscription_dispute_311",
+      effectType: "dispute",
+      effectId: "dp_subscription_460",
+      disputeAmount: "460.00",
+      providerStatus: "lost",
+    });
+    assert.deepEqual(await subscriptionLedgerState(database), {
+      payment_amount: "0.00",
+      payment_status: "disputed",
+      invoice_status: "partial",
+      invoice_paid: false,
+      effect_count: 3,
+      active_dispute_amount: "460.00",
+    });
+
+    await applySubscriptionEffect(database, {
+      eventId: "evt_subscription_reinstated_313",
+      effectType: "dispute",
+      effectId: "dp_subscription_460",
+      disputeAmount: "0.00",
+      providerStatus: "won",
+    });
+    assert.deepEqual(await subscriptionLedgerState(database), {
+      payment_amount: "460.00",
+      payment_status: "completed",
+      invoice_status: "paid",
+      invoice_paid: true,
+      effect_count: 3,
+      active_dispute_amount: "0.00",
+    });
   } finally {
     await database.close();
   }

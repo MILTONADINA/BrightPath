@@ -267,7 +267,14 @@ describe('StripeGateway', () => {
       expect(result.amount).toBe(2500);
       expect(mockPost).toHaveBeenCalledWith(
         '/payments/stripe/refund',
-        expect.objectContaining({ amount: 2500 })
+        expect.objectContaining({ amount: 2500 }),
+        {
+          headers: {
+            'Idempotency-Key': expect.stringMatching(
+              /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+            ),
+          },
+        },
       );
     });
 
@@ -330,7 +337,7 @@ describe('StripeGateway', () => {
       expect(mockPatch).not.toHaveBeenCalled();
     });
 
-    it('falls back to refund_requested status when endpoint not available', async () => {
+    it('keeps an ambiguous network outcome pending without writing a competing manual state', async () => {
       mockGet.mockResolvedValue({
         data: {
           id: 'p3',
@@ -342,17 +349,12 @@ describe('StripeGateway', () => {
       });
 
       mockPost.mockRejectedValue(new Error('endpoint not found'));
-      mockPatch.mockResolvedValue({ data: {} });
-
       const result = await gateway.refund('p3');
 
-      expect(mockPatch).toHaveBeenCalledWith(
-        '/finance/payments/p3',
-        expect.objectContaining({ status: 'refund_requested' })
-      );
-      expect(result.success).toBe(true);
+      expect(mockPatch).not.toHaveBeenCalled();
+      expect(result.success).toBe(false);
       expect(result.status).toBe('pending');
-      expect(result.refundId).toContain('refund_request_');
+      expect(result.refundId).toMatch(/^refund_operation_[0-9a-f-]{36}$/i);
     });
 
     it('returns failure when payment not found', async () => {
@@ -365,7 +367,7 @@ describe('StripeGateway', () => {
       expect(result.refundId).toBe('');
     });
 
-    it('returns failure when both refund and patch fail', async () => {
+    it('returns a definitive client error as failed without a manual ledger fallback', async () => {
       mockGet.mockResolvedValue({
         data: {
           id: 'p5',
@@ -376,13 +378,63 @@ describe('StripeGateway', () => {
         },
       });
 
-      mockPost.mockRejectedValue(new Error('refund endpoint unavailable'));
-      mockPatch.mockRejectedValue(new Error('patch failed'));
+      mockPost.mockRejectedValue({ response: { status: 400 } });
 
       const result = await gateway.refund('p5');
 
       expect(result.success).toBe(false);
       expect(result.status).toBe('failed');
+      expect(result.amount).toBe(0);
+      expect(mockPatch).not.toHaveBeenCalled();
+    });
+
+    it('reuses one logical operation after a lost response, then rotates it for a distinct equal refund', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          id: 'p-retry-6137',
+          amount: 1000,
+          payment_reference: 'pi_retry_6137',
+          metadata: null,
+          status: 'completed',
+        },
+      });
+      mockPost
+        .mockRejectedValueOnce(new Error('connection reset after provider commit'))
+        .mockResolvedValueOnce({
+          data: {
+            success: true,
+            refund_id: 're_original_6137',
+            status: 'completed',
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            success: true,
+            refund_id: 're_distinct_6137',
+            status: 'completed',
+          },
+        });
+
+      const ambiguous = await gateway.refund('p-retry-6137', 61.37);
+      const retry = await gateway.refund('p-retry-6137', 61.37);
+      const distinct = await gateway.refund('p-retry-6137', 61.37);
+
+      const keys = mockPost.mock.calls.map(
+        (call) => call[2].headers['Idempotency-Key'],
+      );
+      expect(ambiguous).toMatchObject({ amount: 61.37, status: 'pending' });
+      expect(retry).toMatchObject({
+        refundId: 're_original_6137',
+        amount: 61.37,
+        status: 'completed',
+      });
+      expect(distinct).toMatchObject({
+        refundId: 're_distinct_6137',
+        amount: 61.37,
+        status: 'completed',
+      });
+      expect(keys[0]).toBe(keys[1]);
+      expect(keys[2]).not.toBe(keys[1]);
     });
   });
 });

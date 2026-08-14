@@ -6,6 +6,10 @@ import {
     RefundResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
+import {
+    completeStripeRefundOperation,
+    stripeRefundOperationId,
+} from '../stripe-refund-operation';
 
 /**
  * Stripe Payment Gateway Implementation
@@ -124,8 +128,8 @@ export class StripeGateway implements PaymentGateway {
         }
 
         const refundAmount = amount || payment.amount;
+        const operationId = stripeRefundOperationId(transactionId, refundAmount);
 
-        // Try to call backend refund endpoint
         try {
             const { data } = await backendApi.post<{
                 success: boolean;
@@ -136,9 +140,14 @@ export class StripeGateway implements PaymentGateway {
                 payment_intent_id: payment.payment_reference,
                 amount: refundAmount,
                 transactionId,
+            }, {
+                headers: { 'Idempotency-Key': operationId },
             });
 
             if (data?.refund_id) {
+                if (data.status !== 'pending') {
+                    completeStripeRefundOperation(transactionId, refundAmount);
+                }
                 return {
                     success: data.success,
                     refundId: data.refund_id,
@@ -146,34 +155,35 @@ export class StripeGateway implements PaymentGateway {
                     status: data.status,
                 };
             }
-        } catch {
-            // Refund endpoint not available, fall back to manual refund request
-        }
-
-        // Fallback: Mark as refund_requested for manual processing
-        try {
-            await backendApi.patch(`/finance/payments/${transactionId}`, {
-                status: 'refund_requested',
-                metadata: {
-                    ...(payment.metadata || {}),
-                    refund_amount: refundAmount,
-                    refund_requested_at: new Date().toISOString(),
-                },
-            });
-        } catch {
+            completeStripeRefundOperation(transactionId, refundAmount);
             return {
                 success: false,
                 refundId: '',
                 amount: 0,
                 status: 'failed',
             };
+        } catch (error: unknown) {
+            const responseStatus = (
+                error as { response?: { status?: number } }
+            )?.response?.status;
+            if (responseStatus !== undefined && responseStatus < 500) {
+                completeStripeRefundOperation(transactionId, refundAmount);
+                return {
+                    success: false,
+                    refundId: '',
+                    amount: 0,
+                    status: 'failed',
+                };
+            }
+            // No response (or a 5xx) is ambiguous: Stripe may have accepted the
+            // refund. Keep this operation id so the user's next retry asks Stripe
+            // for the original result instead of moving the same money twice.
+            return {
+                success: false,
+                refundId: `refund_operation_${operationId}`,
+                amount: refundAmount,
+                status: 'pending',
+            };
         }
-
-        return {
-            success: true,
-            refundId: `refund_request_${transactionId}`,
-            amount: refundAmount,
-            status: 'pending', // Pending manual processing
-        };
     }
 }

@@ -8,11 +8,15 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
+const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
 const req = {
   user: { sub: 'u-1' },
   userRoles: ['admin'],
   authorizedRoles: ['admin'],
-  headers: { 'x-request-id': 'refund-operation-1' },
+  headers: {
+    'idempotency-key': REFUND_OPERATION,
+    'x-request-id': 'trace-only-1',
+  },
 } as unknown as AuthenticatedRequest;
 
 describe('PaymentsGatewayController', () => {
@@ -98,7 +102,7 @@ describe('PaymentsGatewayController', () => {
     expect(service.stripeRefund).toHaveBeenCalledWith(
       'u-1',
       dto,
-      'refund-operation-1',
+      REFUND_OPERATION,
     );
   });
 
@@ -107,7 +111,7 @@ describe('PaymentsGatewayController', () => {
     await controller.stripeRefund(dto, {
       user: { sub: 'u-1' },
       headers: {
-        'idempotency-key': 'logical-refund-7',
+        'idempotency-key': '33333333-3333-4333-8333-333333333333',
         'x-request-id': 'trace-only-9',
       },
     } as unknown as AuthenticatedRequest);
@@ -115,8 +119,32 @@ describe('PaymentsGatewayController', () => {
     expect(service.stripeRefund).toHaveBeenCalledWith(
       'u-1',
       dto,
-      'logical-refund-7',
+      '33333333-3333-4333-8333-333333333333',
     );
+  });
+
+  it('stripeRefund rejects a changing trace id when no logical idempotency key exists', () => {
+    const dto = { transactionId: 'pay-1', amount: 100 };
+
+    expect(() =>
+      controller.stripeRefund(dto, {
+        user: { sub: 'u-1' },
+        headers: { 'x-request-id': 'fresh-trace-per-request' },
+      } as unknown as AuthenticatedRequest),
+    ).toThrow('Idempotency-Key must be a client-generated UUID v4');
+    expect(service.stripeRefund).not.toHaveBeenCalled();
+  });
+
+  it('stripeRefund rejects a malformed logical key before the money service', () => {
+    const dto = { transactionId: 'pay-1', amount: 100 };
+
+    expect(() =>
+      controller.stripeRefund(dto, {
+        user: { sub: 'u-1' },
+        headers: { 'idempotency-key': 'not-a-refund-uuid' },
+      } as unknown as AuthenticatedRequest),
+    ).toThrow('Idempotency-Key must be a client-generated UUID v4');
+    expect(service.stripeRefund).not.toHaveBeenCalled();
   });
 
   it('bankInitiate delegates to the bank service with sub and dto', async () => {

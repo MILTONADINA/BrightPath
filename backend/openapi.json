@@ -11063,7 +11063,17 @@
     "/api/v1/payments/stripe/refund": {
       "post": {
         "operationId": "PaymentsGatewayController_stripeRefund",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated UUID retained across retries of one refund",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

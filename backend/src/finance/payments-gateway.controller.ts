@@ -6,13 +6,16 @@ import {
   Post,
   Req,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiHeader,
 } from '@nestjs/swagger';
+import { isUUID } from 'class-validator';
 import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceBankService } from './finance-bank.service';
 import {
@@ -41,9 +44,7 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
 function refundOperationId(req: AuthenticatedRequest): string | undefined {
   const headers = req.headers ?? {};
   return firstHeader(
-    headers['idempotency-key'] ??
-      headers['x-idempotency-key'] ??
-      headers['x-request-id'],
+    headers['idempotency-key'] ?? headers['x-idempotency-key'],
   );
 }
 
@@ -103,7 +104,18 @@ export class PaymentsGatewayController {
   @Post('stripe/refund')
   @Roles(...REFUND_ROLES)
   @ApiOperation({ summary: 'Refund a Stripe payment' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Client-generated UUID retained across retries of one refund',
+  })
   stripeRefund(@Body() dto: StripeRefundDto, @Req() req: AuthenticatedRequest) {
-    return this.service.stripeRefund(req.user.sub, dto, refundOperationId(req));
+    const operationId = refundOperationId(req);
+    if (!operationId || !isUUID(operationId, '4')) {
+      throw new BadRequestException(
+        'Idempotency-Key must be a client-generated UUID v4',
+      );
+    }
+    return this.service.stripeRefund(req.user.sub, dto, operationId);
   }
 }

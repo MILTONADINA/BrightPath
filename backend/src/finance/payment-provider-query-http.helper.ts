@@ -113,21 +113,51 @@ export async function queryMtnWithConfig(
 ): Promise<ProviderStatus> {
   const collectionUrl = text(config, 'collection_url');
   const subscriptionKey = text(config, 'subscription_key');
+  const apiUser = text(config, 'api_user');
   const apiKey = text(config, 'api_key');
   const environment =
     text(config, 'target_environment', 'environment') ?? 'sandbox';
-  if (!collectionUrl && !subscriptionKey) return 'unknown';
-  const baseUrl =
-    collectionUrl ??
-    (environment === 'production'
-      ? 'https://proxy.momoapi.mtn.com/collection/v1_0/requesttopay'
-      : 'https://sandbox.momodeveloper.mtn.com/collection/v1_0/requesttopay');
-  const response = await fetch(statusUrl(baseUrl, referenceId), {
+  if (!subscriptionKey) return 'unknown';
+
+  const providerBase =
+    environment === 'production'
+      ? 'https://proxy.momoapi.mtn.com'
+      : 'https://sandbox.momodeveloper.mtn.com';
+  let accessToken: string | null = null;
+
+  if (apiUser && apiKey) {
+    // MTN MoMo does not accept the API key as a status-query bearer. Match the
+    // canonical initiate-mtn-payment flow: exchange API user/key via Basic auth
+    // at /collection/token/, then attach the returned OAuth access token.
+    const tokenResponse = await fetch(`${providerBase}/collection/token/`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${apiUser}:${apiKey}`).toString(
+          'base64',
+        )}`,
+        'Ocp-Apim-Subscription-Key': subscriptionKey,
+      },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+    const tokenPayload = await body(tokenResponse);
+    accessToken =
+      typeof tokenPayload.access_token === 'string'
+        ? tokenPayload.access_token.trim()
+        : null;
+  } else if (collectionUrl && apiKey) {
+    // Preserve explicitly configured proxy gateways whose collection_url
+    // contract already supplies a bearer token rather than raw MTN API-user
+    // credentials. The official MTN endpoint never enters this branch.
+    accessToken = apiKey;
+  }
+
+  if (!accessToken) return 'unknown';
+  const requestToPayUrl =
+    collectionUrl ?? `${providerBase}/collection/v1_0/requesttopay`;
+  const response = await fetch(statusUrl(requestToPayUrl, referenceId), {
     headers: {
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-      ...(subscriptionKey
-        ? { 'Ocp-Apim-Subscription-Key': subscriptionKey }
-        : {}),
+      Authorization: `Bearer ${accessToken}`,
+      'Ocp-Apim-Subscription-Key': subscriptionKey,
       'X-Target-Environment': environment,
     },
     signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),

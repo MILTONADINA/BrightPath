@@ -46,6 +46,8 @@ describe('PaymentCleanupService', () => {
       if (gateway === 'mtn') {
         return {
           is_enabled: true,
+          api_user: mockConfigService.get('MTN_API_USER'),
+          api_key: mockConfigService.get('MTN_API_KEY'),
           subscription_key: mockConfigService.get(
             'MTN_COLLECTION_SUBSCRIPTION_KEY',
           ),
@@ -744,13 +746,20 @@ describe('PaymentCleanupService', () => {
           const configs: Record<string, string> = {
             MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
             MTN_TARGET_ENVIRONMENT: 'sandbox',
+            MTN_API_USER: 'test-user',
+            MTN_API_KEY: 'test-api-key',
           };
           return configs[key] || defaultVal || null;
         },
       );
-      global.fetch = jest.fn().mockResolvedValue({
-        json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
-      }) as any;
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ access_token: 'oauth-token' }),
+        })
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
+        }) as any;
 
       const result = await service.queryMtnStatus('ref-123');
       expect(result).toBe('completed');
@@ -762,13 +771,20 @@ describe('PaymentCleanupService', () => {
           const configs: Record<string, string> = {
             MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
             MTN_TARGET_ENVIRONMENT: 'sandbox',
+            MTN_API_USER: 'test-user',
+            MTN_API_KEY: 'test-api-key',
           };
           return configs[key] || defaultVal || null;
         },
       );
-      global.fetch = jest.fn().mockResolvedValue({
-        json: jest.fn().mockResolvedValue({ status: 'FAILED' }),
-      }) as any;
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ access_token: 'oauth-token' }),
+        })
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ status: 'FAILED' }),
+        }) as any;
 
       const result = await service.queryMtnStatus('ref-123');
       expect(result).toBe('failed');
@@ -904,13 +920,20 @@ describe('PaymentCleanupService', () => {
       mockConfigService.get.mockImplementation((key: string, def?: string) => {
         if (key === 'MTN_COLLECTION_SUBSCRIPTION_KEY') return 'test-sub-key';
         if (key === 'MTN_TARGET_ENVIRONMENT') return def || 'sandbox';
+        if (key === 'MTN_API_USER') return 'test-user';
+        if (key === 'MTN_API_KEY') return 'test-api-key';
         return def || null;
       });
 
       const origFetch = globalThis.fetch;
-      globalThis.fetch = jest.fn().mockResolvedValue({
-        json: jest.fn().mockResolvedValue({ status: 'PENDING' }),
-      });
+      globalThis.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ access_token: 'oauth-token' }),
+        } as any)
+        .mockResolvedValueOnce({
+          json: jest.fn().mockResolvedValue({ status: 'PENDING' }),
+        } as any);
 
       mockPrismaService.payments.findMany.mockResolvedValue([
         {
@@ -1112,9 +1135,14 @@ describe('PaymentCleanupService', () => {
       mockConfigService.get.mockImplementation((key: string, def?: string) => {
         if (key === 'MTN_COLLECTION_SUBSCRIPTION_KEY') return 'sub-key';
         if (key === 'MTN_TARGET_ENVIRONMENT') return 'production';
+        if (key === 'MTN_API_USER') return 'test-user';
+        if (key === 'MTN_API_KEY') return 'test-api-key';
         return def || null;
       });
       const mockFetch = jest.spyOn(global, 'fetch' as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'oauth-token' }),
+      } as any);
       mockFetch.mockResolvedValueOnce({
         json: () => Promise.resolve({ status: 'SUCCESSFUL' }),
       } as any);

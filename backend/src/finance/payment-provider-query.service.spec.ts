@@ -140,9 +140,7 @@ describe('PaymentProviderQueryService MTN recovery', () => {
         return response({ error: 'invalid client credentials' }, false);
       }
       if (
-        url.endsWith(
-          '/collection/v1_0/requesttopay/mtn-reference-tag-59',
-        ) &&
+        url.endsWith('/collection/v1_0/requesttopay/mtn-reference-tag-59') &&
         headers.get('Authorization') === 'Bearer mtn-oauth-token-tag-53' &&
         headers.get('Ocp-Apim-Subscription-Key') ===
           values.MTN_SUBSCRIPTION_KEY &&
@@ -181,9 +179,9 @@ describe('PaymentProviderQueryService MTN recovery', () => {
     };
 
     const tx = {
-      $queryRaw: jest.fn().mockResolvedValue([
-        { id: 'subscription-invoice-tag-71' },
-      ]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ id: 'subscription-invoice-tag-71' }]),
       subscription_payments: {
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (
@@ -199,18 +197,19 @@ describe('PaymentProviderQueryService MTN recovery', () => {
         }),
         aggregate: jest.fn(async () => ({
           _sum: {
-            amount: state.payment.status === 'completed'
-              ? state.payment.amount
-              : null,
+            amount:
+              state.payment.status === 'completed'
+                ? state.payment.amount
+                : null,
           },
         })),
       },
       subscription_invoices: {
         findFirst: jest.fn(async ({ where }: any) =>
           where.id === state.invoice.id &&
-            where.tenant_id === state.invoice.tenant_id
+          where.tenant_id === state.invoice.tenant_id
             ? { ...state.invoice }
-            : null
+            : null,
         ),
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (
@@ -258,9 +257,9 @@ describe('PaymentProviderQueryService MTN recovery', () => {
     authenticatedMtn(fetchMock);
     const service = new PaymentProviderQueryService(config);
 
-    await expect(
-      service.queryMtnStatus('mtn-reference-tag-59'),
-    ).resolves.toBe('completed');
+    await expect(service.queryMtnStatus('mtn-reference-tag-59')).resolves.toBe(
+      'completed',
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -363,8 +362,6 @@ describe('PaymentProviderQueryService MTN recovery', () => {
     expect(ledger.state.invoiceTransitions).toBe(1);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(ledger.tx.subscription_payments.updateMany).not.toHaveBeenCalled();
-    expect(
-      ledger.tx.subscription_invoices.updateMany,
-    ).not.toHaveBeenCalled();
+    expect(ledger.tx.subscription_invoices.updateMany).not.toHaveBeenCalled();
   });
 });

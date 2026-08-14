@@ -79,10 +79,14 @@ export class PaymentProviderQueryService {
 
   async queryMtnStatus(referenceId: string): Promise<ProviderStatus> {
     return queryMtnWithConfig(referenceId, {
-      subscription_key: this.config.get<string>(
-        'MTN_COLLECTION_SUBSCRIPTION_KEY',
-      ),
-      environment: this.config.get<string>('MTN_TARGET_ENVIRONMENT', 'sandbox'),
+      api_user: this.config.get<string>('MTN_API_USER'),
+      api_key: this.config.get<string>('MTN_API_KEY'),
+      subscription_key:
+        this.config.get<string>('MTN_SUBSCRIPTION_KEY') ??
+        this.config.get<string>('MTN_COLLECTION_SUBSCRIPTION_KEY'),
+      environment:
+        this.config.get<string>('MTN_ENVIRONMENT') ??
+        this.config.get<string>('MTN_TARGET_ENVIRONMENT', 'sandbox'),
     });
   }
 

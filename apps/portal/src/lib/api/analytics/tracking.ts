@@ -38,7 +38,7 @@ export async function calculateRealTimeUsage(_tenantId: string): Promise<UsageDa
     return data;
 }
 
-export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | UsageSnapshot | null> {
+export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | null> {
     return calculateRealTimeUsage(tenantId);
 }
 

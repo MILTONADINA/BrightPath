@@ -9,7 +9,7 @@ export function useUsageTracking() {
   const { profile } = useAuth();
 
   // Get current usage for the tenant
-  const { data: currentUsage, isLoading } = useQuery({
+  const { data: currentUsage, isLoading, error, refetch } = useQuery({
     queryKey: ["current-usage", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -25,6 +25,8 @@ export function useUsageTracking() {
   return {
     currentUsage,
     isLoading,
+    error,
+    refetch,
     trackUsage,
   };
 }

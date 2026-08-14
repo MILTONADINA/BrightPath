@@ -11,6 +11,7 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
   /// base version for 409 stale-write detection AND the entry rows can show
   /// the marks already recorded server-side.
   Map<String, GradeBaseRow> _baseVersions = const {};
+  final Set<String> _unknownCommittedStudentIds = {};
   Map<String, String> _classSectionByStudent = const {};
 
   /// Monotonic token for in-flight loads. Comparing the SELECTION id after an
@@ -128,6 +129,7 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
       return;
     }
     _baseVersions = snapshot.baseVersions;
+    _unknownCommittedStudentIds.clear();
     _classSectionByStudent = snapshot.sectionByStudent;
     state = state.copyWith(
       entries: snapshot.entries,

@@ -72,6 +72,7 @@ class _FakeApiClient extends ApiClient {
   String? rejectStaleGradeBase;
   Completer<void>? bulkGate;
   final bulkStarted = Completer<void>();
+  int _serverVersion = 0;
 
   @override
   Future<Response<T>> get<T>(
@@ -123,6 +124,13 @@ class _FakeApiClient extends ApiClient {
         message: 'network down',
       );
     }
+    if (path == '/sync/record/grades' && data is Map) {
+      _commitGrade(
+        studentId: data['student_id'] as String,
+        marks: data['marks_obtained'] as num,
+        remarks: data['remarks'] as String?,
+      );
+    }
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -142,10 +150,67 @@ class _FakeApiClient extends ApiClient {
         message: 'network down',
       );
     }
+    for (final grade in grades) {
+      _commitGrade(
+        studentId: grade.studentId,
+        marks: grade.marksObtained,
+        remarks: grade.remarks,
+      );
+    }
     return Response<void>(
       requestOptions: RequestOptions(path: path),
       statusCode: 201,
     );
+  }
+
+  String? serverVersionFor(String studentId) {
+    for (final row in _gradeRows()) {
+      if (row['student_id'] == studentId) return row['updated_at'] as String?;
+    }
+    return null;
+  }
+
+  num? serverMarksFor(String studentId) {
+    for (final row in _gradeRows()) {
+      if (row['student_id'] == studentId) {
+        return num.tryParse(row['marks_obtained'].toString());
+      }
+    }
+    return null;
+  }
+
+  void correctGradeExternally(String studentId, num marks) {
+    _commitGrade(studentId: studentId, marks: marks, remarks: 'external');
+  }
+
+  void _commitGrade({
+    required String studentId,
+    required num marks,
+    required String? remarks,
+  }) {
+    final rows = _gradeRows()
+      ..removeWhere((row) => row['student_id'] == studentId)
+      ..add({
+        'student_id': studentId,
+        'marks_obtained': marks.toString(),
+        'remarks': remarks,
+        'updated_at':
+            '2026-08-14T12:00:${(++_serverVersion).toString().padLeft(2, '0')}.000Z',
+      });
+    getResponses['/grades'] = {
+      'data': rows,
+      'meta': {'hasMore': false},
+    };
+  }
+
+  List<Map<String, dynamic>> _gradeRows() {
+    final response = getResponses['/grades'];
+    final data = response is Map ? response['data'] : null;
+    if (data is! List) return [];
+    return [
+      for (final row in data)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
   }
 }
 
@@ -812,6 +877,108 @@ void main() {
       expect((sent as Map<String, dynamic>)['student_id'], kStu2);
       expect(sent['_base_updated_at'], '2026-08-01T10:00:00.000Z');
       expect(_state(ctx.container).dirtyStudentIds, isEmpty);
+    });
+
+    test(
+        '[R101 grade base regression] a second existing-grade edit sends the '
+        'version accepted by the first save', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      const t0 = '2026-08-01T10:00:00.000Z';
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = {
+        'data': [
+          {
+            'student_id': kStu1,
+            'marks_obtained': '70.00',
+            'remarks': 'server-t0',
+            'updated_at': t0,
+          },
+        ],
+        'meta': {'hasMore': false},
+      };
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+
+      notifier.updateMarks(kStu1, 75);
+      expect(await notifier.saveGrades(), isTrue);
+      final t1 = ctx.api.serverVersionFor(kStu1);
+      expect(t1, isNotNull);
+      expect(t1, isNot(t0));
+
+      ctx.api.rejectStaleGradeBase = t0;
+      notifier.updateMarks(kStu1, 80);
+      expect(await notifier.saveGrades(), isTrue);
+
+      expect(ctx.api.posts, hasLength(2));
+      final second = ctx.api.posts[1].data as Map<String, dynamic>;
+      expect(second['student_id'], kStu1);
+      expect(second['marks_obtained'], 80);
+      expect(second['_base_updated_at'], t1);
+      expect(ctx.api.serverMarksFor(kStu1), 80);
+      expect(_state(ctx.container).dirtyStudentIds, isEmpty);
+    });
+
+    test(
+        '[R101 grade base preservation] a newly created grade becomes '
+        'versioned and cannot overwrite a later correction', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final notifier = await seedSelectionWithMarks(ctx.container, ctx.api);
+
+      expect(await notifier.saveGrades(), isTrue);
+      final t1 = ctx.api.serverVersionFor(kStu1);
+      expect(t1, isNotNull);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
+
+      ctx.api.correctGradeExternally(kStu1, 91);
+      expect(ctx.api.serverMarksFor(kStu1), 91);
+      ctx.api.rejectStaleGradeBase = t1;
+      notifier.updateMarks(kStu1, 82);
+      expect(await notifier.saveGrades(), isFalse);
+
+      expect(ctx.api.posts, hasLength(2));
+      expect(ctx.api.posts[1].path, '/sync/record/grades');
+      final attempted = ctx.api.posts[1].data as Map<String, dynamic>;
+      expect(attempted['_base_updated_at'], t1);
+      expect(attempted['marks_obtained'], 82);
+      expect(ctx.api.serverMarksFor(kStu1), 91);
+      expect(_state(ctx.container).dirtyStudentIds, {kStu1});
+      expect(ctx.queue.pending, isEmpty);
+    });
+
+    test(
+        '[R101 grade base preservation] an accepted row with no refreshed '
+        'version is blocked from a second write', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final notifier = await seedSelectionWithMarks(ctx.container, ctx.api);
+      ctx.api.throwGetPaths.add('/grades');
+
+      expect(await notifier.saveGrades(), isFalse);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.serverMarksFor(kStu1), 75);
+      expect(_state(ctx.container).error, contains('Reload'));
+
+      notifier.updateMarks(kStu1, 79);
+      expect(await notifier.saveGrades(), isFalse);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.serverMarksFor(kStu1), 75);
+      expect(ctx.queue.all, isEmpty);
     });
 
     test('stale expected version preserves the dirty edit and never queues',

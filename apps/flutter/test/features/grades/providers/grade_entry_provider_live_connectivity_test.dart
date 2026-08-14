@@ -72,6 +72,18 @@ class _FakeApiClient extends ApiClient {
   Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
     const path = '/grades/bulk-upsert';
     posts.add((path: path, data: grades));
+    getResponses['/grades'] = {
+      'data': [
+        for (final grade in grades)
+          {
+            'student_id': grade.studentId,
+            'marks_obtained': grade.marksObtained.toString(),
+            'remarks': grade.remarks,
+            'updated_at': '2026-08-14T12:00:01.000Z',
+          },
+      ],
+      'meta': {'hasMore': false},
+    };
     return Response<void>(
       requestOptions: RequestOptions(path: path),
       statusCode: 201,

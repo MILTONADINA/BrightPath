@@ -9,11 +9,13 @@ class VersionedGradeSaveResult {
   final bool success;
   final bool savedOffline;
   final Set<String> acceptedStudentIds;
+  final Set<String> committedOnlineStudentIds;
   final String? errorMessage;
 
   const VersionedGradeSaveResult({
     required this.success,
     required this.acceptedStudentIds,
+    this.committedOnlineStudentIds = const {},
     this.savedOffline = false,
     this.errorMessage,
   });
@@ -66,11 +68,13 @@ Future<VersionedGradeSaveResult> saveVersionedGradesOnline({
               for (final pending in operations.sublist(index))
                 pending.data['student_id'] as String,
             },
+            committedOnlineStudentIds: accepted,
           );
         } catch (queueError) {
           return VersionedGradeSaveResult(
             success: false,
             acceptedStudentIds: accepted,
+            committedOnlineStudentIds: accepted,
             errorMessage: queueError is StateError
                 ? queueError.message
                 : queueError.toString(),
@@ -80,6 +84,7 @@ Future<VersionedGradeSaveResult> saveVersionedGradesOnline({
       return VersionedGradeSaveResult(
         success: false,
         acceptedStudentIds: accepted,
+        committedOnlineStudentIds: accepted,
         errorMessage: error.toString(),
       );
     }
@@ -87,5 +92,6 @@ Future<VersionedGradeSaveResult> saveVersionedGradesOnline({
   return VersionedGradeSaveResult(
     success: true,
     acceptedStudentIds: accepted,
+    committedOnlineStudentIds: accepted,
   );
 }

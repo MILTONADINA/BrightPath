@@ -21,6 +21,7 @@ import {
   validateSync,
 } from 'class-validator';
 import { plainToInstance, Type } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // ============ TIMETABLE CRUD ============
 
@@ -343,7 +344,7 @@ export class UpdateTimetableEntryDto {
   room?: string;
 }
 
-export class TimetableEntriesQueryDto {
+export class TimetableEntriesQueryDto extends PaginationQueryDto {
   // These id filters are validated as plain strings (not @IsUUID) so the list
   // endpoint never hard-400s on an empty or malformed filter — e.g. the admin
   // Timetable Viewer's free-text "Enter class ID" input. The service applies a

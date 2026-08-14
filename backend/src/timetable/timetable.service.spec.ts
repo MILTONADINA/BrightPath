@@ -100,6 +100,10 @@ describe('TimetableService', () => {
     // Write-path conflict checks read all committed candidates in one query.
     // Individual read-path tests override this default as needed.
     mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+    if (!mockPrismaService.timetable_entries.count) {
+      (mockPrismaService.timetable_entries as any).count = jest.fn();
+    }
+    mockPrismaService.timetable_entries.count.mockResolvedValue(0);
     // R9-01-sib timetable-create FK guard defaults: the academic_year / term the
     // create|update supplies resolve as in-tenant. Cross-tenant reject tests
     // below override these to return null.
@@ -840,7 +844,15 @@ describe('TimetableService', () => {
 
       const result = await service.findEntries('tenant-1');
 
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: {
+          total: 0,
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
       expect(mockPrismaService.timetable_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
       );
@@ -893,6 +905,30 @@ describe('TimetableService', () => {
       expect(callArg.where).not.toHaveProperty('timetable_id');
       expect(callArg.where).not.toHaveProperty('class_section_id');
       expect(callArg.where).not.toHaveProperty('teacher_id');
+    });
+
+    it('honours explicit page/limit and reports totals with a unique tiebreaker', async () => {
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { id: 'entry-51' },
+      ]);
+      mockPrismaService.timetable_entries.count.mockResolvedValue(101);
+
+      const result = await service.findEntries('tenant-1', {
+        page: 3,
+        limit: 25,
+      });
+
+      expect(mockPrismaService.timetable_entries.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 50,
+          take: 25,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+      );
+      expect(result).toEqual({
+        data: [{ id: 'entry-51' }],
+        meta: { total: 101, page: 3, limit: 25, hasMore: true },
+      });
     });
   });
 

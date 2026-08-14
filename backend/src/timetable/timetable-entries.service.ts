@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import {
+  listTimetableEntriesPage,
+  TimetableEntriesPageQuery,
+} from './timetable-entries-pagination.helper';
+import {
   bulkCreateTimetableEntriesInTransaction,
   createTimetableEntryInTransaction,
   updateTimetableEntryInTransaction,
@@ -47,35 +51,25 @@ export class TimetableEntriesService {
 
   async findEntries(
     tenantId: string,
-    filters?: {
+    filters: {
       timetableId?: string;
       classSectionId?: string;
       teacherId?: string;
       dayOfWeek?: string;
-    },
+    } & TimetableEntriesPageQuery = {},
   ) {
     const where: Prisma.timetable_entriesWhereInput = { tenant_id: tenantId };
 
     // id filters arrive as free-text (the DTO no longer enforces @IsUUID so the
     // endpoint can't hard-400). Apply an id filter only when it is a valid UUID;
     // a blank/garbage value is simply ignored (returns the unfiltered list).
-    const { timetableId, classSectionId, teacherId, dayOfWeek } = filters ?? {};
+    const { timetableId, classSectionId, teacherId, dayOfWeek } = filters;
     if (this.isUuid(timetableId)) where.timetable_id = timetableId;
     if (this.isUuid(classSectionId)) where.class_section_id = classSectionId;
     if (this.isUuid(teacherId)) where.teacher_id = teacherId;
     if (dayOfWeek) where.day_of_week = dayOfWeek;
 
-    return this.prisma.timetable_entries.findMany({
-      where,
-      take: 100,
-      include: {
-        class_sections: true,
-        subjects: true,
-        staff: { select: STAFF_IDENTITY_SELECT },
-        timetables: true,
-      },
-      orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
-    });
+    return listTimetableEntriesPage(this.prisma, where, filters);
   }
 
   async findEntryById(id: string, tenantId: string) {

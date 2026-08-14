@@ -123,7 +123,7 @@ describe('api/scheduling', () => {
     mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
     const result = await fetchTimetableEntries('tt1', 'cs1', 'teach1', 'Monday');
     expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
-      params: { timetableId: 'tt1', classSectionId: 'cs1', teacherId: 'teach1', dayOfWeek: 'Monday' },
+      params: { timetableId: 'tt1', classSectionId: 'cs1', teacherId: 'teach1', dayOfWeek: 'Monday', limit: 100 },
     });
     expect(result[0].id).toBe('e1');
   });

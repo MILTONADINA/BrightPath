@@ -16,6 +16,7 @@ import type {
 import { fetchActiveTimetable } from './timetables';
 import { fetchAllNumberedRows } from './numbered-pages';
 import { fetchAllRows } from '../pagination';
+import { fetchAllTimetableEntryRows } from './entry-pages';
 
 // ============================================================================
 // TIMETABLE ENTRIES
@@ -33,12 +34,14 @@ export async function fetchTimetableEntries(
   timetableId?: string,
   classSectionId?: string,
   teacherId?: string,
-  dayOfWeek?: string
+  dayOfWeek?: string,
+  pageSize = 100,
 ): Promise<TimetableEntry[]> {
-  const { data } = await backendApi.get<TimetableEntry[]>('/timetables/entries', {
-    params: { timetableId, classSectionId, teacherId, dayOfWeek },
-  });
-  return data;
+  return fetchAllTimetableEntryRows<TimetableEntry>(
+    '/timetables/entries',
+    { timetableId, classSectionId, teacherId, dayOfWeek },
+    pageSize,
+  );
 }
 
 /**
@@ -255,11 +258,11 @@ export interface ScheduleCreatorEntry {
   staff?: { id?: string; profiles?: { full_name?: string | null } | null } | null;
 }
 
-export async function fetchScheduleCreatorEntries(timetableId: string): Promise<ScheduleCreatorEntry[]> {
-  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries', {
-    params: { timetableId },
-  });
-  return data;
+export function fetchScheduleCreatorEntries(
+  timetableId: string,
+  pageSize = 100,
+): Promise<ScheduleCreatorEntry[]> {
+  return fetchAllTimetableEntryRows('/timetables/entries', { timetableId }, pageSize);
 }
 
 export interface CreateScheduleEntryInput {
@@ -289,7 +292,6 @@ export async function createScheduleEntry(input: CreateScheduleEntryInput): Prom
 // ADVANCED SCHEDULING (direct DB replacement helpers)
 // ============================================================================
 
-export async function fetchAllTimetableEntries(): Promise<ScheduleCreatorEntry[]> {
-  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries/all');
-  return data;
+export function fetchAllTimetableEntries(pageSize = 100): Promise<ScheduleCreatorEntry[]> {
+  return fetchAllTimetableEntryRows('/timetables/entries/all', {}, pageSize);
 }

@@ -93,8 +93,8 @@ export class TimetableEntriesCrudController {
   @ApiOperation({
     summary: 'All timetable entries for the tenant (unfiltered)',
   })
-  findAllEntries(@Req() req: Request) {
-    return this.timetableService.findEntries(req.user?.tenant_id ?? '');
+  findAllEntries(@Req() req: Request, @Query() query: TimetableEntriesQueryDto) {
+    return this.timetableService.findEntries(req.user?.tenant_id ?? '', query);
   }
 
   @Get('entries/:id')

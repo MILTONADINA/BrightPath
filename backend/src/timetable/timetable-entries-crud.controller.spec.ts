@@ -97,8 +97,9 @@ describe('TimetableEntriesCrudController', () => {
     it('returns every tenant entry, unfiltered (schedule-creator grid)', async () => {
       const rows = [{ id: 'te1' }, { id: 'te2' }];
       getSvc().findEntries = jest.fn().mockResolvedValue(rows);
-      const result = await controller.findAllEntries(mockReq());
-      expect(getSvc().findEntries).toHaveBeenCalledWith('tenant-1');
+      const query = { limit: 100 } as any;
+      const result = await controller.findAllEntries(mockReq(), query);
+      expect(getSvc().findEntries).toHaveBeenCalledWith('tenant-1', query);
       expect(result).toEqual(rows);
     });
   });

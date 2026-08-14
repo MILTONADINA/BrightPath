@@ -95,7 +95,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Timetable'), findsOneWidget);
-      for (final day in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
+      for (final day in const [
+        'Mon',
+        'Tue',
+        'Wed',
+        'Thu',
+        'Fri',
+        'Sat',
+        'Sun',
+      ]) {
         expect(find.widgetWithText(Tab, day), findsOneWidget);
       }
       expect(find.byType(TabBar), findsOneWidget);

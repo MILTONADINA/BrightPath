@@ -6,6 +6,8 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/auth/auth_service.dart';
 import '../data/grade_entry_snapshot_cache.dart';
+import '../data/grade_scale_cache.dart';
+import '../data/grade_scale_loader.dart';
 import '../models/grade_entry.dart';
 import 'grade_base_versions.dart';
 import 'grade_committed_base_refresh.dart';
@@ -37,15 +39,16 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
     _enqueue = ref.read(enqueueSyncBatchProvider);
     _tenantId = ref.watch(authProvider).tenantId;
     _snapshotCache = ref.watch(gradeEntrySnapshotCacheProvider);
+    _scaleCache = ref.watch(gradeScaleCacheProvider);
     return const GradeEntryState();
   }
 
-  /// Update marks for a specific student (auto-calculates letter grade).
+  /// Update marks using the active tenant grading scale.
   void updateMarks(String studentId, double? marks) {
     final updated = List<GradeEntryModel>.from(state.entries);
     final index = updated.indexWhere((e) => e.studentId == studentId);
     if (index == -1) return;
-    updated[index].updateMarks(marks);
+    updated[index].updateMarks(marks, scale: state.gradeScale);
     state = state.copyWith(
       entries: List.unmodifiable(updated),
       dirtyStudentIds: {...state.dirtyStudentIds, studentId},

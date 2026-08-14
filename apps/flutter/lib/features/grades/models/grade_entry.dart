@@ -1,6 +1,8 @@
 /// Grade entry models for teacher grade input workflow.
 library;
 
+import 'grade_scale.dart';
+
 // The enriched list route nests the Prisma relation while detail responses
 // may flatten it. Supporting both prevents the picker from silently dropping
 // the subject label that disambiguates otherwise identical assessment names.
@@ -96,8 +98,7 @@ class GradeEntryModel {
   String? letterGrade;
   String? remarks;
 
-  /// Max marks from the assessment — stored per-entry so each row can
-  /// independently compute its letter grade.
+  /// Max marks from the assessment — stored per-entry for percentage mapping.
   final double maxMarks;
 
   GradeEntryModel({
@@ -110,27 +111,25 @@ class GradeEntryModel {
     this.remarks,
   });
 
-  /// Auto-calculate letter grade from percentage.
-  /// Uses the same scale as grades_screen.dart for consistency.
-  static String calculateLetterGrade(double marks, double maxMarks) {
-    if (maxMarks <= 0) return 'F';
-    final pct = (marks / maxMarks * 100).round();
-    if (pct >= 90) return 'A';
-    if (pct >= 80) return 'B';
-    if (pct >= 70) return 'C';
-    if (pct >= 60) return 'D';
-    if (pct >= 50) return 'E';
-    return 'F';
-  }
+  /// Default-scale compatibility helper. Grade-entry production code passes
+  /// the tenant bands to [updateMarks] and never treats this fallback as tenant
+  /// authority.
+  static String? calculateLetterGrade(double marks, double maxMarks) =>
+      gradeForMarks(
+        marks: marks,
+        maxMarks: maxMarks,
+        bands: defaultGradeScaleBands,
+      );
 
-  /// Update marks and recalculate letter grade.
-  void updateMarks(double? marks) {
+  /// Update marks using the tenant scale fetched from the canonical API.
+  void updateMarks(
+    double? marks, {
+    List<GradeScaleBand>? scale = defaultGradeScaleBands,
+  }) {
     marksObtained = marks;
-    if (marks != null) {
-      letterGrade = calculateLetterGrade(marks, maxMarks);
-    } else {
-      letterGrade = null;
-    }
+    letterGrade = marks == null
+        ? null
+        : gradeForMarks(marks: marks, maxMarks: maxMarks, bands: scale);
   }
 
   Map<String, dynamic> toJson() => {
@@ -165,10 +164,6 @@ class GradeEntryModel {
       letterGrade: json['letter_grade'] as String?,
       remarks: json['remarks'] as String?,
     );
-    // Recalculate if marks exist but no letter grade was provided
-    if (marks != null && entry.letterGrade == null) {
-      entry.letterGrade = GradeEntryModel.calculateLetterGrade(marks, maxMarks);
-    }
     return entry;
   }
 

@@ -5,6 +5,7 @@ part of 'grade_entry_provider.dart';
 mixin _GradeEntryLoading on Notifier<GradeEntryState> {
   late ApiClient _api;
   late GradeEntrySnapshotCache? _snapshotCache;
+  late GradeScaleCache? _scaleCache;
 
   /// F-023: studentId → existing server grade row (updated_at + marks) for
   /// the selected assessment, captured at load so an offline edit can carry a
@@ -33,12 +34,18 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
       selectedClassId: classId,
     );
     try {
+      final scaleFuture = loadGradeScaleOfflineFirst(
+        api: _api,
+        cache: _scaleCache,
+        isOnline: ref.read(isOnlineProvider),
+      );
       final assessments = await loadGradeAssessmentsOfflineFirst(
         api: _api,
         cache: _snapshotCache,
         classId: classId,
         isOnline: ref.read(isOnlineProvider),
       );
+      final scale = await scaleFuture;
       if (!ref.mounted) return;
       // A newer load superseded this one while it was in flight — dropping it
       // keeps class A's assessment list from landing under class B.
@@ -46,6 +53,8 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
+        gradeScale: scale,
+        clearGradeScale: scale == null,
       );
     } catch (_) {
       if (!ref.mounted) return;

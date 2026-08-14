@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../../../shared/utils/localized_decimal.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_entry_provider.dart';
 import '../widgets/grade_save_bar.dart';
@@ -9,11 +10,7 @@ import '../widgets/grade_selectors.dart';
 import 'grade_entry_body.dart';
 import 'grade_marks_edit_buffer.dart';
 
-/// Teacher grade entry screen.
-///
-/// Flow: select class -> select assessment -> enter marks for each student.
-/// Designed for low-end devices: ListView.builder, numeric keyboard,
-/// no heavy animations. Offline-capable via SyncQueueManager.
+/// Teacher grade entry: select class/assessment, then enter marks offline-first.
 class GradeEntryScreen extends ConsumerStatefulWidget {
   const GradeEntryScreen({super.key});
 
@@ -43,7 +40,12 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   TextEditingController _controllerFor(GradeEntryModel entry) {
     return _markControllers.putIfAbsent(entry.studentId, () {
       return TextEditingController(
-        text: entry.marksObtained?.toInt().toString() ?? '',
+        text: entry.marksObtained == null
+            ? ''
+            : formatLocalizedDecimal(
+                entry.marksObtained!,
+                Localizations.localeOf(context),
+              ),
       );
     });
   }
@@ -83,7 +85,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   void _onMarksChanged(String studentId, String value, double maxMarks) {
     _marksEditBuffer.schedule(
       studentId: studentId,
-      value: value,
+      value: normalizeLocalizedDecimal(value),
       maxMarks: maxMarks,
       controller: _markControllers[studentId],
       onUpdate: (marks) {

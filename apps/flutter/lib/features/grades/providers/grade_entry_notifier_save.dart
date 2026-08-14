@@ -4,7 +4,7 @@ part of 'grade_entry_provider.dart';
 /// reuse the still-open assessment. Kept outside the notifier's main file to
 /// preserve the Flutter source-size guard.
 Future<bool> saveGradeEntries(GradeEntryNotifier notifier) async {
-  final initial = notifier._saveState;
+  var initial = notifier._saveState;
   final assessmentId = initial.selectedAssessmentId;
   final classId = initial.selectedClassId;
   if (assessmentId == null || classId == null) return false;
@@ -29,11 +29,6 @@ Future<bool> saveGradeEntries(GradeEntryNotifier notifier) async {
   final loadSeq = notifier._loadSeq;
   final rosterSnapshot = initial.entries.map(_cloneGradeEntry).toList();
   final sections = Map<String, String>.of(notifier._classSectionByStudent);
-  notifier._saveState = initial.copyWith(
-    isSaving: true,
-    error: null,
-    savedOffline: false,
-  );
   late final SyncOwnerScope owner;
   try {
     final auth = notifier._saveAuth;
@@ -51,6 +46,35 @@ Future<bool> saveGradeEntries(GradeEntryNotifier notifier) async {
       loadSeq: loadSeq,
     );
   }
+  if (initial.gradeScale == null) {
+    final scale = await loadGradeScaleOfflineFirst(
+      api: notifier._api,
+      cache: notifier._scaleCache,
+      isOnline: notifier._saveOnline,
+    );
+    if (scale == null) {
+      notifier._saveState = initial.copyWith(
+        error: 'The grading scale is unavailable. Connect and refresh before '
+            'saving.',
+      );
+      return false;
+    }
+    initial = initial.copyWith(gradeScale: scale);
+  }
+  if (!_gradeSaveOwnsState(
+    notifier,
+    classId: classId,
+    assessmentId: assessmentId,
+    loadSeq: loadSeq,
+    owner: owner,
+  )) {
+    return false;
+  }
+  notifier._saveState = initial.copyWith(
+    isSaving: true,
+    error: null,
+    savedOffline: false,
+  );
   final refreshToken = beginScopedCacheLoad(
     'grade-entry:${owner.tenantId}:${owner.userId}:$classId:$assessmentId',
   );
@@ -144,6 +168,7 @@ Map<String, dynamic> _gradePayload(
     classSectionByStudent: notifier._classSectionByStudent,
     subjectId: assessment?.subjectId,
     termId: assessment?.termId,
+    gradeScale: notifier._saveState.gradeScale,
   );
   for (final grade
       in (payload['grades'] as List).cast<Map<String, dynamic>>()) {

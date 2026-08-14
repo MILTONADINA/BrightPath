@@ -47,8 +47,7 @@ GradeEntryModel _applyOperation(
     admissionNumber: entry.admissionNumber,
     marksObtained: marks,
     maxMarks: entry.maxMarks,
-    letterGrade: operation.data['letter_grade'] as String? ??
-        GradeEntryModel.calculateLetterGrade(marks, entry.maxMarks),
+    letterGrade: operation.data['letter_grade'] as String? ?? entry.letterGrade,
     remarks: operation.data.containsKey('remarks')
         ? operation.data['remarks'] as String?
         : entry.remarks,

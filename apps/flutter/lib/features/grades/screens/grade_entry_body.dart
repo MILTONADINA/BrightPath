@@ -9,8 +9,10 @@ class GradeEntryBody extends StatelessWidget {
   final GradeEntryState gradeState;
   final String? selectedClassId;
   final TextEditingController Function(GradeEntryModel entry) controllerFor;
-  final TextEditingController Function(GradeEntryModel entry) remarksControllerFor;
-  final void Function(String studentId, String value, double maxMarks) onMarksChanged;
+  final TextEditingController Function(GradeEntryModel entry)
+      remarksControllerFor;
+  final void Function(String studentId, String value, double maxMarks)
+      onMarksChanged;
   final void Function(String studentId, String value) onRemarksChanged;
   final VoidCallback onRetry;
 
@@ -56,9 +58,11 @@ class GradeEntryBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.edit_note,
-                size: 64,
-                color: theme.colorScheme.primary.withValues(alpha: 0.5),),
+            Icon(
+              Icons.edit_note,
+              size: 64,
+              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 16),
             Text(
               selectedClassId == null
@@ -89,8 +93,7 @@ class GradeEntryBody extends StatelessWidget {
           remarksController: remarksControllerFor(entry),
           onMarksChanged: (value) =>
               onMarksChanged(entry.studentId, value, maxMarks),
-          onRemarksChanged: (value) =>
-              onRemarksChanged(entry.studentId, value),
+          onRemarksChanged: (value) => onRemarksChanged(entry.studentId, value),
           index: index,
         );
       },

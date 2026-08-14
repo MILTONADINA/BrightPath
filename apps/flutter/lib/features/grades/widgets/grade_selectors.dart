@@ -71,7 +71,8 @@ class GradeSelectors extends StatelessWidget {
                 return DropdownMenuItem(
                   value: a.id,
                   child: Text(
-                      '${a.name} (${subject}max: ${a.maxMarks.toInt()})',),
+                    '${a.name} (${subject}max: ${a.maxMarks.toInt()})',
+                  ),
                 );
               }).toList(),
               onChanged: (id) {

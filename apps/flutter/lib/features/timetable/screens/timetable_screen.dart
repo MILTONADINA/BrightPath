@@ -43,16 +43,19 @@ int? weekdayFromDayOfWeek(dynamic raw) {
 class _TimetableScreenState extends ConsumerState<TimetableScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-  final _dayNumbers = [1, 2, 3, 4, 5]; // DateTime.weekday values
+  final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final _dayNumbers = [1, 2, 3, 4, 5, 6, 7]; // DateTime.weekday values
 
   @override
   void initState() {
     super.initState();
     final today = DateTime.now().weekday;
-    final initialIndex = (today >= 1 && today <= 5) ? today - 1 : 0;
-    _tabController =
-        TabController(length: 5, vsync: this, initialIndex: initialIndex);
+    final initialIndex = (today >= 1 && today <= 7) ? today - 1 : 0;
+    _tabController = TabController(
+      length: _dayNumbers.length,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
   }
 
   @override
@@ -70,6 +73,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
         title: const Text('Timetable'),
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           tabs: _days.map((d) => Tab(text: d)).toList(),
         ),
       ),

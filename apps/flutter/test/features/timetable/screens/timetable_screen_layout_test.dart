@@ -23,12 +23,12 @@ void main() {
       expect(find.text('Timetable'), findsOneWidget);
     });
 
-    testWidgets('renders TabBar with 5 day tabs', (tester) async {
+    testWidgets('renders TabBar with all 7 valid day tabs', (tester) async {
       await tester.pumpWidget(buildScreenData([]));
       await tester.pumpAndSettle();
 
       expect(find.byType(TabBar), findsOneWidget);
-      for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
+      for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
         expect(find.text(day), findsOneWidget);
       }
     });

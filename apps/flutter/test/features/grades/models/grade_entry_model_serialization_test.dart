@@ -61,7 +61,8 @@ void main() {
       expect(entry.studentId, 'stu-5');
     });
 
-    test('builds name from first_name + last_name when student_name absent', () {
+    test('builds name from first_name + last_name when student_name absent',
+        () {
       final json = {
         'student_id': 'stu-6',
         'first_name': 'Frank',
@@ -71,14 +72,14 @@ void main() {
       expect(entry.studentName, 'Frank Kamau');
     });
 
-    test('auto-calculates letterGrade when marks present but grade absent', () {
+    test('does not invent letterGrade when the server omitted it', () {
       final json = {
         'student_id': 'stu-7',
         'student_name': 'Grace',
         'marks_obtained': 85,
       };
       final entry = GradeEntryModel.fromJson(json, maxMarks: 100);
-      expect(entry.letterGrade, 'B');
+      expect(entry.letterGrade, isNull);
     });
 
     test('uses provided letter_grade when both marks and grade present', () {
@@ -98,14 +99,16 @@ void main() {
         'student_name': 'X',
         'admission_number': 'ADM-100',
       };
-      expect(GradeEntryModel.fromJson(json1, maxMarks: 100).admissionNumber, 'ADM-100');
+      expect(GradeEntryModel.fromJson(json1, maxMarks: 100).admissionNumber,
+          'ADM-100');
 
       final json2 = {
         'student_id': 's',
         'student_name': 'X',
         'admissionNumber': 'ADM-200',
       };
-      expect(GradeEntryModel.fromJson(json2, maxMarks: 100).admissionNumber, 'ADM-200');
+      expect(GradeEntryModel.fromJson(json2, maxMarks: 100).admissionNumber,
+          'ADM-200');
     });
   });
 

@@ -9,6 +9,7 @@ import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../models/grade_entry.dart';
+import '../models/grade_scale.dart';
 import 'grade_dto_mapper.dart';
 import 'grade_generated_api.dart';
 import 'grade_offline_enqueue.dart';
@@ -78,6 +79,7 @@ class GradeSaveService {
     String? subjectId,
     String? termId,
     String? baseUpdatedAt,
+    List<GradeScaleBand>? gradeScale,
   }) {
     return {
       'assessment_id': assessmentId,
@@ -91,6 +93,12 @@ class GradeSaveService {
         for (final entry in filledEntries)
           {
             ...entry.toJson(),
+            if (gradeScale != null)
+              'letter_grade': gradeForMarks(
+                marks: entry.marksObtained!,
+                maxMarks: entry.maxMarks,
+                bands: gradeScale,
+              ),
             'class_section_id': classSectionByStudent[entry.studentId],
           },
       ],

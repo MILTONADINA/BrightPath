@@ -42,6 +42,8 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
+import 'package:brightpath/features/grades/data/grade_scale_cache.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
@@ -259,6 +261,13 @@ Future<
   await queue.init();
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
+  if (tenantId != null) {
+    await GradeScaleCache(
+      db.gradesDao,
+      tenantId: tenantId,
+      userId: 'grade-entry-test-user',
+    ).write(defaultGradeScaleBands);
+  }
 
   final container = ProviderContainer(
     overrides: [

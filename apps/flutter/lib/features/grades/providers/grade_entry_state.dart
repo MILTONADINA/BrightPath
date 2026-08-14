@@ -1,4 +1,5 @@
 import '../models/grade_entry.dart';
+import '../models/grade_scale.dart';
 
 /// State for the grade entry workflow.
 class GradeEntryState {
@@ -12,6 +13,7 @@ class GradeEntryState {
   final String? selectedAssessmentId;
   final bool savedOffline;
   final Set<String> dirtyStudentIds;
+  final List<GradeScaleBand>? gradeScale;
 
   const GradeEntryState({
     this.assessments = const [],
@@ -24,6 +26,7 @@ class GradeEntryState {
     this.selectedAssessmentId,
     this.savedOffline = false,
     this.dirtyStudentIds = const {},
+    this.gradeScale = defaultGradeScaleBands,
   });
 
   GradeEntryState copyWith({
@@ -37,6 +40,8 @@ class GradeEntryState {
     String? selectedAssessmentId,
     bool? savedOffline,
     Set<String>? dirtyStudentIds,
+    List<GradeScaleBand>? gradeScale,
+    bool clearGradeScale = false,
   }) =>
       GradeEntryState(
         assessments: assessments ?? this.assessments,
@@ -50,6 +55,7 @@ class GradeEntryState {
         savedOffline: savedOffline ?? this.savedOffline,
         dirtyStudentIds: dirtyStudentIds ??
             (entries != null ? const {} : this.dirtyStudentIds),
+        gradeScale: clearGradeScale ? null : (gradeScale ?? this.gradeScale),
       );
 
   /// The currently selected assessment, if any.

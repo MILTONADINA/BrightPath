@@ -89,6 +89,7 @@ export class FinanceInvoiceActionsService {
     userId: string,
     invoiceId: string,
     dto: SendInvoiceReminderDto,
+    requestIdempotencyKey?: string,
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
@@ -98,6 +99,7 @@ export class FinanceInvoiceActionsService {
       t,
       invoiceId,
       dto,
+      requestIdempotencyKey,
     );
   }
 

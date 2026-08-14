@@ -26,7 +26,11 @@ describe('FinanceInvoiceActionsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    fee_reminder_logs: { create: jest.Mock; update: jest.Mock };
+    fee_reminder_logs: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
     payments: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
@@ -66,6 +70,7 @@ describe('FinanceInvoiceActionsService', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       fee_reminder_logs: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
         update: jest.fn().mockResolvedValue({ id: 'log-1' }),
       },
@@ -220,6 +225,115 @@ describe('FinanceInvoiceActionsService', () => {
     await expect(service.sendReminder(U, 'inv-x', {})).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('replays one claimed provider delivery after its reporting-log update fails', async () => {
+    let providerAccepts = 0;
+    const acceptedKeys = new Set<string>();
+    relayInvoke.mockImplementation(
+      async (_name: string, options: { headers: Record<string, string> }) => {
+        const key = options.headers['x-idempotency-key'];
+        if (!acceptedKeys.has(key)) {
+          acceptedKeys.add(key);
+          providerAccepts += 1;
+        }
+        return {
+          data: { success: true, provider_tag: `accepted-${key}` },
+          error: null,
+        };
+      },
+    );
+    prisma.fee_reminder_logs.create.mockResolvedValueOnce({
+      id: 'durable-log-accepted',
+      status: 'queued',
+    });
+    prisma.fee_reminder_logs.findFirst
+      // First request: no exact request claim and no older queued dispatch.
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      // A new UI click has a new request key, but finds the durable queued row.
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'durable-log-accepted',
+        status: 'queued',
+      });
+    prisma.fee_reminder_logs.update
+      .mockRejectedValueOnce(new Error('reporting database unavailable'))
+      .mockResolvedValueOnce({ id: 'durable-log-accepted', status: 'sent' });
+
+    const first = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'outer-click-first',
+    );
+    const retry = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'outer-click-new-key',
+    );
+
+    const providerKeys = relayInvoke.mock.calls.map(
+      (call) => call[1].headers['x-idempotency-key'] as string,
+    );
+    expect(first).toEqual({
+      success: true,
+      log_id: 'durable-log-accepted',
+      status: 'sent',
+      reporting_pending: true,
+    });
+    expect(retry).toEqual({
+      success: true,
+      log_id: 'durable-log-accepted',
+      status: 'sent',
+    });
+    expect(providerKeys).toHaveLength(2);
+    expect(providerKeys[0]).toBe(providerKeys[1]);
+    expect(acceptedKeys.size).toBe(1);
+    expect(providerAccepts).toBe(1);
+    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
+    expect(relayInvoke.mock.calls[0][1].body).toEqual({
+      phone_number: '+254700000001',
+      message:
+        'Reminder: Invoice INV-1 for Ada Lovelace has an outstanding balance of KES 100.00.',
+      tenant_id: T,
+    });
+  });
+
+  it('gives two deliberate completed reminders distinct dispatch identities', async () => {
+    let created = 0;
+    prisma.fee_reminder_logs.create.mockImplementation(
+      async (args: { data: { id?: string } }) => ({
+        id: args.data.id ?? `fallback-log-${++created}`,
+        status: 'queued',
+      }),
+    );
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue(null);
+
+    const first = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'deliberate-reminder-a',
+    );
+    const second = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'deliberate-reminder-b',
+    );
+
+    const providerKeys = relayInvoke.mock.calls.map(
+      (call) => call[1].headers['x-idempotency-key'] as string,
+    );
+    expect(first.status).toBe('sent');
+    expect(second.status).toBe('sent');
+    expect(first.log_id).not.toBe(second.log_id);
+    expect(providerKeys).toHaveLength(2);
+    expect(new Set(providerKeys).size).toBe(2);
+    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(2);
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledTimes(2);
   });
 
   it('preserves the direct student phone as the sole SMS recipient', async () => {

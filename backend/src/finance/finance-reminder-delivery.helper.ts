@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash } from 'crypto';
 import { NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as nodemailer from 'nodemailer';
@@ -25,6 +25,8 @@ export interface ReminderPayload {
   emails?: string[];
   phones?: string[];
   tenantId?: string;
+  invoiceId?: string;
+  dispatchId?: string;
   subject?: string;
   message?: string;
   relay?: Pick<SupabaseClient, 'functions'>;
@@ -108,7 +110,12 @@ async function deliverPhoneReminder(
   if (phones.length === 0) {
     return { status: 'failed', message: 'No phone number available' };
   }
-  if (!payload.relay || !payload.tenantId) {
+  if (
+    !payload.relay ||
+    !payload.tenantId ||
+    !payload.invoiceId ||
+    !payload.dispatchId
+  ) {
     return { status: 'failed', message: 'Messaging provider not configured' };
   }
 
@@ -126,12 +133,16 @@ async function deliverPhoneReminder(
           },
         ];
   const attempts = await Promise.all(
-    bodies.map(async ({ functionName, body }) => {
+    bodies.map(async ({ functionName, body }, index) => {
       try {
         const result = await payload.relay!.functions.invoke(functionName, {
           body,
           headers: {
-            'x-idempotency-key': `invoice-reminder:${payload.tenantId}:${payload.channel}:${randomUUID()}`,
+            // dispatchId is a durable fee_reminder_logs claim created before
+            // provider I/O. A reporting-log failure therefore cannot mint a
+            // fresh provider identity on retry. The ordinal separates the
+            // canonical SMS recipients within one claimed dispatch.
+            'x-idempotency-key': `invoice-reminder:${payload.tenantId}:${payload.invoiceId}:${payload.channel}:${payload.dispatchId}:${index}`,
           },
         });
         return result.error == null && relayAccepted(result.data);
@@ -266,6 +277,7 @@ export async function sendResolvedInvoiceReminder(
   tenantId: string,
   invoiceId: string,
   dto: SendInvoiceReminderDto,
+  requestIdempotencyKey?: string,
 ) {
   const invoice = await prisma.invoices.findFirst({
     where: {
@@ -289,39 +301,156 @@ export async function sendResolvedInvoiceReminder(
     invoice.student_id,
   );
   const channel = dto.channel ?? 'email';
-  const log = await prisma.fee_reminder_logs.create({
-    data: {
-      tenant_id: tenantId,
-      invoice_id: invoiceId,
-      student_id: invoice.student_id,
-      channel,
-      status: 'queued',
-      sent_at: null,
-    },
+  const recipients = channel === 'email' ? contacts.emails : contacts.phones;
+  const claimId = requestIdempotencyKey
+    ? reminderDispatchId({
+        requestIdempotencyKey,
+        tenantId,
+        invoiceId,
+        channel,
+        recipients,
+      })
+    : undefined;
+  const claimed = await claimReminderDispatch(prisma, {
+    claimId,
+    tenantId,
+    invoiceId,
+    studentId: invoice.student_id,
+    channel,
   });
+  if (claimed.status === 'sent' || claimed.status === 'failed') {
+    return {
+      success: claimed.status === 'sent',
+      log_id: claimed.id,
+      status: claimed.status,
+    };
+  }
+  const log = claimed;
   const outcome = await deliverInvoiceReminder({
     channel,
     emails: contacts.emails,
     phones: contacts.phones,
     tenantId,
+    invoiceId,
+    dispatchId: log.id,
     relay,
     subject: dto.subject ?? `Reminder: Invoice ${invoice.invoice_number}`,
     message:
       dto.message ??
       `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${String(invoice.balance ?? 0)}.`,
   });
-  await prisma.fee_reminder_logs.update({
-    where: { id: log.id, tenant_id: tenantId },
-    data: {
-      status: outcome.status,
-      sent_at: outcome.status === 'sent' ? new Date() : null,
-      updated_at: new Date(),
-    },
-  });
+  let reportingPending = false;
+  try {
+    await prisma.fee_reminder_logs.update({
+      where: { id: log.id, tenant_id: tenantId },
+      data: {
+        status: outcome.status,
+        sent_at: outcome.status === 'sent' ? new Date() : null,
+        updated_at: new Date(),
+      },
+    });
+  } catch {
+    // Delivery already has an authoritative provider outcome. Keep the durable
+    // queued claim for a safe replay and report maintenance as pending instead
+    // of turning an accepted send into an error-driven duplicate.
+    reportingPending = true;
+  }
   return {
     success: outcome.status !== 'failed',
     log_id: log.id,
     status: outcome.status,
     ...(outcome.message ? { message: outcome.message } : {}),
+    ...(reportingPending ? { reporting_pending: true } : {}),
   };
+}
+
+type DispatchClaimInput = {
+  claimId?: string;
+  tenantId: string;
+  invoiceId: string;
+  studentId: string;
+  channel: string;
+};
+
+type DispatchLog = { id: string; status?: string | null };
+
+async function claimReminderDispatch(
+  prisma: PrismaService,
+  input: DispatchClaimInput,
+): Promise<DispatchLog> {
+  if (input.claimId) {
+    const replay = await prisma.fee_reminder_logs.findFirst({
+      where: { id: input.claimId, tenant_id: input.tenantId },
+      select: { id: true, status: true },
+    });
+    if (replay) return replay;
+  }
+
+  // A phone row can remain queued only before delivery, while a delivery is in
+  // flight, or when the post-send reporting update failed. Reusing that durable
+  // claim makes all three cases converge on the same provider identity, even if
+  // the UI minted a different outer key for its retry.
+  if (input.channel === 'sms' || input.channel === 'whatsapp') {
+    const queued = await prisma.fee_reminder_logs.findFirst({
+      where: {
+        tenant_id: input.tenantId,
+        invoice_id: input.invoiceId,
+        student_id: input.studentId,
+        channel: input.channel,
+        status: 'queued',
+      },
+      orderBy: { created_at: 'desc' },
+      select: { id: true, status: true },
+    });
+    if (queued) return queued;
+  }
+
+  try {
+    return await prisma.fee_reminder_logs.create({
+      data: {
+        ...(input.claimId ? { id: input.claimId } : {}),
+        tenant_id: input.tenantId,
+        invoice_id: input.invoiceId,
+        student_id: input.studentId,
+        channel: input.channel,
+        status: 'queued',
+        sent_at: null,
+      },
+    });
+  } catch (error) {
+    // Concurrent retries with the same request claim race safely: the loser
+    // reads the row created by the winner and uses its provider identity.
+    if (input.claimId && (error as { code?: unknown })?.code === 'P2002') {
+      const replay = await prisma.fee_reminder_logs.findFirst({
+        where: { id: input.claimId, tenant_id: input.tenantId },
+        select: { id: true, status: true },
+      });
+      if (replay) return replay;
+    }
+    throw error;
+  }
+}
+
+function reminderDispatchId(input: {
+  requestIdempotencyKey: string;
+  tenantId: string;
+  invoiceId: string;
+  channel: string;
+  recipients: string[];
+}): string {
+  const hex = createHash('sha256')
+    .update(
+      JSON.stringify([
+        'brightpath-invoice-reminder-v1',
+        input.requestIdempotencyKey.trim(),
+        input.tenantId,
+        input.invoiceId,
+        input.channel,
+        [...input.recipients].sort(),
+      ]),
+    )
+    .digest('hex');
+  // A deterministic RFC-4122-shaped UUID can be stored in the existing UUID
+  // primary key without a schema change. Version/variant bits are fixed.
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }

@@ -39,6 +39,12 @@ export class FinanceInvoiceActionsController {
     return req.user?.sub ?? '';
   }
 
+  private idempotencyKey(req: Request): string | undefined {
+    const headers = req.headers ?? {};
+    const value = headers['idempotency-key'] ?? headers['x-idempotency-key'];
+    return Array.isArray(value) ? value[0] : value;
+  }
+
   @Post('invoices/:id/cancel')
   @HttpCode(HttpStatus.OK)
   @Roles(...FIN_ROLES)
@@ -70,7 +76,12 @@ export class FinanceInvoiceActionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SendInvoiceReminderDto,
   ) {
-    return this.actions.sendReminder(this.sub(req), id, dto);
+    return this.actions.sendReminder(
+      this.sub(req),
+      id,
+      dto,
+      this.idempotencyKey(req),
+    );
   }
 
   @Patch('receipts/:id/verify')

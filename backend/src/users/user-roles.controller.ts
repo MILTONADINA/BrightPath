@@ -21,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { AssignUserRoleDto, SetUserRolesDto } from './dto/user-roles.dto';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 
 interface AuthenticatedUser {
   sub: string;
@@ -44,10 +45,15 @@ export class UserRolesController {
   constructor(private readonly rolesService: UsersRolesAdminService) {}
 
   @Post()
+  @UseGuards(RecentReauthGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Assign a single role to a user (tenant-scoped)' })
   @ApiResponse({ status: 201, description: 'Role assigned' })
   @ApiResponse({ status: 400, description: 'Invalid role' })
+  @ApiResponse({
+    status: 401,
+    description: 'Recent re-authentication required',
+  })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   assignRole(
     @CurrentUser() user: AuthenticatedUser,
@@ -85,11 +91,16 @@ export class UserRolesController {
   }
 
   @Put(':id')
+  @UseGuards(RecentReauthGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: "Replace a user's full role set (tenant-scoped)" })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Roles updated' })
   @ApiResponse({ status: 400, description: 'Invalid role in set' })
+  @ApiResponse({
+    status: 401,
+    description: 'Recent re-authentication required',
+  })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   setRoles(
     @CurrentUser() user: AuthenticatedUser,

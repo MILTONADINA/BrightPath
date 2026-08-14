@@ -4,7 +4,7 @@ import { AuthUser } from './authenticated-request.interface';
 import { recordReauth } from './auth-identity.helpers';
 
 export const REAUTH_PROOF_MAX_AGE_SECONDS = 120;
-const REAUTH_PROOF_CLOCK_SKEW_SECONDS = 30;
+export const REAUTH_PROOF_CLOCK_SKEW_SECONDS = 30;
 
 type TimestampedAmr = { method: string; timestamp: number };
 

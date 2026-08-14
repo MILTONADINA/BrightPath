@@ -3,6 +3,7 @@ import { UserRolesController } from './user-roles.controller';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 
 describe('UserRolesController', () => {
   let controller: UserRolesController;
@@ -24,6 +25,8 @@ describe('UserRolesController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RecentReauthGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(UserRolesController);

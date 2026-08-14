@@ -122,10 +122,17 @@ describe('Financial API Service', () => {
 
   describe('fetchStudentInvoices', () => {
     it('should get invoices with student_id param', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'inv1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'inv1', total_amount: '100', amount_paid: '20' }],
+          meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
       const result = await fetchStudentInvoices('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: { student_id: 's1' } });
-      expect(result).toEqual([{ id: 'inv1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
+        params: { student_id: 's1', limit: 100 },
+      });
+      expect(result).toEqual([{ id: 'inv1', total_amount: 100, paid_amount: 20 }]);
     });
   });
 
@@ -139,17 +146,59 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchInvoices', () => {
-    it('should get invoices with optional params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      const params = { status: 'paid', limit: 10 };
-      await fetchInvoices(params);
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params });
+    beforeEach(() => mockGet.mockReset());
+
+    it('loads the tagged invoice after row 100 from an advancing server page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `invoice-${index + 1}`,
+        invoice_number: `INV-${index + 1}`,
+        total_amount: '1000',
+        amount_paid: '250',
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: firstPage, meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'invoice-cursor-101' } },
+        })
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'invoice-tagged-101', invoice_number: 'INV-OLDER-TAGGED', total_amount: '900', amount_paid: '900' }], meta: { total: 101, limit: 100, hasMore: false, nextCursor: null } },
+        });
+
+      const rows = await fetchInvoices();
+
+      expect(rows).toHaveLength(101);
+      expect(rows.at(-1)).toMatchObject({
+        id: 'invoice-tagged-101',
+        invoice_number: 'INV-OLDER-TAGGED',
+        total_amount: 900,
+        paid_amount: 900,
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/invoices', { params: { limit: 100 } });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/invoices', {
+        params: { limit: 100, after: 'invoice-cursor-101' },
+      });
     });
 
-    it('should work without params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchInvoices();
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: undefined });
+    it('honours an explicit caller limit with one server page', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'invoice-limited', total_amount: '10', amount_paid: '2' }], meta: { total: 50, limit: 10, hasMore: true, nextCursor: 'more' } },
+      });
+
+      await expect(fetchInvoices({ status: 'paid', limit: 10 })).resolves.toEqual([
+        expect.objectContaining({ id: 'invoice-limited', total_amount: 10, paid_amount: 2 }),
+      ]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
+        params: { status: 'paid', limit: 10 },
+      });
+    });
+
+    it('preserves a verified empty invoice list', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } },
+      });
+
+      await expect(fetchInvoices()).resolves.toEqual([]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
   });
 

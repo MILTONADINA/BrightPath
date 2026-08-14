@@ -147,4 +147,22 @@ describe('InvoicesTable', () => {
     const { getByTestId } = wrap(<InvoicesTable searchQuery="" />);
     expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('2');
   });
+
+  it('renders the tagged older invoice when complete query data is searched', () => {
+    mockInvoicesData = [
+      ...Array.from({ length: 100 }, (_, index) => makeInvoice({
+        id: `newer-${index + 1}`,
+        invoice_number: `INV-NEWER-${index + 1}`,
+      })),
+      makeInvoice({ id: 'older-101', invoice_number: 'INV-OLDER-TAGGED' }),
+    ];
+
+    const { getByTestId, queryByTestId } = wrap(
+      <InvoicesTable searchQuery="OLDER-TAGGED" />
+    );
+
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('1');
+    expect(getByTestId('row-older-101')).toHaveTextContent('INV-OLDER-TAGGED');
+    expect(queryByTestId('row-newer-1')).toBeNull();
+  });
 });

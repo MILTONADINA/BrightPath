@@ -47,15 +47,30 @@ export class FinanceInvoicesController {
     @Request() req: AuthenticatedRequest,
     @Query() query: InvoicesQueryDto,
   ) {
+    const filters = {
+      startDate: query.start_date,
+      endDate: query.end_date,
+      termId: query.term_id,
+    };
+
+    // Direct callers created before the paginated HTTP contract may omit the
+    // pagination fields entirely. The validation pipe supplies the default
+    // limit for real requests, so every HTTP list request takes this branch.
+    if (query.limit !== undefined || query.after !== undefined) {
+      return this.invoiceService.findAll(
+        req.user.sub,
+        query.student_id,
+        query.status,
+        filters,
+        { limit: query.limit ?? 25, after: query.after },
+      );
+    }
+
     return this.invoiceService.findAll(
       req.user.sub,
       query.student_id,
       query.status,
-      {
-        startDate: query.start_date,
-        endDate: query.end_date,
-        termId: query.term_id,
-      },
+      filters,
     );
   }
 

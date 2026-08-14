@@ -12,6 +12,7 @@ import type {
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
 import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
+import { fetchInvoiceRows, type InvoiceListParams } from './invoice-list-pages';
 export { fetchStudentStatement } from './student-statement';
 export { fetchStudentsForStatements } from './statement-students';
 
@@ -28,10 +29,7 @@ export async function createInvoice(input: CreateInvoiceInput, _userId: string) 
  * Fetch invoices for a student
  */
 export async function fetchStudentInvoices(studentId: string) {
-    const { data } = await backendApi.get<Invoice[]>('/finance/invoices', {
-        params: { student_id: studentId }
-    });
-    return data;
+    return mapInvoiceRows(await fetchInvoiceRows({ student_id: studentId }));
 }
 
 /**
@@ -164,17 +162,8 @@ export async function fetchInvoiceById(invoiceId: string) {
  * names declared before (studentId/fromDate/toDate) would 400. Tenant scope
  * comes from the JWT; never pass a tenant id.
  */
-export async function fetchInvoices(params?: {
-  status?: string;
-  student_id?: string;
-  start_date?: string;
-  end_date?: string;
-  term_id?: string;
-  limit?: number;
-}) {
-  // Raw rows: column is `amount_paid`, portal type says `paid_amount`.
-  const { data } = await backendApi.get<RawInvoiceWireRow[]>('/finance/invoices', { params });
-  return mapInvoiceRows(data);
+export async function fetchInvoices(params?: InvoiceListParams) {
+  return mapInvoiceRows(await fetchInvoiceRows(params));
 }
 
 export async function fetchInvoicesForExport(params?: { fromDate?: string; toDate?: string }) {

@@ -91,6 +91,12 @@ export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
   amount: number;
+  /** Currency `amount` is denominated in after any server-side conversion. */
+  currency: string;
+  byCurrency: CurrencyBucket[];
+  mixedCurrency: boolean;
+  /** Native currencies excluded because the server had no matching FX rate. */
+  unconvertedCurrencies: string[];
   due_date: string;
   days_overdue: number;
   invoice_count: number;

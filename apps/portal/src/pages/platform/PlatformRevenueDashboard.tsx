@@ -89,8 +89,19 @@ export default function PlatformRevenueDashboard() {
     ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue * 100).toFixed(1)
     : "0";
 
-  // Outstanding is an array of per-tenant rollups — aggregate before rendering.
-  const outstandingTotal = outstandingData?.reduce((sum, r) => sum + (r.amount || 0), 0) || 0;
+  // The API returns per-tenant rollups. Only aggregate values that explicitly
+  // share a denomination; adding different currencies would invent a total.
+  const outstandingTotals = Array.from(
+    (outstandingData ?? []).reduce((totals, row) => {
+      const currency = row.currency?.trim().toUpperCase() || "UNSPECIFIED";
+      totals.set(currency, (totals.get(currency) ?? 0) + (row.amount || 0));
+      return totals;
+    }, new Map<string, number>()),
+    ([currency, amount]) => ({ currency, amount }),
+  ).sort((left, right) => left.currency.localeCompare(right.currency));
+  const outstandingMissingFx = [...new Set(
+    (outstandingData ?? []).flatMap((row) => row.unconvertedCurrencies ?? []),
+  )].sort();
   const overdueCount = outstandingData?.filter((r) => r.days_overdue > 0).length || 0;
   const pendingCount = outstandingData?.filter((r) => r.days_overdue <= 0).length || 0;
 
@@ -165,9 +176,20 @@ export default function PlatformRevenueDashboard() {
               <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-                KES {outstandingTotal.toLocaleString()}
-              </Box>
+              {outstandingTotals.length === 0 ? (
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  No outstanding subscription receivables.
+                </Box>
+              ) : outstandingTotals.map(({ currency, amount }) => (
+                <Box key={currency} sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
+                  {currency} {amount.toLocaleString()}
+                </Box>
+              ))}
+              {outstandingMissingFx.length > 0 && (
+                <Box role="alert" sx={{ mt: 0.5, fontSize: '0.75rem', color: 'warning.dark' }}>
+                  Excludes currencies without FX rates: {outstandingMissingFx.join(', ')}
+                </Box>
+              )}
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {overdueCount} overdue, {pendingCount} pending
               </Box>

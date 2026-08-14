@@ -20,6 +20,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // the other tests unchanged). vi.hoisted keeps it initialised before the factory runs.
 const fx = vi.hoisted(() => ({
   topTenants: [] as any[],
+  outstanding: [
+    { tenant_id: 't1', tenant_name: 'A', amount: 30000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 230.77 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
+    { tenant_id: 't2', tenant_name: 'B', amount: 15000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 115.38 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
+    { tenant_id: 't3', tenant_name: 'C', amount: 5000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 38.46 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
+  ] as any[],
   monthlyRevenue: [
     { month: '2026-01', revenue: 100000 },
     { month: '2026-02', revenue: 120000 },
@@ -30,6 +35,7 @@ const fx = vi.hoisted(() => ({
     plan: null as Error | null,
     country: null as Error | null,
     tenants: null as Error | null,
+    outstanding: null as Error | null,
   },
 }));
 
@@ -40,12 +46,8 @@ vi.mock('@/hooks/usePlatformRevenue', () => ({
   useRevenueByCountry: () => ({ data: [], error: fx.errors.country, refetch: vi.fn() }),
   useTopPayingTenants: () => ({ data: fx.topTenants, error: fx.errors.tenants, refetch: vi.fn() }),
   useOutstandingInvoices: () => ({
-    data: [
-      { tenant_id: 't1', tenant_name: 'A', amount: 30000, due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
-      { tenant_id: 't2', tenant_name: 'B', amount: 15000, due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
-      { tenant_id: 't3', tenant_name: 'C', amount: 5000, due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
-    ],
-    error: null,
+    data: fx.outstanding,
+    error: fx.errors.outstanding,
     refetch: vi.fn(),
   }),
 }));
@@ -119,6 +121,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('PlatformRevenueDashboard', () => {
   afterEach(() => {
     fx.topTenants = [];
+    fx.outstanding = [
+      { tenant_id: 't1', tenant_name: 'A', amount: 30000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 230.77 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
+      { tenant_id: 't2', tenant_name: 'B', amount: 15000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 115.38 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
+      { tenant_id: 't3', tenant_name: 'C', amount: 5000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 38.46 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
+    ];
     fx.monthlyRevenue = [
       { month: '2026-01', revenue: 100000 },
       { month: '2026-02', revenue: 120000 },
@@ -160,7 +167,7 @@ describe('PlatformRevenueDashboard', () => {
     );
   });
 
-  it.each(['mrr', 'monthly', 'plan', 'country', 'tenants'] as const)(
+  it.each(['mrr', 'monthly', 'plan', 'country', 'tenants', 'outstanding'] as const)(
     'fails closed when the %s revenue query fails',
     (query) => {
       fx.errors[query] = new Error(`${query} unavailable`);
@@ -194,6 +201,31 @@ describe('PlatformRevenueDashboard', () => {
     expect(getByText('KES 50,000')).toBeTruthy();
     // days_overdue > 0 => overdue (2 rows); days_overdue <= 0 => pending (1 row)
     expect(getByText('2 overdue, 1 pending')).toBeTruthy();
+  });
+
+  it('keeps outstanding totals separate when the API returns different currencies', () => {
+    fx.outstanding = [
+      { tenant_id: 'usd-1', tenant_name: 'USD A', amount: 100, currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 3, invoice_count: 1 },
+      { tenant_id: 'kes-1', tenant_name: 'KES A', amount: 200, currency: 'KES', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-02', days_overdue: 2, invoice_count: 1 },
+      { tenant_id: 'usd-2', tenant_name: 'USD B', amount: 50, currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-03', days_overdue: 1, invoice_count: 1 },
+    ];
+
+    const { getByText, queryByText } = wrap(<PlatformRevenueDashboard />);
+
+    expect(getByText('USD 150')).toBeTruthy();
+    expect(getByText('KES 200')).toBeTruthy();
+    expect(queryByText('KES 350')).toBeNull();
+    expect(queryByText('USD 350')).toBeNull();
+  });
+
+  it('preserves a genuine empty outstanding response without inventing a currency total', () => {
+    fx.outstanding = [];
+
+    const { getByText, queryByTestId } = wrap(<PlatformRevenueDashboard />);
+
+    expect(queryByTestId('errorstate')).toBeNull();
+    expect(getByText('No outstanding subscription receivables.')).toBeTruthy();
+    expect(getByText('0 overdue, 0 pending')).toBeTruthy();
   });
 
   it('suppresses growth when either compared month excludes missing-FX revenue', () => {

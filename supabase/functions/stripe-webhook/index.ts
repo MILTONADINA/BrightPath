@@ -935,13 +935,12 @@ export async function resolveStripeRefundTarget(
 }
 
 /**
- * Book the newly-refunded portion of a Stripe student-fee payment.
+ * Book Stripe's authoritative active-refund total for a student-fee payment.
  *
- * The metadata refunded_amount field is the optimistic-lock token. A partial
- * refund deliberately leaves status='completed', so a status-only UPDATE let
- * concurrent deliveries both win and both debit the invoice. Guarding the
- * exact prior cumulative amount makes only one writer win; a loser throws so
- * Stripe retries and recomputes its delta from the committed winner.
+ * The PostgreSQL RPC locks the payment, computes the change from its durable
+ * effect subledger, and updates the payment plus invoice in one transaction.
+ * Duplicate deliveries therefore converge to delta zero; isolate loss can
+ * commit both ledger rows or neither, never just the first one.
  */
 export async function applyFeeRefund(
   db: FeeRefundDb,
@@ -1147,8 +1146,8 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       if (dedupError.code === "23505") {
         // Unique violation -> this event.id was already fully settled on an
         // earlier delivery; the re-run of the switch above was an idempotent
-        // no-op (status guards / refunded_amount delta). Acknowledge as a
-        // duplicate.
+        // no-op (status guards / atomic financial-effect targets). Acknowledge
+        // as a duplicate.
         console.warn(
           `[Stripe Webhook] Duplicate event ${event.id} — already processed`,
         );
@@ -1185,10 +1184,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     //   completed -> refunded    (FULL charge.refunded — terminal)
     // A refund can therefore never resurrect a payment to completed, and a
     // re-delivered succeeded after a refund matches 0 rows (no longer pending).
-    // The webhook_logs dedup marker is now written AFTER this switch settles
-    // (recordDedupMarker), so replay idempotency rests on these status guards
-    // plus the refund path's cumulative refunded_amount delta (a replayed
-    // partial refund recomputes delta 0), NOT on an up-front unique gate.
+    // The webhook_logs dedup marker is written AFTER this switch settles. Fee
+    // refunds/disputes additionally use a durable effect target inside their
+    // atomic RPC, so a retry before the marker converges without double-booking.
     switch (event.type) {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
@@ -1300,6 +1298,11 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         if (refundTarget === "deferred") {
           throw new Error(
             `Stripe refund arrived before local success settlement for ${intentId}`,
+          );
+        }
+        if (refundTarget === "not-found") {
+          throw new Error(
+            `Stripe refund has no local financial target for ${intentId}`,
           );
         }
         // The event's cumulative snapshot can be stale when Stripe delivers

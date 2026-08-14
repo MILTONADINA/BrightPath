@@ -70,7 +70,6 @@ export type ActiveChargeRefundSnapshot = {
 export type StripeLifecycleResult =
   | "unrelated"
   | "handled-no-effect"
-  | "handled-not-found"
   | "handled-applied";
 
 function expandedId(value: unknown): string | null {
@@ -329,11 +328,15 @@ async function processRefundFailure(
     paymentIntentId = expandedId(charge.payment_intent);
   }
   if (!paymentIntentId) {
-    return "handled-not-found";
+    throw new Error(`failed Stripe refund ${refundId} has no PaymentIntent`);
   }
 
   const target = await resolveStripeFinancialTarget(db, paymentIntentId);
-  if (!target) return "handled-not-found";
+  if (!target) {
+    throw new Error(
+      `failed Stripe refund ${refundId} has no local financial target`,
+    );
+  }
   if (target.domain === "subscription" && !charge) {
     charge = await chargeForIntent(gateway, chargeId, paymentIntentId);
   }
@@ -382,10 +385,16 @@ async function processDispute(
     charge = await gateway.retrieveCharge(chargeId);
     paymentIntentId = expandedId(charge.payment_intent);
   }
-  if (!paymentIntentId) return "handled-not-found";
+  if (!paymentIntentId) {
+    throw new Error(`Stripe dispute ${disputeId} has no PaymentIntent`);
+  }
 
   const target = await resolveStripeFinancialTarget(db, paymentIntentId);
-  if (!target) return "handled-not-found";
+  if (!target) {
+    throw new Error(
+      `Stripe dispute ${disputeId} has no local financial target`,
+    );
+  }
   if (target.domain === "subscription" && !charge) {
     charge = await chargeForIntent(gateway, chargeId, paymentIntentId);
   }

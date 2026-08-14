@@ -18,6 +18,13 @@ Deno.test("the pinned Stripe financial lifecycle events do not fall through defa
   const src = await Deno.readTextFile(
     new URL("./stripe-financial-lifecycle.ts", import.meta.url),
   );
+  const handler = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    handler.includes('apiVersion: "2023-10-16"'),
+    "event contracts must stay tied to the webhook's pinned API version",
+  );
   const handled = TARGETED_FINANCIAL_EVENTS.filter((eventType) =>
     src.includes(`case "${eventType}"`)
   );

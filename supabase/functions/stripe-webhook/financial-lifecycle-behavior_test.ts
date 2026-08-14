@@ -450,3 +450,60 @@ Deno.test("a provider currency mismatch fails before either ledger moves", async
   assertEquals(fake.state.paymentAmountWrites, 0);
   assertEquals(fake.state.invoiceAmountWrites, 0);
 });
+
+Deno.test("an unmapped financial event throws instead of being acknowledged", async () => {
+  let reads = 0;
+  let rpcCalls = 0;
+  const db = {
+    from(_table: string) {
+      reads += 1;
+      return {
+        select(_columns: string) {
+          const query = {
+            eq(_column: string, _value: unknown) {
+              return query;
+            },
+            maybeSingle() {
+              return Promise.resolve({ data: null, error: null });
+            },
+          };
+          return query;
+        },
+      };
+    },
+    rpc() {
+      rpcCalls += 1;
+      return Promise.resolve({ data: null, error: null });
+    },
+  };
+  const gateway: StripeLifecycleGateway = {
+    listChargeRefunds() {
+      throw new Error("unmapped dispute must not list refunds");
+    },
+    retrieveCharge() {
+      throw new Error("embedded PaymentIntent needs no charge lookup");
+    },
+  };
+
+  await assertRejects(
+    () =>
+      processStripeFinancialLifecycleEvent(db, gateway, {
+        id: "evt_unmapped_dispute_337",
+        type: "charge.dispute.funds_withdrawn",
+        data: {
+          object: {
+            id: "dp_unmapped_41",
+            amount: 41,
+            currency: "kes",
+            status: "under_review",
+            charge: "ch_unmapped_41",
+            payment_intent: "pi_unmapped_41",
+          },
+        },
+      }),
+    Error,
+    "has no local financial target",
+  );
+  assertEquals(reads, 2);
+  assertEquals(rpcCalls, 0);
+});

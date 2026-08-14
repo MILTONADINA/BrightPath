@@ -113,6 +113,7 @@ DECLARE
     v_next_effective numeric := 0;
     v_delta numeric := 0;
     v_financial_state text;
+    v_effective_provider_status text;
     v_invoice_amount_paid numeric;
     v_invoice_total numeric;
     v_invoice_status text;
@@ -475,6 +476,19 @@ BEGIN
       AND effect.payment_id = p_payment_id
       AND effect.effect_type = 'dispute';
 
+    IF p_effect_type = 'dispute' THEN
+        SELECT effect.provider_status
+        INTO v_effective_provider_status
+        FROM public.stripe_financial_effects AS effect
+        WHERE effect.tenant_id = p_tenant_id
+          AND effect.payment_domain = p_payment_domain
+          AND effect.payment_id = p_payment_id
+          AND effect.effect_type = 'dispute'
+          AND effect.effect_id = p_effect_id;
+    ELSE
+        v_effective_provider_status := p_provider_status;
+    END IF;
+
     v_next_effective := LEAST(
         v_original_amount,
         v_next_refunded + v_next_disputed
@@ -551,7 +565,7 @@ BEGIN
                 'refunded_amount', v_next_refunded,
                 'stripe_disputed_amount', v_next_disputed,
                 'stripe_financial_state', v_financial_state,
-                'stripe_provider_status', p_provider_status
+                'stripe_provider_status', v_effective_provider_status
             ),
             updated_at = v_now
         WHERE payment.id = p_payment_id
@@ -584,6 +598,19 @@ BEGIN
                 RAISE EXCEPTION USING
                     ERRCODE = 'P0001',
                     MESSAGE = 'Stripe subscription currency mismatch';
+            END IF;
+            IF EXISTS (
+                SELECT 1
+                FROM public.subscription_payments AS payment
+                WHERE payment.invoice_id = v_invoice_id
+                  AND payment.tenant_id = p_tenant_id
+                  AND payment.status = 'completed'
+                  AND upper(COALESCE(payment.currency, 'USD')) <>
+                      upper(COALESCE(v_invoice_currency, 'USD'))
+            ) THEN
+                RAISE EXCEPTION USING
+                    ERRCODE = 'P0001',
+                    MESSAGE = 'completed subscription payment currency mismatch';
             END IF;
 
             SELECT COALESCE(sum(payment.amount), 0)

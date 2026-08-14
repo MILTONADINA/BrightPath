@@ -378,6 +378,25 @@ test("#R100 failed refunds and disputes converge without double application", as
     assert.equal(state.effect_count, 3);
     assert.equal(state.active_dispute_amount, "0.00");
 
+    // A delayed non-terminal update cannot reopen a dispute already won.
+    await applyEffect(database, {
+      eventId: "evt_dispute_delayed_update_225",
+      effectType: "dispute",
+      effectId: "dp_tagged_73",
+      disputeAmount: "73.00",
+      providerStatus: "under_review",
+    });
+    state = await ledgerState(database);
+    assert.equal(state.invoice_amount_paid, "431.00");
+    assert.equal(state.disputed_amount, "0.00");
+    assert.equal(state.active_dispute_amount, "0.00");
+    const retainedProviderState = await database.query(`
+      SELECT metadata->>'stripe_provider_status' AS provider_status
+      FROM payments
+      WHERE id = '${PAYMENT}'
+    `);
+    assert.equal(retainedProviderState.rows[0].provider_status, "won");
+
     await applyEffect(database, {
       eventId: "evt_dispute_lost_227",
       effectType: "dispute",

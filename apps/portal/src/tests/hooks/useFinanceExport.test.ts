@@ -344,6 +344,68 @@ describe('useStatementGeneration', () => {
     expect(result.current.showStatementDialog).toBe(false);
   });
 
+  it('preserves a successful empty student selector response without inventing an outage', async () => {
+    (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useStatementGeneration(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoadingStudents).toBe(false));
+
+    expect(result.current.students).toEqual([]);
+    expect(result.current.studentsError).toBeNull();
+  });
+
+  it('exposes and retries a failed statement-student selector read', async () => {
+    const callsBeforeTest = (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+    const outage = new Error('student selector unavailable');
+    (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce(outage)
+      .mockResolvedValueOnce([
+        { id: 'student-after-retry', full_name: 'Recovered Student', admission_number: 'REC-1' },
+      ]);
+    const { result } = renderHook(() => useStatementGeneration(), { wrapper });
+
+    await waitFor(() => expect(result.current.studentsError).toBe(outage));
+    expect(result.current.students).toBeUndefined();
+
+    await act(async () => { await result.current.refetchStudents(); });
+
+    await waitFor(() => expect(result.current.studentsError).toBeNull());
+    expect(result.current.students).toHaveLength(1);
+    expect(result.current.students?.[0].id).toBe('student-after-retry');
+    expect(fetchStudentsForStatements).toHaveBeenCalledTimes(callsBeforeTest + 2);
+  });
+
+  it('exposes and retries a selected student ledger failure without fabricating a statement', async () => {
+    (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { id: 'student-ledger-retry', full_name: 'Ledger Student', admission_number: 'LED-1' },
+    ]);
+    const outage = new Error('student ledger unavailable');
+    (fetchStudentStatement as unknown as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce(outage)
+      .mockResolvedValueOnce({
+        invoices: [{ id: 'invoice-after-retry' }],
+        payments: [{ id: 'payment-after-retry' }, { id: 'payment-after-retry-2' }],
+        summary: { totalInvoiced: 1200, totalPaid: 400, totalOutstanding: 800 },
+      });
+    const { result } = renderHook(() => useStatementGeneration(), { wrapper });
+    await waitFor(() => expect(result.current.students).toHaveLength(1));
+    act(() => result.current.setSelectedStudent('student-ledger-retry'));
+
+    await waitFor(() => expect(result.current.statementError).toBe(outage));
+    expect(result.current.statementData).toBeUndefined();
+
+    await act(async () => { await result.current.refetchStatement(); });
+
+    await waitFor(() => expect(result.current.statementError).toBeNull());
+    expect(result.current.statementData?.invoices).toHaveLength(1);
+    expect(result.current.statementData?.invoices[0]).toEqual({ id: 'invoice-after-retry' });
+    expect(result.current.statementData?.payments).toHaveLength(2);
+    expect(result.current.statementData?.summary).toEqual({
+      totalInvoiced: 1200, totalPaid: 400, totalOutstanding: 800,
+    });
+    expect(fetchStudentStatement).toHaveBeenCalledTimes(2);
+  });
+
   it('opens the live statement URL before revoking it and preserves the HTML download', async () => {
     (fetchStudentsForStatements as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       { id: 'student-print', full_name: 'Print Student', admission_number: 'ADM-PRINT' },

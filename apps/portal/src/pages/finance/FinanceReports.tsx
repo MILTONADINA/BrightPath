@@ -29,9 +29,14 @@ const FinanceReports = () => {
     selectedStudent,
     setSelectedStudent,
     isGeneratingStatement,
+    isLoadingStudents,
     isLoadingStatement,
     students,
+    studentsError,
+    refetchStudents,
     statementData,
+    statementError,
+    refetchStatement,
     handleGenerateStatementPDF,
   } = useStatementGeneration();
 
@@ -86,7 +91,12 @@ const FinanceReports = () => {
         students={students}
         selectedStudent={selectedStudent}
         onStudentChange={setSelectedStudent}
+        isLoadingStudents={isLoadingStudents}
+        studentsError={studentsError}
+        onRetryStudents={() => { void refetchStudents(); }}
         isLoadingStatement={isLoadingStatement}
+        statementError={statementError}
+        onRetryStatement={() => { void refetchStatement(); }}
         statementData={statementData}
         isGeneratingStatement={isGeneratingStatement}
         onGenerate={handleGenerateStatementPDF}

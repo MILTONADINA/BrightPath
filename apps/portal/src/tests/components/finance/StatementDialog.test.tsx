@@ -39,9 +39,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => (
+  Select: ({ children, onValueChange, value, disabled }: any) => (
     <div data-testid="select">
-      <select value={value} onChange={e => onValueChange?.(e.target.value)}>{children}</select>
+      <select value={value} disabled={disabled} onChange={e => onValueChange?.(e.target.value)}>{children}</select>
     </div>
   ),
   SelectContent: ({ children }: any) => <>{children}</>,
@@ -80,7 +80,12 @@ const baseProps = {
   students,
   selectedStudent: '',
   onStudentChange: vi.fn(),
+  isLoadingStudents: false,
+  studentsError: null,
+  onRetryStudents: vi.fn(),
   isLoadingStatement: false,
+  statementError: null,
+  onRetryStatement: vi.fn(),
   statementData: null,
   isGeneratingStatement: false,
   onGenerate: vi.fn(),
@@ -108,9 +113,48 @@ describe('StatementDialog', () => {
     expect(screen.getByText(/Bob Otieno/)).toBeTruthy();
   });
 
+  it('renders a retryable student-list error instead of a silent empty selector', () => {
+    const onRetryStudents = vi.fn();
+    wrap(<StatementDialog {...baseProps} students={undefined} studentsError={new Error('student outage')} onRetryStudents={onRetryStudents} />);
+
+    expect(screen.getByText('Student list unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load students for statements.')).toBeInTheDocument();
+    expect(screen.queryByText('No students available.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry students' }));
+    expect(onRetryStudents).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it('preserves a successful empty student list as an explicit empty state', () => {
+    wrap(<StatementDialog {...baseProps} students={[]} />);
+
+    expect(screen.getByText('No students available.')).toBeInTheDocument();
+    expect(screen.queryByText('Student list unavailable')).not.toBeInTheDocument();
+    expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(false);
+  });
+
   it('shows loading spinner when loading statement for selected student', () => {
     wrap(<StatementDialog {...baseProps} selectedStudent="stu-1" isLoadingStatement={true} />);
     expect(screen.getByTestId('loading-spinner')).toBeTruthy();
+  });
+
+  it('renders a retryable statement error and keeps generation disabled', () => {
+    const onRetryStatement = vi.fn();
+    wrap(
+      <StatementDialog
+        {...baseProps}
+        selectedStudent="stu-1"
+        statementError={new Error('ledger outage')}
+        onRetryStatement={onRetryStatement}
+      />
+    );
+
+    expect(screen.getByText('Statement unavailable')).toBeInTheDocument();
+    expect(screen.getByText("Unable to load this student's ledger.")).toBeInTheDocument();
+    expect(screen.queryByText('Account Summary')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry statement' }));
+    expect(onRetryStatement).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole('button', { name: /generate statement/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows account summary when statementData available and student selected', () => {

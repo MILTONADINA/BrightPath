@@ -1,5 +1,7 @@
 import DescriptionIcon from "@mui/icons-material/Description";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -43,7 +45,12 @@ interface StatementDialogProps {
   students: Student[] | undefined;
   selectedStudent: string;
   onStudentChange: (studentId: string) => void;
+  isLoadingStudents: boolean;
+  studentsError: unknown;
+  onRetryStudents: () => void;
   isLoadingStatement: boolean;
+  statementError: unknown;
+  onRetryStatement: () => void;
   statementData: StatementData | null | undefined;
   isGeneratingStatement: boolean;
   onGenerate: () => void;
@@ -55,7 +62,12 @@ export function StatementDialog({
   students,
   selectedStudent,
   onStudentChange,
+  isLoadingStudents,
+  studentsError,
+  onRetryStudents,
   isLoadingStatement,
+  statementError,
+  onRetryStatement,
   statementData,
   isGeneratingStatement,
   onGenerate,
@@ -73,9 +85,9 @@ export function StatementDialog({
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, py: 2 }}>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             <Label htmlFor="student-select">Select Student</Label>
-            <Select value={selectedStudent} onValueChange={onStudentChange}>
+            <Select value={selectedStudent} onValueChange={onStudentChange} disabled={isLoadingStudents || !!studentsError}>
               <SelectTrigger id="student-select">
-                <SelectValue placeholder="Choose a student" />
+                <SelectValue placeholder={isLoadingStudents ? "Loading students..." : "Choose a student"} />
               </SelectTrigger>
               <SelectContent>
                 {students?.map((student) => (
@@ -86,6 +98,18 @@ export function StatementDialog({
                 ))}
               </SelectContent>
             </Select>
+            {studentsError && (
+              <Alert
+                severity="error"
+                action={<Button size="sm" variant="outline" onClick={onRetryStudents}>Retry students</Button>}
+              >
+                <AlertTitle>Student list unavailable</AlertTitle>
+                Unable to load students for statements.
+              </Alert>
+            )}
+            {!isLoadingStudents && !studentsError && students?.length === 0 && (
+              <Box sx={{ fontSize: "0.875rem", color: "text.secondary" }}>No students available.</Box>
+            )}
           </Box>
 
           {isLoadingStatement && selectedStudent && (
@@ -107,7 +131,17 @@ export function StatementDialog({
             </Box>
           )}
 
-          {!isLoadingStatement && statementData && selectedStudent && (
+          {!isLoadingStatement && statementError && selectedStudent && (
+            <Alert
+              severity="error"
+              action={<Button size="sm" variant="outline" onClick={onRetryStatement}>Retry statement</Button>}
+            >
+              <AlertTitle>Statement unavailable</AlertTitle>
+              Unable to load this student's ledger.
+            </Alert>
+          )}
+
+          {!isLoadingStatement && !statementError && statementData && selectedStudent && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <Box sx={{ borderRadius: 1, bgcolor: "action.hover", p: 2 }}>
                 <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>

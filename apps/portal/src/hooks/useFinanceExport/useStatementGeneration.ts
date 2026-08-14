@@ -14,13 +14,23 @@ export function useStatementGeneration() {
   const [selectedStudent, setSelectedStudent] = useState<string>("");
   const [isGeneratingStatement, setIsGeneratingStatement] = useState(false);
 
-  const { data: students } = useQuery({
+  const {
+    data: students,
+    isLoading: isLoadingStudents,
+    error: studentsError,
+    refetch: refetchStudents,
+  } = useQuery({
     queryKey: ["students-for-statements", profile?.school_id],
     queryFn: () => fetchStudentsForStatements(profile!.school_id!),
     enabled: !!profile?.school_id,
   });
 
-  const { data: statementData, isLoading: isLoadingStatement } = useQuery({
+  const {
+    data: statementData,
+    isLoading: isLoadingStatement,
+    error: statementError,
+    refetch: refetchStatement,
+  } = useQuery({
     queryKey: ["student-statement", selectedStudent],
     queryFn: async () => {
       if (!selectedStudent) return null;
@@ -96,9 +106,14 @@ export function useStatementGeneration() {
     selectedStudent,
     setSelectedStudent,
     isGeneratingStatement,
+    isLoadingStudents,
     isLoadingStatement,
     students,
+    studentsError,
+    refetchStudents,
     statementData,
+    statementError,
+    refetchStatement,
     handleGenerateStatementPDF,
   };
 }

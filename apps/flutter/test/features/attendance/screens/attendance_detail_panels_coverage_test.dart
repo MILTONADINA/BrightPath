@@ -6,6 +6,7 @@ import 'package:brightpath/features/attendance/screens/attendance_marking_body.d
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 
@@ -27,6 +28,9 @@ Widget _wrap(Widget child, {bool online = true}) {
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(storage: fakeStorage),
+      ),
       authProvider.overrideWith(_AttendanceAuth.new),
       isOnlineProvider.overrideWithValue(online),
       syncStateProvider.overrideWithValue(
@@ -122,6 +126,9 @@ void main() {
       return ProviderScope(
         overrides: [
           apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+          syncQueueProvider.overrideWithValue(
+            SyncQueueManager(storage: fakeStorage),
+          ),
           authProvider.overrideWith(_AttendanceAuth.new),
           isOnlineProvider.overrideWithValue(true),
           syncStateProvider.overrideWithValue(

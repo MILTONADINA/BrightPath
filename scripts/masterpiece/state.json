@@ -444,5 +444,17 @@
       "status": "OPEN \u2014 fix attempted and REJECTED; reverted 7dc422cf8",
       "why_open": "org-scoped helper rejects legacy owners whose user_roles rows lack organization_id; needs a backfill first"
     }
+  ],
+  "harness_lessons": [
+    {
+      "lesson": "verification legs must not share a mutable cache",
+      "round": 103,
+      "detail": "Running `deno test` standalone at the same time as ci-local-gates.sh (which runs its own deno suite) made both contend on DENO_DIR and flipped one WebAuthn crypto test to FAILED \u2014 a phantom product bug. Backend (Docker, named volumes), portal vitest and flutter test parallelise safely; two Deno runs do not. Run the deno leg EITHER standalone OR via gates, never both at once."
+    },
+    {
+      "lesson": "never commit while canonical backend verification is running",
+      "round": 103,
+      "detail": "The runner binds PASS to exact HEAD + tracked state, so mid-run commits produce `FAIL: tracked state changed during verification` even though every test passed. Freeze the tree for the duration."
+    }
   ]
 }

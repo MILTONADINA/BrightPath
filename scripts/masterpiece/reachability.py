@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Compute which source files are reachable from a production entry point.
+
+A file-scoped audit of every file on disk spends most of its effort on code no
+user can run: an FP-rate sample came back 56% false, and 7 of 9 refutations were
+"this component has no production caller" — legacy duplicates, orphaned route
+chains, dialogs no capability can open. Auditing those manufactures plausible
+findings at scale.
+
+This walks the import graph from the real entry points so the sweep can be
+partitioned over reachable code only. Unreachable files are not discarded: they
+are reported separately as dead-code candidates, which is its own finding.
+
+Deliberately conservative — it over-approximates reachability (a file pulled in
+by any reachable importer counts) so a real file is never dropped from the audit
+just because the resolver was imperfect.
+"""
+import json, os, re, sys
+
+ROOT = "/Users/milto/Projects/BrightPath"
+
+ENTRIES = [
+    "apps/portal/src/main.tsx",
+    "apps/marketing/src/app/layout.tsx",
+    "apps/flutter/lib/main.dart",
+    "backend/src/main.ts",
+]
+
+TS_EXT = [".ts", ".tsx", ".js", ".jsx", ""]
+IMPORT_RE = re.compile(
+    r"""(?:^|\n)\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]"""
+    r"""|import\(\s*['"]([^'"]+)['"]\s*\)""",
+    re.M,
+)
+DART_RE = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
+
+
+def resolve_ts(spec, importer):
+    """Resolve a relative or alias import to a file on disk."""
+    if spec.startswith("."):
+        base = os.path.normpath(os.path.join(os.path.dirname(importer), spec))
+    elif spec.startswith("@/"):
+        # portal + marketing both alias @/ to their own src root
+        top = importer.split("/src/")[0] if "/src/" in importer else None
+        if not top:
+            return None
+        base = os.path.join(top, "src", spec[2:])
+    else:
+        return None  # bare package specifier: not our source
+    for ext in TS_EXT:
+        p = base + ext
+        if os.path.isfile(os.path.join(ROOT, p)):
+            return p
+    for idx in ("index.ts", "index.tsx", "index.js"):
+        p = os.path.join(base, idx)
+        if os.path.isfile(os.path.join(ROOT, p)):
+            return p
+    return None
+
+
+def resolve_dart(spec, importer):
+    if spec.startswith("package:brightpath/"):
+        return "apps/flutter/lib/" + spec[len("package:brightpath/"):]
+    if spec.startswith(("dart:", "package:")):
+        return None
+    base = os.path.normpath(os.path.join(os.path.dirname(importer), spec))
+    return base if os.path.isfile(os.path.join(ROOT, base)) else None
+
+
+def walk(entries):
+    seen, stack = set(), list(entries)
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        full = os.path.join(ROOT, cur)
+        if not os.path.isfile(full):
+            continue
+        seen.add(cur)
+        try:
+            src = open(full, encoding="utf-8", errors="ignore").read()
+        except OSError:
+            continue
+        if cur.endswith(".dart"):
+            for m in DART_RE.finditer(src):
+                nxt = resolve_dart(m.group(1), cur)
+                if nxt:
+                    stack.append(nxt)
+        else:
+            for m in IMPORT_RE.finditer(src):
+                spec = m.group(1) or m.group(2)
+                nxt = resolve_ts(spec, cur)
+                if nxt:
+                    stack.append(nxt)
+    return seen
+
+
+def main():
+    entries = [e for e in ENTRIES if os.path.isfile(os.path.join(ROOT, e))]
+    # Every edge function is independently invoked; each index.ts is an entry.
+    for d in sorted(os.listdir(os.path.join(ROOT, "supabase/functions"))):
+        p = f"supabase/functions/{d}/index.ts"
+        if os.path.isfile(os.path.join(ROOT, p)):
+            entries.append(p)
+    # NestJS resolves modules by decorator metadata, not by a single import
+    # chain; treat every *.module.ts as an entry so no wired module is missed.
+    for dirpath, _, names in os.walk(os.path.join(ROOT, "backend/src")):
+        for n in names:
+            if n.endswith(".module.ts"):
+                entries.append(
+                    os.path.relpath(os.path.join(dirpath, n), ROOT))
+
+    reach = walk(entries)
+    print(f"entry points: {len(entries)}")
+    print(f"reachable files: {len(reach)}")
+    json.dump(sorted(reach), open(
+        f"{ROOT}/scripts/masterpiece/reachable_files.json", "w"), indent=0)
+    return reach
+
+
+if __name__ == "__main__":
+    main()

@@ -2,6 +2,22 @@
   "round": 104,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
+  "calibration": {
+    "master_seed": 20260815,
+    "pass_threshold": 0.7,
+    "remedy_threshold": 2,
+    "round_seeds": {}
+  },
+  "calibration_history": [],
+  "brief_amendments": [
+    {
+      "cause": "no-production-reachability",
+      "remedy": "REMEDY — PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
+      "source_round": "cov",
+      "refutations": 7,
+      "active": true
+    }
+  ],
   "history": [
     {
       "round": 100,

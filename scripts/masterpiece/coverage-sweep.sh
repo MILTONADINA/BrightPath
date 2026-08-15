@@ -60,6 +60,12 @@ reach it, and put that proof in `ruled_out`:
   * flutter: name the screen/route that builds it.
   * backend: name the controller route and the guard/roles that admit a caller.
   * edge: it is invoked by URL, so it is reachable.
+Two shapes an import graph cannot catch, both measured as false positives here:
+  * MOUNTED BUT UNOPENABLE — the component renders, but the button/menu item that
+    opens it is gated behind a capability no active role holds. Check the gate.
+  * COMPILE-TIME DISABLED — the branch is behind a build flag production does not
+    set (e.g. ENABLE_CERT_PINNING). Report it as a CONFIGURATION finding describing
+    what breaks WHEN ENABLED; never as a bug users hit today.
 If you cannot establish reachability, DO NOT report the defect. Instead emit ONE
 finding for that file with severity "low" and title "dead-code candidate: <path>"
 — unreferenced code is its own problem, but it is not a user-facing bug and it

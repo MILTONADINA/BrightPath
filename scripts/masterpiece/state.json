@@ -455,6 +455,11 @@
       "lesson": "never commit while canonical backend verification is running",
       "round": 103,
       "detail": "The runner binds PASS to exact HEAD + tracked state, so mid-run commits produce `FAIL: tracked state changed during verification` even though every test passed. Freeze the tree for the duration."
+    },
+    {
+      "lesson": "reachability must be PROVEN by the auditor, and it has three failure shapes",
+      "round": "cov",
+      "detail": "Measured: a file-scoped sweep without a reachability requirement was 31% confirmed; adding 'name the route and the capability before reporting' took it to 88% on an independently-sampled 16. The two survivors show the residual shapes: (1) a component that is MOUNTED but whose open control no active capability grants, and (2) a branch behind a COMPILE-TIME flag that production builds do not set (ENABLE_CERT_PINNING). Neither is caught by an import graph. A defect in code that cannot execute is a config/dead-code finding, not a user-facing bug."
     }
   ]
 }

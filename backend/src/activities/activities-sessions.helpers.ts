@@ -63,7 +63,10 @@ function endTimeStr(start: Date | null, minutes: number | null): string | null {
 }
 
 type SessionRow = Prisma.activity_sessionsGetPayload<{
-  include: { extra_curricular_activities: true };
+  include: {
+    extra_curricular_activities: true;
+    activity_session_attendance: true;
+  };
 }>;
 
 /**
@@ -86,8 +89,15 @@ export function toSessionResponse(row: SessionRow) {
     description: row.description,
     notes: row.description,
     outcome: row.outcome,
-    status: row.outcome,
+    status: row.status,
+    cancellation_reason: row.cancellation_reason,
     attendance_taken: row.attendance_taken,
+    attendance_present_count: row.attendance_present_count,
+    attendance_total_count: row.attendance_total_count,
+    attendees: (row.activity_session_attendance ?? []).map((entry) => ({
+      studentId: entry.student_id,
+      present: entry.present,
+    })),
     extra_curricular_activities: row.extra_curricular_activities,
     created_at: row.created_at?.toISOString() ?? null,
     updated_at: row.updated_at?.toISOString() ?? null,

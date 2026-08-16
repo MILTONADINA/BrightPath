@@ -33,10 +33,16 @@ describe('ActivitiesService', () => {
     },
     activity_sessions: {
       findMany: jest.fn(),
+      findFirstOrThrow: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
+    },
+    activity_session_attendance: {
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
     },
     houses: {
       findMany: jest.fn(),
@@ -550,7 +556,7 @@ describe('ActivitiesService', () => {
       // PrismaClientValidationError ("Unknown argument start_time") → 500.
       // The service must translate them: start_time→session_time (@db.Time),
       // start_time+end_time→duration_minutes, location→location (real),
-      // notes→description, status→outcome. session_date→@db.Date midnight.
+      // notes→description, status→the independent lifecycle status column.
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         {
           id: 'a1',
@@ -580,7 +586,7 @@ describe('ActivitiesService', () => {
           duration_minutes: 90,
           location: 'Gym',
           description: 'Bring water',
-          outcome: 'scheduled',
+          status: 'scheduled',
         },
       });
       // The raw drifted field names must never reach Prisma.
@@ -589,7 +595,7 @@ describe('ActivitiesService', () => {
       expect(data.start_time).toBeUndefined();
       expect(data.end_time).toBeUndefined();
       expect(data.notes).toBeUndefined();
-      expect(data.status).toBeUndefined();
+      expect(data.outcome).toBeUndefined();
     });
 
     it('omits session_time and duration when no times are supplied', async () => {
@@ -614,7 +620,8 @@ describe('ActivitiesService', () => {
       expect(data.duration_minutes).toBeNull();
       expect(data.location).toBeNull();
       expect(data.description).toBeNull();
-      expect(data.outcome).toBeNull();
+      expect(data.status).toBe('scheduled');
+      expect(data).not.toHaveProperty('outcome');
     });
 
     it('should 404 (and not write) when the activity belongs to another tenant', async () => {
@@ -735,6 +742,11 @@ describe('ActivitiesService', () => {
           location: 'Gym',
           description: 'Bring water',
           outcome: 'scheduled',
+          status: 'scheduled',
+          cancellation_reason: null,
+          attendance_present_count: null,
+          attendance_total_count: null,
+          activity_session_attendance: [],
           attendance_taken: false,
           created_at: null,
           updated_at: null,
@@ -845,7 +857,7 @@ describe('ActivitiesService', () => {
     });
 
     it('maps the patched wire fields to real columns (only what was sent)', async () => {
-      // Same column drift as create: status→outcome, notes→description,
+      // Same column drift as create: status→status, notes→description,
       // start_time→session_time, start+end→duration_minutes, location→location.
       // Only the fields actually present in the patch body are written.
       (mockPrismaService.activity_sessions as any).findFirst = jest
@@ -871,14 +883,14 @@ describe('ActivitiesService', () => {
           duration_minutes: 60,
           location: 'Field',
           description: 'Rescheduled',
-          outcome: 'completed',
+          status: 'completed',
         },
       });
       const data = mockPrismaService.activity_sessions.update.mock.calls[0][0]
         .data as Record<string, unknown>;
       expect(data.start_time).toBeUndefined();
       expect(data.notes).toBeUndefined();
-      expect(data.status).toBeUndefined();
+      expect(data.outcome).toBeUndefined();
       // session_date was not in the patch → must not be touched.
       expect(data).not.toHaveProperty('session_date');
     });
@@ -898,21 +910,23 @@ describe('ActivitiesService', () => {
   // cancelSession
   // =========================================================================
   describe('cancelSession', () => {
-    it('should cancel session with reason in outcome', async () => {
+    it('should cancel session without overwriting its outcome', async () => {
       (mockPrismaService.activity_sessions as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 's1' });
       mockPrismaService.activity_sessions.update.mockResolvedValue({
         id: 's1',
-        outcome: 'CANCELLED: Rain',
+        status: 'cancelled',
+        cancellation_reason: 'Rain',
+        outcome: 'Tagged preserved outcome',
       });
 
       const result = await service.cancelSession('s1', 'tenant-1', 'Rain');
 
-      expect(result.outcome).toContain('CANCELLED');
+      expect(result.outcome).toBe('Tagged preserved outcome');
       expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
         where: { id: 's1' },
-        data: { outcome: 'CANCELLED: Rain' },
+        data: { status: 'cancelled', cancellation_reason: 'Rain' },
       });
     });
 
@@ -931,14 +945,47 @@ describe('ActivitiesService', () => {
   // recordSessionAttendance
   // =========================================================================
   describe('recordSessionAttendance', () => {
-    it('should record attendance and update session', async () => {
+    it('should record every attendance row and update the separate summary', async () => {
       (mockPrismaService.activity_sessions as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 's1' });
-      mockPrismaService.activity_sessions.update.mockResolvedValue({
+        .mockResolvedValue({
+          id: 's1',
+          tenant_id: 'tenant-1',
+          activity_id: 'activity-1',
+          session_date: new Date('2026-03-25T00:00:00Z'),
+          status: 'scheduled',
+        });
+      mockPrismaService.activity_participation.findMany.mockResolvedValue(
+        ['s1', 's2', 's3', 's4', 's5'].map((student_id) => ({ student_id })),
+      );
+      mockPrismaService.activity_sessions.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_sessions.findFirstOrThrow.mockResolvedValue({
         id: 's1',
+        tenant_id: 'tenant-1',
+        activity_id: 'activity-1',
+        session_date: new Date('2026-03-25T00:00:00Z'),
+        session_time: null,
+        duration_minutes: null,
+        location: null,
+        description: null,
+        status: 'scheduled',
+        cancellation_reason: null,
         attendance_taken: true,
-        outcome: 'Attendance: 3/5 present',
+        attendance_present_count: 3,
+        attendance_total_count: 5,
+        outcome: 'Tagged preserved outcome',
+        created_at: null,
+        updated_at: null,
+        extra_curricular_activities: { id: 'activity-1' },
+        activity_session_attendance: [
+          { student_id: 's1', present: true },
+          { student_id: 's2', present: false },
+          { student_id: 's3', present: true },
+          { student_id: 's4', present: false },
+          { student_id: 's5', present: true },
+        ],
       });
 
       const attendees = [
@@ -955,13 +1002,17 @@ describe('ActivitiesService', () => {
       );
 
       expect(result.attendance_taken).toBe(true);
-      expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
-        where: { id: 's1' },
-        data: {
-          attendance_taken: true,
-          outcome: 'Attendance: 3/5 present',
-        },
-      });
+      expect(result.attendees).toHaveLength(5);
+      expect(mockPrismaService.activity_session_attendance.createMany).toHaveBeenCalled();
+      expect(mockPrismaService.activity_sessions.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            attendance_taken: true,
+            attendance_present_count: 3,
+            attendance_total_count: 5,
+          }),
+        }),
+      );
     });
 
     it('should throw NotFoundException when session not found', async () => {

@@ -9,6 +9,10 @@ import {
   durationMinutes,
   toSessionResponse,
 } from './activities-sessions.helpers';
+import {
+  mergedSessionTiming,
+  persistSessionAttendance,
+} from './activities-session-write.helper';
 
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
@@ -47,7 +51,7 @@ export class ActivitiesSessionsService {
       duration_minutes: durationMinutes(input.start_time, input.end_time),
       location: input.location ?? null,
       description: input.notes ?? null,
-      outcome: input.status ?? null,
+      status: input.status ?? 'scheduled',
     };
     return this.prisma.activity_sessions.create({ data });
   }
@@ -78,7 +82,10 @@ export class ActivitiesSessionsService {
 
     const rows = await this.prisma.activity_sessions.findMany({
       where,
-      include: { extra_curricular_activities: true },
+      include: {
+        extra_curricular_activities: true,
+        activity_session_attendance: { orderBy: { student_id: 'asc' } },
+      },
       orderBy: { session_date: 'asc' },
       take: 100,
     });
@@ -100,15 +107,10 @@ export class ActivitiesSessionsService {
     };
     if (input.session_date !== undefined)
       data.session_date = toSessionDate(input.session_date);
-    if (input.start_time !== undefined)
-      data.session_time = input.start_time
-        ? toSessionTime(input.start_time)
-        : null;
-    if (input.start_time !== undefined || input.end_time !== undefined)
-      data.duration_minutes = durationMinutes(input.start_time, input.end_time);
+    Object.assign(data, mergedSessionTiming(session, input));
     if (input.location !== undefined) data.location = input.location ?? null;
     if (input.notes !== undefined) data.description = input.notes ?? null;
-    if (input.status !== undefined) data.outcome = input.status ?? null;
+    if (input.status !== undefined) data.status = input.status ?? 'scheduled';
 
     return this.prisma.activity_sessions.update({
       where: { id },
@@ -123,7 +125,7 @@ export class ActivitiesSessionsService {
     if (!session) throw new NotFoundException('Session not found');
     return this.prisma.activity_sessions.update({
       where: { id },
-      data: { outcome: `CANCELLED: ${reason}` },
+      data: { status: 'cancelled', cancellation_reason: reason },
     });
   }
 
@@ -132,21 +134,12 @@ export class ActivitiesSessionsService {
     tenantId: string,
     attendees: { studentId: string; present: boolean }[],
   ) {
-    const session = await this.prisma.activity_sessions.findFirst({
-      where: { id: sessionId, tenant_id: tenantId },
-    });
-
-    if (!session) throw new NotFoundException('Session not found');
-
-    const presentCount = attendees.filter((a) => a.present).length;
-    const totalCount = attendees.length;
-
-    return this.prisma.activity_sessions.update({
-      where: { id: sessionId },
-      data: {
-        attendance_taken: true,
-        outcome: `Attendance: ${presentCount}/${totalCount} present`,
-      },
-    });
+    const row = await persistSessionAttendance(
+      this.prisma,
+      sessionId,
+      tenantId,
+      attendees,
+    );
+    return toSessionResponse(row);
   }
 }

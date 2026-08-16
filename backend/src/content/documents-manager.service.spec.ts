@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadGatewayException, NotFoundException } from '@nestjs/common';
 import { DocumentsManagerService } from './documents-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -24,12 +24,16 @@ const ROW = {
   updated_at: new Date('2026-01-02T00:00:00Z'),
 };
 
+const WRITE_GUARD = {
+  id: 'd1',
+  access_level: 'public',
+  uploaded_by: 'u9',
+  updated_at: ROW.updated_at,
+};
+
 describe('DocumentsManagerService', () => {
   let service: DocumentsManagerService;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    documents: { findFirst: jest.Mock; updateMany: jest.Mock };
-  };
+  let prisma: any;
   let createSignedUrl: jest.Mock;
   let supabase: { getClient: jest.Mock };
 
@@ -37,6 +41,11 @@ describe('DocumentsManagerService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
+        operation(prisma),
+      ),
     };
     createSignedUrl = jest.fn().mockResolvedValue({
       data: { signedUrl: 'http://127.0.0.1:54321/signed?token=xyz' },
@@ -85,6 +94,13 @@ describe('DocumentsManagerService', () => {
         parent_document_id: null,
         created_at: '2026-01-01T00:00:00.000Z',
       });
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([
+        't1',
+        'd1',
+        'u1',
+        'viewed',
+      ]);
     });
 
     it('never leaks the raw permanent public file_url in the DTO (PII)', async () => {
@@ -144,17 +160,43 @@ describe('DocumentsManagerService', () => {
         't1/documents/abc-p.pdf',
         3600,
       );
+      expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([
+        't1',
+        'd1',
+        'u1',
+        'downloaded',
+      ]);
     });
 
-    it('returns an empty url (no public-link leak) when signing is unavailable', async () => {
+    it('returns a dependency error when signing is unavailable', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
       createSignedUrl.mockResolvedValue({
         data: null,
         error: { message: 'x' },
       });
-      expect(await service.downloadUrl('u1', 'd1')).toEqual({ url: '' });
+      await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
+        BadGatewayException,
+      );
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
+
+    it.each([
+      'not-a-storage-url',
+      'https://x/storage/v1/object/public/uploads/%E0%A4%A',
+    ])(
+      'returns a dependency error for invalid storage reference %s',
+      async (fileUrl) => {
+        prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        prisma.documents.findFirst.mockResolvedValue({
+          ...ROW,
+          file_url: fileUrl,
+        });
+        await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
+          BadGatewayException,
+        );
+      },
+    );
 
     it('404s when not owned', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
@@ -166,10 +208,32 @@ describe('DocumentsManagerService', () => {
   });
 
   describe('accessLogs', () => {
-    it('returns an empty list for an owned doc (no audit table yet)', async () => {
+    it('returns real non-empty tenant-scoped audit rows', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
-      expect(await service.accessLogs('u1', 'd1')).toEqual([]);
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: 'log-real-tag',
+          document_id: 'd1',
+          user_id: 'reader-real-tag',
+          action: 'viewed',
+          ip_address: '192.0.2.7',
+          created_at: new Date('2026-08-17T01:02:03Z'),
+        },
+      ]);
+      const logs = await service.accessLogs('u1', 'd1');
+      expect(logs).toHaveLength(1);
+      expect(logs[0]).toEqual({
+        id: 'log-real-tag',
+        document_id: 'd1',
+        user_id: 'reader-real-tag',
+        action: 'viewed',
+        ip_address: '192.0.2.7',
+        created_at: '2026-08-17T01:02:03.000Z',
+      });
+      const query = prisma.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join(' ')).toContain('document_access_logs');
+      expect(query.values).toEqual(['t1', 'd1']);
     });
 
     it('404s when not owned', async () => {
@@ -285,7 +349,7 @@ describe('DocumentsManagerService', () => {
 
     it('maps document_type→category and persists title/description', async () => {
       prisma.documents.findFirst
-        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(WRITE_GUARD)
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
 
@@ -299,7 +363,13 @@ describe('DocumentsManagerService', () => {
       });
 
       expect(prisma.documents.updateMany).toHaveBeenCalledWith({
-        where: { id: 'd1', tenant_id: 't1', deleted_at: null },
+        where: {
+          id: 'd1',
+          tenant_id: 't1',
+          deleted_at: null,
+          access_level: 'public',
+          updated_at: ROW.updated_at,
+        },
         data: expect.objectContaining({
           title: 'New',
           description: 'Desc',
@@ -315,7 +385,7 @@ describe('DocumentsManagerService', () => {
 
     it('translates is_public:true to access_level public when access_level absent', async () => {
       prisma.documents.findFirst
-        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(WRITE_GUARD)
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
       await service.update('u1', 'd1', { is_public: true });
@@ -326,7 +396,7 @@ describe('DocumentsManagerService', () => {
 
     it('translates is_public:false to access_level staff', async () => {
       prisma.documents.findFirst
-        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(WRITE_GUARD)
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
       await service.update('u1', 'd1', { is_public: false });
@@ -335,9 +405,30 @@ describe('DocumentsManagerService', () => {
       ).toBe('staff');
     });
 
+    it.each(['owner_only', 'specific_users', 'confidential', 'admin_only'])(
+      'preserves restrictive access_level %s when round-tripping is_public:false',
+      async (accessLevel) => {
+        prisma.documents.findFirst
+          .mockResolvedValueOnce({
+            ...WRITE_GUARD,
+            access_level: accessLevel,
+          })
+          .mockResolvedValueOnce({ ...ROW, access_level: accessLevel });
+        prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+
+        await service.update('u1', 'd1', { is_public: false }, [
+          APP_ROLES.ADMIN,
+        ]);
+
+        expect(
+          prisma.documents.updateMany.mock.calls[0][0].data.access_level,
+        ).toBeUndefined();
+      },
+    );
+
     it('404s if the row disappears after the update', async () => {
       prisma.documents.findFirst
-        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(WRITE_GUARD)
         .mockResolvedValueOnce(null);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
       await expect(
@@ -353,6 +444,7 @@ describe('DocumentsManagerService', () => {
         id: 'd1',
         access_level: 'confidential',
         uploaded_by: 'u9',
+        updated_at: ROW.updated_at,
       });
       await expect(
         service.update('u1', 'd1', { access_level: 'public' }, [APP_ROLES.HOD]),
@@ -366,6 +458,7 @@ describe('DocumentsManagerService', () => {
           id: 'd1',
           access_level: 'confidential',
           uploaded_by: 'u9',
+          updated_at: ROW.updated_at,
         })
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
@@ -379,11 +472,43 @@ describe('DocumentsManagerService', () => {
           id: 'd1',
           access_level: 'confidential',
           uploaded_by: 'u9',
+          updated_at: ROW.updated_at,
         })
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
       await service.update('u9', 'd1', { title: 'X' }, [APP_ROLES.TEACHER]);
       expect(prisma.documents.updateMany).toHaveBeenCalled();
+    });
+
+    it('rejects a stale-authorized update after the row becomes confidential', async () => {
+      const observed = {
+        ...WRITE_GUARD,
+        access_level: 'staff',
+        updated_at: new Date('2026-08-17T01:00:00Z'),
+      };
+      const current = {
+        access_level: 'confidential',
+        updated_at: new Date('2026-08-17T01:00:01Z'),
+      };
+      prisma.documents.findFirst.mockResolvedValueOnce(observed);
+      prisma.documents.updateMany.mockImplementationOnce(({ where }: any) =>
+        Promise.resolve({
+          count:
+            (where.access_level === undefined ||
+              where.access_level === current.access_level) &&
+            (where.updated_at === undefined ||
+              where.updated_at.getTime() === current.updated_at.getTime())
+              ? 1
+              : 0,
+        }),
+      );
+
+      await expect(
+        service.update('u1', 'd1', { title: 'stale-edit-tag' }, [
+          APP_ROLES.HOD,
+        ]),
+      ).rejects.toThrow('Document changed; retry the request');
+      expect(prisma.documents.findFirst).toHaveBeenCalledTimes(1);
     });
   });
 });

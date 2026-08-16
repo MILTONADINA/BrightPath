@@ -6,21 +6,17 @@
 import { useState } from "react";
 
 import SecurityIcon from "@mui/icons-material/Security";
-
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import EmailIcon from "@mui/icons-material/Email";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import CircularProgress from "@mui/material/CircularProgress";
 import TextField from "@mui/material/TextField";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMFASettings } from "@/hooks/useMFASettings";
-import { useStepUpVerification } from "@/hooks/useStepUpVerification";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -32,22 +28,38 @@ import {
 import Box from "@mui/material/Box";
 
 export default function MFASettingsPage() {
-
-  const { settings, isLoading, setupMFA, enableMFA, verifyMFA, disableMFA } = useMFASettings();
-  const { isVerifying, pendingAction, requireVerification, handleVerified, handleCancel } = useStepUpVerification();
+  const {
+    settings,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isSuccess,
+    setupMFA,
+    enableMFA,
+    verifyMFA,
+    disableMFA,
+    isVerifying,
+    isDisabling,
+  } = useMFASettings();
   const [code, setCode] = useState("");
-  // Enrollment secret/QR/backup codes returned by /enable — shown once so the
-  // user can add the account to their authenticator and save recovery codes.
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disableCode, setDisableCode] = useState("");
   const [enrollment, setEnrollment] = useState<{ secret?: string; qrCode?: string; backupCodes?: string[] } | null>(null);
 
-  const handleSetup = (method: "totp" | "sms" | "email") => {
-    setupMFA({ method }, { onSuccess: (data) => setEnrollment(data) });
+  const handleSetup = () => {
+    setupMFA({ method: "totp" }, { onSuccess: (data) => setEnrollment(data) });
   };
 
   const handleDisableMFA = () => {
-    requireVerification("Disable MFA", () => {
-      disableMFA();
-      setEnrollment(null);
+    const proof = disableCode.trim();
+    if (!proof) return;
+    verifyMFA(proof, {
+      onSuccess: () => disableMFA(undefined, { onSuccess: () => {
+        setEnrollment(null);
+        setDisableCode("");
+        setDisableOpen(false);
+      } }),
     });
   };
 
@@ -67,11 +79,16 @@ export default function MFASettingsPage() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  const methodIcons: Record<string, JSX.Element> = {
-    totp: <VpnKeyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />,
-    sms: <SmartphoneIcon sx={{ height: 16, width: 16, color: 'success.main' }} />,
-    email: <EmailIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />,
-  };
+  if (isError || !isSuccess) {
+    return (
+      <ErrorState
+        error={error}
+        title="MFA status unavailable"
+        message="Your MFA status could not be established. Setup and disable actions are paused until it is loaded."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,7 +109,7 @@ export default function MFASettingsPage() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Method</CardTitle>
-            {methodIcons[settings?.method || ""] || <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />}
+            {settings?.method === "totp" ? <VpnKeyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> : <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />}
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, textTransform: 'capitalize' }}>{settings?.method || "Not Set"}</Box></CardContent>
         </Card>
@@ -105,7 +122,7 @@ export default function MFASettingsPage() {
         </Card>
       </Box>
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
+      <Box sx={{ maxWidth: 480 }}>
         <Card>
           <CardHeader>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -115,38 +132,8 @@ export default function MFASettingsPage() {
             <CardDescription>Use Google Authenticator or similar</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => handleSetup("totp")} disabled={settings?.method === "totp"} sx={{ width: '100%' }}>
-              {settings?.method === "totp" ? "Currently Active" : "Setup TOTP"}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <SmartphoneIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
-              <CardTitle>SMS Verification</CardTitle>
-            </Box>
-            <CardDescription>Receive codes via text message</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={() => handleSetup("sms")} disabled={settings?.method === "sms"} sx={{ width: '100%' }}>
-              {settings?.method === "sms" ? "Currently Active" : "Setup SMS"}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <EmailIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
-              <CardTitle>Email Verification</CardTitle>
-            </Box>
-            <CardDescription>Receive codes via email</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={() => handleSetup("email")} disabled={settings?.method === "email"} sx={{ width: '100%' }}>
-              {settings?.method === "email" ? "Currently Active" : "Setup Email"}
+            <Button onClick={handleSetup} disabled={settings?.enabled || !isSuccess} sx={{ width: '100%' }}>
+              {settings?.enabled ? "Currently Active" : "Setup TOTP"}
             </Button>
           </CardContent>
         </Card>
@@ -217,25 +204,36 @@ export default function MFASettingsPage() {
             )}
             {settings.enabled && (
               <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
-                <Button variant="destructive" onClick={handleDisableMFA} sx={{ flex: 1 }}>Disable MFA</Button>
+                <Button variant="destructive" onClick={() => setDisableOpen(true)} sx={{ flex: 1 }}>Disable MFA</Button>
               </Box>
             )}
           </CardContent>
         </Card>
       )}
-      {/* Step-up Verification Dialog */}
-      <AlertDialog open={isVerifying} onOpenChange={(open) => !open && handleCancel()}>
+      <AlertDialog open={disableOpen} onOpenChange={(open) => {
+        setDisableOpen(open);
+        if (!open) setDisableCode("");
+      }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Action</AlertDialogTitle>
+            <AlertDialogTitle>Verify before disabling MFA</AlertDialogTitle>
             <AlertDialogDescription>
-              You are about to {pendingAction?.name}. This is a security-sensitive action.
-              Are you sure you want to proceed?
+              Enter a current authenticator code or a single-use backup code. This proves the current session before MFA is disabled.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <TextField
+            value={disableCode}
+            onChange={(event) => setDisableCode(event.target.value.slice(0, 20))}
+            label="Authenticator or backup code"
+            inputProps={{ maxLength: 20, 'aria-label': 'disable-mfa-code' }}
+            autoComplete="one-time-code"
+            fullWidth
+          />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleVerified}>Confirm</AlertDialogAction>
+            <Button onClick={handleDisableMFA} disabled={!disableCode.trim() || isVerifying || isDisabling}>
+              Verify and disable
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

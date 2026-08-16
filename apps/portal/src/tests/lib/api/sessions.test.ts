@@ -903,10 +903,9 @@ describe('Sessions API', () => {
       expect(res?.verified).toBe(false);
     });
 
-    it('should return null on error', async () => {
+    it('propagates a status outage instead of reporting MFA as absent', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchMFASettings('u1');
-      expect(res).toBeNull();
+      await expect(fetchMFASettings('u1')).rejects.toThrow('fail');
     });
   });
 
@@ -931,7 +930,7 @@ describe('Sessions API', () => {
     it('should disable MFA', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await disableMFASettings('u1');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/disable');
+      expect(mockPost).toHaveBeenCalledWith('/security/2fa/disable');
     });
   });
 });

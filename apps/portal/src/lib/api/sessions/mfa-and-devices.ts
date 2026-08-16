@@ -7,24 +7,20 @@ import { backendApi } from '../backendApi';
 // Uses the current-user status endpoint, which is reachable during mandatory MFA setup.
 export interface MFASettings {
   enabled: boolean;
-  method?: 'totp' | 'sms' | 'email';
+  method?: 'totp';
   verified: boolean;
 }
 
 export async function fetchMFASettings(_userId: string): Promise<MFASettings | null> {
-  try {
-    const { data } = await backendApi.get<MFASettings>(
-      '/security/2fa/status'
-    );
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<MFASettings | null>(
+    '/security/2fa/status'
+  );
+  return data;
 }
 
 export async function setupMFASettings(
   userId: string,
-  method: 'totp' | 'sms' | 'email'
+  method: 'totp'
 ): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
   const { data } = await backendApi.post<{
     secret?: string;
@@ -38,8 +34,8 @@ export async function enableMFASettings(userId: string, code: string): Promise<v
   await backendApi.post(`/security/mfa/${userId}/verify`, { code });
 }
 
-export async function disableMFASettings(userId: string): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/disable`);
+export async function disableMFASettings(_userId: string): Promise<void> {
+  await backendApi.post('/security/2fa/disable');
 }
 
 // ============================================

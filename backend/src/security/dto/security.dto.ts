@@ -138,9 +138,9 @@ export class LogSecurityEventDto {
 }
 
 export class EnableMfaDto {
-  @ApiProperty({ description: 'MFA method (e.g. totp, sms)', default: 'totp' })
+  @ApiProperty({ description: 'MFA method', enum: ['totp'], default: 'totp' })
   @IsString()
-  @MaxLength(50)
+  @IsIn(['totp'])
   method!: string;
 }
 

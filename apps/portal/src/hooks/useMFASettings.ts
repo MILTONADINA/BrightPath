@@ -14,14 +14,21 @@ export function useMFASettings() {
 
   // Every /security/mfa route is keyed by :userId (ParseUUIDPipe + assertMfaSelfOrAdmin),
   // so the authenticated profile.id — NOT a settings row id — is the path segment.
-  const { data: settings, isLoading } = useQuery({
+  const {
+    data: settings,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isSuccess,
+  } = useQuery({
     queryKey: ["mfa-settings", profile?.id],
     queryFn: async () => (profile?.id ? sessionsApi.fetchMFASettings(profile.id) : null),
     enabled: !!profile?.id,
   });
 
   const setupMFA = useMutation({
-    mutationFn: async (params: { method: "totp" | "sms" | "email" }) => {
+    mutationFn: async (params: { method: "totp" }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       const result = await sessionsApi.setupMFASettings(profile.id, params.method);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mfa.setup_initiated", entityType: "mfa_settings", details: { method: params.method } });
@@ -77,9 +84,17 @@ export function useMFASettings() {
   return {
     settings,
     isLoading,
+    isError,
+    error,
+    refetch,
+    isSuccess,
     setupMFA: setupMFA.mutate,
+    isSettingUp: setupMFA.isPending,
     enableMFA: enableMFA.mutate,
+    isEnabling: enableMFA.isPending,
     verifyMFA: verifyMFA.mutate,
+    isVerifying: verifyMFA.isPending,
     disableMFA: disableMFA.mutate,
+    isDisabling: disableMFA.isPending,
   };
 }

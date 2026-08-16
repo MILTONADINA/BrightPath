@@ -14,6 +14,7 @@ import {
 } from 'class-validator';
 
 const TRIGGERS = ['before_due', 'on_due', 'after_due'];
+const CHANNELS = ['email', 'sms', 'whatsapp'];
 
 export class CreateFeeReminderRuleDto {
   @ApiProperty()
@@ -36,12 +37,12 @@ export class CreateFeeReminderRuleDto {
   @IsUUID()
   message_template_id?: string;
 
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ type: [String], enum: CHANNELS, maxItems: 1 })
   @IsOptional()
   @IsArray()
-  // Only a handful of channels exist (sms/email/whatsapp); bound the list and
-  // each element so the persisted config cannot be bloated.
-  @ArrayMaxSize(10)
+  // Storage is singular (`reminder_type`), so reject rather than discard extras.
+  @ArrayMaxSize(1)
+  @IsIn(CHANNELS, { each: true })
   @IsString({ each: true })
   @MaxLength(50, { each: true })
   channels?: string[];
@@ -75,12 +76,11 @@ export class UpdateFeeReminderRuleDto {
   @IsUUID()
   message_template_id?: string;
 
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ type: [String], enum: CHANNELS, maxItems: 1 })
   @IsOptional()
   @IsArray()
-  // Only a handful of channels exist (sms/email/whatsapp); bound the list and
-  // each element so the persisted config cannot be bloated.
-  @ArrayMaxSize(10)
+  @ArrayMaxSize(1)
+  @IsIn(CHANNELS, { each: true })
   @IsString({ each: true })
   @MaxLength(50, { each: true })
   channels?: string[];

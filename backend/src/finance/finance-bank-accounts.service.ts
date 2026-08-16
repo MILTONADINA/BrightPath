@@ -21,7 +21,7 @@ type Row = {
 /**
  * Bank accounts CRUD. The portal's BankAccount.bank_code maps to the column
  * branch_code; balance/last_synced_at aren't stored. Tenant from the JWT.
- * sync + transactions are no-op/empty until a bank-feed integration exists.
+ * sync + transactions are unavailable until a bank-feed integration exists.
  */
 @Injectable()
 export class FinanceBankAccountsService {
@@ -44,8 +44,10 @@ export class FinanceBankAccountsService {
       bank_name: b.bank_name,
       bank_code: b.branch_code ?? undefined,
       is_primary: b.is_primary ?? false,
-      balance: 0,
-      last_synced_at: undefined,
+      balance: null,
+      balance_available: false,
+      balance_source: 'unavailable',
+      last_synced_at: null,
       created_at: b.created_at,
     };
   }
@@ -103,9 +105,13 @@ export class FinanceBankAccountsService {
     });
   }
 
-  /** No transactions table yet — confirm ownership, return empty. */
+  /** No transactions table yet — confirm ownership, then fail explicitly. */
   async transactions(userId: string, id: string) {
     await this.getOne(userId, id);
-    return [] as unknown[];
+    throw new NotImplementedException({
+      code: 'BANK_TRANSACTIONS_NOT_IMPLEMENTED',
+      message:
+        'Bank transactions are unavailable. No bank-feed integration is configured.',
+    });
   }
 }

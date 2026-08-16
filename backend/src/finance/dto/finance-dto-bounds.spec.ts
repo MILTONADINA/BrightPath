@@ -15,6 +15,10 @@ import { UpdatePaymentDto } from './update-payment.dto';
 import { CreatePaymentDto } from './create-payment.dto';
 import { CreateRefundDto } from './create-refund.dto';
 import { SendInvoiceReminderDto } from './send-invoice-reminder.dto';
+import {
+  CreateFeeReminderRuleDto,
+  UpdateFeeReminderRuleDto,
+} from './fee-reminder-rule.dto';
 
 /**
  * Regression guard for audit finding F-018 (MEDIUM): the finance invoice and
@@ -384,6 +388,45 @@ describe('finance DTO money bounds (F-018)', () => {
     it('accepts exactly 25 recipients', async () => {
       const list = Array.from({ length: 25 }, (_, i) => `p${i}@example.com`);
       expect(await emailsErrors(list)).toBe(false);
+    });
+  });
+
+  describe('fee reminder delivery-channel contracts', () => {
+    it('rejects multiple channels that singular storage would discard', async () => {
+      const dto = plainToInstance(CreateFeeReminderRuleDto, {
+        name: 'Tagged W007 rule',
+        trigger_type: 'before_due',
+        days_offset: 3,
+        channels: ['sms', 'email'],
+      });
+      const errors = await validate(dto);
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors.some((error) => error.property === 'channels')).toBe(true);
+    });
+
+    it('preserves one supported channel on create and update', async () => {
+      for (const dto of [
+        plainToInstance(CreateFeeReminderRuleDto, {
+          name: 'Tagged W007 rule',
+          trigger_type: 'on_due',
+          days_offset: 0,
+          channels: ['email'],
+        }),
+        plainToInstance(UpdateFeeReminderRuleDto, { channels: ['sms'] }),
+      ]) {
+        expect(await validate(dto)).toEqual([]);
+      }
+    });
+
+    it('rejects in_app while preserving implemented invoice reminder channels', async () => {
+      const unsupported = plainToInstance(SendInvoiceReminderDto, {
+        channel: 'in_app',
+      });
+      const supported = plainToInstance(SendInvoiceReminderDto, {
+        channel: 'email',
+      });
+      expect((await validate(unsupported)).length).toBeGreaterThan(0);
+      expect(await validate(supported)).toEqual([]);
     });
   });
 });

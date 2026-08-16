@@ -51,13 +51,15 @@ describe('FinanceBankAccountsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('list maps branch_code → bank_code + defaults balance', async () => {
+  it('list maps branch_code and marks the unavailable balance source', async () => {
     const res = await service.list(U);
     expect(res[0]).toMatchObject({
       id: 'b-1',
       bank_code: '01',
       is_primary: true,
-      balance: 0,
+      balance: null,
+      balance_available: false,
+      balance_source: 'unavailable',
     });
   });
 
@@ -88,8 +90,11 @@ describe('FinanceBankAccountsService', () => {
     expect(prisma.bank_accounts.findFirst).toHaveBeenCalled();
   });
 
-  it('transactions confirms ownership then returns empty', async () => {
-    expect(await service.transactions(U, 'b-1')).toEqual([]);
+  it('transactions confirms ownership then fails 501 instead of fabricating empty', async () => {
+    await expect(service.transactions(U, 'b-1')).rejects.toThrow(
+      NotImplementedException,
+    );
+    expect(prisma.bank_accounts.findFirst).toHaveBeenCalled();
   });
 
   it('degrades without a tenant', async () => {
@@ -108,7 +113,8 @@ describe('FinanceBankAccountsService', () => {
     const res = await service.list(U);
     expect(res[0].bank_code).toBeUndefined();
     expect(res[0].is_primary).toBe(false);
-    expect(res[0].balance).toBe(0);
+    expect(res[0].balance).toBeNull();
+    expect(res[0].balance_available).toBe(false);
   });
 
   it('create defaults branch_code/swift_code/currency/is_primary when omitted', async () => {

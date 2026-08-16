@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -55,6 +56,8 @@ export class BillingController {
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${effectiveTenantId}
         AND counter_key = ${featureKey}
+        AND period_start <= NOW()
+        AND NOW() < period_end
         ORDER BY period_start DESC
         LIMIT 1
       `;
@@ -64,7 +67,10 @@ export class BillingController {
         'getCurrentUsage failed',
         (error as Error)?.message || error,
       );
-      return { current_value: 0 };
+      throw new ServiceUnavailableException({
+        code: 'USAGE_METER_UNAVAILABLE',
+        message: 'Usage metering is temporarily unavailable',
+      });
     }
   }
 
@@ -91,7 +97,7 @@ export class BillingController {
       await this.prisma.$executeRaw`
         INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
         VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment},
-                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
+                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month'))
         ON CONFLICT (tenant_id, counter_key, period_start)
         DO UPDATE SET current_value = usage_counters.current_value + ${data.increment}
       `;
@@ -101,7 +107,11 @@ export class BillingController {
         'incrementUsage failed',
         (error as Error)?.message || error,
       );
-      return { success: true, note: 'Usage tracking not configured' };
+      return {
+        success: false,
+        error: 'Usage tracking unavailable',
+        retryable: true,
+      };
     }
   }
 
@@ -120,7 +130,8 @@ export class BillingController {
       >`
         SELECT counter_key, current_value FROM usage_counters
         WHERE tenant_id = ${effectiveTenantId}
-        AND period_end >= NOW()
+        AND period_start <= NOW()
+        AND NOW() < period_end
       `;
       return counters;
     } catch (error) {
@@ -128,7 +139,10 @@ export class BillingController {
         'getUsageSummary failed',
         (error as Error)?.message || error,
       );
-      return [];
+      throw new ServiceUnavailableException({
+        code: 'USAGE_METER_UNAVAILABLE',
+        message: 'Usage metering is temporarily unavailable',
+      });
     }
   }
 }

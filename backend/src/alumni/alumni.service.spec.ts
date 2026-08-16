@@ -32,6 +32,7 @@ describe('AlumniService', () => {
       create: jest.fn(),
       update: jest.fn(),
       aggregate: jest.fn(),
+      groupBy: jest.fn(),
       count: jest.fn(),
     },
     alumni_events: {
@@ -135,10 +136,9 @@ describe('AlumniService', () => {
       mockPrismaService.alumni.count
         .mockResolvedValueOnce(100)
         .mockResolvedValueOnce(75);
-      mockPrismaService.alumni_contributions.aggregate.mockResolvedValue({
-        _sum: { amount: 50000 },
-        _count: 30,
-      });
+      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: 50000 }, _count: { _all: 30 } },
+      ]);
       mockPrismaService.alumni_events.count.mockResolvedValue(5);
       mockPrismaService.alumni.groupBy.mockResolvedValue([]);
 
@@ -1117,10 +1117,7 @@ describe('AlumniService', () => {
       mockPrismaService.alumni.count
         .mockResolvedValueOnce(50)
         .mockResolvedValueOnce(40);
-      mockPrismaService.alumni_contributions.aggregate.mockResolvedValue({
-        _sum: { amount: null },
-        _count: 0,
-      });
+      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([]);
       mockPrismaService.alumni_events.count.mockResolvedValue(0);
       mockPrismaService.alumni.groupBy.mockResolvedValue([]);
 
@@ -1128,6 +1125,28 @@ describe('AlumniService', () => {
 
       expect(result.totalContributionAmount).toBe(0);
       expect(result.totalContributions).toBe(0);
+    });
+
+    it('returns tagged contribution amounts by currency instead of a fictitious scalar', async () => {
+      mockPrismaService.alumni.count
+        .mockResolvedValueOnce(50)
+        .mockResolvedValueOnce(40);
+      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
+        { currency: 'USD', _sum: { amount: 100 }, _count: { _all: 1 } },
+        { currency: 'KES', _sum: { amount: 100 }, _count: { _all: 1 } },
+      ]);
+      mockPrismaService.alumni_events.count.mockResolvedValue(0);
+      mockPrismaService.alumni.groupBy.mockResolvedValue([]);
+
+      const result = await service.getAlumniStats('tenant-1');
+
+      expect(result.contributionAmountsByCurrency.length).toBeGreaterThan(0);
+      expect(result.contributionAmountsByCurrency).toEqual([
+        { currency: 'KES', amount: 100, count: 1 },
+        { currency: 'USD', amount: 100, count: 1 },
+      ]);
+      expect(result.totalContributionAmount).toBeNull();
+      expect(result.mixedCurrency).toBe(true);
     });
   });
 

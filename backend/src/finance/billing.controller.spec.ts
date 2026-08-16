@@ -101,10 +101,11 @@ describe('BillingController', () => {
       expect(result).toEqual({ current_value: 0 });
     });
 
-    it('should return 0 when raw query throws', async () => {
+    it('keeps a meter outage distinct from genuine zero usage', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
-      const result = await controller.getCurrentUsage(mockReq(), 'students');
-      expect(result).toEqual({ current_value: 0 });
+      await expect(
+        controller.getCurrentUsage(mockReq(), 'students'),
+      ).rejects.toMatchObject({ status: 503 });
     });
   });
 
@@ -155,15 +156,21 @@ describe('BillingController', () => {
     });
 
     it('should return success true on successful upsert', async () => {
-      prismaRef.$executeRaw = jest.fn().mockResolvedValue(1);
+      let sqlText = '';
+      prismaRef.$executeRaw = jest.fn((strings: TemplateStringsArray) => {
+        sqlText = strings.join('?');
+        return Promise.resolve(1);
+      });
       const result = await controller.incrementUsage(mockReq(), {
         featureKey: 'students',
         increment: 5,
       } as any);
       expect(result).toEqual({ success: true });
+      expect(sqlText).toContain("INTERVAL '1 month'");
+      expect(sqlText).not.toContain('1 month - 1 day');
     });
 
-    it('should return success with note when executeRaw throws', async () => {
+    it('does not acknowledge a lost usage write as successful', async () => {
       prismaRef.$executeRaw = jest
         .fn()
         .mockRejectedValue(new Error('no table'));
@@ -172,8 +179,9 @@ describe('BillingController', () => {
         increment: 1,
       } as any);
       expect(result).toEqual({
-        success: true,
-        note: 'Usage tracking not configured',
+        success: false,
+        error: 'Usage tracking unavailable',
+        retryable: true,
       });
     });
   });
@@ -199,10 +207,13 @@ describe('BillingController', () => {
       expect(result).toEqual(counters);
     });
 
-    it('should return empty array when raw query throws', async () => {
+    it('keeps a summary outage distinct from a genuine empty summary', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('no table'));
-      const result = await controller.getUsageSummary(mockReq());
-      expect(result).toEqual([]);
+      await expect(controller.getUsageSummary(mockReq())).rejects.toMatchObject(
+        {
+          status: 503,
+        },
+      );
     });
   });
 
@@ -392,8 +403,9 @@ describe('BillingController', () => {
   describe('billing controller — non-Error catch fallbacks', () => {
     it('getCurrentUsage with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      const result = await controller.getCurrentUsage(mockReq(), 'feature_key');
-      expect(result).toEqual({ current_value: 0 });
+      await expect(
+        controller.getCurrentUsage(mockReq(), 'feature_key'),
+      ).rejects.toMatchObject({ status: 503 });
     });
 
     it('incrementUsage with prisma that throws string', async () => {
@@ -408,8 +420,11 @@ describe('BillingController', () => {
 
     it('getUsageSummary with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      const result = await controller.getUsageSummary(mockReq());
-      expect(result).toBeDefined();
+      await expect(controller.getUsageSummary(mockReq())).rejects.toMatchObject(
+        {
+          status: 503,
+        },
+      );
     });
 
     it('checkRateLimit with prisma that throws string', async () => {

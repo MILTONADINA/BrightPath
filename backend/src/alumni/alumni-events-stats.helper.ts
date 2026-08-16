@@ -17,10 +17,11 @@ export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
       prisma.alumni.count({
         where: { tenant_id: tenantId, is_contactable: true },
       }),
-      prisma.alumni_contributions.aggregate({
+      prisma.alumni_contributions.groupBy({
+        by: ['currency'],
         where: { tenant_id: tenantId },
         _sum: { amount: true },
-        _count: true,
+        _count: { _all: true },
       }),
       prisma.alumni_events.count({
         where: { tenant_id: tenantId, event_date: { gte: startOfToday } },
@@ -37,11 +38,34 @@ export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
     _count: true,
   });
 
+  const contributionAmountsByCurrency = totalContributions
+    .filter((group) => group._count._all > 0)
+    .map((group) => ({
+      currency: group.currency?.trim().toUpperCase() || null,
+      amount: Number(group._sum.amount ?? 0),
+      count: group._count._all,
+    }))
+    .sort((a, b) => (a.currency ?? '').localeCompare(b.currency ?? ''));
+  const oneCurrency =
+    contributionAmountsByCurrency.length === 1
+      ? contributionAmountsByCurrency[0]
+      : null;
+
   return {
     totalAlumni,
     activeAlumni,
-    totalContributions: totalContributions._count,
-    totalContributionAmount: totalContributions._sum.amount ?? 0,
+    totalContributions: contributionAmountsByCurrency.reduce(
+      (sum, group) => sum + group.count,
+      0,
+    ),
+    // Compatibility scalar is safe only when exactly one denomination exists.
+    totalContributionAmount:
+      contributionAmountsByCurrency.length === 0
+        ? 0
+        : (oneCurrency?.amount ?? null),
+    contributionCurrency: oneCurrency?.currency ?? null,
+    mixedCurrency: contributionAmountsByCurrency.length > 1,
+    contributionAmountsByCurrency,
     upcomingEvents,
     graduationYearBreakdown: graduationYears,
   };

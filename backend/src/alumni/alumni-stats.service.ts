@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from '../finance/currency-default';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -71,51 +70,65 @@ export class AlumniStatsService {
       inKind: 0,
       scholarship: 0,
       infrastructure: 0,
+      other: 0,
     };
     let totalDonations = 0;
-    let totalAmount = 0;
-    // NOTE the difference from invoices: `alumni_contributions.currency` is
-    // `String? @db.VarChar(3)` with NO database default, whereas
-    // `invoices.currency` defaults to KES. A null here means "the officer did
-    // not record one", so it is read as the school's default currency rather
-    // than forming a currency of its own — but it is NOT evidence the gift was
-    // in that currency, which is why a genuinely mixed set is flagged instead
-    // of being quietly summed.
-    const currencies = new Set<string>();
+    let summedAmount = 0;
+    const knownCurrencies = new Set<string>();
+    const amounts = new Map<
+      string,
+      { currency: string | null; amount: number }
+    >();
+    let unknownCurrency = false;
     for (const g of grouped) {
       totalDonations += g._count._all;
-      totalAmount += g._sum.amount ? Number(g._sum.amount) : 0;
-      if (g._count._all > 0) currencies.add(g.currency || DEFAULT_CURRENCY);
-      const key = AlumniStatsService.typeKey(g.contribution_type);
-      if (key) byType[key] += g._count._all;
+      const amount = Number(g._sum.amount ?? 0);
+      summedAmount += amount;
+      const currency = g.currency?.trim().toUpperCase() || null;
+      if (g._count._all > 0) {
+        if (currency) knownCurrencies.add(currency);
+        else unknownCurrency = true;
+      }
+      const bucketKey = currency ?? '__UNKNOWN__';
+      const bucket = amounts.get(bucketKey) ?? { currency, amount: 0 };
+      bucket.amount += amount;
+      amounts.set(bucketKey, bucket);
+      byType[AlumniStatsService.typeKey(g.contribution_type)] += g._count._all;
     }
+    const amountsByCurrency = [...amounts.values()].sort((a, b) =>
+      (a.currency ?? '').localeCompare(b.currency ?? ''),
+    );
+    const scalarIsSafe = knownCurrencies.size === 1 && !unknownCurrency;
     return {
       totalDonations,
-      totalAmount,
-      // Sent WITH the amount so the portal formats it rather than guessing.
-      currency:
-        currencies.size === 0 ? DEFAULT_CURRENCY : [...currencies].sort()[0],
-      // totalAmount is a plain sum, so across two currencies it is not a real
-      // amount of anything. Surfaced rather than silently presented.
-      mixedCurrency: currencies.size > 1,
+      totalAmount:
+        totalDonations === 0 ? 0 : scalarIsSafe ? summedAmount : null,
+      currency: scalarIsSafe ? [...knownCurrencies][0] : null,
+      mixedCurrency: knownCurrencies.size > 1,
+      unknownCurrency,
+      amountsByCurrency,
       byType,
     };
   }
 
-  private static typeKey(type: string):
-    | keyof {
-        monetary: number;
-        inKind: number;
-        scholarship: number;
-        infrastructure: number;
-      }
-    | null {
+  private static typeKey(type: string): keyof {
+    monetary: number;
+    inKind: number;
+    scholarship: number;
+    infrastructure: number;
+    other: number;
+  } {
     const t = type.toLowerCase();
-    if (t.includes('monetary') || t.includes('cash') || t.includes('money'))
+    if (
+      t.includes('monetary') ||
+      t.includes('financial') ||
+      t.includes('cash') ||
+      t.includes('money')
+    )
       return 'monetary';
     if (t.includes('scholarship')) return 'scholarship';
     if (t.includes('infrastructure')) return 'infrastructure';
     if (t.includes('kind') || t.includes('in_kind')) return 'inKind';
-    return null;
+    return 'other';
   }
 }

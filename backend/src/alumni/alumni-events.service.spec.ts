@@ -17,6 +17,7 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
       alumni: { count: jest.fn().mockResolvedValue(0) },
       alumni_contributions: {
         aggregate: jest.fn().mockResolvedValue({ _sum: {}, _count: 0 }),
+        groupBy: jest.fn().mockResolvedValue([]),
       },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),

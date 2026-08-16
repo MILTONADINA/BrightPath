@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { HodGradesService } from './hod-grades.service';
 import {
@@ -15,7 +16,6 @@ import {
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 import { departmentStaffWhere } from './hod-department-match.helper';
 export type { HodCaller } from './hod-headship';
-
 @Injectable()
 export class HodService {
   constructor(

@@ -66,7 +66,7 @@ export class HodDelegationsController {
         department_id: departmentId,
         delegator_id: delegatorId,
         delegate_id: dto.delegate_id,
-        permission_scope: dto.permission_scope,
+        permission_scope: { permission: dto.permission_scope.permission },
         permission_key: dto.permission_scope.permission,
         start_date: dto.start_date ? new Date(dto.start_date) : undefined,
         end_date: dto.end_date ? new Date(dto.end_date) : undefined,

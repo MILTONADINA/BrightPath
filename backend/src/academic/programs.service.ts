@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertNoProgramDependents } from './academic-delete-guard';
+import { deleteProgramSafely } from './academic-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { resolveProgramOrganization } from './program-organization-scope.helper';
 
@@ -140,12 +140,6 @@ export class ProgramsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    // R9-10-sib: programs is hard-delete only and student_program_enrollments
-    // (GPA/registration, itself a cascade parent) plus competency_units all
-    // Cascade — block the wipe when real academic dependents exist.
-    await assertNoProgramDependents(this.prisma, id, tenantId);
-    return this.prisma.programs.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteProgramSafely(this.prisma, id, tenantId);
   }
 }

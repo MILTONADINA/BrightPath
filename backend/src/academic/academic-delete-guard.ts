@@ -1,5 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AcademicTransaction,
+  lockAcademicParent,
+  runAcademicSerialized,
+} from './academic-parent-lock';
 
 /**
  * R9-10-sib cascade guard for academic parent deletes (courses, programs).
@@ -28,7 +33,7 @@ function reject(label: string, total: number, dependents: string): never {
  * student_course_enrollments (grade/credits), course_offerings, lms_assignments.
  */
 export async function assertNoCourseDependents(
-  prisma: PrismaService,
+  prisma: AcademicTransaction,
   courseId: string,
   tenantId: string,
 ): Promise<void> {
@@ -52,7 +57,7 @@ export async function assertNoCourseDependents(
  * tenant-owned data and is meaningless once the program is gone.
  */
 export async function assertNoProgramDependents(
-  prisma: PrismaService,
+  prisma: AcademicTransaction,
   programId: string,
   tenantId: string,
 ): Promise<void> {
@@ -65,4 +70,66 @@ export async function assertNoProgramDependents(
   if (total > 0) {
     reject('program', total, 'student enrollments or competency units');
   }
+}
+
+export function deleteTermSafely(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+) {
+  return runAcademicSerialized(prisma, async (tx) => {
+    await lockAcademicParent(tx, 'terms', id, tenantId);
+    const where = { term_id: id, tenant_id: tenantId };
+    const [grades, enrollments, invoices] = await Promise.all([
+      tx.grades.count({ where }),
+      tx.student_enrollments.count({ where }),
+      tx.invoices.count({ where }),
+    ]);
+    const total = grades + enrollments + invoices;
+    if (total > 0) reject('term', total, 'grades, enrollments or invoices');
+    return tx.terms.deleteMany({ where: { id, tenant_id: tenantId } });
+  });
+}
+
+export function deleteGradeLevelSafely(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+) {
+  return runAcademicSerialized(prisma, async (tx) => {
+    await lockAcademicParent(tx, 'grade_levels', id, tenantId);
+    const [enrollments, classes] = await Promise.all([
+      tx.student_enrollments.count({
+        where: { grade_level_id: id, tenant_id: tenantId },
+      }),
+      tx.classes.count({ where: { grade_level_id: id, tenant_id: tenantId } }),
+    ]);
+    const total = enrollments + classes;
+    if (total > 0) reject('grade level', total, 'enrollments or classes');
+    return tx.grade_levels.deleteMany({ where: { id, tenant_id: tenantId } });
+  });
+}
+
+export function deleteCourseSafely(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+) {
+  return runAcademicSerialized(prisma, async (tx) => {
+    await lockAcademicParent(tx, 'courses', id, tenantId);
+    await assertNoCourseDependents(tx, id, tenantId);
+    return tx.courses.deleteMany({ where: { id, tenant_id: tenantId } });
+  });
+}
+
+export function deleteProgramSafely(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+) {
+  return runAcademicSerialized(prisma, async (tx) => {
+    await lockAcademicParent(tx, 'programs', id, tenantId);
+    await assertNoProgramDependents(tx, id, tenantId);
+    return tx.programs.deleteMany({ where: { id, tenant_id: tenantId } });
+  });
 }

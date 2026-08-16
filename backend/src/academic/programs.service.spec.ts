@@ -22,6 +22,8 @@ describe('ProgramsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
     student_program_enrollments: {
       count: jest.fn(),
       groupBy: jest.fn(),

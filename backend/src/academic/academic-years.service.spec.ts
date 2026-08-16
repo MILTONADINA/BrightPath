@@ -15,12 +15,13 @@ describe('AcademicYearsService', () => {
       delete: jest.fn(),
       deleteMany: jest.fn(),
     },
-    terms: { count: jest.fn() },
+    terms: { count: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
     student_enrollments: { count: jest.fn() },
     invoices: { count: jest.fn() },
     profiles: {
       findUnique: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
     // Run the transaction callback against the same mock prisma client.
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
@@ -83,8 +84,8 @@ describe('AcademicYearsService', () => {
       await service.create({
         tenant_id: 'tenant-1',
         name: '2025-2026',
-        start_date: new Date(),
-        end_date: new Date(),
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
       } as any);
 
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
@@ -103,8 +104,8 @@ describe('AcademicYearsService', () => {
       await service.create({
         tenant_id: 'tenant-1',
         name: '2026-2027',
-        start_date: new Date(),
-        end_date: new Date(),
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2026-12-31'),
         is_current: true,
       } as any);
 
@@ -143,6 +144,68 @@ describe('AcademicYearsService', () => {
         } as any),
       ).rejects.toThrow('end date must not be before start date');
       expect(mockPrismaService.academic_years.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a zero-length academic year', () => {
+      expect(() =>
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'zero-window-W012',
+          start_date: new Date('2026-09-01'),
+          end_date: new Date('2026-09-01'),
+        } as any),
+      ).toThrow('start date must be before end date');
+    });
+
+    it('rejects a shortened window that excludes a non-empty child term', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-target',
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2026-12-31'),
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValueOnce({
+        id: 'term-outside-W012',
+        name: 'TERM-OUTSIDE-W012',
+      });
+
+      await expect(
+        service.update('ay-target', 'tenant-1', {
+          end_date: new Date('2026-06-30'),
+        } as any),
+      ).rejects.toThrow('TERM-OUTSIDE-W012');
+      expect(mockPrismaService.academic_years.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: 'Serializable' },
+      );
+      const childWhere =
+        mockPrismaService.terms.findFirst.mock.calls.at(-1)[0].where;
+      expect(childWhere).toMatchObject({
+        tenant_id: 'tenant-1',
+        academic_year_id: 'ay-target',
+      });
+      expect(childWhere.OR).toHaveLength(2);
+    });
+
+    it('allows a forward expansion when no term is excluded', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-expand-W012',
+        start_date: new Date('2026-02-01'),
+        end_date: new Date('2026-11-30'),
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.academic_years.update.mockResolvedValue({
+        id: 'ay-expand-W012',
+        name: 'YEAR-EXPANDED-W012',
+      });
+
+      await expect(
+        service.update('ay-expand-W012', 'tenant-1', {
+          start_date: new Date('2026-01-01'),
+          end_date: new Date('2026-12-31'),
+        } as any),
+      ).resolves.toMatchObject({ name: 'YEAR-EXPANDED-W012' });
+      expect(mockPrismaService.academic_years.update).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -217,7 +280,9 @@ describe('AcademicYearsService', () => {
           updated_at: expect.any(Date),
         }),
       });
-      expect(mockPrismaService.academic_years.deleteMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('preserves an LMS coursework chain by archiving its academic year', async () => {
@@ -227,16 +292,25 @@ describe('AcademicYearsService', () => {
           {
             id: 'offering-W007',
             assignments: [
-              { id: 'assignment-W007', submissions: [{ id: 'submission-W007' }] },
+              {
+                id: 'assignment-W007',
+                submissions: [{ id: 'submission-W007' }],
+              },
             ],
           },
         ],
       });
-      mockPrismaService.academic_years.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      await expect(service.remove('ay-1', 'tenant-1')).resolves.toEqual({ count: 1 });
+      await expect(service.remove('ay-1', 'tenant-1')).resolves.toEqual({
+        count: 1,
+      });
       expect(mockPrismaService.academic_years.updateMany).toHaveBeenCalled();
-      expect(mockPrismaService.academic_years.deleteMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 });

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertNoCourseDependents } from './academic-delete-guard';
+import { deleteCourseSafely } from './academic-delete-guard';
 
 @Injectable()
 export class CoursesService {
@@ -186,12 +186,6 @@ export class CoursesService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    // R9-10-sib: courses is hard-delete only and student_course_enrollments
-    // (grade/credits), course_offerings and lms_assignments all Cascade — block
-    // the wipe when academic dependents exist instead of silently deleting them.
-    await assertNoCourseDependents(this.prisma, id, tenantId);
-    return this.prisma.courses.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteCourseSafely(this.prisma, id, tenantId);
   }
 }

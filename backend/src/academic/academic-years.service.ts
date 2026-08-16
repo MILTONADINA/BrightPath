@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  assertYearDatesValid,
+  updateAcademicYearSafely,
+} from './academic-year-write.helper';
 
 @Injectable()
 export class AcademicYearsService {
@@ -29,20 +33,8 @@ export class AcademicYearsService {
   // R92: shared create+update date invariant — a year's [start, end) must be a
   // forward range. Without it, both create() and update() admitted end < start.
   // Mirrors TermsService.assertTermDatesValid; no-op when either date is absent.
-  private assertYearDatesValid(
-    start: Date | string | null | undefined,
-    end: Date | string | null | undefined,
-  ) {
-    if (!start || !end) return;
-    if (new Date(end) < new Date(start)) {
-      throw new BadRequestException(
-        'Academic year end date must not be before start date',
-      );
-    }
-  }
-
   create(data: Prisma.academic_yearsUncheckedCreateInput) {
-    this.assertYearDatesValid(data.start_date, data.end_date);
+    assertYearDatesValid(data.start_date, data.end_date);
     if (data.is_current !== true) {
       return this.prisma.academic_years.create({ data });
     }
@@ -89,31 +81,15 @@ export class AcademicYearsService {
     tenantId: string,
     data: Prisma.academic_yearsUpdateInput,
   ) {
-    const existing = await this.findOne(id, tenantId);
-    // R92: re-run the create-path date invariant on the MERGED dates so a PATCH
-    // cannot push a year into an inverted (end < start) window.
-    const mergedStart =
-      data.start_date !== undefined
-        ? (data.start_date as Date | string)
-        : existing.start_date;
-    const mergedEnd =
-      data.end_date !== undefined
-        ? (data.end_date as Date | string)
-        : existing.end_date;
-    this.assertYearDatesValid(mergedStart, mergedEnd);
-    // R17-04: when this update marks the year current, atomically unset the
-    // is_current flag on every OTHER year in the tenant so exactly one remains
-    // current (mirrors create()).
-    if (data?.is_current === true) {
-      return this.prisma.$transaction(async (tx) => {
-        await tx.academic_years.updateMany({
-          where: { tenant_id: tenantId, is_current: true, id: { not: id } },
-          data: { is_current: false },
-        });
-        return tx.academic_years.update({ where: { id }, data });
-      });
+    if (
+      data.start_date === undefined &&
+      data.end_date === undefined &&
+      data.is_current !== true
+    ) {
+      await this.findOne(id, tenantId);
+      return this.prisma.academic_years.update({ where: { id }, data });
     }
-    return this.prisma.academic_years.update({ where: { id }, data });
+    return updateAcademicYearSafely(this.prisma, id, tenantId, data);
   }
 
   async remove(id: string, tenantId: string) {

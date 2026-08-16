@@ -25,6 +25,7 @@ describe('TermsService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
     // Mirror Prisma's interactive $transaction: run the callback with a tx
     // client backed by the same mocks so updateMany/create/update are observed.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
@@ -209,7 +210,7 @@ describe('TermsService', () => {
       expect(mockPrismaService.terms.create).toHaveBeenCalled();
     });
 
-    it('R17-04: creating a non-current term does NOT unset others (no transaction)', async () => {
+    it('serializes a non-current term create but does not unset other terms', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-1',
         start_date: new Date('2025-01-01'),
@@ -226,7 +227,10 @@ describe('TermsService', () => {
         end_date: '2025-08-01',
       } as any);
 
-      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: 'Serializable' },
+      );
       expect(mockPrismaService.terms.updateMany).not.toHaveBeenCalled();
     });
 
@@ -334,7 +338,7 @@ describe('TermsService', () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.update('t-1', 'tenant-1', { name: 'X' }),
+        service.update('t-1', 'tenant-1', { start_date: '2025-02-01' }),
       ).rejects.toThrow('Academic year not found');
     });
 
@@ -368,6 +372,12 @@ describe('TermsService', () => {
           end_date: new Date('2025-04-01'),
           academic_year_id: 'ay-1',
         })
+        .mockResolvedValueOnce({
+          id: 't-1',
+          start_date: new Date('2025-01-01'),
+          end_date: new Date('2025-04-01'),
+          academic_year_id: 'ay-1',
+        })
         .mockResolvedValueOnce({ name: 'Overlapping Term' });
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-1',
@@ -384,14 +394,12 @@ describe('TermsService', () => {
     });
 
     it('should update term when no overlap', async () => {
-      mockPrismaService.terms.findFirst
-        .mockResolvedValueOnce({
-          id: 't-1',
-          start_date: new Date('2025-01-01'),
-          end_date: new Date('2025-04-01'),
-          academic_year_id: 'ay-1',
-        })
-        .mockResolvedValueOnce(null); // no overlap
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-04-01'),
+        academic_year_id: 'ay-1',
+      });
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-1',
         start_date: new Date('2025-01-01'),
@@ -411,6 +419,12 @@ describe('TermsService', () => {
 
     it('R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)', async () => {
       mockPrismaService.terms.findFirst
+        .mockResolvedValueOnce({
+          id: 't-2',
+          start_date: new Date('2025-05-01'),
+          end_date: new Date('2025-08-01'),
+          academic_year_id: 'ay-1',
+        })
         .mockResolvedValueOnce({
           id: 't-2',
           start_date: new Date('2025-05-01'),
@@ -443,14 +457,12 @@ describe('TermsService', () => {
     });
 
     it('R17-04: a non-current update does NOT unset others (no transaction)', async () => {
-      mockPrismaService.terms.findFirst
-        .mockResolvedValueOnce({
-          id: 't-1',
-          start_date: new Date('2025-01-01'),
-          end_date: new Date('2025-04-01'),
-          academic_year_id: 'ay-1',
-        })
-        .mockResolvedValueOnce(null);
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-04-01'),
+        academic_year_id: 'ay-1',
+      });
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-1',
         start_date: new Date('2025-01-01'),

@@ -21,6 +21,8 @@ describe('GradeLevelsService', () => {
       findUnique: jest.fn(),
     },
     organizations: { findFirst: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {

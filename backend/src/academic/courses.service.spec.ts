@@ -12,6 +12,7 @@ describe('CoursesService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     profiles: {
@@ -37,6 +38,7 @@ describe('CoursesService', () => {
     // Run the callback against the prisma mock itself so tx.* resolves to the
     // same jest mocks; surface a thrown create so the link replacement is atomic.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
   };
 
   beforeEach(async () => {

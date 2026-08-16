@@ -30,10 +30,14 @@ export function getVersionConfig(
   const currentSetting = currentRaw?.trim();
   const minimumSetting = minimumRaw?.trim();
   if (currentRaw !== undefined && !currentSetting) {
-    throw new Error(`${prefix}_CURRENT must use strict MAJOR.MINOR.PATCH format`);
+    throw new Error(
+      `${prefix}_CURRENT must use strict MAJOR.MINOR.PATCH format`,
+    );
   }
   if (minimumRaw !== undefined && !minimumSetting) {
-    throw new Error(`${prefix}_MINIMUM must use strict MAJOR.MINOR.PATCH format`);
+    throw new Error(
+      `${prefix}_MINIMUM must use strict MAJOR.MINOR.PATCH format`,
+    );
   }
   if (
     production &&

@@ -57,7 +57,8 @@ function serialized(codec: 'string' | 'json', value: unknown): string {
 function parsePlaintext(codec: 'string' | 'json', value: string): unknown {
   if (codec === 'string') return value;
   try {
-    return JSON.parse(value);
+    const parsed: unknown = JSON.parse(value);
+    return parsed;
   } catch {
     return integrityFailure();
   }
@@ -116,11 +117,11 @@ function plaintextForMigration(
   return candidate;
 }
 
-export function encryptMedicalRecord<T extends Record<string, any>>(
+export function encryptMedicalRecord<T extends Record<string, unknown>>(
   data: T,
   encryption: EncryptionService,
 ): T {
-  const result = { ...data } as Record<string, any>;
+  const result: Record<string, unknown> = { ...data };
   for (const field of MEDICAL_PROTECTED_FIELDS) {
     const value = result[field];
     if (isEmpty(value)) continue;
@@ -134,12 +135,12 @@ export function encryptMedicalRecord<T extends Record<string, any>>(
   return result as T;
 }
 
-export function decryptMedicalRecord<T extends Record<string, any>>(
+export function decryptMedicalRecord<T extends Record<string, unknown>>(
   record: T,
   encryption: EncryptionService,
 ): T {
   if (!record) return record;
-  const result = { ...record } as Record<string, any>;
+  const result: Record<string, unknown> = { ...record };
   for (const field of MEDICAL_PROTECTED_FIELDS) {
     const value = result[field];
     if (isEmpty(value)) continue;
@@ -176,11 +177,13 @@ export function decryptMedicalRecord<T extends Record<string, any>>(
   return result as T;
 }
 
-function protectedStorage(record: Record<string, any>) {
+function protectedStorage(
+  record: Record<string, unknown>,
+): Prisma.student_medical_recordsUncheckedUpdateInput {
   return Object.fromEntries([
     ...MEDICAL_PROTECTED_FIELDS.map((field) => [field, record[field]]),
     ['encryption_version', 1],
-  ]);
+  ]) as Prisma.student_medical_recordsUncheckedUpdateInput;
 }
 
 export async function migrateMedicalEncryptionEnvelopes(

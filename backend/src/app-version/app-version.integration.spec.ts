@@ -39,8 +39,7 @@ function buildConfigServiceMock(
       'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
     APP_VERSION_IOS_CURRENT: '2.3.0',
     APP_VERSION_IOS_MINIMUM: '2.1.0',
-    APP_STORE_URL_IOS:
-      'https://apps.apple.com/ke/app/brightpath/id1234567890',
+    APP_STORE_URL_IOS: 'https://apps.apple.com/ke/app/brightpath/id1234567890',
     APP_VERSION_WINDOWS_CURRENT: '2.2.0',
     APP_VERSION_WINDOWS_MINIMUM: '2.0.0',
     APP_STORE_URL_WINDOWS:

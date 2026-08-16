@@ -21,7 +21,7 @@ export class MedicalRecordsService {
   ) {}
 
   /** Exposed for tests — delegates to MedicalRecordsEncryptionService */
-  decryptRecord<T extends Record<string, any>>(record: T): T {
+  decryptRecord<T extends Record<string, unknown>>(record: T): T {
     return this.encryptionService.decryptRecord(record);
   }
 

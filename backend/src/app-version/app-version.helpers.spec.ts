@@ -235,7 +235,7 @@ describe('app-version.helpers', () => {
       expect(compareSemver('1.2.5', '1.2.4')).toBeGreaterThan(0);
     });
 
-    it.each(['1', '1.2', '', '1.x.0', 'a.b.c', '01.2.3']) (
+    it.each(['1', '1.2', '', '1.x.0', 'a.b.c', '01.2.3'])(
       'rejects non-strict version %s',
       (value) => {
         expect(() => compareSemver(value, '1.0.0')).toThrow(

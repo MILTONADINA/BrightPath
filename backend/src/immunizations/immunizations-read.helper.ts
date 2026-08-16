@@ -65,22 +65,28 @@ interface DueCursor {
   id: string;
 }
 
+function isDueCursor(value: unknown): value is DueCursor & { version: 1 } {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    candidate.version === 1 &&
+    typeof candidate.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) &&
+    !Number.isNaN(new Date(`${candidate.date}T00:00:00Z`).getTime()) &&
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0
+  );
+}
+
 function decodeDueCursor(after?: string): DueCursor | null {
   if (!after) return null;
   if (after.length > 2048)
     throw new BadRequestException('Invalid pagination cursor');
   try {
-    const parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
-    if (
-      parsed?.version !== 1 ||
-      typeof parsed.date !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ||
-      Number.isNaN(new Date(`${parsed.date}T00:00:00Z`).getTime()) ||
-      typeof parsed.id !== 'string' ||
-      !parsed.id
-    ) {
-      throw new Error();
-    }
+    const parsed: unknown = JSON.parse(
+      Buffer.from(after, 'base64url').toString('utf8'),
+    );
+    if (!isDueCursor(parsed)) throw new Error();
     return { date: parsed.date, id: parsed.id };
   } catch {
     throw new BadRequestException('Invalid pagination cursor');

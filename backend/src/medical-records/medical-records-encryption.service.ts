@@ -30,11 +30,11 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
     await migrateMedicalEncryptionEnvelopes(this.prisma, this.encryption);
   }
 
-  encryptRecord<T extends Record<string, any>>(data: T): T {
+  encryptRecord<T extends Record<string, unknown>>(data: T): T {
     return encryptMedicalRecord(data, this.encryption);
   }
 
-  decryptRecord<T extends Record<string, any>>(record: T): T {
+  decryptRecord<T extends Record<string, unknown>>(record: T): T {
     return decryptMedicalRecord(record, this.encryption);
   }
 

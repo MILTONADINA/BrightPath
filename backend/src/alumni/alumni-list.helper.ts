@@ -31,7 +31,7 @@ function decodeCursor(value: string): AlumniCursor {
     ) {
       throw new Error('invalid cursor shape');
     }
-    return { graduationYear: parsed.graduationYear, id: parsed.id };
+    return { graduationYear: parsed.graduationYear as number, id: parsed.id };
   } catch {
     throw new BadRequestException('Invalid alumni cursor');
   }

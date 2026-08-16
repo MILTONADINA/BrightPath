@@ -50,6 +50,12 @@ export class PrincipalHodController {
       req.user?.tenant_id,
       req.user?.sub,
     );
-    return this.hod.assignHod(tenantId, dto.department_id, dto.hod_id);
+    return this.hod.assignHod(
+      tenantId,
+      dto.department_id,
+      dto.hod_id,
+      req.user?.sub ?? '',
+      dto.reason,
+    );
   }
 }

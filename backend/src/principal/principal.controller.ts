@@ -15,6 +15,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   PrincipalTenantQueryDto,
   PrincipalApprovalCountQueryDto,
+  PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
 
 type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
@@ -130,8 +131,11 @@ export class PrincipalController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async orphanedHods(
     @Req() req: AuthedReq,
-    @Query() _query: PrincipalTenantQueryDto,
+    @Query() query: PrincipalOrphanedHodQueryDto,
   ) {
-    return this.hod.orphanedHods(await this.tenant(req));
+    return this.hod.orphanedHods(await this.tenant(req), {
+      cursor: query.cursor,
+      limit: query.limit,
+    });
   }
 }

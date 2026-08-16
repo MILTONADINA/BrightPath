@@ -57,6 +57,8 @@ describe('PrincipalHodController', () => {
       'tenant-1',
       dto.department_id,
       dto.hod_id,
+      'u1',
+      'audit tool',
     );
   });
 

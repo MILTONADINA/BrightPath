@@ -179,10 +179,22 @@ describe('PrincipalController', () => {
 
   describe('orphanedHods', () => {
     it('returns the orphaned HODs list', async () => {
-      mockHod.orphanedHods.mockResolvedValue([{ user_id: 'u1' }]);
-      const result = await controller.orphanedHods(req, {});
-      expect(mockHod.orphanedHods).toHaveBeenCalledWith('tenant-1');
-      expect(result).toEqual([{ user_id: 'u1' }]);
+      const page = {
+        items: [{ user_id: 'u1' }],
+        total: 1,
+        hasMore: false,
+        nextCursor: null,
+      };
+      mockHod.orphanedHods.mockResolvedValue(page);
+      const result = await controller.orphanedHods(req, {
+        cursor: '00000000-0000-4000-8000-000000000012',
+        limit: 25,
+      });
+      expect(mockHod.orphanedHods).toHaveBeenCalledWith('tenant-1', {
+        cursor: '00000000-0000-4000-8000-000000000012',
+        limit: 25,
+      });
+      expect(result).toEqual(page);
     });
 
     it('handles a request with no user (?? fallback)', async () => {

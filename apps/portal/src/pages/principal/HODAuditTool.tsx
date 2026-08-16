@@ -11,6 +11,7 @@ import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,20 +28,42 @@ interface OrphanedHOD {
   employee_number?: string;
 }
 
+interface OrphanedHODPage {
+  items: OrphanedHOD[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export default function HODAuditTool() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [assignments, setAssignments] = useState<Record<string, string>>({});
 
   // Find HODs without department assignments
-  const { data: orphanedHODs, isLoading } = useQuery({
+  const { data: orphanedPage, isLoading, error } = useQuery({
     queryKey: ["orphaned-hods", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await backendApi.get<OrphanedHOD[]>("/principal/orphaned-hods", {
-        params: { tenant_id: profile.tenant_id },
-      });
-      return data || [];
+      if (!profile?.tenant_id) {
+        return { items: [], total: 0, hasMore: false, nextCursor: null };
+      }
+      const items: OrphanedHOD[] = [];
+      let cursor: string | undefined;
+      let total = 0;
+      for (;;) {
+        const { data } = await backendApi.get<OrphanedHODPage>("/principal/orphaned-hods", {
+          params: { tenant_id: profile.tenant_id, limit: 100, ...(cursor ? { cursor } : {}) },
+        });
+        items.push(...data.items);
+        total = data.total;
+        if (!data.hasMore) {
+          return { items, total, hasMore: false, nextCursor: null };
+        }
+        if (!data.nextCursor || data.nextCursor === cursor) {
+          throw new Error("Invalid orphaned-HOD pagination cursor");
+        }
+        cursor = data.nextCursor;
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -115,7 +138,18 @@ export default function HODAuditTool() {
     return <LoadingSpinner size="lg" text="Checking for orphaned HODs..." />;
   }
 
-  const hasOrphans = orphanedHODs && orphanedHODs.length > 0;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="HOD audit unavailable"
+        message="The completeness check could not be verified. Please retry."
+      />
+    );
+  }
+
+  const orphanedHODs = orphanedPage?.items ?? [];
+  const hasOrphans = (orphanedPage?.total ?? 0) > 0;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -136,7 +170,7 @@ export default function HODAuditTool() {
           <Alert>
             <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             <AlertDescription>
-              Found {orphanedHODs.length} HOD(s) without department assignments.
+              Found {orphanedPage?.total ?? orphanedHODs.length} HOD(s) without department assignments.
               Assign them below to enable their HOD dashboard access.
             </AlertDescription>
           </Alert>

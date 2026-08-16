@@ -77,6 +77,25 @@ export class MiscStaffImportWriteService {
       throw new BadRequestException('Tenant has no organization defined');
     }
 
+    const existingStaff = await this.prisma.staff.findFirst({
+      where: { tenant_id: tenantId, user_id: dto.profileId, deleted_at: null },
+      select: { id: true },
+    });
+    if (existingStaff) {
+      return this.prisma.staff.update({
+        where: { id: existingStaff.id },
+        data: {
+          ...(dto.employeeNumber ? { staff_number: dto.employeeNumber } : {}),
+          ...(dto.specialization ? { designation: dto.specialization } : {}),
+          ...(dto.department !== undefined ? { department: dto.department } : {}),
+          ...(dto.hireDate ? { hire_date: new Date(dto.hireDate) } : {}),
+          ...(dto.qualification ? { qualifications: [dto.qualification] } : {}),
+          updated_at: new Date(),
+        },
+        select: { id: true, user_id: true, profile_id: true },
+      });
+    }
+
     // staff_number is minted (high-entropy fallback) + P2002-retried inside
     // the helper when dto.employeeNumber is absent — see misc-staff-record.helper.
     return createStaffRecordRow(

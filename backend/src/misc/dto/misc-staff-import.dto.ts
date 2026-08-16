@@ -2,11 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
+import { APP_ROLES, type AppRole, getStaffRoles } from '../../auth/app-roles';
 
 /** Query for the duplicate-email check. */
 export class StaffImportCheckEmailDto {
@@ -34,6 +36,11 @@ export class StaffImportCheckEmployeeNumberDto {
  * for backward compatibility with the existing portal payload (IDOR guard).
  */
 export class StaffImportProfileDto {
+  @ApiPropertyOptional({ enum: getStaffRoles(), default: APP_ROLES.TEACHER })
+  @IsOptional()
+  @IsIn(getStaffRoles())
+  role?: AppRole;
+
   @ApiPropertyOptional({
     format: 'uuid',
     description:

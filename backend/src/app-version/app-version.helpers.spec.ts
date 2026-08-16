@@ -51,7 +51,7 @@ describe('app-version.helpers', () => {
     });
     it('returns App Store URL for ios', () => {
       expect(defaultStoreUrl('ios')).toBe(
-        'https://apps.apple.com/app/brightpath/id0000000000',
+        'https://marketing-plum-sigma.vercel.app/download',
       );
     });
     it('returns Microsoft Store URL for windows', () => {
@@ -109,6 +109,77 @@ describe('app-version.helpers', () => {
       expect(result.minimumVersion).toBe('1.0.0');
     });
 
+    it.each([
+      ['APP_VERSION_ANDROID_CURRENT', 'v2.0.0'],
+      ['APP_VERSION_ANDROID_CURRENT', '2.0'],
+      ['APP_VERSION_ANDROID_MINIMUM', '2.x.0'],
+      ['APP_VERSION_ANDROID_MINIMUM', ''],
+    ])('rejects malformed policy setting %s=%s', (key, value) => {
+      const values = {
+        APP_VERSION_ANDROID_CURRENT: '2.0.0',
+        APP_VERSION_ANDROID_MINIMUM: '1.0.0',
+        [key]: value,
+      };
+      expect(() => getVersionConfig(mockConfig(values), 'android')).toThrow(
+        'strict MAJOR.MINOR.PATCH',
+      );
+    });
+
+    it('rejects a minimum newer than the current release', () => {
+      const config = mockConfig({
+        APP_VERSION_ANDROID_CURRENT: '2.4.9',
+        APP_VERSION_ANDROID_MINIMUM: '2.5.0',
+      });
+      expect(() => getVersionConfig(config, 'android')).toThrow(
+        'APP_VERSION_ANDROID_MINIMUM cannot exceed APP_VERSION_ANDROID_CURRENT',
+      );
+    });
+
+    it('requires both mobile versions in production', () => {
+      expect(() =>
+        getVersionConfig(mockConfig({ NODE_ENV: 'production' }), 'android'),
+      ).toThrow('are required in production');
+    });
+
+    it('rejects a missing or placeholder iOS listing in production', () => {
+      const base = {
+        NODE_ENV: 'production',
+        APP_VERSION_IOS_CURRENT: '3.1.0',
+        APP_VERSION_IOS_MINIMUM: '3.0.0',
+      };
+      expect(() => getVersionConfig(mockConfig(base), 'ios')).toThrow(
+        'real HTTPS apps.apple.com listing',
+      );
+      expect(() =>
+        getVersionConfig(
+          mockConfig({
+            ...base,
+            APP_STORE_URL_IOS:
+              'https://apps.apple.com/app/brightpath/id0000000000',
+          }),
+          'ios',
+        ),
+      ).toThrow('real HTTPS apps.apple.com listing');
+    });
+
+    it('preserves a valid production iOS policy and real listing', () => {
+      const result = getVersionConfig(
+        mockConfig({
+          NODE_ENV: 'production',
+          APP_VERSION_IOS_CURRENT: '3.1.0',
+          APP_VERSION_IOS_MINIMUM: '3.0.0',
+          APP_STORE_URL_IOS:
+            'https://apps.apple.com/ke/app/brightpath/id1234567890',
+        }),
+        'ios',
+      );
+      expect(result).toEqual({
+        currentVersion: '3.1.0',
+        minimumVersion: '3.0.0',
+        updateUrl: 'https://apps.apple.com/ke/app/brightpath/id1234567890',
+      });
+    });
+
     it('falls back to default store URL when APP_STORE_URL_* unset (windows)', () => {
       const result = getVersionConfig(mockConfig(), 'windows');
       expect(result.updateUrl).toBe(
@@ -164,24 +235,19 @@ describe('app-version.helpers', () => {
       expect(compareSemver('1.2.5', '1.2.4')).toBeGreaterThan(0);
     });
 
-    it('treats missing minor/patch as 0', () => {
-      expect(compareSemver('1', '1.0.0')).toBe(0);
-      expect(compareSemver('1.2', '1.2.0')).toBe(0);
-    });
+    it.each(['1', '1.2', '', '1.x.0', 'a.b.c', '01.2.3']) (
+      'rejects non-strict version %s',
+      (value) => {
+        expect(() => compareSemver(value, '1.0.0')).toThrow(
+          'strict MAJOR.MINOR.PATCH',
+        );
+      },
+    );
 
-    it('treats null/undefined as 0.0.0', () => {
-      expect(compareSemver(null as any, null as any)).toBe(0);
-      expect(compareSemver(undefined as any, '0.0.0')).toBe(0);
-    });
-
-    it('treats empty string as 0.0.0', () => {
-      expect(compareSemver('', '0.0.0')).toBe(0);
-      expect(compareSemver('', '0.0.1')).toBeLessThan(0);
-    });
-
-    it('treats non-numeric segments as 0', () => {
-      expect(compareSemver('1.x.0', '1.0.0')).toBe(0);
-      expect(compareSemver('a.b.c', '0.0.0')).toBe(0);
+    it('compares arbitrarily large numeric components without precision loss', () => {
+      expect(
+        compareSemver('9007199254740993.0.0', '9007199254740992.0.0'),
+      ).toBeGreaterThan(0);
     });
   });
 

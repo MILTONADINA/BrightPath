@@ -184,7 +184,7 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
-  it('queries the tenant-owning roles the signup path grants', async () => {
+  it('treats only governance-owner roles as resumable tenant ownership', async () => {
     setRoles(null, null);
 
     await service.initializeOrganization(
@@ -197,8 +197,9 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     const owningQuery = prisma.user_roles.findFirst.mock.calls[0][0] as {
       where: { role: { in: string[] } };
     };
-    expect(owningQuery.where.role.in).toEqual(
-      expect.arrayContaining(['owner', 'school_admin', 'admin']),
-    );
+    expect(owningQuery.where.role.in).toEqual(['owner', 'school_owner']);
+    expect(owningQuery.where.role.in).not.toContain('school_admin');
+    expect(owningQuery.where.role.in).not.toContain('admin');
+    expect(owningQuery.where.role.in).not.toContain('org_admin');
   });
 });

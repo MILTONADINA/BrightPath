@@ -43,7 +43,7 @@ describe('StaffCoreCrudService', () => {
             profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
             user_sessions: {
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-              create: jest.fn().mockResolvedValue({}),
+              upsert: jest.fn().mockResolvedValue({}),
             },
             $executeRaw: jest.fn().mockResolvedValue(0),
             $queryRaw: jest
@@ -207,12 +207,19 @@ describe('StaffCoreCrudService', () => {
           updated_at: expect.any(Date),
         }),
       });
-      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith({
+        where: {
+          user_id_session_token: {
+            user_id: 'user-1',
+            session_token: '__brightpath_revoke_all__',
+          },
+        },
+        create: expect.objectContaining({
           user_id: 'user-1',
           session_token: '__brightpath_revoke_all__',
           is_active: false,
         }),
+        update: expect.objectContaining({ is_active: false }),
       });
       // Teaching assignments are DEACTIVATED, never deleted (academic history).
       expect(prisma.subject_assignments.updateMany).toHaveBeenCalledWith({

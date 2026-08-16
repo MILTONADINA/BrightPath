@@ -3,6 +3,7 @@ import { UniversityWriteController } from './university-write.controller';
 import { UniversityWriteService } from './university-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('UniversityWriteController', () => {
   let controller: UniversityWriteController;
@@ -31,6 +32,19 @@ describe('UniversityWriteController', () => {
     expect(controller).toBeDefined();
   });
 
+  it('advertises only institution-wide roles for enrollment writes', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      UniversityWriteController.prototype.createEnrollment,
+    ) as UserRole[];
+
+    expect(roles).toHaveLength(4);
+    expect(roles).toContain(UserRole.ADMIN);
+    expect(roles).toContain(UserRole.REGISTRAR);
+    expect(roles).not.toContain(UserRole.DEAN);
+    expect(roles).not.toContain(UserRole.DEPARTMENT_CHAIR);
+  });
+
   it('createCourseOffering delegates with req.user.sub and dto', () => {
     service.createCourseOffering.mockReturnValue({ id: 'off-1' });
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
@@ -40,7 +54,7 @@ describe('UniversityWriteController', () => {
       semester: 1,
     } as never;
     controller.createCourseOffering(dto, req);
-    expect(service.createCourseOffering).toHaveBeenCalledWith('u-1', dto);
+    expect(service.createCourseOffering).toHaveBeenCalledWith('u-1', dto, []);
   });
 
   it('createEnrollment delegates with req.user.sub and dto', () => {
@@ -54,6 +68,6 @@ describe('UniversityWriteController', () => {
       registration_number: 'REG-1',
     } as never;
     controller.createEnrollment(dto, req);
-    expect(service.createEnrollment).toHaveBeenCalledWith('u-2', dto);
+    expect(service.createEnrollment).toHaveBeenCalledWith('u-2', dto, []);
   });
 });

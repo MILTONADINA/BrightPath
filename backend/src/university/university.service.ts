@@ -43,14 +43,14 @@ export class UniversityService {
   }
 
   // ---- Dean ----
-  getDeanStats(tenantId: string) {
-    return this.dashboard.getDeanStats(tenantId);
+  getDeanStats(tenantId: string, userId: string, roles: string[]) {
+    return this.dashboard.getDeanStats(tenantId, userId, roles);
   }
-  getDeanDepartments(tenantId: string) {
-    return this.dashboard.getDeanDepartments(tenantId);
+  getDeanDepartments(tenantId: string, userId: string, roles: string[]) {
+    return this.dashboard.getDeanDepartments(tenantId, userId, roles);
   }
-  getDeanCourseSections(tenantId: string) {
-    return this.dashboard.getDeanCourseSections(tenantId);
+  getDeanCourseSections(tenantId: string, userId: string, roles: string[]) {
+    return this.dashboard.getDeanCourseSections(tenantId, userId, roles);
   }
 
   // ---- Lecturer ----
@@ -131,13 +131,13 @@ export class UniversityService {
   deleteDepartment(tenantId: string, id: string) {
     return this.departments.deleteDepartment(tenantId, id);
   }
-  getDeptChairStats(tenantId: string) {
-    return this.departments.getDeptChairStats(tenantId);
+  getDeptChairStats(tenantId: string, userId: string, roles: string[]) {
+    return this.departments.getDeptChairStats(tenantId, userId, roles);
   }
-  getDeptCourses(tenantId: string) {
-    return this.departments.getDeptCourses(tenantId);
+  getDeptCourses(tenantId: string, userId: string, roles: string[]) {
+    return this.departments.getDeptCourses(tenantId, userId, roles);
   }
-  getDeptStaff(tenantId: string) {
-    return this.departments.getDeptStaff(tenantId);
+  getDeptStaff(tenantId: string, userId: string, roles: string[]) {
+    return this.departments.getDeptStaff(tenantId, userId, roles);
   }
 }

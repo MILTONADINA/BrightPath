@@ -61,14 +61,14 @@ export async function createOwnerPrincipalTransferRequest(
   );
 
   // Idempotency: a double-submit must not open competing pending approvals
-  // for the same source principal. There is no school column on the request,
-  // so the SOURCE is keyed by (tenant_id, from_principal_id, status:'pending').
+  // for the same school/source pair.
   // If one already awaits approval, return it instead of creating a second.
   const existingPending = await prisma.principal_transfer_requests.findFirst({
     where: {
       tenant_id: tenantId,
+      school_id: school.id,
       from_principal_id: fromPrincipalId,
-      status: 'pending',
+      status: { in: ['pending', 'scheduled'] },
     },
   });
   if (existingPending) return existingPending;
@@ -76,6 +76,7 @@ export async function createOwnerPrincipalTransferRequest(
   return prisma.principal_transfer_requests.create({
     data: {
       tenant_id: tenantId,
+      school_id: school.id,
       from_principal_id: fromPrincipalId,
       to_principal_id: dto.requestedPrincipalId,
       reason: dto.reason ?? 'Owner-initiated transfer',

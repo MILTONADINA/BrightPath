@@ -9,18 +9,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { NotificationService } from '../notifications/notification.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
+import { Prisma } from '@prisma/client';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
-  let prisma: {
-    tenant_subscription: {
-      findUnique: jest.Mock;
-      findMany: jest.Mock;
-      updateMany: jest.Mock;
-      update: jest.Mock;
-    };
-    tenant_settings: { findUnique: jest.Mock };
-  };
+  let prisma: any;
   let redis: {
     isAvailable: jest.Mock;
     del: jest.Mock;
@@ -38,6 +31,13 @@ describe('SubscriptionService', () => {
       tenant_settings: {
         findUnique: jest.fn().mockResolvedValue(null),
       },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      dunning_dispatches: {
+        create: jest.fn().mockResolvedValue({ id: 'dispatch-default' }),
+        findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
 
     redis = {
@@ -369,10 +369,19 @@ describe('SubscriptionService', () => {
       (prisma as any).user_roles = {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       };
-      // A prior notice exists today → the send is skipped.
-      (prisma as any).notifications = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'prior' }),
-      };
+      // A successful durable dispatch for this subscription episode suppresses
+      // another cron delivery independently of notification-row timestamps.
+      (prisma as any).dunning_dispatches.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('duplicate', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      (prisma as any).dunning_dispatches.findUnique.mockResolvedValueOnce({
+        id: 'prior-dispatch',
+        status: 'sent',
+        updated_at: new Date(),
+      });
       const lifecycle = (service as any).lifecycleService;
       const sendNotification = jest.fn().mockResolvedValue(undefined);
       (lifecycle as any).notificationService = { sendNotification };

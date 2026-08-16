@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  deanDepartments,
+  deanSections,
+  deanStats,
+} from './university-dean-dashboard.helper';
 
 @Injectable()
 export class UniversityDashboardService {
@@ -47,52 +52,20 @@ export class UniversityDashboardService {
     });
   }
 
-  async getDeanStats(tenantId: string) {
-    const [departmentsCount, lecturersCount, studentsCount, coursesCount] =
-      await Promise.all([
-        this.prisma.academic_departments.count({
-          where: { tenant_id: tenantId },
-        }),
-        this.prisma.staff.count({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            employee_type: 'teacher',
-          },
-        }),
-        this.prisma.students.count({
-          where: { tenant_id: tenantId, deleted_at: null },
-        }),
-        this.prisma.university_courses.count({
-          where: { tenant_id: tenantId },
-        }),
-      ]);
-    return {
-      departments: departmentsCount,
-      lecturers: lecturersCount,
-      students: studentsCount,
-      courses: coursesCount,
-    };
+  async getDeanStats(tenantId: string, userId: string, roles: string[]) {
+    return deanStats(this.prisma, tenantId, userId, roles);
   }
 
-  async getDeanDepartments(tenantId: string) {
-    return this.prisma.academic_departments.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, code: true, is_active: true },
-      take: 100,
-    });
+  async getDeanDepartments(tenantId: string, userId: string, roles: string[]) {
+    return deanDepartments(this.prisma, tenantId, userId, roles);
   }
 
-  async getDeanCourseSections(tenantId: string) {
-    return this.prisma.course_sections.findMany({
-      where: { tenant_id: tenantId },
-      include: {
-        university_courses: { select: { name: true, code: true } },
-        users: { select: { email: true } },
-      },
-      take: 10,
-      orderBy: { created_at: 'desc' },
-    });
+  async getDeanCourseSections(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+  ) {
+    return deanSections(this.prisma, tenantId, userId, roles);
   }
 
   async getLecturerStats(tenantId: string, userId: string) {

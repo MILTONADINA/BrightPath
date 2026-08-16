@@ -6,10 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  resolveTransferablePrincipalAssignment,
-  transferResolvedPrincipalAssignment,
-} from '../auth/principal-transfer-role.helper';
+import { decidePrincipalTransfer } from '../organization/principal-transfer-transition.helper';
 
 @Injectable()
 export class PlatformTransfersService {
@@ -94,69 +91,21 @@ export class PlatformTransfersService {
       );
     }
 
-    const newStatus = action === 'approve' ? 'approved' : 'rejected';
-
-    const sourceAssignment =
-      action === 'approve'
-        ? await resolveTransferablePrincipalAssignment(
-            this.prisma,
-            request.tenant_id,
-            request.from_principal_id,
-          )
-        : null;
-
-    await this.prisma.$transaction(async (tx) => {
-      // TOCTOU: the pending check above is advisory. Guard the flip atomically
-      // — updateMany where status:'pending'. count===0 => a concurrent review
-      // already claimed it between read and write -> 409, BEFORE the role swap
-      // (no double-review racing the role swap).
-      const claim = await tx.principal_transfer_requests.updateMany({
-        where: { id: requestId, status: 'pending' },
-        data: {
-          status: newStatus,
-          approved_by: reviewerId,
-          approved_at: new Date(),
-        },
-      });
-      if (claim.count === 0) {
-        throw new ConflictException(
-          'Transfer request has already been reviewed',
-        );
-      }
-
-      if (action === 'approve') {
-        await transferResolvedPrincipalAssignment(
-          tx,
-          request.tenant_id,
-          request.from_principal_id,
-          request.to_principal_id,
-          sourceAssignment!,
-        );
-
-        try {
-          await tx.$executeRaw`
-            INSERT INTO role_assignment_audit (tenant_id, user_id, role, action, granted_by, reason)
-            VALUES (
-              ${request.tenant_id}::uuid,
-              ${request.to_principal_id}::uuid,
-              ${sourceAssignment!.role},
-              'granted',
-              ${reviewerId}::uuid,
-              ${`Principal transfer approved: ${request.reason}`}
-            )
-          `;
-        } catch (e) {
-          this.logger.warn('Failed to record audit log', e);
-        }
-      }
-    });
+    const newStatus = await decidePrincipalTransfer(
+      this.prisma,
+      request,
+      reviewerId,
+      action === 'approve',
+    );
 
     return {
       success: true,
       status: newStatus,
       message:
-        action === 'approve'
-          ? 'Transfer approved - principal role has been transferred'
+        action === 'approve' && newStatus === 'scheduled'
+          ? 'Transfer approved and scheduled for its effective date'
+          : action === 'approve'
+            ? 'Transfer approved - principal role has been transferred'
           : 'Transfer rejected',
     };
   }

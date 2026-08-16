@@ -8,6 +8,7 @@ import {
   CreateCourseOfferingDto,
   CreateProgramEnrollmentDto,
 } from './dto/university-write.dto';
+import { assertTenantWideUniversityWriter } from './university-leader-scope.helper';
 
 /**
  * UniversityWriteService — tertiary write paths for the portal: create a
@@ -78,7 +79,12 @@ export class UniversityWriteService {
     if (!row) throw new NotFoundException('Student not found');
   }
 
-  async createCourseOffering(userId: string, dto: CreateCourseOfferingDto) {
+  async createCourseOffering(
+    userId: string,
+    dto: CreateCourseOfferingDto,
+    roles: string[],
+  ) {
+    assertTenantWideUniversityWriter(roles);
     const tenantId = await this.resolveTenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     await this.assertInTenant('courses', tenantId, dto.course_id, 'Course');
@@ -106,7 +112,12 @@ export class UniversityWriteService {
     });
   }
 
-  async createEnrollment(userId: string, dto: CreateProgramEnrollmentDto) {
+  async createEnrollment(
+    userId: string,
+    dto: CreateProgramEnrollmentDto,
+    roles: string[],
+  ) {
+    assertTenantWideUniversityWriter(roles);
     const tenantId = await this.resolveTenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     await this.assertLiveStudent(tenantId, dto.student_id);

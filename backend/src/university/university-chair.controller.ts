@@ -9,7 +9,7 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 const CHAIR_ROLES = [
   UserRole.ADMIN,
@@ -33,8 +33,12 @@ export class UniversityChairController {
     description: 'Dept chair stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptChairStats(@Req() req: Request) {
-    return this.universityService.getDeptChairStats(req.user?.tenant_id ?? '');
+  async getDeptChairStats(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptChairStats(
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('chair/courses')
@@ -45,8 +49,12 @@ export class UniversityChairController {
     description: 'Department courses returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptCourses(@Req() req: Request) {
-    return this.universityService.getDeptCourses(req.user?.tenant_id ?? '');
+  async getDeptCourses(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptCourses(
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('chair/staff')
@@ -57,7 +65,11 @@ export class UniversityChairController {
     description: 'Department staff returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptStaff(@Req() req: Request) {
-    return this.universityService.getDeptStaff(req.user?.tenant_id ?? '');
+  async getDeptStaff(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptStaff(
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 }

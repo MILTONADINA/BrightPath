@@ -351,6 +351,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeanStats(mockReq());
       expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual({ totalDepts: 5 });
     });
@@ -362,6 +364,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeanDepartments(mockReq());
       expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual([]);
     });
@@ -373,6 +377,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeanCourseSections(mockReq());
       expect(mockUniversityService.getDeanCourseSections).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual([]);
     });
@@ -538,6 +544,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeptChairStats(mockReq());
       expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual({ totalCourses: 12 });
     });
@@ -549,6 +557,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeptCourses(mockReq());
       expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual([]);
     });
@@ -560,6 +570,8 @@ describe('UniversityController', () => {
       const result = await controller.getDeptStaff(mockReq());
       expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
       expect(result).toEqual([]);
     });
@@ -711,13 +723,21 @@ describe('UniversityController', () => {
     it('getDeanStats with missing tenant_id', async () => {
       mockUniversityService.getDeanStats.mockResolvedValue({});
       await controller.getDeanStats(reqNoTenant());
-      expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith('');
+      expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith(
+        '',
+        'u1',
+        [],
+      );
     });
 
     it('getDeanDepartments with missing tenant_id', async () => {
       mockUniversityService.getDeanDepartments.mockResolvedValue([]);
       await controller.getDeanDepartments(reqNoTenant());
-      expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith('');
+      expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith(
+        '',
+        'u1',
+        [],
+      );
     });
 
     it('getDeanCourseSections with missing tenant_id', async () => {
@@ -725,6 +745,8 @@ describe('UniversityController', () => {
       await controller.getDeanCourseSections(reqNoTenant());
       expect(mockUniversityService.getDeanCourseSections).toHaveBeenCalledWith(
         '',
+        'u1',
+        [],
       );
     });
 
@@ -800,19 +822,31 @@ describe('UniversityController', () => {
     it('getDeptChairStats with missing tenant_id', async () => {
       mockUniversityService.getDeptChairStats.mockResolvedValue({});
       await controller.getDeptChairStats(reqNoTenant());
-      expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith('');
+      expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith(
+        '',
+        'u1',
+        [],
+      );
     });
 
     it('getDeptCourses with missing tenant_id', async () => {
       mockUniversityService.getDeptCourses.mockResolvedValue([]);
       await controller.getDeptCourses(reqNoTenant());
-      expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith('');
+      expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith(
+        '',
+        'u1',
+        [],
+      );
     });
 
     it('getDeptStaff with missing tenant_id', async () => {
       mockUniversityService.getDeptStaff.mockResolvedValue([]);
       await controller.getDeptStaff(reqNoTenant());
-      expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith('');
+      expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith(
+        '',
+        'u1',
+        [],
+      );
     });
   });
 
@@ -986,6 +1020,8 @@ describe('UniversityController', () => {
       await controller.getDeanStats(mockReq());
       expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
 
@@ -994,6 +1030,8 @@ describe('UniversityController', () => {
       await controller.getDeanDepartments(mockReq());
       expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
 
@@ -1002,6 +1040,8 @@ describe('UniversityController', () => {
       await controller.getDeanCourseSections(mockReq());
       expect(mockUniversityService.getDeanCourseSections).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
 
@@ -1066,6 +1106,8 @@ describe('UniversityController', () => {
       await controller.getDeptChairStats(mockReq());
       expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
 
@@ -1074,6 +1116,8 @@ describe('UniversityController', () => {
       await controller.getDeptCourses(mockReq());
       expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
 
@@ -1082,6 +1126,8 @@ describe('UniversityController', () => {
       await controller.getDeptStaff(mockReq());
       expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        [],
       );
     });
   });

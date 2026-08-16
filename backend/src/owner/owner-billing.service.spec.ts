@@ -325,8 +325,9 @@ describe('OwnerBillingService', () => {
         prisma.principal_transfer_requests.findFirst.mock.calls[0][0].where;
       expect(where).toEqual({
         tenant_id: T,
+        school_id: 's-1',
         from_principal_id: 'user-9',
-        status: 'pending',
+        status: { in: ['pending', 'scheduled'] },
       });
     });
   });

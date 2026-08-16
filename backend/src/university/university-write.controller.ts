@@ -20,8 +20,6 @@ const TERTIARY_WRITE_ROLES = [
   UserRole.VICE_CHANCELLOR,
   UserRole.DEPUTY_VICE_CHANCELLOR,
   UserRole.REGISTRAR,
-  UserRole.DEAN,
-  UserRole.DEPARTMENT_CHAIR,
 ] as const;
 
 /**
@@ -45,7 +43,11 @@ export class UniversityWriteController {
     @Body() dto: CreateCourseOfferingDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.createCourseOffering(req.user.sub, dto);
+    return this.service.createCourseOffering(
+      req.user.sub,
+      dto,
+      req.userRoles ?? [],
+    );
   }
 
   @Post('enrollments')
@@ -57,6 +59,10 @@ export class UniversityWriteController {
     @Body() dto: CreateProgramEnrollmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.createEnrollment(req.user.sub, dto);
+    return this.service.createEnrollment(
+      req.user.sub,
+      dto,
+      req.userRoles ?? [],
+    );
   }
 }

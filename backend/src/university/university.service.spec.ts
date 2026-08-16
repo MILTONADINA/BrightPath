@@ -956,7 +956,9 @@ describe('UniversityService', () => {
       mockPrismaService.students.count.mockResolvedValue(200);
       mockPrismaService.university_courses.count.mockResolvedValue(40);
 
-      const result = await service.getDeanStats(TENANT);
+      const result = await service.getDeanStats(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(result.departments).toBe(5);
       expect(result.lecturers).toBe(20);
@@ -973,7 +975,9 @@ describe('UniversityService', () => {
       const depts = [{ id: 'd1', name: 'CS', code: 'CS', is_active: true }];
       mockPrismaService.academic_departments.findMany.mockResolvedValue(depts);
 
-      const result = await service.getDeanDepartments(TENANT);
+      const result = await service.getDeanDepartments(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(result).toEqual(depts);
     });
@@ -992,7 +996,9 @@ describe('UniversityService', () => {
         },
       ]);
 
-      const result = await service.getDeanCourseSections(TENANT);
+      const result = await service.getDeanCourseSections(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(result).toHaveLength(1);
       expect(result[0].university_courses.name).toBe('Algo');
@@ -1257,7 +1263,9 @@ describe('UniversityService', () => {
       mockPrismaService.staff.count.mockResolvedValue(10);
       mockPrismaService.students.count.mockResolvedValue(150);
 
-      const result = await service.getDeptChairStats(TENANT);
+      const result = await service.getDeptChairStats(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(result.courses).toBe(30);
       expect(result.sections).toBe(12); // real course_sections count
@@ -1284,7 +1292,9 @@ describe('UniversityService', () => {
         },
       ]);
 
-      const result = await service.getDeptCourses(TENANT);
+      const result = await service.getDeptCourses(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(
         mockPrismaService.university_courses.findMany,
@@ -1310,7 +1320,9 @@ describe('UniversityService', () => {
         { id: 's1', user_id: 'u1', users: { email: 'prof@uni.edu' } },
       ]);
 
-      const result = await service.getDeptStaff(TENANT);
+      const result = await service.getDeptStaff(TENANT, 'admin-user', [
+        'admin',
+      ]);
 
       expect(result).toHaveLength(1);
       expect(result[0].users.email).toBe('prof@uni.edu');

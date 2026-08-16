@@ -10,17 +10,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 const DVC_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEPUTY_VICE_CHANCELLOR,
 ] as const;
-const DEAN_ROLES = [
-  ...DVC_ROLES,
-  UserRole.DEAN,
-  UserRole.ASSOCIATE_DEAN,
-] as const;
+const DEAN_ROLES = [...DVC_ROLES, UserRole.DEAN] as const;
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -46,8 +43,12 @@ export class UniversityDashboardController {
   @ApiOperation({ summary: 'Get Dean dashboard statistics' })
   @ApiResponse({ status: 200, description: 'Dean stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanStats(@Req() req: Request) {
-    return this.universityService.getDeanStats(req.user?.tenant_id ?? '');
+  async getDeanStats(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeanStats(
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('dean/departments')
@@ -58,8 +59,12 @@ export class UniversityDashboardController {
     description: 'Dean departments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanDepartments(@Req() req: Request) {
-    return this.universityService.getDeanDepartments(req.user?.tenant_id ?? '');
+  async getDeanDepartments(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeanDepartments(
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('dean/sections')
@@ -70,9 +75,11 @@ export class UniversityDashboardController {
     description: 'Dean course sections returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanCourseSections(@Req() req: Request) {
+  async getDeanCourseSections(@Req() req: AuthenticatedRequest) {
     return this.universityService.getDeanCourseSections(
-      req.user?.tenant_id ?? '',
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
     );
   }
 

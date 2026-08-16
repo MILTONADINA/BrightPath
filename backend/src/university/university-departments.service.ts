@@ -4,6 +4,11 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  chairCourses,
+  chairStaff,
+  chairStats,
+} from './university-chair-dashboard.helper';
 
 @Injectable()
 export class UniversityDepartmentsService {
@@ -102,62 +107,15 @@ export class UniversityDepartmentsService {
     return { success: true, message: 'Department deleted successfully' };
   }
 
-  async getDeptChairStats(tenantId: string) {
-    const [courses, sections, staff, students] = await Promise.all([
-      // Chair dashboard operates on university_courses (course_sections.course_id
-      // FKs there); counting prisma.courses reported a different table's rows.
-      this.prisma.university_courses.count({ where: { tenant_id: tenantId } }),
-      this.prisma.course_sections.count({ where: { tenant_id: tenantId } }),
-      this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-    ]);
-    return { courses, sections, staff, students };
+  async getDeptChairStats(tenantId: string, userId: string, roles: string[]) {
+    return chairStats(this.prisma, tenantId, userId, roles);
   }
 
-  async getDeptCourses(tenantId: string) {
-    // Read university_courses so the id the UI hands back to createCourseSection
-    // resolves against the same table university-chair-sections validates against
-    // (course_sections.course_id FKs university_courses). Reading prisma.courses
-    // returned ids from a disjoint UUID space → Create Section 404'd every time.
-    return this.prisma.university_courses.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { code: 'asc' },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        credits: true,
-        is_active: true,
-        // StaffAllocationTab renders per-course sections; without the include the
-        // Sections column was always empty.
-        course_sections: {
-          select: {
-            id: true,
-            section_number: true,
-            status: true,
-            current_enrollment: true,
-            max_enrollment: true,
-            instructor_id: true,
-          },
-        },
-      },
-      take: 100,
-    });
+  async getDeptCourses(tenantId: string, userId: string, roles: string[]) {
+    return chairCourses(this.prisma, tenantId, userId, roles);
   }
 
-  async getDeptStaff(tenantId: string) {
-    return this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
-      select: { id: true, user_id: true, users: { select: { email: true } } },
-      take: 100,
-    });
+  async getDeptStaff(tenantId: string, userId: string, roles: string[]) {
+    return chairStaff(this.prisma, tenantId, userId, roles);
   }
 }

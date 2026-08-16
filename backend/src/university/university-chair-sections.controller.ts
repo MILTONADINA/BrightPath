@@ -17,7 +17,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -53,8 +53,11 @@ export class UniversityChairSectionsController {
   @ApiResponse({ status: 201, description: 'Section created' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Course not found for tenant' })
-  createSection(@Body() dto: CreateChairSectionDto, @Req() req: Request) {
-    return this.service.createSection(req.user?.sub ?? '', dto);
+  createSection(
+    @Body() dto: CreateChairSectionDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.createSection(req.user.sub, dto, req.userRoles ?? []);
   }
 
   @Patch('chair/sections/:sectionId')
@@ -69,8 +72,13 @@ export class UniversityChairSectionsController {
   updateSection(
     @Param('sectionId', ParseUUIDPipe) sectionId: string,
     @Body() dto: UpdateChairSectionDto,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.updateSection(req.user?.sub ?? '', sectionId, dto);
+    return this.service.updateSection(
+      req.user.sub,
+      sectionId,
+      dto,
+      req.userRoles ?? [],
+    );
   }
 }

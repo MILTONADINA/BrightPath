@@ -9,6 +9,11 @@ import {
   UpdateChairSectionDto,
 } from './dto/university-chair-sections.dto';
 import { assertInstructorInTenant } from './university-fk-guards';
+import {
+  courseDepartmentScopeWhere,
+  resolveUniversityLeaderScope,
+  sectionDepartmentScopeWhere,
+} from './university-leader-scope.helper';
 
 /**
  * UniversityChairSectionsService — create/update course_sections for the
@@ -31,12 +36,26 @@ export class UniversityChairSectionsService {
     return profile.tenant_id;
   }
 
-  async createSection(userId: string, dto: CreateChairSectionDto) {
+  async createSection(
+    userId: string,
+    dto: CreateChairSectionDto,
+    roles: string[],
+  ) {
     const tenantId = await this.resolveTenant(userId);
+    const scope = await resolveUniversityLeaderScope(
+      this.prisma,
+      tenantId,
+      userId,
+      roles,
+    );
 
     // The section's course must exist within the caller's tenant.
     const course = await this.prisma.university_courses.findFirst({
-      where: { id: dto.courseId, tenant_id: tenantId },
+      where: {
+        id: dto.courseId,
+        tenant_id: tenantId,
+        ...courseDepartmentScopeWhere(scope),
+      },
       select: { id: true },
     });
     if (!course) {
@@ -71,12 +90,23 @@ export class UniversityChairSectionsService {
     userId: string,
     sectionId: string,
     dto: UpdateChairSectionDto,
+    roles: string[],
   ) {
     const tenantId = await this.resolveTenant(userId);
+    const scope = await resolveUniversityLeaderScope(
+      this.prisma,
+      tenantId,
+      userId,
+      roles,
+    );
 
     // Tenant-scope the section before mutating it (guards against IDOR).
     const existing = await this.prisma.course_sections.findFirst({
-      where: { id: sectionId, tenant_id: tenantId },
+      where: {
+        id: sectionId,
+        tenant_id: tenantId,
+        ...sectionDepartmentScopeWhere(scope),
+      },
       select: { id: true },
     });
     if (!existing) {

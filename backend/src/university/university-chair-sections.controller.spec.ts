@@ -35,10 +35,15 @@ describe('UniversityChairSectionsController', () => {
 
   it('createSection forwards sub and dto', () => {
     service.createSection.mockReturnValue({ id: 'sec-1' });
-    const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+    const req = {
+      user: { sub: 'u-1', tenant_id: 't-1' },
+      userRoles: ['department_chair'],
+    } as never;
     const dto = { courseId: 'c-1', code: 'A' } as never;
     controller.createSection(dto, req);
-    expect(service.createSection).toHaveBeenCalledWith('u-1', dto);
+    expect(service.createSection).toHaveBeenCalledWith('u-1', dto, [
+      'department_chair',
+    ]);
   });
 
   it('createSection defaults sub to empty when absent', () => {
@@ -46,7 +51,7 @@ describe('UniversityChairSectionsController', () => {
     const req = { user: {} } as never;
     const dto = { courseId: 'c-2' } as never;
     controller.createSection(dto, req);
-    expect(service.createSection).toHaveBeenCalledWith('', dto);
+    expect(service.createSection).toHaveBeenCalledWith(undefined, dto, []);
   });
 
   it('updateSection forwards sub, sectionId and dto', () => {
@@ -54,6 +59,6 @@ describe('UniversityChairSectionsController', () => {
     const req = { user: { sub: 'u-3', tenant_id: 't-3' } } as never;
     const dto = { instructorId: 'i-3' } as never;
     controller.updateSection('sec-3', dto, req);
-    expect(service.updateSection).toHaveBeenCalledWith('u-3', 'sec-3', dto);
+    expect(service.updateSection).toHaveBeenCalledWith('u-3', 'sec-3', dto, []);
   });
 });

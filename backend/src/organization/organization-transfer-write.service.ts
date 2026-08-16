@@ -8,10 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  resolveTransferablePrincipalAssignment,
-  transferResolvedPrincipalAssignment,
-} from '../auth/principal-transfer-role.helper';
+import { decidePrincipalTransfer } from './principal-transfer-transition.helper';
 
 /**
  * Caller-tenant principal-transfer-request decisions, backed by the existing
@@ -78,62 +75,25 @@ export class OrganizationTransferWriteService {
       );
     }
 
-    const newStatus = approved ? 'approved' : 'rejected';
-
-    const sourceAssignment = approved
-      ? await resolveTransferablePrincipalAssignment(
-          this.prisma,
-          tenantId,
-          request.from_principal_id,
-        )
-      : null;
-
-    // TOCTOU: the pending check above is advisory only. Move the real guard
-    // INTO the tx as a compare-and-set keyed on the source state — updateMany
-    // where status:'pending'. count===0 => a concurrent approve/reject already
-    // claimed it between read and write -> 409 (no double role swap). The
-    // user_roles mutation runs ONLY after this single winning claim.
+    let status: 'approved' | 'scheduled' | 'rejected';
     try {
-      await this.prisma.$transaction(async (tx) => {
-        const claim = await tx.principal_transfer_requests.updateMany({
-          where: { id: requestId, tenant_id: tenantId, status: 'pending' },
-          data: {
-            status: newStatus,
-            approved_by: reviewerId,
-            approved_at: new Date(),
-            updated_at: new Date(),
-          },
-        });
-        if (claim.count === 0) {
-          throw new ConflictException(
-            'Transfer request has already been decided',
-          );
-        }
-
-        if (approved) {
-          await transferResolvedPrincipalAssignment(
-            tx,
-            tenantId,
-            request.from_principal_id,
-            request.to_principal_id,
-            sourceAssignment!,
-          );
-        }
-      });
-    } catch (e) {
-      // A unique-constraint collision (e.g. the target user_role created by a
-      // racing winner) also means we lost the race -> 409, not a 500.
+      status = await decidePrincipalTransfer(
+        this.prisma,
+        { ...request, tenant_id: tenantId },
+        reviewerId,
+        approved,
+      );
+    } catch (error) {
       if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
       ) {
         throw new ConflictException(
           'Transfer request has already been decided',
         );
       }
-      throw e;
+      throw error;
     }
-
-    return { success: true, status: newStatus };
+    return { success: true, status };
   }
 }

@@ -15,6 +15,7 @@ export interface DunningTenantDeps {
   logger: Logger;
   sendDunningNotification: (
     tenantId: string,
+    episodeAt: Date,
     daysPastDue: number,
     level: DunningLevel,
     cfg: { emailEnabled: boolean; smsEnabled: boolean; inAppEnabled: boolean },
@@ -66,6 +67,7 @@ export async function processDunningForTenant(
   );
   await deps.sendDunningNotification(
     sub.tenant_id,
+    sub.current_period_end,
     daysPastDue,
     step.level,
     cfg,

@@ -78,7 +78,11 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     });
     // CAS guard keyed on the pending source state.
     expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
-      where: { id: 'r1', status: 'pending' },
+      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      data: expect.objectContaining({ status: 'activating' }),
+    });
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
+      where: { id: 'r1', tenant_id: 't1', status: 'activating' },
       data: expect.objectContaining({ status: 'approved' }),
     });
     expect(tx.user_roles.deleteMany).toHaveBeenCalledTimes(1);
@@ -238,7 +242,11 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ is_future: false }])
+        .mockResolvedValueOnce([{ id: 'school-claimed' }])
+        .mockResolvedValueOnce([]),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));

@@ -11,14 +11,15 @@ import {
   Req,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Observable, merge, interval } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { EMPTY, Observable, merge, interval } from 'rxjs';
+import { finalize, map } from 'rxjs/operators';
 import { Request } from 'express';
 import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { EventsService } from './events.service';
+import { trackSseConnection } from './sse-connection-lifecycle.helper';
 import { Public } from '../auth/public.decorator';
 import { MustChangePasswordGuard } from '../auth/must-change-password.guard';
 import { MfaPolicyGuard } from '../auth/mfa-policy.guard';
@@ -103,6 +104,10 @@ export class EventsGateway {
     @Query('token') token: string,
     @Req() req: Request,
   ): Promise<Observable<MessageEvent>> {
+    const connection = trackSseConnection(req, (clientId) => {
+      this.eventsService.unsubscribe(clientId);
+      this.logger.log(`SSE connection closed: client=${clientId}`);
+    });
     // Validate the JWT token manually
     if (!token) {
       throw new UnauthorizedException('Missing token query parameter');
@@ -176,8 +181,10 @@ export class EventsGateway {
     if (!tenantId) {
       throw new UnauthorizedException('User has no tenant association');
     }
+    if (connection.disconnected) return EMPTY;
 
     const clientId = randomUUID();
+    connection.attach(clientId);
     this.logger.log(
       `SSE connection established: client=${clientId} user=${userId} tenant=${tenantId}`,
     );
@@ -198,13 +205,7 @@ export class EventsGateway {
       ),
     );
 
-    // Clean up when the client disconnects
-    req.on('close', () => {
-      this.eventsService.unsubscribe(clientId);
-      this.logger.log(`SSE connection closed: client=${clientId}`);
-    });
-
-    return merge(events$, heartbeat$);
+    return merge(events$, heartbeat$).pipe(finalize(connection.cleanup));
   }
 
   /**
@@ -221,7 +222,7 @@ export class EventsGateway {
    * declared roles — without disturbing the @Public() SSE `stream` path above.
    */
   @UseGuards(SupabaseGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN)
   @SkipSubscription()
   @Get('stats')
   @ApiBearerAuth()

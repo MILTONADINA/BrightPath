@@ -420,6 +420,50 @@ describe('EventsGateway', () => {
       );
     });
 
+    it('does not register a client when disconnect wins asynchronous authentication', async () => {
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
+      let resolvePrincipal!: (value: {
+        sub: string;
+        tenant_id: string;
+      }) => void;
+      mockPrincipalValidator.validate.mockReturnValue(
+        new Promise((resolve) => {
+          resolvePrincipal = resolve;
+        }),
+      );
+      const req = createMockRequest() as Request & {
+        __listeners: Record<string, Function[]>;
+      };
+
+      const pending = gateway.stream('valid-token', req);
+      const closeHandlers = req.__listeners.close;
+      expect(closeHandlers).toBeDefined();
+      expect(closeHandlers).not.toHaveLength(0);
+      closeHandlers[0]();
+      resolvePrincipal({ sub: 'user-1', tenant_id: 'tenant-after-close-tag' });
+      const result = await pending;
+
+      expect(result).toBeDefined();
+      expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+      expect(mockEventsService.unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('cleans up the registered client when the observable is torn down', async () => {
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
+      mockEventsService.subscribe.mockReturnValue(
+        new (require('rxjs').Observable)(() => undefined),
+      );
+      const result = await gateway.stream('valid-token', createMockRequest());
+      const subscription = result.subscribe();
+      subscription.unsubscribe();
+      expect(mockEventsService.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(mockEventsService.unsubscribe).toHaveBeenCalledWith(
+        expect.any(String),
+      );
+    });
+
     it('should validate the canonical principal with the token payload', async () => {
       setConfig();
       const payload = authedPayload({ sub: 'specific-user-id' });
@@ -620,13 +664,12 @@ describe('EventsGateway', () => {
       expect(guards).toContain(RolesGuard);
     });
 
-    it('declares ADMIN + PLATFORM_ADMIN as the required roles on getStats (R5-17)', () => {
+    it('restricts global connection statistics to PLATFORM_ADMIN', () => {
       const roles: unknown[] =
         Reflect.getMetadata(ROLES_KEY, gateway.getStats) ?? [];
 
-      expect(roles).toEqual(
-        expect.arrayContaining([UserRole.ADMIN, UserRole.PLATFORM_ADMIN]),
-      );
+      expect(roles).toEqual([UserRole.PLATFORM_ADMIN]);
+      expect(roles).not.toContain(UserRole.ADMIN);
     });
 
     it('getStats is NOT @Public — auth must be required (R5-17)', () => {

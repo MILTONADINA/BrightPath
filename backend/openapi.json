@@ -400,6 +400,23 @@
             "required": true,
             "in": "query",
             "schema": {
+              "enum": [
+                "max_students",
+                "max_staff",
+                "max_classes",
+                "sms_messages",
+                "email_messages",
+                "whatsapp_messages",
+                "storage_gb",
+                "api_calls",
+                "email_sends",
+                "bulk_imports",
+                "reports_generated",
+                "ai_messages",
+                "ai_homework",
+                "ai_translations",
+                "sms_sent"
+              ],
               "type": "string"
             }
           },
@@ -467,6 +484,23 @@
             "required": true,
             "in": "query",
             "schema": {
+              "enum": [
+                "max_students",
+                "max_staff",
+                "max_classes",
+                "sms_messages",
+                "email_messages",
+                "whatsapp_messages",
+                "storage_gb",
+                "api_calls",
+                "email_sends",
+                "bulk_imports",
+                "reports_generated",
+                "ai_messages",
+                "ai_homework",
+                "ai_translations",
+                "sms_sent"
+              ],
               "type": "string"
             }
           }
@@ -640,6 +674,14 @@
         "parameters": [
           {
             "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
             "required": true,
             "in": "query",
             "schema": {
@@ -3644,6 +3686,52 @@
         ]
       }
     },
+    "/api/v1/user-roles/{id}/account": {
+      "put": {
+        "operationId": "UserRolesController_updateAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile and roles updated"
+          },
+          "401": {
+            "description": "Recent re-authentication required"
+          },
+          "403": {
+            "description": "Forbidden role change"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Atomically update a user's profile and roles",
+        "tags": [
+          "User Roles"
+        ]
+      }
+    },
     "/api/v1/profiles/{id}": {
       "put": {
         "operationId": "ProfilesController_update",
@@ -3688,6 +3776,56 @@
           }
         ],
         "summary": "Update a user's profile (tenant-scoped)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/profiles-with-roles/page": {
+      "get": {
+        "operationId": "UsersProfilePagesController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Search a keyset page of tenant profiles with roles",
         "tags": [
           "Users"
         ]
@@ -5954,7 +6092,24 @@
       },
       "get": {
         "operationId": "AcademicProgramsCoursesController_findAllPrograms",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of programs"
@@ -8938,21 +9093,26 @@
           },
           {
             "name": "invoiceId",
-            "required": false,
+            "required": true,
             "in": "query",
-            "description": "Restrict to a single invoice id",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "limit",
-            "required": false,
+            "required": true,
             "in": "query",
-            "description": "Max rows (1-100)",
             "schema": {
-              "default": 20,
-              "type": "number"
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -19760,6 +19920,22 @@
               "example": 30,
               "type": "number"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -19817,6 +19993,22 @@
             "required": true,
             "in": "path",
             "description": "Student UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -19904,49 +20096,21 @@
         "operationId": "CounselingController_findAll",
         "parameters": [
           {
-            "name": "studentId",
+            "name": "limit",
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
             }
           },
           {
-            "name": "counselorId",
+            "name": "cursor",
             "required": false,
             "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "sessionType",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "startDate",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "endDate",
-            "required": true,
-            "in": "query",
+            "description": "Last session UUID from the prior page",
             "schema": {
               "type": "string"
             }
@@ -20049,6 +20213,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last session UUID from the prior page",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -20076,6 +20260,26 @@
             "required": true,
             "in": "path",
             "description": "Counselor (staff) UUID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last session UUID from the prior page",
             "schema": {
               "type": "string"
             }
@@ -23707,7 +23911,7 @@
         },
         "responses": {
           "201": {
-            "description": "Vehicle created"
+            "description": ""
           }
         },
         "security": [
@@ -23755,7 +23959,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List of vehicles"
+            "description": ""
           }
         },
         "security": [
@@ -23785,7 +23989,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Vehicle details"
+            "description": ""
           }
         },
         "security": [
@@ -23823,7 +24027,7 @@
         },
         "responses": {
           "200": {
-            "description": "Vehicle updated"
+            "description": ""
           }
         },
         "security": [
@@ -23851,7 +24055,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Vehicle deleted"
+            "description": ""
           }
         },
         "security": [
@@ -24042,7 +24246,7 @@
         },
         "responses": {
           "201": {
-            "description": "Route created"
+            "description": ""
           }
         },
         "security": [
@@ -24050,7 +24254,6 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a transport route",
         "tags": [
           "Transport"
         ]
@@ -24077,7 +24280,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List of routes"
+            "description": ""
           }
         },
         "security": [
@@ -24085,7 +24288,6 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List all routes",
         "tags": [
           "Transport"
         ]
@@ -24100,14 +24302,13 @@
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Route details"
+            "description": ""
           }
         },
         "security": [
@@ -24115,7 +24316,6 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get route by ID",
         "tags": [
           "Transport"
         ]
@@ -24128,7 +24328,6 @@
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
@@ -24145,7 +24344,7 @@
         },
         "responses": {
           "200": {
-            "description": "Route updated"
+            "description": ""
           }
         },
         "security": [
@@ -24153,7 +24352,6 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Update a route",
         "tags": [
           "Transport"
         ]
@@ -24166,14 +24364,13 @@
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Route deleted"
+            "description": ""
           }
         },
         "security": [
@@ -24181,7 +24378,6 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Delete a route",
         "tags": [
           "Transport"
         ]
@@ -25857,6 +26053,22 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -26013,6 +26225,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -26157,6 +26385,22 @@
           },
           {
             "name": "toDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
             "required": false,
             "in": "query",
             "schema": {
@@ -26327,6 +26571,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -26475,6 +26735,14 @@
             "in": "query",
             "schema": {
               "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -26839,6 +27107,22 @@
       "get": {
         "operationId": "BoardingWardenController_listAllocations",
         "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "status",
             "required": false,
@@ -27587,7 +27871,7 @@
         },
         "responses": {
           "201": {
-            "description": "Counseling session created"
+            "description": ""
           }
         },
         "security": [
@@ -27646,7 +27930,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List of counseling sessions"
+            "description": ""
           }
         },
         "security": [
@@ -27686,7 +27970,7 @@
         },
         "responses": {
           "200": {
-            "description": "Counseling session updated"
+            "description": ""
           }
         },
         "security": [
@@ -30355,9 +30639,6 @@
         "responses": {
           "200": {
             "description": "Activities statistics"
-          },
-          "401": {
-            "description": "Unauthorized"
           }
         },
         "security": [
@@ -30378,9 +30659,6 @@
         "responses": {
           "200": {
             "description": "Sports statistics"
-          },
-          "401": {
-            "description": "Unauthorized"
           }
         },
         "security": [
@@ -30401,9 +30679,6 @@
         "responses": {
           "200": {
             "description": "List of sports teams"
-          },
-          "401": {
-            "description": "Unauthorized"
           }
         },
         "security": [
@@ -33888,7 +34163,29 @@
     "/api/v1/organization/onboarding-status": {
       "get": {
         "operationId": "OrganizationOnboardingController_getTenantOnboardingStatus",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id returned as nextCursor by the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Onboarding status returned successfully"
@@ -36093,7 +36390,72 @@
     "/api/v1/platform/transfer-requests": {
       "get": {
         "operationId": "PlatformAdminController_getTransferRequests",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Pending review queue or already-reviewed history",
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": [
+                "pending",
+                "reviewed"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -38464,6 +38826,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -38699,6 +39077,22 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -41152,6 +41546,88 @@
         ]
       }
     },
+    "/api/v1/university/chair/courses/page": {
+      "get": {
+        "operationId": "UniversityChairController_getDeptCoursesPage",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a keyset page of department courses",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/chair/staff/page": {
+      "get": {
+        "operationId": "UniversityChairController_getDeptStaffPage",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a keyset page of department staff",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/chair/sections": {
       "post": {
         "operationId": "UniversityChairSectionsController_createSection",
@@ -41558,6 +42034,301 @@
         "summary": "Assign an invigilator to a tertiary exam slot",
         "tags": [
           "University"
+        ]
+      }
+    },
+    "/api/v1/university/structure/faculties": {
+      "get": {
+        "operationId": "UniversityStructurePagesController_faculties",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a keyset page of active faculties",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/structure/departments": {
+      "get": {
+        "operationId": "UniversityStructurePagesController_departments",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a keyset page of active departments",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/timetables/options/classes": {
+      "get": {
+        "operationId": "TimetableOptionsController_classes",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Paginated class options for timetable editing",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/options/subjects": {
+      "get": {
+        "operationId": "TimetableOptionsController_subjects",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Paginated subject options for timetable editing",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/options/teachers": {
+      "get": {
+        "operationId": "TimetableOptionsController_teachers",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Paginated teacher options for timetable editing",
+        "tags": [
+          "Timetables"
         ]
       }
     },
@@ -42540,6 +43311,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -42749,6 +43528,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -42839,6 +43626,22 @@
           },
           {
             "name": "lowStock",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
             "required": true,
             "in": "query",
             "schema": {
@@ -43772,6 +44575,26 @@
         ]
       }
     },
+    "/api/v1/hod/capabilities": {
+      "get": {
+        "operationId": "HodController_capabilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve delegated HOD capabilities",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
     "/api/v1/hod/department/{id}": {
       "get": {
         "operationId": "HodController_findDepartment",
@@ -44100,54 +44923,6 @@
         ]
       }
     },
-    "/api/v1/hod/announcements": {
-      "get": {
-        "operationId": "HodDelegationsController_findAnnouncements",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List department announcements",
-        "tags": [
-          "HOD"
-        ]
-      },
-      "post": {
-        "operationId": "HodDelegationsController_createAnnouncement",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateHodAnnouncementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a department announcement",
-        "tags": [
-          "HOD"
-        ]
-      }
-    },
     "/api/v1/hod/department/{id}/courses": {
       "get": {
         "operationId": "HodAnalyticsController_coursesDetailed",
@@ -44323,6 +45098,72 @@
           }
         ],
         "summary": "Richer staff profile cards for a department",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/announcements": {
+      "get": {
+        "operationId": "HodAnnouncementsController_find",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List department announcements",
+        "tags": [
+          "HOD"
+        ]
+      },
+      "post": {
+        "operationId": "HodAnnouncementsController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHodAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a governed department announcement",
         "tags": [
           "HOD"
         ]
@@ -50919,7 +51760,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Channels (empty until backed)"
+            "description": "Configured channel metadata"
           }
         },
         "security": [
@@ -51059,7 +51900,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Browse a tenant-scoped table (paginated)",
+        "summary": "Browse a safely scoped platform table",
         "tags": [
           "Admin DB Browser"
         ]
@@ -54242,7 +55083,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Assign a class teacher to a named class",
+        "summary": "Assign a class teacher to an active class section",
         "tags": [
           "Imports"
         ]
@@ -54736,7 +55577,24 @@
         "properties": {
           "counterKey": {
             "type": "string",
-            "description": "Usage counter key to increment"
+            "description": "Usage counter key to increment",
+            "enum": [
+              "max_students",
+              "max_staff",
+              "max_classes",
+              "sms_messages",
+              "email_messages",
+              "whatsapp_messages",
+              "storage_gb",
+              "api_calls",
+              "email_sends",
+              "bulk_imports",
+              "reports_generated",
+              "ai_messages",
+              "ai_homework",
+              "ai_translations",
+              "sms_sent"
+            ]
           },
           "incrementBy": {
             "type": "number",
@@ -55712,10 +56570,6 @@
           "newPassword": {
             "type": "string",
             "description": "New password to apply after password-policy validation"
-          },
-          "currentSessionId": {
-            "type": "string",
-            "description": "Current session ID to keep alive while terminating others"
           }
         },
         "required": [
@@ -55844,6 +56698,43 @@
         "required": [
           "user_id",
           "role"
+        ]
+      },
+      "UpdateUserAccountDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "Full name",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number",
+            "maxLength": 20
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant enforced from JWT"
+          },
+          "roles": {
+            "description": "Complete desired role list for the user",
+            "example": [
+              "teacher",
+              "hod"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "roles"
         ]
       },
       "SetUserRolesDto": {
@@ -56087,7 +56978,10 @@
         "properties": {
           "method": {
             "type": "string",
-            "description": "MFA method (e.g. totp, sms)",
+            "description": "MFA method",
+            "enum": [
+              "totp"
+            ],
             "default": "totp"
           }
         },
@@ -56540,11 +57434,6 @@
       "CreateAcademicYearDto": {
         "type": "object",
         "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant ID",
-            "format": "uuid"
-          },
           "name": {
             "type": "string",
             "description": "Academic year name",
@@ -56574,7 +57463,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "name",
           "start_date",
           "end_date",
@@ -57050,6 +57938,10 @@
             ],
             "example": "core"
           },
+          "department_id": {
+            "type": "string",
+            "description": "Owning academic department UUID"
+          },
           "is_active": {
             "type": "boolean",
             "description": "Whether the subject is active",
@@ -57086,6 +57978,10 @@
               "elective",
               "co-curricular"
             ]
+          },
+          "department_id": {
+            "type": "string",
+            "description": "Owning academic department UUID"
           },
           "is_active": {
             "type": "boolean",
@@ -57488,8 +58384,7 @@
             "enum": [
               "email",
               "sms",
-              "whatsapp",
-              "in_app"
+              "whatsapp"
             ],
             "default": "email"
           },
@@ -58212,8 +59107,14 @@
           },
           "channels": {
             "type": "array",
+            "maxItems": 1,
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "email",
+                "sms",
+                "whatsapp"
+              ]
             }
           },
           "is_enabled": {
@@ -58248,8 +59149,14 @@
           },
           "channels": {
             "type": "array",
+            "maxItems": 1,
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "email",
+                "sms",
+                "whatsapp"
+              ]
             }
           },
           "is_enabled": {
@@ -62093,17 +63000,6 @@
           "parent_notified": {
             "type": "boolean",
             "description": "Whether the parent was notified."
-          },
-          "status": {
-            "type": "string",
-            "description": "Session status.",
-            "enum": [
-              "scheduled",
-              "completed",
-              "cancelled",
-              "no_show"
-            ],
-            "default": "scheduled"
           }
         }
       },
@@ -70942,6 +71838,10 @@
             "type": "string",
             "description": "M-Pesa shortcode",
             "maxLength": 20
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Enable M-Pesa charge initiation"
           }
         },
         "required": [
@@ -71198,6 +72098,24 @@
           }
         }
       },
+      "DelegationPermissionScopeDto": {
+        "type": "object",
+        "properties": {
+          "permission": {
+            "type": "string",
+            "enum": [
+              "verify_grades",
+              "approve_courses",
+              "send_communications",
+              "view_reports",
+              "manage_staff"
+            ]
+          }
+        },
+        "required": [
+          "permission"
+        ]
+      },
       "CreateDelegationDto": {
         "type": "object",
         "properties": {
@@ -71207,8 +72125,12 @@
             "format": "uuid"
           },
           "permission_scope": {
-            "type": "object",
-            "description": "Permission scope object defining what is delegated"
+            "description": "Permission scope object defining what is delegated",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DelegationPermissionScopeDto"
+              }
+            ]
           },
           "start_date": {
             "type": "string",
@@ -72612,11 +73534,6 @@
           "type": {
             "type": "string",
             "description": "Consent type (e.g. analytics, marketing, data_processing)"
-          },
-          "version": {
-            "type": "string",
-            "description": "Consent version",
-            "default": "1.0"
           }
         },
         "required": [
@@ -73256,37 +74173,14 @@
       "ImportLogDto": {
         "type": "object",
         "properties": {
-          "action": {
+          "job_id": {
             "type": "string",
-            "description": "Always \"log_history\" from the portal."
-          },
-          "import_type": {
-            "type": "string",
-            "description": "Kind of import, e.g. \"staff\" or \"students\"."
-          },
-          "file_name": {
-            "type": "string",
-            "description": "Source file name (or \"Manual Import\")."
-          },
-          "records_total": {
-            "type": "number",
-            "description": "Total records in the import batch."
-          },
-          "records_success": {
-            "type": "number",
-            "description": "Records imported successfully."
-          },
-          "records_failed": {
-            "type": "number",
-            "description": "Records that failed to import."
+            "description": "Server-issued durable import job ID",
+            "format": "uuid"
           }
         },
         "required": [
-          "import_type",
-          "file_name",
-          "records_total",
-          "records_success",
-          "records_failed"
+          "job_id"
         ]
       },
       "UpdateCalendarSettingsDto": {
@@ -75325,6 +76219,67 @@
       "StaffImportProfileDto": {
         "type": "object",
         "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "principal",
+              "deputy_principal",
+              "deputy_academics",
+              "director_of_studies",
+              "senior_master",
+              "vice_chancellor",
+              "deputy_vice_chancellor",
+              "registrar",
+              "university_bursar",
+              "dean",
+              "associate_dean",
+              "tvet_principal",
+              "tvet_deputy",
+              "tvet_registrar",
+              "hod",
+              "hod_tvet",
+              "department_chair",
+              "program_coordinator",
+              "games_master",
+              "discipline_master",
+              "industrial_liaison",
+              "attachment_coordinator",
+              "admin",
+              "school_admin",
+              "bursar",
+              "finance",
+              "exam_officer",
+              "class_teacher",
+              "teacher",
+              "professor",
+              "associate_professor",
+              "senior_lecturer",
+              "lecturer",
+              "assistant_lecturer",
+              "tutorial_assistant",
+              "academic_advisor",
+              "research_assistant",
+              "chief_instructor",
+              "instructor",
+              "workshop_supervisor",
+              "technician",
+              "librarian",
+              "lab_technician",
+              "nurse",
+              "counselor",
+              "matron",
+              "patron",
+              "warden",
+              "security",
+              "driver",
+              "store_keeper",
+              "transport_officer",
+              "maintenance_officer",
+              "cook",
+              "cleaner"
+            ],
+            "default": "teacher"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -75401,9 +76356,10 @@
       "StaffImportAssignClassTeacherDto": {
         "type": "object",
         "properties": {
-          "className": {
+          "classSectionId": {
             "type": "string",
-            "description": "Class section name to resolve"
+            "format": "uuid",
+            "description": "Exact class section id"
           },
           "teacherId": {
             "type": "string",
@@ -75412,7 +76368,7 @@
           }
         },
         "required": [
-          "className",
+          "classSectionId",
           "teacherId"
         ]
       },

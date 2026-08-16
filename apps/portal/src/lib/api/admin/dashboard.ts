@@ -26,6 +26,11 @@ export interface UserProfile {
     roles?: Array<{ role: string }>;
 }
 
+interface UserProfilePage {
+    items: UserProfile[];
+    pageInfo: { hasMore: boolean; nextCursor: string | null; total: number };
+}
+
 export interface SchoolSettings {
     id: string;
     name: string;
@@ -108,9 +113,21 @@ export async function fetchUsersWithRoles(_tenantId: string): Promise<UserProfil
 /**
  * Fetch tenant users with roles
  */
-export async function fetchTenantUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
-    const { data } = await backendApi.get<UserProfile[]>('/users/profiles-with-roles');
-    return data;
+export async function fetchTenantUsersWithRoles(
+    _tenantId: string,
+    search = '',
+): Promise<UserProfile[]> {
+    const users: UserProfile[] = [];
+    let cursor: string | undefined;
+    do {
+        const { data } = await backendApi.get<UserProfilePage>(
+            '/users/profiles-with-roles/page',
+            { params: { limit: 100, ...(search && { search }), ...(cursor && { cursor }) } },
+        );
+        users.push(...data.items);
+        cursor = data.pageInfo.hasMore ? data.pageInfo.nextCursor ?? undefined : undefined;
+    } while (cursor);
+    return users;
 }
 
 /**

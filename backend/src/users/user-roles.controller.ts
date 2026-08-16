@@ -20,7 +20,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UsersRolesAdminService } from './users-roles-admin.service';
-import { AssignUserRoleDto, SetUserRolesDto } from './dto/user-roles.dto';
+import {
+  AssignUserRoleDto,
+  SetUserRolesDto,
+  UpdateUserAccountDto,
+} from './dto/user-roles.dto';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 
 interface AuthenticatedUser {
@@ -88,6 +92,29 @@ export class UserRolesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.rolesService.listRoles(id, user.tenant_id);
+  }
+
+  @Put(':id/account')
+  @UseGuards(RecentReauthGuard)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: "Atomically update a user's profile and roles" })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'Profile and roles updated' })
+  @ApiResponse({ status: 401, description: 'Recent re-authentication required' })
+  @ApiResponse({ status: 403, description: 'Forbidden role change' })
+  updateAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserAccountDto,
+  ) {
+    const { roles, full_name, email, phone } = dto;
+    return this.rolesService.updateUserAccount(
+      id,
+      roles,
+      { full_name, email, phone },
+      user.tenant_id,
+      user.sub,
+    );
   }
 
   @Put(':id')

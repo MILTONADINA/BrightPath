@@ -91,6 +91,18 @@ describe('useCapabilities Extended Coverage', () => {
       expect(result.current.canAccessRoute('/secret-area')).toBe(false);
     });
 
+    it('does not route org_admin to an admin-only user-role workflow', () => {
+      mockAuth('org_admin');
+      const { result } = renderHook(() => useCapabilities());
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(false);
+    });
+
+    it('preserves user-role management access for an admitted admin', () => {
+      mockAuth('admin');
+      const { result } = renderHook(() => useCapabilities());
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
+    });
+
     it('should grant the canonical hod_tvet role its department routes', () => {
       mockAuth('hod_tvet');
       const { result } = renderHook(() => useCapabilities());

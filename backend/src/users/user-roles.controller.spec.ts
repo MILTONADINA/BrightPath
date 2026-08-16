@@ -12,6 +12,7 @@ describe('UserRolesController', () => {
     assignRole: jest.fn(),
     listRoles: jest.fn(),
     setRoles: jest.fn(),
+    updateUserAccount: jest.fn(),
     listAssignableRoles: jest.fn(),
   };
 
@@ -67,6 +68,26 @@ describe('UserRolesController', () => {
     expect(mockService.setRoles).toHaveBeenCalledWith(
       'u1',
       ['teacher', 'hod'],
+      'tenant-1',
+      'admin-1',
+    );
+  });
+
+  it('PUT /:id/account delegates one atomic profile and role update', () => {
+    controller.updateAccount(caller, 'u1', {
+      full_name: 'Tagged User',
+      email: 'tagged@example.test',
+      phone: '+254700000001',
+      roles: ['teacher'],
+    });
+    expect(mockService.updateUserAccount).toHaveBeenCalledWith(
+      'u1',
+      ['teacher'],
+      {
+        full_name: 'Tagged User',
+        email: 'tagged@example.test',
+        phone: '+254700000001',
+      },
       'tenant-1',
       'admin-1',
     );

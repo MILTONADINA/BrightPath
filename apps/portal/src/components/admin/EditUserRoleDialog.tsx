@@ -21,6 +21,10 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { USER_ROLES } from "@/lib/constants/roles";
 import { Box } from "@mui/material";
+import {
+  canonicalRoleNames,
+  canActorManageRole,
+} from "./edit-user-role-policy";
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -63,7 +67,7 @@ export function EditUserRoleDialog({
   onOpenChange,
   user,
 }: EditUserRoleDialogProps) {
-  const { profile } = useAuth();
+  const { profile, roles: actorRoles } = useAuth();
   const queryClient = useQueryClient();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [formData, setFormData] = useState({
@@ -77,7 +81,7 @@ export function EditUserRoleDialog({
 
   useEffect(() => {
     if (user) {
-      setSelectedRoles(user.user_roles.map((ur) => ur.role));
+      setSelectedRoles(canonicalRoleNames(user.user_roles));
       setFormData({
         full_name: user.full_name || "",
         email: user.email || "",
@@ -95,21 +99,15 @@ export function EditUserRoleDialog({
       roles: string[];
       profileData: typeof formData;
     }) => {
-      if (!user || !profile?.tenant_id || !profile?.school_id) {
+      if (!user || !profile?.tenant_id) {
         throw new Error("Required information missing");
       }
 
-      // Update profile information via API
-      await backendApi.put(`/profiles/${user.id}`, {
+      await backendApi.put(`/user-roles/${user.id}/account`, {
         full_name: profileData.full_name,
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
-        tenant_id: profile.tenant_id,
-      });
-
-      // Update user roles via API
-      await backendApi.put(`/user-roles/${user.id}`, {
-        roles
+        roles,
       });
     },
     onSuccess: () => {
@@ -255,21 +253,26 @@ export function EditUserRoleDialog({
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
               <Label>Assigned Roles</Label>
-              {USER_ROLES.map((role) => (
+              {USER_ROLES.filter((role) =>
+                canActorManageRole(actorRoles, role.value) || selectedRoles.includes(role.value)
+              ).map((role) => {
+                const canManage = canActorManageRole(actorRoles, role.value);
+                return (
                 <Box key={role.value} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                   <Checkbox
                     id={`role-${role.value}`}
                     checked={selectedRoles.includes(role.value)}
                     onCheckedChange={() => handleToggleRole(role.value)}
+                    disabled={!canManage}
                   />
                   <label
                     htmlFor={`role-${role.value}`}
                     sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                   >
-                    {role.label}
+                    {role.label}{!canManage ? " (protected)" : ""}
                   </label>
                 </Box>
-              ))}
+              )})}
             </Box>
           </Box>
           <DialogFooter>

@@ -78,11 +78,38 @@ describe('admin API', () => {
     expect(mockGet).toHaveBeenCalledWith('/users/profiles-with-roles');
   });
 
-  it('fetchTenantUsersWithRoles returns users', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'u1' }] });
-    const users = await fetchTenantUsersWithRoles('t1');
-    expect(users).toHaveLength(1);
-    expect(mockGet).toHaveBeenCalledWith('/users/profiles-with-roles');
+  it('fetchTenantUsersWithRoles exhausts pages and preserves server search', async () => {
+    const first = Array.from({ length: 100 }, (_, index) => ({
+      id: `page-one-${index + 1}`,
+    }));
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          items: first,
+          pageInfo: { hasMore: true, nextCursor: 'page-one-100', total: 101 },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          items: [{ id: 'tagged-row-101' }],
+          pageInfo: { hasMore: false, nextCursor: null, total: 101 },
+        },
+      });
+
+    const users = await fetchTenantUsersWithRoles('t1', 'tagged search');
+
+    expect(users).toHaveLength(101);
+    expect(users[100]?.id).toBe('tagged-row-101');
+    expect(mockGet).toHaveBeenNthCalledWith(
+      1,
+      '/users/profiles-with-roles/page',
+      { params: { limit: 100, search: 'tagged search' } },
+    );
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/users/profiles-with-roles/page',
+      { params: { limit: 100, search: 'tagged search', cursor: 'page-one-100' } },
+    );
   });
 
   it('fetchAllRoles returns roles', async () => {

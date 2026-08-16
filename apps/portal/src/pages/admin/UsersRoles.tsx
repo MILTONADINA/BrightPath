@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useTenantUsers } from "@/hooks/useAdmin";
 import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
@@ -34,13 +35,14 @@ export default function UsersRoles() {
   } | null>(null);
 
   // Fetch users in the tenant using the refactored hook
-  const { data: users, isLoading } = useTenantUsers(profile?.tenant_id);
+  const {
+    data: users,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useTenantUsers(profile?.tenant_id, searchTerm.trim());
   const canCreateStaff = hasRole("admin") || hasRole("school_admin");
-
-  const filteredUsers = users?.filter(user =>
-    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,6 +94,14 @@ export default function UsersRoles() {
             </Box>
           </Box>
 
+          {isError ? (
+            <ErrorState
+              error={error}
+              title="Unable to load users"
+              message="The tenant user directory is unavailable. No empty-directory assumption was made."
+              retry={() => void refetch()}
+            />
+          ) : (
           <Box sx={{ borderRadius: '6px', border: 1, borderColor: 'divider' }}>
             <Table>
               <TableHeader>
@@ -111,8 +121,8 @@ export default function UsersRoles() {
                       Loading users...
                     </TableCell>
                   </TableRow>
-                ) : filteredUsers && filteredUsers.length > 0 ? (
-                  filteredUsers.map((user) => (
+                ) : users && users.length > 0 ? (
+                  users.map((user) => (
                     <TableRow key={user.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{user.full_name || 'N/A'}</TableCell>
                       <TableCell>{user.email || 'N/A'}</TableCell>
@@ -152,13 +162,14 @@ export default function UsersRoles() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                      No users found
+                      {searchTerm.trim() ? "No users match your search" : "No users found"}
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </Box>
+          )}
         </CardContent>
       </Card>
 

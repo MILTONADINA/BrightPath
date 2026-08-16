@@ -5,16 +5,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole, APP_ROLES } from '../auth/app-roles';
-import { resolveInviterRoles } from '../onboarding/invitation-role-ceiling';
 import {
-  assertActorCanMutateRole,
   assertRoleTargetInTenant,
   resolveRoleForMutation,
 } from '../auth/role-mutation-policy';
 import {
-  assertOwnerRemainsAfterUserRemoval,
-  isCanonicalOwnerRole,
-} from '../auth/tenant-owner-continuity.guard';
+  replaceUserRoleSet,
+  UserAccountProfilePatch,
+} from './user-role-set-replacement.helper';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -58,7 +56,12 @@ export class UsersRolesAdminService {
 
   /** List the role identifiers that can be assigned across the platform. */
   listAssignableRoles(): { role: string }[] {
-    return Object.values(APP_ROLES).map((role) => ({ role }));
+    const roles = Object.values(APP_ROLES).reduce<string[]>((result, role) => {
+      const normalized = normalizeRole(role);
+      if (normalized) result.push(normalized);
+      return result;
+    }, []);
+    return [...new Set(roles)].map((role) => ({ role }));
   }
 
   /** List a user's role rows within the caller's tenant. */
@@ -125,61 +128,32 @@ export class UsersRolesAdminService {
     const desired = Array.from(
       new Set(roles.map((r) => this.assertValidRole(r))),
     );
-    await assertRoleTargetInTenant(this.prisma, tenant, userId);
-
-    const current = await this.prisma.user_roles.findMany({
-      // prisma-scan-allow-unbounded: one user's role rows are inherently bounded
-      // by the role catalogue; the full set is required to diff add/remove.
-      where: { user_id: userId, tenant_id: tenant },
-      select: { role: true },
+    const result = await replaceUserRoleSet({
+      prisma: this.prisma,
+      tenantId: tenant,
+      userId,
+      actorUserId: actorUserId ?? '',
+      desired,
     });
-    const currentSet = new Set(current.map((r) => r.role));
+    return result.roles;
+  }
 
-    const toAdd = desired.filter((r) => !currentSet.has(r));
-    const toRemove = [...currentSet].filter((r) => !desired.includes(r));
-
-    // R20-05 + R30-04: the actor may not GRANT nor REVOKE any role more
-    // privileged than their own (the revoke ceiling stops an ADMIN submitting
-    // {roles:['admin']} for an OWNER and stripping the owner row). Enforce the
-    // ceiling for every affected role, fail closed, BEFORE any write.
-    // R73-19: resolve the inviter's roles ONCE (was a DB round-trip per desired
-    // AND per removed role); the ceiling check is pure/in-memory thereafter.
-    const rolesToCheck = [...new Set([...desired, ...toRemove])];
-    if (rolesToCheck.length > 0) {
-      const inviterRoles = await resolveInviterRoles(
-        this.prisma,
-        tenant,
-        actorUserId ?? '',
-      );
-      for (const role of rolesToCheck) {
-        assertActorCanMutateRole(inviterRoles, role);
-      }
-    }
-
-    await this.prisma.$transaction(async (tx) => {
-      if (
-        toRemove.some(isCanonicalOwnerRole) &&
-        !desired.some(isCanonicalOwnerRole)
-      ) {
-        await assertOwnerRemainsAfterUserRemoval(tx, tenant, userId);
-      }
-      if (toRemove.length > 0) {
-        await tx.user_roles.deleteMany({
-          where: { user_id: userId, tenant_id: tenant, role: { in: toRemove } },
-        });
-      }
-      if (toAdd.length > 0) {
-        await tx.user_roles.createMany({
-          data: toAdd.map((role) => ({
-            user_id: userId,
-            tenant_id: tenant,
-            role,
-          })),
-          skipDuplicates: true,
-        });
-      }
+  async updateUserAccount(
+    userId: string,
+    roles: string[],
+    profile: UserAccountProfilePatch,
+    tenantId?: string,
+    actorUserId?: string,
+  ) {
+    const tenant = this.assertTenant(tenantId);
+    const desired = [...new Set(roles.map((role) => this.assertValidRole(role)))];
+    return replaceUserRoleSet({
+      prisma: this.prisma,
+      tenantId: tenant,
+      userId,
+      actorUserId: actorUserId ?? '',
+      desired,
+      profile,
     });
-
-    return this.listRoles(userId, tenant);
   }
 }

@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
+import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
 
 /**
  * UsersProfileService — profile CRUD methods split from UsersService.
@@ -153,5 +155,9 @@ export class UsersProfileService {
         .filter((ur) => ur.user_id === profile.id)
         .map((ur) => ({ role: ur.role })),
     }));
+  }
+
+  getProfilesWithRolesPage(tenantId: string, query: ProfileRolePageQueryDto) {
+    return getProfilesWithRolesPage(this.prisma, tenantId, query);
   }
 }

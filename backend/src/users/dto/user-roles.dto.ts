@@ -8,6 +8,7 @@ import {
   ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
+import { UpdateProfileAdminDto } from './update-profile-admin.dto';
 
 /**
  * Assign a single role to a user (POST /user-roles).
@@ -46,6 +47,19 @@ export class AssignUserRoleDto {
  * delete removed) within the caller's tenant.
  */
 export class SetUserRolesDto {
+  @ApiProperty({
+    description: 'Complete desired role list for the user',
+    type: [String],
+    example: ['teacher', 'hod'],
+  })
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  roles!: string[];
+}
+
+/** Atomically update the editable profile fields and complete tenant role set. */
+export class UpdateUserAccountDto extends UpdateProfileAdminDto {
   @ApiProperty({
     description: 'Complete desired role list for the user',
     type: [String],

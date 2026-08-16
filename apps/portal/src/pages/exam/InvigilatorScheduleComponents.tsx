@@ -75,6 +75,10 @@ export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssi
 }
 
 export function AllInvigilationAssignments({ timetable }: { timetable: ExamTimetableEntry[] }) {
+    if (timetable.length === 0) {
+        return <Card><CardContent sx={{ pt: 3 }}>No exams are scheduled</CardContent></Card>;
+    }
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {timetable.map((entry) => (
@@ -106,7 +110,20 @@ export function AllInvigilationAssignments({ timetable }: { timetable: ExamTimet
 }
 
 function InvigilatorsList({ entryId }: { entryId: string }) {
-    const { data: invigilators } = useInvigilatorAssignments(entryId);
+    const { data: invigilators, isLoading, isError, refetch } = useInvigilatorAssignments(entryId);
+
+    if (isLoading) {
+        return <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading invigilators…</Box>;
+    }
+
+    if (isError) {
+        return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main', fontSize: '0.875rem' }}>
+                Unable to load invigilators
+                <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry invigilators</Button>
+            </Box>
+        );
+    }
 
     if (!invigilators || invigilators.length === 0) {
         return <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No invigilators assigned</Box>;
@@ -131,6 +148,10 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
 }
 
 export function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimetableEntry[]; onAssign: (entry: ExamTimetableEntry) => void }) {
+    if (timetable.length === 0) {
+        return <Card><CardContent sx={{ pt: 3 }}>No exams are scheduled</CardContent></Card>;
+    }
+
     const unassigned = timetable.filter((entry) => (entry.invigilator_assignments?.count ?? 0) === 0);
 
     if (unassigned.length === 0) {

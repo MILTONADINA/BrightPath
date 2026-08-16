@@ -51,8 +51,12 @@ describe('ActivitiesSessionsService W008 regressions', () => {
       { student_id: 'student-present-W008' },
       { student_id: 'student-absent-W008' },
     ]);
-    prisma.activity_session_attendance.deleteMany.mockResolvedValue({ count: 0 });
-    prisma.activity_session_attendance.createMany.mockResolvedValue({ count: 2 });
+    prisma.activity_session_attendance.deleteMany.mockResolvedValue({
+      count: 0,
+    });
+    prisma.activity_session_attendance.createMany.mockResolvedValue({
+      count: 2,
+    });
     prisma.activity_sessions.findFirstOrThrow.mockResolvedValue({
       ...scheduledSession,
       attendance_taken: true,
@@ -121,7 +125,9 @@ describe('ActivitiesSessionsService W008 regressions', () => {
       service.recordSessionAttendance('session-W008', 'tenant-W008', []),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.activity_sessions.updateMany).not.toHaveBeenCalled();
-    expect(prisma.activity_session_attendance.deleteMany).not.toHaveBeenCalled();
+    expect(
+      prisma.activity_session_attendance.deleteMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('rejects a student outside the dated activity roster', async () => {
@@ -135,7 +141,9 @@ describe('ActivitiesSessionsService W008 regressions', () => {
         { studentId: 'foreign-student-W008', present: false },
       ]),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.activity_session_attendance.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.activity_session_attendance.createMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('merges an end-only patch with the stored start time', async () => {
@@ -148,9 +156,9 @@ describe('ActivitiesSessionsService W008 regressions', () => {
         data: expect.objectContaining({ duration_minutes: 180 }),
       }),
     );
-    expect(prisma.activity_sessions.update.mock.calls[0][0].data).not.toHaveProperty(
-      'session_time',
-    );
+    expect(
+      prisma.activity_sessions.update.mock.calls[0][0].data,
+    ).not.toHaveProperty('session_time');
   });
 
   it('preserves the stored endpoint when changing only the start time', async () => {

@@ -152,10 +152,14 @@ describe('MiscStaffImportWriteService', () => {
       expect(result.role).toBe('cook');
       expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
         'cook@example.test',
-        expect.objectContaining({ data: expect.objectContaining({ role: 'cook' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'cook' }),
+        }),
       );
       expect(prisma.user_roles.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ role: 'cook' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'cook' }),
+        }),
       );
     });
 
@@ -562,10 +566,7 @@ describe('MiscStaffImportWriteService', () => {
           tenant_id: 't1',
           department_id: 'dep9',
           user_id: { not: 'h9' },
-          OR: [
-            { end_date: null },
-            { end_date: { gte: expect.any(Date) } },
-          ],
+          OR: [{ end_date: null }, { end_date: { gte: expect.any(Date) } }],
         },
         data: { end_date: expect.any(Date) },
       });

@@ -45,7 +45,9 @@ describe('CounselingSessionsService W008 regressions', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma.students.findFirst.mockResolvedValue({ id: 'student-counseling-W008' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-counseling-W008',
+    });
     prisma.students.findMany.mockResolvedValue([
       {
         id: 'student-counseling-W008',

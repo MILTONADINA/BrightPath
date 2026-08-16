@@ -58,18 +58,15 @@ describe('CounselingController', () => {
   });
 
   it('findAll forwards every filter and audits the read', async () => {
-    await controller.findAll(
-      req(),
-      {
-        studentId: 'stu-1',
-        counselorId: 'c-1',
-        sessionType: 'academic',
-        status: 'scheduled',
-        startDate: '2026-06-01',
-        endDate: '2026-06-30',
-        limit: 25,
-      },
-    );
+    await controller.findAll(req(), {
+      studentId: 'stu-1',
+      counselorId: 'c-1',
+      sessionType: 'academic',
+      status: 'scheduled',
+      startDate: '2026-06-01',
+      endDate: '2026-06-30',
+      limit: 25,
+    });
     expect(service.findAll).toHaveBeenCalledWith('t-1', {
       studentId: 'stu-1',
       counselorId: 'c-1',

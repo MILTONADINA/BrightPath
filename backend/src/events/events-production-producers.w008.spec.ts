@@ -10,7 +10,8 @@ function streamedTypes(
   user: string,
   tenant: string,
 ) {
-  const received: Array<{ type: string; payload: Record<string, unknown> }> = [];
+  const received: Array<{ type: string; payload: Record<string, unknown> }> =
+    [];
   events
     .subscribe(client, user, tenant, `${client}-jwt-session`)
     .subscribe((event) => received.push(JSON.parse(event.data)));
@@ -20,9 +21,24 @@ function streamedTypes(
 describe('W008 production mutations publish to the SSE stream', () => {
   it('streams a delivered notification only to its tenant recipient', async () => {
     const events = new EventsService();
-    const intended = streamedTypes(events, 'notification-ok', 'recipient-W008', 'tenant-W008');
-    const wrongUser = streamedTypes(events, 'notification-wrong-user', 'other-W008', 'tenant-W008');
-    const wrongTenant = streamedTypes(events, 'notification-wrong-tenant', 'recipient-W008', 'other-tenant-W008');
+    const intended = streamedTypes(
+      events,
+      'notification-ok',
+      'recipient-W008',
+      'tenant-W008',
+    );
+    const wrongUser = streamedTypes(
+      events,
+      'notification-wrong-user',
+      'other-W008',
+      'tenant-W008',
+    );
+    const wrongTenant = streamedTypes(
+      events,
+      'notification-wrong-tenant',
+      'recipient-W008',
+      'other-tenant-W008',
+    );
     const prisma: any = {
       notifications: {
         create: jest.fn().mockResolvedValue({
@@ -63,8 +79,18 @@ describe('W008 production mutations publish to the SSE stream', () => {
 
   it('streams a committed message to each intended recipient only', async () => {
     const events = new EventsService();
-    const intended = streamedTypes(events, 'message-ok', 'recipient-W008', 'tenant-W008');
-    const wrongUser = streamedTypes(events, 'message-wrong', 'other-W008', 'tenant-W008');
+    const intended = streamedTypes(
+      events,
+      'message-ok',
+      'recipient-W008',
+      'tenant-W008',
+    );
+    const wrongUser = streamedTypes(
+      events,
+      'message-wrong',
+      'other-W008',
+      'tenant-W008',
+    );
     const prisma: any = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-W008' }),
@@ -76,9 +102,13 @@ describe('W008 production mutations publish to the SSE stream', () => {
           subject: 'Message producer W008',
         }),
       },
-      message_recipients: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      message_recipients: {
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
-    prisma.$transaction = jest.fn(async (work: (tx: any) => unknown) => work(prisma));
+    prisma.$transaction = jest.fn(async (work: (tx: any) => unknown) =>
+      work(prisma),
+    );
     const messages = new MessagesService(prisma, {} as any, {} as any, events);
 
     await messages.create(
@@ -100,10 +130,22 @@ describe('W008 production mutations publish to the SSE stream', () => {
 
   it('streams committed attendance only inside the mutation tenant', async () => {
     const events = new EventsService();
-    const intended = streamedTypes(events, 'attendance-ok', 'viewer-W008', 'tenant-W008');
-    const wrongTenant = streamedTypes(events, 'attendance-wrong', 'viewer-W008', 'other-tenant-W008');
+    const intended = streamedTypes(
+      events,
+      'attendance-ok',
+      'viewer-W008',
+      'tenant-W008',
+    );
+    const wrongTenant = streamedTypes(
+      events,
+      'attendance-wrong',
+      'viewer-W008',
+      'other-tenant-W008',
+    );
     const prisma: any = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-W008' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-W008' }),
+      },
       $transaction: jest.fn().mockResolvedValue({
         record: { id: 'attendance-W008' },
         results: [{ id: 'entry-W008' }],
@@ -112,7 +154,9 @@ describe('W008 production mutations publish to the SSE stream', () => {
     const attendance = new AttendanceMarkService(
       prisma,
       { notifyAbsence: jest.fn() } as any,
-      { validateStudentEnrollments: jest.fn().mockResolvedValue(undefined) } as any,
+      {
+        validateStudentEnrollments: jest.fn().mockResolvedValue(undefined),
+      } as any,
       { log: jest.fn() } as any,
       events,
     );
@@ -136,8 +180,18 @@ describe('W008 production mutations publish to the SSE stream', () => {
 
   it('streams a published grade only to the acting user in its tenant', async () => {
     const events = new EventsService();
-    const intended = streamedTypes(events, 'grade-ok', 'publisher-W008', 'tenant-W008');
-    const wrongUser = streamedTypes(events, 'grade-wrong', 'other-W008', 'tenant-W008');
+    const intended = streamedTypes(
+      events,
+      'grade-ok',
+      'publisher-W008',
+      'tenant-W008',
+    );
+    const wrongUser = streamedTypes(
+      events,
+      'grade-wrong',
+      'other-W008',
+      'tenant-W008',
+    );
     const grade = {
       id: 'grade-W008',
       tenant_id: 'tenant-W008',

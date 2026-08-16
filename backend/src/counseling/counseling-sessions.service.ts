@@ -47,7 +47,9 @@ export class CounselingSessionsService {
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
     const fallbackDate =
-      dto.session_date || dto.date ? undefined : await this.todayLocal(tenantId);
+      dto.session_date || dto.date
+        ? undefined
+        : await this.todayLocal(tenantId);
     const schedule = await normalizeCounselingSchedule(
       this.prisma,
       tenantId,

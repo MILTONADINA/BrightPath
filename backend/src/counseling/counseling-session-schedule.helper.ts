@@ -35,10 +35,7 @@ export async function normalizeCounselingSchedule(
   fallbackDate?: string,
 ) {
   const fromInstant = input.date
-    ? localParts(
-        input.date,
-        await resolveTenantTimezone(prisma, tenantId),
-      )
+    ? localParts(input.date, await resolveTenantTimezone(prisma, tenantId))
     : undefined;
   const date = input.session_date ?? fromInstant?.date ?? fallbackDate;
   const time = input.session_time ?? fromInstant?.time;

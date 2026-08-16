@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { fetchStudentNames, SessionRow, toSessionResponse } from './counseling.helpers';
+import { fetchStudentNames, toSessionResponse } from './counseling.helpers';
 
 type SessionOrder = Prisma.counseling_sessionsOrderByWithRelationInput[];
 
@@ -32,7 +32,7 @@ export async function counselingSessionPage(
     }),
   ]);
   const hasMore = fetched.length > limit;
-  const rows = (hasMore ? fetched.slice(0, limit) : fetched) as SessionRow[];
+  const rows = hasMore ? fetched.slice(0, limit) : fetched;
   const names = await fetchStudentNames(
     prisma,
     tenantId,

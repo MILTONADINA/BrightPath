@@ -120,8 +120,9 @@ describe('LogsController', () => {
       ['info', 'log'],
       ['warn', 'warn'],
     ] as const)('preserves the accepted %s level', (level, method) => {
-      const logger = (controller as unknown as { logger: Record<string, jest.Mock> })
-        .logger;
+      const logger = (
+        controller as unknown as { logger: Record<string, jest.Mock> }
+      ).logger;
       const debug = jest.spyOn(logger, 'debug').mockImplementation();
       const info = jest.spyOn(logger, 'log').mockImplementation();
       const warn = jest.spyOn(logger, 'warn').mockImplementation();

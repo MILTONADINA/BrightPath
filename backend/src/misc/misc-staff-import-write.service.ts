@@ -90,7 +90,9 @@ export class MiscStaffImportWriteService {
         data: {
           ...(dto.employeeNumber ? { staff_number: dto.employeeNumber } : {}),
           ...(dto.specialization ? { designation: dto.specialization } : {}),
-          ...(dto.department !== undefined ? { department: dto.department } : {}),
+          ...(dto.department !== undefined
+            ? { department: dto.department }
+            : {}),
           ...(dto.hireDate ? { hire_date: new Date(dto.hireDate) } : {}),
           ...(dto.qualification ? { qualifications: [dto.qualification] } : {}),
           updated_at: new Date(),

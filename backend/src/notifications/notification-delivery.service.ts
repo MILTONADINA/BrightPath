@@ -1,7 +1,10 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
-import { Notification, NotificationPushService } from './notification-push.service';
+import {
+  Notification,
+  NotificationPushService,
+} from './notification-push.service';
 import {
   applyPreferences,
   PrefsRow,
@@ -13,6 +16,7 @@ import {
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
 import { EventsService } from '../events/events.service';
+import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -28,36 +32,7 @@ export class NotificationDeliveryService {
   ) {}
 
   isInQuietHours(start: string, end: string, timezone: string): boolean {
-    let nowInTz: Date;
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone,
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: false,
-      });
-      const parts = formatter.formatToParts(new Date());
-      const hour = parseInt(
-        parts.find((p) => p.type === 'hour')?.value ?? '0',
-        10,
-      );
-      const minute = parseInt(
-        parts.find((p) => p.type === 'minute')?.value ?? '0',
-        10,
-      );
-      nowInTz = new Date(2000, 0, 1, hour, minute);
-    } catch {
-      const now = new Date();
-      nowInTz = new Date(2000, 0, 1, now.getUTCHours(), now.getUTCMinutes());
-    }
-    const [startH, startM] = start.split(':').map(Number);
-    const [endH, endM] = end.split(':').map(Number);
-    const currentMinutes = nowInTz.getHours() * 60 + nowInTz.getMinutes();
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    if (startMinutes <= endMinutes)
-      return currentMinutes >= startMinutes && currentMinutes < endMinutes;
-    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
+    return isInNotificationQuietHours(start, end, timezone);
   }
 
   /**
@@ -128,13 +103,21 @@ export class NotificationDeliveryService {
         return this.pushService.sendPushNotification(fullNotification);
       }),
     );
-    const outcome = await this.reconcile(savedNotification.id, channels, results);
+    const outcome = await this.reconcile(
+      savedNotification.id,
+      channels,
+      results,
+    );
     if (outcome === 'sent') {
-      this.events?.emitNotification(notification.tenantId, notification.userId, {
-        id: savedNotification.id,
-        title: notification.title,
-        type: notification.type,
-      });
+      this.events?.emitNotification(
+        notification.tenantId,
+        notification.userId,
+        {
+          id: savedNotification.id,
+          title: notification.title,
+          type: notification.type,
+        },
+      );
     }
     return outcome;
   }

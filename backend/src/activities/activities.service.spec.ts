@@ -1003,8 +1003,12 @@ describe('ActivitiesService', () => {
 
       expect(result.attendance_taken).toBe(true);
       expect(result.attendees).toHaveLength(5);
-      expect(mockPrismaService.activity_session_attendance.createMany).toHaveBeenCalled();
-      expect(mockPrismaService.activity_sessions.updateMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.activity_session_attendance.createMany,
+      ).toHaveBeenCalled();
+      expect(
+        mockPrismaService.activity_sessions.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             attendance_taken: true,

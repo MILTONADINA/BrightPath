@@ -57,7 +57,9 @@ describe('EventsService', () => {
       expect(service.getClientCount()).toBe(3);
       const received: string[] = [];
       newest.subscribe((event) => received.push(JSON.parse(event.data).type));
-      service.emitMessage('tenant-fanout', 'user-fanout', { id: 'newest-only' });
+      service.emitMessage('tenant-fanout', 'user-fanout', {
+        id: 'newest-only',
+      });
       expect(received).toEqual(['new_message']);
     });
 

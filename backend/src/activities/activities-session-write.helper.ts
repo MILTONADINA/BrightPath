@@ -21,7 +21,8 @@ function hhmm(value: Date | null): string | undefined {
 }
 
 function storedEnd(session: StoredTiming): string | undefined {
-  if (!session.session_time || session.duration_minutes == null) return undefined;
+  if (!session.session_time || session.duration_minutes == null)
+    return undefined;
   return new Date(
     session.session_time.getTime() + session.duration_minutes * 60_000,
   )
@@ -33,7 +34,10 @@ function storedEnd(session: StoredTiming): string | undefined {
 export function mergedSessionTiming(
   session: StoredTiming,
   input: SessionUpdateInput,
-): Pick<Prisma.activity_sessionsUncheckedUpdateInput, 'session_time' | 'duration_minutes'> {
+): Pick<
+  Prisma.activity_sessionsUncheckedUpdateInput,
+  'session_time' | 'duration_minutes'
+> {
   if (input.start_time === undefined && input.end_time === undefined) return {};
   const start = input.start_time ?? hhmm(session.session_time);
   const end = input.end_time ?? storedEnd(session);
@@ -103,7 +107,9 @@ export async function persistSessionAttendance(
           })
         : [];
       const rosterIds = new Set(roster.map(({ student_id }) => student_id));
-      const invalid = studentIds.filter((studentId) => !rosterIds.has(studentId));
+      const invalid = studentIds.filter(
+        (studentId) => !rosterIds.has(studentId),
+      );
       if (invalid.length) {
         throw new BadRequestException(
           `Students are not on the activity roster: ${invalid.join(', ')}`,

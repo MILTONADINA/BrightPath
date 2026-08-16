@@ -59,7 +59,8 @@ export class CounselingController {
   @ApiOperation({ summary: 'List counseling sessions (filterable)' })
   findAll(
     @Req() req: Request,
-    @Query() query: CounselingSessionListQueryDto = new CounselingSessionListQueryDto(),
+    @Query()
+    query: CounselingSessionListQueryDto = new CounselingSessionListQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'READ', 'list');

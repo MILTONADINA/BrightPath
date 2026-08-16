@@ -21,7 +21,10 @@ describe('CounselingQueriesController', () => {
       findByStudent: jest.fn().mockResolvedValue([]),
       upcomingForCounselor: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<CounselingSessionsService>;
-    audit = { log: jest.fn(), logAwait: jest.fn().mockResolvedValue(undefined) };
+    audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CounselingQueriesController],

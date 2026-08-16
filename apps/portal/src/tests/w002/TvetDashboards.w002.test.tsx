@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
   principalStats: vi.fn(),
   attachmentStats: vi.fn(),
+  hodStats: vi.fn(),
+  hodPassRates: vi.fn(),
+  hodUnitsRead: vi.fn(),
+  hodWorkloadRead: vi.fn(),
+  emptyHodUnits: false,
 }));
 
 const result = <T,>(key: string, data: T) => ({
@@ -41,10 +46,27 @@ vi.mock("@/hooks/useTvet", () => ({
     return tenantId ? result("attachment-stats", { pending: 3, active: 4, completed: 0 })
       : result("disabled-attachment-stats", undefined);
   },
-  useTVETHODStats: () => result("hod-stats", { units: 17, instructors: 5, trainees: 88, completedAssessments: 44 }),
-  useTVETCompetencyUnits: () => result("units", []),
-  useTVETInstructorWorkload: () => result("workload", {}),
-  useTVETCompetencyPassRates: () => result("pass-rates", {}),
+  useTVETHODStats: (tenantId?: string) => {
+    mocks.hodStats(tenantId);
+    return tenantId ? result("hod-stats", { units: 17, instructors: 5, trainees: 88, completedAssessments: 44 })
+      : result("disabled-hod-stats", undefined);
+  },
+  useTVETCompetencyUnits: (tenantId?: string) => {
+    mocks.hodUnitsRead(tenantId);
+    return result("units", mocks.emptyHodUnits ? [] : [{
+      id: "W002-UNIT-ID", unit_title: "W002 Unit Title", unit_code: "W002-CODE",
+      total_hours: 73, description: "W002 unit description", instructor_count: 2,
+    }]);
+  },
+  useTVETInstructorWorkload: (tenantId?: string) => {
+    mocks.hodWorkloadRead(tenantId);
+    return result("workload", { "W002-INSTRUCTOR-ID": { units: 6, hours: 12 } });
+  },
+  useTVETCompetencyPassRates: (tenantId?: string) => {
+    mocks.hodPassRates(tenantId);
+    return tenantId ? result("pass-rates", { "W002-UNIT-ID": { passed: 9, total: 10 } })
+      : result("disabled-pass-rates", undefined);
+  },
 }));
 
 vi.mock("@/lib/api/tvet", () => ({
@@ -84,6 +106,11 @@ describe("W002 TVET dashboard contracts", () => {
     mocks.refetch.mockResolvedValue(undefined);
     mocks.principalStats.mockReset();
     mocks.attachmentStats.mockReset();
+    mocks.hodStats.mockReset();
+    mocks.hodPassRates.mockReset();
+    mocks.hodUnitsRead.mockReset();
+    mocks.hodWorkloadRead.mockReset();
+    mocks.emptyHodUnits = false;
     mocks.attachments.mockResolvedValue([
       { id: "W002-COMPLETED-ONE", status: "completed" },
       { id: "W002-COMPLETED-TWO", status: "completed" },
@@ -124,7 +151,7 @@ describe("W002 TVET dashboard contracts", () => {
   });
 
   it("renders an HOD read failure instead of zero and empty dashboard claims", () => {
-    mocks.canListAttachments = false;
+    mocks.canListAttachments = true;
     mocks.errorKey = "hod-stats";
     renderPage(<HODTVETDashboard />);
     expect(screen.getByText("TVET department dashboard unavailable")).toBeInTheDocument();
@@ -133,10 +160,24 @@ describe("W002 TVET dashboard contracts", () => {
   });
 
   it("preserves genuine-empty HOD units after every read succeeds", () => {
-    mocks.canListAttachments = false;
+    mocks.canListAttachments = true;
+    mocks.emptyHodUnits = true;
     renderPage(<HODTVETDashboard />);
     expect(screen.getByText("No competency units found")).toBeInTheDocument();
     expect(screen.getByText("17")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "query error" })).not.toBeInTheDocument();
+  });
+
+  it("keeps standalone HOD TVET units and workload usable without forbidden aggregate reads", () => {
+    mocks.canListAttachments = false;
+    renderPage(<HODTVETDashboard />);
+    expect(mocks.hodStats).toHaveBeenCalledWith(undefined);
+    expect(mocks.hodPassRates).toHaveBeenCalledWith(undefined);
+    expect(mocks.hodUnitsRead).toHaveBeenCalledWith("W002-TENANT");
+    expect(mocks.hodWorkloadRead).toHaveBeenCalledWith("W002-TENANT");
+    expect(screen.getByText("W002 Unit Title")).toBeInTheDocument();
+    expect(screen.getByText("6 units • 12 hours")).toBeInTheDocument();
+    expect(screen.getAllByText("Unavailable")).toHaveLength(2);
+    expect(screen.getByText("Performance aggregates unavailable for this role")).toBeInTheDocument();
   });
 });

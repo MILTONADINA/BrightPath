@@ -24,8 +24,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
@@ -125,7 +126,7 @@ export class DisciplinaryCounselingController {
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Get disciplinary statistics' })
   @ApiResponse({ status: 200, description: 'Disciplinary statistics' })
   getStats(

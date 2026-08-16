@@ -21,12 +21,13 @@ import { Request } from 'express';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   CreateMaintenanceDto,
   CreateChemicalDto,
   UpdateChemicalDto,
 } from './dto/lab.dto';
+import { LAB_INVENTORY_MANAGER_ROLES, LAB_OPERATOR_ROLES } from './lab-access';
 
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
@@ -38,7 +39,7 @@ export class LabInventoryController {
   // ========== MAINTENANCE ==========
 
   @Post('maintenance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a maintenance record' })
   @ApiResponse({ status: 201, description: 'Maintenance record created' })
   createMaintenance(@Body() data: CreateMaintenanceDto, @Req() req: Request) {
@@ -50,7 +51,7 @@ export class LabInventoryController {
   }
 
   @Get('maintenance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List maintenance records' })
   @ApiResponse({ status: 200, description: 'List of maintenance records' })
   findAllMaintenance(
@@ -68,7 +69,7 @@ export class LabInventoryController {
   }
 
   @Post('maintenance/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Complete a maintenance record' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Maintenance completed' })
@@ -83,7 +84,7 @@ export class LabInventoryController {
   // ========== CHEMICALS ==========
 
   @Post('chemicals')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...LAB_INVENTORY_MANAGER_ROLES)
   @ApiOperation({ summary: 'Add a chemical to inventory' })
   @ApiResponse({ status: 201, description: 'Chemical added' })
   createChemical(@Body() data: CreateChemicalDto, @Req() req: Request) {
@@ -95,7 +96,7 @@ export class LabInventoryController {
   }
 
   @Get('chemicals')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List chemicals in inventory' })
   @ApiResponse({ status: 200, description: 'List of chemicals' })
   findAllChemicals(
@@ -111,7 +112,7 @@ export class LabInventoryController {
   }
 
   @Patch('chemicals/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...LAB_INVENTORY_MANAGER_ROLES)
   @ApiOperation({ summary: 'Update a chemical record' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Chemical updated' })
@@ -127,7 +128,7 @@ export class LabInventoryController {
   // ========== STATS ==========
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get lab statistics' })
   @ApiResponse({ status: 200, description: 'Lab statistics' })
   getStats(@Req() req: Request) {

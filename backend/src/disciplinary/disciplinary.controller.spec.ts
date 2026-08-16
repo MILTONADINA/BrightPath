@@ -12,6 +12,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import { Request } from 'express';
 
 describe('DisciplinaryController', () => {
@@ -170,10 +171,10 @@ describe('DisciplinaryController', () => {
       },
     );
 
-    it('getStats remains admin/principal only (unchanged)', () => {
+    it('getStats uses the discipline-manager profile, not counseling access', () => {
       expect(
         rolesFor(DisciplinaryCounselingController.prototype.getStats),
-      ).toEqual([UserRole.ADMIN, UserRole.PRINCIPAL]);
+      ).toEqual([...DISCIPLINE_MANAGE_ROLES]);
     });
   });
 

@@ -28,6 +28,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -62,7 +63,7 @@ export class BoardingController {
   }
 
   @Get('dormitories')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List all dormitories with optional filters' })
   @ApiQuery({ name: 'type', required: false })
   @ApiQuery({ name: 'isActive', required: false, enum: ['true', 'false'] })
@@ -81,7 +82,7 @@ export class BoardingController {
   }
 
   @Get('dormitories/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'Get dormitory details by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Dormitory details' })

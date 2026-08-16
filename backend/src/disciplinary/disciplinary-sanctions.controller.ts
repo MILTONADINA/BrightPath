@@ -22,7 +22,11 @@ import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
 import {
   CreateSanctionDto,
   UpdateSanctionDto,
@@ -40,7 +44,7 @@ export class DisciplinarySanctionsController {
   constructor(private readonly disciplinaryService: DisciplinaryService) {}
 
   @Post('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Create a sanction' })
   @ApiResponse({ status: 201, description: 'Sanction created' })
   createSanction(@Body() data: CreateSanctionDto, @Req() req: Request) {
@@ -55,7 +59,7 @@ export class DisciplinarySanctionsController {
   }
 
   @Get('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List sanctions' })
   @ApiResponse({ status: 200, description: 'List of sanctions' })
   findSanctions(
@@ -77,7 +81,7 @@ export class DisciplinarySanctionsController {
   }
 
   @Patch('sanctions/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update a sanction' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sanction updated' })
@@ -91,7 +95,7 @@ export class DisciplinarySanctionsController {
   }
 
   @Post('sanctions/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Complete a sanction' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sanction completed' })

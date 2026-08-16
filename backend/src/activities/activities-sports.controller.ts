@@ -25,6 +25,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
+  ACTIVITIES_MANAGER_ROLES,
+  ACTIVITIES_OPERATOR_ROLES,
+} from './activities-access';
+import {
   CreateSportsTeamDto,
   CreateSportsEventDto,
   UpdateSportsEventDto,
@@ -40,7 +44,6 @@ export class ActivitiesSportsController {
     private readonly activitiesService: ActivitiesService,
     private readonly sportsFacade: ActivitiesSportsFacadeService,
   ) {}
-
   @Get('students/:studentId')
   @Roles(
     UserRole.ADMIN,
@@ -48,6 +51,8 @@ export class ActivitiesSportsController {
     UserRole.TEACHER,
     UserRole.STUDENT,
     UserRole.PARENT,
+    UserRole.SENIOR_MASTER,
+    UserRole.GAMES_MASTER,
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all activities for a specific student' })
@@ -63,41 +68,36 @@ export class ActivitiesSportsController {
   }
 
   // ========== STATS ==========
-
   @Get('stats/overview')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_MANAGER_ROLES)
   @ApiOperation({ summary: 'Get activities statistics overview' })
   @ApiResponse({ status: 200, description: 'Activities statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getActivitiesStats(tenantId);
   }
 
   // ========== SPORTS ==========
-
   @Get('sports/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })
   @ApiResponse({ status: 200, description: 'Sports statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.sportsFacade.getSportsStats(tenantId);
   }
 
   @Get('sports/teams')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List sports teams' })
   @ApiResponse({ status: 200, description: 'List of sports teams' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsTeams(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.sportsFacade.getSportsTeams(tenantId);
   }
 
   @Post('sports/teams')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_MANAGER_ROLES)
   @ApiOperation({ summary: 'Create a sports team' })
   @ApiResponse({ status: 201, description: 'Sports team created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -108,7 +108,7 @@ export class ActivitiesSportsController {
   }
 
   @Get('sports/events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List sports events' })
   @ApiResponse({ status: 200, description: 'List of sports events' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -121,7 +121,7 @@ export class ActivitiesSportsController {
   }
 
   @Post('sports/events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a sports event' })
   @ApiResponse({ status: 201, description: 'Sports event created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -132,7 +132,7 @@ export class ActivitiesSportsController {
   }
 
   @Patch('sports/events/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update a sports event result/score' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sports event updated' })

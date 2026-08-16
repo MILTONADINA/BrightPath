@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateMessBillDto, UpdateMessBillDto } from './dto/boarding.dto';
+import { BOARDING_WELFARE_MANAGE_ROLES } from './boarding-welfare.access';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -80,7 +81,7 @@ export class BoardingMessController {
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Get boarding statistics' })
   @ApiResponse({ status: 200, description: 'Boarding statistics' })
   getStats(@Req() req: Request) {

@@ -22,7 +22,8 @@ import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
   CreateHearingDto,
   UpdateHearingDto,
@@ -38,7 +39,7 @@ export class DisciplinaryHearingsController {
 
   // ========== HEARINGS ==========
   @Post('hearings')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Schedule a disciplinary hearing' })
   @ApiResponse({ status: 201, description: 'Hearing scheduled' })
   scheduleHearing(@Body() data: CreateHearingDto, @Req() req: Request) {
@@ -51,7 +52,7 @@ export class DisciplinaryHearingsController {
   }
 
   @Get('hearings')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'List disciplinary hearings' })
   @ApiResponse({ status: 200, description: 'List of hearings' })
   findHearings(
@@ -73,7 +74,7 @@ export class DisciplinaryHearingsController {
   }
 
   @Patch('hearings/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update a hearing' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Hearing updated' })
@@ -87,7 +88,7 @@ export class DisciplinaryHearingsController {
   }
 
   @Post('hearings/:id/outcome')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record hearing outcome' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Outcome recorded' })

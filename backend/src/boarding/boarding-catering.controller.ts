@@ -21,8 +21,9 @@ import { Request } from 'express';
 import { BoardingCateringService } from './boarding-catering.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { CreateMealPlanDto } from './dto/catering.dto';
+import { CATERING_MANAGE_ROLES, CATERING_READ_ROLES } from './catering.access';
 
 /**
  * BoardingCateringController — Catering Dashboard endpoints (R5-03), wired to
@@ -37,7 +38,7 @@ export class BoardingCateringController {
   constructor(private readonly service: BoardingCateringService) {}
 
   @Get('catering/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'Catering dashboard summary stats' })
   @ApiResponse({ status: 200, description: 'Catering stats' })
   getStats(@Req() req: Request) {
@@ -45,7 +46,7 @@ export class BoardingCateringController {
   }
 
   @Get('catering/meal-plans')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'List planned meals' })
   @ApiQuery({ name: 'limit', required: false })
   @ApiResponse({ status: 200, description: 'Meal plans' })
@@ -59,7 +60,7 @@ export class BoardingCateringController {
   }
 
   @Post('catering/meal-plans')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...CATERING_MANAGE_ROLES)
   @ApiOperation({ summary: 'Create a planned meal' })
   @ApiResponse({ status: 201, description: 'Meal plan created' })
   createMealPlan(@Body() data: CreateMealPlanDto, @Req() req: Request) {
@@ -69,7 +70,7 @@ export class BoardingCateringController {
   }
 
   @Get('catering/inventory')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'List kitchen inventory' })
   @ApiResponse({ status: 200, description: 'Kitchen inventory' })
   listInventory(@Req() req: Request) {
@@ -77,7 +78,7 @@ export class BoardingCateringController {
   }
 
   @Get('catering/dietary-requirements')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'Aggregate per-student dietary requirements' })
   @ApiResponse({ status: 200, description: 'Dietary requirement counts' })
   listDietaryRequirements(@Req() req: Request) {

@@ -29,6 +29,7 @@ import {
   EndAllocationDto,
   UpdateAllocationStatusDto,
 } from './dto/boarding.dto';
+import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -89,7 +90,7 @@ export class BoardingAllocationsController {
   }
 
   @Get('allocations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List bed allocations with optional filters' })
   @ApiQuery({ name: 'roomId', required: false })
   @ApiQuery({ name: 'studentId', required: false })

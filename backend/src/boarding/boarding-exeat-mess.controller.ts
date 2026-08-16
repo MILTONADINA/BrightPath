@@ -22,7 +22,12 @@ import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  BOARDING_EXEAT_REQUEST_ROLES,
+  BOARDING_WELFARE_MANAGE_ROLES,
+  BOARDING_WELFARE_READ_ROLES,
+} from './boarding-welfare.access';
 import { CreateExeatRequestDto, RejectExeatDto } from './dto/boarding.dto';
 
 @ApiTags('Boarding')
@@ -33,7 +38,7 @@ export class BoardingExeatMessController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('exeats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(...BOARDING_EXEAT_REQUEST_ROLES)
   @ApiOperation({ summary: 'Create a new exeat (leave) request' })
   @ApiResponse({ status: 201, description: 'Exeat request created' })
   createExeat(
@@ -56,7 +61,7 @@ export class BoardingExeatMessController {
   }
 
   @Get('exeats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List exeat requests with optional filters' })
   @ApiQuery({ name: 'studentId', required: false })
   @ApiQuery({ name: 'status', required: false })
@@ -80,7 +85,7 @@ export class BoardingExeatMessController {
   }
 
   @Post('exeats/:id/approve')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Approve an exeat request' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Exeat approved' })
@@ -91,7 +96,7 @@ export class BoardingExeatMessController {
   }
 
   @Post('exeats/:id/reject')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Reject an exeat request' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Exeat rejected' })
@@ -105,7 +110,7 @@ export class BoardingExeatMessController {
   }
 
   @Post('exeats/:id/return')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'Record student return from exeat' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Return recorded' })

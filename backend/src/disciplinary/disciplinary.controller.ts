@@ -25,6 +25,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
+import {
   DisciplinaryCreateIncidentDto,
   UpdateIncidentDto,
 } from './dto/disciplinary.dto';
@@ -39,7 +43,7 @@ export class DisciplinaryController {
 
   // ========== INCIDENTS ==========
   @Post('incidents')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Create a behavior incident' })
   @ApiResponse({ status: 201, description: 'Incident created' })
   createIncident(
@@ -57,7 +61,7 @@ export class DisciplinaryController {
   }
 
   @Get('incidents')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List all incidents' })
   @ApiResponse({ status: 200, description: 'List of incidents' })
   findAllIncidents(
@@ -83,7 +87,7 @@ export class DisciplinaryController {
   }
 
   @Get('incidents/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Get incident by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident details' })
@@ -93,7 +97,7 @@ export class DisciplinaryController {
   }
 
   @Patch('incidents/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update an incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident updated' })

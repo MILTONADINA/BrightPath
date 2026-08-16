@@ -117,9 +117,18 @@ describe('PlatformAdminController', () => {
 
   describe('transfer requests', () => {
     it('getTransferRequests delegates', async () => {
-      platform.getTransferRequests.mockResolvedValue([{ id: 'tr1' }]);
-      const result = await controller.getTransferRequests();
-      expect(result).toEqual([{ id: 'tr1' }]);
+      platform.getTransferRequests.mockResolvedValue({ data: [{ id: 'tr1' }] });
+      const result = await controller.getTransferRequests({
+        limit: 40,
+        after: 'cursor-tag',
+        status: 'pending',
+      } as any);
+      expect(result).toEqual({ data: [{ id: 'tr1' }] });
+      expect(platform.getTransferRequests).toHaveBeenCalledWith({
+        limit: 40,
+        after: 'cursor-tag',
+        status: 'pending',
+      });
     });
 
     it('reviewTransferRequest passes reviewerId from request', async () => {

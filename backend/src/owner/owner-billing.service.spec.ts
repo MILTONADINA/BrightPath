@@ -131,7 +131,11 @@ describe('OwnerBillingService', () => {
       });
       await service.createPrincipalTransferRequest(dto, T);
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { profile_id: 'profile-9', tenant_id: T, deleted_at: null },
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          OR: [{ profile_id: 'profile-9' }, { user_id: 'profile-9' }],
+        },
         select: { user_id: true },
       });
       const data =
@@ -146,10 +150,13 @@ describe('OwnerBillingService', () => {
       expect(data.effective_date).toBeInstanceOf(Date);
     });
 
-    it('uses an explicit currentPrincipalId and supplied reason/date', async () => {
+    it('preserves a matching currentPrincipalId and supplied reason/date', async () => {
       prisma.schools.findFirst.mockResolvedValueOnce({
         id: 's-1',
         principal_id: 'profile-9',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({
+        user_id: 'cur-explicit',
       });
       prisma.principal_transfer_requests.create.mockResolvedValueOnce({
         id: 'req-2',
@@ -164,8 +171,7 @@ describe('OwnerBillingService', () => {
         } as any,
         T,
       );
-      // explicit id short-circuits the staff lookup
-      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.staff.findFirst).toHaveBeenCalledTimes(1);
       const data =
         prisma.principal_transfer_requests.create.mock.calls[0][0].data;
       expect(data.from_principal_id).toBe('cur-explicit');
@@ -173,11 +179,32 @@ describe('OwnerBillingService', () => {
       expect(data.effective_date).toEqual(new Date('2026-09-01'));
     });
 
+    it('rejects a client-selected source that differs from the school principal', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 'school-authoritative-tag',
+        principal_id: 'profile-authoritative-tag',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({
+        user_id: 'school-principal-user-tag',
+      });
+
+      await expect(
+        service.createPrincipalTransferRequest(
+          { ...dto, currentPrincipalId: 'unrelated-principal-user-tag' },
+          T,
+        ),
+      ).rejects.toThrow('Current principal no longer matches school');
+
+      expect(prisma.principal_transfer_requests.create).not.toHaveBeenCalled();
+      expect(prisma.user_roles.findFirst).not.toHaveBeenCalled();
+    });
+
     it('rejects a deputy-principal-only source before creating a request', async () => {
       prisma.schools.findFirst.mockResolvedValueOnce({
         id: 's-1',
         principal_id: 'profile-9',
       });
+      prisma.staff.findFirst.mockResolvedValueOnce({ user_id: 'deputy-only' });
       prisma.user_roles.findFirst.mockResolvedValueOnce({
         id: 'deputy-role-row',
         role: 'deputy_principal',
@@ -206,6 +233,7 @@ describe('OwnerBillingService', () => {
         id: 's-1',
         principal_id: 'profile-9',
       });
+      prisma.staff.findFirst.mockResolvedValueOnce({ user_id: 'tvet-source' });
       prisma.user_roles.findFirst.mockResolvedValueOnce({
         id: 'tvet-role-row',
         role: 'tvet_principal',
@@ -249,12 +277,14 @@ describe('OwnerBillingService', () => {
       });
     });
 
-    it('rejects an explicit source principal who is not active staff in the tenant', async () => {
+    it('rejects a stale explicit source before membership checks', async () => {
       prisma.schools.findFirst.mockResolvedValueOnce({
         id: 's-1',
         principal_id: 'profile-9',
       });
-      prisma.$queryRaw.mockResolvedValueOnce([]);
+      prisma.staff.findFirst.mockResolvedValueOnce({
+        user_id: 'authoritative-source',
+      });
 
       await expect(
         service.createPrincipalTransferRequest(
@@ -262,6 +292,7 @@ describe('OwnerBillingService', () => {
           T,
         ),
       ).rejects.toThrow(BadRequestException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
       expect(prisma.principal_transfer_requests.create).not.toHaveBeenCalled();
     });
 
@@ -270,6 +301,7 @@ describe('OwnerBillingService', () => {
         id: 's-1',
         principal_id: 'profile-9',
       });
+      prisma.staff.findFirst.mockResolvedValueOnce({ user_id: 'source-1' });
       prisma.$queryRaw
         .mockResolvedValueOnce([{ id: 'source-staff' }])
         .mockResolvedValueOnce([]);
@@ -328,6 +360,42 @@ describe('OwnerBillingService', () => {
         tenant_id: T,
         school_id: 's-1',
         from_principal_id: 'user-9',
+        status: { in: ['pending', 'scheduled'] },
+      });
+    });
+
+    it('returns the database winner when concurrent creates collide', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 'school-race-tag',
+        principal_id: 'profile-race-tag',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({
+        user_id: 'source-race-tag',
+      });
+      prisma.principal_transfer_requests.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'winner-request-tag',
+          from_principal_id: 'source-race-tag',
+        });
+      prisma.principal_transfer_requests.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('duplicate open transfer', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      const result = await service.createPrincipalTransferRequest(dto, T);
+
+      expect(result).toMatchObject({ id: 'winner-request-tag' });
+      expect(prisma.principal_transfer_requests.create).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(
+        prisma.principal_transfer_requests.findFirst.mock.calls[1][0].where,
+      ).toEqual({
+        tenant_id: T,
+        from_principal_id: 'source-race-tag',
         status: { in: ['pending', 'scheduled'] },
       });
     });

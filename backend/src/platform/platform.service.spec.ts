@@ -1023,6 +1023,7 @@ describe('PlatformService', () => {
             },
           },
         ]),
+        count: jest.fn().mockResolvedValue(1),
         findUnique: jest.fn(),
       };
       prisma.profiles.findMany = jest.fn().mockResolvedValue([
@@ -1030,12 +1031,18 @@ describe('PlatformService', () => {
         { id: 'p2', full_name: 'New Principal', email: 'to@test.com' },
       ]);
 
-      const result = await service.getTransferRequests();
+      const result = await service.getTransferRequests({} as any);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_name).toBe('School A');
-      expect(result[0].from_principal.full_name).toBe('Old Principal');
-      expect(result[0].to_principal.full_name).toBe('New Principal');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].tenant_name).toBe('School A');
+      expect(result.data[0].from_principal.full_name).toBe('Old Principal');
+      expect(result.data[0].to_principal.full_name).toBe('New Principal');
+      expect(result.meta).toEqual({
+        total: 1,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
   });
 
@@ -1533,16 +1540,17 @@ describe('PlatformService', () => {
             users_principal_transfer_requests_to_principal_idTousers: null,
           },
         ]),
+        count: jest.fn().mockResolvedValue(1),
         findUnique: jest.fn(),
       };
       prisma.profiles.findMany = jest.fn().mockResolvedValue([]); // No profiles found
 
-      const result = await service.getTransferRequests();
+      const result = await service.getTransferRequests({} as any);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_name).toBe('Unknown');
-      expect(result[0].from_principal.full_name).toBe('Unknown');
-      expect(result[0].to_principal.full_name).toBe('Unknown');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].tenant_name).toBe('Unknown');
+      expect(result.data[0].from_principal.full_name).toBe('Unknown');
+      expect(result.data[0].to_principal.full_name).toBe('Unknown');
     });
   });
 

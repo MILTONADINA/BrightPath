@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
@@ -22,24 +24,30 @@ export async function createOwnerPrincipalTransferRequest(
   });
   if (!school) throw new NotFoundException('School not found');
 
-  // Resolve the FROM principal: explicit body value, else the school's
-  // current principal_id (a profiles id) mapped back to its user_id.
-  let fromPrincipalId = dto.currentPrincipalId ?? null;
-  if (!fromPrincipalId && school.principal_id) {
-    const current = await prisma.staff.findFirst({
-      where: {
-        profile_id: school.principal_id,
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { user_id: true },
-    });
-    fromPrincipalId = current?.user_id ?? null;
-  }
-  if (!fromPrincipalId) {
+  // The school row is authoritative. currentPrincipalId is only a stale-form
+  // check; it can never select a different source principal.
+  if (!school.principal_id) {
     throw new BadRequestException(
       'No current principal to transfer from; assign one first.',
     );
+  }
+  const current = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [
+        { profile_id: school.principal_id },
+        { user_id: school.principal_id },
+      ],
+    },
+    select: { user_id: true },
+  });
+  const fromPrincipalId = current?.user_id;
+  if (!fromPrincipalId) {
+    throw new BadRequestException('School principal is not active staff');
+  }
+  if (dto.currentPrincipalId && dto.currentPrincipalId !== fromPrincipalId) {
+    throw new BadRequestException('Current principal no longer matches school');
   }
 
   await assertActivePrincipalMember(
@@ -73,17 +81,35 @@ export async function createOwnerPrincipalTransferRequest(
   });
   if (existingPending) return existingPending;
 
-  return prisma.principal_transfer_requests.create({
-    data: {
-      tenant_id: tenantId,
-      school_id: school.id,
-      from_principal_id: fromPrincipalId,
-      to_principal_id: dto.requestedPrincipalId,
-      reason: dto.reason ?? 'Owner-initiated transfer',
-      effective_date: dto.effectiveDate
-        ? new Date(dto.effectiveDate)
-        : new Date(),
-      status: 'pending',
-    },
-  });
+  try {
+    return await prisma.principal_transfer_requests.create({
+      data: {
+        tenant_id: tenantId,
+        school_id: school.id,
+        from_principal_id: fromPrincipalId,
+        to_principal_id: dto.requestedPrincipalId,
+        reason: dto.reason ?? 'Owner-initiated transfer',
+        effective_date: dto.effectiveDate
+          ? new Date(dto.effectiveDate)
+          : new Date(),
+        status: 'pending',
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const winner = await prisma.principal_transfer_requests.findFirst({
+        where: {
+          tenant_id: tenantId,
+          from_principal_id: fromPrincipalId,
+          status: { in: ['pending', 'scheduled'] },
+        },
+      });
+      if (winner) return winner;
+      throw new ConflictException('A principal transfer is already pending');
+    }
+    throw error;
+  }
 }

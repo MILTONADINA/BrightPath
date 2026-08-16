@@ -3,6 +3,7 @@ import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 
 @Injectable()
 export class PlatformSystemService {
@@ -66,8 +67,12 @@ export class PlatformSystemService {
   }
 
   // ===== PRINCIPAL TRANSFERS =====
-  getTransferRequests() {
-    return this.transfers.getTransferRequests();
+  getTransferRequests(query: TransferRequestsQueryDto) {
+    return this.transfers.getTransferRequests(
+      query.limit,
+      query.after,
+      query.status,
+    );
   }
   reviewTransferRequest(
     requestId: string,

@@ -371,11 +371,48 @@ describe('Platform API', () => {
   // ============================================================================
 
   describe('fetchTransferRequests', () => {
-    it('should get transfer requests', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'tr1' }] });
+    it('exhausts pending and reviewed keyset pages without mixing their filters', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'pending-page-1-tag' }],
+            meta: { hasMore: true, nextCursor: 'pending-cursor-tag' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'reviewed-history-tag' }],
+            meta: { hasMore: false, nextCursor: null },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'pending-page-2-tag' }],
+            meta: { hasMore: false, nextCursor: null },
+          },
+        });
+
       const res = await fetchTransferRequests();
-      expect(mockGet).toHaveBeenCalledWith('/platform/transfer-requests');
-      expect(res).toEqual([{ id: 'tr1' }]);
+
+      expect(res).not.toHaveLength(0);
+      expect(res).toEqual([
+        { id: 'pending-page-1-tag' },
+        { id: 'pending-page-2-tag' },
+        { id: 'reviewed-history-tag' },
+      ]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/platform/transfer-requests', {
+        params: { limit: 100, status: 'pending' },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/platform/transfer-requests', {
+        params: { limit: 100, status: 'reviewed' },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(3, '/platform/transfer-requests', {
+        params: {
+          limit: 100,
+          status: 'pending',
+          after: 'pending-cursor-tag',
+        },
+      });
     });
   });
 

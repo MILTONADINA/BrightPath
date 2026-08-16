@@ -8,7 +8,7 @@ import {
   UpdateTenantDto,
   UpsertSubscriptionPlanDto,
 } from './dto/update-tenant.dto';
-
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 @Injectable()
 export class PlatformService {
   constructor(
@@ -151,8 +151,8 @@ export class PlatformService {
   saveApiKeys(keys: Array<Record<string, unknown>>) {
     return this.system.saveApiKeys(keys);
   }
-  getTransferRequests() {
-    return this.system.getTransferRequests();
+  getTransferRequests(query: TransferRequestsQueryDto) {
+    return this.system.getTransferRequests(query);
   }
   reviewTransferRequest(
     requestId: string,

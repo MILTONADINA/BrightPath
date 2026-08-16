@@ -22,6 +22,7 @@ import {
   UpdateScheduledJobDto,
 } from './dto/update-tenant.dto';
 import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -94,8 +95,8 @@ export class PlatformAdminController {
   @Get('transfer-requests')
   @ApiOperation({ summary: 'List principal transfer requests' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getTransferRequests() {
-    return this.platformService.getTransferRequests();
+  async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
+    return this.platformService.getTransferRequests(query);
   }
 
   @Post('transfer-requests/:id/review')

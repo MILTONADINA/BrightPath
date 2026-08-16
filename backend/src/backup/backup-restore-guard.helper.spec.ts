@@ -92,8 +92,6 @@ describe('backup-restore-guard.helper', () => {
         'class_subjects',
         'course_materials',
         'lms_assignments',
-        'hod_assignments',
-        'staff_departments',
         'exam_seating',
         'invoice_items',
       ]) {
@@ -113,15 +111,19 @@ describe('backup-restore-guard.helper', () => {
     });
 
     it('scopes exposure to the parents actually being deleted', () => {
-      const exposed = cascadeExposure(
-        ['departments'],
-        new Set(['departments']),
-      );
-      expect(exposed).toEqual([
-        'department_delegations',
-        'hod_assignments',
-        'staff_departments',
-      ]);
+      // subjects cascades; academic_years cascades far more. Deleting only
+      // subjects must not report academic_years-only children as exposed.
+      const exposed = cascadeExposure(['subjects'], new Set(['subjects']));
+      expect(exposed).toContain('class_subjects');
+      expect(exposed).not.toContain('attendance_records');
+    });
+
+    // departments is deliberately EMPTY: every department child is now
+    // onDelete: Restrict, so deleting a department with delegations, HOD
+    // assignments or staff memberships fails loudly instead of wiping them.
+    it('reports no cascade exposure for a Restrict-protected parent', () => {
+      expect(cascadeExposure(['departments'], new Set(['departments'])))
+        .toEqual([]);
     });
   });
 
@@ -145,13 +147,8 @@ describe('backup-restore-guard.helper', () => {
 
     it('scopes every count by tenant_id', async () => {
       const client = clientFor({});
-      await assertNoCascadeWipe(
-        client,
-        't1',
-        ['departments'],
-        new Set(['departments']),
-      );
-      expect(client.hod_assignments.count).toHaveBeenCalledWith({
+      await assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects']));
+      expect(client.class_subjects.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
       });
     });
@@ -160,14 +157,13 @@ describe('backup-restore-guard.helper', () => {
       const res = await assertNoCascadeWipe(
         {},
         't1',
-        ['departments'],
-        new Set(['departments']),
+        ['subjects'],
+        new Set(['subjects']),
       );
-      expect(res.unchecked).toEqual([
-        'department_delegations',
-        'hod_assignments',
-        'staff_departments',
-      ]);
+      // An absent delegate must be reported, never silently treated as zero —
+      // "no rows found" and "could not look" are different answers.
+      expect(res.unchecked).toContain('class_subjects');
+      expect(res.unchecked.length).toBeGreaterThan(0);
     });
   });
 

@@ -27,6 +27,9 @@ describe('offboardStaff', () => {
       user_sessions: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({}),
+        // Revocation plants a tenant-scoped cutoff sentinel via upsert so a
+        // repeat revoke cannot violate the unique index or duplicate the row.
+        upsert: jest.fn().mockResolvedValue({}),
       },
       subject_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 4 }),
@@ -79,7 +82,7 @@ describe('offboardStaff', () => {
     expect(prisma.user_roles.deleteMany).toHaveBeenCalledTimes(1);
     expect(prisma.profiles.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(1);
-    expect(prisma.user_sessions.create).toHaveBeenCalledTimes(1);
+    expect(prisma.user_sessions.upsert).toHaveBeenCalledTimes(1);
     expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
   });
 

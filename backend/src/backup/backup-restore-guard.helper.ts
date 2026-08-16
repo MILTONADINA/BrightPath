@@ -22,7 +22,6 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
   academic_years: [
     'activity_participation',
     'assessments',
-    'assignment_submissions',
     'attendance_entries',
     'attendance_records',
     'bed_allocations',
@@ -67,9 +66,8 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'timetable_entries',
     'timetables',
   ],
-  // subjects.id ← 11 tables.
+  // subjects.id ← 10 tables.
   subjects: [
-    'assignment_submissions',
     'class_subjects',
     'course_materials',
     'exam_seating',
@@ -81,12 +79,10 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'subject_assignments',
     'timetable_entries',
   ],
-  // departments.id ← 3 tables.
-  departments: [
-    'department_delegations',
-    'hod_assignments',
-    'staff_departments',
-  ],
+  // departments.id ← 0 tables. Every department child is now onDelete:
+  // Restrict, so deleting a department with delegations, HOD assignments or
+  // staff memberships FAILS instead of silently cascading them away.
+  departments: [],
 };
 
 type CountDelegate = {

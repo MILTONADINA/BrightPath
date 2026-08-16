@@ -23,6 +23,7 @@ describe('SecurityWriteService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       create: jest.fn(),
+      upsert: jest.fn().mockResolvedValue({}),
     },
     login_attempts: { create: jest.fn(), deleteMany: jest.fn() },
     security_audit_events: {
@@ -161,14 +162,25 @@ describe('SecurityWriteService', () => {
           ended_at: expect.any(Date),
         }),
       });
-      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          user_id: 'target',
-          tenant_id: 't-1',
-          session_token: '__brightpath_revoke_all__',
-          is_active: false,
+      // The cutoff sentinel is UPSERTed on the (user, token) natural key and
+      // the token is tenant-scoped, so a repeat sign-out-all is idempotent and
+      // cannot clobber the same user's cutoff in a different tenant.
+      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id_session_token: {
+              user_id: 'target',
+              session_token: '__brightpath_revoke_all__:t-1',
+            },
+          },
+          create: expect.objectContaining({
+            user_id: 'target',
+            tenant_id: 't-1',
+            session_token: '__brightpath_revoke_all__:t-1',
+            is_active: false,
+          }),
         }),
-      });
+      );
     });
 
     it('touchSession only bumps a session the caller owns', async () => {

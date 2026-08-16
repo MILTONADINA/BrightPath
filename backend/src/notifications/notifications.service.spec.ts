@@ -21,6 +21,12 @@ describe('NotificationService', () => {
   };
 
   const mockPrismaService = {
+    // registerDeviceToken evicts the token from other users and upserts it
+    // atomically in ONE transaction, so a device handover cannot leave the
+    // token registered to the previous user.
+    $transaction: jest.fn(async (cb: any) =>
+      typeof cb === 'function' ? cb(mockPrismaService) : Promise.all(cb),
+    ),
     notifications: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

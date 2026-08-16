@@ -12,7 +12,7 @@ describe('CreateDelegationDto', () => {
   it('passes with a valid uuid delegate_id', async () => {
     const dto = plainToInstance(CreateDelegationDto, {
       delegate_id: validDelegateId,
-      permission_scope: { grades: true },
+      permission_scope: { permission: 'verify_grades' },
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
@@ -21,7 +21,7 @@ describe('CreateDelegationDto', () => {
   it('rejects a non-uuid delegate_id', async () => {
     const dto = plainToInstance(CreateDelegationDto, {
       delegate_id: 'not-a-uuid',
-      permission_scope: { grades: true },
+      permission_scope: { permission: 'verify_grades' },
     });
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'delegate_id');
@@ -31,11 +31,21 @@ describe('CreateDelegationDto', () => {
   it('rejects a reason longer than 1000 chars', async () => {
     const dto = plainToInstance(CreateDelegationDto, {
       delegate_id: validDelegateId,
-      permission_scope: { grades: true },
+      permission_scope: { permission: 'verify_grades' },
       reason: 'r'.repeat(1001),
     });
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'reason');
     expect(err?.constraints).toHaveProperty('maxLength');
+  });
+
+  it('rejects an unknown permission key', async () => {
+    const dto = plainToInstance(CreateDelegationDto, {
+      delegate_id: validDelegateId,
+      permission_scope: { permission: 'become_principal' },
+    });
+    const errors = await validate(dto);
+    expect(errors).not.toHaveLength(0);
+    expect(errors[0].children?.[0].constraints).toHaveProperty('isIn');
   });
 });

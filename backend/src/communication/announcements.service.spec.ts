@@ -215,7 +215,11 @@ describe('AnnouncementsService', () => {
       ).where;
       expect(where.target_audience).toBeUndefined();
       expect(where.AND).toBeUndefined();
-      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', user_id: 'user-1' },
+        select: { role: true },
+        take: 100,
+      });
     });
 
     it('gates drafts for non-staff (is_published + publish_at<=now)', async () => {
@@ -304,7 +308,8 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
       });
-      await service.findOne('ann-1', 'tenant-1', true);
+      audienceMocks(['admin']);
+      await service.findOne('ann-1', 'tenant-1', true, 'admin-1');
       const where = (
         mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
       ).where;

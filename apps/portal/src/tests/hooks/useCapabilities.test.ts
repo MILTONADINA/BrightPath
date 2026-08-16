@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import * as AuthContext from '@/contexts/AuthContext';
+
+const fetchHodCapabilities = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities }));
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -13,9 +18,23 @@ vi.mock('@/hooks/useEntitlements', () => ({
   }),
 }));
 
+function renderCapabilities() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return renderHook(() => useCapabilities(), {
+    wrapper: ({ children }) =>
+      React.createElement(QueryClientProvider, { client }, children),
+  });
+}
+
 describe('useCapabilities Hook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchHodCapabilities.mockResolvedValue({
+      verifyGrades: false,
+      departmentIds: [],
+    });
   });
 
   describe('canAccessRoute', () => {
@@ -35,7 +54,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/platform-admin')).toBe(true);
       expect(result.current.canAccessRoute('/platform-admin/dashboard')).toBe(true);
@@ -62,7 +81,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       } as never);
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/platform/tenants')).toBe(false);
       expect(result.current.canAccessRoute('/platform/system-health')).toBe(
@@ -87,7 +106,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/students')).toBe(false);
       expect(result.current.canAccessRoute('/staff')).toBe(false);
@@ -113,7 +132,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       } as never);
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute(retainedRoute)).toBe(true);
       expect(result.current.canAccessRoute('/communication')).toBe(false);
@@ -136,7 +155,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(true);
       expect(result.current.canAccessRoute('/teacher/home')).toBe(true);
@@ -160,10 +179,35 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/admin/users-roles')).toBe(false);
       expect(result.current.canAccessRoute('/settings/school')).toBe(false);
+    });
+
+    it('grants only the delegated grade route after server confirmation', async () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'teacher-delegate' },
+        profile: { tenant_id: 'tenant1' },
+        roles: [{ role: 'teacher' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher'),
+      } as never);
+      fetchHodCapabilities.mockResolvedValue({
+        verifyGrades: true,
+        departmentIds: ['dept-MATH'],
+      });
+
+      const { result } = renderCapabilities();
+      expect(result.current.isCapabilityLoading).toBe(true);
+      await waitFor(() => {
+        expect(result.current.isCapabilityLoading).toBe(false);
+      });
+      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(true);
+      expect(result.current.canPerformAction('verify_department_grades')).toBe(
+        true,
+      );
+      expect(result.current.canAccessRoute('/hod/delegations')).toBe(false);
     });
 
     it('should allow parent to access parent routes only', () => {
@@ -182,7 +226,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(true);
       expect(result.current.canAccessRoute('/parent/home')).toBe(true);
@@ -202,7 +246,7 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'org_admin'),
       } as never);
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.getHomeRoute()).toBe('/org/dashboard');
     });
@@ -223,7 +267,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.getHomeRoute()).toBe('/platform-admin');
     });
@@ -244,7 +288,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.getHomeRoute()).toBe('/owner/dashboard');
     });
@@ -265,7 +309,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.getHomeRoute()).toBe('/teacher/home');
     });
@@ -288,7 +332,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canPerformAction('create_student')).toBe(true);
     });
@@ -309,7 +353,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canPerformAction('create_staff')).toBe(false);
       expect(result.current.canPerformAction('invite_users')).toBe(false);
@@ -333,7 +377,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       // Should have teacher capabilities
       expect(result.current.canAccessRoute('/teacher/attendance')).toBe(true);
@@ -358,7 +402,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       // Admin capabilities
       expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
@@ -387,7 +431,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(false);
       expect(result.current.getHomeRoute()).toBe('/dashboard');
@@ -409,7 +453,7 @@ describe('useCapabilities Hook', () => {
         session: null,
       });
 
-      const { result } = renderHook(() => useCapabilities());
+      const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(false);
     });

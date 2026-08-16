@@ -5,7 +5,9 @@
  */
 
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchHodCapabilities } from "@/lib/api/hod";
 import { useEntitlements } from "../useEntitlements";
 import type { RoleCapabilities } from "./types";
 import { ADMIN_ROLES } from "./roles-admin";
@@ -25,6 +27,14 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
 export function useCapabilities() {
   const { roles, hasRole } = useAuth();
   const { hasFeature } = useEntitlements();
+  const isTeacher = roles.some((role) => role.role === "teacher");
+  const delegatedHod = useQuery({
+    queryKey: ["hod-capabilities"],
+    queryFn: fetchHodCapabilities,
+    enabled: isTeacher,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const capabilities = useMemo(() => {
     const userRoles = [...new Set(roles.map((r) => r.role))];
@@ -44,12 +54,18 @@ export function useCapabilities() {
       }
     });
 
+    if (delegatedHod.data?.verifyGrades) {
+      merged.routes.push('/hod/department-grades');
+      merged.features.push('verify_department_grades');
+      merged.actions.push('verify_department_grades');
+    }
+
     return {
       routes: [...new Set(merged.routes)],
       features: [...new Set(merged.features)],
       actions: [...new Set(merged.actions)],
     };
-  }, [roles]);
+  }, [roles, delegatedHod.data?.verifyGrades]);
 
   const canAccessRoute = (route: string): boolean => {
     const normalizedRoute = route.replace(/\/+$/, '') || '/';
@@ -130,5 +146,6 @@ export function useCapabilities() {
     canUseFeature,
     canPerformAction,
     getHomeRoute,
+    isCapabilityLoading: isTeacher && delegatedHod.isLoading,
   };
 }

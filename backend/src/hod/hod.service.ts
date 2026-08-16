@@ -1,18 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 import { HodGradesService } from './hod-grades.service';
 import {
   assertHeadsDepartment,
   assertCanRevokeDelegation,
   createDelegationIdempotent,
   findHeadedDepartment,
-  resolveCallerStaffId,
   HodCaller,
 } from './hod-headship';
+import {
+  findCallerHodDepartment,
+  resolveHodCapabilities,
+} from './hod-capabilities.helper';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 import { departmentStaffWhere } from './hod-department-match.helper';
-
 export type { HodCaller } from './hod-headship';
 
 @Injectable()
@@ -22,13 +23,12 @@ export class HodService {
     private readonly gradesService: HodGradesService,
   ) {}
 
-  async findHodDepartment(userId: string, tenantId: string) {
-    // head_of_department_id stores a staff.id, not the auth user id (was null).
-    const staffId = await resolveCallerStaffId(this.prisma, userId, tenantId);
-    if (!staffId) return null;
-    return this.prisma.departments.findFirst({
-      where: { tenant_id: tenantId, head_of_department_id: staffId },
-    });
+  async findHodDepartment(userId: string, tenantId: string, roles?: string[]) {
+    return findCallerHodDepartment(this.prisma, userId, tenantId, roles);
+  }
+
+  getCapabilities(userId: string, tenantId: string) {
+    return resolveHodCapabilities(this.prisma, userId, tenantId);
   }
 
   async findDepartmentById(id: string, tenantId: string, caller?: HodCaller) {
@@ -59,7 +59,6 @@ export class HodService {
     tenantId: string,
     caller?: HodCaller,
   ) {
-    // Object-level auth: HOD may only list their OWN department (privileged roles skip inside findHeadedDepartment).
     await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
     return this.prisma.department_delegations.findMany({
       where: { department_id: departmentId, tenant_id: tenantId },
@@ -83,7 +82,6 @@ export class HodService {
       orderBy: { start_date: 'desc' },
       take: 100,
     });
-    // Enrich each row with the delegate identity so the UI names the staff member.
     const ids = [...new Set(rows.map((r) => r.delegate_id))];
     if (ids.length === 0) return rows;
     const people = await this.prisma.profiles.findMany({
@@ -102,7 +100,6 @@ export class HodService {
     data: Prisma.department_delegationsUncheckedCreateInput,
     caller: HodCaller,
   ) {
-    // Object-level auth: ADMIN/PRINCIPAL school-wide; a plain HOD may only create on the TARGET department (:id) they head.
     if (data.department_id) {
       await assertHeadsDepartment(
         this.prisma,
@@ -112,7 +109,6 @@ export class HodService {
         caller.roles,
       );
     }
-    // Tenant guard: department_id (path) + delegate_id (body) are client FKs; Prisma bypasses RLS — confirm tenant first.
     if (data.department_id) {
       await this.findDepartmentById(data.department_id, data.tenant_id);
     }
@@ -124,7 +120,6 @@ export class HodService {
       select: { id: true },
     });
     if (!delegate) throw new NotFoundException('Delegate not found');
-    // R85 idempotency: return any existing active (tenant, department, delegate) so a double-submit returns the prior row.
     return createDelegationIdempotent(this.prisma, data);
   }
   async revokeDelegation(
@@ -155,15 +150,14 @@ export class HodService {
     tenantId: string,
     caller?: HodCaller,
   ) {
-    const department = await this.findDepartmentById(id, tenantId, caller);
+    await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.subjects.findMany({
-      where: { tenant_id: tenantId, category: department.name },
+      where: { tenant_id: tenantId, department_id: id },
       orderBy: { name: 'asc' },
       take: 100,
     });
   }
 
-  // ── Delegated to HodGradesService ──
   findPendingGrades(
     departmentId: string,
     tenantId: string,
@@ -180,14 +174,26 @@ export class HodService {
   ) {
     return this.gradesService.verifyGrades(ids, verifierId, tid, roles);
   }
-  findDepartmentAnnouncements(authorId: string, tenantId: string) {
-    return this.gradesService.findDepartmentAnnouncements(authorId, tenantId);
+  findDepartmentAnnouncements(
+    departmentId: string,
+    authorId: string,
+    tenantId: string,
+    caller: HodCaller,
+  ) {
+    return this.gradesService.findDepartmentAnnouncements(
+      departmentId,
+      authorId,
+      tenantId,
+      caller,
+    );
   }
-  createAnnouncement(data: Prisma.announcementsUncheckedCreateInput) {
-    return this.gradesService.createAnnouncement(data);
+  createAnnouncement(
+    input: Parameters<HodGradesService['createAnnouncement']>[0],
+    caller: HodCaller,
+  ) {
+    return this.gradesService.createAnnouncement(input, caller);
   }
   async getStats(id: string, tenantId: string, caller?: HodCaller) {
-    // Assert headship (and existence) before delegating the stats aggregation.
     await findHeadedDepartment(this.prisma, id, tenantId, caller);
     return this.gradesService.getStats(id, tenantId);
   }

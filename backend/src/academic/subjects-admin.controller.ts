@@ -22,8 +22,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
+import {
+  subjectCreateData,
+  subjectUpdateData,
+} from './subject-department-write.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -57,14 +60,11 @@ export class SubjectsAdminController {
     // Explicit allowlist (no `{ ...dto } as unknown as Prisma` spread) so a DTO
     // field that drifts from a real subjects column fails tsc instead of being
     // silently spread into the create.
-    const create: Prisma.subjectsUncheckedCreateInput = {
-      tenant_id: req.user.tenant_id ?? '',
-      name: data.name,
-      code: data.code,
-      description: data.description,
-      category: data.category,
-      is_active: data.is_active,
-    };
+    const create = await subjectCreateData(
+      this.prisma,
+      req.user.tenant_id ?? '',
+      data,
+    );
     return this.prisma.subjects.create({ data: create });
   }
 
@@ -92,13 +92,7 @@ export class SubjectsAdminController {
       throw new ForbiddenException('User is not associated with a tenant');
     // Explicit allowlist mirrors the create path — keeps the write honest if the
     // UpdateSubjectDto and the subjects columns ever drift apart.
-    const update: Prisma.subjectsUncheckedUpdateInput = {
-      name: data.name,
-      code: data.code,
-      description: data.description,
-      category: data.category,
-      is_active: data.is_active,
-    };
+    const update = await subjectUpdateData(this.prisma, tenantId, data);
     return this.prisma.subjects.updateMany({
       where: { id, tenant_id: tenantId },
       data: update,

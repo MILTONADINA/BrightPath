@@ -113,27 +113,74 @@ export async function findHeadedDepartment(
   return department;
 }
 
-/** Names of the department(s) the caller heads (used to scope grade writes). */
-export async function findHeadedDepartmentNames(
+/** Department ids granted directly by headship or by a live permission row. */
+export async function findAuthorizedDepartmentIds(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
+  permissionKey: string,
 ): Promise<string[]> {
   const staffId = await resolveCallerStaffId(prisma, userId, tenantId);
-  if (!staffId) return [];
-  const depts = await prisma.departments.findMany({
-    where: { tenant_id: tenantId, head_of_department_id: staffId },
-    select: { name: true },
-    take: 100,
-  });
-  return depts.map((d) => d.name);
+  const now = new Date();
+  const [headed, delegated] = await Promise.all([
+    staffId
+      ? prisma.departments.findMany({
+          where: { tenant_id: tenantId, head_of_department_id: staffId },
+          select: { id: true },
+          take: 100,
+        })
+      : [],
+    prisma.department_delegations.findMany({
+      where: {
+        tenant_id: tenantId,
+        delegate_id: userId,
+        permission_key: permissionKey,
+        is_active: true,
+        AND: [
+          { OR: [{ start_date: null }, { start_date: { lte: now } }] },
+          { OR: [{ end_date: null }, { end_date: { gte: now } }] },
+        ],
+      },
+      select: { department_id: true },
+      take: 100,
+    }),
+  ]);
+  return [
+    ...new Set([
+      ...(headed ?? []).map(({ id }) => id),
+      ...(delegated ?? []).flatMap(({ department_id }) =>
+        department_id ? [department_id] : [],
+      ),
+    ]),
+  ];
+}
+
+export async function assertDepartmentPermission(
+  prisma: PrismaService,
+  departmentId: string,
+  tenantId: string,
+  userId: string,
+  roles: string[] | undefined,
+  permissionKey: string,
+): Promise<void> {
+  if (isPrivilegedDeptRole(roles)) return;
+  const ids = await findAuthorizedDepartmentIds(
+    prisma,
+    tenantId,
+    userId,
+    permissionKey,
+  );
+  if (!ids.includes(departmentId)) {
+    throw new ForbiddenException(
+      `Missing delegated ${permissionKey} permission`,
+    );
+  }
 }
 
 /**
  * Throw unless the caller may verify EVERY grade in `gradeIds`. Privileged roles
  * keep school-wide scope; a plain HOD may only verify grades whose subject sits
- * in a department they head (subjects.category === department.name, matching the
- * existing findDepartmentSubjects linkage).
+ * in a department they head or hold a live verify-grades delegation for.
  */
 export async function assertCanVerifyGrades(
   prisma: PrismaService,
@@ -143,8 +190,13 @@ export async function assertCanVerifyGrades(
   roles?: string[],
 ): Promise<void> {
   if (!userId || isPrivilegedDeptRole(roles) || !gradeIds.length) return;
-  const deptNames = await findHeadedDepartmentNames(prisma, tenantId, userId);
-  if (deptNames.length === 0) {
+  const departmentIds = await findAuthorizedDepartmentIds(
+    prisma,
+    tenantId,
+    userId,
+    'verify_grades',
+  );
+  if (departmentIds.length === 0) {
     throw new ForbiddenException(
       'You can only verify grades for a department you head',
     );
@@ -154,10 +206,8 @@ export async function assertCanVerifyGrades(
       deleted_at: null,
       id: { in: gradeIds },
       tenant_id: tenantId,
-      // A NULL category makes `category NOT IN (...)` evaluate to NULL (not
-      // counted) — so negate the positive membership test instead, which
-      // treats NULL-category / no-subject grades as foreign (fail-closed).
-      NOT: { subjects: { is: { category: { in: deptNames } } } },
+      // Negate positive membership so a missing subject/department fails closed.
+      NOT: { subjects: { is: { department_id: { in: departmentIds } } } },
     },
   });
   if (foreign > 0) {
@@ -168,10 +218,9 @@ export async function assertCanVerifyGrades(
 }
 
 /**
- * R85 idempotency: return any existing ACTIVE delegation matching the (tenant,
- * department, delegate) natural key, so a double-submit returns the prior row
- * instead of stacking duplicate active delegations. Kept out of HodService to
- * stay under the 200-line service limit.
+ * Return an existing active grant for the exact permission. The database's
+ * partial unique index arbitrates concurrent first-writes; P2002 returns the
+ * committed winner so retries stay truthful and idempotent.
  */
 export async function createDelegationIdempotent(
   prisma: PrismaService,
@@ -196,12 +245,30 @@ export async function createDelegationIdempotent(
         tenant_id: data.tenant_id,
         department_id: data.department_id,
         delegate_id: data.delegate_id,
+        permission_key: data.permission_key,
         is_active: true,
       },
     });
     if (dupe) return dupe;
   }
-  return prisma.department_delegations.create({ data });
+  try {
+    return await prisma.department_delegations.create({ data });
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'P2002' || !data.department_id) {
+      throw error;
+    }
+    const winner = await prisma.department_delegations.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        department_id: data.department_id,
+        delegate_id: data.delegate_id,
+        permission_key: data.permission_key,
+        is_active: true,
+      },
+    });
+    if (!winner) throw error;
+    return winner;
+  }
 }
 
 /**

@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from '../grades/grade-audit.helper';
@@ -10,11 +6,14 @@ import { Prisma } from '@prisma/client';
 import { departmentStaffWhere } from './hod-department-match.helper';
 import {
   assertCanVerifyGrades,
-  assertHeadsDepartment,
-  findHeadedDepartmentNames,
+  assertDepartmentPermission,
   HodCaller,
   isPrivilegedDeptRole,
 } from './hod-headship';
+import {
+  createDepartmentAnnouncement,
+  listDepartmentAnnouncements,
+} from './hod-announcement-write.helper';
 
 /**
  * HodGradesService — grades/announcements/stats methods split from HodService.
@@ -38,31 +37,20 @@ export class HodGradesService {
     // any HOD heading one department could read every unverified grade (and
     // student PII) across all departments in the tenant.
     if (caller && !isPrivilegedDeptRole(caller.roles)) {
-      // Assert the caller actually heads the requested :id department (the
-      // controller only existence-checks it otherwise).
-      await assertHeadsDepartment(
+      await assertDepartmentPermission(
         this.prisma,
         departmentId,
         tenantId,
         caller.userId,
         caller.roles,
+        'verify_grades',
       );
-      const deptNames = await findHeadedDepartmentNames(
-        this.prisma,
-        tenantId,
-        caller.userId,
-      );
-      if (deptNames.length === 0) {
-        throw new ForbiddenException(
-          'You can only read grades for a department you head',
-        );
-      }
       return this.prisma.grades.findMany({
         where: {
           deleted_at: null,
           tenant_id: tenantId,
           verified_at: null,
-          subjects: { is: { category: { in: deptNames } } },
+          subjects: { is: { department_id: departmentId } },
         },
         include: this.pendingGradesInclude(),
         orderBy: { created_at: 'desc' },
@@ -147,18 +135,26 @@ export class HodGradesService {
     return res;
   }
 
-  async findDepartmentAnnouncements(authorId: string, tenantId: string) {
-    return this.prisma.announcements.findMany({
-      where: { tenant_id: tenantId, author_id: authorId },
-      orderBy: { created_at: 'desc' },
-      take: 20,
-    });
+  findDepartmentAnnouncements(
+    departmentId: string,
+    authorId: string,
+    tenantId: string,
+    caller: HodCaller,
+  ) {
+    return listDepartmentAnnouncements(
+      this.prisma,
+      departmentId,
+      authorId,
+      tenantId,
+      caller,
+    );
   }
 
-  async createAnnouncement(data: Prisma.announcementsUncheckedCreateInput) {
-    return this.prisma.announcements.create({
-      data: { ...data, is_published: true, publish_at: new Date() },
-    });
+  createAnnouncement(
+    input: Parameters<typeof createDepartmentAnnouncement>[1],
+    caller: HodCaller,
+  ) {
+    return createDepartmentAnnouncement(this.prisma, input, caller);
   }
 
   async getStats(departmentId: string, tenantId: string) {

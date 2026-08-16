@@ -15,11 +15,8 @@ import type {
  * coverage. Every query is tenant-scoped from the caller's profile; a plain HOD
  * is object-level confined to a department they head.
  *
- * Note on `subjects` vs `courses`: the `courses` table has no department FK, so
- * — like HodService.findDepartmentSubjects — "department courses" are the
- * tenant's `subjects` whose category equals the department name. That table has
- * no credit/level column, so DepartmentCourseDetailed.credits/level are omitted
- * gracefully.
+ * Subjects carry an authoritative department_id; category remains the
+ * independent core/elective/co-curricular classification.
  */
 @Injectable()
 export class HodAnalyticsService {
@@ -38,7 +35,7 @@ export class HodAnalyticsService {
     );
     if (!d) return [];
     const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
+      where: { tenant_id: d.tenantId, department_id: departmentId },
       select: {
         id: true,
         code: true,
@@ -71,7 +68,7 @@ export class HodAnalyticsService {
     );
     if (!d) return [];
     const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
+      where: { tenant_id: d.tenantId, department_id: departmentId },
       select: { id: true, name: true, code: true },
       orderBy: { name: 'asc' },
       take: CAP,
@@ -92,7 +89,7 @@ export class HodAnalyticsService {
     );
     if (!d) return [];
     const subs = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
+      where: { tenant_id: d.tenantId, department_id: departmentId },
       select: { id: true, code: true },
       take: CAP,
     });

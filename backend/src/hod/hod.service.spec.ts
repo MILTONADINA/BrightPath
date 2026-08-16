@@ -39,6 +39,11 @@ describe('HodService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
     },
+    announcement_department_recipients: { createMany: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(async (work: (tx: any) => unknown) =>
+      work(mockPrismaService),
+    ),
     profiles: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -62,6 +67,9 @@ describe('HodService', () => {
     }).compile();
 
     service = module.get<HodService>(HodService);
+    mockPrismaService.departments.findMany.mockResolvedValue([]);
+    mockPrismaService.department_delegations.findMany.mockResolvedValue([]);
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -234,7 +242,8 @@ describe('HodService', () => {
         delegate_id: 'staff-2',
         delegator_id: 'staff-1',
         tenant_id: 'tenant-1',
-        permission_scope: ['grades'],
+        permission_scope: { permission: 'verify_grades' },
+        permission_key: 'verify_grades',
         start_date: new Date(),
         is_active: true,
       };
@@ -282,7 +291,8 @@ describe('HodService', () => {
             delegate_id: 'staff-2',
             delegator_id: 'staff-1',
             tenant_id: 'tenant-1',
-            permission_scope: ['grades'],
+            permission_scope: { permission: 'verify_grades' },
+            permission_key: 'verify_grades',
           } as any,
           { userId: 'admin-user', roles: ['admin'] },
         ),
@@ -305,7 +315,8 @@ describe('HodService', () => {
             delegate_id: 'foreign-delegate',
             delegator_id: 'staff-1',
             tenant_id: 'tenant-1',
-            permission_scope: ['grades'],
+            permission_scope: { permission: 'verify_grades' },
+            permission_key: 'verify_grades',
           } as any,
           { userId: 'admin-user', roles: ['admin'] },
         ),
@@ -328,7 +339,8 @@ describe('HodService', () => {
             delegate_id: 'staff-2',
             delegator_id: 'staff-1',
             tenant_id: 'tenant-1',
-            permission_scope: ['grades'],
+            permission_scope: { permission: 'verify_grades' },
+            permission_key: 'verify_grades',
             start_date: new Date('2026-09-01'),
             end_date: new Date('2026-01-01'),
             is_active: true,
@@ -356,7 +368,8 @@ describe('HodService', () => {
           delegate_id: 'staff-2',
           delegator_id: 'staff-1',
           tenant_id: 'tenant-1',
-          permission_scope: ['grades'],
+          permission_scope: { permission: 'verify_grades' },
+          permission_key: 'verify_grades',
           is_active: true,
         } as any,
         { userId: 'admin-user', roles: ['admin'] },
@@ -370,6 +383,7 @@ describe('HodService', () => {
           tenant_id: 'tenant-1',
           department_id: 'dept-1',
           delegate_id: 'staff-2',
+          permission_key: 'verify_grades',
           is_active: true,
         },
       });
@@ -594,7 +608,7 @@ describe('HodService', () => {
   });
 
   describe('findDepartmentSubjects', () => {
-    it('should return subjects matching the department name as category', async () => {
+    it('returns non-empty core subjects linked by the authoritative department id', async () => {
       const mockDept = {
         id: 'dept-1',
         name: 'Sciences',
@@ -602,8 +616,8 @@ describe('HodService', () => {
       };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
       const mockSubjects = [
-        { id: 'sub-1', name: 'Physics', category: 'Sciences' },
-        { id: 'sub-2', name: 'Chemistry', category: 'Sciences' },
+        { id: 'sub-1', name: 'Physics', category: 'core' },
+        { id: 'sub-2', name: 'Chemistry', category: 'core' },
       ];
       mockPrismaService.subjects.findMany.mockResolvedValue(mockSubjects);
 
@@ -611,7 +625,7 @@ describe('HodService', () => {
 
       expect(result).toHaveLength(2);
       expect(mockPrismaService.subjects.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', category: 'Sciences' },
+        where: { tenant_id: 'tenant-1', department_id: 'dept-1' },
         orderBy: { name: 'asc' },
         take: 100,
       });
@@ -696,25 +710,19 @@ describe('HodService', () => {
     it('forbids a plain HOD reading pending grades of a foreign department', async () => {
       const HOD = { userId: 'hod-user', roles: ['hod'] };
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
-      mockPrismaService.departments.findFirst.mockResolvedValue({
-        head_of_department_id: 'someone-else',
-      });
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
 
       await expect(
         service.findPendingGrades('dept-foreign', 'tenant-1', HOD),
-      ).rejects.toThrow('You do not head this department');
+      ).rejects.toThrow('Missing delegated verify_grades permission');
       expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes a heading HODs pending grades to their headed departments', async () => {
       const HOD = { userId: 'hod-user', roles: ['hod'] };
-      // resolveCallerStaffId (headship assert) + resolveCallerStaffId (names)
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
-      mockPrismaService.departments.findFirst.mockResolvedValue({
-        head_of_department_id: 'staff-9',
-      });
       mockPrismaService.departments.findMany.mockResolvedValue([
-        { name: 'Mathematics' },
+        { id: 'dept-1' },
       ]);
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
@@ -726,7 +734,7 @@ describe('HodService', () => {
             deleted_at: null,
             tenant_id: 'tenant-1',
             verified_at: null,
-            subjects: { is: { category: { in: ['Mathematics'] } } },
+            subjects: { is: { department_id: 'dept-1' } },
           },
         }),
       );
@@ -735,14 +743,11 @@ describe('HodService', () => {
     it('forbids a HOD who heads no department from reading pending grades', async () => {
       const HOD = { userId: 'hod-user', roles: ['hod'] };
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
-      mockPrismaService.departments.findFirst.mockResolvedValue({
-        head_of_department_id: 'staff-9',
-      });
       mockPrismaService.departments.findMany.mockResolvedValue([]);
 
       await expect(
         service.findPendingGrades('dept-1', 'tenant-1', HOD),
-      ).rejects.toThrow('You can only read grades for a department you head');
+      ).rejects.toThrow('Missing delegated verify_grades permission');
       expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
 
@@ -863,13 +868,19 @@ describe('HodService', () => {
       );
 
       const result = await service.findDepartmentAnnouncements(
+        'dept-1',
         'staff-1',
         'tenant-1',
+        { userId: 'admin-1', roles: ['admin'] },
       );
 
       expect(result).toHaveLength(2);
       expect(mockPrismaService.announcements.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', author_id: 'staff-1' },
+        where: {
+          tenant_id: 'tenant-1',
+          department_id: 'dept-1',
+          author_id: 'staff-1',
+        },
         orderBy: { created_at: 'desc' },
         take: 20,
       });
@@ -879,8 +890,10 @@ describe('HodService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
 
       const result = await service.findDepartmentAnnouncements(
+        'dept-1',
         'staff-1',
         'tenant-1',
+        { userId: 'admin-1', roles: ['admin'] },
       );
 
       expect(result).toEqual([]);
@@ -907,7 +920,8 @@ describe('HodService', () => {
           delegate_id: 'staff-2',
           delegator_id: 'hod-user',
           tenant_id: 'tenant-1',
-          permission_scope: ['grades'],
+          permission_scope: { permission: 'verify_grades' },
+          permission_key: 'verify_grades',
         } as any,
         HOD,
       );
@@ -928,7 +942,8 @@ describe('HodService', () => {
             delegate_id: 'staff-2',
             delegator_id: 'hod-user',
             tenant_id: 'tenant-1',
-            permission_scope: ['grades'],
+            permission_scope: { permission: 'verify_grades' },
+            permission_key: 'verify_grades',
           } as any,
           HOD,
         ),
@@ -948,7 +963,8 @@ describe('HodService', () => {
             delegate_id: 'staff-2',
             delegator_id: 'hod-user',
             tenant_id: 'tenant-1',
-            permission_scope: ['grades'],
+            permission_scope: { permission: 'verify_grades' },
+            permission_key: 'verify_grades',
           } as any,
           HOD,
         ),
@@ -1016,10 +1032,10 @@ describe('HodService', () => {
     });
 
     it('scopes HOD grade verification to grades in their department', async () => {
-      // heads "Sciences"; all requested grades are in Sciences (foreign count 0)
+      // Heads an explicit department; all requested grades belong to it.
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
       mockPrismaService.departments.findMany.mockResolvedValue([
-        { name: 'Sciences' },
+        { id: 'dept-sciences' },
       ]);
       mockPrismaService.grades.count.mockResolvedValue(0);
       mockPrismaService.grades.updateMany.mockResolvedValue({ count: 2 });
@@ -1032,14 +1048,14 @@ describe('HodService', () => {
       );
 
       expect(result.count).toBe(2);
-      // NOT-of-positive-membership so a NULL subject category counts as foreign
-      // (a plain notIn would let NULL-category grades slip past — fail-open).
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
         where: {
           deleted_at: null,
           id: { in: ['g-1', 'g-2'] },
           tenant_id: 'tenant-1',
-          NOT: { subjects: { is: { category: { in: ['Sciences'] } } } },
+          NOT: {
+            subjects: { is: { department_id: { in: ['dept-sciences'] } } },
+          },
         },
       });
     });
@@ -1047,7 +1063,7 @@ describe('HodService', () => {
     it('forbids an HOD verifying grades outside their department (no write)', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
       mockPrismaService.departments.findMany.mockResolvedValue([
-        { name: 'Sciences' },
+        { id: 'dept-sciences' },
       ]);
       mockPrismaService.grades.count.mockResolvedValue(1); // one foreign grade
 
@@ -1172,22 +1188,32 @@ describe('HodService', () => {
   });
 
   describe('createAnnouncement', () => {
-    it('should create an announcement with is_published and publish_at', async () => {
+    it('creates a published announcement with an explicit department', async () => {
       const inputData = {
         title: 'New Policy',
         content: 'Details here',
-        tenant_id: 'tenant-1',
-        author_id: 'staff-1',
+        tenantId: 'tenant-1',
+        departmentId: 'dept-1',
+        authorId: 'staff-1',
+        targetAudience: 'staff',
       };
       const mockCreated = { id: 'ann-1', ...inputData, is_published: true };
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Sciences',
+      });
       mockPrismaService.announcements.create.mockResolvedValue(mockCreated);
 
-      const result = await service.createAnnouncement(inputData as any);
+      const result = await service.createAnnouncement(inputData, {
+        userId: 'admin-1',
+        roles: ['admin'],
+      });
 
       expect(result.id).toBe('ann-1');
       expect(mockPrismaService.announcements.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           title: 'New Policy',
+          department_id: 'dept-1',
           is_published: true,
           publish_at: expect.any(Date),
         }),

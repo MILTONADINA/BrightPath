@@ -2,11 +2,30 @@ import {
   IsString,
   IsOptional,
   IsObject,
+  IsIn,
+  ValidateNested,
   IsDateString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export const HOD_DELEGATION_PERMISSIONS = [
+  'verify_grades',
+  'approve_courses',
+  'send_communications',
+  'view_reports',
+  'manage_staff',
+] as const;
+export type HodDelegationPermission =
+  (typeof HOD_DELEGATION_PERMISSIONS)[number];
+
+export class DelegationPermissionScopeDto {
+  @ApiProperty({ enum: HOD_DELEGATION_PERMISSIONS })
+  @IsIn(HOD_DELEGATION_PERMISSIONS)
+  permission!: HodDelegationPermission;
+}
 
 export class CreateDelegationDto {
   @ApiProperty({
@@ -20,7 +39,9 @@ export class CreateDelegationDto {
     description: 'Permission scope object defining what is delegated',
   })
   @IsObject()
-  permission_scope!: object;
+  @ValidateNested()
+  @Type(() => DelegationPermissionScopeDto)
+  permission_scope!: DelegationPermissionScopeDto;
 
   @ApiPropertyOptional({ description: 'Delegation start date (ISO 8601)' })
   @IsOptional()

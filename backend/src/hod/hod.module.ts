@@ -7,6 +7,8 @@ import { HodGradesService } from './hod-grades.service';
 import { HodAnalyticsService } from './hod-analytics.service';
 import { HodDepartmentStaffService } from './hod-department-staff.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { HodAnnouncementsController } from './hod-announcements.controller';
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 
 @Module({
   imports: [PrismaModule],
@@ -14,12 +16,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     HodController,
     HodDelegationsController,
     HodAnalyticsController,
+    HodAnnouncementsController,
   ],
   providers: [
     HodService,
     HodGradesService,
     HodAnalyticsService,
     HodDepartmentStaffService,
+    CommSendPermissionGuard,
   ],
   exports: [HodService],
 })

@@ -9,6 +9,10 @@ import {
   buildAudienceWhere,
   nonStaffFallbackAudienceWhere,
 } from './announcement-audience.guard';
+import {
+  announcementDepartmentScope,
+  mergeAnnouncementDepartmentScope,
+} from './announcement-department-scope.helper';
 
 @Injectable()
 export class AnnouncementsService {
@@ -51,10 +55,19 @@ export class AnnouncementsService {
       isStaff: includeUnpublished,
       requestedAudience: targetAudience,
     });
+    const departmentScope = await announcementDepartmentScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+    );
+    const viewerScope = mergeAnnouncementDepartmentScope(
+      audience,
+      departmentScope,
+    );
 
     const where: Prisma.announcementsWhereInput = {
       tenant_id: user.tenant_id,
-      ...audience,
+      ...viewerScope,
       // Non-staff callers only see announcements that are published AND whose
       // scheduled publish_at has already elapsed — never drafts or future posts.
       ...(includeUnpublished
@@ -111,6 +124,15 @@ export class AnnouncementsService {
           })
         : nonStaffFallbackAudienceWhere(now)
       : {};
+    const departmentScope = await announcementDepartmentScope(
+      this.prisma,
+      tenantId,
+      userId,
+    );
+    const viewerScope = mergeAnnouncementDepartmentScope(
+      audience,
+      departmentScope,
+    );
     const announcement = await this.prisma.announcements.findFirst({
       where: {
         id,
@@ -118,7 +140,7 @@ export class AnnouncementsService {
         ...(includeUnpublished
           ? {}
           : { is_published: true, publish_at: { lte: now } }),
-        ...audience,
+        ...viewerScope,
       },
     });
     if (!announcement) throw new NotFoundException('Announcement not found');

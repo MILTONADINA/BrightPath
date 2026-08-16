@@ -1,0 +1,371 @@
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
+import {
+  COMM_SEND_PERMISSION_KEY,
+  evaluateCommSendPermission,
+} from '../communication/comm-send-permission.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { HodDelegationsController } from './hod-delegations.controller';
+import { HodAnnouncementsController } from './hod-announcements.controller';
+import {
+  assertCanVerifyGrades,
+  createDelegationIdempotent,
+  findAuthorizedDepartmentIds,
+} from './hod-headship';
+import {
+  createDepartmentAnnouncement,
+  listDepartmentAnnouncements,
+} from './hod-announcement-write.helper';
+import { announcementDepartmentScope } from '../communication/announcement-department-scope.helper';
+import { subjectCreateData } from '../academic/subject-department-write.helper';
+
+const prisma = () => ({
+  staff: { findFirst: jest.fn() },
+  departments: { findFirst: jest.fn(), findMany: jest.fn() },
+  department_delegations: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    create: jest.fn(),
+  },
+  grades: { count: jest.fn() },
+  announcements: { findMany: jest.fn() },
+  announcement_department_recipients: { createMany: jest.fn() },
+  user_roles: { findMany: jest.fn() },
+  $queryRaw: jest.fn(),
+  $transaction: jest.fn(),
+});
+
+describe('W008 HOD authorization and scoping', () => {
+  it('admits TEACHER at both delegated verify endpoints', () => {
+    const pendingRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      HodDelegationsController.prototype.findPendingGrades,
+    );
+    const verifyRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      HodDelegationsController.prototype.verifyGrades,
+    );
+    expect(pendingRoles).toContain('teacher');
+    expect(verifyRoles).toContain('teacher');
+  });
+
+  it('lets a teacher verify a non-empty grade set only for a live delegated department', async () => {
+    const db = prisma();
+    db.staff.findFirst.mockResolvedValue(null);
+    db.departments.findMany.mockResolvedValue([]);
+    db.department_delegations.findMany.mockImplementation(({ where }) => {
+      expect(where).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-A',
+          delegate_id: 'teacher-A',
+          permission_key: 'verify_grades',
+          is_active: true,
+        }),
+      );
+      expect(where.AND).toHaveLength(2);
+      return Promise.resolve([{ department_id: 'dept-MATH' }]);
+    });
+    db.grades.count.mockResolvedValue(0);
+
+    await assertCanVerifyGrades(
+      db as never,
+      ['grade-MATH-1'],
+      'tenant-A',
+      'teacher-A',
+      ['teacher'],
+    );
+
+    expect(db.grades.count).toHaveBeenCalledWith({
+      where: {
+        deleted_at: null,
+        id: { in: ['grade-MATH-1'] },
+        tenant_id: 'tenant-A',
+        NOT: {
+          subjects: {
+            is: { department_id: { in: ['dept-MATH'] } },
+          },
+        },
+      },
+    });
+  });
+
+  it('preserves direct HOD verification and rejects an unrelated teacher', async () => {
+    const direct = prisma();
+    direct.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
+    direct.departments.findMany.mockResolvedValue([{ id: 'dept-SCIENCE' }]);
+    direct.department_delegations.findMany.mockResolvedValue([]);
+    direct.grades.count.mockResolvedValue(0);
+    await expect(
+      assertCanVerifyGrades(
+        direct as never,
+        ['grade-SCIENCE-1'],
+        'tenant-A',
+        'hod-A',
+        ['hod'],
+      ),
+    ).resolves.toBeUndefined();
+    expect(direct.grades.count).toHaveBeenCalledTimes(1);
+
+    const unrelated = prisma();
+    unrelated.staff.findFirst.mockResolvedValue(null);
+    unrelated.departments.findMany.mockResolvedValue([]);
+    unrelated.department_delegations.findMany.mockResolvedValue([]);
+    await expect(
+      assertCanVerifyGrades(
+        unrelated as never,
+        ['grade-FOREIGN-1'],
+        'tenant-A',
+        'teacher-B',
+        ['teacher'],
+      ),
+    ).rejects.toThrow('You can only verify grades');
+    expect(unrelated.grades.count).not.toHaveBeenCalled();
+  });
+
+  it('keeps different permissions as distinct active grants', async () => {
+    const db = prisma();
+    const stored: Array<Record<string, unknown>> = [];
+    db.department_delegations.findFirst.mockImplementation(({ where }) =>
+      Promise.resolve(
+        stored.find((row) => row.permission_key === where.permission_key) ??
+          null,
+      ),
+    );
+    db.department_delegations.create.mockImplementation(({ data }) => {
+      const row = { id: `grant-${data.permission_key}`, ...data };
+      stored.push(row);
+      return Promise.resolve(row);
+    });
+    const base = {
+      tenant_id: 'tenant-A',
+      department_id: 'dept-MATH',
+      delegate_id: 'teacher-A',
+      delegator_id: 'hod-A',
+      is_active: true,
+    };
+    const verify = await createDelegationIdempotent(db as never, {
+      ...base,
+      permission_scope: { permission: 'verify_grades' },
+      permission_key: 'verify_grades',
+    });
+    const reports = await createDelegationIdempotent(db as never, {
+      ...base,
+      permission_scope: { permission: 'view_reports' },
+      permission_key: 'view_reports',
+    });
+    expect(stored).toHaveLength(2);
+    expect(verify.id).toBe('grant-verify_grades');
+    expect(reports.id).toBe('grant-view_reports');
+  });
+
+  it('returns the database winner when concurrent grant creation loses P2002', async () => {
+    const db = prisma();
+    const winner = { id: 'grant-CONCURRENT-WINNER' };
+    db.department_delegations.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(winner);
+    db.department_delegations.create.mockRejectedValue({ code: 'P2002' });
+    const result = await createDelegationIdempotent(db as never, {
+      tenant_id: 'tenant-A',
+      department_id: 'dept-MATH',
+      delegate_id: 'teacher-A',
+      delegator_id: 'hod-A',
+      permission_scope: { permission: 'verify_grades' },
+      permission_key: 'verify_grades',
+      is_active: true,
+    });
+    expect(result).toBe(winner);
+    expect(db.department_delegations.findFirst).toHaveBeenLastCalledWith({
+      where: {
+        tenant_id: 'tenant-A',
+        department_id: 'dept-MATH',
+        delegate_id: 'teacher-A',
+        permission_key: 'verify_grades',
+        is_active: true,
+      },
+    });
+  });
+
+  it('keeps category independent while persisting a validated department id', async () => {
+    const db = prisma();
+    db.departments.findFirst.mockResolvedValue({ id: 'dept-MATH' });
+    const data = await subjectCreateData(db as never, 'tenant-A', {
+      name: 'Tagged Algebra',
+      code: 'ALG-TAGGED',
+      category: 'core',
+      department_id: 'dept-MATH',
+    });
+    expect(data).toEqual(
+      expect.objectContaining({
+        name: 'Tagged Algebra',
+        category: 'core',
+        department_id: 'dept-MATH',
+      }),
+    );
+    expect(db.departments.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'dept-MATH',
+        tenant_id: 'tenant-A',
+        is_active: true,
+      },
+      select: { id: true },
+    });
+  });
+
+  it('puts HOD broadcasts behind the canonical in-app governance guard', () => {
+    const handler = HodAnnouncementsController.prototype.create;
+    const guards = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+    expect(guards).toContain(CommSendPermissionGuard);
+    expect(Reflect.getMetadata(COMM_SEND_PERMISSION_KEY, handler)).toEqual({
+      kind: 'broadcast',
+      channel: 'in_app',
+    });
+    expect(
+      evaluateCommSendPermission(
+        [
+          {
+            role: 'hod',
+            can_send: true,
+            can_broadcast: false,
+          },
+        ],
+        ['hod'],
+        'broadcast',
+      ).allowed,
+    ).toBe(false);
+    expect(
+      evaluateCommSendPermission(
+        [
+          {
+            role: 'hod',
+            can_send: true,
+            can_broadcast: true,
+            requires_approval: true,
+          },
+        ],
+        ['hod'],
+        'broadcast',
+      ).requiresApproval,
+    ).toBe(true);
+  });
+
+  it('materializes a non-empty department audience and never writes a foreign recipient', async () => {
+    const db = prisma();
+    db.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
+    db.departments.findFirst
+      .mockResolvedValueOnce({ head_of_department_id: 'staff-HOD' })
+      .mockResolvedValueOnce({ id: 'dept-MATH', name: 'Mathematics' });
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { user_id: 'user-MATH-1' },
+          { user_id: 'user-MATH-2' },
+        ]),
+      announcements: {
+        create: jest.fn().mockResolvedValue({ id: 'announcement-MATH' }),
+      },
+      announcement_department_recipients: {
+        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+      },
+    };
+    db.$transaction.mockImplementation((work) => work(tx));
+
+    await createDepartmentAnnouncement(
+      db as never,
+      {
+        tenantId: 'tenant-A',
+        departmentId: 'dept-MATH',
+        authorId: 'hod-A',
+        title: 'Tagged Math Notice',
+        content: 'Only Mathematics',
+        targetAudience: 'all',
+      },
+      { userId: 'hod-A', roles: ['hod'] },
+    );
+
+    expect(tx.announcements.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        department_id: 'dept-MATH',
+        title: 'Tagged Math Notice',
+      }),
+    });
+    const rows =
+      tx.announcement_department_recipients.createMany.mock.calls[0][0].data;
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row: { user_id: string }) => row.user_id)).toEqual([
+      'user-MATH-1',
+      'user-MATH-2',
+    ]);
+    expect(rows).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ user_id: 'user-SCIENCE-FOREIGN' }),
+      ]),
+    );
+  });
+
+  it('scopes HOD history by department and ordinary readers by materialized recipient', async () => {
+    const db = prisma();
+    db.announcements.findMany.mockResolvedValue([
+      { id: 'announcement-MATH', department_id: 'dept-MATH' },
+    ]);
+    const rows = await listDepartmentAnnouncements(
+      db as never,
+      'dept-MATH',
+      'hod-A',
+      'tenant-A',
+      { userId: 'admin-A', roles: ['admin'] },
+    );
+    expect(rows).toHaveLength(1);
+    expect(db.announcements.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: 'tenant-A',
+          department_id: 'dept-MATH',
+          author_id: 'hod-A',
+        },
+      }),
+    );
+
+    db.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+    await expect(
+      announcementDepartmentScope(db as never, 'tenant-A', 'student-A'),
+    ).resolves.toEqual({
+      OR: [
+        { department_id: null },
+        {
+          announcement_department_recipients: {
+            some: { tenant_id: 'tenant-A', user_id: 'student-A' },
+          },
+        },
+      ],
+    });
+  });
+
+  it('preserves school-wide reads for an authorized principal', async () => {
+    const db = prisma();
+    db.user_roles.findMany.mockResolvedValue([{ role: 'principal' }]);
+    await expect(
+      announcementDepartmentScope(db as never, 'tenant-A', 'principal-A'),
+    ).resolves.toEqual({});
+  });
+
+  it('resolves only permission-matching department ids', async () => {
+    const db = prisma();
+    db.staff.findFirst.mockResolvedValue(null);
+    db.department_delegations.findMany.mockImplementation(({ where }) =>
+      Promise.resolve(
+        where.permission_key === 'verify_grades'
+          ? [{ department_id: 'dept-VERIFY' }]
+          : [],
+      ),
+    );
+    const ids = await findAuthorizedDepartmentIds(
+      db as never,
+      'tenant-A',
+      'teacher-A',
+      'verify_grades',
+    );
+    expect(ids).toEqual(['dept-VERIFY']);
+  });
+});

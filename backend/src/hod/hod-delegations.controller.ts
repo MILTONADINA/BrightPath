@@ -17,7 +17,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
-import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
@@ -68,6 +67,7 @@ export class HodDelegationsController {
         delegator_id: delegatorId,
         delegate_id: dto.delegate_id,
         permission_scope: dto.permission_scope,
+        permission_key: dto.permission_scope.permission,
         start_date: dto.start_date ? new Date(dto.start_date) : undefined,
         end_date: dto.end_date ? new Date(dto.end_date) : undefined,
         reason: dto.reason,
@@ -93,7 +93,7 @@ export class HodDelegationsController {
 
   @Get('department/:id/grades/pending')
   @ApiOperation({ summary: 'Find pending grades for department' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   findPendingGrades(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
@@ -107,7 +107,7 @@ export class HodDelegationsController {
 
   @Post('grades/verify')
   @ApiOperation({ summary: 'Verify grades' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const verifierId = req.user?.sub ?? '';
@@ -117,33 +117,5 @@ export class HodDelegationsController {
       tenantId,
       req.userRoles,
     );
-  }
-
-  @Get('announcements')
-  @ApiOperation({ summary: 'List department announcements' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findAnnouncements(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const authorId = req.user?.sub ?? '';
-    return this.hodService.findDepartmentAnnouncements(authorId, tenantId);
-  }
-
-  @Post('announcements')
-  @ApiOperation({ summary: 'Create a department announcement' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  createAnnouncement(
-    @Body() dto: CreateHodAnnouncementDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const authorId = req.user?.sub ?? '';
-    return this.hodService.createAnnouncement({
-      tenant_id: tenantId,
-      author_id: authorId,
-      title: dto.title,
-      content: dto.content,
-      target_audience: dto.target_audience,
-      publish_at: new Date(),
-    });
   }
 }

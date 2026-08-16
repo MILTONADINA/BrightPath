@@ -24,11 +24,20 @@ export class HodController {
 
   @Get('department')
   @ApiOperation({ summary: 'Find current HOD department' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   findMyDepartment(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const userId = req.user?.sub ?? '';
-    return this.hodService.findHodDepartment(userId, tenantId);
+    return this.hodService.findHodDepartment(userId, tenantId, req.userRoles);
+  }
+
+  @Get('capabilities')
+  @ApiOperation({ summary: 'Resolve delegated HOD capabilities' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
+  async capabilities(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const userId = req.user?.sub ?? '';
+    return this.hodService.getCapabilities(userId, tenantId);
   }
 
   @Get('department/:id')

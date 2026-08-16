@@ -52,7 +52,7 @@ describe('HodAnalyticsService', () => {
   });
 
   // ---- coursesDetailed --------------------------------------------------
-  it('coursesDetailed maps subjects to detailed rows (tenant + category scoped)', async () => {
+  it('coursesDetailed maps a non-empty department-linked subject list', async () => {
     prisma.subjects.findMany.mockResolvedValueOnce([
       {
         id: 's1',
@@ -72,7 +72,7 @@ describe('HodAnalyticsService', () => {
     const res = await service.coursesDetailed(U, DEPT, ADMIN);
     expect(prisma.subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, category: 'Science' },
+        where: { tenant_id: T, department_id: DEPT },
       }),
     );
     expect(res).toEqual([

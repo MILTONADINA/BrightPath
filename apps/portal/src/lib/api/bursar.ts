@@ -96,7 +96,7 @@ export interface BursarStats {
  * scope is derived server-side from the JWT, so it is not sent on the wire.
  */
 export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats> {
-  // R48 (contract drift): /finance/stats returns InvoiceStats {totalInvoiced,
+  // The bursar-authorized /financial/stats returns InvoiceStats {totalInvoiced,
   // totalCollected, totalPending, paidCount, pendingCount, …} — NOT BursarStats.
   // Returning it unmapped left every KPI (totalExpected/outstanding/
   // collectionRate/paidInvoices/…) undefined → the dashboard showed $0 / 0%
@@ -107,7 +107,7 @@ export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats>
     totalPending?: number;
     paidCount?: number;
     pendingCount?: number;
-  }>('/finance/stats');
+  }>('/financial/stats');
   const totalExpected = data.totalInvoiced ?? 0;
   const totalCollected = data.totalCollected ?? 0;
   return {
@@ -185,12 +185,9 @@ export async function reconcilePayment(
 /**
  * Fetch outstanding accounts (invoices with pending/partial/overdue status).
  *
- * Uses the dedicated backend endpoint `GET /finance/invoices/unpaid`, which
- * filters `status IN ('pending','partial','overdue')` and joins the student.
- * The previous `GET /finance/invoices?status=pending,partial,overdue` path did
- * an exact-match on the literal comma-string and always returned [] (R24-01).
- * The unpaid endpoint takes no query params; `limit` is accepted for call-site
- * compatibility and applied client-side (the backend already caps at 100 rows).
+ * Uses the bursar-authorized `GET /financial/invoices` contract. That route
+ * accepts one exact status, so request each outstanding state independently,
+ * combine the non-empty results, and apply the caller's display limit.
  * `_tenantId` is accepted for symmetry with the bursar hook; tenant scope is
  * derived server-side from the JWT.
  */
@@ -198,10 +195,14 @@ export async function fetchOutstandingAccounts(
   _tenantId?: string,
   limit = 20,
 ): Promise<Invoice[]> {
-  const { data } = await backendApi.get<RawInvoiceRow[]>(
-    '/finance/invoices/unpaid',
+  const responses = await Promise.all(
+    (['pending', 'partial', 'overdue'] as const).map((status) =>
+      backendApi.get<RawInvoiceRow[]>('/financial/invoices', {
+        params: { status },
+      }),
+    ),
   );
-  const rows = Array.isArray(data) ? data : [];
+  const rows = responses.flatMap(({ data }) => Array.isArray(data) ? data : []);
   return rows.slice(0, limit).map(mapInvoiceRow);
 }
 

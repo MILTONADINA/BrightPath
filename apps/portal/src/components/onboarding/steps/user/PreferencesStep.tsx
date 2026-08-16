@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { updateNotificationPreferences } from "@/lib/api/notifications";
+import { upsertAccessibilityPreferences } from "@/lib/api/analytics";
 import { useToast } from "@/hooks/useToast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,6 @@ const preferencesSchema = z.object({
   gradesNotifications: z.boolean(),
   attendanceNotifications: z.boolean(),
   feeNotifications: z.boolean(),
-  quietHoursEnabled: z.boolean(),
   reducedMotion: z.boolean(),
 });
 
@@ -44,7 +44,6 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
       gradesNotifications: true,
       attendanceNotifications: true,
       feeNotifications: true,
-      quietHoursEnabled: false,
       reducedMotion: false,
     },
   });
@@ -67,6 +66,19 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
           announcements: true,
         },
       });
+      await upsertAccessibilityPreferences({ reduce_motion: data.reducedMotion });
+
+      const stored = localStorage.getItem("accessibility-preferences");
+      let existing: Record<string, unknown> = {};
+      if (stored) {
+        try { existing = JSON.parse(stored) as Record<string, unknown>; }
+        catch { existing = {}; }
+      }
+      localStorage.setItem("accessibility-preferences", JSON.stringify({
+        ...existing,
+        reduce_motion: data.reducedMotion,
+      }));
+      document.documentElement.classList.toggle("reduced-motion", data.reducedMotion);
 
       toast({
         title: "Success",
@@ -192,20 +204,6 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
               <CardTitle sx={{ fontSize: '1rem' }}>Accessibility</CardTitle>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                  <Label htmlFor="quietHours">Quiet Hours</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    No notifications from 10 PM to 7 AM
-                  </Box>
-                </Box>
-                <Switch
-                  id="quietHours"
-                  checked={prefs.quietHoursEnabled}
-                  onCheckedChange={(checked) => setValue("quietHoursEnabled", checked)}
-                />
-              </Box>
-
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="reducedMotion">Reduced Motion</Label>

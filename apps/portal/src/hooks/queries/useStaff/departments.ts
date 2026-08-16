@@ -6,7 +6,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { fetchDepartments } from '@/lib/api/staff';
-import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 export function useDepartments(tenantId?: string, schoolId?: string) {
@@ -31,9 +30,6 @@ export function useCreateDepartment() {
       if (!profile?.id || !profile?.tenant_id) {
         throw new Error("Not authenticated");
       }
-
-      await requirePermission(profile.id, "create", "departments");
-
       const { backendApi } = await import('@/lib/backend-api');
       const response = await backendApi.post('/departments', data);
 
@@ -67,9 +63,6 @@ export function useUpdateDepartment() {
       if (!profile?.id || !profile?.tenant_id) {
         throw new Error("Not authenticated");
       }
-
-      await requirePermission(profile.id, "update", "departments", id);
-
       const { backendApi } = await import('@/lib/backend-api');
       const response = await backendApi.patch(`/departments/${id}`, data);
 

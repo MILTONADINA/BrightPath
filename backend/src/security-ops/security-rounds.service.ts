@@ -42,33 +42,37 @@ export class SecurityRoundsService {
       officer_id: userId,
     };
 
-    if (data.id) {
-      // Idempotent offline replay: upsert on the client-supplied id, scoped to
-      // the tenant on update so a guessed id can't overwrite another tenant.
-      // R78: the tenant scope alone is NOT enough — every officer can read
-      // every round id from GET /rounds, so per-record ownership is enforced
-      // here exactly as the offline sync runner already enforces it, and the
-      // update writes ONLY the supplied fields (never officer_id) so a replay
-      // cannot re-own a patrol or blank an 'issue' round's evidence.
-      const existing = await this.prisma.security_rounds.findFirst({
-        where: { id: data.id, tenant_id: tenantId },
-        select: { id: true, officer_id: true },
-      });
-      if (existing) {
-        assertRoundOwnership(existing, userId, roles);
-        return this.prisma.security_rounds.update({
-          where: { id: existing.id },
-          data: { ...buildRoundUpdateData(data), updated_at: new Date() },
-        });
-      }
-      return this.prisma.security_rounds.create({
-        data: { id: data.id, tenant_id: tenantId, ...payload },
+    // Idempotent offline replay: upsert on the client-supplied id, scoped to
+    // the tenant on update so a guessed id can't overwrite another tenant.
+    // R78: the tenant scope alone is NOT enough — every officer can read
+    // every round id from GET /rounds, so per-record ownership is enforced
+    // here exactly as the offline sync runner already enforces it, and the
+    // update writes ONLY the supplied fields (never officer_id) so a replay
+    // cannot re-own a patrol or blank an 'issue' round's evidence.
+    const existing = await this.prisma.security_rounds.findFirst({
+      where: { id: data.id, tenant_id: tenantId },
+      select: { id: true, officer_id: true },
+    });
+    if (existing) {
+      assertRoundOwnership(existing, userId, roles);
+      return this.prisma.security_rounds.update({
+        where: { id: existing.id },
+        data: { ...buildRoundUpdateData(data), updated_at: new Date() },
       });
     }
-
-    return this.prisma.security_rounds.create({
-      data: { tenant_id: tenantId, ...payload },
-    });
+    try {
+      return await this.prisma.security_rounds.create({
+        data: { id: data.id, tenant_id: tenantId, ...payload },
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') {
+        const winner = await this.prisma.security_rounds.findFirst({
+          where: { id: data.id, tenant_id: tenantId, officer_id: userId },
+        });
+        if (winner) return winner;
+      }
+      throw error;
+    }
   }
 
   async list(userId: string, query: RoundQueryDto) {

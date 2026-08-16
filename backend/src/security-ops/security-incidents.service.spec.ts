@@ -44,6 +44,7 @@ describe('SecurityIncidentsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   const dto = () => ({
+    id: '20000000-0000-4000-8000-000000000001',
     incident_type: 'theft',
     severity: 'high',
     title: 'Stolen laptop',
@@ -108,6 +109,33 @@ describe('SecurityIncidentsService', () => {
       const data = prisma.security_incidents.create.mock.calls[0][0].data;
       expect(data.id).toBe('fixed-id');
       expect(data.tenant_id).toBe(TENANT);
+    });
+
+    it('returns the reporter-owned winner when concurrent creates collide', async () => {
+      const winner = {
+        id: dto().id,
+        tenant_id: TENANT,
+        reported_by: USER,
+        title: 'Stolen laptop',
+      };
+      prisma.security_incidents.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(winner);
+      prisma.security_incidents.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.create(dto(), USER)).resolves.toBe(winner);
+      expect(prisma.security_incidents.findFirst).toHaveBeenLastCalledWith({
+        where: { id: dto().id, tenant_id: TENANT, reported_by: USER },
+      });
+    });
+
+    it('does not resolve a UUID collision to another tenant or reporter', async () => {
+      prisma.security_incidents.findFirst.mockResolvedValue(null);
+      prisma.security_incidents.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.create(dto(), USER)).rejects.toMatchObject({
+        code: 'P2002',
+      });
     });
 
     it('threads action_taken through', async () => {

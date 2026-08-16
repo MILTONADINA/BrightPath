@@ -52,7 +52,10 @@ describe('SecurityRoundsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const dto = () => ({ checkpoint: 'Main Gate' });
+  const dto = () => ({
+    id: '10000000-0000-4000-8000-000000000001',
+    checkpoint: 'Main Gate',
+  });
 
   describe('create', () => {
     it('derives tenant + officer_id from the caller and creates', async () => {
@@ -197,6 +200,37 @@ describe('SecurityRoundsService', () => {
       const data = prisma.security_rounds.create.mock.calls[0][0].data;
       expect(data.id).toBe('fixed-id');
       expect(data.tenant_id).toBe(TENANT);
+    });
+
+    it('returns the tenant-owned winner when concurrent creates collide', async () => {
+      const winner = {
+        id: dto().id,
+        tenant_id: TENANT,
+        officer_id: USER,
+        checkpoint: 'Main Gate',
+      };
+      prisma.security_rounds.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(winner);
+      prisma.security_rounds.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.create(dto(), USER)).resolves.toBe(winner);
+      expect(prisma.security_rounds.findFirst).toHaveBeenLastCalledWith({
+        where: {
+          id: dto().id,
+          tenant_id: TENANT,
+          officer_id: USER,
+        },
+      });
+    });
+
+    it('does not resolve a UUID collision to another tenant or officer', async () => {
+      prisma.security_rounds.findFirst.mockResolvedValue(null);
+      prisma.security_rounds.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.create(dto(), USER)).rejects.toMatchObject({
+        code: 'P2002',
+      });
     });
 
     it('threads optional status + notes through', async () => {

@@ -42,22 +42,22 @@ export class SecurityIncidentsService {
       reported_by: userId,
     };
 
-    if (data.id) {
-      // Idempotent offline replay: the officer's device only ever CREATES an
-      // incident (this is CreateIncidentDto); investigation state — status,
-      // witnesses, persons_involved, action_taken — is populated SERVER-SIDE by
-      // the supervisor resolve path on the same table. R77: overwriting the row
-      // with this fresh-report payload on replay silently REOPENED a resolved
-      // incident (status→'open') and WIPED the investigation record (witnesses/
-      // persons_involved→[]). A replay of an already-recorded id is therefore a
-      // pure no-op — return the existing row untouched, never re-stamp it.
-      const existing = await this.prisma.security_incidents.findFirst({
-        where: { id: data.id, tenant_id: tenantId },
-      });
-      if (existing) {
-        return existing;
-      }
-      return this.prisma.security_incidents.create({
+    // Idempotent offline replay: the officer's device only ever CREATES an
+    // incident (this is CreateIncidentDto); investigation state — status,
+    // witnesses, persons_involved, action_taken — is populated SERVER-SIDE by
+    // the supervisor resolve path on the same table. R77: overwriting the row
+    // with this fresh-report payload on replay silently REOPENED a resolved
+    // incident (status→'open') and WIPED the investigation record (witnesses/
+    // persons_involved→[]). A replay of an already-recorded id is therefore a
+    // pure no-op — return the existing row untouched, never re-stamp it.
+    const existing = await this.prisma.security_incidents.findFirst({
+      where: { id: data.id, tenant_id: tenantId },
+    });
+    if (existing) {
+      return existing;
+    }
+    try {
+      return await this.prisma.security_incidents.create({
         data: {
           id: data.id,
           tenant_id: tenantId,
@@ -66,16 +66,15 @@ export class SecurityIncidentsService {
           updated_at: now,
         },
       });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') {
+        const winner = await this.prisma.security_incidents.findFirst({
+          where: { id: data.id, tenant_id: tenantId, reported_by: userId },
+        });
+        if (winner) return winner;
+      }
+      throw error;
     }
-
-    return this.prisma.security_incidents.create({
-      data: {
-        tenant_id: tenantId,
-        ...payload,
-        created_at: now,
-        updated_at: now,
-      },
-    });
   }
 
   async list(userId: string, query: IncidentQueryDto) {

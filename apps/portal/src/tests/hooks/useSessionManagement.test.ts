@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
     { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
   ]),
+  fetchTenantSessionSettings: vi.fn(),
+  fetchSecuritySettings: vi.fn(),
   signOutGlobally: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
@@ -21,16 +23,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/api/sessions', () => ({
   getAuthSession: mocks.getAuthSession,
   fetchUserSessionsWithDetails: mocks.fetchUserSessionsWithDetails,
-  fetchTenantSessionSettings: vi.fn().mockResolvedValue({
-    idle_timeout_minutes: 30,
-    absolute_timeout_hours: 24,
-    remember_me_days: 30,
-    max_concurrent_sessions: 5,
-    require_2fa_after_days: 7,
-  }),
-  fetchSecuritySettings: vi.fn().mockResolvedValue({
-    enforcement: { session_policy: false },
-  }),
+  fetchTenantSessionSettings: mocks.fetchTenantSessionSettings,
+  fetchSecuritySettings: mocks.fetchSecuritySettings,
   terminateSession: vi.fn().mockResolvedValue(undefined),
   deleteUserSessions: vi.fn().mockResolvedValue(undefined),
   signOutGlobally: mocks.signOutGlobally,
@@ -80,6 +74,13 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useActiveSessions', () => {
+  beforeEach(() => {
+    mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess1' });
+    mocks.fetchUserSessionsWithDetails.mockReset().mockResolvedValue([
+      { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
+    ]);
+  });
+
   it('returns sessions array after loading', async () => {
     const { result } = renderHook(() => useActiveSessions(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -111,15 +112,55 @@ describe('useActiveSessions', () => {
       { id: 'sess-current', is_current: true },
     ]);
   });
+
+  it('reports a failed server inventory instead of a successful local-only list', async () => {
+    mocks.fetchUserSessionsWithDetails.mockRejectedValueOnce(
+      new Error('tagged-session-inventory-outage'),
+    );
+
+    const { result } = renderHook(() => useActiveSessions(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({
+      message: 'tagged-session-inventory-outage',
+    });
+  });
 });
 
 describe('useSessionSettings', () => {
+  beforeEach(() => {
+    mocks.fetchTenantSessionSettings.mockReset().mockResolvedValue({
+      idle_timeout_minutes: 30,
+      absolute_timeout_hours: 24,
+      remember_me_days: 30,
+      max_concurrent_sessions: 5,
+      require_2fa_after_days: 7,
+    });
+    mocks.fetchSecuritySettings.mockReset().mockResolvedValue({
+      enforcement: { session_policy: true },
+    });
+  });
+
   it('fetches session settings', async () => {
     const { result } = renderHook(() => useSessionSettings(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toHaveProperty('idle_timeout_minutes', 30);
     expect(result.current.data).toHaveProperty('max_concurrent_sessions', 5);
-    expect(result.current.data?.enforcement?.session_policy).toBe(false);
+    expect(result.current.data?.enforcement?.session_policy).toBe(true);
+  });
+
+  it.each([
+    ['session settings', () => mocks.fetchTenantSessionSettings],
+    ['security settings', () => mocks.fetchSecuritySettings],
+  ])('reports a %s outage without inventing disabled defaults', async (_label, getMock) => {
+    getMock().mockRejectedValueOnce(new Error('tagged-policy-outage'));
+
+    const { result } = renderHook(() => useSessionSettings(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({ message: 'tagged-policy-outage' });
   });
 });
 

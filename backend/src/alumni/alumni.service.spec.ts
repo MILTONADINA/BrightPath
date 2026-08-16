@@ -318,6 +318,21 @@ describe('AlumniService', () => {
       ).not.toHaveBeenCalled();
     });
 
+    it('returns 409 when a contribution commits after the friendly pre-check', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.alumni_contributions.count.mockResolvedValue(0);
+      (mockPrismaService.alumni as any).deleteMany = jest
+        .fn()
+        .mockRejectedValue({ code: 'P2003' });
+
+      await expect(
+        service.deleteAlumni('alumni-1', 'tenant-1'),
+      ).rejects.toMatchObject({ status: 409 });
+    });
+
     it('should throw NotFoundException when alumni to delete not found', async () => {
       mockPrismaService.alumni.findFirst.mockResolvedValue(null);
 

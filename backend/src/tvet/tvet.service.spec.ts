@@ -390,6 +390,20 @@ describe('TvetService', () => {
         (mockPrismaService.competency_units as any).deleteMany,
       ).not.toHaveBeenCalled();
     });
+
+    it('returns 409 when an assessment commits after the friendly pre-check', async () => {
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.competency_assessments.count.mockResolvedValue(0);
+      (mockPrismaService.competency_units as any).deleteMany = jest
+        .fn()
+        .mockRejectedValue({ code: 'P2003' });
+
+      await expect(
+        service.deleteCompetencyUnit('cu1', 't1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
   });
 
   // ===== COMPETENCY ASSESSMENTS =====

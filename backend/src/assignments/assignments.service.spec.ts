@@ -906,9 +906,8 @@ describe('AssignmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // The guard must catch 'late' and 'returned' work too — not just
-    // 'submitted'/'graded' — so the count where-clause is status not 'draft'.
-    it('guard where-clause excludes only drafts so late/returned work also blocks', async () => {
+    // Every persisted submission row is student work, including content-bearing drafts.
+    it('guard counts all statuses so drafts, late and returned work block', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
@@ -926,7 +925,6 @@ describe('AssignmentsService', () => {
         where: {
           assignment_id: 'a-1',
           tenant_id: 'tenant-1',
-          status: { not: 'draft' },
         },
       });
       expect(
@@ -934,7 +932,7 @@ describe('AssignmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('counts only tenant-scoped non-draft submissions for the guard', async () => {
+    it('counts only tenant-scoped submissions for the guard', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
@@ -952,29 +950,41 @@ describe('AssignmentsService', () => {
         where: {
           assignment_id: 'a-1',
           tenant_id: 'tenant-1',
-          status: { not: 'draft' },
         },
       });
     });
 
-    it('allows the delete when only empty/draft submissions exist (count 0)', async () => {
+    it('blocks deletion when a content-bearing draft exists', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
       });
-      // Drafts are not counted by the guard, so count resolves 0 and the
-      // delete proceeds.
-      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(1);
       (mockPrismaService.lms_assignments as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('a-1', 'tenant-1');
-
-      expect(result.count).toBe(1);
+      await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
       expect(
         (mockPrismaService.lms_assignments as any).deleteMany,
-      ).toHaveBeenCalled();
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 when student work commits after the friendly pre-check', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockRejectedValue({ code: 'P2003' });
+
+      await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 

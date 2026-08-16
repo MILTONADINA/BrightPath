@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
+import {
+  assertNoAlumniContributionDependents,
+  deleteAlumniWithoutContributions,
+} from './alumni-delete-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
@@ -14,7 +17,6 @@ import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 export class AlumniRecordsService {
   constructor(private prisma: PrismaService) {}
 
-  // ========== ALUMNI ==========
   async createAlumni(data: Prisma.alumniUncheckedCreateInput) {
     // R9-03: the client-supplied student_id must belong to the caller's tenant
     // before we stamp the new alumni row's tenant_id. Prisma bypasses RLS, so
@@ -99,9 +101,7 @@ export class AlumniRecordsService {
     // tax_deductible) Cascade — block the wipe when contributions exist instead
     // of irreversibly destroying financial history.
     await assertNoAlumniContributionDependents(this.prisma, id, tenantId);
-    return this.prisma.alumni.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteAlumniWithoutContributions(this.prisma, id, tenantId);
   }
 
   async convertToAlumni(

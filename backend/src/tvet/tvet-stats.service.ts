@@ -162,10 +162,10 @@ export class TvetStatsService {
   ): Promise<Record<string, { units: number; hours: number }>> {
     type Row = { instructor_id: string; units: number; hours: number };
     const rows = await this.prisma.$queryRaw<Row[]>`
-      SELECT a.instructor_id::text AS instructor_id, COUNT(*)::int AS units,
+      SELECT a.instructor_id::text AS instructor_id, COUNT(u.id)::int AS units,
              COALESCE(SUM(u.total_hours), 0)::int AS hours
       FROM tvet_unit_instructor_assignments a
-      LEFT JOIN competency_units u ON u.id = a.competency_unit_id AND u.tenant_id = a.tenant_id
+      INNER JOIN competency_units u ON u.id = a.competency_unit_id AND u.tenant_id = a.tenant_id
       WHERE a.tenant_id = ${tenantId}::uuid AND a.is_active = true
       GROUP BY a.instructor_id`;
     return Object.fromEntries(

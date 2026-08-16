@@ -9,7 +9,10 @@ import {
   buildAssignmentUpdateData,
   dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
-import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
+import {
+  assertAssignmentHasNoSubmissions,
+  deleteAssignmentWithoutSubmissions,
+} from './assignment-delete-guard';
 import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
 import {
   resolveSubmissionsInclude,
@@ -191,10 +194,7 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     await this.verifyOwnership(id, tenantId, userId, roles);
-    // R20-02: delete cascade-wipes assignment_submissions — block if student work exists.
     await assertAssignmentHasNoSubmissions(this.prisma, id, tenantId);
-    return this.prisma.lms_assignments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteAssignmentWithoutSubmissions(this.prisma, id, tenantId);
   }
 }

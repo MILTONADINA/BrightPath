@@ -101,8 +101,17 @@ export class TvetCompetencyService {
         `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
       );
     }
-    return this.prisma.competency_units.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    try {
+      return await this.prisma.competency_units.deleteMany({
+        where: { id, tenant_id: tenantId },
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2003') {
+        throw new ConflictException(
+          'Cannot delete competency unit: a student assessment now references it.',
+        );
+      }
+      throw error;
+    }
   }
 }

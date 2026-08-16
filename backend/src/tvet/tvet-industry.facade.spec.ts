@@ -539,7 +539,9 @@ describe('TvetIndustryFacade', () => {
         Array.isArray(sqlParts) ? sqlParts.join(' ') : String(sqlParts)
       ).toLowerCase();
       expect(sql).toContain('group by');
-      expect(sql).toContain('count(*)');
+      expect(sql).toContain('count(u.id)');
+      expect(sql).toContain('inner join competency_units');
+      expect(sql).not.toContain('left join competency_units');
       expect(sql).not.toContain('limit');
     });
   });

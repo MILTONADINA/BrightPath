@@ -16,6 +16,7 @@ describe('SupabaseStrategy', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({}),
+      upsert: jest.fn().mockResolvedValue({}),
     },
   };
 
@@ -67,13 +68,24 @@ describe('SupabaseStrategy', () => {
       exp: 1_786_352_401,
     });
 
-    expect(mockPrisma.user_sessions.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        user_id: 'user-123',
-        tenant_id: 'tenant-1',
-        session_token: 'flutter-session',
+    // Registration UPSERTs on the (user, session_token) natural key so two
+    // concurrent first requests collapse to one row instead of racing, and the
+    // update path never reactivates a revocation tombstone.
+    expect(mockPrisma.user_sessions.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          user_id_session_token: {
+            user_id: 'user-123',
+            session_token: 'flutter-session',
+          },
+        },
+        create: expect.objectContaining({
+          user_id: 'user-123',
+          tenant_id: 'tenant-1',
+          session_token: 'flutter-session',
+        }),
       }),
-    });
+    );
   });
 
   it('rejects an explicitly revoked Supabase device session', async () => {

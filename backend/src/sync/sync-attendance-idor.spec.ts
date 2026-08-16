@@ -27,6 +27,10 @@ describe('offline attendance object identity', () => {
   const USER = '22222222-2222-4222-8222-222222222222';
   const CLASS_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const CLASS_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  // classes/class_sections.class_teacher_id stores a STAFF id, not a user id
+  // (staff-assignments.service.ts writes `class_teacher_id: data.staffId`), so
+  // the guard resolves the caller's staff row first and compares that.
+  const STAFF = '33333333-3333-4333-8333-333333333333';
   const RECORD_A = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const RECORD_B = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   const STUDENT_A = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -137,11 +141,15 @@ describe('offline attendance object identity', () => {
         findMany: jest.fn(async ({ where }: any) => [
           {
             id: where.class_id === CLASS_A ? 'section-a' : 'section-b',
-            class_teacher_id: where.class_id === CLASS_A ? USER : 'teacher-b',
+            class_teacher_id:
+              where.class_id === CLASS_A ? STAFF : 'staff-b',
           },
         ]),
       },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      // The caller IS staff in this tenant; ownership is then decided by
+      // whether that staff id matches the class/section class_teacher_id.
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
       student_enrollments: {
         findMany: jest.fn(async ({ where }: any) =>
           (where.student_id.in as string[]).map((student_id) => ({

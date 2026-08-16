@@ -140,6 +140,13 @@ describe('SyncUpsertService', () => {
     prisma = {
       classes: { findFirst: jest.fn().mockResolvedValue({ id: U.class }) },
       students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
+      // assertCanMarkClass resolves the caller's STAFF row before comparing it
+      // to class_teacher_id, because class_teacher_id holds a staff.id (see
+      // staff-assignments.service.ts) and not a user id. Default null: the
+      // caller is not the homeroom teacher, so authz falls through to the
+      // class_subjects assignment check below, which is what these tests
+      // exercise. The homeroom-owner path is covered by its own spec.
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
       assessments: {
         findFirst: jest
           .fn()

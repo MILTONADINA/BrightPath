@@ -39,6 +39,9 @@ describe('UsersService', () => {
     user_sessions: {
       updateMany: jest.fn(),
       create: jest.fn(),
+      // revokeAllUserSessions plants a revocation-cutoff sentinel row so the
+      // session inventory stays complete; without it the transaction throws.
+      upsert: jest.fn().mockResolvedValue({}),
     },
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest
@@ -558,13 +561,27 @@ describe('UsersService', () => {
         }),
         data: expect.objectContaining({ is_active: false }),
       });
-      expect(mockPrismaService.user_sessions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          user_id: 'u1',
-          tenant_id: 'tenant-1',
-          session_token: '__brightpath_revoke_all__',
+      // The cutoff row is UPSERTed, not created: a second revoke for the same
+      // (user, token) must not violate the unique index or duplicate the
+      // sentinel, which is what made the session inventory incomplete.
+      // The token is tenant-SCOPED (`...:tenant-1`), so revoking this tenant's
+      // sessions cannot clobber the same user's cutoff in another tenant.
+      expect(mockPrismaService.user_sessions.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id_session_token: {
+              user_id: 'u1',
+              session_token: '__brightpath_revoke_all__:tenant-1',
+            },
+          },
+          create: expect.objectContaining({
+            user_id: 'u1',
+            tenant_id: 'tenant-1',
+            session_token: '__brightpath_revoke_all__:tenant-1',
+            is_active: false,
+          }),
         }),
-      });
+      );
     });
 
     it('keeps a global-only identity active but clears the departed tenant context', async () => {

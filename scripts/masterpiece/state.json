@@ -6,13 +6,38 @@
     "master_seed": 20260815,
     "pass_threshold": 0.7,
     "remedy_threshold": 2,
-    "round_seeds": {}
+    "round_seeds": {
+      "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2": 11390333918961897172
+    }
   },
-  "calibration_history": [],
+  "calibration_history": [
+    {
+      "round": "cov2",
+      "round_dir": "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2",
+      "n": 20,
+      "counts": {
+        "confirmed": 20,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "rates": {
+        "confirmed": 1.0,
+        "refuted": 0.0,
+        "uncertain": 0.0
+      },
+      "confirm_rate": 1.0,
+      "passed": true,
+      "threshold": 0.7,
+      "seed": 11390333918961897172,
+      "timestamp": "2026-08-16T00:00:00Z",
+      "causes": [],
+      "amendments_added": []
+    }
+  ],
   "brief_amendments": [
     {
       "cause": "no-production-reachability",
-      "remedy": "REMEDY — PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
+      "remedy": "REMEDY \u2014 PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
       "source_round": "cov",
       "refutations": 7,
       "active": true

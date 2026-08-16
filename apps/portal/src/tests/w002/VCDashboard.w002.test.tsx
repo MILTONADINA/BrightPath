@@ -17,7 +17,6 @@ vi.mock("@/hooks/useUniversity", () => ({
   useVCAnnouncements: () => ({ data: [] }),
 }));
 vi.mock("@/components/university/FacultyList", () => ({ FacultyList: () => <div>W002 Faculty List</div> }));
-vi.mock("@/components/university/DepartmentList", () => ({ DepartmentList: () => <div>W002 Department List</div> }));
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   TabsList: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -36,11 +35,11 @@ describe("W002 vice-chancellor action routes", () => {
     ]) expect(screen.queryByText(label)).not.toBeInTheDocument();
   });
 
-  it("preserves the VC-owned management and reporting actions", () => {
+  it("preserves the VC-owned directory and reporting actions", () => {
     render(<MemoryRouter><VCDashboard /></MemoryRouter>);
     expect(screen.getByText("W002 Faculty List")).toBeInTheDocument();
-    expect(screen.getByText("W002 Department List")).toBeInTheDocument();
-    expect(screen.getAllByText("Faculty Management").length).toBeGreaterThan(0);
+    expect(screen.queryByText("W002 Department List")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Faculty Directory").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText("Academic Reports"));
     expect(mocks.navigate).toHaveBeenCalledWith("/reports");
     fireEvent.click(screen.getByText("Advanced Analytics"));

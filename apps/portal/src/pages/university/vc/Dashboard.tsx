@@ -14,7 +14,6 @@ import { useVCStats, useVCFaculties, useVCAnnouncements } from "@/hooks/useUnive
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FacultyList } from "@/components/university/FacultyList";
-import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -76,7 +75,6 @@ export default function VCDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="faculties">Faculties</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
@@ -114,7 +112,7 @@ export default function VCDashboard() {
                     <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No faculties configured yet</p>
                     <Button variant="link" sx={{ mt: 1 }} onClick={() => setActiveTab("faculties")}>
-                      Add Faculty
+                      View Faculty Directory
                     </Button>
                   </Box>
                 )}
@@ -177,7 +175,7 @@ export default function VCDashboard() {
               <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => setActiveTab("faculties")}>
                   <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Faculty Management
+                  Faculty Directory
                 </Button>
                 <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/reports")}>
                   <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
@@ -191,27 +189,14 @@ export default function VCDashboard() {
         <TabsContent value="faculties">
           <Card>
             <CardHeader>
-              <CardTitle>Faculty Management</CardTitle>
-              <CardDescription>Manage academic faculties and their leadership</CardDescription>
+              <CardTitle>Faculty Directory</CardTitle>
+              <CardDescription>View academic faculties and their leadership</CardDescription>
             </CardHeader>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <FacultyList />
             </Box>
           </Card>
         </TabsContent>
-        
-        <TabsContent value="departments">
-          <Card>
-            <CardHeader>
-              <CardTitle>Department Management</CardTitle>
-              <CardDescription>Manage academic departments and their chairs</CardDescription>
-            </CardHeader>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <DepartmentList />
-            </Box>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="reports">
           <Card>
             <CardHeader>

@@ -29,6 +29,7 @@ describe('SearchService', () => {
   const mockClient = {
     createIndex: jest.fn(),
     index: jest.fn().mockReturnValue(mockIndex),
+    waitForTask: jest.fn(),
     health: jest.fn(),
     getStats: jest.fn(),
     multiSearch: jest.fn(),
@@ -298,29 +299,10 @@ describe('SearchService', () => {
   // ========== INITIALIZATION ==========
 
   describe('onModuleInit', () => {
-    it('should initialize client and call initializeIndexes', async () => {
-      // We just test that onModuleInit doesn't throw
-      // The real initialization is mocked
-      mockClient.createIndex.mockResolvedValue({});
-      mockIndex.updateSearchableAttributes.mockResolvedValue({});
-      mockIndex.updateFilterableAttributes.mockResolvedValue({});
-
-      await service.onModuleInit();
-      // Should not throw
-    });
-
-    it('should handle already-existing indexes gracefully', async () => {
-      mockClient.createIndex.mockRejectedValue(
-        new Error('index_already_exists'),
-      );
-      mockIndex.updateSearchableAttributes.mockRejectedValue(
-        new Error('already exists'),
-      );
-      mockIndex.updateFilterableAttributes.mockRejectedValue(
-        new Error('already exists'),
-      );
-
-      // Should not throw due to catch block
+    it('constructs the production client without throwing', async () => {
+      jest
+        .spyOn(service as any, 'initializeIndexes')
+        .mockResolvedValue(undefined);
       await service.onModuleInit();
     });
   });
@@ -332,19 +314,29 @@ describe('SearchService', () => {
     });
   });
 
-  describe('initializeIndexes — lines 55,65,73 (success path)', () => {
-    it('should create index and configure attributes (lines 55,65)', async () => {
-      // Replace client with mock that succeeds
-      mockClient.createIndex.mockResolvedValue({});
-      mockIndex.updateSearchableAttributes.mockResolvedValue({});
-      mockIndex.updateFilterableAttributes.mockResolvedValue({});
+  describe('initializeIndexes', () => {
+    it('creates and configures every index queried by global search', async () => {
+      let taskUid = 0;
+      mockClient.createIndex.mockImplementation(async () => ({
+        taskUid: ++taskUid,
+      }));
+      mockIndex.updateSearchableAttributes.mockImplementation(async () => ({
+        taskUid: ++taskUid,
+      }));
+      mockIndex.updateFilterableAttributes.mockImplementation(async () => ({
+        taskUid: ++taskUid,
+      }));
+      mockClient.waitForTask.mockResolvedValue({ status: 'succeeded' });
       (service as any).client = mockClient;
 
       await (service as any).initializeIndexes();
 
-      expect(mockClient.createIndex).toHaveBeenCalledWith('students', {
-        primaryKey: 'id',
-      });
+      const created = mockClient.createIndex.mock.calls.map(([uid]) => uid);
+      expect(created).toHaveLength(3);
+      expect(created).toEqual(['students', 'staff', 'documents']);
+      expect(mockClient.index).toHaveBeenCalledWith('students');
+      expect(mockClient.index).toHaveBeenCalledWith('staff');
+      expect(mockClient.index).toHaveBeenCalledWith('documents');
       expect(mockIndex.updateSearchableAttributes).toHaveBeenCalledWith([
         'first_name',
         'last_name',
@@ -356,14 +348,21 @@ describe('SearchService', () => {
         'current_status',
         'grade_level',
       ]);
+      expect(mockClient.waitForTask).toHaveBeenCalledTimes(9);
     });
 
-    it('should catch when createIndex fails (line 73)', async () => {
-      mockClient.createIndex.mockRejectedValue(new Error('already exists'));
+    it('configures existing indexes but propagates real bootstrap failures', async () => {
+      mockClient.createIndex
+        .mockRejectedValueOnce(new Error('index_already_exists'))
+        .mockRejectedValueOnce(new Error('search unavailable'));
+      mockIndex.updateSearchableAttributes.mockResolvedValue({});
+      mockIndex.updateFilterableAttributes.mockResolvedValue({});
       (service as any).client = mockClient;
 
-      // Should not throw
-      await (service as any).initializeIndexes();
+      await expect((service as any).initializeIndexes()).rejects.toThrow(
+        'search unavailable',
+      );
+      expect(mockClient.index).toHaveBeenCalledWith('students');
     });
   });
 

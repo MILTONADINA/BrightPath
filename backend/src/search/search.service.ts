@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
+import { initializeSearchIndexes } from './search-index-bootstrap.helper';
 
 export interface SearchResult {
   hits: Record<string, unknown>[];
@@ -61,29 +62,8 @@ export class SearchService implements OnModuleInit {
   }
 
   private async initializeIndexes() {
-    try {
-      await this.client.createIndex(this.INDEXES.STUDENTS, {
-        primaryKey: 'id',
-      });
-      await this.client
-        .index(this.INDEXES.STUDENTS)
-        .updateSearchableAttributes([
-          'first_name',
-          'last_name',
-          'admission_number',
-          'email',
-        ]);
-      await this.client
-        .index(this.INDEXES.STUDENTS)
-        .updateFilterableAttributes([
-          'tenant_id',
-          'current_status',
-          'grade_level',
-        ]);
-      this.logger.log('Search indexes initialized');
-    } catch {
-      this.logger.log('Search indexes already exist or setup complete');
-    }
+    await initializeSearchIndexes(this.client, this.INDEXES);
+    this.logger.log('Search indexes initialized');
   }
 
   getClient(): MeiliSearch {

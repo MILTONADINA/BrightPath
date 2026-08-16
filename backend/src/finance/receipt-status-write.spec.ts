@@ -20,19 +20,26 @@ const T = 'tenant-1';
 const makeTx = (
   invoices: Record<string, { amount_paid: number; total_amount: number }> = {},
 ): {
-  payments: { updateMany: jest.Mock; update: jest.Mock };
+  payments: {
+    updateMany: jest.Mock;
+    update: jest.Mock;
+    findFirst: jest.Mock;
+  };
   invoices: { findFirst: jest.Mock; updateMany: jest.Mock };
   // injectable claim result for the status-guarded downgrade
   _setClaimCount: (n: number) => void;
+  _setCurrentStatus: (status: string | null) => void;
 } => {
   const paid: Record<string, number> = Object.fromEntries(
     Object.entries(invoices).map(([id, v]) => [id, v.amount_paid]),
   );
   let claimCount = 1;
+  let currentStatus: string | null = 'verified';
   return {
     payments: {
       updateMany: jest.fn(() => Promise.resolve({ count: claimCount })),
       update: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn(() => Promise.resolve({ status: currentStatus })),
     },
     invoices: {
       findFirst: jest.fn(({ where }: { where: { id: string } }) => {
@@ -64,6 +71,9 @@ const makeTx = (
     },
     _setClaimCount: (n: number) => {
       claimCount = n;
+    },
+    _setCurrentStatus: (status: string | null) => {
+      currentStatus = status;
     },
   };
 };
@@ -141,22 +151,24 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
     });
   });
 
-  it('does NOT reverse when the downgrade claim is lost (count 0)', async () => {
+  it('returns a conflict when a money-status downgrade loses its CAS', async () => {
     const tx = makeTx({ 'inv-1': { amount_paid: 250, total_amount: 250 } });
     tx._setClaimCount(0);
-    const status = await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'rejected',
-      { status: 'completed', invoice_id: 'inv-1', amount: 250 },
-      {},
-    );
-    expect(status).toBe('rejected');
+    tx._setCurrentStatus('failed');
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'rejected',
+        { status: 'completed', invoice_id: 'inv-1', amount: 250 },
+        {},
+      ),
+    ).rejects.toThrow('Receipt changed to failed while updating');
     expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
-  it('takes the plain update path when the prior status never credited', async () => {
+  it('CAS-updates a non-money prior status without touching the invoice', async () => {
     const tx = makeTx({ 'inv-1': { amount_paid: 0, total_amount: 250 } });
     const status = await writeNonMoneyReceiptStatus(
       tx as never,
@@ -167,16 +179,20 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
       { notes: 'n' },
     );
     expect(status).toBe('rejected');
-    // plain scoped update, no status-guarded claim, no invoice touch.
-    expect(tx.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+    expect(tx.payments.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+        status: 'verified',
+      },
       data: expect.objectContaining({ status: 'rejected', notes: 'n' }),
     });
-    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
     expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
-  it('takes the plain update path when a completed receipt has no linked invoice', async () => {
+  it('still CAS-updates a completed receipt with no linked invoice', async () => {
     const tx = makeTx();
     const status = await writeNonMoneyReceiptStatus(
       tx as never,
@@ -187,9 +203,36 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
       {},
     );
     expect(status).toBe('rejected');
-    expect(tx.payments.update).toHaveBeenCalled();
-    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+    expect(tx.payments.updateMany.mock.calls[0][0].where).toEqual({
+      id: 'pay-1',
+      tenant_id: T,
+      deleted_at: null,
+      status: 'completed',
+    });
   });
+
+  it.each(['rejected', 'flagged', 'pending', 'failed'])(
+    'preserves invoice credit when stale verified → %s races a completion',
+    async (newStatus) => {
+      const tx = makeTx({ 'inv-1': { amount_paid: 250, total_amount: 250 } });
+      tx._setClaimCount(0);
+      tx._setCurrentStatus('completed');
+
+      await expect(
+        writeNonMoneyReceiptStatus(
+          tx as never,
+          T,
+          'pay-race',
+          newStatus,
+          { status: 'verified', invoice_id: 'inv-1', amount: 250 },
+          {},
+        ),
+      ).rejects.toThrow('Receipt changed to completed while updating');
+      expect(tx.payments.update).not.toHaveBeenCalled();
+      expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
+    },
+  );
 
   it('coerces a null/non-numeric amount to 0 when reversing', async () => {
     const tx = makeTx({ 'inv-1': { amount_paid: 0, total_amount: 100 } });

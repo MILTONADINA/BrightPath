@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
 
@@ -45,36 +46,31 @@ export async function writeNonMoneyReceiptStatus(
   },
   notesPatch: { notes?: string },
 ): Promise<string> {
-  if (isMoneyReceived(receipt.status) && receipt.invoice_id) {
-    const claimed = await tx.payments.updateMany({
-      where: {
-        id: receiptId,
-        tenant_id: tenantId,
-        deleted_at: null,
-        // isMoneyReceived(receipt.status) above guarantees a non-null
-        // 'completed'/'paid' here; `?? undefined` only satisfies the Prisma
-        // where type (string | undefined, not null) and is a runtime no-op.
-        status: receipt.status ?? undefined,
-      },
-      data: { status: newStatus, ...notesPatch, updated_at: new Date() },
-    });
-    if (claimed.count > 0) {
-      await creditInvoice(
-        tx,
-        tenantId,
-        receipt.invoice_id,
-        -Number(receipt.amount),
-      );
-    }
-    return newStatus;
-  }
-
-  // The current status never credited, so there is nothing to reverse — a plain
-  // scoped update suffices (the caller already enforced tenant + soft-delete
-  // scope on the read).
-  await tx.payments.update({
-    where: { id: receiptId },
+  const claimed = await tx.payments.updateMany({
+    where: {
+      id: receiptId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      status: receipt.status ?? undefined,
+    },
     data: { status: newStatus, ...notesPatch, updated_at: new Date() },
   });
+  if (claimed.count === 0) {
+    const current = await tx.payments.findFirst({
+      where: { id: receiptId, tenant_id: tenantId, deleted_at: null },
+      select: { status: true },
+    });
+    throw new ConflictException(
+      `Receipt changed to ${current?.status ?? 'unavailable'} while updating`,
+    );
+  }
+  if (isMoneyReceived(receipt.status) && receipt.invoice_id) {
+    await creditInvoice(
+      tx,
+      tenantId,
+      receipt.invoice_id,
+      -Number(receipt.amount),
+    );
+  }
   return newStatus;
 }

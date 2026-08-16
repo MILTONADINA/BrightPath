@@ -3154,8 +3154,8 @@ model mess_bills {
   billing_period_end   DateTime           @db.Date
   meal_plan_type       String?            @db.VarChar(50)
   total_amount         Decimal            @db.Decimal(10, 2)
-  amount_paid          Decimal?           @default(0) @db.Decimal(10, 2)
-  payment_status       String?            @default("pending") @db.VarChar(50)
+  amount_paid          Decimal            @default(0) @db.Decimal(10, 2)
+  payment_status       String             @default("pending") @db.VarChar(50)
   meals_consumed       Int?               @default(0)
   due_date             DateTime?          @db.Date
   notes                String?

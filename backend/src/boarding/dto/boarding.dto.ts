@@ -481,16 +481,6 @@ export class CreateMessBillDto {
   @Max(10_000_000)
   amount_paid?: number;
 
-  @ApiPropertyOptional({
-    description: 'Payment status',
-    example: 'pending',
-    maxLength: 50,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
-
   @ApiPropertyOptional({ description: 'Number of meals consumed', default: 0 })
   @IsOptional()
   @IsInt()
@@ -528,12 +518,6 @@ export class UpdateMessBillDto {
   @Min(0)
   @Max(10_000_000)
   amount_paid?: number;
-
-  @ApiPropertyOptional({ description: 'Payment status', maxLength: 50 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
 
   @ApiPropertyOptional({ description: 'Number of meals consumed' })
   @IsOptional()

@@ -88,6 +88,9 @@ describe('BoardingExeatService range/bounds guards', () => {
         update: jest.fn(() => {
           throw new Error('update must not be reached');
         }),
+        updateMany: jest.fn(() => {
+          throw new Error('updateMany must not be reached');
+        }),
       },
     };
     const svc = new BoardingExeatService(prisma as unknown as PrismaService);
@@ -95,5 +98,6 @@ describe('BoardingExeatService range/bounds guards', () => {
       svc.updateMessBill('mb1', { amount_paid: 150 } as never, 't1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.mess_bills.update).not.toHaveBeenCalled();
+    expect(prisma.mess_bills.updateMany).not.toHaveBeenCalled();
   });
 });

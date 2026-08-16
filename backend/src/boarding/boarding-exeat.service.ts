@@ -8,6 +8,10 @@ import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
+import {
+  deriveMessBillPaymentStatus,
+  updateMessBillWithDerivedState,
+} from './mess-bill-payment-state';
 
 @Injectable()
 export class BoardingExeatService {
@@ -130,7 +134,15 @@ export class BoardingExeatService {
       select: { id: true },
     });
     if (!allocation) throw new NotFoundException('Hostel allocation not found');
-    return this.prisma.mess_bills.create({ data });
+    return this.prisma.mess_bills.create({
+      data: {
+        ...data,
+        payment_status: deriveMessBillPaymentStatus(
+          data.total_amount,
+          data.amount_paid,
+        ),
+      },
+    });
   }
 
   async findMessBills(
@@ -164,9 +176,12 @@ export class BoardingExeatService {
       total_amount: data.total_amount ?? existing.total_amount,
       amount_paid: data.amount_paid ?? existing.amount_paid,
     }); // R63: amount_paid<=total on UPDATE too // prettier-ignore
-    return this.prisma.mess_bills.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+    return updateMessBillWithDerivedState(
+      this.prisma,
+      id,
+      tenantId,
+      data,
+      existing,
+    );
   }
 }

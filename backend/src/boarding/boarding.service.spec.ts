@@ -55,6 +55,7 @@ describe('BoardingService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     students: {
       findFirst: jest.fn(),
@@ -996,7 +997,8 @@ describe('BoardingService', () => {
       const data = {
         tenant_id: 'tenant-1',
         hostel_allocation_id: 'ha-1',
-        amount: 5000,
+        total_amount: 5000,
+        amount_paid: 0,
         billing_period_start: new Date(),
       };
       const created = { id: 'mb-1', ...data };
@@ -1016,8 +1018,31 @@ describe('BoardingService', () => {
         select: { id: true },
       });
       expect(mockPrismaService.mess_bills.create).toHaveBeenCalledWith({
-        data,
+        data: { ...data, payment_status: 'pending' },
       });
+    });
+
+    it('derives paid when the authoritative amounts are equal', async () => {
+      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
+        id: 'ha-1',
+      });
+      mockPrismaService.mess_bills.create.mockResolvedValue({
+        id: 'fully-paid-tagged',
+      });
+
+      await service.createMessBill({
+        tenant_id: 'tenant-1',
+        hostel_allocation_id: 'ha-1',
+        total_amount: 431,
+        amount_paid: 431,
+        billing_period_start: new Date(),
+        billing_period_end: new Date(),
+      } as any);
+
+      expect(
+        mockPrismaService.mess_bills.create.mock.calls[0][0].data
+          .payment_status,
+      ).toBe('paid');
     });
 
     it('rejects a cross-tenant hostel_allocation_id before any write', async () => {
@@ -1079,19 +1104,54 @@ describe('BoardingService', () => {
     it('should update a mess bill after verifying existence', async () => {
       (mockPrismaService.mess_bills as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'mb-1' });
-      mockPrismaService.mess_bills.update.mockResolvedValue({
-        id: 'mb-1',
-        payment_status: 'paid',
-      });
+        .mockResolvedValueOnce({
+          id: 'mb-1',
+          total_amount: 100,
+          amount_paid: 80,
+        })
+        .mockResolvedValueOnce({
+          id: 'mb-1',
+          total_amount: 100,
+          amount_paid: 100,
+          payment_status: 'paid',
+        });
+      mockPrismaService.mess_bills.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.updateMessBill(
         'mb-1',
-        { payment_status: 'paid' } as any,
+        { amount_paid: 100 } as any,
         'tenant-1',
       );
 
-      expect(result.payment_status).toBe('paid');
+      expect(result?.payment_status).toBe('paid');
+      expect(mockPrismaService.mess_bills.updateMany).toHaveBeenCalledWith({
+        where: { id: 'mb-1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          amount_paid: 100,
+          payment_status: 'paid',
+        }),
+      });
+    });
+
+    it('translates a concurrent database amount conflict to 409', async () => {
+      (mockPrismaService.mess_bills as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({
+          id: 'mb-race-tagged',
+          total_amount: 100,
+          amount_paid: 80,
+        });
+      mockPrismaService.mess_bills.updateMany.mockRejectedValue({
+        code: 'P2004',
+      });
+
+      await expect(
+        service.updateMessBill(
+          'mb-race-tagged',
+          { amount_paid: 100 } as any,
+          'tenant-1',
+        ),
+      ).rejects.toMatchObject({ status: 409 });
     });
 
     it('should throw NotFoundException when mess bill not found', async () => {

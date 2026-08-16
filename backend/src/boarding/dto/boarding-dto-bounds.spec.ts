@@ -90,6 +90,25 @@ describe('boarding mess-bill DTO money bounds', () => {
       expect(await updateErrorsFor(field, 15000.5)).toHaveLength(0);
     });
   });
+
+  it.each([CreateMessBillDto, UpdateMessBillDto])(
+    '%p rejects caller-authored payment_status',
+    async (Dto) => {
+      const dto = plainToInstance(Dto, {
+        ...(Dto === CreateMessBillDto
+          ? { ...createBase, total_amount: 431 }
+          : {}),
+        payment_status: 'paid',
+      });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(errors.some((error) => error.property === 'payment_status')).toBe(
+        true,
+      );
+    },
+  );
 });
 
 /**

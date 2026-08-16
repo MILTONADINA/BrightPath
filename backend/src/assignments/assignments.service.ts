@@ -95,6 +95,7 @@ export class AssignmentsService {
     const subs = await resolveSubmissionsInclude(
       this.prisma,
       tenantId,
+      id,
       userId,
       roles,
     );

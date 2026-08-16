@@ -480,6 +480,9 @@ describe('AssignmentsService', () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         tenant_id: 'tenant-1',
+        created_by: 'teacher-1',
+        class_id: 'class-owner-tag',
+        subject_id: 'subject-owner-tag',
         is_published: true,
         courses: {},
         classes: {},
@@ -504,14 +507,19 @@ describe('AssignmentsService', () => {
           .assignment_submissions,
       ).toEqual({ where: { student_id: 'stu-9' } });
 
-      // Privileged grader (teacher): full submissions include, no student lookup
+      // Owning teacher: full submissions include, no student lookup.
       mockPrismaService.students.findFirst.mockClear();
       await service.findOne('a1', 'tenant-1', 'teacher-1', ['teacher']);
       expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
-      expect(
-        mockPrismaService.lms_assignments.findFirst.mock.calls[1][0].include
-          .assignment_submissions,
-      ).toBe(true);
+      const owningTeacherRead =
+        mockPrismaService.lms_assignments.findFirst.mock.calls.find(
+          ([query]) => query.include?.assignment_submissions === true,
+        );
+      expect(owningTeacherRead).toBeDefined();
+      expect(owningTeacherRead![0].where).toEqual({
+        id: 'a1',
+        tenant_id: 'tenant-1',
+      });
     });
 
     it('should return null when assignment not found', async () => {
@@ -547,6 +555,9 @@ describe('AssignmentsService', () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'assign-draft',
         tenant_id: 'tenant-1',
+        created_by: 'u1',
+        class_id: 'class-draft-owner-tag',
+        subject_id: 'subject-draft-owner-tag',
         is_published: false,
         courses: {},
         classes: {},

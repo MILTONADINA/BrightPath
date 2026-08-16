@@ -6,13 +6,8 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
 import { offboardStaffWithRoleCeiling } from './staff-offboarding-authorization.helper';
 
-/**
- * Secret-stripped projection of the related `users` (public_users) row. GET
- * /staff[/:id] is ADMIN-facing, but the raw `users` relation carries
- * password_hash, two_factor_secret and the settings JSON — an `include: {users:
- * true}` would serialise every staff member's credentials to the response. The
- * SELECT (not the role) is the guarantee; mirrors staff-by-user.service.ts.
- */
+/** Secret-stripped public_users projection. The SELECT, not role access, keeps
+ * credential and settings fields out of staff responses. */
 const STAFF_USER_SAFE_SELECT = {
   id: true,
   tenant_id: true,
@@ -33,9 +28,7 @@ const STAFF_USER_SAFE_SELECT = {
   updated_at: true,
 } satisfies Prisma.public_usersSelect;
 
-/**
- * StaffCoreCrudService — findAll/findOne/update/remove/getStats split from StaffCoreService.
- */
+/** findAll/findOne/update/remove/getStats split from StaffCoreService. */
 @Injectable()
 export class StaffCoreCrudService {
   constructor(

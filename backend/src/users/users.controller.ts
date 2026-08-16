@@ -34,7 +34,6 @@ interface AuthenticatedUser {
   tenant_id?: string;
   sessionId?: string | null;
 }
-
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
 @Controller('users')

@@ -47,7 +47,7 @@ export function UpgradeRequestDialog({
       const response = await backendApi.get("/plan-templates", {
         params: { status: "active", limit: 20 }
       });
-      return response.data || [];
+      return response.data.items;
     },
   });
 

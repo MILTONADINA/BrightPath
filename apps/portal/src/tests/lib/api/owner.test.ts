@@ -583,9 +583,18 @@ describe('Owner API', () => {
 
   describe('fetchPlanTemplates', () => {
     it('should get plan templates', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'pt1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [{ id: 'pt1' }],
+          total: 1,
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
       const res = await fetchPlanTemplates();
-      expect(mockGet).toHaveBeenCalledWith('/plan-templates');
+      expect(mockGet).toHaveBeenCalledWith('/plan-templates', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual([{ id: 'pt1' }]);
     });
   });

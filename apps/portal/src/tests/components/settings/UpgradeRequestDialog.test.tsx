@@ -25,10 +25,17 @@ vi.mock('@/hooks/useToast', () => ({
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [
-      { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000 } },
-      { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
-    ] }),
+    get: vi.fn().mockResolvedValue({
+      data: {
+        items: [
+          { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000 } },
+          { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
+        ],
+        total: 2,
+        hasMore: false,
+        nextCursor: null,
+      },
+    }),
     post: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));

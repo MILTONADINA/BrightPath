@@ -101,9 +101,30 @@ export interface PlanTemplateRow {
   updated_at: string;
 }
 
+interface PlanTemplatePage {
+  items: PlanTemplateRow[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
-  const { data } = await backendApi.get<PlanTemplateRow[]>('/plan-templates');
-  return data;
+  const templates: PlanTemplateRow[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const { data } = await backendApi.get<PlanTemplatePage>('/plan-templates', {
+      params: { limit: 100, ...(cursor ? { cursor } : {}) },
+    });
+    templates.push(...data.items);
+    if (!data.hasMore || !data.nextCursor) return templates;
+    if (seenCursors.has(data.nextCursor)) {
+      throw new Error('Plan template pagination returned a repeated cursor');
+    }
+    seenCursors.add(data.nextCursor);
+    cursor = data.nextCursor;
+  } while (cursor);
+  return templates;
 }
 
 export interface UpdatePlanTemplateInput {

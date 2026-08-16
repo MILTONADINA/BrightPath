@@ -10,6 +10,8 @@ import { TimetableStudentService } from './timetable-student.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TimetableOptionsController } from './timetable-options.controller';
+import { TimetableOptionsService } from './timetable-options.service';
 
 @Module({
   imports: [PrismaModule],
@@ -18,6 +20,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   // `@Get(':id')` — otherwise Express matches `/timetables/entries` against
   // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
+    TimetableOptionsController,
     TimetableEntriesCrudController,
     TimetableEntriesController,
     TimetableStudentController,
@@ -30,6 +33,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TimetableStudentService,
     TimetableStatsService,
     TimetableActivationService,
+    TimetableOptionsService,
   ],
   exports: [TimetableService],
 })

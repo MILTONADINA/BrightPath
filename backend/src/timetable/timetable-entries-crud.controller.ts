@@ -32,6 +32,10 @@ import {
   UpdateTimetableEntryDto,
   TimetableEntriesQueryDto,
 } from './dto/timetable.dto';
+import {
+  TIMETABLE_READ_ROLES,
+  TIMETABLE_WRITE_ROLES,
+} from './timetable-policy.roles';
 
 /**
  * Timetable Entries CRUD Controller
@@ -50,7 +54,7 @@ export class TimetableEntriesCrudController {
   // ========== TIMETABLE ENTRIES ==========
 
   @Post('entries')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Create a timetable entry (class-subject-teacher-time slot)',
   })
@@ -64,7 +68,7 @@ export class TimetableEntriesCrudController {
   }
 
   @Post('entries/bulk')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Bulk create timetable entries' })
   @ApiBulkTimetableEntriesBody()
   @ApiResponse({ status: 201, description: 'Entries created' })
@@ -80,7 +84,7 @@ export class TimetableEntriesCrudController {
   }
 
   @Get('entries')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({ summary: 'List timetable entries with optional filters' })
   findEntries(@Req() req: Request, @Query() query: TimetableEntriesQueryDto) {
     return this.timetableService.findEntries(req.user?.tenant_id ?? '', query);
@@ -89,7 +93,7 @@ export class TimetableEntriesCrudController {
   // MUST precede 'entries/:id' — otherwise NestJS matches 'all' as :id and the
   // ParseUUIDPipe 400s. The schedule-creator grid needs every tenant entry.
   @Get('entries/all')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: 'All timetable entries for the tenant (unfiltered)',
   })
@@ -101,7 +105,7 @@ export class TimetableEntriesCrudController {
   }
 
   @Get('entries/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({ summary: 'Get a timetable entry by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -109,7 +113,7 @@ export class TimetableEntriesCrudController {
   }
 
   @Patch('entries/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a timetable entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateEntry(

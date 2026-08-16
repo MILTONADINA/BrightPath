@@ -29,6 +29,10 @@ import {
   AvailableSlotsQueryDto,
   AssignTeacherDto,
 } from './dto/timetable.dto';
+import {
+  TIMETABLE_READ_ROLES,
+  TIMETABLE_WRITE_ROLES,
+} from './timetable-policy.roles';
 
 /**
  * Timetable Entries Controller
@@ -44,7 +48,7 @@ export class TimetableEntriesController {
   // ========== SCHEDULE VIEWS ==========
 
   @Get('teacher/:teacherId/schedule')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: "Get a teacher's weekly schedule from the active timetable",
   })
@@ -60,7 +64,7 @@ export class TimetableEntriesController {
   }
 
   @Get('class/:classSectionId/schedule')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...TIMETABLE_READ_ROLES, UserRole.STUDENT)
   @ApiOperation({
     summary: "Get a class section's weekly schedule from the active timetable",
   })
@@ -80,7 +84,7 @@ export class TimetableEntriesController {
   @Post('check-conflict')
   // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: 'Check if a proposed time slot conflicts with existing entries',
   })
@@ -91,7 +95,7 @@ export class TimetableEntriesController {
   @Post('check-slot-conflicts')
   // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary:
       'Check slot conflicts (returns string array of conflict descriptions)',
@@ -113,7 +117,7 @@ export class TimetableEntriesController {
   }
 
   @Get('available-slots')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: 'Get available time slots for a class and teacher on a given day',
   })
@@ -128,7 +132,7 @@ export class TimetableEntriesController {
   }
 
   @Post('assign-teacher')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Assign a teacher to a subject and class' })
   @ApiResponse({ status: 201, description: 'Teacher assigned' })
   assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: Request) {

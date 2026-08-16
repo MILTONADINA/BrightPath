@@ -15,6 +15,7 @@ import {
   SensitiveActionInput,
   writeSensitiveActionAudit,
 } from './security-sensitive-action-audit.helper';
+import { resolveSecurityAuditEvent } from './security-audit-resolution.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -154,15 +155,7 @@ export class SecurityWriteService {
   async resolveAuditEvent(callerId: string, eventId: string) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const event = await this.prisma.security_audit_events.findFirst({
-      where: { id: eventId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!event) throw new NotFoundException('Audit event not found');
-    return this.prisma.security_audit_events.update({
-      where: { id: eventId },
-      data: { resolved: true, resolved_at: new Date(), resolved_by: callerId },
-    });
+    return resolveSecurityAuditEvent(this.prisma, tenantId, callerId, eventId);
   }
 
   /** Persist a sensitive-action audit entry into security_audit_events. */

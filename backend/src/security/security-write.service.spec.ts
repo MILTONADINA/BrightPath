@@ -28,6 +28,7 @@ describe('SecurityWriteService', () => {
     security_audit_events: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       create: jest.fn(),
     },
     session_reauth_proofs: { findFirst: jest.fn() },
@@ -264,17 +265,26 @@ describe('SecurityWriteService', () => {
   describe('audit + sensitive action', () => {
     it('resolveAuditEvent marks event resolved by caller', async () => {
       withTenant();
-      prisma.security_audit_events.findFirst.mockResolvedValue({ id: 'e-1' });
-      prisma.security_audit_events.update.mockResolvedValue({ id: 'e-1' });
-      await service.resolveAuditEvent('u-1', 'e-1');
-      expect(prisma.security_audit_events.update).toHaveBeenCalledWith({
-        where: { id: 'e-1' },
+      prisma.security_audit_events.updateMany.mockResolvedValue({ count: 1 });
+      prisma.security_audit_events.findFirst.mockResolvedValue({
+        id: 'e-1',
+        resolved: true,
+        resolved_by: 'u-1',
+      });
+      const result = await service.resolveAuditEvent('u-1', 'e-1');
+      expect(prisma.security_audit_events.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'e-1',
+          tenant_id: 't-1',
+          OR: [{ resolved: false }, { resolved: null }],
+        },
         data: {
           resolved: true,
           resolved_at: expect.any(Date),
           resolved_by: 'u-1',
         },
       });
+      expect(result.resolved_by).toBe('u-1');
     });
 
     it('resolveAuditEvent throws NotFound cross-tenant', async () => {

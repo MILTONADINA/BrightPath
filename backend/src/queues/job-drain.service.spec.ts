@@ -179,6 +179,35 @@ describe('JobDrainService', () => {
     expect(result.failed).toBe(0);
   });
 
+  it('persists the processor-owned import result with completion', async () => {
+    const payload = {
+      entityType: 'students',
+      fileName: 'canonical-import.csv',
+      tenantId: 'tenant-import',
+      userId: 'admin-import',
+    };
+    const processorResult = {
+      success: 7,
+      failed: 3,
+      errors: [{ row: 4, error: 'tagged-invalid-row' }],
+    };
+    queryRaw.mockResolvedValue([
+      row({ queue: 'import', name: 'process-import', payload }),
+    ]);
+    importP.process.mockResolvedValue(processorResult);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: processorResult },
+      }),
+    });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+  });
+
   it('does not complete a bulk report job when URL signing rejects', async () => {
     queryRaw.mockResolvedValue([
       row({

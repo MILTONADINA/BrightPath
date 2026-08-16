@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from './queue.constants';
 import { assertReportDeliveryResult } from './report-delivery-result';
+import { assertImportJobResult } from './import-job-result';
 
 interface CompletionJob {
   id: string;
@@ -12,6 +13,7 @@ interface CompletionJob {
 function resultPayload(
   payload: unknown,
   result: unknown,
+  queue: string,
 ): Prisma.InputJsonValue {
   const request =
     payload && typeof payload === 'object' && !Array.isArray(payload)
@@ -19,7 +21,10 @@ function resultPayload(
       : { request: payload };
   return {
     ...request,
-    result: assertReportDeliveryResult(result),
+    result:
+      queue === QUEUE_NAMES.REPORT
+        ? assertReportDeliveryResult(result)
+        : assertImportJobResult(result),
   } as unknown as Prisma.InputJsonValue;
 }
 
@@ -33,8 +38,8 @@ export async function persistJobCompletion(
     where: { id: job.id },
     data: {
       status: 'completed',
-      ...(job.queue === QUEUE_NAMES.REPORT
-        ? { payload: resultPayload(job.payload, result) }
+      ...(job.queue === QUEUE_NAMES.REPORT || job.queue === QUEUE_NAMES.IMPORT
+        ? { payload: resultPayload(job.payload, result, job.queue) }
         : {}),
       last_error: null,
       locked_at: null,

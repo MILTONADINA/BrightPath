@@ -6,6 +6,7 @@ import { AdminTablesService } from './admin-tables.service';
 import { MessageOptInsService } from './message-opt-ins.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 
 // F-017 dedup: ExamSlotsController was deleted (it shadowed the role-gated
 // ExamTimetableSlotsController) — its tests were removed here. The exam-slots
@@ -16,7 +17,13 @@ describe('ExamsMessages controllers', () => {
 
   const adminTablesService = { getTable: jest.fn() };
   const optInsService = { list: jest.fn(), upsert: jest.fn() };
-  const req = { user: { sub: 'user-1' } };
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    sms_settings: { findFirst: jest.fn() },
+    whatsapp_settings: { findFirst: jest.fn() },
+    integration_settings: { findFirst: jest.fn() },
+  };
+  const req = { user: { sub: 'user-1' }, tenantId: 'tenant-authorized-tag' };
 
   beforeEach(async () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
@@ -24,6 +31,7 @@ describe('ExamsMessages controllers', () => {
       providers: [
         { provide: AdminTablesService, useValue: adminTablesService },
         { provide: MessageOptInsService, useValue: optInsService },
+        { provide: PrismaService, useValue: prisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -38,8 +46,44 @@ describe('ExamsMessages controllers', () => {
   });
 
   describe('MessagePrefsController', () => {
-    it('returns empty channels', () => {
-      expect(prefs.listChannels()).toEqual([]);
+    it('returns non-secret configured channels for the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-tag' });
+      prisma.sms_settings.findFirst.mockResolvedValue({
+        id: 'sms-tag',
+        provider: 'africas-talking-tag',
+        is_active: true,
+      });
+      prisma.whatsapp_settings.findFirst.mockResolvedValue(null);
+      prisma.integration_settings.findFirst.mockResolvedValue(null);
+
+      const channels = await prefs.listChannels({ sub: 'user-1' });
+
+      expect(channels).toHaveLength(1);
+      expect(channels[0]).toEqual({
+        id: 'sms-tag',
+        channel_type: 'sms',
+        provider: 'africas-talking-tag',
+        is_active: true,
+      });
+      expect(prisma.sms_settings.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-tag' },
+        select: { id: true, provider: true, is_active: true },
+      });
+    });
+
+    it('keeps a legitimate no-channel state distinct from a read failure', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-tag' });
+      prisma.sms_settings.findFirst.mockResolvedValue(null);
+      prisma.whatsapp_settings.findFirst.mockResolvedValue(null);
+      prisma.integration_settings.findFirst.mockResolvedValue(null);
+      await expect(prefs.listChannels({ sub: 'user-1' })).resolves.toEqual([]);
+
+      prisma.sms_settings.findFirst.mockRejectedValueOnce(
+        new Error('channel-store-down-tag'),
+      );
+      await expect(prefs.listChannels({ sub: 'user-1' })).rejects.toThrow(
+        'channel-store-down-tag',
+      );
     });
     it('delegates opt-in list to the service for the caller’s own id', async () => {
       optInsService.list.mockResolvedValue([{ channel_type: 'sms' }]);
@@ -80,12 +124,12 @@ describe('ExamsMessages controllers', () => {
   });
 
   describe('AdminTablesController', () => {
-    it('delegates to the service with the caller sub, table and query', async () => {
+    it('delegates with the exact tenant admitted by RolesGuard', async () => {
       adminTablesService.getTable.mockResolvedValue({ rows: [], total: 0 });
       const query = { page: 2, pageSize: 10 };
       const result = await admin.getTable('students', query, req);
       expect(adminTablesService.getTable).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-authorized-tag',
         'students',
         query,
       );

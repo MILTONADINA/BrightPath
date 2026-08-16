@@ -41,7 +41,7 @@ interface SelfScopedDelegate {
  * AdminTablesService — generic, tenant-scoped, paginated reader for the admin
  * database browser (GET /admin/tables/:table). Tables are whitelisted to avoid
  * exposing non-tenant-scoped or sensitive data, and every query is filtered by
- * the caller's tenant_id (resolved from the JWT, never the request).
+ * the exact tenant_id admitted by RolesGuard for this request.
  */
 @Injectable()
 export class AdminTablesService {
@@ -82,14 +82,6 @@ export class AdminTablesService {
     };
   }
 
-  private async resolveTenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
    * Columns every whitelisted/self-scoped table is guaranteed to expose. The
    * sort column is allowlisted against this set so an unknown column produced a
@@ -122,7 +114,7 @@ export class AdminTablesService {
   }
 
   async getTable(
-    userId: string,
+    tenantId: string,
     table: string,
     query: AdminTablesQueryDto,
   ): Promise<AdminTableResponse> {
@@ -132,7 +124,6 @@ export class AdminTablesService {
       throw new BadRequestException(`Table "${table}" is not browsable`);
     }
 
-    const tenantId = await this.resolveTenant(userId);
     if (!tenantId) return { rows: [], total: 0 };
 
     // `page` is 0-indexed (matches the data-grid caller): offset = page*pageSize.

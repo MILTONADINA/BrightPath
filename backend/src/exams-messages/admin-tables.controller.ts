@@ -17,10 +17,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AdminTablesService, AdminTableResponse } from './admin-tables.service';
 import { AdminTablesQueryDto } from './dto/admin-tables-query.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string };
-}
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
  * AdminTablesController — admin DB browser. Returns paginated, tenant-scoped
@@ -44,6 +41,6 @@ export class AdminTablesController {
     @Query() query: AdminTablesQueryDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<AdminTableResponse> {
-    return this.adminTables.getTable(req.user.sub, table, query);
+    return this.adminTables.getTable(req.tenantId ?? '', table, query);
   }
 }

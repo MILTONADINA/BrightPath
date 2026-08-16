@@ -28,8 +28,6 @@ import {
   getPostHog,
   maskReplayText,
   POSTHOG_PRIVACY_CONFIG,
-  redactAnalyticsUrl,
-  sanitizePostHogEvent,
 } from '@/lib/posthog';
 
 describe('PostHog integration', () => {
@@ -55,12 +53,12 @@ describe('PostHog integration', () => {
 
     it('strips query strings and fragments from every analytics URL', () => {
       expect(
-        redactAnalyticsUrl(
+        POSTHOG_PRIVACY_CONFIG.get_current_url(
           'https://portal.example.test/accept-invitation?token=TAGGED_INVITE_SECRET#fragment',
         ),
       ).toBe('https://portal.example.test/accept-invitation');
       expect(
-        redactAnalyticsUrl(
+        POSTHOG_PRIVACY_CONFIG.get_current_url(
           'https://portal.example.test/auth/callback?code=TAGGED_OAUTH_SECRET',
         ),
       ).toBe('https://portal.example.test/auth/callback');
@@ -76,7 +74,7 @@ describe('PostHog integration', () => {
         event: '$autocapture',
         properties: { $current_url: `https://portal.example.test${url}` },
       } as never;
-      expect(sanitizePostHogEvent(event)).toBeNull();
+      expect(POSTHOG_PRIVACY_CONFIG.before_send(event)).toBeNull();
     });
 
     it('preserves ordinary analytics while redacting nested URL secrets', () => {
@@ -89,7 +87,7 @@ describe('PostHog integration', () => {
           label: 'tagged-preserved-label',
         },
       } as never;
-      const sanitized = sanitizePostHogEvent(event);
+      const sanitized = POSTHOG_PRIVACY_CONFIG.before_send(event);
 
       expect(sanitized).not.toBeNull();
       expect(sanitized?.properties.$current_url).toBe('https://portal.example.test/reports');

@@ -38,6 +38,9 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
         })),
         update: jest.fn(),
       },
+      payment_gateways: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     encryption = {

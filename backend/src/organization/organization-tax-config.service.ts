@@ -1,24 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { setTenantSettingsKey } from './tenant-settings-merge.helper';
+import {
+  DEFAULT_TAX_CONFIG,
+  normalizeTaxConfig,
+  type TaxConfig,
+} from './organization-tax-config.helper';
 
-export interface TaxConfig {
-  enabled: boolean;
-  type: 'vat' | 'sales' | 'gst' | 'custom';
-  rate: number;
-  includedInPrice: boolean;
-  taxNumber: string;
-  displayOnInvoice: boolean;
-}
-
-const DEFAULT_TAX_CONFIG: TaxConfig = {
-  enabled: true,
-  type: 'vat',
-  rate: 16,
-  includedInPrice: false,
-  taxNumber: '',
-  displayOnInvoice: true,
-};
+export type { TaxConfig } from './organization-tax-config.helper';
 
 /**
  * Read + write for the owner billing tax-configuration card. Persisted under
@@ -42,34 +31,6 @@ export class OrganizationTaxConfigService {
     return profile?.tenant_id ?? null;
   }
 
-  private normalize(raw: unknown): TaxConfig {
-    const r = (raw as Partial<TaxConfig> | null) ?? {};
-    return {
-      enabled:
-        typeof r.enabled === 'boolean' ? r.enabled : DEFAULT_TAX_CONFIG.enabled,
-      type:
-        r.type === 'sales' ||
-        r.type === 'gst' ||
-        r.type === 'custom' ||
-        r.type === 'vat'
-          ? r.type
-          : DEFAULT_TAX_CONFIG.type,
-      rate: typeof r.rate === 'number' ? r.rate : DEFAULT_TAX_CONFIG.rate,
-      includedInPrice:
-        typeof r.includedInPrice === 'boolean'
-          ? r.includedInPrice
-          : DEFAULT_TAX_CONFIG.includedInPrice,
-      taxNumber:
-        typeof r.taxNumber === 'string'
-          ? r.taxNumber
-          : DEFAULT_TAX_CONFIG.taxNumber,
-      displayOnInvoice:
-        typeof r.displayOnInvoice === 'boolean'
-          ? r.displayOnInvoice
-          : DEFAULT_TAX_CONFIG.displayOnInvoice,
-    };
-  }
-
   /** The caller tenant's tax config (defaults when unset / no tenant). */
   async getTaxConfig(userId: string, jwtTenantId?: string): Promise<TaxConfig> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
@@ -80,7 +41,7 @@ export class OrganizationTaxConfigService {
       select: { settings: true },
     });
     const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
-    return this.normalize(settings.taxConfig);
+    return normalizeTaxConfig(settings.taxConfig);
   }
 
   /**
@@ -95,7 +56,7 @@ export class OrganizationTaxConfigService {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
     if (!tenantId) return null;
 
-    const next = this.normalize(config);
+    const next = normalizeTaxConfig(config);
     // Atomic single-statement merge of ONLY settings.taxConfig — never a
     // read-modify-write of the whole blob, so a concurrent save to another
     // sub-key (calendar/config/translations) is never clobbered.

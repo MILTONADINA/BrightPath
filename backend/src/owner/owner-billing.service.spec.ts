@@ -464,6 +464,9 @@ describe('OwnerBillingService', () => {
       prisma.subscription_invoices.create.mockResolvedValueOnce({
         id: 'inv-9',
       });
+      prisma.tenants.findFirst.mockResolvedValueOnce({
+        settings: { taxConfig: { enabled: false } },
+      });
 
       const res = await service.generateInvoice(T, dto);
       expect(res).toEqual({ invoiceId: 'inv-9' });
@@ -471,9 +474,11 @@ describe('OwnerBillingService', () => {
       expect(data.tenant_id).toBe(T);
       expect(data.status).toBe('draft');
       expect(data.total_amount.toString()).toBe('50');
+      expect(data.tax_amount.toString()).toBe('0');
       expect(data.billing_period_start).toEqual(new Date('2026-06-01'));
       expect(data.invoice_number).toMatch(/^INV-/);
       expect(data.line_items[0].plan_instance_id).toBe('pi-1');
+      expect(data.line_items).toHaveLength(1);
     });
 
     it('uses the yearly price for annual billing cycles', async () => {
@@ -490,10 +495,139 @@ describe('OwnerBillingService', () => {
       prisma.subscription_invoices.create.mockResolvedValueOnce({
         id: 'inv-y',
       });
+      prisma.tenants.findFirst.mockResolvedValueOnce({
+        settings: { taxConfig: { enabled: false } },
+      });
 
       await service.generateInvoice(T, dto);
       const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
       expect(data.total_amount.toString()).toBe('500');
+    });
+
+    it('applies and snapshots an exclusive saved tax inside the invoice transaction', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50.00',
+        yearly_price: '500.00',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.tenants.findFirst.mockResolvedValueOnce({
+        settings: {
+          taxConfig: {
+            enabled: true,
+            type: 'gst',
+            rate: 16,
+            includedInPrice: false,
+            taxNumber: 'GRA-TAX-TAG',
+            displayOnInvoice: true,
+          },
+        },
+      });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-tax-exclusive',
+      });
+
+      await service.generateInvoice(T, dto);
+
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.amount.toString()).toBe('50');
+      expect(data.tax_amount.toString()).toBe('8');
+      expect(data.total_amount.toString()).toBe('58');
+      expect(data.line_items).toHaveLength(2);
+      expect(data.line_items[0].tax_snapshot).toMatchObject({
+        type: 'gst',
+        rate: 16,
+        tax_number: 'GRA-TAX-TAG',
+        included_in_price: false,
+      });
+      expect(data.line_items[1]).toMatchObject({
+        description: 'GST (16%)',
+        amount: '8.00',
+        tax_number: 'GRA-TAX-TAG',
+      });
+      expect(prisma.tenants.findFirst).toHaveBeenCalledWith({
+        where: { id: T },
+        select: { settings: true },
+      });
+    });
+
+    it('backs tax out of an inclusive price without increasing its total', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50.00',
+        yearly_price: '500.00',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.tenants.findFirst.mockResolvedValueOnce({
+        settings: {
+          taxConfig: {
+            enabled: true,
+            type: 'vat',
+            rate: 20,
+            includedInPrice: true,
+            taxNumber: 'KRA-INCLUSIVE-TAG',
+            displayOnInvoice: true,
+          },
+        },
+      });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-tax-inclusive',
+      });
+
+      await service.generateInvoice(T, dto);
+
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.amount.toString()).toBe('41.67');
+      expect(data.tax_amount.toString()).toBe('8.33');
+      expect(data.total_amount.toString()).toBe('50');
+      expect(data.line_items).toHaveLength(2);
+    });
+
+    it('applies tax but omits the breakdown when displayOnInvoice is disabled', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50.00',
+        yearly_price: '500.00',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.tenants.findFirst.mockResolvedValueOnce({
+        settings: {
+          taxConfig: {
+            enabled: true,
+            type: 'custom',
+            rate: 10,
+            includedInPrice: false,
+            taxNumber: 'HIDDEN-TAX-TAG',
+            displayOnInvoice: false,
+          },
+        },
+      });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-hidden-tax',
+      });
+
+      await service.generateInvoice(T, dto);
+
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tax_amount.toString()).toBe('5');
+      expect(data.total_amount.toString()).toBe('55');
+      expect(data.line_items).toHaveLength(1);
+      expect(data.line_items[0].tax_snapshot).toMatchObject({
+        display_on_invoice: false,
+        tax_number: 'HIDDEN-TAX-TAG',
+      });
     });
 
     it('prices at zero when the instance has no plan definition', async () => {

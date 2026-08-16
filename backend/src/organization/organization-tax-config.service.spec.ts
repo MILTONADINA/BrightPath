@@ -68,6 +68,18 @@ describe('OrganizationTaxConfigService', () => {
       expect(cfg.rate).toBe(16);
     });
 
+    it.each([-1, 101, Number.POSITIVE_INFINITY])(
+      'coerces out-of-range stored rate %s back to the default',
+      async (rate) => {
+        prisma.tenants.findUnique.mockResolvedValue({
+          settings: { taxConfig: { rate } },
+        });
+        await expect(service.getTaxConfig('u1', 't1')).resolves.toMatchObject({
+          rate: 16,
+        });
+      },
+    );
+
     it('resolves tenant from profile when JWT tenant absent', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tp' });
       prisma.tenants.findUnique.mockResolvedValue({

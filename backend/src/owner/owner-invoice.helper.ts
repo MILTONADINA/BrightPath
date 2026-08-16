@@ -7,6 +7,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { OverageInvoiceItemDto } from './dto/overage-invoice.dto';
+import {
+  normalizeTaxConfig,
+  type TaxConfig,
+} from '../organization/organization-tax-config.helper';
 
 /**
  * Helpers for owner subscription-invoice generation, factored out of
@@ -118,31 +122,69 @@ export function buildPlanInvoiceData(args: {
   instance: PlanInstanceRow;
   periodStart: Date;
   periodEnd: Date;
+  taxConfig: TaxConfig;
 }): Prisma.subscription_invoicesUncheckedCreateInput {
-  const amount = invoiceAmountForCycle(args.instance);
+  const listedPrice = invoiceAmountForCycle(args.instance);
+  const rate = new Prisma.Decimal(args.taxConfig.rate).div(100);
+  const taxable = args.taxConfig.enabled && !rate.isZero();
+  const total =
+    taxable && !args.taxConfig.includedInPrice
+      ? listedPrice
+          .mul(rate)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+          .add(listedPrice)
+      : listedPrice;
+  const amount =
+    taxable && args.taxConfig.includedInPrice
+      ? listedPrice
+          .div(rate.add(1))
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      : listedPrice;
+  const taxAmount = total.sub(amount);
   const now = new Date();
   const invoiceNumber = `INV-${now.getFullYear()}${String(
     now.getMonth() + 1,
   ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
 
+  const taxSnapshot = {
+    enabled: args.taxConfig.enabled,
+    type: args.taxConfig.type,
+    rate: args.taxConfig.rate,
+    included_in_price: args.taxConfig.includedInPrice,
+    tax_number: args.taxConfig.taxNumber,
+    display_on_invoice: args.taxConfig.displayOnInvoice,
+  };
+  const lineItems: Prisma.JsonArray = [
+    {
+      description: 'Subscription charge',
+      plan_instance_id: args.instance.id,
+      quantity: 1,
+      unit_price: amount.toFixed(2),
+      amount: amount.toFixed(2),
+      tax_snapshot: taxSnapshot,
+    },
+  ];
+  if (taxable && args.taxConfig.displayOnInvoice) {
+    lineItems.push({
+      description: `${args.taxConfig.type.toUpperCase()} (${args.taxConfig.rate}%)`,
+      quantity: 1,
+      unit_price: taxAmount.toFixed(2),
+      amount: taxAmount.toFixed(2),
+      tax_number: args.taxConfig.taxNumber,
+    });
+  }
+
   return {
     tenant_id: args.tenantId,
     invoice_number: invoiceNumber,
     amount,
-    total_amount: amount,
+    tax_amount: taxAmount,
+    total_amount: total,
     billing_period_start: args.periodStart,
     billing_period_end: args.periodEnd,
     due_date: args.periodEnd,
     status: 'draft',
-    line_items: [
-      {
-        description: 'Subscription charge',
-        plan_instance_id: args.instance.id,
-        quantity: 1,
-        unit_price: amount.toNumber(),
-        amount: amount.toNumber(),
-      },
-    ],
+    line_items: lineItems,
   };
 }
 
@@ -197,12 +239,20 @@ export async function runGenerateInvoice(
     });
     if (existing) return { invoiceId: existing.id };
 
+    const tenant = await tx.tenants.findFirst({
+      where: { id: tenantId },
+      select: { settings: true },
+    });
+    const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
+    const taxConfig = normalizeTaxConfig(settings.taxConfig);
+
     const created = await tx.subscription_invoices.create({
       data: buildPlanInvoiceData({
         tenantId,
         instance,
         periodStart,
         periodEnd,
+        taxConfig,
       }),
       select: { id: true },
     });

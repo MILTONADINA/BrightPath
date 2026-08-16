@@ -38,17 +38,31 @@ List<SecurityIncident> _queuedIncidents(Ref ref) {
   return queuedSecurityIncidents(operations);
 }
 
-/// Today's patrol rounds for the tenant. Server rows are merged with durable,
-/// owner-scoped queued rounds; an API error retains those real local records.
+/// Today's patrol preview plus the server's authoritative uncapped total.
+/// Durable owner-scoped queued rows remain visible when offline, but an outage
+/// is marked explicitly instead of masquerading as a genuine zero total.
 final todayRoundsProvider =
-    FutureProvider.autoDispose<List<SecurityRound>>((ref) async {
+    FutureProvider.autoDispose<TodayRoundsSummary>((ref) async {
   final queued = roundsForToday(_queuedRounds(ref));
   try {
-    final server = await ref.read(securityApiProvider).fetchRounds(today: true);
-    return mergeSecurityRounds(server, queued);
+    final server = await ref.read(securityApiProvider).fetchTodayRounds();
+    final serverIds = server.rounds.map((round) => round.id).toSet();
+    final pendingCount =
+        queued.where((round) => !serverIds.contains(round.id)).length;
+    return TodayRoundsSummary(
+      rounds: mergeSecurityRounds(server.rounds, queued),
+      total: server.total,
+      pendingCount: pendingCount,
+      hasMore: server.hasMore,
+    );
   } catch (e) {
     debugPrint('[Security] Failed to load today\'s rounds: $e');
-    return queued;
+    return TodayRoundsSummary(
+      rounds: queued,
+      total: 0,
+      pendingCount: queued.length,
+      serverTotalAvailable: false,
+    );
   }
 });
 

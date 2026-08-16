@@ -5,10 +5,9 @@ import {
   resolveTenantTimezone,
   tenantDayStartUtc,
 } from '../common/tenant-timezone.util';
-import {
-  assertRoundOwnership,
-  buildRoundUpdateData,
-} from './security-round-ownership.guard';
+import { assertRoundOwnership } from './security-round-ownership.guard';
+
+const TODAY_PREVIEW_LIMIT = 200;
 
 /**
  * Patrol rounds service — the security officer's checkpoint log.
@@ -42,23 +41,15 @@ export class SecurityRoundsService {
       officer_id: userId,
     };
 
-    // Idempotent offline replay: upsert on the client-supplied id, scoped to
-    // the tenant on update so a guessed id can't overwrite another tenant.
-    // R78: the tenant scope alone is NOT enough — every officer can read
-    // every round id from GET /rounds, so per-record ownership is enforced
-    // here exactly as the offline sync runner already enforces it, and the
-    // update writes ONLY the supplied fields (never officer_id) so a replay
-    // cannot re-own a patrol or blank an 'issue' round's evidence.
+    // A repeated create-shaped UUID is an idempotent no-op. This matches the
+    // offline runner: a lost-response replay must never overwrite a correction
+    // made after the original create committed.
     const existing = await this.prisma.security_rounds.findFirst({
       where: { id: data.id, tenant_id: tenantId },
-      select: { id: true, officer_id: true },
     });
     if (existing) {
       assertRoundOwnership(existing, userId, roles);
-      return this.prisma.security_rounds.update({
-        where: { id: existing.id },
-        data: { ...buildRoundUpdateData(data), updated_at: new Date() },
-      });
+      return existing;
     }
     try {
       return await this.prisma.security_rounds.create({
@@ -98,11 +89,27 @@ export class SecurityRoundsService {
     // start (server is UTC on Vercel), so an EAT tenant near midnight doesn't
     // see the previous day's rounds off by one.
     const tz = await resolveTenantTimezone(this.prisma, tenantId);
-    const start = tenantDayStartUtc(tz);
-    return this.prisma.security_rounds.findMany({
-      where: { tenant_id: tenantId, round_time: { gte: start } },
-      orderBy: { round_time: 'desc' },
-      take: 200,
-    });
+    const now = new Date();
+    const start = tenantDayStartUtc(tz, now);
+    const where = {
+      tenant_id: tenantId,
+      round_time: { gte: start, lte: now },
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.security_rounds.findMany({
+        where,
+        orderBy: [{ round_time: 'desc' }, { id: 'desc' }],
+        take: TODAY_PREVIEW_LIMIT,
+      }),
+      this.prisma.security_rounds.count({ where }),
+    ]);
+    return {
+      data,
+      meta: {
+        total,
+        limit: TODAY_PREVIEW_LIMIT,
+        hasMore: total > data.length,
+      },
+    };
   }
 }

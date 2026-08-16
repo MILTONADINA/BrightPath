@@ -1604,6 +1604,36 @@ describe('SyncUpsertService', () => {
     expect(data.round_time).toEqual(new Date('2026-06-09T22:15:00.000Z'));
   });
 
+  it('rejects an implausibly future patrol time before creating a row', async () => {
+    const future = new Date(Date.now() + 6 * 60 * 1000).toISOString();
+
+    await expect(
+      service.upsert(
+        'security_rounds' as any,
+        { ...roundRaw(), round_time: future },
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.security_rounds.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves the documented five-minute device clock-skew tolerance', async () => {
+    const tolerated = new Date(Date.now() + 4 * 60 * 1000).toISOString();
+
+    await service.upsert(
+      'security_rounds' as any,
+      { ...roundRaw(), round_time: tolerated },
+      USER,
+      TENANT,
+      SECURITY,
+    );
+
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data.round_time).toEqual(new Date(tolerated));
+  });
+
   it('omits round_time when absent so the DB default applies (old clients)', async () => {
     await service.upsert(
       'security_rounds' as any,

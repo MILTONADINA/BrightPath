@@ -8,7 +8,10 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('SecurityOpsController', () => {
   let controller: SecurityOpsController;
   const rounds = {
-    today: jest.fn().mockResolvedValue([]),
+    today: jest.fn().mockResolvedValue({
+      data: [{ id: 'today-W012' }],
+      meta: { total: 201, limit: 200, hasMore: true },
+    }),
     list: jest.fn().mockResolvedValue({ data: [], meta: {} }),
     create: jest.fn().mockResolvedValue({ id: 'r1' }),
   };
@@ -36,9 +39,14 @@ describe('SecurityOpsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('roundsToday delegates with the caller sub', () => {
-    controller.roundsToday(req);
+  it('roundsToday hoists the authoritative total beside the preview', async () => {
+    const result = await controller.roundsToday(req);
     expect(rounds.today).toHaveBeenCalledWith('user-1');
+    expect(result).toEqual({
+      success: true,
+      data: [{ id: 'today-W012' }],
+      meta: { total: 201, limit: 200, hasMore: true },
+    });
   });
 
   it('listRounds delegates query + caller sub', () => {

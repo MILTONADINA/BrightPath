@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
@@ -9,6 +9,7 @@ import { SyncUpsertResult } from './sync-upsert.runners';
 // officer is confined to their own rounds (officer_id). Mirrors the per-record
 // ownership rule the online security-ops path enforces.
 const PRIVILEGED_ROUND_ROLES = ['admin', 'principal'];
+export const MAX_SECURITY_ROUND_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 /**
  * Tenant-scoped, idempotent, last-write-wins upsert of an offline security
@@ -29,6 +30,15 @@ export async function upsertSecurityRound(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
+  const capturedAt = dto.round_time ? new Date(dto.round_time) : undefined;
+  if (
+    capturedAt &&
+    capturedAt.getTime() > Date.now() + MAX_SECURITY_ROUND_CLOCK_SKEW_MS
+  ) {
+    throw new BadRequestException(
+      'round_time cannot be more than 5 minutes in the future',
+    );
+  }
   const data = {
     checkpoint: dto.checkpoint,
     status: dto.status ?? 'clear',
@@ -38,7 +48,7 @@ export async function upsertSecurityRound(
     // no-signal area must keep its true time or rounds/today and the activity
     // log order by reconnect time. Absent (old clients), the DB default
     // now() applies.
-    ...(dto.round_time ? { round_time: new Date(dto.round_time) } : {}),
+    ...(capturedAt ? { round_time: capturedAt } : {}),
   };
 
   const existing = await prisma.security_rounds.findFirst({

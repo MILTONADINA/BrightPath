@@ -39,8 +39,9 @@ export class SecurityOpsController {
   @Get('rounds/today')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Today's patrol rounds" })
-  roundsToday(@Request() req: { user: { sub: string } }) {
-    return this.roundsService.today(req.user.sub);
+  async roundsToday(@Request() req: { user: { sub: string } }) {
+    const result = await this.roundsService.today(req.user.sub);
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('rounds')

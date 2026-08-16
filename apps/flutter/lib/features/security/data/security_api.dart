@@ -4,6 +4,23 @@ import '../../../core/api/api_client.dart';
 import '../models/security_incident.dart';
 import '../models/security_round.dart';
 
+/// Today's bounded server preview and its uncapped persisted-row count.
+class TodayRoundsSummary {
+  final List<SecurityRound> rounds;
+  final int total;
+  final int pendingCount;
+  final bool hasMore;
+  final bool serverTotalAvailable;
+
+  const TodayRoundsSummary({
+    required this.rounds,
+    required this.total,
+    this.pendingCount = 0,
+    this.hasMore = false,
+    this.serverTotalAvailable = true,
+  });
+}
+
 /// Typed access to the security-ops endpoints. All business data flows through
 /// the NestJS backend (never Supabase directly).
 class SecurityApi {
@@ -13,13 +30,34 @@ class SecurityApi {
 
   const SecurityApi(this._api);
 
-  /// Fetches patrol rounds for the tenant, most recent first. When [today] is
-  /// true, hits the today-only endpoint. Parses both the `{ data: [...] }`
-  /// envelope and a bare list, matching the other features.
-  Future<List<SecurityRound>> fetchRounds({bool today = false}) async {
-    final path = today ? '/security-ops/rounds/today' : '/security-ops/rounds';
-    final response = await _api.get<dynamic>(path);
+  /// Fetches the recent paginated patrol-round preview.
+  Future<List<SecurityRound>> fetchRounds() async {
+    final response = await _api.get<dynamic>('/security-ops/rounds');
     return _parseList(response.data).map(SecurityRound.fromJson).toList();
+  }
+
+  /// Fetches today's preview with the server's uncapped total. A malformed or
+  /// legacy bare-list response is an error because its length is not a total.
+  Future<TodayRoundsSummary> fetchTodayRounds() async {
+    final response = await _api.get<dynamic>('/security-ops/rounds/today');
+    final body = response.data;
+    if (body is! Map || body['data'] is! List || body['meta'] is! Map) {
+      throw const FormatException('Today-round metadata is missing');
+    }
+    final meta = body['meta'] as Map;
+    final total = meta['total'];
+    final hasMore = meta['hasMore'];
+    final rounds = _parseList(body['data'])
+        .map(SecurityRound.fromJson)
+        .toList(growable: false);
+    if (total is! int || total < rounds.length || hasMore is! bool) {
+      throw const FormatException('Today-round metadata is invalid');
+    }
+    return TodayRoundsSummary(
+      rounds: rounds,
+      total: total,
+      hasMore: hasMore,
+    );
   }
 
   /// Fetches security incidents for the tenant, most recent first.

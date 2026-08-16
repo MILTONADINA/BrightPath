@@ -21,6 +21,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/dashboard/screens/dashboard_scaffold.dart';
+import 'package:brightpath/features/security/data/security_api.dart';
 import 'package:brightpath/features/security/models/security_incident.dart';
 import 'package:brightpath/features/security/models/security_round.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
@@ -93,7 +94,12 @@ Future<void> _pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        todayRoundsProvider.overrideWith((ref) async => rounds),
+        todayRoundsProvider.overrideWith(
+          (ref) async => TodayRoundsSummary(
+            rounds: rounds,
+            total: rounds.length,
+          ),
+        ),
         incidentsProvider.overrideWith((ref) async => incidents),
         authProvider.overrideWith(_FakeAuthNotifier.new),
         syncQueueProvider.overrideWithValue(queue),

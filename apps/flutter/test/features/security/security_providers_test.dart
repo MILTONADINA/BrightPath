@@ -1,7 +1,7 @@
 // ProviderContainer tests for the security Riverpod providers:
 //   - securityApiProvider wires SecurityApi from apiClientProvider
 //   - todayRoundsProvider / roundsProvider / incidentsProvider data paths
-//   - error → graceful empty list (the catch branch) for all three
+//   - today outages remain distinguishable from an authoritative zero
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,23 +99,33 @@ void main() {
               'status': 'clear',
             },
           ],
+          'meta': <String, dynamic>{
+            'total': 201,
+            'limit': 200,
+            'hasMore': true,
+          },
         };
       final container = _container(api);
 
-      final rounds = await container.read(todayRoundsProvider.future);
+      final summary = await container.read(todayRoundsProvider.future);
 
       expect(api.getPaths, ['/security-ops/rounds/today']);
-      expect(rounds, hasLength(1));
-      expect(rounds.single.checkpoint, 'Main Gate');
+      expect(summary.rounds, hasLength(1));
+      expect(summary.rounds.single.checkpoint, 'Main Gate');
+      expect(summary.total, 201);
+      expect(summary.hasMore, isTrue);
+      expect(summary.serverTotalAvailable, isTrue);
     });
 
-    test('error resolves to an empty list (graceful-empty contract)', () async {
+    test('error is not published as an authoritative zero', () async {
       final api = _FakeApiClient()..shouldThrow = true;
       final container = _container(api);
 
-      final rounds = await container.read(todayRoundsProvider.future);
+      final summary = await container.read(todayRoundsProvider.future);
 
-      expect(rounds, isEmpty);
+      expect(summary.rounds, isEmpty);
+      expect(summary.total, 0);
+      expect(summary.serverTotalAvailable, isFalse);
     });
   });
 

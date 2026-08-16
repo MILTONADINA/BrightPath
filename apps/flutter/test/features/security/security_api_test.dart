@@ -1,7 +1,6 @@
 // Unit tests for SecurityApi against a fake ApiClient (no network, no
 // platform channels — FakeSecureStorage backs the client):
-//   - fetchRounds() hits /security-ops/rounds; fetchRounds(today: true) hits
-//     /security-ops/rounds/today
+//   - fetchRounds() and fetchTodayRounds() hit their dedicated endpoints
 //   - both the `{ data: [...] }` envelope AND a bare list parse
 //   - non-list garbage and non-map entries resolve to an empty/filtered list
 //   - fetchIncidents parses incidents
@@ -88,15 +87,6 @@ void main() {
       expect(rounds.single.status, 'clear');
     });
 
-    test('today: true hits /security-ops/rounds/today', () async {
-      client.nextGetData = <String, dynamic>{'data': <dynamic>[]};
-
-      final rounds = await api.fetchRounds(today: true);
-
-      expect(client.getPaths, ['/security-ops/rounds/today']);
-      expect(rounds, isEmpty);
-    });
-
     test('parses a bare list response', () async {
       client.nextGetData = [
         _roundJson,
@@ -127,6 +117,39 @@ void main() {
 
       expect(rounds, hasLength(1));
       expect(rounds.single.id, 'round-1');
+    });
+  });
+
+  group('SecurityApi.fetchTodayRounds', () {
+    test('preserves the uncapped total when the preview is non-empty',
+        () async {
+      client.nextGetData = <String, dynamic>{
+        'data': [_roundJson],
+        'meta': <String, dynamic>{
+          'total': 201,
+          'limit': 200,
+          'hasMore': true,
+        },
+      };
+
+      final summary = await api.fetchTodayRounds();
+
+      expect(client.getPaths, ['/security-ops/rounds/today']);
+      expect(summary.rounds, hasLength(1));
+      expect(summary.rounds.single.id, 'round-1');
+      expect(summary.total, 201);
+      expect(summary.hasMore, isTrue);
+      expect(summary.serverTotalAvailable, isTrue);
+    });
+
+    test('rejects a bare list instead of fabricating its length as total',
+        () async {
+      client.nextGetData = [_roundJson];
+
+      await expectLater(
+        api.fetchTodayRounds(),
+        throwsA(isA<FormatException>()),
+      );
     });
   });
 

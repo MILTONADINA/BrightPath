@@ -254,6 +254,27 @@ describe('JssService', () => {
       await service.recordScore(userId, scoreData);
       expect(mockPrisma.jss_practical_scores.upsert).toHaveBeenCalled();
     });
+
+    it('serializes first-score ownership and rejects a teacher who lost the create race', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ graded_by: 'race-winner-teacher' });
+
+      await expect(service.recordScore(userId, scoreData)).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      expect(mockPrisma.jss_practical_scores.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+      const lockQuery = mockPrisma.$queryRaw.mock.calls.at(-1)?.[0];
+      expect(Array.from(lockQuery ?? []).join(' ')).toContain(
+        'pg_advisory_xact_lock',
+      );
+      expect(mockPrisma.jss_practical_scores.upsert).not.toHaveBeenCalled();
+    });
   });
 
   it('getScores: student projection is a narrow name-only select (no PII)', async () => {

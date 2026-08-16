@@ -4,7 +4,7 @@ import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 import { assertModuleInTenant } from './secondary-university-idor-guard';
-import { findExistingReadingAssessment } from './primary-reading-dedup.helper';
+import { createOrReturnByClientId } from './client-idempotency.helper';
 import { mapKcpeProgressFields } from './primary-progress-map.helper';
 import { mapReadingAssessmentFields } from './primary-reading-map.helper';
 import {
@@ -164,35 +164,33 @@ export class PrimaryService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = profile.tenant_id;
 
     // Accept both the DTO field (student_id) and the legacy camelCase key.
     const studentId = (data.student_id ?? data.studentId) as string;
     // Cross-tenant FK guard: body student_id is client-supplied and Prisma
     // bypasses RLS, so confirm it is the caller's before the write — otherwise
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
-    await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+    await assertStudentInTenant(this.prisma, tenantId, studentId);
 
     // Map DTO field names onto columns (guards Invalid Date).
     const f = mapReadingAssessmentFields(data);
-    // R92 idempotency: dedup on (tenant, student, date) so a replay yields one row.
-    const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, f.assessmentDate); // prettier-ignore
-    if (existing) return existing;
     // assessed_by is derived server-side (never client-supplied).
     const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } }); // prettier-ignore
-    return this.prisma.reading_levels.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        student_id: studentId,
-        assessment_date: f.assessmentDate,
-        reading_level: f.readingLevel,
-        fluency_wpm: f.fluencyWpm,
-        accuracy_percent: f.accuracyPercent,
-        comprehension_score: f.comprehensionScore,
-        notes: f.notes,
-        // assessed_by is a staff FK — null when the caller has no staff row
-        // (userId is a profiles.id and would violate the FK).
+    const id = data.id as string;
+    return createOrReturnByClientId(
+      () => this.prisma.reading_levels.create({ data: {
+        id, tenant_id: tenantId, student_id: studentId,
+        assessment_date: f.assessmentDate, reading_level: f.readingLevel,
+        fluency_wpm: f.fluencyWpm, accuracy_percent: f.accuracyPercent,
+        comprehension_score: f.comprehensionScore, notes: f.notes,
+        // assessed_by is a staff FK — null when the caller has no staff row.
         assessed_by: staff?.id ?? null,
-      },
-    });
+      } }), // prettier-ignore
+      () =>
+        this.prisma.reading_levels.findFirst({
+          where: { id, tenant_id: tenantId },
+        }),
+    );
   }
 }

@@ -18,6 +18,7 @@ import {
   CreateUniversityApplicationDto,
   UpdateUniversityApplicationDto,
 } from '../dto/institution.dto';
+import { createOrReturnByClientId } from './client-idempotency.helper';
 
 @Injectable()
 export class SecondaryUniversityService {
@@ -104,46 +105,27 @@ export class SecondaryUniversityService {
       tenantId,
     );
 
-    // R86-02: idempotency BEFORE the create — university_applications has no
-    // natural @@unique, so a retry/double-click/offline-replay would insert a
-    // duplicate application row (later surfaced/counted via getUniversityApplications).
-    // Dedup on the tenant-scoped natural key as STORED: (tenant_id, student_id,
-    // university_name, program_applied) — program_applied is fed by the DTO's
-    // `program_applied` (the field the portal sends) and falls back to the legacy
-    // `course` alias (default 'General'). Tenant-scoped because the Prisma DB
-    // role bypasses RLS. Mirrors jss-assessments.createAssessment.
     const resolvedStudentId = data.student_id ?? userId;
     const program = data.program_applied ?? data.course ?? 'General';
-    const existing = await this.prisma.university_applications.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: resolvedStudentId,
-        university_name: data.university_name,
-        program_applied: program,
-      },
-    });
-    if (existing) return existing;
-
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
 
-    return this.prisma.university_applications.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: resolvedStudentId,
-        university_name: data.university_name,
-        country: data.country ?? null,
+    return createOrReturnByClientId(
+      () => this.prisma.university_applications.create({ data: {
+        id: data.id, tenant_id: tenantId, student_id: resolvedStudentId,
+        university_name: data.university_name, country: data.country ?? null,
         program_applied: program,
-        application_date: data.application_date
-          ? new Date(data.application_date)
-          : null,
-        // Mass-assignment guard: `status` is the admissions DECISION field; a
-        // parent/student-only caller is forced to 'pending', only staff author it.
+        application_date: data.application_date ? new Date(data.application_date) : null,
+        // Only staff may author the admissions decision field.
         status: decisionStatus(roles, data.status),
         counselor_id: staff?.id ?? null,
-      },
-    });
+      } }), // prettier-ignore
+      () =>
+        this.prisma.university_applications.findFirst({
+          where: { id: data.id, tenant_id: tenantId },
+        }),
+    );
   }
 
   async updateUniversityApplication(

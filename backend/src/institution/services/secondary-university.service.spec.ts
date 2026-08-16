@@ -443,55 +443,93 @@ describe('SecondaryUniversityService', () => {
     });
   });
 
-  // R86-02 — idempotency: a double-submit of the same stored natural key
-  // (tenant_id, student_id, university_name, program_applied) returns the prior
-  // application instead of inserting a duplicate.
-  describe('createUniversityApplication idempotency (R86-02)', () => {
-    it('dedups a double-submit and returns the prior row (no second insert)', async () => {
+  describe('createUniversityApplication replay identity', () => {
+    it('returns the concurrent winner after an atomic same-id create race', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
-      const prior = { id: 'ua-prior', university_name: 'MIT' };
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      const prior = {
+        id: '00000000-0000-4000-8000-000000000301',
+        tenant_id: tenantId,
+        university_name: 'MIT',
+      };
+      mockPrisma.university_applications.create.mockRejectedValueOnce({
+        code: 'P2002',
+      });
       mockPrisma.university_applications.findFirst.mockResolvedValue(prior);
 
       const result = await service.createUniversityApplication(userId, {
+        id: prior.id,
         student_id: 'stu-1',
         university_name: 'MIT',
         course: 'CS',
       } as any);
 
       expect(result).toEqual(prior);
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ id: prior.id, tenant_id: tenantId }),
+      });
       expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
         {
-          where: {
-            tenant_id: tenantId,
-            student_id: 'stu-1',
-            university_name: 'MIT',
-            program_applied: 'CS',
-          },
+          where: { id: prior.id, tenant_id: tenantId },
         },
       );
-      expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
     });
 
-    it('dedups on the default program_applied "General" when no course supplied', async () => {
+    it('preserves a later-cycle reapplication with a distinct replay id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
-      mockPrisma.university_applications.findFirst.mockResolvedValue({
-        id: 'ua-prior',
-      });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000301' });
+      mockPrisma.university_applications.create
+        .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000301' })
+        .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000302' });
 
-      await service.createUniversityApplication(userId, {
-        student_id: 'stu-1',
-        university_name: 'MIT',
-      } as any);
-
-      expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
+      const first = await service.createUniversityApplication(
+        userId,
         {
-          where: expect.objectContaining({ program_applied: 'General' }),
+          id: '00000000-0000-4000-8000-000000000301',
+          student_id: 'stu-1',
+          university_name: 'MIT',
+          program_applied: 'CS',
+          application_date: '2026-01-10',
         },
+        ['admin'],
       );
+      const second = await service.createUniversityApplication(
+        userId,
+        {
+          id: '00000000-0000-4000-8000-000000000302',
+          student_id: 'stu-1',
+          university_name: 'MIT',
+          program_applied: 'CS',
+          application_date: '2027-01-10',
+        },
+        ['admin'],
+      );
+
+      expect(first.id).toBe('00000000-0000-4000-8000-000000000301');
+      expect(second.id).toBe('00000000-0000-4000-8000-000000000302');
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(
+        mockPrisma.university_applications.create.mock.calls.map(
+          ([arg]) => arg.data.application_date,
+        ),
+      ).toEqual([new Date('2026-01-10'), new Date('2027-01-10')]);
+      expect(
+        mockPrisma.university_applications.create.mock.calls.map(
+          ([arg]) => arg.data.id,
+        ),
+      ).toEqual([
+        '00000000-0000-4000-8000-000000000301',
+        '00000000-0000-4000-8000-000000000302',
+      ]);
     });
   });
 

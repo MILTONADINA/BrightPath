@@ -5,6 +5,7 @@ import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
 import { fetchCareerInterests } from './jss-career-interests.helper';
+import { writeJssScoreSerialized } from './jss-score-write.helper';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -104,29 +105,7 @@ export class JssAssessmentsService {
     // Per-assessment ceiling: reject a score above the assessment max (>100%).
     assertJssScoreWithinBounds(data.score, maxScore);
 
-    return this.prisma.jss_practical_scores.upsert({
-      where: {
-        assessment_id_student_id: {
-          assessment_id: data.assessment_id,
-          student_id: data.student_id,
-        },
-      },
-      update: {
-        score: data.score,
-        teacher_comments: data.feedback ?? null,
-        graded_by: userId,
-        graded_at: new Date(),
-      },
-      create: {
-        tenant_id: tenantId,
-        assessment_id: data.assessment_id,
-        student_id: data.student_id,
-        score: data.score,
-        teacher_comments: data.feedback ?? null,
-        graded_by: userId,
-        graded_at: new Date(),
-      },
-    });
+    return writeJssScoreSerialized(this.prisma, tenantId, userId, data, roles);
   }
 
   async findAllCareerActivities(userId: string, _category?: string) {

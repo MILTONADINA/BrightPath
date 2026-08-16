@@ -372,6 +372,13 @@ export class UpdateKCPEProgressDto {
 }
 
 export class RecordReadingAssessmentDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
@@ -702,6 +709,13 @@ export class AppointPrefectDto {
 }
 
 export class CreateUniversityApplicationDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
@@ -818,6 +832,13 @@ export class CreateCareerAssessmentDto {
 }
 
 export class AssignPrefectDutyDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiProperty({ description: 'Prefect identifier', format: 'uuid' })
   @IsUUID()
   prefect_id!: string;

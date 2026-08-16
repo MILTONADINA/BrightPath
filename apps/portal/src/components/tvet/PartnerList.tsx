@@ -21,6 +21,9 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { PartnerFormDialog } from "./PartnerFormDialog";
 import { PartnerTable } from "./PartnerTable";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import EditIcon from "@mui/icons-material/Edit";
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000;
@@ -46,7 +49,7 @@ interface FormErrors {
 }
 
 export function PartnerList() {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -59,6 +62,7 @@ export function PartnerList() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
 
   const tenantId = profile?.tenant_id;
+  const canDeletePartners = hasRole("admin");
 
   const { data: partners = [], isLoading, isError, error } = useQuery({
     queryKey: ["tvet-partners", tenantId],
@@ -178,10 +182,30 @@ export function PartnerList() {
         />
       </CardHeader>
       <CardContent>
-        <PartnerTable partners={partners} onEdit={openEdit} onDelete={(id) => { setPendingDeleteId(id); setDeleteDialogOpen(true); }} />
+        {canDeletePartners ? (
+          <PartnerTable partners={partners} onEdit={openEdit} onDelete={(id) => { setPendingDeleteId(id); setDeleteDialogOpen(true); }} />
+        ) : (
+          <Table>
+            <TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Sector</TableHead><TableHead>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {partners.map((partner) => (
+                <TableRow key={partner.id}>
+                  <TableCell sx={{ fontWeight: 500 }}>{partner.company_name}</TableCell>
+                  <TableCell>{partner.industry_sector || "-"}</TableCell>
+                  <TableCell><Badge variant={partner.is_active ? "default" : "secondary"}>{partner.is_active ? "Active" : "Inactive"}</Badge></TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>
+                    <Button variant="ghost" size="sm" onClick={() => openEdit(partner)} aria-label={`Edit ${partner.company_name}`}>
+                      <EditIcon sx={{ height: 16, width: 16 }} />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      {canDeletePartners && <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirm Removal</DialogTitle>
@@ -196,7 +220,7 @@ export function PartnerList() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </Card>
   );
 }

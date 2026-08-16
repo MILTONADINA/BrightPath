@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
+import { ErrorState } from "@/components/shared/ErrorState";
+import CircularProgress from "@mui/material/CircularProgress";
 
 import Box from "@mui/material/Box";
 
@@ -34,10 +36,14 @@ export default function DepartmentChairDashboard() {
   const [selectedSemester, setSelectedSemester] = useState("fall");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading } = useDeptChairStats(tenantId);
-  const { data: courses } = useDeptCourses(tenantId);
-  const { data: staffMembers } = useDeptStaff(tenantId);
-  const { data: academicYears } = useAcademicYears();
+  const statsQuery = useDeptChairStats(tenantId);
+  const coursesQuery = useDeptCourses(tenantId);
+  const staffQuery = useDeptStaff(tenantId);
+  const yearsQuery = useAcademicYears();
+  const { data: stats } = statsQuery;
+  const { data: courses } = coursesQuery;
+  const { data: staffMembers } = staffQuery;
+  const { data: academicYears } = yearsQuery;
 
   // Resolve the tenant's active academic year (falls back to the first one).
   const activeAcademicYearId =
@@ -104,6 +110,16 @@ export default function DepartmentChairDashboard() {
     { label: "Total Enrollments", value: stats?.students || 0, icon: BarChartIcon, color: "#ea580c" },
   ];
 
+  const dashboardError = statsQuery.error || coursesQuery.error || staffQuery.error || yearsQuery.error;
+  if (statsQuery.isLoading || coursesQuery.isLoading || staffQuery.isLoading || yearsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load department dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), coursesQuery.refetch(), staffQuery.refetch(), yearsQuery.refetch()]);
+    }} />;
+  }
+
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
@@ -125,7 +141,7 @@ export default function DepartmentChairDashboard() {
               <SelectItem value="summer">Summer Session</SelectItem>
             </SelectContent>
           </Select>
-          <Button>
+          <Button disabled title="Department report generation is not available yet">
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>
@@ -142,7 +158,7 @@ export default function DepartmentChairDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -229,15 +245,15 @@ export default function DepartmentChairDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Enrollment reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <DescriptionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Enrollment Report
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Grade distribution reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Grade Distribution
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Staff workload reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Staff Workload
                 </Button>

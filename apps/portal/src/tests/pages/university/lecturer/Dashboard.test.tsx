@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,9 +17,11 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const lecturerState = vi.hoisted(() => ({ error: null as Error | null }));
 vi.mock('@/hooks/useUniversity', () => ({
-  useLecturerCourses: () => ({ data: [] }),
+  useLecturerCourses: () => ({ data: [], isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -56,9 +58,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LecturerDashboard', () => {
+  beforeEach(() => { lecturerState.error = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<LecturerDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a course-query failure instead of authoritative zero cards', () => {
+    lecturerState.error = new Error('lecturer courses offline');
+    wrap(<LecturerDashboard />);
+    expect(screen.getByText('Failed to load lecturer dashboard')).toBeTruthy();
+    expect(screen.queryByText('Lecturer Dashboard')).toBeNull();
+    expect(screen.queryByText('No Courses Assigned')).toBeNull();
   });
 
   it('renders Lecturer Dashboard heading', () => {

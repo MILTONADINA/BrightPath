@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,13 +17,15 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
-const mockState = vi.hoisted(() => ({ recentStudents: [] as any[] }));
+const mockState = vi.hoisted(() => ({ recentStudents: [] as any[], error: null as Error | null }));
+const registrarQuery = (data: unknown) => ({ data, isLoading: false, error: mockState.error, refetch: vi.fn() });
 
 vi.mock('@/hooks/useUniversity', () => ({
-  useRegistrarStats: () => ({ data: { totalStudents: 1500, activeStudents: 1200, pendingAdmissions: 50, transcriptRequests: 10 }, isLoading: false }),
-  useRecentStudents: () => ({ data: mockState.recentStudents }),
-  useTranscriptRequests: () => ({ data: [] }),
+  useRegistrarStats: () => registrarQuery({ totalStudents: 1500, activeEnrollments: 1200, pendingApplications: 50, transcriptRequests: 10 }),
+  useRecentStudents: () => registrarQuery(mockState.recentStudents),
+  useTranscriptRequests: () => registrarQuery([]),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('date-fns', () => ({
   format: (_date: Date, _fmt: string) => '2026-01-01'
@@ -64,11 +66,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RegistrarDashboard', () => {
+  beforeEach(() => { mockState.error = null; });
   afterEach(() => { mockState.recentStudents = []; });
 
   it('renders without crashing', () => {
     const { container } = wrap(<RegistrarDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders any failed dependency instead of zero cards and empty-list copy', () => {
+    mockState.error = new Error('registrar API offline');
+    wrap(<RegistrarDashboard />);
+    expect(screen.getByText('Failed to load registrar dashboard')).toBeTruthy();
+    expect(screen.queryByText('Registrar Dashboard')).toBeNull();
+    expect(screen.queryByText('No students found')).toBeNull();
   });
 
   it('renders Registrar Dashboard heading', () => {

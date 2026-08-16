@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function RegistrarDashboard() {
 
@@ -26,9 +28,12 @@ export default function RegistrarDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useRegistrarStats(tenantId);
-  const { data: recentStudents, isLoading: studentsLoading } = useRecentStudents(tenantId);
-  const { data: transcriptRequests, } = useTranscriptRequests(tenantId);
+  const statsQuery = useRegistrarStats(tenantId);
+  const studentsQuery = useRecentStudents(tenantId);
+  const transcriptsQuery = useTranscriptRequests(tenantId);
+  const { data: stats } = statsQuery;
+  const { data: recentStudents } = studentsQuery;
+  const { data: transcriptRequests } = transcriptsQuery;
 
   const statCards = [
     { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "#2563eb" },
@@ -36,6 +41,16 @@ export default function RegistrarDashboard() {
     { label: "Pending Admissions", value: stats?.pendingApplications || 0, icon: PersonAddIcon, color: "#ea580c" },
     { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "#9333ea" },
   ];
+
+  const dashboardError = statsQuery.error || studentsQuery.error || transcriptsQuery.error;
+  if (statsQuery.isLoading || studentsQuery.isLoading || transcriptsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load registrar dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), studentsQuery.refetch(), transcriptsQuery.refetch()]);
+    }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -69,7 +84,7 @@ export default function RegistrarDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -114,9 +129,7 @@ export default function RegistrarDashboard() {
               <CardDescription>Latest student records</CardDescription>
             </CardHeader>
             <CardContent>
-              {studentsLoading ? (
-                <p>Loading students...</p>
-              ) : recentStudents && recentStudents.length > 0 ? (
+              {recentStudents && recentStudents.length > 0 ? (
                 <Box sx={{ overflowX: 'auto' }}>
                   <table sx={{ width: '100%' }}>
                     <thead>

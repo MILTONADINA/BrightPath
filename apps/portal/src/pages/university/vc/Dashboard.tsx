@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function VCDashboard() {
 
@@ -28,9 +30,12 @@ export default function VCDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading: statsLoading, } = useVCStats(tenantId);
-  const { data: faculties, isLoading: facultiesLoading, } = useVCFaculties(tenantId);
-  const { data: announcements, } = useVCAnnouncements(tenantId);
+  const statsQuery = useVCStats(tenantId);
+  const facultiesQuery = useVCFaculties(tenantId);
+  const announcementsQuery = useVCAnnouncements(tenantId);
+  const { data: stats } = statsQuery;
+  const { data: faculties } = facultiesQuery;
+  const { data: announcements } = announcementsQuery;
 
   const statCards = [
     { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "#2563eb" },
@@ -40,6 +45,16 @@ export default function VCDashboard() {
     { label: "Programs", value: stats?.programs || 0, icon: DescriptionIcon, color: "#0891b2" },
     { label: "Active Courses", value: stats?.courses || 0, icon: BarChartIcon, color: "#db2777" },
   ];
+
+  const dashboardError = statsQuery.error || facultiesQuery.error || announcementsQuery.error;
+  if (statsQuery.isLoading || facultiesQuery.isLoading || announcementsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load vice chancellor dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), facultiesQuery.refetch(), announcementsQuery.refetch()]);
+    }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -63,7 +78,7 @@ export default function VCDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {statsLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -90,9 +105,7 @@ export default function VCDashboard() {
                 <CardDescription>Academic faculties and colleges</CardDescription>
               </CardHeader>
               <CardContent>
-                {facultiesLoading ? (
-                  <p>Loading faculties...</p>
-                ) : faculties && faculties.length > 0 ? (
+                {faculties && faculties.length > 0 ? (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {faculties.map((faculty) => (
                       <Box

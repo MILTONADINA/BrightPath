@@ -19,13 +19,15 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function LecturerDashboard() {
   const { user, tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("courses");
 
   // Use hooks instead of inline queries
-  const { data: myCourses, isLoading: coursesLoading } = useLecturerCourses(tenantId, user?.id);
+  const { data: myCourses, isLoading: coursesLoading, error: coursesError, refetch } = useLecturerCourses(tenantId, user?.id);
   
   // Placeholder for upcoming classes (would need dedicated hook)
   const upcomingClasses: unknown[] = [];
@@ -45,6 +47,13 @@ export default function LecturerDashboard() {
     { label: "Pending Grades", value: pendingGrades || 0, icon: AssignmentTurnedInIcon, color: "#ea580c" },
     { label: "Today's Classes", value: upcomingClasses?.length || 0, icon: CalendarTodayIcon, color: "#9333ea" },
   ];
+
+  if (coursesLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (coursesError) {
+    return <ErrorState error={coursesError} title="Failed to load lecturer dashboard" retry={() => void refetch()} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>

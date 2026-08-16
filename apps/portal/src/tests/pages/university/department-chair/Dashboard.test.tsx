@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,15 +17,19 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const dashboardState = vi.hoisted(() => ({ error: null as Error | null }));
+const queryResult = (data: unknown) => ({ data, isLoading: false, error: dashboardState.error, refetch: vi.fn() });
 vi.mock('@/hooks/useUniversity', () => ({
-  useDeptChairStats: () => ({ data: { courses: 8, sections: 12, staff: 5, enrollments: 200 }, isLoading: false }),
-  useDeptCourses: () => ({ data: [] }),
-  useDeptStaff: () => ({ data: [] }),
+  useDeptChairStats: () => queryResult({ courses: 8, sections: 12, staff: 5, students: 200 }),
+  useDeptCourses: () => queryResult([]),
+  useDeptStaff: () => queryResult([]),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({ data: [{ id: 'ay-current', is_current: true }], isLoading: false }),
+  useAcademicYears: () => queryResult([{ id: 'ay-current', is_current: true }]),
 }));
+
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('@/lib/api/university', () => ({
   assignInstructorToSection: vi.fn().mockResolvedValue({}),
@@ -94,9 +98,30 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentChairDashboard', () => {
+  beforeEach(() => { dashboardState.error = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DepartmentChairDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a query failure instead of zero cards or empty lists', () => {
+    dashboardState.error = new Error('department stats offline');
+    wrap(<DepartmentChairDashboard />);
+    expect(screen.getByText('Failed to load department dashboard')).toBeTruthy();
+    expect(screen.queryByText('Department Chair Dashboard')).toBeNull();
+    expect(screen.queryByTestId('courseoverviewtab')).toBeNull();
+  });
+
+  it('marks every unavailable department report control explicitly disabled', () => {
+    wrap(<DepartmentChairDashboard />);
+    const labels = ['Generate Report', 'Enrollment Report', 'Grade Distribution', 'Staff Workload'];
+    expect(labels).toHaveLength(4);
+    for (const label of labels) {
+      const button = screen.getByText(label).closest('button');
+      expect(button).toBeDisabled();
+      expect(button?.title).toMatch(/not available yet/i);
+    }
   });
 
   it('renders Department Chair Dashboard heading', () => {

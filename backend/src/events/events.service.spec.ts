@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventsService } from './events.service';
+import { HttpException } from '@nestjs/common';
+import { EventsService, SSE_CONNECTION_LIMITS } from './events.service';
 
 describe('EventsService', () => {
   let service: EventsService;
@@ -22,6 +23,84 @@ describe('EventsService', () => {
 
       expect(observable).toBeDefined();
       expect(observable.subscribe).toBeDefined();
+    });
+
+    it('allows three legitimate tabs for one token session', () => {
+      const received = [0, 0, 0];
+      for (let index = 0; index < SSE_CONNECTION_LIMITS.perSession; index++) {
+        service
+          .subscribe(`tab-${index}`, 'user-tabs', 'tenant-tabs', 'jwt-session')
+          .subscribe(() => received[index]++);
+      }
+
+      expect(service.getClientCount()).toBe(3);
+      service.emitNotification('tenant-tabs', 'user-tabs', { id: 'tab-event' });
+      expect(received).toEqual([1, 1, 1]);
+    });
+
+    it('replaces the oldest stream when one JWT session fans out again', () => {
+      const oldestComplete = jest.fn();
+      service
+        .subscribe('oldest', 'user-fanout', 'tenant-fanout', 'same-jwt')
+        .subscribe({ complete: oldestComplete });
+      service.subscribe('tab-2', 'user-fanout', 'tenant-fanout', 'same-jwt');
+      service.subscribe('tab-3', 'user-fanout', 'tenant-fanout', 'same-jwt');
+
+      const newest = service.subscribe(
+        'tab-4',
+        'user-fanout',
+        'tenant-fanout',
+        'same-jwt',
+      );
+
+      expect(oldestComplete).toHaveBeenCalledTimes(1);
+      expect(service.getClientCount()).toBe(3);
+      const received: string[] = [];
+      newest.subscribe((event) => received.push(JSON.parse(event.data).type));
+      service.emitMessage('tenant-fanout', 'user-fanout', { id: 'newest-only' });
+      expect(received).toEqual(['new_message']);
+    });
+
+    it('rejects a new session when a tenant retains the bounded maximum', () => {
+      for (let index = 0; index < SSE_CONNECTION_LIMITS.perTenant; index++) {
+        service.subscribe(
+          `tenant-client-${index}`,
+          `tenant-user-${index}`,
+          'tenant-at-cap',
+          `tenant-session-${index}`,
+        );
+      }
+
+      expect(() =>
+        service.subscribe(
+          'tenant-overflow',
+          'tenant-overflow-user',
+          'tenant-at-cap',
+          'tenant-overflow-session',
+        ),
+      ).toThrow(HttpException);
+      expect(service.getClientCount()).toBe(SSE_CONNECTION_LIMITS.perTenant);
+    });
+
+    it('rejects new admission at the global retained-stream maximum', () => {
+      for (let index = 0; index < SSE_CONNECTION_LIMITS.global; index++) {
+        service.subscribe(
+          `global-client-${index}`,
+          `global-user-${index}`,
+          `tenant-${Math.floor(index / 99)}`,
+          `global-session-${index}`,
+        );
+      }
+
+      expect(() =>
+        service.subscribe(
+          'global-overflow',
+          'global-overflow-user',
+          'fresh-tenant',
+          'global-overflow-session',
+        ),
+      ).toThrow(HttpException);
+      expect(service.getClientCount()).toBe(SSE_CONNECTION_LIMITS.global);
     });
   });
 

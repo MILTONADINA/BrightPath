@@ -190,7 +190,12 @@ export class EventsGateway {
     );
 
     // Subscribe to tenant-scoped events
-    const events$ = this.eventsService.subscribe(clientId, userId, tenantId);
+    const events$ = this.eventsService.subscribe(
+      clientId,
+      userId,
+      tenantId,
+      principal.sessionId ?? userId,
+    );
 
     // Heartbeat every 30 seconds to keep the connection alive through proxies/LBs
     const heartbeat$ = interval(30_000).pipe(

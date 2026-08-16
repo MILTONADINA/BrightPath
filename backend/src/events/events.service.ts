@@ -1,6 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Subject, Observable } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { Subject, Observable, ReplaySubject } from 'rxjs';
+import { filter, map, takeUntil } from 'rxjs/operators';
+
+export const SSE_CONNECTION_LIMITS = {
+  perSession: 3,
+  perTenant: 100,
+  global: 1000,
+} as const;
 
 /**
  * Event types that can be streamed to portal clients via SSE.
@@ -22,6 +28,9 @@ export interface SseEvent {
 interface ConnectedClient {
   userId: string;
   tenantId: string;
+  sessionId: string;
+  sequence: number;
+  close$: ReplaySubject<void>;
 }
 
 /**
@@ -42,6 +51,22 @@ export class EventsService {
 
   /** Track connected clients for logging/metrics (not strictly required for delivery) */
   private readonly clients = new Map<string, ConnectedClient>();
+  private sequence = 0;
+
+  private close(clientId: string): void {
+    const client = this.clients.get(clientId);
+    if (!client) return;
+    this.clients.delete(clientId);
+    client.close$.next();
+    client.close$.complete();
+  }
+
+  private rejectLimit(scope: string): never {
+    throw new HttpException(
+      `SSE connection limit reached for ${scope}`,
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
 
   /**
    * Register a connected client and return a filtered Observable of SSE events.
@@ -50,13 +75,44 @@ export class EventsService {
     clientId: string,
     userId: string,
     tenantId: string,
+    sessionId = userId,
   ): Observable<MessageEvent> {
-    this.clients.set(clientId, { userId, tenantId });
+    this.close(clientId);
+    const sameSession = [...this.clients.entries()]
+      .filter(
+        ([, client]) =>
+          client.tenantId === tenantId &&
+          client.userId === userId &&
+          client.sessionId === sessionId,
+      )
+      .sort(([, a], [, b]) => a.sequence - b.sequence);
+    if (sameSession.length >= SSE_CONNECTION_LIMITS.perSession) {
+      this.close(sameSession[0][0]);
+    }
+    if (this.clients.size >= SSE_CONNECTION_LIMITS.global) {
+      this.rejectLimit('server');
+    }
+    const tenantCount = [...this.clients.values()].filter(
+      (client) => client.tenantId === tenantId,
+    ).length;
+    if (tenantCount >= SSE_CONNECTION_LIMITS.perTenant) {
+      this.rejectLimit('tenant');
+    }
+
+    const close$ = new ReplaySubject<void>(1);
+    this.clients.set(clientId, {
+      userId,
+      tenantId,
+      sessionId,
+      sequence: ++this.sequence,
+      close$,
+    });
     this.logger.log(
       `Client connected: ${clientId} (user=${userId}, tenant=${tenantId}). Total: ${this.clients.size}`,
     );
 
     return this.eventBus.asObservable().pipe(
+      takeUntil(close$),
       // Only deliver events that belong to the same tenant
       filter((event) => event.tenantId === tenantId),
       // If the event targets a specific user, only deliver to that user
@@ -79,7 +135,7 @@ export class EventsService {
    * Remove a client when the SSE connection closes.
    */
   unsubscribe(clientId: string): void {
-    this.clients.delete(clientId);
+    this.close(clientId);
     this.logger.log(
       `Client disconnected: ${clientId}. Total: ${this.clients.size}`,
     );

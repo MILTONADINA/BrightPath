@@ -1,10 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
-import {
-  Notification,
-  NotificationPushService,
-} from './notification-push.service';
+import { Notification, NotificationPushService } from './notification-push.service';
 import {
   applyPreferences,
   PrefsRow,
@@ -15,6 +12,7 @@ import {
   ExplicitOptOuts,
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
+import { EventsService } from '../events/events.service';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -26,6 +24,7 @@ export class NotificationDeliveryService {
     private readonly prisma: PrismaService,
     private readonly queueService: QueueService,
     private readonly pushService: NotificationPushService,
+    @Optional() private readonly events?: EventsService,
   ) {}
 
   isInQuietHours(start: string, end: string, timezone: string): boolean {
@@ -129,7 +128,15 @@ export class NotificationDeliveryService {
         return this.pushService.sendPushNotification(fullNotification);
       }),
     );
-    return this.reconcile(savedNotification.id, channels, results);
+    const outcome = await this.reconcile(savedNotification.id, channels, results);
+    if (outcome === 'sent') {
+      this.events?.emitNotification(notification.tenantId, notification.userId, {
+        id: savedNotification.id,
+        title: notification.title,
+        type: notification.type,
+      });
+    }
+    return outcome;
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any

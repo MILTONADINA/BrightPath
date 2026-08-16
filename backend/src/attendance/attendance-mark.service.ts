@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   forwardRef,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -11,6 +12,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
+import { EventsService } from '../events/events.service';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -21,6 +23,7 @@ export class AttendanceMarkService {
     private notificationService: NotificationService,
     private bulk: AttendanceBulkService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+    @Optional() private events?: EventsService,
   ) {}
 
   async markBulkAttendance(
@@ -74,6 +77,13 @@ export class AttendanceMarkService {
         studentCount: studentIds.length,
         status,
       },
+    });
+    this.events?.emitAttendanceUpdate(user.tenant_id, {
+      recordId: record.id,
+      classId,
+      date: date.toISOString(),
+      studentCount: studentIds.length,
+      status,
     });
 
     if (status === 'absent') {

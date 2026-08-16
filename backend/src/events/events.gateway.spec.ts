@@ -92,6 +92,7 @@ describe('EventsGateway', () => {
       async (payload: Record<string, unknown>) => ({
         sub: payload.sub,
         tenant_id: 'tenant-1',
+        sessionId: payload.session_id ?? null,
       }),
     );
 
@@ -292,6 +293,7 @@ describe('EventsGateway', () => {
       mockPrincipalValidator.validate.mockResolvedValue({
         sub: 'user-1',
         tenant_id: 'canonical-tenant',
+        sessionId: 'active-session',
       });
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'stale-secondary-lookup',
@@ -305,6 +307,7 @@ describe('EventsGateway', () => {
         expect.any(String),
         'user-1',
         'canonical-tenant',
+        'active-session',
       );
     });
 
@@ -372,6 +375,7 @@ describe('EventsGateway', () => {
         expect.any(String), // clientId (UUID)
         'user-1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -597,6 +601,7 @@ describe('EventsGateway', () => {
         expect.any(String),
         'user-1',
         'tenant-1',
+        'session-1',
       );
       // Drift guard: the real policy lookups MUST have run against the
       // token-derived tenant/user — if the guards were skipped (e.g. a future

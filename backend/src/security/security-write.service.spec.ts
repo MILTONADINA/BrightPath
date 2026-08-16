@@ -30,6 +30,7 @@ describe('SecurityWriteService', () => {
       update: jest.fn(),
       create: jest.fn(),
     },
+    session_reauth_proofs: { findFirst: jest.fn() },
     $transaction: jest.fn(async (operation: unknown) => {
       if (typeof operation === 'function') return operation(prisma);
       return Promise.all(operation as Promise<unknown>[]);
@@ -287,12 +288,14 @@ describe('SecurityWriteService', () => {
     it('logSensitiveAction writes a low-severity audit event', async () => {
       withTenant();
       prisma.security_audit_events.create.mockResolvedValue({ id: 'e-2' });
-      await service.logSensitiveAction('u-1', {
+      prisma.session_reauth_proofs.findFirst.mockResolvedValue({
+        authenticated_at: new Date(),
+        method: 'password',
+      });
+      await service.logSensitiveAction('u-1', 'session-sensitive', {
         action_type: 'modify',
         entity_type: 'invoice',
         entity_id: 'i-9',
-        reauth_method: 'password',
-        reauth_completed: true,
       });
       expect(prisma.security_audit_events.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -300,6 +303,32 @@ describe('SecurityWriteService', () => {
           user_id: 'u-1',
           event_type: 'sensitive_action_modify',
           severity: 'low',
+          metadata: expect.objectContaining({
+            reauth_method: 'password',
+            reauth_completed: true,
+          }),
+        }),
+      });
+    });
+
+    it('ignores forged re-auth fields and records false without session proof', async () => {
+      withTenant();
+      prisma.session_reauth_proofs.findFirst.mockResolvedValue(null);
+      await service.logSensitiveAction('u-1', 'session-without-proof', {
+        action_type: 'view',
+        entity_type: 'salary',
+        entity_id: 'salary-tagged',
+        reauth_method: 'forged' as never,
+        reauth_completed: true,
+      } as never);
+
+      expect(prisma.security_audit_events.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          metadata: expect.objectContaining({
+            entity_id: 'salary-tagged',
+            reauth_method: null,
+            reauth_completed: false,
+          }),
         }),
       });
     });

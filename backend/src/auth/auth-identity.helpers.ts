@@ -95,12 +95,32 @@ export async function recordReauth(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
+  sessionId: string,
   authenticatedAt: Date,
 ): Promise<number> {
-  return prisma.$executeRaw`
-    UPDATE user_identity
-    SET last_reauth_at = ${authenticatedAt}, updated_at = NOW()
-    WHERE user_id = ${userId} AND tenant_id = ${tenantId}::uuid
-      AND (last_reauth_at IS NULL OR last_reauth_at < ${authenticatedAt})
-  `;
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.$executeRaw`
+      INSERT INTO public.session_reauth_proofs
+        (tenant_id, user_id, session_id, authenticated_at, method)
+      VALUES
+        (${tenantId}::uuid, ${userId}::uuid, ${sessionId}, ${authenticatedAt}, 'password')
+      ON CONFLICT (tenant_id, user_id, session_id) DO UPDATE
+        SET authenticated_at = EXCLUDED.authenticated_at,
+            method = EXCLUDED.method,
+            updated_at = NOW()
+        WHERE session_reauth_proofs.authenticated_at < EXCLUDED.authenticated_at
+    `;
+    if (claimed !== 1) return claimed;
+
+    // Retain the account-level timestamp for display/legacy clients only. It is
+    // never an authorization source; RecentReauthGuard reads the session proof.
+    await tx.$executeRaw`
+      UPDATE user_identity
+      SET last_reauth_at = GREATEST(
+        COALESCE(last_reauth_at, ${authenticatedAt}), ${authenticatedAt}
+      ), updated_at = NOW()
+      WHERE user_id = ${userId} AND tenant_id = ${tenantId}::uuid
+    `;
+    return claimed;
+  });
 }

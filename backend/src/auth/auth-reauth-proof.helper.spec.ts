@@ -9,6 +9,7 @@ describe('auth re-authentication proof helper', () => {
   const now = 1_786_729_200;
   const validUser = {
     sub: 'proof-helper-valid-user',
+    sessionId: 'proof-helper-session',
     iat: now,
     amr: [{ method: 'password', timestamp: now }],
   };
@@ -85,7 +86,12 @@ describe('auth re-authentication proof helper', () => {
   });
 
   it('consumes the proof with a tenant-scoped atomic update', async () => {
-    const prisma = { $executeRaw: jest.fn().mockResolvedValue(1) };
+    const execute = jest.fn().mockResolvedValue(1);
+    const prisma = {
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback({ $executeRaw: execute }),
+      ),
+    };
 
     await expect(
       consumeFreshReauthProof(
@@ -101,23 +107,48 @@ describe('auth re-authentication proof helper', () => {
       ),
     ).resolves.toBeUndefined();
 
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(execute.mock.calls[0].slice(1)).toContain('proof-helper-session');
   });
 
   it('rejects a consumed proof when the atomic update changes no row', async () => {
     const current = Math.floor(Date.now() / 1000);
-    const prisma = { $executeRaw: jest.fn().mockResolvedValue(0) };
+    const execute = jest.fn().mockResolvedValue(0);
+    const prisma = {
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback({ $executeRaw: execute }),
+      ),
+    };
 
     await expect(
       consumeFreshReauthProof(
         prisma as never,
         {
           sub: 'proof-helper-replay-user',
+          sessionId: 'proof-helper-replay-session',
           iat: current,
           amr: [{ method: 'password', timestamp: current }],
         },
         'proof-helper-replay-tenant',
       ),
     ).rejects.toThrow('Re-authentication proof already used');
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects otherwise-fresh proof without a Supabase session id', async () => {
+    const current = Math.floor(Date.now() / 1000);
+    const prisma = { $transaction: jest.fn() };
+    await expect(
+      consumeFreshReauthProof(
+        prisma as never,
+        {
+          sub: 'no-session',
+          iat: current,
+          amr: [{ method: 'password', timestamp: current }],
+        },
+        'proof-helper-tenant',
+      ),
+    ).rejects.toThrow('Session-bound re-authentication required');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

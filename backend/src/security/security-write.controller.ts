@@ -26,6 +26,8 @@ import {
 } from './dto/security-write.dto';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const session = (req: Request) =>
+  (req.user as { sessionId?: string | null } | undefined)?.sessionId;
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 const Uuid = (p: string) => Param(p, ParseUUIDPipe);
 
@@ -140,6 +142,6 @@ export class SecurityWriteController {
   @SkipRoles()
   @ApiOperation({ summary: 'Log a sensitive action for the audit trail' })
   logSensitiveAction(@Req() req: Request, @Body() dto: LogSensitiveActionDto) {
-    return this.writes.logSensitiveAction(sub(req), { ...dto });
+    return this.writes.logSensitiveAction(sub(req), session(req), { ...dto });
   }
 }

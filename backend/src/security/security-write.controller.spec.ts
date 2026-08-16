@@ -27,7 +27,9 @@ describe('SecurityWriteController', () => {
     disableMFA: jest.fn(),
   };
 
-  const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+  const req = {
+    user: { sub: 'u-1', tenant_id: 't-1', sessionId: 'session-controller' },
+  } as never;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -126,10 +128,11 @@ describe('SecurityWriteController', () => {
       action_type: 'view',
       entity_type: 'student',
     });
-    expect(writes.logSensitiveAction).toHaveBeenCalledWith('u-1', {
-      action_type: 'view',
-      entity_type: 'student',
-    });
+    expect(writes.logSensitiveAction).toHaveBeenCalledWith(
+      'u-1',
+      'session-controller',
+      { action_type: 'view', entity_type: 'student' },
+    );
   });
 
   it('2fa disable operates on the caller and returns success', async () => {

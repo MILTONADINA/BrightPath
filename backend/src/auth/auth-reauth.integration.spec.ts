@@ -12,7 +12,12 @@ const boundValues = (call: RawCall): unknown[] => call.slice(1);
 
 describe('POST /auth/identity/:userId/reauth proof contract', () => {
   let app: INestApplication;
-  const prisma = { $executeRaw: jest.fn() };
+  const executeRaw = jest.fn();
+  const prisma = {
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback({ $executeRaw: executeRaw }),
+    ),
+  };
 
   beforeAll(async () => {
     const authGuard = {
@@ -33,6 +38,8 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
           tenant_id:
             req.headers['x-test-tenant-id'] ??
             '11111111-1111-4111-8111-111111111111',
+          sessionId:
+            req.headers['x-test-session-id'] ?? 'reauth-default-session',
           iat: authenticatedAt,
           ...(proofState === 'fresh' || proofState === 'expired'
             ? { amr: [{ method: 'password', timestamp: authenticatedAt }] }
@@ -60,7 +67,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma.$executeRaw.mockResolvedValue(1);
+    executeRaw.mockResolvedValue(1);
   });
 
   it('rejects a bare authenticated call and does not stamp freshness', async () => {
@@ -75,7 +82,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       message: 'Fresh password re-authentication proof required',
       error: 'Unauthorized',
     });
-    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
   });
 
   it('accepts a genuine fresh password proof and stamps only its caller and tenant', async () => {
@@ -92,13 +99,15 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       success: true,
       message: 'Re-authentication recorded',
     });
-    const call = prisma.$executeRaw.mock.calls[0] as RawCall;
-    expect(sqlText(call)).toContain('last_reauth_at');
-    expect(sqlText(call)).toContain('tenant_id');
-    expect(boundValues(call)).toContain('reauth-valid-proof-user');
-    expect(boundValues(call)).toContain('11111111-1111-4111-8111-111111111111');
-    expect(boundValues(call)).not.toContain('ignored-path-target');
-    expect(boundValues(call)).toContainEqual(new Date(authenticatedAt * 1000));
+    const claim = executeRaw.mock.calls[0] as RawCall;
+    const display = executeRaw.mock.calls[1] as RawCall;
+    expect(sqlText(claim)).toContain('session_reauth_proofs');
+    expect(sqlText(display)).toContain('last_reauth_at');
+    expect(boundValues(claim)).toContain('reauth-valid-proof-user');
+    expect(boundValues(claim)).toContain('reauth-default-session');
+    expect(boundValues(claim)).toContain('11111111-1111-4111-8111-111111111111');
+    expect(boundValues(claim)).not.toContain('ignored-path-target');
+    expect(boundValues(claim)).toContainEqual(new Date(authenticatedAt * 1000));
   });
 
   it('rejects an expired password proof without stamping freshness', async () => {
@@ -116,12 +125,18 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       message: 'Re-authentication proof is stale',
       error: 'Unauthorized',
     });
-    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
   });
 
   it('rejects replay of an already-consumed proof', async () => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
-    prisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    let consumed = false;
+    executeRaw.mockImplementation((...call: RawCall) => {
+      if (!sqlText(call).includes('session_reauth_proofs')) return 1;
+      if (consumed) return 0;
+      consumed = true;
+      return 1;
+    });
 
     const first = await request(app.getHttpServer())
       .post('/auth/identity/reauth-replay-user/reauth')
@@ -147,7 +162,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       message: 'Re-authentication proof already used',
       error: 'Unauthorized',
     });
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(executeRaw).toHaveBeenCalledTimes(3);
   });
 
   it('does not trust a client-supplied success flag as proof', async () => {
@@ -162,6 +177,6 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       message: 'Fresh password re-authentication proof required',
       error: 'Unauthorized',
     });
-    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
   });
 });

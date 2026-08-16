@@ -7,13 +7,24 @@ import {
 
 describe('RecentReauthGuard', () => {
   const now = new Date('2026-08-14T18:00:00.000Z');
-  const prisma = { $queryRaw: jest.fn() };
+  const findFirst = jest.fn();
+  const prisma = { session_reauth_proofs: { findFirst } };
   const guard = new RecentReauthGuard(prisma as unknown as PrismaService);
 
-  const context = (user?: { sub?: string; tenant_id?: string }) =>
+  const context = (user?: {
+    sub?: string;
+    tenant_id?: string;
+    sessionId?: string | null;
+  }) =>
     ({
       switchToHttp: () => ({ getRequest: () => ({ user }) }),
     }) as unknown as ExecutionContext;
+
+  const actor = {
+    sub: 'user-freshness',
+    tenant_id: 'tenant-freshness',
+    sessionId: 'session-freshness',
+  };
 
   beforeAll(() => jest.useFakeTimers().setSystemTime(now));
   afterAll(() => jest.useRealTimers());
@@ -21,60 +32,82 @@ describe('RecentReauthGuard', () => {
 
   it.each([
     ['missing user', undefined],
-    ['missing subject', { tenant_id: 'tenant-freshness' }],
-    ['missing tenant', { sub: 'user-freshness' }],
-  ])('rejects %s without querying identity state', async (_label, user) => {
+    ['missing subject', { tenant_id: 'tenant-freshness', sessionId: 's' }],
+    ['missing tenant', { sub: 'user-freshness', sessionId: 's' }],
+    ['missing session', { sub: 'user-freshness', tenant_id: 'tenant-freshness' }],
+  ])('rejects %s without querying proof state', async (_label, user) => {
     await expect(guard.canActivate(context(user))).rejects.toEqual(
       new UnauthorizedException('Recent re-authentication required'),
     );
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['a missing identity', []],
-    ['an identity with no recorded proof', [{ last_reauth_at: null }]],
+    ['a missing proof', null],
     [
       'stale freshness',
-      [
-        {
-          last_reauth_at: new Date(
-            now.getTime() - REAUTH_FRESHNESS_WINDOW_MS - 1,
-          ),
-        },
-      ],
+      {
+        authenticated_at: new Date(
+          now.getTime() - REAUTH_FRESHNESS_WINDOW_MS - 1,
+        ),
+        method: 'password',
+      },
     ],
     [
       'an implausibly future timestamp',
-      [{ last_reauth_at: new Date(now.getTime() + 31_000) }],
+      {
+        authenticated_at: new Date(now.getTime() + 31_000),
+        method: 'password',
+      },
     ],
-  ])('rejects %s', async (_label, rows) => {
-    prisma.$queryRaw.mockResolvedValue(rows);
-    await expect(
-      guard.canActivate(
-        context({ sub: 'user-freshness', tenant_id: 'tenant-freshness' }),
-      ),
-    ).rejects.toEqual(
+  ])('rejects %s', async (_label, proof) => {
+    findFirst.mockResolvedValue(proof);
+    await expect(guard.canActivate(context(actor))).rejects.toEqual(
       new UnauthorizedException('Recent re-authentication required'),
     );
   });
 
-  it('accepts recent consumed-proof freshness and scopes the lookup', async () => {
-    prisma.$queryRaw.mockResolvedValue([
-      {
-        id: 'identity-freshness',
-        username: 'freshness-user',
-        last_reauth_at: new Date(now.getTime() - 60_000),
+  it('accepts a recent proof and queries the exact session', async () => {
+    findFirst.mockResolvedValue({
+      authenticated_at: new Date(now.getTime() - 60_000),
+      method: 'password',
+    });
+
+    await expect(guard.canActivate(context(actor))).resolves.toBe(true);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: actor.tenant_id,
+        user_id: actor.sub,
+        session_id: actor.sessionId,
       },
-    ]);
+      select: { authenticated_at: true, method: true },
+    });
+  });
+
+  it('does not share session B freshness with a stolen session A token', async () => {
+    const stored = [{
+      session_id: 'session-b-legitimate',
+      authenticated_at: new Date(now.getTime() - 10_000),
+      method: 'password',
+    }];
+    findFirst.mockImplementation(({ where }: { where: { session_id?: string } }) =>
+      Promise.resolve(
+        where.session_id === undefined
+          ? stored[0]
+          : stored.find((proof) => proof.session_id === where.session_id) ?? null,
+      ),
+    );
 
     await expect(
       guard.canActivate(
-        context({ sub: 'user-freshness', tenant_id: 'tenant-freshness' }),
+        context({ ...actor, sessionId: 'session-a-stolen' }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(
+      guard.canActivate(
+        context({ ...actor, sessionId: 'session-b-legitimate' }),
       ),
     ).resolves.toBe(true);
-
-    const call = prisma.$queryRaw.mock.calls[0];
-    expect(call.slice(1)).toContain('user-freshness');
-    expect(call.slice(1)).toContain('tenant-freshness');
+    expect(stored).toHaveLength(1);
   });
 });

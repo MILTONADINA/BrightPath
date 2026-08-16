@@ -6,11 +6,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
-import { findIdentityById } from './auth-identity.helpers';
-import { REAUTH_PROOF_CLOCK_SKEW_SECONDS } from './auth-reauth-proof.helper';
+import {
+  findRecentSessionReauthProof,
+  REAUTH_FRESHNESS_WINDOW_MS,
+} from './session-reauth-proof.helper';
 
-/** Matches the established portal step-up session window. */
-export const REAUTH_FRESHNESS_WINDOW_MS = 15 * 60 * 1000;
+export { REAUTH_FRESHNESS_WINDOW_MS } from './session-reauth-proof.helper';
 
 /** Require freshness previously established by consumeFreshReauthProof(). */
 @Injectable()
@@ -21,18 +22,17 @@ export class RecentReauthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const userId = request.user?.sub;
     const tenantId = request.user?.tenant_id;
-    if (!userId || !tenantId) {
+    const sessionId = request.user?.sessionId;
+    if (!userId || !tenantId || !sessionId) {
       throw new UnauthorizedException('Recent re-authentication required');
     }
 
-    const identity = await findIdentityById(this.prisma, tenantId, userId);
-    const timestamp = identity?.last_reauth_at?.getTime();
-    const ageMs =
-      timestamp === undefined
-        ? Number.POSITIVE_INFINITY
-        : Date.now() - timestamp;
-    const futureSkewMs = REAUTH_PROOF_CLOCK_SKEW_SECONDS * 1000;
-    if (ageMs > REAUTH_FRESHNESS_WINDOW_MS || ageMs < -futureSkewMs) {
+    const proof = await findRecentSessionReauthProof(this.prisma, {
+      tenantId,
+      userId,
+      sessionId,
+    });
+    if (!proof) {
       throw new UnauthorizedException('Recent re-authentication required');
     }
 

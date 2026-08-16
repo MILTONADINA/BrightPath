@@ -47,10 +47,14 @@ export async function consumeFreshReauthProof(
   tenantId: string,
 ): Promise<void> {
   const authenticatedAt = freshPasswordAuthenticationAt(user);
+  if (!user.sessionId) {
+    throw new UnauthorizedException('Session-bound re-authentication required');
+  }
   const updated = await recordReauth(
     prisma,
     tenantId,
     user.sub,
+    user.sessionId,
     authenticatedAt,
   );
   if (updated !== 1) {

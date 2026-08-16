@@ -45,12 +45,13 @@ describe('AuthController', () => {
     };
   };
 
-  const mockReq = (overrides?: Partial<{ sub: string; tenant_id: string }>) => {
+  const mockReq = (overrides?: Partial<{ sub: string; tenant_id: string; sessionId: string }>) => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
     return {
       user: {
         sub: 'user-1',
         tenant_id: 'tenant-1',
+        sessionId: 'session-auth-controller',
         iat: authenticatedAt,
         amr: [{ method: 'password', timestamp: authenticatedAt }],
         ...overrides,
@@ -582,7 +583,7 @@ describe('AuthController', () => {
 
       expect(result.success).toBe(true);
       expect(result.message).toContain('Re-authentication');
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
     });
 
     it('returns failure (no write) when the caller has no tenant', async () => {

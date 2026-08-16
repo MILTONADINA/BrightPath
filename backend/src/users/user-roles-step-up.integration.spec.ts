@@ -15,36 +15,42 @@ describe('UserRolesController step-up HTTP contract', () => {
   let app: INestApplication;
   const tenantId = '11111111-1111-4111-8111-111111111111';
   const targetUserId = '22222222-2222-4222-8222-222222222222';
-  const reauthByIdentity = new Map<string, Date>();
-  const identityKey = (userId: string, tenant: string) => `${tenant}:${userId}`;
+  const reauthBySession = new Map<string, Date>();
+  const proofKey = (userId: string, tenant: string, session: string) =>
+    `${tenant}:${userId}:${session}`;
 
   const prisma = {
-    $executeRaw: jest.fn(async (...call: RawCall) => {
-      const values = call.slice(1);
-      const authenticatedAt = values[0] as Date;
-      const userId = values[1] as string;
-      const tenant = values[2] as string;
-      const key = identityKey(userId, tenant);
-      const previous = reauthByIdentity.get(key);
-      if (previous && previous >= authenticatedAt) return 0;
-      reauthByIdentity.set(key, authenticatedAt);
-      return 1;
-    }),
-    $queryRaw: jest.fn(async (...call: RawCall) => {
-      const values = call.slice(1);
-      const userId = values[0] as string;
-      const tenant = values[1] as string;
-      const lastReauthAt = reauthByIdentity.get(identityKey(userId, tenant));
-      return lastReauthAt
-        ? [
-            {
-              id: `identity-${userId}`,
-              username: `username-${userId}`,
-              last_reauth_at: lastReauthAt,
-            },
-          ]
-        : [];
-    }),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback({
+        $executeRaw: jest.fn(async (...call: RawCall) => {
+          const sql = Array.from(call[0]).join(' ');
+          if (!sql.includes('session_reauth_proofs')) return 1;
+          const [tenant, userId, session, authenticatedAt] = call.slice(1) as [
+            string,
+            string,
+            string,
+            Date,
+          ];
+          const key = proofKey(userId, tenant, session);
+          const previous = reauthBySession.get(key);
+          if (previous && previous >= authenticatedAt) return 0;
+          reauthBySession.set(key, authenticatedAt);
+          return 1;
+        }),
+      }),
+    ),
+    session_reauth_proofs: {
+      findFirst: jest.fn(
+        ({ where }: { where: Record<string, string> }) => {
+          const authenticatedAt = reauthBySession.get(
+            proofKey(where.user_id, where.tenant_id, where.session_id),
+          );
+          return authenticatedAt
+            ? { authenticated_at: authenticatedAt, method: 'password' }
+            : null;
+        },
+      ),
+    },
   };
 
   const rolesService = {
@@ -95,6 +101,8 @@ describe('UserRolesController step-up HTTP contract', () => {
         req.user = {
           sub: req.headers['x-test-user-id'] ?? 'role-step-up-admin',
           tenant_id: req.headers['x-test-tenant-id'] ?? tenantId,
+          sessionId:
+            req.headers['x-test-session-id'] ?? 'role-step-up-default-session',
           iat: authenticatedAt,
           ...(proofState === 'fresh' || proofState === 'stale'
             ? { amr: [{ method: 'password', timestamp: authenticatedAt }] }
@@ -133,7 +141,7 @@ describe('UserRolesController step-up HTTP contract', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    reauthByIdentity.clear();
+    reauthBySession.clear();
   });
 
   it('rejects POST /user-roles without recent verified step-up freshness', async () => {
@@ -248,6 +256,37 @@ describe('UserRolesController step-up HTTP contract', () => {
       message: 'Re-authentication proof already used',
       error: 'Unauthorized',
     });
+  });
+
+  it('does not let session B step-up authorize stolen session A', async () => {
+    const actor = 'role-two-session-admin';
+    const authenticatedAt = Math.floor(Date.now() / 1000);
+
+    await request(app.getHttpServer())
+      .post(`/auth/identity/${actor}/reauth`)
+      .set('x-test-user-id', actor)
+      .set('x-test-session-id', 'session-b-legitimate')
+      .set('x-test-proof', 'fresh')
+      .set('x-test-authenticated-at', String(authenticatedAt))
+      .send({})
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/user-roles')
+      .set('x-test-user-id', actor)
+      .set('x-test-session-id', 'session-a-stolen')
+      .send({ user_id: targetUserId, role: 'teacher' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/user-roles')
+      .set('x-test-user-id', actor)
+      .set('x-test-session-id', 'session-b-legitimate')
+      .send({ user_id: targetUserId, role: 'teacher' })
+      .expect(201);
+
+    expect(reauthBySession.size).toBe(1);
+    expect(rolesService.assignRole).toHaveBeenCalledTimes(1);
   });
 
   it('does not block ordinary role reads that do not change privilege', async () => {

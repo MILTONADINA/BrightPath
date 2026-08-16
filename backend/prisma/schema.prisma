@@ -682,26 +682,26 @@ model assets {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model assignment_submissions {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String          @db.Uuid
-  assignment_id   String          @db.Uuid
-  student_id      String          @db.Uuid
-  submission_text String?
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String          @db.Uuid
+  assignment_id    String          @db.Uuid
+  student_id       String          @db.Uuid
+  submission_text  String?
   submission_notes String?
-  file_urls       Json?
-  submitted_at    DateTime?       @db.Timestamptz(6)
-  status          String          @default("draft") @db.VarChar(50)
-  score           Decimal?        @db.Decimal(6, 2)
-  letter_grade    String?         @db.VarChar(20)
-  feedback        String?
-  graded_by       String?         @db.Uuid
-  graded_at       DateTime?       @db.Timestamptz(6)
-  created_at      DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
-  lms_assignments lms_assignments @relation(fields: [assignment_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  users           public_users?   @relation(fields: [graded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  students        students        @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants         tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  file_urls        Json?
+  submitted_at     DateTime?       @db.Timestamptz(6)
+  status           String          @default("draft") @db.VarChar(50)
+  score            Decimal?        @db.Decimal(6, 2)
+  letter_grade     String?         @db.VarChar(20)
+  feedback         String?
+  graded_by        String?         @db.Uuid
+  graded_at        DateTime?       @db.Timestamptz(6)
+  created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime        @default(now()) @db.Timestamptz(6)
+  lms_assignments  lms_assignments @relation(fields: [assignment_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  users            public_users?   @relation(fields: [graded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  students         students        @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants          tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([assignment_id, student_id])
   @@index([assignment_id], map: "idx_assignment_submissions_assignment")
@@ -1321,25 +1321,25 @@ model competency_assessments {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model competency_units {
-  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id              String                   @db.Uuid
-  program_id             String                   @db.Uuid
-  unit_code              String                   @db.VarChar(50)
-  unit_title             String                   @db.VarChar(255)
-  description            String?
-  theory_hours           Int?                     @default(0)
-  practical_hours        Int?                     @default(0)
-  total_hours            Int
-  level                  Int
-  is_core                Boolean                  @default(true)
-  learning_outcomes      String?
-  assessment_criteria    String?
-  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
-  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
-  competency_assessments competency_assessments[]
+  id                               String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                        String                             @db.Uuid
+  program_id                       String                             @db.Uuid
+  unit_code                        String                             @db.VarChar(50)
+  unit_title                       String                             @db.VarChar(255)
+  description                      String?
+  theory_hours                     Int?                               @default(0)
+  practical_hours                  Int?                               @default(0)
+  total_hours                      Int
+  level                            Int
+  is_core                          Boolean                            @default(true)
+  learning_outcomes                String?
+  assessment_criteria              String?
+  created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  competency_assessments           competency_assessments[]
   tvet_unit_instructor_assignments tvet_unit_instructor_assignments[]
-  programs               programs                 @relation(fields: [program_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  programs                         programs                           @relation(fields: [program_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                          tenants                            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, unit_code])
   @@index([created_at(sort: Desc)], map: "idx_competency_units_created_at")
@@ -2669,10 +2669,10 @@ model file_records {
   deleted_at  DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
   @@index([tenant_id], map: "idx_file_records_tenant")
   @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
   @@index([entity_type, entity_id], map: "idx_file_records_entity")
-  @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
   @@schema("public")
 }
 
@@ -3333,6 +3333,25 @@ model notifications {
   @@schema("public")
 }
 
+/// Durable, per-subscription-episode dunning delivery reservation.
+model dunning_dispatches {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  recipient_id  String    @db.Uuid
+  episode_at    DateTime  @db.Timestamptz(6)
+  level         String
+  status        String    @default("dispatching")
+  attempt_count Int       @default(1)
+  sent_at       DateTime? @db.Timestamptz(6)
+  last_error    String?
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, recipient_id, episode_at, level])
+  @@index([status, updated_at], map: "idx_dunning_dispatches_retry")
+  @@schema("public")
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model onboarding_state {
@@ -3692,6 +3711,7 @@ model prefect_duty_roster {
 model principal_transfer_requests {
   id                                                         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                                                  String      @db.Uuid
+  school_id                                                  String?     @db.Uuid
   from_principal_id                                          String      @db.Uuid
   to_principal_id                                            String      @db.Uuid
   reason                                                     String
@@ -3707,6 +3727,7 @@ model principal_transfer_requests {
   users_principal_transfer_requests_to_principal_idTousers   auth_users  @relation("principal_transfer_requests_to_principal_idTousers", fields: [to_principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_principal_transfer_requests_tenant")
+  @@index([tenant_id, school_id], map: "idx_principal_transfer_requests_school")
   @@schema("public")
 }
 
@@ -4125,43 +4146,43 @@ model sports_teams {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model staff {
-  id                                                          String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                                                   String                         @db.Uuid
-  organization_id                                             String                         @db.Uuid
-  user_id                                                     String                         @unique @db.Uuid
-  staff_number                                                String                         @db.VarChar(100)
-  employee_type                                               String                         @db.VarChar(50)
-  designation                                                 String                         @db.VarChar(255)
-  department                                                  String?                        @db.VarChar(50)
-  date_of_birth                                               DateTime                       @db.Date
-  gender                                                      String                         @db.VarChar(20)
-  national_id                                                 String?                        @db.VarChar(100)
-  phone                                                       String                         @db.VarChar(20)
-  phone_secondary                                             String?                        @db.VarChar(20)
+  id                                                          String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                                   String                             @db.Uuid
+  organization_id                                             String                             @db.Uuid
+  user_id                                                     String                             @unique @db.Uuid
+  staff_number                                                String                             @db.VarChar(100)
+  employee_type                                               String                             @db.VarChar(50)
+  designation                                                 String                             @db.VarChar(255)
+  department                                                  String?                            @db.VarChar(50)
+  date_of_birth                                               DateTime                           @db.Date
+  gender                                                      String                             @db.VarChar(20)
+  national_id                                                 String?                            @db.VarChar(100)
+  phone                                                       String                             @db.VarChar(20)
+  phone_secondary                                             String?                            @db.VarChar(20)
   address                                                     String?
-  emergency_contact_name                                      String?                        @db.VarChar(255)
-  emergency_contact_phone                                     String?                        @db.VarChar(20)
-  emergency_contact_relationship                              String?                        @db.VarChar(100)
-  hire_date                                                   DateTime                       @db.Date
-  probation_end_date                                          DateTime?                      @db.Date
-  employment_status                                           String                         @default("probation") @db.VarChar(50)
-  contract_end_date                                           DateTime?                      @db.Date
-  resignation_date                                            DateTime?                      @db.Date
-  termination_date                                            DateTime?                      @db.Date
+  emergency_contact_name                                      String?                            @db.VarChar(255)
+  emergency_contact_phone                                     String?                            @db.VarChar(20)
+  emergency_contact_relationship                              String?                            @db.VarChar(100)
+  hire_date                                                   DateTime                           @db.Date
+  probation_end_date                                          DateTime?                          @db.Date
+  employment_status                                           String                             @default("probation") @db.VarChar(50)
+  contract_end_date                                           DateTime?                          @db.Date
+  resignation_date                                            DateTime?                          @db.Date
+  termination_date                                            DateTime?                          @db.Date
   termination_reason                                          String?
   qualifications                                              Json?
-  tsc_number                                                  String?                        @db.VarChar(100)
-  bank_name                                                   String?                        @db.VarChar(255)
-  bank_account_number                                         String?                        @db.VarChar(100)
-  bank_branch                                                 String?                        @db.VarChar(255)
-  tax_pin                                                     String?                        @db.VarChar(100)
-  nssf_number                                                 String?                        @db.VarChar(100)
-  nhif_number                                                 String?                        @db.VarChar(100)
-  salary                                                      Decimal?                       @db.Decimal(15, 2)
-  created_at                                                  DateTime                       @default(now()) @db.Timestamptz(6)
-  updated_at                                                  DateTime                       @default(now()) @db.Timestamptz(6)
-  deleted_at                                                  DateTime?                      @db.Timestamptz(6)
-  profile_id                                                  String?                        @db.Uuid
+  tsc_number                                                  String?                            @db.VarChar(100)
+  bank_name                                                   String?                            @db.VarChar(255)
+  bank_account_number                                         String?                            @db.VarChar(100)
+  bank_branch                                                 String?                            @db.VarChar(255)
+  tax_pin                                                     String?                            @db.VarChar(100)
+  nssf_number                                                 String?                            @db.VarChar(100)
+  nhif_number                                                 String?                            @db.VarChar(100)
+  salary                                                      Decimal?                           @db.Decimal(15, 2)
+  created_at                                                  DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                                                  DateTime                           @default(now()) @db.Timestamptz(6)
+  deleted_at                                                  DateTime?                          @db.Timestamptz(6)
+  profile_id                                                  String?                            @db.Uuid
   assets                                                      assets[]
   career_assessments                                          career_assessments[]
   child_milestone_progress                                    child_milestone_progress[]
@@ -4170,8 +4191,8 @@ model staff {
   counseling_sessions                                         counseling_sessions[]
   course_offerings                                            course_offerings[]
   daily_activity_reports                                      daily_activity_reports[]
-  dormitories_dormitories_assistant_warden_idTostaff          dormitories[]                  @relation("dormitories_assistant_warden_idTostaff")
-  dormitories_dormitories_warden_idTostaff                    dormitories[]                  @relation("dormitories_warden_idTostaff")
+  dormitories_dormitories_assistant_warden_idTostaff          dormitories[]                      @relation("dormitories_assistant_warden_idTostaff")
+  dormitories_dormitories_warden_idTostaff                    dormitories[]                      @relation("dormitories_warden_idTostaff")
   extra_curricular_activities                                 extra_curricular_activities[]
   faculties                                                   faculties[]
   feeding_logs                                                feeding_logs[]
@@ -4180,13 +4201,13 @@ model staff {
   library_reservations                                        library_reservations[]
   nap_logs                                                    nap_logs[]
   reading_levels                                              reading_levels[]
-  research_projects_research_projects_co_supervisor_idTostaff research_projects[]            @relation("research_projects_co_supervisor_idTostaff")
-  research_projects_research_projects_supervisor_idTostaff    research_projects[]            @relation("research_projects_supervisor_idTostaff")
+  research_projects_research_projects_co_supervisor_idTostaff research_projects[]                @relation("research_projects_co_supervisor_idTostaff")
+  research_projects_research_projects_supervisor_idTostaff    research_projects[]                @relation("research_projects_supervisor_idTostaff")
   sports_teams                                                sports_teams[]
-  organizations                                               organizations                  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  profiles                                                    profiles?                      @relation(fields: [profile_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  tenants                                                     tenants                        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users                                                       public_users                   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations                                               organizations                      @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles                                                    profiles?                          @relation(fields: [profile_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                                                     tenants                            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                                                       public_users                       @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff_departments                                           staff_departments[]
   staff_leave_balances                                        staff_leave_balances[]
   staff_leave_requests                                        staff_leave_requests[]
@@ -5800,6 +5821,20 @@ model user_sessions {
   @@schema("public")
 }
 
+model session_reauth_proofs {
+  tenant_id        String   @db.Uuid
+  user_id          String   @db.Uuid
+  session_id       String
+  authenticated_at DateTime @db.Timestamptz(6)
+  method           String   @default("password")
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, user_id, session_id], map: "session_reauth_proofs_pkey")
+  @@index([authenticated_at], map: "idx_session_reauth_proofs_authenticated_at")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -6851,16 +6886,16 @@ model material_progress {
 }
 
 model tvet_unit_instructor_assignments {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String   @db.Uuid
-  competency_unit_id String   @db.Uuid
-  instructor_id      String   @db.Uuid
-  assigned_at        DateTime @default(now()) @db.Timestamptz(6)
-  is_active          Boolean  @default(true)
-  created_at         DateTime @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String           @db.Uuid
+  competency_unit_id String           @db.Uuid
+  instructor_id      String           @db.Uuid
+  assigned_at        DateTime         @default(now()) @db.Timestamptz(6)
+  is_active          Boolean          @default(true)
+  created_at         DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime         @default(now()) @db.Timestamptz(6)
   competency_units   competency_units @relation(fields: [competency_unit_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff              staff @relation(fields: [instructor_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  staff              staff            @relation(fields: [instructor_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@schema("public")
 }
@@ -7003,8 +7038,8 @@ model student_subject_enrollments {
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
   updated_at   DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at   DateTime? @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7062,8 +7097,8 @@ model university_exam_registrations {
   registered_at          DateTime? @db.Timestamptz(6)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7122,8 +7157,8 @@ model exam_timetable_slots {
   deleted_at     DateTime? @db.Timestamptz(6)
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
   updated_at     DateTime  @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7138,8 +7173,8 @@ model kcse_results {
   points     Int?
   stream     String?
   created_at DateTime @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7199,8 +7234,8 @@ model tvet_equipment {
   status      String   @default("operational")
   created_at  DateTime @default(now()) @db.Timestamptz(6)
   updated_at  DateTime @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7228,8 +7263,8 @@ model event_attendees {
   deleted_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7262,8 +7297,8 @@ model enrollment_history {
   deleted_at             DateTime? @db.Timestamptz(6)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7292,8 +7327,8 @@ model user_phone_verifications {
   verified_at DateTime @default(now()) @db.Timestamptz(6)
   created_at  DateTime @default(now()) @db.Timestamptz(6)
   updated_at  DateTime @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7401,8 +7436,8 @@ model assignment_files {
   uploaded_by   String?   @db.Uuid
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   updated_at    DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7507,8 +7542,8 @@ model email_whitelist {
   is_active     Boolean?  @default(true)
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   updated_at    DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7524,8 +7559,8 @@ model contract_overrides {
   approved_by    String?   @db.Uuid
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7538,8 +7573,8 @@ model ip_whitelist {
   created_at  DateTime? @default(now()) @db.Timestamptz(6)
   expires_at  DateTime? @db.Timestamptz(6)
   updated_at  DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7567,8 +7602,8 @@ model sms_templates {
   is_active  Boolean?  @default(true)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
   updated_at DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7583,8 +7618,8 @@ model report_templates {
   created_by       String?   @db.Uuid
   created_at       DateTime? @default(now()) @db.Timestamptz(6)
   updated_at       DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 
@@ -7603,8 +7638,8 @@ model risk_alerts {
   resolved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
   updated_at      DateTime? @default(now()) @db.Timestamptz(6)
-  @@index([tenant_id])
 
+  @@index([tenant_id])
   @@schema("public")
 }
 

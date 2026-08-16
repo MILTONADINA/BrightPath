@@ -133,16 +133,4 @@ export class LogSensitiveActionDto {
   @MaxLength(100)
   entity_id?: string | null;
 
-  @ApiPropertyOptional({ description: 'Re-auth method used (e.g. password)' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  reauth_method?: string;
-
-  @ApiPropertyOptional({
-    description: 'Whether re-auth completed successfully',
-  })
-  @IsOptional()
-  @IsBoolean()
-  reauth_completed?: boolean;
 }

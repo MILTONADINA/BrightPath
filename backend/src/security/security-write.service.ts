@@ -11,6 +11,10 @@ import {
   tenantOf,
 } from './security-user-tenant.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import {
+  SensitiveActionInput,
+  writeSensitiveActionAudit,
+} from './security-sensitive-action-audit.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -164,30 +168,15 @@ export class SecurityWriteService {
   /** Persist a sensitive-action audit entry into security_audit_events. */
   async logSensitiveAction(
     callerId: string,
-    input: {
-      action_type: 'view' | 'modify';
-      entity_type: string;
-      entity_id?: string | null;
-      reauth_method?: string;
-      reauth_completed?: boolean;
-    },
+    sessionId: string | null | undefined,
+    input: SensitiveActionInput,
   ) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    return this.prisma.security_audit_events.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: callerId,
-        event_type: `sensitive_action_${input.action_type}`,
-        severity: 'low',
-        description: `Sensitive ${input.action_type} on ${input.entity_type}`,
-        metadata: {
-          entity_type: input.entity_type,
-          entity_id: input.entity_id ?? null,
-          reauth_method: input.reauth_method ?? null,
-          reauth_completed: input.reauth_completed ?? false,
-        },
-      },
-    });
+    return writeSensitiveActionAudit(
+      this.prisma,
+      { tenantId, userId: callerId, sessionId },
+      input,
+    );
   }
 }

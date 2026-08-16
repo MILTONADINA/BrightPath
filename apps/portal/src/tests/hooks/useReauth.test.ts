@@ -205,11 +205,9 @@ describe('useReauth', () => {
       });
 
       expect(mockLogSensitiveAction).toHaveBeenCalledWith(
-        'user-123',
         'modify',
         'payroll',
-        'e1',
-        true
+        'e1'
       );
     });
 

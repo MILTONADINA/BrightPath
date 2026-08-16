@@ -41,6 +41,7 @@ describe('AuthIdentityController', () => {
     user: {
       sub: 'u-1',
       tenant_id: 't-1',
+      sessionId: 'session-unit-u-1',
       iat: proofTimestamp,
       amr: [{ method: 'password', timestamp: proofTimestamp }],
     },
@@ -193,7 +194,7 @@ describe('AuthIdentityController', () => {
     });
 
     it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped', async () => {
-      prisma.$executeRaw.mockResolvedValue(1);
+      txExecuteRaw.mockResolvedValue(1);
 
       // path :userId is a foreign id — it must be ignored for the write target
       const res = await controller.triggerReauth(req, 'someone-else');
@@ -202,13 +203,16 @@ describe('AuthIdentityController', () => {
         success: true,
         message: 'Re-authentication recorded',
       });
-      const call = prisma.$executeRaw.mock.calls[0] as RawCall;
-      expect(sqlText(call)).toContain('last_reauth_at');
+      const claim = txExecuteRaw.mock.calls[0] as RawCall;
+      const display = txExecuteRaw.mock.calls[1] as RawCall;
+      expect(sqlText(claim)).toContain('session_reauth_proofs');
+      expect(sqlText(display)).toContain('last_reauth_at');
       // self (u-1) + tenant (t-1) bound; the spoofed path id is NOT used
-      expect(boundValues(call)).toContain('u-1');
-      expect(boundValues(call)).toContain('t-1');
-      expect(boundValues(call)).not.toContain('someone-else');
-      expect(boundValues(call)).toContainEqual(new Date(proofTimestamp * 1000));
+      expect(boundValues(claim)).toContain('u-1');
+      expect(boundValues(claim)).toContain('t-1');
+      expect(boundValues(claim)).toContain('session-unit-u-1');
+      expect(boundValues(claim)).not.toContain('someone-else');
+      expect(boundValues(claim)).toContainEqual(new Date(proofTimestamp * 1000));
     });
 
     it('does not write and reports failure when tenant context is missing', async () => {
@@ -224,7 +228,7 @@ describe('AuthIdentityController', () => {
     });
 
     it('surfaces a DB failure as a 500', async () => {
-      prisma.$executeRaw.mockRejectedValue(new Error('db down'));
+      txExecuteRaw.mockRejectedValue(new Error('db down'));
 
       await expect(controller.triggerReauth(req, 'u-1')).rejects.toBeInstanceOf(
         InternalServerErrorException,

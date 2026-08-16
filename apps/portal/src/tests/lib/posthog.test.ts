@@ -26,11 +26,80 @@ import {
   reset,
   setTenant,
   getPostHog,
+  maskReplayText,
+  POSTHOG_PRIVACY_CONFIG,
+  redactAnalyticsUrl,
+  sanitizePostHogEvent,
 } from '@/lib/posthog';
 
 describe('PostHog integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('privacy boundary', () => {
+    it('masks every replay text node, including invitation, grade, and fee PII', () => {
+      const renderedPii = [
+        'Invitee Tagged Name invitee@example.test',
+        'Tagged Grade A for Student 001',
+        'Tagged Fee balance KES 12,345',
+      ];
+      expect(renderedPii).not.toHaveLength(0);
+      const snapshotText = renderedPii.map(maskReplayText).join(' ');
+
+      expect(POSTHOG_PRIVACY_CONFIG.mask_all_text).toBe(true);
+      expect(POSTHOG_PRIVACY_CONFIG.session_recording.maskAllInputs).toBe(true);
+      renderedPii.forEach((text) => expect(snapshotText).not.toContain(text));
+      expect(snapshotText).toBe('[masked] [masked] [masked]');
+    });
+
+    it('strips query strings and fragments from every analytics URL', () => {
+      expect(
+        redactAnalyticsUrl(
+          'https://portal.example.test/accept-invitation?token=TAGGED_INVITE_SECRET#fragment',
+        ),
+      ).toBe('https://portal.example.test/accept-invitation');
+      expect(
+        redactAnalyticsUrl(
+          'https://portal.example.test/auth/callback?code=TAGGED_OAUTH_SECRET',
+        ),
+      ).toBe('https://portal.example.test/auth/callback');
+    });
+
+    it.each([
+      '/accept-invitation?token=TAGGED_INVITE_SECRET',
+      '/reset-password#access_token=TAGGED_RESET_SECRET',
+      '/auth/callback?code=TAGGED_OAUTH_SECRET',
+    ])('drops automatic payloads on capability route %s', (url) => {
+      const event = {
+        uuid: 'event-1',
+        event: '$autocapture',
+        properties: { $current_url: `https://portal.example.test${url}` },
+      } as never;
+      expect(sanitizePostHogEvent(event)).toBeNull();
+    });
+
+    it('preserves ordinary analytics while redacting nested URL secrets', () => {
+      const event = {
+        uuid: 'event-ordinary',
+        event: 'report_opened',
+        properties: {
+          $current_url: 'https://portal.example.test/reports?token=TAGGED_SECRET',
+          $elements: [{ attr__href: '/fees?code=TAGGED_CODE' }],
+          label: 'tagged-preserved-label',
+        },
+      } as never;
+      const sanitized = sanitizePostHogEvent(event);
+
+      expect(sanitized).not.toBeNull();
+      expect(sanitized?.properties.$current_url).toBe('https://portal.example.test/reports');
+      expect(sanitized?.properties.$elements).toEqual([
+        { attr__href: `${window.location.origin}/fees` },
+      ]);
+      expect(sanitized?.properties.label).toBe('tagged-preserved-label');
+      expect(JSON.stringify(sanitized)).not.toContain('TAGGED_SECRET');
+      expect(JSON.stringify(sanitized)).not.toContain('TAGGED_CODE');
+    });
   });
 
   describe('when not initialized (no API key)', () => {

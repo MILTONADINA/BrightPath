@@ -11,25 +11,19 @@ import {
   RoleDescription,
 } from './settings-role-descriptions.helper';
 import {
-  Config,
   decodeConfig,
-  mergeDefined,
   emailPatch,
   ssoPatch,
   validateSmtpConfig,
 } from './settings-integrations-ext.helper';
+import {
+  findIntegrationSettings,
+  IntegrationSettingsRow,
+  saveIntegrationSettings,
+} from './settings-integration-store.helper';
 
 const EMAIL_TYPE = 'email';
 const SSO_TYPE = 'sso';
-
-type Row = {
-  id: string;
-  provider: string;
-  is_active: boolean | null;
-  config_encrypted: string | null;
-  created_at: Date | null;
-  updated_at: Date | null;
-};
 
 /**
  * Extended settings: single country preset (public), role-description
@@ -44,14 +38,6 @@ export class SettingsIntegrationsExtService {
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
   ) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
 
   /** Detailed preset for a single country (public onboarding lookup). */
   async findCountryById(id: string) {
@@ -75,64 +61,15 @@ export class SettingsIntegrationsExtService {
     return buildRoleDescriptions();
   }
 
-  private row(tenantId: string, type: string): Promise<Row | null> {
-    return this.prisma.integration_settings.findFirst({
-      where: { tenant_id: tenantId, integration_type: type },
-      select: {
-        id: true,
-        provider: true,
-        is_active: true,
-        config_encrypted: true,
-        created_at: true,
-        updated_at: true,
-      },
-    });
+  private config(row: IntegrationSettingsRow) {
+    return decodeConfig(
+      (ciphertext) => this.encryption.decrypt(ciphertext),
+      row.config_encrypted,
+    );
   }
 
-  private cfg(row: Row | null): Config {
-    return row
-      ? decodeConfig((s) => this.encryption.decrypt(s), row.config_encrypted)
-      : {};
-  }
-
-  private async persist(
-    tenantId: string,
-    type: string,
-    provider: string,
-    isEnabled: boolean | undefined,
-    existing: Row | null,
-    config: Config,
-  ): Promise<void> {
-    const config_encrypted = this.encryption.encrypt(JSON.stringify(config));
-    if (existing) {
-      await this.prisma.integration_settings.update({
-        where: { id: existing.id },
-        data: {
-          provider,
-          is_active: isEnabled ?? existing.is_active,
-          config_encrypted,
-          updated_at: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.integration_settings.create({
-        data: {
-          tenant_id: tenantId,
-          integration_type: type,
-          provider,
-          is_active: isEnabled ?? false,
-          config_encrypted,
-        },
-      });
-    }
-  }
-
-  async findEmailSettings(userId: string) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return null;
-    const row = await this.row(tenantId, EMAIL_TYPE);
-    if (!row) return null;
-    const { smtp_password, ...config } = this.cfg(row);
+  private emailResult(tenantId: string, row: IntegrationSettingsRow) {
+    const { smtp_password, ...config } = this.config(row);
     return {
       id: row.id,
       tenant_id: tenantId,
@@ -145,32 +82,37 @@ export class SettingsIntegrationsExtService {
     };
   }
 
-  async upsertEmailSettings(userId: string, dto: UpsertEmailSettingsDto) {
-    const tenantId = await this.tenant(userId);
+  async findEmailSettings(tenantId: string) {
     if (!tenantId) return null;
-    const existing = await this.row(tenantId, EMAIL_TYPE);
-    const config = mergeDefined(this.cfg(existing), emailPatch(dto));
-    await this.persist(
+    const row = await findIntegrationSettings(
+      this.prisma,
+      tenantId,
+      EMAIL_TYPE,
+    );
+    if (!row) return null;
+    return this.emailResult(tenantId, row);
+  }
+
+  async upsertEmailSettings(tenantId: string, dto: UpsertEmailSettingsDto) {
+    if (!tenantId) return null;
+    const row = await saveIntegrationSettings(
+      this.prisma,
+      this.encryption,
       tenantId,
       EMAIL_TYPE,
       dto.provider,
       dto.is_enabled,
-      existing,
-      config,
+      emailPatch(dto),
     );
-    return this.findEmailSettings(userId);
+    return this.emailResult(tenantId, row);
   }
 
   testEmailConnection(dto: TestEmailConnectionDto) {
     return validateSmtpConfig(dto);
   }
 
-  async findSsoSettings(userId: string) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return null;
-    const row = await this.row(tenantId, SSO_TYPE);
-    if (!row) return null;
-    const { client_secret, ...config } = this.cfg(row);
+  private ssoResult(tenantId: string, row: IntegrationSettingsRow) {
+    const { client_secret, ...config } = this.config(row);
     return {
       id: row.id,
       tenant_id: tenantId,
@@ -182,19 +124,24 @@ export class SettingsIntegrationsExtService {
     };
   }
 
-  async upsertSsoSettings(userId: string, dto: UpsertSsoSettingsDto) {
-    const tenantId = await this.tenant(userId);
+  async findSsoSettings(tenantId: string) {
     if (!tenantId) return null;
-    const existing = await this.row(tenantId, SSO_TYPE);
-    const config = mergeDefined(this.cfg(existing), ssoPatch(dto));
-    await this.persist(
+    const row = await findIntegrationSettings(this.prisma, tenantId, SSO_TYPE);
+    if (!row) return null;
+    return this.ssoResult(tenantId, row);
+  }
+
+  async upsertSsoSettings(tenantId: string, dto: UpsertSsoSettingsDto) {
+    if (!tenantId) return null;
+    const row = await saveIntegrationSettings(
+      this.prisma,
+      this.encryption,
       tenantId,
       SSO_TYPE,
       dto.provider_type,
       dto.is_enabled,
-      existing,
-      config,
+      ssoPatch(dto),
     );
-    return this.findSsoSettings(userId);
+    return this.ssoResult(tenantId, row);
   }
 }

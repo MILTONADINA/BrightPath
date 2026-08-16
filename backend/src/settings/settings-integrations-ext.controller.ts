@@ -49,6 +49,10 @@ const REFERENCE_ROLES = [
 export class SettingsIntegrationsExtController {
   constructor(private readonly service: SettingsIntegrationsExtService) {}
 
+  private tenant(req: AuthenticatedRequest): string {
+    return req.tenantId ?? req.user.tenant_id ?? '';
+  }
+
   // Public onboarding lookup — the id is a 2-letter country code, not a UUID.
   @Public()
   @Get('countries/:id')
@@ -69,7 +73,7 @@ export class SettingsIntegrationsExtController {
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get email/SMTP integration settings' })
   findEmailSettings(@Req() req: AuthenticatedRequest) {
-    return this.service.findEmailSettings(req.user.sub);
+    return this.service.findEmailSettings(this.tenant(req));
   }
 
   @Post('integrations/email')
@@ -79,7 +83,7 @@ export class SettingsIntegrationsExtController {
     @Body() dto: UpsertEmailSettingsDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.upsertEmailSettings(req.user.sub, dto);
+    return this.service.upsertEmailSettings(this.tenant(req), dto);
   }
 
   @Post('integrations/email/test')
@@ -93,7 +97,7 @@ export class SettingsIntegrationsExtController {
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get SSO (OAuth/SAML) integration settings' })
   findSsoSettings(@Req() req: AuthenticatedRequest) {
-    return this.service.findSsoSettings(req.user.sub);
+    return this.service.findSsoSettings(this.tenant(req));
   }
 
   @Post('integrations/sso')
@@ -103,6 +107,6 @@ export class SettingsIntegrationsExtController {
     @Body() dto: UpsertSsoSettingsDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.upsertSsoSettings(req.user.sub, dto);
+    return this.service.upsertSsoSettings(this.tenant(req), dto);
   }
 }

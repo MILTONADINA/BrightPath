@@ -9,7 +9,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { createPasswordSchema } from "@/lib/passwordPolicy";
 import Box from "@mui/material/Box";
+
+const resetPasswordSchema = createPasswordSchema({
+  minLength: 12,
+  preventCommonPasswords: false,
+  preventUserInfo: false,
+});
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -20,19 +27,33 @@ export default function ResetPassword() {
   const [isValidSession, setIsValidSession] = useState(false);
 
   useEffect(() => {
-    // Check if we have a valid recovery session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setIsValidSession(true);
-      } else {
+    let recoveryAuthorized = false;
+    let rejectionTimer: ReturnType<typeof setTimeout> | undefined;
+    const rejectOrdinarySession = () => {
+      rejectionTimer = setTimeout(() => {
+        if (recoveryAuthorized) return;
         toast({
           title: "Invalid Reset Link",
-          description: "This password reset link is invalid or has expired",
+          description: "A verified password-recovery link is required",
           variant: "destructive"
         });
         navigate("/auth");
+      }, 0);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        recoveryAuthorized = true;
+        if (rejectionTimer) clearTimeout(rejectionTimer);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setIsValidSession(true);
+      } else if (event === "INITIAL_SESSION" || event === "SIGNED_OUT") {
+        rejectOrdinarySession();
       }
     });
+    return () => {
+      if (rejectionTimer) clearTimeout(rejectionTimer);
+      subscription.unsubscribe();
+    };
   }, [navigate, toast]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -40,6 +61,7 @@ export default function ResetPassword() {
     setIsLoading(true);
 
     try {
+      if (!isValidSession) throw new Error("Password recovery is not authorized");
       // Validate passwords match
       if (newPassword !== confirmPassword) {
         toast({
@@ -50,36 +72,11 @@ export default function ResetPassword() {
         return;
       }
 
-      // Enforce strong password policy
-      const passwordErrors: string[] = [];
-      const passwordChecks = {
-        length: newPassword.length >= 10,
-        uppercase: /[A-Z]/.test(newPassword),
-        lowercase: /[a-z]/.test(newPassword),
-        number: /\d/.test(newPassword),
-        special: /[!@#$%^&*(),.?":{}|<>]/.test(newPassword)
-      };
-
-      if (!passwordChecks.length) {
-        passwordErrors.push('✗ At least 10 characters');
-      }
-      if (!passwordChecks.uppercase) {
-        passwordErrors.push('✗ One uppercase letter (A-Z)');
-      }
-      if (!passwordChecks.lowercase) {
-        passwordErrors.push('✗ One lowercase letter (a-z)');
-      }
-      if (!passwordChecks.number) {
-        passwordErrors.push('✗ One number (0-9)');
-      }
-      if (!passwordChecks.special) {
-        passwordErrors.push('✗ One special character (!@#$%^&*)');
-      }
-
-      if (passwordErrors.length > 0) {
+      const passwordResult = resetPasswordSchema.safeParse(newPassword);
+      if (!passwordResult.success) {
         toast({
           title: "Password Requirements Not Met",
-          description: passwordErrors.join('\n'),
+          description: passwordResult.error.issues.map((issue) => `✗ ${issue.message}`).join('\n'),
           variant: "destructive"
         });
         return;
@@ -141,7 +138,7 @@ export default function ResetPassword() {
               <Box sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 }, color: 'text.secondary' }}>
                 <Box component="p" sx={{ fontWeight: 500 }}>Password must contain:</Box>
                 <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, ml: 2, listStyleType: 'disc' }}>
-                  <li>At least 10 characters</li>
+                  <li>At least 12 characters</li>
                   <li>One uppercase letter (A-Z)</li>
                   <li>One lowercase letter (a-z)</li>
                   <li>One number (0-9)</li>

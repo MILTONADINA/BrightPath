@@ -912,7 +912,7 @@ describe('StudentsService', () => {
       );
     });
 
-    it('PII clamp: detail guardian include projects only display fields, omits national_id / address / etc', async () => {
+    it('PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
@@ -925,8 +925,12 @@ describe('StudentsService', () => {
       await service.findOne('s-1', 'user-1');
 
       const arg = mockPrismaService.students.findFirst.mock.calls[0][0];
+      expect(arg.include).toBeUndefined();
+      expect(arg.select).toBeDefined();
+      expect(arg.select.id).toBe(true);
+      expect(arg.select.notes).toBeUndefined();
       // The guardian relation is a narrow select, never a bare include.
-      const sg = arg.include.student_guardians as {
+      const sg = arg.select.student_guardians as {
         include?: unknown;
         select: { guardians: { select: Record<string, unknown> } };
       };

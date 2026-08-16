@@ -5,7 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { STUDENTS_LIST_SELECT } from './students-list-select';
-import { STUDENT_GUARDIANS_DETAIL_INCLUDE } from './student-guardians-detail-include';
+import { STUDENT_DETAIL_SELECT } from './student-detail-select';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
 import { transitionStudentStatus } from './student-status-transition.helper';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
@@ -92,16 +92,9 @@ export class StudentsCoreService {
 
     const student = await this.prisma.students.findFirst({
       where: { id, tenant_id: user.tenant_id, deleted_at: null },
-      include: {
-        // Medical PII excluded (served via /medical-records). Guardian PII clamp
-        // (HIGH): STUDENT_GUARDIANS_DETAIL_INCLUDE — bare `guardians:true` leaked
-        // national_id/address to TEACHER/PARENT.
-        student_guardians: STUDENT_GUARDIANS_DETAIL_INCLUDE,
-        student_enrollments: {
-          where: { deleted_at: null },
-          include: { class_sections: { include: { classes: true } } },
-        },
-      },
+      // Explicit scalar allowlist: medical data belongs behind
+      // /medical-records, so legacy students.notes can never escape here.
+      select: STUDENT_DETAIL_SELECT,
     });
 
     if (!student)

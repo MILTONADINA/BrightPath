@@ -41,7 +41,11 @@ export class StudentsMutationsService {
     return d;
   }
 
-  async create(data: CreateStudentDto, userId: string) {
+  async create(
+    data: CreateStudentDto,
+    userId: string,
+    options: { profileId?: string; currentStatus?: string } = {},
+  ) {
     // SECURITY: tenant_id/organization_id are ALWAYS derived from the
     // authenticated caller's profile. Any client-supplied value on the DTO is
     // ignored so a caller can never create a student under another tenant.
@@ -58,14 +62,8 @@ export class StudentsMutationsService {
         'Tenant ID is required to create student',
       );
 
-    // PLAN CAP NOT ENFORCED HERE — deliberately reverted 2026-07-26.
-    // Enforcing against tenants.max_students bricks enrolment: that column is
-    // `Int? @default(100)` (schema.prisma model tenants), so EVERY tenant
-    // carries a 100 cap by schema default, not by plan decision. A 900-student
-    // secondary school could not enrol student #101. There is no trustworthy
-    // per-tenant limit today — plan_catalog exposes only an unstructured
-    // `features Json?` with no student limit — so the cap source is a product
-    // decision, not an audit fix. See docs/audit/MEGA_SWEEP_BACKLOG.md.
+    // No student cap is enforced here: the schema's max_students default is
+    // not an authoritative plan entitlement.
 
     const org = await this.prisma.organizations.findFirst({
       where: { tenant_id },
@@ -124,6 +122,10 @@ export class StudentsMutationsService {
             enrollment_date: enrollmentDate,
             tenant_id,
             organization_id,
+            profile_id: options.profileId ?? null,
+            ...(options.currentStatus && {
+              current_status: options.currentStatus,
+            }),
           },
         });
 

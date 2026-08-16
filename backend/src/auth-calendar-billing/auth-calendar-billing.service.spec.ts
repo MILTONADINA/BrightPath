@@ -7,6 +7,7 @@ describe('AuthCalendarBillingService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     tenants: { findUnique: jest.Mock };
+    country_presets: { findUnique: jest.Mock };
     plan_instances: { findFirst: jest.Mock };
     plan_definitions: { findUnique: jest.Mock };
     plan_catalog: { findUnique: jest.Mock };
@@ -16,6 +17,7 @@ describe('AuthCalendarBillingService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       tenants: { findUnique: jest.fn() },
+      country_presets: { findUnique: jest.fn() },
       plan_instances: { findFirst: jest.fn() },
       plan_definitions: { findUnique: jest.fn() },
       plan_catalog: { findUnique: jest.fn() },
@@ -27,6 +29,9 @@ describe('AuthCalendarBillingService', () => {
       ],
     }).compile();
     service = module.get(AuthCalendarBillingService);
+    prisma.country_presets.findUnique.mockResolvedValue({
+      academic_year_start: 1,
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -106,6 +111,35 @@ describe('AuthCalendarBillingService', () => {
       });
     });
 
+    it('uses the canonical country preset when no tenant override exists', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({
+        ...baseTenant,
+        country_code: 'UG',
+      });
+      prisma.country_presets.findUnique.mockResolvedValue({
+        academic_year_start: 2,
+      });
+
+      const result = await service.getCalendarSettings('t-1');
+
+      expect(result?.academic_year_start_month).toBe(2);
+      expect(prisma.country_presets.findUnique).toHaveBeenCalledWith({
+        where: { id: 'UG' },
+        select: { academic_year_start: true },
+      });
+    });
+
+    it('falls back globally only when the country has no preset', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({
+        ...baseTenant,
+        country_code: 'ZZ',
+      });
+      prisma.country_presets.findUnique.mockResolvedValue(null);
+      expect(
+        (await service.getCalendarSettings('t-1'))?.academic_year_start_month,
+      ).toBe(1);
+    });
+
     it('applies calendar overrides from tenants.settings', async () => {
       prisma.tenants.findUnique.mockResolvedValue({
         ...baseTenant,
@@ -121,6 +155,7 @@ describe('AuthCalendarBillingService', () => {
       expect(result?.weekend_days).toEqual([5, 6]);
       expect(result?.work_week_start).toBe(0);
       expect(result?.academic_year_start_month).toBe(9);
+      expect(prisma.country_presets.findUnique).not.toHaveBeenCalled();
     });
 
     it('ignores a non-object settings blob', async () => {

@@ -15,7 +15,7 @@ import { useUsageTracking } from "@/hooks/useUsageTracking";
 
 import Box from "@mui/material/Box";
 
-interface UsageData { seats_used?: number; staff_count?: number; sms_sent?: number; whatsapp_sent?: number; storage_used_mb?: number; storage_gb?: number; api_calls?: number }
+interface UsageData { seats_used?: number; staff_count?: number; sms_sent?: number; whatsapp_sent?: number; storage_gb?: number; api_calls?: number }
 
 export default function UsageTrackingDashboard() {
 

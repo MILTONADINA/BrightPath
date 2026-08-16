@@ -14,7 +14,12 @@ describe('AssetsService', () => {
 
   const userId = 'user-1';
   const tenantId = 'tenant-1';
-  const profileWithTenant = { id: userId, tenant_id: tenantId };
+  const profileWithTenant = {
+    id: userId,
+    tenant_id: tenantId,
+    organization_id: 'org-1',
+    status: 'active',
+  };
   const profileNoTenant = { id: userId, tenant_id: null };
 
   const mockTx = {
@@ -478,15 +483,16 @@ describe('AssetsService', () => {
       expect(callData.condition).toBe('good');
     });
 
-    it('resolves organization_id from the tenant when the client omits it', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(
-        profileWithTenant,
-      );
+    it("resolves an omitted organization_id from the caller's active profile", async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        ...profileWithTenant,
+        organization_id: 'caller-org',
+      });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-resolved',
+        id: 'caller-org',
       });
       mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-org' });
 
@@ -496,8 +502,33 @@ describe('AssetsService', () => {
       );
 
       const callData = mockPrismaService.assets.create.mock.calls[0][0].data;
-      // Never the nil-UUID sentinel — the caller's own tenant org is used.
-      expect(callData.organization_id).toBe('org-resolved');
+      expect(callData.organization_id).toBe('caller-org');
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'caller-org',
+          tenant_id: tenantId,
+          is_active: true,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('rejects an ambiguous omission when the caller has no active organization', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        ...profileWithTenant,
+        organization_id: null,
+      });
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+
+      await expect(
+        service.create(
+          { asset_name: 'Ambiguous Asset', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toThrow('organization_id is required');
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException when asset_category_id is missing', async () => {
@@ -523,7 +554,7 @@ describe('AssetsService', () => {
           { asset_name: 'Chair', asset_category_id: 'cat-1' } as any,
           userId,
         ),
-      ).rejects.toThrow('No organization exists for this tenant');
+      ).rejects.toThrow('Caller organization is not active');
       expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
     });
 

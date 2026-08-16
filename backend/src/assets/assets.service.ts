@@ -75,7 +75,7 @@ export class AssetsService {
     const orgId = assetData.organization_id as string | undefined;
 
     // R21-01: validate supplied FKs are in-tenant + resolve required org FK.
-    const fks = await assertAndResolveAssetFks(this.prisma, tenantId, {
+    const fks = await assertAndResolveAssetFks(this.prisma, tenantId, userId, {
       asset_category_id: categoryId,
       organization_id: orgId,
     });

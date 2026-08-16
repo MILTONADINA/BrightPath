@@ -144,17 +144,17 @@ export default function UsageDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {((currentUsage?.storage_used_mb || 0) / 1024).toFixed(1)} GB
+              {(currentUsage?.storage_gb || 0).toFixed(1)} GB
             </Box>
             <Progress
               value={usagePercent(
-                (currentUsage?.storage_used_mb || 0) / 1024,
+                currentUsage?.storage_gb || 0,
                 limits.storage_gb
               )}
               sx={{ mt: 1 }}
             />
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {((currentUsage?.storage_used_mb || 0) / 1024).toFixed(1)} of{" "}
+              {(currentUsage?.storage_gb || 0).toFixed(1)} of{" "}
               {limits.storage_gb} GB
             </Box>
           </CardContent>

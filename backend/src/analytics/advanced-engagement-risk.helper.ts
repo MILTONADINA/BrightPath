@@ -117,7 +117,9 @@ export async function scanAtRiskStudents(
           deleted_at: null,
           student_id: { in: studentIds },
         },
-        _avg: { marks_obtained: true },
+        // `percentage` is generated per grade from marks/max_marks. Averaging
+        // raw marks would compare unlike 20-, 50-, and 100-mark scales.
+        _avg: { percentage: true },
       }),
       prisma.attendance_entries.groupBy({
         by: ['student_id', 'status'],
@@ -126,7 +128,15 @@ export async function scanAtRiskStudents(
       }),
     ]);
 
-    const flagged = computeAtRiskStudents(students, gradeAgg, attendanceAgg);
+    const normalizedGradeAgg = gradeAgg.map((row) => ({
+      student_id: row.student_id,
+      _avg: { marks_obtained: row._avg.percentage },
+    }));
+    const flagged = computeAtRiskStudents(
+      students,
+      normalizedGradeAgg,
+      attendanceAgg,
+    );
     totalAtRisk += flagged.length;
 
     // Keep only the worst `limit` seen so far — the working set never grows

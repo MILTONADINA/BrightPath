@@ -727,10 +727,10 @@ describe('StatsService', () => {
     it('returns REAL tenant-scoped aggregates, not fabricated zeros', async () => {
       mockPrismaService.students.count.mockResolvedValue(50);
       mockPrismaService.profiles.count.mockResolvedValue(15);
-      // sms (first aggregate call) then whatsapp (second) from broadcast_logs
-      mockPrismaService.broadcast_logs.aggregate
-        .mockResolvedValueOnce({ _sum: { sent_count: 1234 } })
-        .mockResolvedValueOnce({ _sum: { sent_count: 567 } });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { counter_key: 'sms_sent', count_value: BigInt(1234) },
+        { counter_key: 'whatsapp_messages', count_value: BigInt(567) },
+      ]);
       // 256 MiB of stored files
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: BigInt(256 * 1024 * 1024) },
@@ -738,37 +738,26 @@ describe('StatsService', () => {
 
       const result = await service.calculateRealTimeUsage('user-1');
 
-      expect(result).toEqual({
-        seats_used: 50,
-        staff_count: 15,
-        sms_sent: 1234,
-        whatsapp_sent: 567,
-        storage_used_mb: 256,
-        // no faithful source — honestly null, never a fake 0
-        api_calls: null,
-      });
+      expect(result).toEqual(
+        expect.objectContaining({
+          seats_used: 50,
+          staff_count: 15,
+          sms_sent: 1234,
+          whatsapp_sent: 567,
+          storage_gb: 0.25,
+          periodStart: expect.any(String),
+          periodEnd: expect.any(String),
+          // no faithful source — honestly null, never a fake 0
+          api_calls: null,
+        }),
+      );
 
-      // sms_sent / whatsapp_sent come from broadcast_logs.sent_count, scoped to
-      // the tenant and the current billing period, split by channel.
-      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            broadcast_type: 'sms',
-            sent_at: { gte: expect.any(Date) },
-          }),
-          _sum: { sent_count: true },
-        }),
-      );
-      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            broadcast_type: 'whatsapp',
-          }),
-          _sum: { sent_count: true },
-        }),
-      );
+      const [usageSql, ...usageValues] =
+        mockPrismaService.$queryRaw.mock.calls[0];
+      expect(Array.from(usageSql).join('')).toContain('usage_counters');
+      expect(Array.from(usageSql).join('')).toContain('whatsapp_messages');
+      expect(usageValues).toContain('tenant-1');
+      expect(mockPrismaService.broadcast_logs.aggregate).not.toHaveBeenCalled();
       // storage from a SUM of non-deleted file_records.size_bytes.
       expect(mockPrismaService.file_records.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -781,23 +770,23 @@ describe('StatsService', () => {
     it('treats missing aggregate sums as zero (no rows yet)', async () => {
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.profiles.count.mockResolvedValue(0);
-      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
-        _sum: { sent_count: null },
-      });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: null },
       });
 
       const result = await service.calculateRealTimeUsage('user-1');
 
-      expect(result).toEqual({
-        seats_used: 0,
-        staff_count: 0,
-        sms_sent: 0,
-        whatsapp_sent: 0,
-        storage_used_mb: 0,
-        api_calls: null,
-      });
+      expect(result).toEqual(
+        expect.objectContaining({
+          seats_used: 0,
+          staff_count: 0,
+          sms_sent: 0,
+          whatsapp_sent: 0,
+          storage_gb: 0,
+          api_calls: null,
+        }),
+      );
     });
 
     it('anchors the monthly SMS/WhatsApp window to the TENANT-LOCAL month start', async () => {
@@ -809,17 +798,14 @@ describe('StatsService', () => {
       });
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.profiles.count.mockResolvedValue(0);
-      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
-        _sum: { sent_count: null },
-      });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: null },
       });
 
-      await service.calculateRealTimeUsage('user-1');
+      const usage = await service.calculateRealTimeUsage('user-1');
 
-      const periodStart = mockPrismaService.broadcast_logs.aggregate.mock
-        .calls[0][0].where.sent_at.gte as Date;
+      const periodStart = new Date(usage.periodStart);
       // Formatted in the tenant tz it must land on the 1st at 00:00 local.
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Africa/Nairobi',
@@ -832,6 +818,21 @@ describe('StatsService', () => {
       expect(part('day')).toBe('01');
       expect(['00', '24']).toContain(part('hour')); // midnight (h23 or h24)
       expect(part('minute')).toBe('00');
+    });
+
+    it('fails distinctly when the canonical message meter cannot be read', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.profiles.count.mockResolvedValue(0);
+      mockPrismaService.file_records.aggregate.mockResolvedValue({
+        _sum: { size_bytes: null },
+      });
+      mockPrismaService.$queryRaw.mockRejectedValueOnce(
+        new Error('usage-meter-offline'),
+      );
+
+      await expect(service.calculateRealTimeUsage('user-1')).rejects.toThrow(
+        'usage-meter-offline',
+      );
     });
   });
 

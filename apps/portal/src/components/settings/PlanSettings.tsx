@@ -204,11 +204,11 @@ export function PlanSettings() {
                   <StorageIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>Storage</span>
                 </Box>
-                <Box component="span" sx={{ color: getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)) >= 90 ? 'error.main' : getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
-                  {((Number(typedUsage?.storage_used_mb) || 0) / 1024).toFixed(2)} GB / {Number(p.storage_gb || 0)} GB
+                <Box component="span" sx={{ color: getUsagePercentage(Number(typedUsage?.storage_gb) || 0, Number(p.storage_gb || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(typedUsage?.storage_gb) || 0, Number(p.storage_gb || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
+                  {(Number(typedUsage?.storage_gb) || 0).toFixed(2)} GB / {Number(p.storage_gb || 0)} GB
                 </Box>
               </Box>
-              <Progress value={getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0))} />
+              <Progress value={getUsagePercentage(Number(typedUsage?.storage_gb) || 0, Number(p.storage_gb || 0))} />
             </Box>
           )}
 

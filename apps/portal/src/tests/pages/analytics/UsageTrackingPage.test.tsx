@@ -46,6 +46,8 @@ describe('UsageTrackingPage', () => {
       currentUsage: {
         seats_used: 11, staff_count: 22, sms_sent: 33, whatsapp_sent: 44,
         storage_gb: 5.5, api_calls: 70901,
+        periodStart: '2026-08-01T00:00:00.000Z',
+        periodEnd: '2026-08-31T23:59:59.999Z',
       },
       isLoading: false, error: null, refetch: vi.fn(),
     });
@@ -92,6 +94,9 @@ describe('UsageTrackingPage', () => {
     expect(screen.getAllByText('70901')).toHaveLength(2);
     expect(screen.getAllByText('11')).toHaveLength(2);
     expect(screen.getAllByText('5.50 GB')).toHaveLength(2);
+    expect(screen.getByText('SMS Messages Month to date')).toBeTruthy();
+    expect(screen.getByText('WhatsApp Messages Month to date')).toBeTruthy();
+    expect(screen.queryByText(/Messages Today/)).toBeNull();
   });
 
   it('shows an error and no usage metrics when the query fails', () => {

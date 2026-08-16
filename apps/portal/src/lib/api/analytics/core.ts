@@ -72,8 +72,9 @@ export interface UsageData {
     staff_count?: number;
     sms_sent?: number;
     whatsapp_sent?: number;
-    storage_used_mb?: number;
     storage_gb?: number;
+    periodStart?: string;
+    periodEnd?: string;
     // null = the backend does not track per-tenant API calls (honest "not tracked")
     api_calls?: number | null;
 }

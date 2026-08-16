@@ -30,52 +30,56 @@ export class UsageMetricsService {
       tz,
       new Date(`${localMonth}-01T12:00:00Z`),
     );
+    const [year, month] = localMonth.split('-').map(Number);
+    const nextMonthStart = tenantDayStartUtc(
+      tz,
+      new Date(Date.UTC(year, month, 1, 12)),
+    );
+    const periodEnd = new Date(nextMonthStart.getTime() - 1);
 
-    const [seats, staffCount, smsAgg, whatsappAgg, storageAgg] =
-      await Promise.all([
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            current_status: 'active',
-          },
-        }),
-        this.prisma.profiles.count({
-          where: { tenant_id: tenantId, status: 'active' },
-        }),
-        // sms_sent / whatsapp_sent: real per-channel tally from broadcast_logs
-        // (broadcast_type discriminates channel; sent_count is the delivered
-        // tally) over the current billing period.
-        this.prisma.broadcast_logs.aggregate({
-          where: {
-            tenant_id: tenantId,
-            broadcast_type: 'sms',
-            sent_at: { gte: periodStart },
-          },
-          _sum: { sent_count: true },
-        }),
-        this.prisma.broadcast_logs.aggregate({
-          where: {
-            tenant_id: tenantId,
-            broadcast_type: 'whatsapp',
-            sent_at: { gte: periodStart },
-          },
-          _sum: { sent_count: true },
-        }),
-        // storage_used_mb: cumulative SUM of non-deleted uploaded file sizes.
-        this.prisma.file_records.aggregate({
-          where: { tenant_id: tenantId, deleted_at: null },
-          _sum: { size_bytes: true },
-        }),
-      ]);
+    const [seats, staffCount, messageUsage, storageAgg] = await Promise.all([
+      this.prisma.students.count({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
+      }),
+      this.prisma.profiles.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
+      // The entitlement meter is canonical. SMS log writes are best-effort,
+      // and WhatsApp never writes broadcast_logs, so logs cannot be used as
+      // quota counters. A read error deliberately rejects the endpoint.
+      this.prisma.$queryRaw<
+        Array<{ counter_key: string; count_value: bigint | number }>
+      >`
+          SELECT counter_key, count_value
+          FROM usage_counters
+          WHERE tenant_id = ${tenantId}::uuid
+            AND counter_key IN ('sms_sent', 'whatsapp_messages')
+            AND period_start <= NOW()
+            AND (period_end IS NULL OR period_end >= NOW())
+        `,
+      // storage_gb: cumulative SUM of non-deleted uploaded file sizes.
+      this.prisma.file_records.aggregate({
+        where: { tenant_id: tenantId, deleted_at: null },
+        _sum: { size_bytes: true },
+      }),
+    ]);
 
     const storageBytes = Number(storageAgg._sum.size_bytes ?? 0);
+    const counters = new Map(
+      messageUsage.map((row) => [row.counter_key, Number(row.count_value)]),
+    );
     return {
       seats_used: seats,
       staff_count: staffCount,
-      sms_sent: smsAgg._sum.sent_count ?? 0,
-      whatsapp_sent: whatsappAgg._sum.sent_count ?? 0,
-      storage_used_mb: Math.round(storageBytes / (1024 * 1024)),
+      sms_sent: counters.get('sms_sent') ?? 0,
+      whatsapp_sent: counters.get('whatsapp_messages') ?? 0,
+      storage_gb: storageBytes / 1024 ** 3,
+      periodStart: periodStart.toISOString(),
+      periodEnd: periodEnd.toISOString(),
       // api_calls: no faithful tenant-scoped source. audit_logs records only
       // auditable mutations/security events, not raw API calls, so emitting a
       // count here would misrepresent usage. Reported as null ("not tracked").

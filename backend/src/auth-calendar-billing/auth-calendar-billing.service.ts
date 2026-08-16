@@ -88,13 +88,21 @@ export class AuthCalendarBillingService {
     if (!tenant) return null;
 
     const cal = this.extractCalendarOverrides(tenant.settings);
+    const preset =
+      cal.academic_year_start_month === undefined
+        ? await this.prisma.country_presets.findUnique({
+            where: { id: tenant.country_code },
+            select: { academic_year_start: true },
+          })
+        : null;
     return {
       id: tenant.id,
       tenant_id: tenant.id,
       country_code: tenant.country_code,
       weekend_days: cal.weekend_days ?? [0, 6],
       work_week_start: cal.work_week_start ?? 1,
-      academic_year_start_month: cal.academic_year_start_month ?? 1,
+      academic_year_start_month:
+        cal.academic_year_start_month ?? preset?.academic_year_start ?? 1,
       created_at: tenant.created_at.toISOString(),
       updated_at: tenant.updated_at.toISOString(),
     };

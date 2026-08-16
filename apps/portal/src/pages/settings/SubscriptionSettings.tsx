@@ -43,11 +43,9 @@ export default function SubscriptionSettings() {
     sms_sent?: number;
     whatsapp_sent?: number;
     storage_gb?: number;
-    storage_used_mb?: number;
   };
   const messagesSent = (usage.sms_sent ?? 0) + (usage.whatsapp_sent ?? 0);
-  const storageGb =
-    usage.storage_gb ?? (usage.storage_used_mb != null ? usage.storage_used_mb / 1024 : 0);
+  const storageGb = usage.storage_gb ?? 0;
 
   const messagesLimit = limitFor("messages") ?? limitFor("sms");
   const storageLimit = limitFor("storage_gb") ?? limitFor("storage");

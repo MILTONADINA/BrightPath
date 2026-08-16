@@ -22,6 +22,10 @@ describe('AttendanceBulkService', () => {
       class_subjects: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+      },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
       // and student is in-tenant first. Default: all owned (echo back the ids).
       attendance_records: {
@@ -378,8 +382,12 @@ describe('AttendanceBulkService', () => {
 
     it('ALLOWS a plain teacher who is the class_teacher of the section', async () => {
       recordInClass1();
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-teacher-tag' });
+      prisma.classes.findFirst.mockResolvedValue({
+        class_teacher_id: 'staff-teacher-tag',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
-        { id: 'sec-1', class_teacher_id: 'teacher-1' }, // caller owns the class
+        { id: 'sec-1', class_teacher_id: 'staff-teacher-tag' },
       ]);
       // s1 is enrolled — the direct path now also runs the enrolment gate.
       prisma.student_enrollments.findMany.mockResolvedValue([

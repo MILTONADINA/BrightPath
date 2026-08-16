@@ -18,10 +18,9 @@ const PRIVILEGED_ATTENDANCE_ROLES = [
 
 /**
  * Object-level authorization for bulk attendance marking. A plain TEACHER may
- * only mark attendance for a class they are ASSIGNED to — either a section's
- * class_teacher or a subject teacher in one of its sections. Privileged roles
- * bypass. Mirrors GradesOwnershipService.assertCanImport; without it any teacher
- * could overwrite another teacher's class and fire false parent absence alerts.
+ * only mark attendance for a class they are ASSIGNED to — either the class's
+ * staff-backed homeroom teacher, a legacy section's staff-backed class teacher,
+ * or a subject teacher in one of its sections. Privileged roles bypass.
  */
 export async function assertCanMarkClass(
   prisma: PrismaService,
@@ -33,12 +32,32 @@ export async function assertCanMarkClass(
   if ((roles ?? []).some((r) => PRIVILEGED_ATTENDANCE_ROLES.includes(r))) {
     return;
   }
-  const sections = await prisma.class_sections.findMany({
-    where: { class_id: classId, tenant_id: tenantId },
-    select: { id: true, class_teacher_id: true },
-    take: 200,
-  });
-  if (sections.some((s) => s.class_teacher_id === userId)) return;
+  const [staff, assignedClass, sections] = await Promise.all([
+    prisma.staff.findFirst({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        OR: [{ user_id: userId }, { profile_id: userId }],
+      },
+      select: { id: true },
+    }),
+    prisma.classes.findFirst({
+      where: { id: classId, tenant_id: tenantId },
+      select: { class_teacher_id: true },
+    }),
+    prisma.class_sections.findMany({
+      where: { class_id: classId, tenant_id: tenantId },
+      select: { id: true, class_teacher_id: true },
+      take: 200,
+    }),
+  ]);
+  if (
+    staff &&
+    (assignedClass?.class_teacher_id === staff.id ||
+      sections.some((section) => section.class_teacher_id === staff.id))
+  ) {
+    return;
+  }
   const sectionIds = sections.map((s) => s.id);
   const teaches = sectionIds.length
     ? await prisma.class_subjects.findFirst({

@@ -4,10 +4,14 @@ import { assertCanMarkClass } from './attendance-class-ownership.helper';
 describe('assertCanMarkClass', () => {
   function mockPrisma(over: Record<string, unknown> = {}) {
     return {
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+      },
       class_sections: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'homeroom' }]),
+          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: null }]),
       },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       ...over,
@@ -20,9 +24,54 @@ describe('assertCanMarkClass', () => {
     expect((prisma as any).class_sections.findMany).not.toHaveBeenCalled();
   });
 
-  it('the class homeroom teacher may mark', async () => {
-    const prisma = mockPrisma();
-    await assertCanMarkClass(prisma, 'homeroom', 'c-1', 't-1', ['teacher']);
+  it('the canonical homeroom teacher may mark when auth and staff UUIDs differ', async () => {
+    const prisma = mockPrisma({
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-homeroom-tag' }),
+      },
+      classes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: 'staff-homeroom-tag' }),
+      },
+    });
+    await assertCanMarkClass(
+      prisma,
+      'auth-user-different-tag',
+      'class-tag',
+      'tenant-tag',
+      ['teacher'],
+    );
+    expect((prisma as any).staff.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 'tenant-tag',
+        deleted_at: null,
+        OR: [
+          { user_id: 'auth-user-different-tag' },
+          { profile_id: 'auth-user-different-tag' },
+        ],
+      },
+      select: { id: true },
+    });
+    expect((prisma as any).class_subjects.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('preserves a legacy section assignment stored as the resolved staff UUID', async () => {
+    const prisma = mockPrisma({
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-legacy-tag' }) },
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'section-tag', class_teacher_id: 'staff-legacy-tag' },
+        ]),
+      },
+    });
+    await assertCanMarkClass(
+      prisma,
+      'auth-user-other-tag',
+      'class-tag',
+      'tenant-tag',
+      ['teacher'],
+    );
   });
 
   it('a subject teacher of a section may mark', async () => {
@@ -57,12 +106,13 @@ describe('assertCanMarkClass', () => {
 
   it('R76: a plain HOD who DOES homeroom the class may still mark', async () => {
     const prisma = mockPrisma({
-      class_sections: {
-        findMany: jest
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-hod-tag' }) },
+      classes: {
+        findFirst: jest
           .fn()
-          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'sci-hod' }]),
+          .mockResolvedValue({ class_teacher_id: 'staff-hod-tag' }),
       },
     });
-    await assertCanMarkClass(prisma, 'sci-hod', 'c-1', 't-1', ['hod']);
+    await assertCanMarkClass(prisma, 'auth-hod-tag', 'c-1', 't-1', ['hod']);
   });
 });

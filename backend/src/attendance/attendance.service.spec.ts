@@ -78,8 +78,11 @@ describe('AttendanceService', () => {
     class_subjects: {
       findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
     },
+    staff: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     classes: {
-      findFirst: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
     },
     class_enrollments: {
       findMany: jest.fn(),
@@ -222,6 +225,10 @@ describe('AttendanceService', () => {
       // Restore the shared assertCanMarkClass mocks these tests override so they
       // do not leak (clearAllMocks keeps implementations).
       afterEach(() => {
+        mockPrismaService.staff.findFirst.mockResolvedValue(null);
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          class_teacher_id: null,
+        });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1' },
         ]);
@@ -375,6 +382,12 @@ describe('AttendanceService', () => {
       // clears call data (not implementations), so restore the class-assignment
       // defaults afterward or later markBulkAttendance tests inherit them.
       afterEach(() => {
+        (mockPrismaService as any).staff.findFirst = jest
+          .fn()
+          .mockResolvedValue(null);
+        (mockPrismaService as any).classes.findFirst = jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: null });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
           .mockResolvedValue([{ id: 'sec-1' }]);
@@ -436,9 +449,17 @@ describe('AttendanceService', () => {
       it('ALLOWS an assigned plain teacher (class_teacher of the section)', async () => {
         allowEntryRefs();
         recordInClass1();
+        (mockPrismaService as any).staff.findFirst = jest
+          .fn()
+          .mockResolvedValue({ id: 'staff-teacher-tag' });
+        (mockPrismaService as any).classes.findFirst = jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: 'staff-teacher-tag' });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
-          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'teacher-1' }]);
+          .mockResolvedValue([
+            { id: 'sec-1', class_teacher_id: 'staff-teacher-tag' },
+          ]);
         allowWrite();
 
         const result = await service.upsertEntry(

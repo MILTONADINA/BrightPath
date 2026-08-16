@@ -132,7 +132,17 @@ describe('bulk attendance commit atomicity', () => {
       class_sections: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ id: 'section-1', class_teacher_id: USER }]),
+          .mockResolvedValue([
+            { id: 'section-1', class_teacher_id: 'staff-writer-tag' },
+          ]),
+      },
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-writer-tag' }),
+      },
+      classes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: 'staff-writer-tag' }),
       },
       class_subjects: { findFirst: jest.fn() },
       student_enrollments: {

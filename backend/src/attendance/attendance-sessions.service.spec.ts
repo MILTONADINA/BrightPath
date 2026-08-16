@@ -26,6 +26,9 @@ describe('AttendanceSessionsService', () => {
     class_subjects: {
       findFirst: jest.fn(),
     },
+    staff: {
+      findFirst: jest.fn(),
+    },
     classes: {
       findFirst: jest.fn(),
     },
@@ -42,6 +45,7 @@ describe('AttendanceSessionsService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     prisma.profiles.findMany.mockResolvedValue([]);
     prisma.attendance_records.findFirst.mockResolvedValue(null);
+    prisma.staff.findFirst.mockResolvedValue(null);
     prisma.class_sections.findMany.mockResolvedValue([
       { id: 'sec-1', class_teacher_id: 'user-1' },
     ]);
@@ -158,9 +162,13 @@ describe('AttendanceSessionsService', () => {
         name: 'Home Stream',
         class_id: 'class-home',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-home' });
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-home-tag' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-home',
+        class_teacher_id: 'staff-home-tag',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
-        { id: 'sec-home', class_teacher_id: 'teacher-home' },
+        { id: 'sec-home', class_teacher_id: 'staff-home-tag' },
       ]);
       prisma.attendance_records.create.mockResolvedValue({
         id: 'session-home',
@@ -253,6 +261,9 @@ describe('AttendanceSessionsService', () => {
         class_id: 'class-1',
       });
       prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.class_subjects.findFirst.mockResolvedValue({
+        id: 'subject-assignment-preservation-tag',
+      });
       prisma.attendance_records.create.mockResolvedValue({
         id: 'rec-new',
         date: new Date('2026-03-20T00:00:00Z'),
@@ -294,6 +305,9 @@ describe('AttendanceSessionsService', () => {
         class_id: 'class-1',
       });
       prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.class_subjects.findFirst.mockResolvedValue({
+        id: 'subject-assignment-preservation-tag',
+      });
       prisma.attendance_records.findFirst.mockResolvedValue({
         id: 'rec-existing',
         date: new Date('2026-03-20T00:00:00Z'),

@@ -27,6 +27,10 @@ describe('AttendanceMarkService', () => {
       class_subjects: {
         findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
       },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+      },
       profiles: { findUnique: jest.fn() },
       attendance_records: {
         findUnique: jest.fn(),
@@ -171,8 +175,12 @@ describe('AttendanceMarkService', () => {
 
     it("allows the class's homeroom teacher (class_teacher_id) with no subject row", async () => {
       setupHappyPath();
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-home-tag' });
+      prisma.classes.findFirst.mockResolvedValue({
+        class_teacher_id: 'staff-home-tag',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
-        { id: 'sec-1', class_teacher_id: 'user-1' },
+        { id: 'sec-1', class_teacher_id: 'staff-home-tag' },
       ]);
       prisma.class_subjects.findFirst.mockResolvedValue(null);
       await expect(

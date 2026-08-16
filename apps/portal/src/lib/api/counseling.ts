@@ -7,6 +7,34 @@
 
 import { backendApi } from './backendApi';
 
+interface CounselingPage<T> {
+  data: T[];
+  meta: { hasMore: boolean; nextCursor: string | null };
+}
+
+async function fetchCompleteCounselingList<T>(
+  url: string,
+  params?: Record<string, unknown>,
+  alwaysSendOptions = false,
+): Promise<T[]> {
+  const first = await (alwaysSendOptions || params
+    ? backendApi.get<T[] | CounselingPage<T>>(url, { params })
+    : backendApi.get<T[] | CounselingPage<T>>(url));
+  if (Array.isArray(first.data)) return first.data;
+  const items = [...first.data.data];
+  let meta = first.data.meta;
+  const seen = new Set<string>();
+  while (meta.hasMore && meta.nextCursor && !seen.has(meta.nextCursor)) {
+    seen.add(meta.nextCursor);
+    const next = await backendApi.get<CounselingPage<T>>(url, {
+      params: { ...params, cursor: meta.nextCursor },
+    });
+    items.push(...next.data.data);
+    meta = next.data.meta;
+  }
+  return items;
+}
+
 // ============================================
 // Types
 // ============================================
@@ -49,28 +77,23 @@ export async function fetchCounselingSessions(filters?: {
   startDate?: string;
   endDate?: string;
 }): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>('/counseling/sessions', {
-    params: filters,
-  });
-  return data;
+  return fetchCompleteCounselingList('/counseling/sessions', filters, true);
 }
 
 export async function fetchStudentCounselingHistory(
   studentId: string
 ): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>(
+  return fetchCompleteCounselingList(
     `/counseling/students/${studentId}/history`
   );
-  return data;
 }
 
 export async function fetchUpcomingSessions(
   counselorId: string
 ): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>(
+  return fetchCompleteCounselingList(
     `/counseling/counselors/${counselorId}/upcoming`
   );
-  return data;
 }
 
 // ============================================
@@ -86,7 +109,7 @@ export async function createCounselingSession(
 
 export async function updateCounselingSession(
   id: string,
-  updates: Partial<CounselingSession>
+  updates: Partial<Omit<CounselingSession, 'status'>>
 ): Promise<CounselingSession> {
   const { data } = await backendApi.patch<CounselingSession>(
     `/counseling/sessions/${id}`,
@@ -170,8 +193,7 @@ export interface SchoolCounselingSession {
 export async function fetchSchoolCounselingSessions(
   _schoolId?: string
 ): Promise<SchoolCounselingSession[]> {
-  const { data } = await backendApi.get<SchoolCounselingSession[]>('/counseling/sessions');
-  return data;
+  return fetchCompleteCounselingList('/counseling/sessions');
 }
 
 export async function createSchoolCounselingSession(
@@ -195,9 +217,9 @@ export async function createSchoolCounselingSession(
 
 export async function updateSessionStatus(
   id: string,
-  status: SchoolCounselingSession['status']
+  status: 'completed' | 'cancelled'
 ): Promise<void> {
-  await backendApi.patch(`/counseling/sessions/${id}`, { status });
+  await backendApi.post(`/counseling/sessions/${id}/${status === 'completed' ? 'complete' : 'cancel'}`, {});
 }
 
 // ============================================

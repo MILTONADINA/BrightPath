@@ -52,8 +52,10 @@ describe('CounselingQueriesController', () => {
   });
 
   it('history delegates + audits the PII access', async () => {
-    await controller.history('stu-1', req());
-    expect(service.findByStudent).toHaveBeenCalledWith('t-1', 'stu-1');
+    await controller.history('stu-1', req(), { limit: 25 });
+    expect(service.findByStudent).toHaveBeenCalledWith('t-1', 'stu-1', {
+      limit: 25,
+    });
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
@@ -69,7 +71,7 @@ describe('CounselingQueriesController', () => {
   });
 
   it('upcoming durably audits the PII read before loading the sessions', async () => {
-    await controller.upcoming('c-1', req());
+    await controller.upcoming('c-1', req(), { limit: 25 });
     expect(audit.logAwait).toHaveBeenCalledWith({
       tenantId: 't-1',
       userId: 'u-1',
@@ -78,7 +80,9 @@ describe('CounselingQueriesController', () => {
       resourceId: 'c-1',
       changes: { scope: 'counselor-upcoming' },
     });
-    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-1', {
+      limit: 25,
+    });
     expect(audit.logAwait.mock.invocationCallOrder[0]).toBeLessThan(
       service.upcomingForCounselor.mock.invocationCallOrder[0],
     );
@@ -92,12 +96,14 @@ describe('CounselingQueriesController', () => {
       }),
     );
 
-    const pending = controller.upcoming('c-2', req());
+    const pending = controller.upcoming('c-2', req(), { limit: 50 });
     await Promise.resolve();
     expect(service.upcomingForCounselor).not.toHaveBeenCalled();
     releaseAudit();
     await pending;
-    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-2');
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-2', {
+      limit: 50,
+    });
   });
 
   it('upcoming throws Forbidden without tenant context', async () => {

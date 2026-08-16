@@ -81,7 +81,7 @@ export function useUpdateSessionStatus() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'scheduled' | 'completed' | 'cancelled' | 'no_show' }) => {
+    mutationFn: async ({ id, status }: { id: string; status: 'completed' | 'cancelled' }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "counseling_sessions", id);

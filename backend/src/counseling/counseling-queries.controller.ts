@@ -22,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
+import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
 
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
@@ -55,6 +56,7 @@ export class CounselingQueriesController {
   history(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
+    @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(
@@ -64,7 +66,7 @@ export class CounselingQueriesController {
       'student-history',
       studentId,
     );
-    return this.service.findByStudent(tenantId, studentId);
+    return this.service.findByStudent(tenantId, studentId, page);
   }
 
   @Get('counselors/:counselorId/upcoming')
@@ -74,6 +76,7 @@ export class CounselingQueriesController {
   async upcoming(
     @Param('counselorId', ParseUUIDPipe) counselorId: string,
     @Req() req: Request,
+    @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     // A READ of confidential counseling PII has no mutation row as secondary
@@ -86,6 +89,6 @@ export class CounselingQueriesController {
       resourceId: counselorId,
       changes: { scope: 'counselor-upcoming' },
     });
-    return this.service.upcomingForCounselor(tenantId, counselorId);
+    return this.service.upcomingForCounselor(tenantId, counselorId, page);
   }
 }

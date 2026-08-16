@@ -60,12 +60,15 @@ describe('CounselingController', () => {
   it('findAll forwards every filter and audits the read', async () => {
     await controller.findAll(
       req(),
-      'stu-1',
-      'c-1',
-      'academic',
-      'scheduled',
-      '2026-06-01',
-      '2026-06-30',
+      {
+        studentId: 'stu-1',
+        counselorId: 'c-1',
+        sessionType: 'academic',
+        status: 'scheduled',
+        startDate: '2026-06-01',
+        endDate: '2026-06-30',
+        limit: 25,
+      },
     );
     expect(service.findAll).toHaveBeenCalledWith('t-1', {
       studentId: 'stu-1',
@@ -74,6 +77,7 @@ describe('CounselingController', () => {
       status: 'scheduled',
       startDate: '2026-06-01',
       endDate: '2026-06-30',
+      limit: 25,
     });
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'READ', changes: { scope: 'list' } }),
@@ -87,9 +91,9 @@ describe('CounselingController', () => {
   });
 
   it('update delegates + audits with the resource id', async () => {
-    await controller.update('s-1', { status: 'completed' }, req());
+    await controller.update('s-1', { notes: 'Updated W008' }, req());
     expect(service.update).toHaveBeenCalledWith('t-1', 's-1', {
-      status: 'completed',
+      notes: 'Updated W008',
     });
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'UPDATE', resourceId: 's-1' }),

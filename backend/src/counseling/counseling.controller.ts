@@ -16,7 +16,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CounselingSessionsService } from './counseling-sessions.service';
@@ -27,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
+import { CounselingSessionListQueryDto } from './dto/counseling-page-query.dto';
 
 /** Core counseling-session CRUD. Reads/aggregates live in the queries controller. */
 @ApiTags('Counseling')
@@ -57,29 +57,13 @@ export class CounselingController {
   @Get('sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions (filterable)' })
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({ name: 'counselorId', required: false })
-  @ApiQuery({ name: 'sessionType', required: false })
-  @ApiQuery({ name: 'status', required: false })
   findAll(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('counselorId') counselorId?: string,
-    @Query('sessionType') sessionType?: string,
-    @Query('status') status?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
+    @Query() query: CounselingSessionListQueryDto = new CounselingSessionListQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'READ', 'list');
-    return this.service.findAll(tenantId, {
-      studentId,
-      counselorId,
-      sessionType,
-      status,
-      startDate,
-      endDate,
-    });
+    return this.service.findAll(tenantId, query);
   }
 
   @Patch('sessions/:id')

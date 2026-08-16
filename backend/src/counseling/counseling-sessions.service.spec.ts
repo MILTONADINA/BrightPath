@@ -34,6 +34,7 @@ describe('CounselingSessionsService', () => {
       create: jest.Mock;
       findMany: jest.Mock;
       findFirst: jest.Mock;
+      count: jest.Mock;
       update: jest.Mock;
     };
     students: { findMany: jest.Mock; findFirst: jest.Mock };
@@ -46,6 +47,7 @@ describe('CounselingSessionsService', () => {
         create: jest.fn().mockResolvedValue(row()),
         findMany: jest.fn().mockResolvedValue([row()]),
         findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        count: jest.fn().mockResolvedValue(1),
         update: jest.fn().mockResolvedValue(row()),
       },
       students: {
@@ -127,7 +129,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.counseling_sessions.create).toHaveBeenCalled();
     });
 
-    it('splits a full ISO date into session_date + session_time', async () => {
+    it('converts a full ISO instant to the tenant-local date and time', async () => {
       await service.create(TENANT, {
         student_id: 'stu-1',
         counselor_id: null,
@@ -139,7 +141,7 @@ describe('CounselingSessionsService', () => {
       expect(data.tenant_id).toBe(TENANT);
       expect(data.counselor_id).toBeNull();
       expect(data.session_date.toISOString()).toBe('2026-06-04T00:00:00.000Z');
-      expect(data.session_time.toISOString()).toBe('1970-01-01T14:30:00.000Z');
+      expect(data.session_time.toISOString()).toBe('1970-01-01T17:30:00.000Z');
       expect(data.session_type).toBe('academic');
       expect(data.reason).toBe('Chat'); // derived from notes
       expect(data.confidential).toBe(true);
@@ -216,7 +218,7 @@ describe('CounselingSessionsService', () => {
       ).toEqual({
         tenant_id: TENANT,
       });
-      expect(res[0].student?.first_name).toBe('Ada');
+      expect(res.data[0].student?.first_name).toBe('Ada');
     });
 
     it('supports a start-only date range', async () => {
@@ -236,7 +238,7 @@ describe('CounselingSessionsService', () => {
     it('returns a null student when none matches the join', async () => {
       prisma.students.findMany.mockResolvedValueOnce([]);
       const res = await service.findAll(TENANT);
-      expect(res[0].student).toBeNull();
+      expect(res.data[0].student).toBeNull();
     });
   });
 
@@ -264,7 +266,7 @@ describe('CounselingSessionsService', () => {
     it('throws NotFound when the session is absent', async () => {
       prisma.counseling_sessions.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.update(TENANT, 's-x', { status: 'completed' }),
+        service.update(TENANT, 's-x', { notes: 'No resurrection W008' }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -293,7 +295,7 @@ describe('CounselingSessionsService', () => {
     });
 
     it('skips the staff check when no counselor is in the patch', async () => {
-      await service.update(TENANT, 's-1', { status: 'completed' });
+      await service.update(TENANT, 's-1', { notes: 'Preserved edit W008' });
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
       expect(prisma.counseling_sessions.update).toHaveBeenCalled();
     });
@@ -306,13 +308,12 @@ describe('CounselingSessionsService', () => {
         session_date: '2026-07-01',
         session_time: '08:00',
         follow_up_date: '2026-07-15',
-        status: 'completed',
       });
       const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
       expect(data.session_type).toBe('career');
       expect(data.reason).toBe('New summary');
       expect(data.confidential).toBe(false);
-      expect(data.status).toBe('completed');
+      expect(data).not.toHaveProperty('status');
       expect(data.session_date.toISOString()).toBe('2026-07-01T00:00:00.000Z');
       expect(data.session_time.toISOString()).toBe('1970-01-01T08:00:00.000Z');
       expect(data.follow_up_date.toISOString()).toBe(

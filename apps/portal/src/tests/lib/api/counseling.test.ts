@@ -92,6 +92,35 @@ describe('api/counseling', () => {
     expect(result).toHaveLength(1);
   });
 
+  it('exhausts every advertised counseling page without dropping records', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...sampleSession, id: 'page-tag-W008-100' }],
+          meta: { hasMore: true, nextCursor: 'page-tag-W008-100' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...sampleSession, id: 'page-tag-W008-101' }],
+          meta: { hasMore: false, nextCursor: null },
+        },
+      });
+
+    const result = await fetchStudentCounselingHistory('student-W008');
+
+    expect(result).not.toHaveLength(0);
+    expect(result.map(({ id }) => id)).toEqual([
+      'page-tag-W008-100',
+      'page-tag-W008-101',
+    ]);
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/counseling/students/student-W008/history',
+      { params: { cursor: 'page-tag-W008-100' } },
+    );
+  });
+
   // ---- Mutation Functions ----
 
   it('createCounselingSession calls POST /counseling/sessions', async () => {
@@ -115,10 +144,10 @@ describe('api/counseling', () => {
   });
 
   it('updateCounselingSession calls PATCH /counseling/sessions/:id', async () => {
-    mockPatch.mockResolvedValue({ data: { ...sampleSession, status: 'cancelled' } });
-    const result = await updateCounselingSession('cs1', { status: 'cancelled' });
-    expect(mockPatch).toHaveBeenCalledWith('/counseling/sessions/cs1', { status: 'cancelled' });
-    expect(result.status).toBe('cancelled');
+    mockPatch.mockResolvedValue({ data: { ...sampleSession, notes: 'Edited W008' } });
+    const result = await updateCounselingSession('cs1', { notes: 'Edited W008' });
+    expect(mockPatch).toHaveBeenCalledWith('/counseling/sessions/cs1', { notes: 'Edited W008' });
+    expect(result.notes).toBe('Edited W008');
   });
 
   it('completeSession calls POST /counseling/sessions/:id/complete', async () => {
@@ -195,10 +224,16 @@ describe('api/counseling', () => {
     expect(result.id).toBe('scs2');
   });
 
-  it('updateSessionStatus calls PATCH /counseling/sessions/:id', async () => {
-    mockPatch.mockResolvedValue({});
+  it('updateSessionStatus routes completion through the guarded action', async () => {
     await updateSessionStatus('scs1', 'completed');
-    expect(mockPatch).toHaveBeenCalledWith('/counseling/sessions/scs1', { status: 'completed' });
+    expect(mockPost).toHaveBeenCalledWith('/counseling/sessions/scs1/complete', {});
+    expect(mockPatch).not.toHaveBeenCalled();
+  });
+
+  it('updateSessionStatus routes cancellation through the guarded action', async () => {
+    await updateSessionStatus('scs1', 'cancelled');
+    expect(mockPost).toHaveBeenCalledWith('/counseling/sessions/scs1/cancel', {});
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 
   // ---- Welfare Records ----

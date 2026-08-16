@@ -4,12 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
 import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
+import { counselingSessionPage } from './counseling-session-list.helper';
+import { normalizeCounselingSchedule } from './counseling-session-schedule.helper';
 import {
-  SessionRow,
-  fetchStudentNames,
   toDateOnly,
-  toTime,
-  toSessionResponse,
   composeSession,
   assertSessionExists,
   assertStudentInTenant,
@@ -23,6 +22,8 @@ export interface SessionFilters {
   status?: string;
   startDate?: string;
   endDate?: string;
+  cursor?: string;
+  limit?: number;
 }
 
 /**
@@ -41,29 +42,24 @@ export class CounselingSessionsService {
     return resolveTenantLocalDate(this.prisma, tenantId);
   }
 
-  private async withStudents(tenantId: string, rows: SessionRow[]) {
-    const map = await fetchStudentNames(
-      this.prisma,
-      tenantId,
-      rows.map((r) => r.student_id),
-    );
-    return rows.map((r) => toSessionResponse(r, map.get(r.student_id) ?? null));
-  }
-
   async create(tenantId: string, dto: CounselingCreateSessionDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
-    const dateSource =
-      dto.session_date ?? dto.date ?? (await this.todayLocal(tenantId));
-    const timeSource =
-      dto.session_time ?? (dto.date ? dto.date.slice(11, 19) : undefined);
+    const fallbackDate =
+      dto.session_date || dto.date ? undefined : await this.todayLocal(tenantId);
+    const schedule = await normalizeCounselingSchedule(
+      this.prisma,
+      tenantId,
+      dto,
+      fallbackDate,
+    );
     const data: Prisma.counseling_sessionsUncheckedCreateInput = {
       tenant_id: tenantId,
       student_id: dto.student_id,
       counselor_id: dto.counselor_id ?? null,
-      session_date: toDateOnly(dateSource),
-      session_time: timeSource ? toTime(timeSource) : null,
+      session_date: schedule.sessionDate!,
+      session_time: schedule.sessionTime ?? null,
       session_type: dto.session_type ?? dto.type ?? null,
       duration_minutes: dto.duration_minutes ?? null,
       reason: dto.reason ?? dto.summary ?? dto.notes ?? 'Counseling session',
@@ -93,35 +89,46 @@ export class CounselingSessionsService {
         ...(filters.endDate ? { lte: toDateOnly(filters.endDate) } : {}),
       };
     }
-    const rows = await this.prisma.counseling_sessions.findMany({
+    return counselingSessionPage(
+      this.prisma,
+      tenantId,
       where,
-      orderBy: [{ session_date: 'desc' }, { session_time: 'desc' }],
-      take: 100,
-    });
-    return this.withStudents(tenantId, rows);
+      [{ session_date: 'desc' }, { session_time: 'desc' }, { id: 'desc' }],
+      filters,
+    );
   }
 
-  async findByStudent(tenantId: string, studentId: string) {
-    const rows = await this.prisma.counseling_sessions.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
-      orderBy: [{ session_date: 'desc' }, { session_time: 'desc' }],
-      take: 100,
-    });
-    return this.withStudents(tenantId, rows);
+  async findByStudent(
+    tenantId: string,
+    studentId: string,
+    page: CounselingPageQueryDto = new CounselingPageQueryDto(),
+  ) {
+    return counselingSessionPage(
+      this.prisma,
+      tenantId,
+      { tenant_id: tenantId, student_id: studentId },
+      [{ session_date: 'desc' }, { session_time: 'desc' }, { id: 'desc' }],
+      page,
+    );
   }
 
-  async upcomingForCounselor(tenantId: string, counselorId: string) {
-    const rows = await this.prisma.counseling_sessions.findMany({
-      where: {
+  async upcomingForCounselor(
+    tenantId: string,
+    counselorId: string,
+    page: CounselingPageQueryDto = new CounselingPageQueryDto(),
+  ) {
+    return counselingSessionPage(
+      this.prisma,
+      tenantId,
+      {
         tenant_id: tenantId,
         counselor_id: counselorId,
         status: 'scheduled',
         session_date: { gte: toDateOnly(await this.todayLocal(tenantId)) },
       },
-      orderBy: [{ session_date: 'asc' }, { session_time: 'asc' }],
-      take: 100,
-    });
-    return this.withStudents(tenantId, rows);
+      [{ session_date: 'asc' }, { session_time: 'asc' }, { id: 'asc' }],
+      page,
+    );
   }
 
   async update(tenantId: string, id: string, dto: CounselingUpdateSessionDto) {
@@ -141,13 +148,16 @@ export class CounselingSessionsService {
     set('recommendations', dto.recommendations);
     set('follow_up_required', dto.follow_up_required);
     set('parent_notified', dto.parent_notified);
-    set('status', dto.status);
     set('session_type', dto.session_type ?? dto.type);
     set('reason', dto.reason ?? dto.summary);
     set('confidential', dto.confidential ?? dto.is_confidential);
-    const dateSrc = dto.session_date ?? dto.date;
-    if (dateSrc) data.session_date = toDateOnly(dateSrc);
-    if (dto.session_time) data.session_time = toTime(dto.session_time);
+    const schedule = await normalizeCounselingSchedule(
+      this.prisma,
+      tenantId,
+      dto,
+    );
+    if (schedule.sessionDate) data.session_date = schedule.sessionDate;
+    if (schedule.sessionTime) data.session_time = schedule.sessionTime;
     if (dto.follow_up_date)
       data.follow_up_date = toDateOnly(dto.follow_up_date);
     const row = await this.prisma.counseling_sessions.update({

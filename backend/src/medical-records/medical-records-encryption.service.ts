@@ -3,63 +3,39 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
 import { Prisma } from '@prisma/client';
-
-/** Fields that must be encrypted at rest for PII/medical compliance */
-const ENCRYPTED_FIELDS = [
-  'blood_group',
-  'known_allergies',
-  'current_medications',
-  'insurance_policy_number',
-  'genotype',
-] as const;
+import {
+  decryptMedicalRecord,
+  encryptMedicalRecord,
+  migrateMedicalEncryptionEnvelopes,
+} from './medical-records-crypto.helper';
 
 /**
  * MedicalRecordsEncryptionService — create/getEmergency + encryption helpers split
  * from MedicalRecordsService.
  */
 @Injectable()
-export class MedicalRecordsEncryptionService {
+export class MedicalRecordsEncryptionService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private encryption: EncryptionService,
   ) {}
 
+  async onModuleInit() {
+    await migrateMedicalEncryptionEnvelopes(this.prisma, this.encryption);
+  }
+
   encryptRecord<T extends Record<string, any>>(data: T): T {
-    const result = { ...data } as Record<string, any>;
-    for (const field of ENCRYPTED_FIELDS) {
-      if (
-        result[field] !== undefined &&
-        result[field] !== null &&
-        result[field] !== ''
-      ) {
-        result[field] = this.encryption.encrypt(String(result[field]));
-      }
-    }
-    return result as T;
+    return encryptMedicalRecord(data, this.encryption);
   }
 
   decryptRecord<T extends Record<string, any>>(record: T): T {
-    if (!record) return record;
-    const result = { ...record } as Record<string, any>;
-    for (const field of ENCRYPTED_FIELDS) {
-      if (
-        result[field] !== undefined &&
-        result[field] !== null &&
-        result[field] !== ''
-      ) {
-        try {
-          result[field] = this.encryption.decrypt(String(result[field]));
-        } catch {
-          // Legacy unencrypted data — leave as-is
-        }
-      }
-    }
-    return result as T;
+    return decryptMedicalRecord(record, this.encryption);
   }
 
   async create(createDto: CreateMedicalRecordDto) {
@@ -84,43 +60,46 @@ export class MedicalRecordsEncryptionService {
       );
     }
 
-    const existing = await this.prisma.student_medical_records.findFirst({
-      where: {
-        student_id: createDto.student_id,
-        tenant_id: tenantId,
-      },
-    });
-    if (existing) {
-      throw new ForbiddenException(
-        'Medical record already exists for this student',
+    return this.prisma.$transaction(async (tx) => {
+      const [lockedStudent] = await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`
+          SELECT id FROM public.students
+          WHERE id = ${createDto.student_id}::uuid
+            AND tenant_id = ${tenantId}::uuid
+            AND deleted_at IS NULL
+          FOR UPDATE
+        `,
       );
-    }
-
-    const { student_id, ...medicalData } = createDto;
-
-    const prismaData: Prisma.student_medical_recordsUncheckedCreateInput = {
-      student_id,
-      tenant_id: tenantId,
-      blood_group: medicalData.blood_group,
-      genotype: medicalData.genotype,
-      known_allergies: medicalData.known_allergies,
-      current_medications: medicalData.current_medications,
-      medical_conditions: medicalData.medical_conditions,
-      disabilities: medicalData.disabilities,
-      immunization_status: medicalData.immunization_status
-        ? (JSON.parse(
-            JSON.stringify(medicalData.immunization_status),
-          ) as Prisma.InputJsonValue)
-        : Prisma.JsonNull,
-      insurance_provider: medicalData.insurance_provider,
-      insurance_policy_number: medicalData.insurance_policy_number,
-      emergency_medical_contact: medicalData.emergency_medical_contact,
-      special_dietary_requirements: medicalData.special_dietary_requirements,
-      updated_at: new Date(),
-    };
-
-    const encryptedData = this.encryptRecord(prismaData);
-    return this.prisma.student_medical_records.create({ data: encryptedData });
+      if (!lockedStudent) {
+        throw new NotFoundException(
+          `Student ${createDto.student_id} not found in this tenant`,
+        );
+      }
+      const existing = await tx.student_medical_records.findFirst({
+        where: { student_id: createDto.student_id, tenant_id: tenantId },
+      });
+      if (existing) {
+        throw new ForbiddenException(
+          'Medical record already exists for this student',
+        );
+      }
+      const { student_id, ...medicalData } = createDto;
+      const prismaData: Prisma.student_medical_recordsUncheckedCreateInput = {
+        student_id,
+        tenant_id: tenantId,
+        ...medicalData,
+        immunization_status: medicalData.immunization_status
+          ? (JSON.parse(
+              JSON.stringify(medicalData.immunization_status),
+            ) as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
+        updated_at: new Date(),
+      };
+      const stored = await tx.student_medical_records.create({
+        data: this.encryptRecord(prismaData),
+      });
+      return this.decryptRecord(stored);
+    });
   }
 
   async getEmergencyInfo(studentId: string, tenantId: string) {

@@ -1,17 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { decryptMedicalRecord } from '../medical-records/medical-records-crypto.helper';
 
 const TAKE_CAP = 1000;
-
-/** Medical-record fields encrypted at rest (mirrors MedicalRecordsEncryptionService). */
-const ENCRYPTED_FIELDS = [
-  'blood_group',
-  'known_allergies',
-  'current_medications',
-  'insurance_policy_number',
-  'genotype',
-] as const;
 
 interface ClinicVisitDto {
   id: string;
@@ -64,18 +56,7 @@ export class HealthProfileService {
   private decryptRecord(
     record: Record<string, unknown>,
   ): Record<string, unknown> {
-    const result = { ...record };
-    for (const field of ENCRYPTED_FIELDS) {
-      const value = result[field];
-      if (typeof value === 'string' && value !== '') {
-        try {
-          result[field] = this.encryption.decrypt(value);
-        } catch {
-          // Legacy unencrypted data — leave as-is.
-        }
-      }
-    }
-    return result;
+    return decryptMedicalRecord(record, this.encryption);
   }
 
   private async clinicVisits(

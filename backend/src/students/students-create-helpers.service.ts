@@ -111,10 +111,8 @@ export class StudentsCreateHelpersService {
       emergency_medical_contact;
     if (!hasMedicalData) return;
 
-    // Encrypt the PII fields through the SAME path MedicalRecordsService.create
-    // uses (encryptRecord covers blood_group/genotype/known_allergies/
-    // current_medications/insurance_policy_number), so enrollment-time writes
-    // are never stored as plaintext regardless of the entry path.
+    // Encrypt the complete PHI set through the SAME typed-envelope path used by
+    // MedicalRecordsService.create, so enrollment-time writes cannot bypass it.
     const encrypted = this.medicalEncryption.encryptRecord({
       blood_group: blood_group || null,
       genotype: genotype || null,

@@ -130,7 +130,7 @@ describe('HealthProfileService', () => {
       known_allergies: '',
       current_medications: null,
       genotype: 'ENC_AA',
-      medical_conditions: 'asthma',
+      medical_conditions: 'bpplain:v0:s:asthma',
     });
     const result = await service.getProfile('user-1', 'stu-1');
     expect(encryption.decrypt).toHaveBeenCalledWith('ENC_A');
@@ -153,7 +153,7 @@ describe('HealthProfileService', () => {
       id: 'm2',
       student_id: 'stu-1',
       tenant_id: 'ten-1',
-      blood_group: 'legacy-plain',
+      blood_group: 'bpplain:v0:s:legacy-plain',
     });
     const result = await service.getProfile('user-1', 'stu-1');
     expect(result.medicalRecord).toMatchObject({ blood_group: 'legacy-plain' });

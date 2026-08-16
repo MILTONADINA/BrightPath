@@ -33,9 +33,11 @@ describe('MedicalRecordsService', () => {
     $transaction: jest.fn((work: (tx: unknown) => unknown) =>
       work(mockPrismaService),
     ),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-student' }]),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'locked-student' }]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MedicalRecordsService,
@@ -269,7 +271,7 @@ describe('MedicalRecordsService', () => {
         update: jest.fn().mockResolvedValue({
           ...existingRecord,
           blood_group: 'enc_B+',
-          medical_conditions: 'Asthma',
+          medical_conditions: 'bpenc:v1:s:enc_Asthma',
         }),
       };
 
@@ -393,8 +395,8 @@ describe('MedicalRecordsService', () => {
         known_allergies: 'enc_Shellfish',
         current_medications: null,
         insurance_policy_number: null,
-        medical_conditions: 'Epilepsy',
-        emergency_medical_contact: '+254712345678',
+        medical_conditions: 'bpenc:v1:s:enc_Epilepsy',
+        emergency_medical_contact: 'bpenc:v1:s:enc_+254712345678',
         students: {
           first_name: 'Jane',
           last_name: 'Doe',
@@ -433,7 +435,7 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue({
           student_id: 'stu-1',
           tenant_id: 'tenant-1',
-          blood_group: 'plain-text-O+',
+          blood_group: 'bpplain:v0:s:plain-text-O+',
           known_allergies: null,
           students: { id: 'stu-1' },
         }),
@@ -528,11 +530,18 @@ describe('MedicalRecordsService', () => {
       const callData = (mockPrismaService as any).student_medical_records.update
         .mock.calls[0][0].data;
       expect(callData.updated_at).toBeInstanceOf(Date);
-      expect(callData.medical_conditions).toBe('Asthma');
-      expect(callData.disabilities).toBe('None');
-      expect(callData.insurance_provider).toBe('NHIF');
-      expect(callData.emergency_medical_contact).toBe('+254700000000');
-      expect(callData.special_dietary_requirements).toBe('Gluten-free');
+      expect(callData.medical_conditions).toBe('bpenc:v1:s:enc_Asthma');
+      expect(callData.disabilities).toBe('bpenc:v1:s:enc_None');
+      expect(callData.immunization_status).toBe(
+        'bpenc:v1:j:enc_{"bcg":true,"measles":false}',
+      );
+      expect(callData.insurance_provider).toBe('bpenc:v1:s:enc_NHIF');
+      expect(callData.emergency_medical_contact).toBe(
+        'bpenc:v1:s:enc_+254700000000',
+      );
+      expect(callData.special_dietary_requirements).toBe(
+        'bpenc:v1:s:enc_Gluten-free',
+      );
     });
   });
 

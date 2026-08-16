@@ -114,10 +114,11 @@ export class MedicalRecordsService {
       updateData as Record<string, any>,
     );
 
-    return this.prisma.student_medical_records.update({
+    const stored = await this.prisma.student_medical_records.update({
       where: { student_id: studentId },
       data: encryptedData,
     });
+    return this.encryptionService.decryptRecord(stored);
   }
 
   async remove(studentId: string, tenantId: string, userId: string) {

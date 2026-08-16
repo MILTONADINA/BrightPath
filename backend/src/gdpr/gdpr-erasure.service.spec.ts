@@ -20,6 +20,23 @@ describe('GdprErasureService', () => {
       profiles: {
         findFirst: jest.fn().mockResolvedValue({ id: 'u1', full_name: 'Kid' }),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      auth_users: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      notification_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_accessibility_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_locale_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       students: {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-99' }]),
@@ -48,6 +65,8 @@ describe('GdprErasureService', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       security_audit_events: { create: jest.fn().mockResolvedValue({}) },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'u1' }]),
+      $executeRaw: jest.fn().mockResolvedValue(0),
     };
     // Interactive transaction: hand the callback the same table mocks as `tx`.
     mock.$transaction = jest.fn((arg: any) =>
@@ -78,7 +97,7 @@ describe('GdprErasureService', () => {
     // Scoped to the resolved student ids AND the tenant (service_role bypasses
     // RLS — this WHERE is the only isolation).
     expect(call.where).toEqual({
-      id: { in: ['student-99'] },
+      id: 'student-99',
       tenant_id: tenantId,
     });
 
@@ -136,7 +155,7 @@ describe('GdprErasureService', () => {
 
   it('reports the anonymized student count in the audit event so a partial erasure is visible', async () => {
     prisma.students.findMany.mockResolvedValue([{ id: 's1' }, { id: 's2' }]);
-    prisma.students.updateMany.mockResolvedValue({ count: 2 });
+    prisma.students.updateMany.mockResolvedValue({ count: 1 });
 
     await service.requestDataErasure('u1', 'GDPR', tenantId);
 
@@ -168,5 +187,90 @@ describe('GdprErasureService', () => {
     ).rejects.toThrow('db write failed');
 
     expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves a shared profile and only revokes the selected tenant grant', async () => {
+    prisma.user_roles.count.mockResolvedValueOnce(1);
+    prisma.user_roles.findFirst.mockResolvedValueOnce({
+      tenant_id: 'surviving-tenant-tag',
+      organization_id: 'surviving-school-tag',
+    });
+
+    const result = await service.requestDataErasure(
+      'u1',
+      'leave tenant',
+      tenantId,
+    );
+
+    expect(prisma.user_roles.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: 'u1', tenant_id: tenantId },
+    });
+    expect(prisma.profiles.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: expect.objectContaining({
+        tenant_id: 'surviving-tenant-tag',
+        organization_id: 'surviving-school-tag',
+      }),
+    });
+    const profileData = prisma.profiles.updateMany.mock.calls[0][0].data;
+    expect(profileData).not.toHaveProperty('full_name');
+    expect(profileData).not.toHaveProperty('email');
+    expect(prisma.auth_users.updateMany).not.toHaveBeenCalled();
+    expect(prisma.notification_preferences.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: 'u1', tenant_id: tenantId },
+    });
+    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
+      user_id: 'u1',
+      tenant_id: tenantId,
+      is_active: true,
+    });
+    expect(result.counts.scope).toBe('tenant');
+    expect(result.counts.profileAnonymized).toBe(false);
+  });
+
+  it('globally disables the identity and every session after its last grant', async () => {
+    const result = await service.requestDataErasure(
+      'u1',
+      'erase all',
+      tenantId,
+    );
+
+    const profileData = prisma.profiles.updateMany.mock.calls[0][0].data;
+    expect(profileData.full_name).toMatch(/^ERASED_/);
+    expect(profileData.email).toMatch(/@redacted\.invalid$/);
+    expect(profileData.consents).toEqual({});
+    expect(profileData.status).toBe('disabled');
+    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
+      user_id: 'u1',
+      is_active: true,
+    });
+    expect(prisma.auth_users.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { banned_until: new Date('9999-12-31T23:59:59.000Z') },
+    });
+    expect(result.counts.scope).toBe('global');
+    expect(result.counts.rolesRevoked).toBe(1);
+    expect(result.counts.sessionsRevoked).toBe(2);
+    expect(result.counts.preferencesCleared).toBe(3);
+  });
+
+  it('revokes processing consent and appends legal-history withdrawals', async () => {
+    prisma.$executeRaw
+      .mockResolvedValueOnce(0) // auth.sessions deletion
+      .mockResolvedValueOnce(2) // active data-processing rows
+      .mockResolvedValueOnce(1); // appended user_consents withdrawal
+
+    const result = await service.requestDataErasure('u1', null, tenantId);
+
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(3);
+    const sql = prisma.$executeRaw.mock.calls
+      .slice(1)
+      .map(([arg]: any[]) => arg.strings.join(' '))
+      .join('\n');
+    expect(sql).toContain('UPDATE data_processing_consents');
+    expect(sql).toContain('granted = false');
+    expect(sql).toContain('INSERT INTO user_consents');
+    expect(sql).toContain('false');
+    expect(result.counts.consentsRevoked).toBe(3);
   });
 });

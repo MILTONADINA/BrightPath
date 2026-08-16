@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
+import { eraseIdentityAccess } from './gdpr-identity-erasure.helper';
+import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
 
-// GDPR right-to-be-forgotten flow extracted from GdprDataService
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
 //
@@ -40,6 +41,10 @@ export class GdprErasureService {
       immunizationRecordsErased: 0,
       notificationsDeleted: 0,
       consentsRevoked: 0,
+      rolesRevoked: 0,
+      sessionsRevoked: 0,
+      preferencesCleared: 0,
+      scope: 'tenant' as 'tenant' | 'global',
     };
 
     // R4-10: the ~8 PII writes below MUST be all-or-nothing. Running them as
@@ -49,25 +54,18 @@ export class GdprErasureService {
     // a partial failure rolls the whole erasure back, and only log the
     // completion audit event AFTER the transaction commits.
     await this.prisma.$transaction(async (tx) => {
-      const profile = await tx.profiles.findFirst({
-        where: { id: userId, tenant_id: tenantId },
-      });
-      if (profile) {
-        await tx.profiles.update({
-          where: { id: userId },
-          data: {
-            full_name: `ERASED_${anonymizedHash}`,
-            email: `erased_${anonymizedHash}@redacted.invalid`,
-            phone: null,
-            gender: null,
-            avatar_url: null,
-            status: 'erased',
-            archived_at: now,
-            updated_at: now,
-          },
-        });
-        counts.profileAnonymized = true;
-      }
+      const identity = await eraseIdentityAccess(
+        tx,
+        userId,
+        tenantId,
+        anonymizedHash,
+        now,
+      );
+      counts.scope = identity.scope;
+      counts.profileAnonymized = identity.profileAnonymized;
+      counts.rolesRevoked = identity.rolesRevoked;
+      counts.sessionsRevoked = identity.sessionsRevoked;
+      counts.preferencesCleared = identity.preferencesCleared;
 
       // Student-scoped tables (enrollments, grades, attendance, medical) key on
       // students.id, NOT the profile/auth id. The previous code filtered those by
@@ -172,7 +170,15 @@ export class GdprErasureService {
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
         data: { granted: false, updated_at: now },
       });
-      counts.consentsRevoked = consents.length + parentalConsentResult.count;
+      const structuredConsents = await revokeStructuredConsents(
+        tx,
+        userId,
+        tenantId,
+        identity.scope === 'global',
+        now,
+      );
+      counts.consentsRevoked =
+        consents.length + parentalConsentResult.count + structuredConsents;
     });
 
     // Only logged once the erasure transaction has committed — a rollback above
@@ -184,7 +190,7 @@ export class GdprErasureService {
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: `Data erasure completed (${counts.scope}). Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
         resolved: true,
       },
     });

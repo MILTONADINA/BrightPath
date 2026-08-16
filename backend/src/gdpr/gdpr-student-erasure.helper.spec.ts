@@ -6,7 +6,7 @@ import {
 describe('anonymizeStudentRecords', () => {
   const now = new Date('2026-07-24T10:00:00.000Z');
 
-  const makeTx = (count = 2) =>
+  const makeTx = (count = 1) =>
     ({
       students: { updateMany: jest.fn().mockResolvedValue({ count }) },
     }) as any;
@@ -20,7 +20,7 @@ describe('anonymizeStudentRecords', () => {
   });
 
   it('scopes the update by tenant_id as well as the student ids', async () => {
-    const tx = makeTx(2);
+    const tx = makeTx(1);
 
     const count = await anonymizeStudentRecords(
       tx,
@@ -31,11 +31,11 @@ describe('anonymizeStudentRecords', () => {
     );
 
     expect(count).toBe(2);
-    expect(tx.students.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: { in: ['s1', 's2'] }, tenant_id: 'tn1' },
-      }),
-    );
+    expect(tx.students.updateMany).toHaveBeenCalledTimes(2);
+    expect(tx.students.updateMany.mock.calls.map(([query]: any[]) => query.where)).toEqual([
+      { id: 's1', tenant_id: 'tn1' },
+      { id: 's2', tenant_id: 'tn1' },
+    ]);
   });
 
   it('never nulls a NOT NULL column and nulls every nullable PII column', async () => {
@@ -43,12 +43,40 @@ describe('anonymizeStudentRecords', () => {
     await anonymizeStudentRecords(tx, 'tn1', ['s1'], 'abc123def456', now);
     const { data } = tx.students.updateMany.mock.calls[0][0];
 
-    // NOT NULL in schema.prisma: first_name, last_name, date_of_birth.
+    const identifyingColumns = [
+      'admission_number',
+      'first_name',
+      'middle_name',
+      'last_name',
+      'preferred_name',
+      'date_of_birth',
+      'gender',
+      'nationality',
+      'national_id',
+      'photo_url',
+      'special_needs',
+      'notes',
+      'guardian_name',
+      'guardian_email',
+      'guardian_phone',
+      'guardian_relationship',
+      'profile_id',
+    ];
+    expect(identifyingColumns).not.toHaveLength(0);
+    for (const column of identifyingColumns) {
+      expect(data).toHaveProperty(column);
+    }
+
+    // Required identifying columns use non-identifying schema-valid sentinels.
+    expect(data.admission_number).toMatch(/^ERASED_[a-f0-9]{32}$/);
     expect(data.first_name).toBe('ERASED');
     expect(data.last_name).toBe('ERASED_abc123def456');
     expect(data.date_of_birth).toEqual(ERASED_DATE_OF_BIRTH);
+    expect(data.gender).toBe('unspecified');
 
     // Nullable PII.
+    expect(data.profile_id).toBeNull();
+    expect(data.nationality).toBeNull();
     expect(data.middle_name).toBeNull();
     expect(data.preferred_name).toBeNull();
     expect(data.national_id).toBeNull();
@@ -72,6 +100,24 @@ describe('anonymizeStudentRecords', () => {
 
     expect(data.first_name.length).toBeLessThanOrEqual(100);
     expect(data.last_name.length).toBeLessThanOrEqual(100);
+    expect(data.admission_number.length).toBeLessThanOrEqual(100);
+  });
+
+  it('uses a distinct opaque admission sentinel for every erased student', async () => {
+    const tx = makeTx(1);
+    await anonymizeStudentRecords(
+      tx,
+      'tenant-tag',
+      ['student-direct-id-a', 'student-direct-id-b'],
+      'subject-hash-tag',
+      now,
+    );
+    const admissions = tx.students.updateMany.mock.calls.map(
+      ([query]: any[]) => query.data.admission_number,
+    );
+    expect(admissions).not.toHaveLength(0);
+    expect(new Set(admissions).size).toBe(2);
+    expect(admissions.join(':')).not.toContain('student-direct-id');
   });
 
   it("uses a permitted chk_students_status value ('withdrawn', not 'erased')", async () => {

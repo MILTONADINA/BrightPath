@@ -6,6 +6,9 @@ import { ExamsCompletenessService } from './exams-completeness.service';
 describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
   function makeService(prismaOver: Record<string, unknown> = {}) {
     const prisma = {
+      assessments: {
+        findFirst: jest.fn().mockResolvedValue({ term_id: 'term-tagged' }),
+      },
       grades: { groupBy: jest.fn().mockResolvedValue([]) },
       student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
       ...prismaOver,
@@ -65,6 +68,9 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
         class_section_id: 'cs1',
       },
     );
+    expect(
+      (prisma as any).student_enrollments.findMany.mock.calls[0][0].where,
+    ).toMatchObject({ term_id: 'term-tagged' });
   });
 
   it('falls back to Unknown / empty admission when the student profile is missing', async () => {
@@ -106,6 +112,33 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
     expect(findMany).toHaveBeenCalledTimes(2);
     expect(findMany.mock.calls[1][0].cursor).toEqual({ id: 'e499' });
   });
+
+  it('deduplicates retained enrollment rows for the assessment term', async () => {
+    const tagged = {
+      student_id: 'student-term-only',
+      students: {
+        admission_number: 'TERM-ONLY',
+        profiles: { full_name: 'Term Tagged' },
+      },
+    };
+    const { service } = makeService({
+      student_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'enrollment-1', ...tagged },
+          { id: 'enrollment-2', ...tagged },
+        ]),
+      },
+    });
+
+    const missing = await service.getMissingGrades('t1', 'a1', 'sub1', 'cs1');
+
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toEqual({
+      student_id: 'student-term-only',
+      student_name: 'Term Tagged',
+      admission_number: 'TERM-ONLY',
+    });
+  });
 });
 
 describe('ExamsCompletenessService.getGradeCompleteness active roster', () => {
@@ -113,33 +146,25 @@ describe('ExamsCompletenessService.getGradeCompleteness active roster', () => {
     const queryRaw = jest.fn().mockResolvedValue([
       {
         assessment_id: 'a1',
+        assessment_name: 'Exam',
+        assessment_type: 'exam',
         class_section_id: 'cs1',
         subject_id: 'sub1',
         class_name: 'Class 1',
         subject_name: 'Math',
+        total_students: 2,
         // Only active B is counted; withdrawn graded A is retained but excluded.
         graded_students: 1,
       },
     ]);
     const prisma = {
-      assessments: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: 'a1', name: 'Exam', type: 'exam' }]),
-      },
-      student_enrollments: {
-        groupBy: jest
-          .fn()
-          .mockResolvedValue([
-            { class_section_id: 'cs1', _count: { student_id: 2 } },
-          ]),
-      },
       $queryRaw: queryRaw,
     } as never;
     const service = new ExamsCompletenessService(prisma);
 
     const result = await service.getGradeCompleteness('t1', 'term1');
 
+    expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       total_students: 2,
       graded_students: 1,
@@ -151,13 +176,53 @@ describe('ExamsCompletenessService.getGradeCompleteness active roster', () => {
       values: unknown[];
     };
     const sql = query.strings.join(' ');
-    expect(sql).toContain('FROM student_enrollments se');
-    expect(sql).toContain('se.student_id = g.student_id');
-    expect(sql).toContain('se.class_section_id = g.class_section_id');
+    expect(sql).toContain('FROM assessments a');
+    expect(sql).toContain('LEFT JOIN student_enrollments se');
+    expect(sql).toContain('LEFT JOIN grades g');
+    expect(sql).toContain('g.student_id = se.student_id');
+    expect(sql).toContain('se.term_id = a.term_id');
     expect(sql).toContain('se.deleted_at IS NULL');
     expect(sql).toContain('se.status IN');
+    expect(sql).toContain('COUNT(DISTINCT se.student_id)');
     expect(query.values).toEqual(
       expect.arrayContaining(['active', 'enrolled']),
     );
+  });
+
+  it('emits zero-grade assessments and does not cap the term at 200 rows', async () => {
+    const rows = Array.from({ length: 201 }, (_, index) => ({
+      assessment_id: `assessment-${index}`,
+      assessment_name: `Tagged Assessment ${index}`,
+      assessment_type: 'exam',
+      class_section_id: `section-${index}`,
+      subject_id: `subject-${index}`,
+      class_name: `Tagged Class ${index}`,
+      subject_name: `Tagged Subject ${index}`,
+      total_students: 3,
+      graded_students: 0,
+    }));
+    const prisma = {
+      // The repaired implementation must never perform the old capped read.
+      assessments: {
+        findMany: jest.fn(() => {
+          throw new Error('capped assessment read used');
+        }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue(rows),
+    } as never;
+
+    const result = await new ExamsCompletenessService(
+      prisma,
+    ).getGradeCompleteness('tenant-tagged', 'term-tagged');
+
+    expect(result).toHaveLength(201);
+    expect(result[200]).toMatchObject({
+      assessment_id: 'assessment-200',
+      assessment_name: 'Tagged Assessment 200',
+      total_students: 3,
+      graded_students: 0,
+      completion_rate: 0,
+      is_complete: false,
+    });
   });
 });

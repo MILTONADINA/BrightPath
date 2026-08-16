@@ -8,6 +8,7 @@ import { DisciplinarySanctionsController } from './disciplinary-sanctions.contro
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
 import { DisciplinaryService } from './disciplinary.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
@@ -50,6 +51,7 @@ describe('DisciplinaryController', () => {
   const mockPrisma = {
     staff: { findFirst: jest.fn() },
   };
+  const mockAudit = { log: jest.fn() };
 
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
@@ -70,6 +72,7 @@ describe('DisciplinaryController', () => {
       providers: [
         { provide: DisciplinaryService, useValue: mockDisciplinaryService },
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: AuditService, useValue: mockAudit },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -634,12 +637,13 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    it('should pass undefined date range when only fromDate provided', () => {
-      controller.getStats(mockReq(), '2024-01-01');
-      expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
+    it('rejects an incomplete date range', () => {
+      expect(() => controller.getStats(mockReq(), '2024-01-01')).toThrow(
+        BadRequestException,
       );
+      expect(
+        mockDisciplinaryService.getDisciplinaryStats,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1285,20 +1289,49 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    it('getStats with only fromDate passes undefined for range', () => {
-      controller.getStats(mockReq(), '2026-01-01');
-      expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
+    it('getStats with only fromDate rejects the incomplete range', () => {
+      expect(() => controller.getStats(mockReq(), '2026-01-01')).toThrow(
+        BadRequestException,
       );
     });
 
-    it('getStats with only toDate passes undefined for range', () => {
-      controller.getStats(mockReq(), undefined, '2026-12-31');
-      expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
+    it('getStats with only toDate rejects the incomplete range', () => {
+      expect(() =>
+        controller.getStats(mockReq(), undefined, '2026-12-31'),
+      ).toThrow(BadRequestException);
+      expect(
+        mockDisciplinaryService.getDisciplinaryStats,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('audits duplicate counseling CREATE, READ, and UPDATE routes', () => {
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      const req = mockReq({ tenant_id: 'tenant-audit-tag', sub: 'actor-tag' });
+      controller.createCounselingSession({} as any, req);
+      controller.findCounselingSessions(req);
+      controller.updateCounselingSession(
+        '11111111-1111-4111-8111-111111111111',
+        {} as any,
+        req,
       );
+      expect(mockAudit.log).toHaveBeenCalledTimes(3);
+      expect(mockAudit.log.mock.calls).toEqual([
+        [
+          expect.objectContaining({
+            tenantId: 'tenant-audit-tag',
+            userId: 'actor-tag',
+            action: 'CREATE',
+            resourceType: 'CounselingSession',
+          }),
+        ],
+        [expect.objectContaining({ action: 'READ', changes: { scope: 'list' } })],
+        [
+          expect.objectContaining({
+            action: 'UPDATE',
+            resourceId: '11111111-1111-4111-8111-111111111111',
+          }),
+        ],
+      ]);
     });
 
     it('getStats with no dates passes undefined for range', () => {

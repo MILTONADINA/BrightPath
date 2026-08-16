@@ -10,7 +10,6 @@ import {
   ParseUUIDPipe,
   ParseIntPipe,
   ForbiddenException,
-  Optional,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -77,16 +76,19 @@ export class ImmunizationsController {
   @Roles(...NURSE_ROLES)
   @ApiOperation({ summary: 'Vaccinations due within N days' })
   @ApiQuery({ name: 'daysAhead', required: false, example: 30 })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false, type: String })
   @ApiResponse({ status: 200, description: 'Upcoming vaccinations' })
   async upcoming(
     @Req() req: Request,
-    @Optional()
     @Query('daysAhead', new ParseIntPipe({ optional: true }))
     daysAhead?: number,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = this.tenantOrThrow(req);
     await this.auditRead(req, 'upcoming');
-    return this.service.upcoming(tenantId, daysAhead ?? 30);
+    return this.service.upcoming(tenantId, daysAhead ?? 30, limit, after);
   }
 
   @Get('coverage')
@@ -114,14 +116,18 @@ export class ImmunizationsController {
   @Roles(...NURSE_ROLES)
   @ApiOperation({ summary: "A student's immunization history" })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false, type: String })
   @ApiResponse({ status: 200, description: 'Immunization history' })
   async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = this.tenantOrThrow(req);
     await this.auditRead(req, 'student-history', studentId);
-    return this.service.findByStudent(tenantId, studentId);
+    return this.service.findByStudent(tenantId, studentId, limit, after);
   }
 
   @Post(':id/verify')

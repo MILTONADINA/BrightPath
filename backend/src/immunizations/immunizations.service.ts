@@ -4,8 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-
-type Row = Prisma.immunization_recordsGetPayload<Record<string, never>>;
+import {
+  findStudentImmunizations,
+  findUpcomingImmunizations,
+  immunizationResponse,
+} from './immunizations-read.helper';
 
 /**
  * Student immunization records. Tenant-scoped on every query (caller tenant,
@@ -15,20 +18,6 @@ type Row = Prisma.immunization_recordsGetPayload<Record<string, never>>;
 @Injectable()
 export class ImmunizationsService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private static date(d: Date | null): string | null {
-    return d ? d.toISOString().slice(0, 10) : null;
-  }
-
-  private static toResponse(row: Row) {
-    return {
-      ...row,
-      administration_date: ImmunizationsService.date(row.administration_date),
-      next_dose_date: ImmunizationsService.date(row.next_dose_date),
-      created_at: row.created_at?.toISOString() ?? null,
-      updated_at: row.updated_at?.toISOString() ?? null,
-    };
-  }
 
   async create(tenantId: string, dto: CreateImmunizationDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
@@ -56,6 +45,26 @@ export class ImmunizationsService {
         },
       });
       if (existing) return existing;
+      // A later dose fulfils the earlier reminder. Retire matching obligations
+      // under the same advisory lock so create + supersession are atomic.
+      await tx.immunization_records.updateMany({
+        where: {
+          tenant_id: tenantId,
+          student_id: dto.student_id,
+          vaccine_name: dto.vaccine_name,
+          next_dose_date: { not: null, gte: administrationDate },
+          administration_date: { lte: administrationDate },
+          ...(doseNumber == null
+            ? { NOT: { administration_date: administrationDate } }
+            : {
+                OR: [
+                  { dose_number: { lt: doseNumber } },
+                  { dose_number: null },
+                ],
+              }),
+        },
+        data: { next_dose_date: null, updated_at: new Date() },
+      });
       return tx.immunization_records.create({
         data: {
           tenant_id: tenantId,
@@ -75,16 +84,22 @@ export class ImmunizationsService {
         },
       });
     });
-    return ImmunizationsService.toResponse(row);
+    return immunizationResponse(row);
   }
 
-  async findByStudent(tenantId: string, studentId: string) {
-    const rows = await this.prisma.immunization_records.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
-      orderBy: { administration_date: 'desc' },
-      take: 100,
-    });
-    return rows.map((r) => ImmunizationsService.toResponse(r));
+  findByStudent(
+    tenantId: string,
+    studentId: string,
+    limit?: number,
+    after?: string,
+  ) {
+    return findStudentImmunizations(
+      this.prisma,
+      tenantId,
+      studentId,
+      limit,
+      after,
+    );
   }
 
   async verify(tenantId: string, id: string) {
@@ -97,28 +112,30 @@ export class ImmunizationsService {
       where: { id },
       data: { verified: true, updated_at: new Date() },
     });
-    return ImmunizationsService.toResponse(row);
+    return immunizationResponse(row);
   }
 
   /** Vaccinations whose next dose falls within the next `daysAhead` days. */
-  async upcoming(tenantId: string, daysAhead = 30) {
+  async upcoming(
+    tenantId: string,
+    daysAhead = 30,
+    limit?: number,
+    after?: string,
+  ) {
     // next_dose_date is @db.Date: anchor the window at the tenant-local
     // start-of-day, not server-UTC midnight (`setUTCHours`), which for a UTC+
     // tenant near midnight would include/exclude the wrong calendar day.
     const start = await startOfTenantLocalDay(this.prisma, tenantId);
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + daysAhead);
-    const rows = await this.prisma.immunization_records.findMany({
-      where: { tenant_id: tenantId, next_dose_date: { gte: start, lte: end } },
-      select: { student_id: true, vaccine_name: true, next_dose_date: true },
-      orderBy: { next_dose_date: 'asc' },
-      take: 200,
-    });
-    return rows.map((r) => ({
-      student_id: r.student_id,
-      vaccine_name: r.vaccine_name,
-      next_dose_date: ImmunizationsService.date(r.next_dose_date),
-    }));
+    return findUpcomingImmunizations(
+      this.prisma,
+      tenantId,
+      start,
+      end,
+      limit,
+      after,
+    );
   }
 
   /** Per-vaccine coverage: vaccinated distinct students over total students. */
@@ -141,14 +158,21 @@ export class ImmunizationsService {
     const where: Prisma.immunization_recordsWhereInput = {
       tenant_id: tenantId,
     };
-    if (vaccineNames?.length) where.vaccine_name = { in: vaccineNames };
+    const requested = [
+      ...new Set(
+        (vaccineNames ?? []).map((name) => name.trim()).filter(Boolean),
+      ),
+    ];
+    if (requested.length) where.vaccine_name = { in: requested };
     const rows = await this.prisma.immunization_records.findMany({
       // prisma-scan-allow-unbounded: tenant-scoped coverage analytics that must
       // visit every matching record to count distinct vaccinated students.
       where,
       select: { vaccine_name: true, student_id: true },
     });
-    const byVaccine = new Map<string, Set<string>>();
+    const byVaccine = new Map<string, Set<string>>(
+      requested.map((name) => [name, new Set<string>()]),
+    );
     for (const r of rows) {
       if (!liveIds.has(r.student_id)) continue;
       if (!byVaccine.has(r.vaccine_name))

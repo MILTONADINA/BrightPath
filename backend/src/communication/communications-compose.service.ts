@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { EmailService } from './email/email.service';
 import { CreateDraftDto } from './dto/communications.dto';
+import { dispatchCommunicationRecipients } from './communications-dispatch.helper';
 import {
   fetchSenderProfiles,
   fetchRecipientCounts,
@@ -16,11 +19,16 @@ import {
  * Compose flow over the `communications` table — list, draft, send. Tenant-
  * scoped on top of RLS; sender profiles + recipient counts are composed via
  * secondary tenant-scoped queries. Drafts start in status 'draft'; send stamps
- * status 'sent' + sent_at.
+ * status 'queued', dispatches each durable recipient row, then reconciles the
+ * aggregate from provider/queue acknowledgement.
  */
 @Injectable()
 export class CommunicationsComposeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email: EmailService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   async list(tenantId: string, limit = 20) {
     const take = Math.min(Math.max(limit, 1), 100);
@@ -72,43 +80,49 @@ export class CommunicationsComposeService {
 
   async send(tenantId: string, id: string) {
     const found = await this.ensureExists(tenantId, id);
-    // Only drafts can be sent: an already-'sent' (or any non-draft) row must
-    // not be re-sent, which would re-run the recipient fan-out. ensureExists
-    // already 404s soft-deleted rows, so this also blocks resurrection.
     if (found.status !== 'draft') {
       throw new ConflictException(
         `Communication ${id} cannot be sent from status '${found.status}'`,
       );
     }
+    const claimed = await this.prisma.communications.updateMany({
+      where: { id, tenant_id: tenantId, status: 'draft' },
+      data: { status: 'queued', updated_at: new Date() },
+    });
+    if (claimed.count !== 1) {
+      throw new ConflictException('Communication state changed; retry safely');
+    }
+
+    const outcome = await dispatchCommunicationRecipients(
+      this.prisma,
+      this.email,
+      this.supabase,
+      tenantId,
+      found,
+    );
+    const { sent, total } = outcome;
+    const status =
+      sent === total && sent > 0 ? 'sent' : sent ? 'partial' : 'failed';
     const now = new Date();
-    // F-040: the communication status flip and the recipient fan-out must be
-    // atomic — otherwise a failure between them leaves a 'sent' communication
-    // whose recipients are still 'pending' (or vice-versa).
-    await this.prisma.$transaction([
-      this.prisma.communications.update({
-        where: { id },
-        data: { status: 'sent', sent_at: now, updated_at: now },
-      }),
-      this.prisma.communication_recipients.updateMany({
-        where: {
-          tenant_id: tenantId,
-          communication_id: id,
-          delivery_status: 'pending',
-        },
-        data: { delivery_status: 'sent', updated_at: now },
-      }),
-    ]);
-    return { id };
+    await this.prisma.communications.updateMany({
+      where: { id, tenant_id: tenantId, status: 'queued' },
+      data: { status, sent_at: sent ? now : null, updated_at: now },
+    });
+    return { id, status: 'accepted', queued: total };
   }
 
   async softDelete(tenantId: string, id: string) {
-    await this.ensureExists(tenantId, id);
-    // Soft-delete via the status field (no deleted_at column; migration is
-    // owner-gated). The list query filters status 'deleted' out.
-    await this.prisma.communications.update({
-      where: { id },
+    const found = await this.ensureExists(tenantId, id);
+    if (found.status === 'queued') {
+      throw new ConflictException('Communication delivery is already queued');
+    }
+    const deleted = await this.prisma.communications.updateMany({
+      where: { id, tenant_id: tenantId, status: found.status },
       data: { status: 'deleted', updated_at: new Date() },
     });
+    if (deleted.count !== 1) {
+      throw new ConflictException('Communication state changed; retry safely');
+    }
     return { id };
   }
 
@@ -118,7 +132,7 @@ export class CommunicationsComposeService {
       // the send and re-delete paths — a deleted communication cannot be
       // resurrected back into the visible list.
       where: { id, tenant_id: tenantId, NOT: { status: 'deleted' } },
-      select: { id: true, status: true },
+      select: { id: true, status: true, type: true, subject: true, body: true },
     });
     if (!found) throw new NotFoundException(`Communication ${id} not found`);
     return found;

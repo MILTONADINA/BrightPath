@@ -49,24 +49,26 @@ export class StudentsMutationsService {
     // SECURITY: tenant_id/organization_id are ALWAYS derived from the
     // authenticated caller's profile. Any client-supplied value on the DTO is
     // ignored so a caller can never create a student under another tenant.
-    let tenant_id = '';
-    if (userId) {
-      const user = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-      });
-      tenant_id = user?.tenant_id ?? '';
-    }
+    const user = userId
+      ? await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true, organization_id: true },
+        })
+      : null;
+    const tenant_id = user?.tenant_id ?? '';
+    const organization_id = user?.organization_id ?? '';
     if (!tenant_id)
       throw new DomainException(
         ErrorCode.TENANT_NOT_FOUND,
         'Tenant ID is required to create student',
       );
-
-    // No student cap is enforced here: the schema's max_students default is
-    // not an authoritative plan entitlement.
-
+    if (!organization_id)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Caller organization is required to create student',
+      );
     const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id },
+      where: { id: organization_id, tenant_id },
       select: { id: true },
     });
     if (!org)
@@ -74,9 +76,7 @@ export class StudentsMutationsService {
         ErrorCode.RESOURCE_NOT_FOUND,
         'Organization ID is required and could not be resolved',
       );
-    const organization_id = org.id;
 
-    // COPPA / GDPR-K: gate enrollment of a minor (throws 422 if policy unmet).
     const consentPolicy = await this.consentPolicy.getPolicy(tenant_id);
     const { age, isMinor } = this.consentPolicy.enforceAtCreation(
       data,
@@ -118,6 +118,8 @@ export class StudentsMutationsService {
             admission_number: admissionNumber,
             date_of_birth: dob,
             gender: data.gender,
+            nationality: data.nationality?.trim().toUpperCase() || null,
+            national_id: data.national_id?.trim() || null,
             special_needs: data.special_needs || null,
             enrollment_date: enrollmentDate,
             tenant_id,

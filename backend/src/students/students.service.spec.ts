@@ -117,7 +117,11 @@ describe('StudentsService', () => {
 
   describe('create', () => {
     it('should create a student with minimal data', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = {
         id: 'student-1',
@@ -164,7 +168,11 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-1' }),
+          .mockResolvedValue({
+            id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+          }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -238,7 +246,11 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-real' }),
+          .mockResolvedValue({
+            id: 'user-1',
+            tenant_id: 'tenant-real',
+            organization_id: 'org-real',
+          }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-real' }),
@@ -274,9 +286,10 @@ describe('StudentsService', () => {
       // profiles drives the tenant; client values are never read
       expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
+        select: { tenant_id: true, organization_id: true },
       });
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-real' },
+        where: { id: 'org-real', tenant_id: 'tenant-real' },
         select: { id: true },
       });
       expect(createSpy).toHaveBeenCalledWith({
@@ -292,7 +305,11 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-1' }),
+          .mockResolvedValue({
+            id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+          }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -321,7 +338,11 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-1' }),
+          .mockResolvedValue({
+            id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+          }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -387,7 +408,11 @@ describe('StudentsService', () => {
     });
 
     it('throws DomainException when organization cannot be resolved (L37)', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -414,7 +439,11 @@ describe('StudentsService', () => {
     // 500 on the NOT NULL @db.Date column. The sink now rejects it with a clean
     // 400 (DomainException) BEFORE the $transaction ever opens.
     it('rejects a blank date_of_birth with a clean DomainException (no 500)', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -440,7 +469,11 @@ describe('StudentsService', () => {
     });
 
     it('rejects a malformed date_of_birth with a clean DomainException (no 500)', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -465,7 +498,11 @@ describe('StudentsService', () => {
     });
 
     it('rejects a blank enrollment_date with a clean DomainException (no 500)', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -490,7 +527,11 @@ describe('StudentsService', () => {
     });
 
     it('should create student with guardian data', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = {
         id: 'student-1',
@@ -546,7 +587,11 @@ describe('StudentsService', () => {
     });
 
     it('should create enrollment when class_section_id and academic_year_id provided', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = {
         id: 'student-1',
@@ -610,7 +655,11 @@ describe('StudentsService', () => {
       // SECURITY (R45-02): the client class_section_id must belong to the
       // caller's tenant. assertEnrollmentTargetsInTenant reads class_sections on
       // this.prisma; a miss 404s the whole create before any enrollment row.
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -661,7 +710,11 @@ describe('StudentsService', () => {
     it('rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment', async () => {
       // SECURITY (R45-02): academic_year_id is a NOT-NULL FK and was previously
       // never validated; a foreign id must 404 the create.
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -1697,7 +1750,10 @@ describe('StudentsService', () => {
 
   describe('bulkImport', () => {
     it('should report successful and failed imports', async () => {
-      const mockUser = { tenant_id: 'tenant-1' };
+      const mockUser = {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
@@ -1756,7 +1812,10 @@ describe('StudentsService', () => {
 
     it('maps a known Prisma P2002 failure to a friendly, non-leaking message', async () => {
       mockPrismaService.profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -2043,7 +2102,11 @@ describe('StudentsService', () => {
   // Branch coverage: L134 arm=1 — guardian IS found (not null), skip create
   describe('create branch: guardian found (L134 arm=1)', () => {
     it('should skip guardian creation when existing guardian found', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-1' };
       const existingGuardian = {
@@ -2095,7 +2158,11 @@ describe('StudentsService', () => {
   // Branch coverage: L178/179 arm=1 — blood_group and genotype are falsy
   describe('create branch: empty blood_group and genotype (L178/179 arm=1)', () => {
     it('should set blood_group and genotype to null when empty', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-2' };
 
@@ -2146,7 +2213,11 @@ describe('StudentsService', () => {
   // with a clean 400 DomainException and never attempt the enrollment write.
   describe('create branch: no grade_level_id on class_sections row', () => {
     it('rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id', async () => {
-      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      const mockUser = {
+        id: 'user-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-3' };
 
@@ -2209,6 +2280,7 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue({
           id: 'user-1',
           tenant_id: 'tenant-1',
+          organization_id: 'org-1',
         }),
       };
       mockPrismaService.organizations = {

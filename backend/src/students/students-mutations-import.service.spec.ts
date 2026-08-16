@@ -5,9 +5,11 @@ describe('StudentsMutationsService import options', () => {
   const tx = { students: { create } };
   const prisma = {
     profiles: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({ id: 'actor-tag', tenant_id: 'tenant-tag' }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'actor-tag',
+        tenant_id: 'tenant-tag',
+        organization_id: 'org-tag',
+      }),
     },
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-tag' }),
@@ -79,5 +81,60 @@ describe('StudentsMutationsService import options', () => {
     expect(data.profile_id).toBeNull();
     expect(data.current_status).toBeUndefined();
     expect(data.admission_number).toBe('IMPORT-TAG');
+  });
+
+  it('uses the caller organization and persists accepted identity fields', async () => {
+    await service.create(
+      {
+        ...dto,
+        organization_id: 'org-A-wrong-source-tag',
+        nationality: 'ng',
+        national_id: '  W007-NATIONAL-ID  ',
+      } as never,
+      'actor-tag',
+    );
+
+    expect(prisma.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: 'actor-tag' },
+      select: { tenant_id: true, organization_id: true },
+    });
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { id: 'org-tag', tenant_id: 'tenant-tag' },
+      select: { id: true },
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 'tenant-tag',
+        organization_id: 'org-tag',
+        nationality: 'NG',
+        national_id: 'W007-NATIONAL-ID',
+      }),
+    });
+  });
+
+  it('preserves nationality and national ID through the bulk-create sink', async () => {
+    const result = await service.bulkImport(
+      [
+        {
+          ...dto,
+          admission_number: 'W007-BULK-IDENTITY',
+          nationality: 'ke',
+          national_id: 'W007-BULK-NATIONAL-ID',
+        },
+      ],
+      'tenant-tag',
+      'actor-tag',
+    );
+
+    expect(result.successful).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        organization_id: 'org-tag',
+        nationality: 'KE',
+        national_id: 'W007-BULK-NATIONAL-ID',
+      }),
+    });
   });
 });

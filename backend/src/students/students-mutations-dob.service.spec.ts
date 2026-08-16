@@ -14,7 +14,11 @@ import { CreateStudentDto } from './dto/create-student.dto';
  */
 describe('StudentsMutationsService future date_of_birth guard', () => {
   const prisma = {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+    profiles: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ tenant_id: 't1', organization_id: 'org1' }),
+    },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) },
     $transaction: jest.fn(() => {
       throw new Error('$transaction must not be reached for a future DOB');

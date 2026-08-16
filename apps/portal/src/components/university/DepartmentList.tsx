@@ -25,7 +25,7 @@ import { DepartmentTable, DeleteConfirmDialog } from "./DepartmentTable";
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
 
 export function DepartmentList() {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -35,6 +35,7 @@ export function DepartmentList() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
 
   const tenantId = profile?.tenant_id;
+  const canMutateDepartments = hasRole("admin");
 
   const { data: faculties = [] } = useQuery({
     queryKey: ["faculties-simple", tenantId],
@@ -42,7 +43,7 @@ export function DepartmentList() {
       if (!tenantId) return [];
       return fetchFacultiesSimple();
     },
-    enabled: !!tenantId,
+    enabled: !!tenantId && canMutateDepartments,
     staleTime: QUERY_STALE_TIME
   });
 
@@ -217,7 +218,7 @@ export function DepartmentList() {
           <AccountBalanceIcon sx={{ height: 20, width: 20 }} />
           Academic Departments
         </CardTitle>
-        <DepartmentFormDialog
+        {canMutateDepartments && <DepartmentFormDialog
           isDialogOpen={isDialogOpen}
           setIsDialogOpen={setIsDialogOpen}
           editingDept={editingDept}
@@ -229,23 +230,24 @@ export function DepartmentList() {
           onCloseDialog={closeDialog}
           onSubmit={handleSubmit}
           onInputChange={handleInputChange}
-        />
+        />}
       </CardHeader>
       <CardContent>
         <DepartmentTable
           departments={departments}
           onEdit={openEdit}
           onDeleteClick={handleDeleteClick}
+          readOnly={!canMutateDepartments}
         />
       </CardContent>
 
-      <DeleteConfirmDialog
+      {canMutateDepartments && <DeleteConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         departmentName={pendingDeleteDept?.name || "this department"}
         isPending={deleteMutation.isPending}
         onConfirm={confirmDelete}
-      />
+      />}
     </Card>
   );
 }

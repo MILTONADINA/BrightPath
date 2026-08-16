@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllUniversityPages } from './page-loader';
 
 // ============================================================================
 // TYPES
@@ -37,7 +38,10 @@ export interface Course { id: string; code?: string; name: string; credits?: num
 // ============================================================================
 
 export async function fetchVCStats(_tenantId: string): Promise<VCStats> { const response = await backendApi.get('/university/vc/stats'); return response.data; }
-export async function fetchFaculties(_tenantId: string): Promise<Faculty[]> { const response = await backendApi.get('/university/faculties'); return response.data; }
+export async function fetchFaculties(_tenantId: string): Promise<Faculty[]> {
+  const faculties = await fetchAllUniversityPages<Faculty>('/university/structure/faculties');
+  return faculties.sort((a, b) => a.name.localeCompare(b.name));
+}
 export async function fetchVCAnnouncements(_tenantId: string): Promise<Announcement[]> { const response = await backendApi.get('/university/vc/announcements'); return response.data; }
 
 // ============================================================================
@@ -58,9 +62,14 @@ export interface CreateDepartmentPayload { name: string; code: string; faculty_i
 export interface UpdateDepartmentPayload { name?: string; code?: string; faculty_id?: string; description?: string; chair_id?: string | null; is_active?: boolean; }
 export interface SimpleFaculty { id: string; name: string; }
 
-export async function fetchDepartments(): Promise<Department[]> { const response = await backendApi.get('/university/departments'); return response.data; }
+export async function fetchDepartments(): Promise<Department[]> {
+  const departments = await fetchAllUniversityPages<Department>('/university/structure/departments');
+  return departments.sort((a, b) => a.name.localeCompare(b.name));
+}
 export async function getDepartmentById(id: string): Promise<Department> { const response = await backendApi.get(`/university/departments/${id}`); return response.data; }
 export async function createDepartment(data: CreateDepartmentPayload): Promise<Department> { const response = await backendApi.post('/university/departments', data); return response.data; }
 export async function updateDepartment(id: string, data: UpdateDepartmentPayload): Promise<Department> { const response = await backendApi.patch(`/university/departments/${id}`, data); return response.data; }
 export async function deleteDepartment(id: string): Promise<{ success: boolean; message: string }> { const response = await backendApi.delete(`/university/departments/${id}`); return response.data; }
-export async function fetchFacultiesSimple(): Promise<SimpleFaculty[]> { const response = await backendApi.get('/university/faculties-simple'); return response.data; }
+export async function fetchFacultiesSimple(): Promise<SimpleFaculty[]> {
+  return (await fetchFaculties('current-tenant')).map(({ id, name }) => ({ id, name }));
+}

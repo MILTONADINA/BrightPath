@@ -125,6 +125,38 @@ describe('university leader ownership scope', () => {
     );
   });
 
+  it('scopes a program coordinator to departments containing their programs', async () => {
+    prisma.academic_departments.findMany.mockResolvedValue([
+      { id: 'coordinated-department-tagged' },
+    ]);
+
+    const scope = await resolveUniversityLeaderScope(
+      prisma,
+      'tenant-tagged',
+      'coordinator-user-tagged',
+      ['program_coordinator'],
+    );
+
+    expect(scope.departmentIds).toEqual(['coordinated-department-tagged']);
+    expect(prisma.academic_departments.findMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 'tenant-tagged',
+        is_active: true,
+        OR: [{
+          academic_programs: {
+            some: {
+              tenant_id: 'tenant-tagged',
+              coordinator_id: 'coordinator-user-tagged',
+              is_active: true,
+            },
+          },
+        }],
+      },
+      select: { id: true },
+      take: 100,
+    });
+  });
+
   it('preserves tenant-wide ADMIN reads without requiring an assignment', async () => {
     prisma.academic_departments.findMany.mockResolvedValue([
       { id: 'admin-visible-tagged' },

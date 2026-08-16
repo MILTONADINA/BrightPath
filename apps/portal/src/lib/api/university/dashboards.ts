@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { Department, CourseSection, Student, TranscriptRequest, Faculty, ResearchProject, ThesisSubmission, StaffMember, Course } from './types-vc';
+import { fetchAllUniversityPages } from './page-loader';
 
 // ============================================================================
 // DEAN DASHBOARD API
@@ -52,8 +53,13 @@ export async function fetchThesisSubmissions(_tenantId: string): Promise<ThesisS
 export interface DeptChairStats { courses: number; sections: number; staff: number; students: number; }
 
 export async function fetchDeptChairStats(_tenantId: string): Promise<DeptChairStats> { const response = await backendApi.get('/university/chair/stats'); return response.data; }
-export async function fetchDeptCourses(_tenantId: string): Promise<Course[]> { const response = await backendApi.get('/university/chair/courses'); return response.data; }
-export async function fetchDeptStaff(_tenantId: string): Promise<StaffMember[]> { const response = await backendApi.get('/university/chair/staff'); return response.data; }
+export async function fetchDeptCourses(_tenantId: string): Promise<Course[]> {
+  const courses = await fetchAllUniversityPages<Course>('/university/chair/courses/page');
+  return courses.sort((a, b) => (a.code ?? a.name).localeCompare(b.code ?? b.name));
+}
+export async function fetchDeptStaff(_tenantId: string): Promise<StaffMember[]> {
+  return fetchAllUniversityPages<StaffMember>('/university/chair/staff/page');
+}
 
 export async function assignInstructorToSection(sectionId: string, instructorId: string): Promise<void> {
   await backendApi.patch(`/university/chair/sections/${sectionId}`, { instructor_id: instructorId });

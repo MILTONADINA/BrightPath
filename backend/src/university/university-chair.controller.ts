@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -10,12 +10,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UniversityPageQueryDto } from './dto/university-page.dto';
 
 const CHAIR_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEAN,
   UserRole.DEPARTMENT_CHAIR,
+  UserRole.PROGRAM_COORDINATOR,
 ] as const;
 
 @ApiTags('University')
@@ -70,6 +72,30 @@ export class UniversityChairController {
       req.user.tenant_id ?? '',
       req.user.sub,
       req.userRoles ?? [],
+    );
+  }
+
+  @Get('chair/courses/page')
+  @Roles(...CHAIR_ROLES)
+  @ApiOperation({ summary: 'Get a keyset page of department courses' })
+  getDeptCoursesPage(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: UniversityPageQueryDto,
+  ) {
+    return this.universityService.getDeptCoursesPage(
+      req.user.tenant_id ?? '', req.user.sub, req.userRoles ?? [], query,
+    );
+  }
+
+  @Get('chair/staff/page')
+  @Roles(...CHAIR_ROLES)
+  @ApiOperation({ summary: 'Get a keyset page of department staff' })
+  getDeptStaffPage(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: UniversityPageQueryDto,
+  ) {
+    return this.universityService.getDeptStaffPage(
+      req.user.tenant_id ?? '', req.user.sub, req.userRoles ?? [], query,
     );
   }
 }

@@ -49,6 +49,13 @@ export async function resolveUniversityLeaderScope(
       { deputy_chair_id: userId },
     );
   }
+  if (roles.includes('program_coordinator')) {
+    leadershipPredicates.push({
+      academic_programs: {
+        some: { tenant_id: tenantId, coordinator_id: userId, is_active: true },
+      },
+    });
+  }
   const departments = leadershipPredicates.length
     ? await prisma.academic_departments.findMany({
         where: {

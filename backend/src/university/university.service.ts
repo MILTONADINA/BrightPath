@@ -6,6 +6,7 @@ import { UniversityDepartmentsMutationsService } from './university-departments-
 import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
+import { UniversityPageQueryDto } from './dto/university-page.dto';
 
 /**
  * UniversityService — thin facade delegating to focused sub-services.
@@ -139,5 +140,11 @@ export class UniversityService {
   }
   getDeptStaff(tenantId: string, userId: string, roles: string[]) {
     return this.departments.getDeptStaff(tenantId, userId, roles);
+  }
+  getDeptCoursesPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+    return this.departments.getDeptCoursesPage(tenantId, userId, roles, query);
+  }
+  getDeptStaffPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+    return this.departments.getDeptStaffPage(tenantId, userId, roles, query);
   }
 }

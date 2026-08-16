@@ -1175,12 +1175,33 @@ describe('AssessmentsService', () => {
     );
   });
 
-  it('updateStatus should not set workflow_status for draft status', async () => {
-    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+  it('updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'submitted',
+    });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'draft');
     const callData = mockPrisma.assessments.updateMany.mock.calls[0][0].data;
-    expect(callData.workflow_status).toBeUndefined();
+    expect(callData.workflow_status).toBe('draft');
+    expect(callData.is_published).toBe(false);
+  });
+
+  it('updateStatus keeps workflow_status aligned when a draft is published', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'published');
+    const callData = mockPrisma.assessments.updateMany.mock.calls[0][0].data;
+    expect(callData).toEqual(
+      expect.objectContaining({
+        status: 'published',
+        workflow_status: 'published',
+        is_published: true,
+      }),
+    );
   });
 
   it('update should throw BadRequestException for verified assessment', async () => {

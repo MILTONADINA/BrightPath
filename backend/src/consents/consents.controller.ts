@@ -52,7 +52,11 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Query('type') consentType: string,
   ) {
-    return this.consentsService.checkConsent(req.user.sub, consentType);
+    return this.consentsService.checkConsent(
+      req.user.sub,
+      req.user.tenant_id || '',
+      consentType,
+    );
   }
 
   /**
@@ -69,7 +73,6 @@ export class ConsentsController {
       req.user.sub,
       req.user.tenant_id || '',
       data.type,
-      data.version,
     );
   }
 
@@ -87,8 +90,8 @@ export class ConsentsController {
     // with no active row INSERTs a revoked marker so the refusal is enforceable.
     return this.consentsService.revokeConsent(
       req.user.sub,
+      req.user.tenant_id || '',
       data.type,
-      req.user.tenant_id,
     );
   }
 

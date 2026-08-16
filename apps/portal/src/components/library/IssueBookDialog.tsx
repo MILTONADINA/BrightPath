@@ -154,7 +154,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
                   mode="single"
                   selected={dueDate}
                   onSelect={setDueDate}
-                  disabled={{ before: borrowingDate }}
+                  disabled={(date) => isDueDateBeforeBorrowingDate(date, borrowingDate)}
                   initialFocus
                 />
               </PopoverContent>

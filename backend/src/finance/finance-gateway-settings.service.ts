@@ -2,6 +2,7 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,12 +17,6 @@ import { findOrMigrateMpesaGatewayRow } from './mpesa-canonical-settings.helper'
 
 type Result = { success: boolean; message?: string };
 
-/**
- * Payment-gateway credential storage (M-Pesa/Stripe) + connection tests.
- * Secrets are encrypted at rest via EncryptionService (ENCRYPTION_KEY); the raw
- * config is never persisted in plaintext. Tests make a live call to the gateway
- * and fail gracefully when credentials are absent or invalid.
- */
 @Injectable()
 export class FinanceGatewaySettingsService {
   constructor(
@@ -37,20 +32,12 @@ export class FinanceGatewaySettingsService {
     return u?.tenant_id ?? null;
   }
 
-  /**
-   * Absent config → {}. Undecryptable config → THROWS (see
-   * decryptGatewaySettings): a key fault must never be reported as "no config",
-   * or the next save overwrites live credentials with the UI's blanks.
-   */
+  /** Undecryptable config throws; it must never look like an empty config. */
   private decryptSettings(settings: unknown): Record<string, unknown> {
     return decryptGatewaySettings(settings, (c) => this.enc.decrypt(c));
   }
 
-  /**
-   * SAFE, client-facing view. Secrets (consumer_secret, passkey, secret_key,
-   * webhook_secret, …) are write-only and NEVER returned — only enablement
-   * state, a configured flag, and non-secret identifiers. See safeGatewayView.
-   */
+  /** Client-safe view; secrets remain write-only. */
   async get(
     userId: string,
     gateway: string,
@@ -67,13 +54,7 @@ export class FinanceGatewaySettingsService {
     return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
   }
 
-  /**
-   * SERVER-ONLY: fully-decrypted config (real secret_key/consumer_secret/passkey/
-   * collection_url/api_key/…) for charge initiation and connection tests. NEVER
-   * expose this over a controller — only the redacted get() is client-facing.
-   * Always tenant-scoped (derived from the caller's profile), so an initiator can
-   * never read another tenant's gateway credentials.
-   */
+  /** Server-only decrypted config for charge initiation. */
   async getForCharge(
     userId: string,
     gateway: string,
@@ -88,25 +69,35 @@ export class FinanceGatewaySettingsService {
     tenantId: string,
     gateway: string,
   ): Promise<Record<string, unknown> | null> {
-    const row =
+    const [row, legacy] = await Promise.all([
       gateway === 'mpesa'
-        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, tenantId)
-        : await this.prisma.payment_gateway_settings.findFirst({
+        ? findOrMigrateMpesaGatewayRow(this.prisma, this.enc, tenantId)
+        : this.prisma.payment_gateway_settings.findFirst({
             where: { tenant_id: tenantId, gateway },
-          });
-    if (!row) return null;
+          }),
+      this.prisma.payment_gateways.findFirst({
+        where: { tenant_id: tenantId, provider: gateway },
+        select: { config_encrypted: true, is_active: true },
+      }),
+    ]);
+    if (!row && !legacy) return null;
+    const legacyConfig = legacy?.config_encrypted
+      ? (JSON.parse(this.enc.decrypt(legacy.config_encrypted)) as Record<
+          string,
+          unknown
+        >)
+      : {};
     return {
-      ...this.decryptSettings(row.settings),
-      is_enabled: row.is_active ?? false,
-      ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
+      ...this.decryptSettings(row?.settings),
+      ...legacyConfig,
+      is_enabled: legacy
+        ? (legacy.is_active ?? false)
+        : (row?.is_active ?? false),
+      ...(gateway === 'mpesa' ? { is_sandbox: row?.test_mode ?? true } : {}),
     };
   }
 
-  /**
-   * Encrypt + upsert the gateway credentials. Omitted/blank secret fields
-   * PRESERVE the stored value (mergeGatewaySecrets), so toggling is_enabled
-   * never wipes credentials the admin didn't re-enter.
-   */
+  /** Encrypt and CAS-save; omitted secrets preserve their stored value. */
   async upsert(
     userId: string,
     gateway: string,
@@ -123,7 +114,7 @@ export class FinanceGatewaySettingsService {
         ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, t)
         : await this.prisma.payment_gateway_settings.findFirst({
             where: { tenant_id: t, gateway },
-            select: { id: true, settings: true },
+            select: { id: true, settings: true, updated_at: true },
           });
     const merged = mergeGatewaySecrets(
       this.decryptSettings(existing?.settings),
@@ -133,13 +124,20 @@ export class FinanceGatewaySettingsService {
       settings: { _enc: this.enc.encrypt(JSON.stringify(merged)) },
       is_active: !!is_enabled,
       test_mode: gateway === 'mpesa' ? !!is_sandbox : true,
-      updated_at: new Date(),
+      updated_at: new Date(
+        Math.max(Date.now(), (existing?.updated_at?.getTime() ?? 0) + 1),
+      ),
     };
     if (existing) {
-      await this.prisma.payment_gateway_settings.update({
-        where: { id: existing.id },
+      const saved = await this.prisma.payment_gateway_settings.updateMany({
+        where: { id: existing.id, updated_at: existing.updated_at ?? null },
         data,
       });
+      if (saved.count !== 1) {
+        throw new ConflictException(
+          'Gateway settings changed while you were editing. Reload and retry.',
+        );
+      }
     } else {
       await this.prisma.payment_gateway_settings.create({
         data: { tenant_id: t, gateway, ...data },

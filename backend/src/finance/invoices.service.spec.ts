@@ -93,6 +93,7 @@ describe('InvoicesService', () => {
       (mockPrismaService.invoices as any).findFirst = jest.fn();
     }
     mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+    mockPrismaService.invoices.findMany.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -502,8 +503,26 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      const existing = { id: 'idem-key-1', invoiceItems: [] };
-      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+      const existing = {
+        id: 'idem-key-1',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: null,
+        due_date: new Date('2026-03-31'),
+        total_amount: 15000,
+        invoiceItems: [
+          {
+            description: 'Tuition Fee',
+            fee_structure_id: null,
+            amount: 15000,
+            quantity: 1,
+            unit_price: 15000,
+          },
+        ],
+      };
+      mockPrismaService.invoices.findMany.mockResolvedValue(
+        existing ? [existing] : [],
+      );
 
       const result = await service.create(userId, {
         invoice_number: 'INV-REPLAY',
@@ -519,9 +538,10 @@ describe('InvoicesService', () => {
 
       expect(result).toBe(existing);
       // The idempotency lookup was keyed by the client request id (PK) + tenant.
-      expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'idem-key-1', tenant_id: tenantId },
+          take: 1,
         }),
       );
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
@@ -533,8 +553,24 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      const existing = { id: 'inv-existing', invoiceItems: [] };
-      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+      const existing = {
+        id: 'inv-existing',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: null,
+        due_date: new Date('2026-03-31'),
+        total_amount: 15000,
+        invoiceItems: [
+          {
+            description: 'Tuition Fee',
+            fee_structure_id: null,
+            amount: 15000,
+            quantity: 1,
+            unit_price: 15000,
+          },
+        ],
+      };
+      mockPrismaService.invoices.findMany.mockResolvedValue([existing]);
 
       const result = await service.create(userId, {
         invoice_number: 'INV-NK',
@@ -549,7 +585,7 @@ describe('InvoicesService', () => {
 
       expect(result).toBe(existing);
       const where =
-        mockPrismaService.invoices.findFirst.mock.calls.at(-1)![0].where;
+        mockPrismaService.invoices.findMany.mock.calls.at(-1)![0].where;
       expect(where).toMatchObject({
         tenant_id: tenantId,
         student_id: 'stu-1',
@@ -560,13 +596,54 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
 
+    it('does not swallow an equal-value obligation with a different line identity', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          id: 'existing-transport-W007',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          term_id: null,
+          due_date: new Date('2026-03-31'),
+          total_amount: 15000,
+          invoiceItems: [
+            {
+              description: 'Transport W007',
+              fee_structure_id: null,
+              amount: 15000,
+              quantity: 1,
+              unit_price: 15000,
+            },
+          ],
+        },
+      ]);
+      mockPrismaService.invoices.create.mockResolvedValue({
+        id: 'created-tuition-W007',
+      });
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-TUITION-W007',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition W007', amount: 15000 }],
+      } as any);
+
+      expect(result).toEqual({ id: 'created-tuition-W007' });
+      expect(mockPrismaService.invoices.create).toHaveBeenCalledTimes(1);
+    });
+
     // R72-13: a fresh create stamps the row PK with the client_request_id so a
     // racing replay that passes the read collides on the primary key.
     it('stamps the row id with client_request_id on a fresh create (PK backstop)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
       mockPrismaService.invoices.create.mockResolvedValue({ id: 'idem-key-2' });
 
       await service.create(userId, {

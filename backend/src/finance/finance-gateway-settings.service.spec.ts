@@ -30,9 +30,11 @@ describe('FinanceGatewaySettingsService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 's-1' }),
         update: jest.fn().mockResolvedValue({ id: 's-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
       payment_gateways: {
+        findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
@@ -199,10 +201,16 @@ describe('FinanceGatewaySettingsService', () => {
   it('upsert updates an existing row', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       id: 's-9',
+      updated_at: new Date('2026-08-17T00:00:00Z'),
     });
     await service.upsert(U, 'stripe', { secret_key: 'sk', is_enabled: false });
-    expect(prisma.payment_gateway_settings.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 's-9' } }),
+    expect(prisma.payment_gateway_settings.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 's-9',
+          updated_at: new Date('2026-08-17T00:00:00Z'),
+        },
+      }),
     );
   });
 
@@ -304,6 +312,53 @@ describe('FinanceGatewaySettingsService', () => {
     );
   });
 
+  it.each(['mpesa', 'stripe', 'airtel', 'mtn'])(
+    'makes legacy %s toggle/config authoritative for live charge reads',
+    async (provider) => {
+      prisma.payment_gateway_settings.findFirst.mockResolvedValue({
+        settings: {
+          _enc: `ENC[${JSON.stringify({ api_key: 'stale-key-W007' })}]`,
+        },
+        is_active: true,
+        test_mode: true,
+      });
+      prisma.payment_gateways.findFirst.mockResolvedValue({
+        config_encrypted: `ENC[${JSON.stringify({ api_key: 'rotated-key-W007' })}]`,
+        is_active: false,
+      });
+
+      const charge = await service.getForCharge(U, provider);
+
+      expect(charge).toMatchObject({
+        api_key: 'rotated-key-W007',
+        is_enabled: false,
+      });
+      expect(charge?.api_key).not.toBe('stale-key-W007');
+    },
+  );
+
+  it('returns 409 when a concurrent save changed the credential version', async () => {
+    const version = new Date('2026-08-17T00:00:00Z');
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-concurrent-W007',
+      settings: {
+        _enc: `ENC[${JSON.stringify({ secret_key: 'old-secret-W007' })}]`,
+      },
+      updated_at: version,
+    });
+    prisma.payment_gateway_settings.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
+
+    await expect(
+      service.upsert(U, 'stripe', {
+        publishable_key: 'new-public-W007',
+        is_enabled: true,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
+  });
+
   // An undecryptable blob (rotated/missing ENCRYPTION_KEY) is an INFRASTRUCTURE
   // fault, not "no config". Masking it as {} made the UI render blank credential
   // fields whose next save overwrote the still-live secrets irrecoverably.
@@ -333,7 +388,7 @@ describe('FinanceGatewaySettingsService', () => {
       service.upsert(U, 'mpesa', { is_enabled: true, is_sandbox: true }),
     ).rejects.toThrow(InternalServerErrorException);
     // The live ciphertext must be left exactly as it is.
-    expect(prisma.payment_gateway_settings.update).not.toHaveBeenCalled();
+    expect(prisma.payment_gateway_settings.updateMany).not.toHaveBeenCalled();
     expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
   });
 

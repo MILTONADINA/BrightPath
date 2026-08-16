@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
@@ -22,81 +23,89 @@ export async function loadSubscriptionBillingHistory(
   prisma: PrismaService,
   tenantId: string,
 ) {
-  const [invoices, payments, invoiceTotals, paymentTotals] = await Promise.all([
-    prisma.subscription_invoices.findMany({
-      where: { tenant_id: tenantId },
-      take: PAGE_SIZE,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    }),
-    prisma.subscription_payments.findMany({
-      // Pending/failed gateway attempts are not settled money and must neither
-      // appear as payments nor reduce the balance shown to the tenant.
-      where: { tenant_id: tenantId, status: 'completed' },
-      take: PAGE_SIZE,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    }),
-    prisma.subscription_invoices.groupBy({
-      by: ['currency'],
-      where: { tenant_id: tenantId },
-      _sum: { total_amount: true },
-    }),
-    prisma.subscription_payments.groupBy({
-      by: ['currency'],
-      where: { tenant_id: tenantId, status: 'completed' },
-      _sum: { amount: true },
-    }),
-  ]);
+  return prisma.$transaction(
+    async (tx) => {
+      const [invoices, payments, invoiceTotals, paymentTotals] =
+        await Promise.all([
+          tx.subscription_invoices.findMany({
+            where: { tenant_id: tenantId },
+            take: PAGE_SIZE,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          }),
+          tx.subscription_payments.findMany({
+            // Pending/failed gateway attempts are not settled money and must neither
+            // appear as payments nor reduce the balance shown to the tenant.
+            where: { tenant_id: tenantId, status: 'completed' },
+            take: PAGE_SIZE,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          }),
+          tx.subscription_invoices.groupBy({
+            by: ['currency'],
+            where: { tenant_id: tenantId },
+            _sum: { total_amount: true },
+          }),
+          tx.subscription_payments.groupBy({
+            by: ['currency'],
+            where: { tenant_id: tenantId, status: 'completed' },
+            _sum: { amount: true },
+          }),
+        ]);
 
-  const balances = new Map<string, number>();
-  for (const group of invoiceTotals as TotalGroup[]) {
-    const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
-    balances.set(
-      currency,
-      (balances.get(currency) ?? 0) + cents(group._sum.total_amount),
-    );
-  }
-  for (const group of paymentTotals as TotalGroup[]) {
-    const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
-    balances.set(
-      currency,
-      (balances.get(currency) ?? 0) - cents(group._sum.amount),
-    );
-  }
+      const balances = new Map<string, number>();
+      for (const group of invoiceTotals as TotalGroup[]) {
+        const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        balances.set(
+          currency,
+          (balances.get(currency) ?? 0) + cents(group._sum.total_amount),
+        );
+      }
+      for (const group of paymentTotals as TotalGroup[]) {
+        const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        balances.set(
+          currency,
+          (balances.get(currency) ?? 0) - cents(group._sum.amount),
+        );
+      }
 
-  const items = [
-    ...invoices.map((invoice) => ({
-      id: invoice.id,
-      tenant_id: invoice.tenant_id,
-      type: 'invoice' as const,
-      description: `Invoice ${invoice.invoice_number}`,
-      signedCents: cents(invoice.total_amount),
-      currency: invoice.currency ?? PLATFORM_DEFAULT_CURRENCY,
-      created_at: invoice.created_at,
-    })),
-    ...payments.map((payment) => ({
-      id: payment.id,
-      tenant_id: payment.tenant_id,
-      type: 'payment' as const,
-      description: `Payment ${payment.payment_reference ?? ''}`.trim(),
-      signedCents: -cents(payment.amount),
-      currency: payment.currency ?? PLATFORM_DEFAULT_CURRENCY,
-      created_at: payment.created_at,
-    })),
-  ].sort((a, b) => {
-    const byTime =
-      (b.created_at?.getTime() ?? 0) - (a.created_at?.getTime() ?? 0);
-    return byTime || b.id.localeCompare(a.id);
-  });
+      const items = [
+        ...invoices.map((invoice) => ({
+          id: invoice.id,
+          tenant_id: invoice.tenant_id,
+          type: 'invoice' as const,
+          description: `Invoice ${invoice.invoice_number}`,
+          signedCents: cents(invoice.total_amount),
+          currency: invoice.currency ?? PLATFORM_DEFAULT_CURRENCY,
+          created_at: invoice.created_at,
+        })),
+        ...payments.map((payment) => ({
+          id: payment.id,
+          tenant_id: payment.tenant_id,
+          type: 'payment' as const,
+          description: `Payment ${payment.payment_reference ?? ''}`.trim(),
+          signedCents: -cents(payment.amount),
+          currency: payment.currency ?? PLATFORM_DEFAULT_CURRENCY,
+          created_at: payment.created_at,
+        })),
+      ]
+        .sort((a, b) => {
+          const byTime =
+            (b.created_at?.getTime() ?? 0) - (a.created_at?.getTime() ?? 0);
+          return byTime || b.id.localeCompare(a.id);
+        })
+        .slice(0, PAGE_SIZE);
 
-  return items.map(({ signedCents, ...item }) => {
-    const balanceAfter = balances.get(item.currency) ?? 0;
-    // Walk newest → oldest and undo this event. Integer cents avoid a visible
-    // 59.999999999 balance after long sequences of fractional charges.
-    balances.set(item.currency, balanceAfter - signedCents);
-    return {
-      ...item,
-      amount: Math.abs(signedCents) / 100,
-      balance_after: balanceAfter / 100,
-    };
-  });
+      return items.map(({ signedCents, ...item }) => {
+        const balanceAfter = balances.get(item.currency) ?? 0;
+        // Walk newest → oldest and undo this event. Integer cents avoid a visible
+        // 59.999999999 balance after long sequences of fractional charges.
+        balances.set(item.currency, balanceAfter - signedCents);
+        return {
+          ...item,
+          amount: Math.abs(signedCents) / 100,
+          balance_after: balanceAfter / 100,
+        };
+      });
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 }

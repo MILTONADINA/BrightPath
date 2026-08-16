@@ -453,6 +453,49 @@ describe('FinanceSubscriptionsService', () => {
     });
   });
 
+  it('uses one global 250-event page so no omitted newer event corrupts a shown balance', async () => {
+    const invoices = Array.from({ length: 250 }, (_, index) => ({
+      id: `newer-invoice-W007-${index}`,
+      tenant_id: T,
+      invoice_number: `NEW-${index}`,
+      total_amount: 1,
+      currency: 'USD',
+      created_at: new Date(10_000 - index),
+    }));
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce(invoices);
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'older-payment-that-must-not-share-page-W007',
+        tenant_id: T,
+        payment_reference: 'OLDER-W007',
+        amount: 5,
+        currency: 'USD',
+        created_at: new Date(1),
+      },
+    ]);
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 250 } },
+    ]);
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { amount: 5 } },
+    ]);
+
+    const result = await service.billingHistory(U);
+
+    expect(result.length).toBeGreaterThan(0);
+    expect(result).toHaveLength(250);
+    expect(result.map((entry) => entry.id)).not.toContain(
+      'older-payment-that-must-not-share-page-W007',
+    );
+  });
+
+  it('reads rows and aggregate anchors in one repeatable-read snapshot', async () => {
+    await service.billingHistory(U);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
+  });
+
   it('keeps running balances separate when subscription currencies differ', async () => {
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([
       {

@@ -156,6 +156,12 @@ describe('W008 HOD authorization and scoping', () => {
     expect(stored).toHaveLength(2);
     expect(verify.id).toBe('grant-verify_grades');
     expect(reports.id).toBe('grant-view_reports');
+    expect(db.department_delegations.findFirst).toHaveBeenNthCalledWith(1, {
+      where: expect.objectContaining({ permission_key: 'verify_grades' }),
+    });
+    expect(db.department_delegations.findFirst).toHaveBeenNthCalledWith(2, {
+      where: expect.objectContaining({ permission_key: 'view_reports' }),
+    });
   });
 
   it('returns the database winner when concurrent grant creation loses P2002', async () => {
@@ -247,6 +253,21 @@ describe('W008 HOD authorization and scoping', () => {
         'broadcast',
       ).requiresApproval,
     ).toBe(true);
+    expect(
+      evaluateCommSendPermission(
+        [
+          {
+            role: 'hod',
+            can_send: true,
+            can_broadcast: true,
+            requires_approval: false,
+            daily_limit: null,
+          },
+        ],
+        ['hod'],
+        'broadcast',
+      ),
+    ).toEqual({ allowed: true, requiresApproval: false, dailyLimit: null });
   });
 
   it('materializes a non-empty department audience and never writes a foreign recipient', async () => {

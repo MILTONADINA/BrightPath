@@ -68,25 +68,42 @@ export function invalidMomoCurrencyResult() {
 /** Contact an MTN/Airtel-compatible request-to-pay endpoint. */
 export async function raiseMomoRequestToPay(
   args: MomoRequestToPayArgs,
-): Promise<{ transactionId?: string; reference?: string }> {
-  const res = await axios.post(
-    args.collectionUrl,
-    {
-      amount: args.amount,
-      currency: args.currency,
-      phone: args.phone,
-      externalId: args.reference,
-      payerMessage: 'Fee payment',
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${args.apiKey}`,
-        ...(args.subscriptionKey
-          ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
-          : {}),
+): Promise<{
+  transactionId?: string;
+  reference?: string;
+  providerOutcome: 'accepted' | 'unknown';
+}> {
+  try {
+    const res = await axios.post(
+      args.collectionUrl,
+      {
+        amount: args.amount,
+        currency: args.currency,
+        phone: args.phone,
+        externalId: args.reference,
+        payerMessage: 'Fee payment',
       },
-      timeout: 15000,
-    },
-  );
-  return res.data as { transactionId?: string; reference?: string };
+      {
+        headers: {
+          Authorization: `Bearer ${args.apiKey}`,
+          ...(args.subscriptionKey
+            ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
+            : {}),
+        },
+        timeout: 15000,
+      },
+    );
+    return {
+      ...(res.data as { transactionId?: string; reference?: string }),
+      providerOutcome: 'accepted',
+    };
+  } catch (error) {
+    // Once axios has attempted the POST, no-response transport failures cannot
+    // prove rejection. Return the stable externalId so the caller persists the
+    // webhook-reconcilable pending row and retains its invoice reservation.
+    if (axios.isAxiosError(error) && !error.response) {
+      return { reference: args.reference, providerOutcome: 'unknown' };
+    }
+    throw error;
+  }
 }

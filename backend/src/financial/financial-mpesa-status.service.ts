@@ -1,7 +1,6 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { creditInvoice } from '../finance/credit-invoice';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 import {
   paymentBelongsToParentChildren,
@@ -11,7 +10,10 @@ import {
   getMpesaAccessToken,
   generateMpesaPassword,
 } from './financial-mpesa-daraja.helper';
-import { assertMpesaInvoiceCanSettle } from './financial-mpesa-settlement.guard';
+import {
+  quarantineProviderConfirmedMpesa,
+  settleQueriedMpesaPayment,
+} from './financial-mpesa-quarantine.helper';
 
 @Injectable()
 export class FinancialMpesaStatusService {
@@ -36,14 +38,6 @@ export class FinancialMpesaStatusService {
       this.config.get<string>('MPESA_ENVIRONMENT') === 'production'
         ? 'https://api.safaricom.co.ke'
         : 'https://sandbox.safaricom.co.ke';
-  }
-
-  private get mpesaCredentialsPresent(): boolean {
-    return !!(
-      this.mpesaConsumerKey &&
-      this.mpesaConsumerSecret &&
-      this.mpesaPasskey
-    );
   }
 
   async checkMpesaStatus(
@@ -86,7 +80,12 @@ export class FinancialMpesaStatusService {
     ) {
       return { status: 'NOT_FOUND', checkoutRequestId };
     }
-    if (this.mpesaCredentialsPresent && payment.status === 'pending') {
+    if (
+      this.mpesaConsumerKey &&
+      this.mpesaConsumerSecret &&
+      this.mpesaPasskey &&
+      payment.status === 'pending'
+    ) {
       try {
         const accessToken = await getMpesaAccessToken(
           this.mpesaBaseUrl,
@@ -123,45 +122,35 @@ export class FinancialMpesaStatusService {
           const newStatus = classifyMpesaResultCode(queryData.ResultCode);
 
           if (newStatus !== payment.status) {
-            const transitioned = await this.prisma.$transaction(async (tx) => {
-              const flip = await tx.payments.updateMany({
-                where: {
-                  id: payment.id,
-                  tenant_id: tenantId,
-                  status: 'pending',
-                  deleted_at: null,
-                },
-                data: {
-                  status: newStatus,
-                  notes: `Daraja result: ${queryData.ResultDesc}`,
-                  updated_at: new Date(),
-                },
-              });
-              if (flip.count === 0) return false;
-              if (newStatus === 'completed' && payment.invoice_id) {
-                const invoice = await tx.invoices.findFirst({
-                  where: { id: payment.invoice_id, tenant_id: tenantId },
-                  select: { id: true, status: true, currency: true },
-                });
-                assertMpesaInvoiceCanSettle(
-                  invoice,
-                  payment.currency,
-                  payment.invoice_id,
-                );
-                const credited = await creditInvoice(
-                  tx,
-                  tenantId,
-                  invoice.id,
-                  payment.amount,
-                );
-                if (credited === null) {
-                  throw new ConflictException(
-                    `Invoice ${invoice.id} changed while the M-Pesa payment was completing`,
-                  );
-                }
+            let transitioned: boolean;
+            try {
+              transitioned = await settleQueriedMpesaPayment(
+                this.prisma,
+                tenantId,
+                payment,
+                newStatus,
+                queryData.ResultDesc,
+              );
+            } catch (settlementError) {
+              if (newStatus !== 'completed') throw settlementError;
+              const quarantinedAt = await quarantineProviderConfirmedMpesa(
+                this.prisma,
+                tenantId,
+                payment,
+                queryData.ResultDesc,
+                settlementError,
+              );
+              if (quarantinedAt) {
+                return {
+                  ...shapeMpesaStatus(payment, 'completed', quarantinedAt, {
+                    daraja_result: queryData.ResultDesc,
+                  }),
+                  provider_confirmed: true,
+                  needs_review: true,
+                };
               }
-              return true;
-            });
+              transitioned = false;
+            }
 
             if (!transitioned) {
               const current = await this.prisma.payments.findFirst({

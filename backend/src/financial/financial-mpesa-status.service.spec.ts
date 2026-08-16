@@ -46,6 +46,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancialMpesaStatusService,
@@ -188,7 +189,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     ).toBeUndefined();
   });
 
-  it('rolls back settlement when a legacy payment currency differs from its invoice', async () => {
+  it('quarantines provider-confirmed cash when payment and invoice currencies differ', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {
       findFirst: jest.fn().mockResolvedValue({
@@ -208,14 +209,37 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(result.status).toBe('pending');
+    expect(result).toMatchObject({
+      status: 'completed',
+      provider_confirmed: true,
+      needs_review: true,
+    });
+    expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'pay-1',
+          tenant_id: 't1',
+          status: 'pending',
+          invoice_id: 'inv-1',
+        }),
+        data: expect.objectContaining({
+          status: 'completed',
+          invoice_id: null,
+          metadata: expect.objectContaining({
+            provider_confirmed: true,
+            needs_review: true,
+            original_invoice_id: 'inv-1',
+          }),
+        }),
+      }),
+    );
     const credit = txInvoices.updateMany.mock.calls.find(
       (call) => call[0]?.data?.amount_paid,
     );
     expect(credit).toBeUndefined();
   });
 
-  it('keeps the payment pending when its linked invoice was written off before a late success', async () => {
+  it('marks cash completed-but-unapplied when its invoice was written off', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {
       // the invoice was cancelled after the STK push was raised
@@ -234,10 +258,11 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    // The linked payment and invoice are one ledger transition. The invoice is
-    // not resurrected, and throwing inside the transaction rolls the payment
-    // flip back to pending for a later explicit reconciliation.
-    expect(result.status).toBe('pending');
+    expect(result).toMatchObject({
+      status: 'completed',
+      provider_confirmed: true,
+      needs_review: true,
+    });
     const creditCall = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { amount_paid?: unknown } }]) =>
         (c[0].data as { amount_paid?: unknown }).amount_paid !== undefined,
@@ -245,7 +270,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(creditCall).toBeUndefined();
   });
 
-  it('R15: rolls back the payment flip when a linked invoice is race-cancelled', async () => {
+  it('quarantines cash when a linked invoice is race-cancelled', async () => {
     // Pre-read is non-terminal (passes), but a concurrent cancel commits so the
     // terminal-filtered increment matches 0 rows. The status recompute MUST be
     // gated on that count — else it recomputes 'pending' and resurrects the row.
@@ -266,7 +291,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(result.status).toBe('pending');
+    expect(result).toMatchObject({ status: 'completed', needs_review: true });
     // The status-recompute updateMany (data.status) never fired.
     const statusWrite = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { status?: unknown } }]) => c[0].data?.status !== undefined,

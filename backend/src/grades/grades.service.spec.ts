@@ -1376,11 +1376,43 @@ describe('GradesService', () => {
   });
 
   describe('publishByAssessments', () => {
+    it('rejects the entire batch before writes when one assessment is outside the HOD department', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { id: 'assessment-science-tag' },
+        { id: 'assessment-history-tag' },
+      ]);
+      mockPrismaService.assessments.findFirst
+        .mockResolvedValueOnce({ subject_id: 'subject-science-tag' })
+        .mockResolvedValueOnce({ subject_id: 'subject-history-tag' });
+      mockPrismaService.staff_departments.findMany
+        .mockResolvedValueOnce([{ department_id: 'dept-x' }])
+        .mockResolvedValueOnce([{ department_id: 'dept-history-tag' }]);
+
+      await expect(
+        service.publishByAssessments(
+          ['assessment-science-tag', 'assessment-history-tag'],
+          'tenant-1',
+          'science-hod-tag',
+          ['hod'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.grades.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    });
+
     it('verifies every grade for the given assessments (tenant-scoped)', async () => {
       // Interactive transaction: run the callback against the mock.
       (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
         cb(mockPrismaService),
       );
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { id: 'a1' },
+        { id: 'a2' },
+      ]);
       (mockPrismaService.grades as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 12 });
@@ -1391,6 +1423,7 @@ describe('GradesService', () => {
         ['a1', 'a2'],
         'tenant-1',
         'user-1',
+        ['admin'],
       );
       expect(result).toEqual({ count: 12 });
       // The release also flips the assessments to 'released'.
@@ -1423,6 +1456,10 @@ describe('GradesService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
         cb(mockPrismaService),
       );
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { id: 'a1' },
+        { id: 'a2' },
+      ]);
       (mockPrismaService.grades as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 5 });
@@ -1430,7 +1467,12 @@ describe('GradesService', () => {
         .fn()
         .mockResolvedValue({ count: 2 });
       (audit.log as jest.Mock).mockClear();
-      await service.publishByAssessments(['a1', 'a2'], 'tenant-1', 'user-1');
+      await service.publishByAssessments(
+        ['a1', 'a2'],
+        'tenant-1',
+        'user-1',
+        ['admin'],
+      );
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'UPDATE',

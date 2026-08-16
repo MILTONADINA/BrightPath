@@ -20,6 +20,7 @@ describe('GradesWorkflowController', () => {
   const mockGradesService = {
     publish: jest.fn(),
     publishBulk: jest.fn(),
+    publishByAssessments: jest.fn(),
     setupGradingSystems: jest.fn(),
     generateReportCard: jest.fn(),
     generateTranscript: jest.fn(),
@@ -112,6 +113,20 @@ describe('GradesWorkflowController', () => {
       ['g-1', 'g-2'],
       'tenant-1',
       'user-1',
+    );
+  });
+
+  it('publishByAssessments forwards the admitted roles for object authorization', () => {
+    const req = { ...mockReq, userRoles: ['hod'] } as any;
+    controller.publishByAssessments(
+      { assessmentIds: ['assessment-tag'] } as any,
+      req,
+    );
+    expect(mockGradesService.publishByAssessments).toHaveBeenCalledWith(
+      ['assessment-tag'],
+      'tenant-1',
+      'user-1',
+      ['hod'],
     );
   });
 

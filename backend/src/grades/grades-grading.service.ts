@@ -13,6 +13,7 @@ import { scopeGradesToCaller } from './grades-tenant-guard';
 import { applyGradingSystems } from './grades-grading-systems.helper';
 import { calculateWeightedAverage } from './grades-average.helper';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
 
 @Injectable()
 export class GradesGradingService {
@@ -151,14 +152,20 @@ export class GradesGradingService {
     assessmentIds: string[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
     const now = new Date();
-    // Bulk verify/lock must leave an audit trail (mirrors publishBulk).
-    logGradePublish(this.audit, tenantId, userId, assessmentIds);
     return this.prisma.$transaction(async (tx) => {
+      const authorizedIds = await assertAssessmentPublishBatch(tx, this.audit, {
+        assessmentIds,
+        tenantId,
+        userId,
+        roles,
+      });
+      logGradePublish(this.audit, tenantId, userId, authorizedIds);
       const graded = await tx.grades.updateMany({
         where: {
-          assessment_id: { in: assessmentIds },
+          assessment_id: { in: authorizedIds },
           tenant_id: tenantId,
           deleted_at: null,
           verified_at: null, // R65 CAS: don't re-stamp already-verified grades (keep original verifier)
@@ -166,7 +173,7 @@ export class GradesGradingService {
         data: { verified_by: userId, verified_at: now, updated_at: now },
       });
       await tx.assessments.updateMany({
-        where: { id: { in: assessmentIds }, tenant_id: tenantId },
+        where: { id: { in: authorizedIds }, tenant_id: tenantId },
         data: {
           is_published: true,
           status: 'released',

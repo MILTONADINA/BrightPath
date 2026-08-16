@@ -82,8 +82,9 @@ export class GradesService {
     assessmentIds: string[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
-    return this.grading.publishByAssessments(assessmentIds, tenantId, userId);
+    return this.grading.publishByAssessments(assessmentIds, tenantId, userId, roles);
   }
   remove(id: string, tenantId: string, userId?: string) {
     return this.crud.remove(id, tenantId, userId);

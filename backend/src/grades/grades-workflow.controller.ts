@@ -108,6 +108,7 @@ export class GradesWorkflowController {
       dto.assessmentIds,
       tenantId,
       req.user.sub,
+      req.userRoles,
     );
   }
 

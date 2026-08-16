@@ -34,7 +34,7 @@ import {
 const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
 const TEACHING_ROLES = ['teacher'];
 
-function carriesHodRole(roles?: string[]): boolean {
+export function hasHodDepartmentRole(roles?: string[]): boolean {
   return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
 }
 
@@ -50,12 +50,12 @@ export function isHodDeptBound(roles?: string[]): boolean {
   // of applicable capabilities. A teacher who is also an HOD keeps the teacher
   // assignment path; HOD-only callers remain department-bound.
   if ((roles ?? []).some((r) => TEACHING_ROLES.includes(r))) return false;
-  return carriesHodRole(roles);
+  return hasHodDepartmentRole(roles);
 }
 
 /** HOD-only workflow routes still enforce headship even for multi-role users. */
 function mustEnforceHodAuthority(roles?: string[]): boolean {
-  return !isPrivilegedDeptRole(roles) && carriesHodRole(roles);
+  return !isPrivilegedDeptRole(roles) && hasHodDepartmentRole(roles);
 }
 
 /** Union of every department the caller currently heads. */

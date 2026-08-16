@@ -2,9 +2,11 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
+  hasHodDepartmentRole,
   isHodDeptBound,
   assertHodSubjectAuthorityAudited,
 } from './hod-department-guard';
+import { assertCanMutateGradeBatch } from './grades-bulk-ownership.helper';
 
 // Roles allowed to mutate ANY grade in the tenant. NOTE: `hod` is intentionally
 // NOT here — R76 dept-binds a plain HOD to their own department's subjects (see
@@ -80,9 +82,19 @@ export class GradesOwnershipService {
       );
       return;
     }
-    if (grade.entered_by !== userId) {
-      throw new ForbiddenException('You can only modify grades you entered');
+    if (grade.entered_by === userId) return;
+    if (hasHodDepartmentRole(roles)) {
+      await this.assertHodSubject(
+        grade.subject_id,
+        gradeId,
+        tenantId,
+        userId,
+        roles,
+        'mutate',
+      );
+      return;
     }
+    throw new ForbiddenException('You can only modify grades you entered');
   }
 
   /**
@@ -118,11 +130,21 @@ export class GradesOwnershipService {
       },
       select: { id: true },
     });
-    if (!assigned) {
-      throw new ForbiddenException(
-        'You can only import grades for a class/subject you are assigned to',
+    if (assigned) return;
+    if (hasHodDepartmentRole(roles)) {
+      await this.assertHodSubject(
+        subjectId,
+        subjectId,
+        tenantId,
+        userId,
+        roles,
+        'import',
       );
+      return;
     }
+    throw new ForbiddenException(
+      'You can only import grades for a class/subject you are assigned to',
+    );
   }
 
   /**
@@ -160,37 +182,14 @@ export class GradesOwnershipService {
     userId?: string,
     roles?: string[],
   ): Promise<void> {
-    if (!userId || this.privileged(roles) || !gradeIds.length) return;
-    if (isHodDeptBound(roles)) {
-      // Dept-check every DISTINCT subject the batch touches.
-      const rows = await this.prisma.grades.findMany({
-        where: { deleted_at: null, id: { in: gradeIds }, tenant_id: tenantId },
-        select: { subject_id: true },
-        take: 5000,
-      });
-      const subjects = [...new Set(rows.map((r) => r.subject_id))];
-      for (const s of subjects) {
-        await this.assertHodSubject(
-          s,
-          s,
-          tenantId,
-          userId,
-          roles,
-          'mutate-bulk',
-        );
-      }
-      return;
-    }
-    const foreign = await this.prisma.grades.count({
-      where: {
-        deleted_at: null,
-        id: { in: gradeIds },
-        tenant_id: tenantId,
-        entered_by: { not: userId },
-      },
+    return assertCanMutateGradeBatch({
+      prisma: this.prisma,
+      audit: this.audit,
+      gradeIds,
+      tenantId,
+      userId,
+      roles,
+      privileged: this.privileged(roles),
     });
-    if (foreign > 0) {
-      throw new ForbiddenException('You can only modify grades you entered');
-    }
   }
 }

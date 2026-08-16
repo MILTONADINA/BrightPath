@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  hasHodDepartmentRole,
   isHodDeptBound,
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
@@ -123,9 +124,17 @@ export async function assertCanMutateAssessment(
     },
     select: { id: true },
   });
-  if (!assigned) {
-    throw new ForbiddenException(
-      'You can only modify an assessment for a class/subject you teach',
-    );
+  if (assigned) return;
+  if (hasHodDepartmentRole(roles)) {
+    await assertHodOwnsSubject(prisma, {
+      userId,
+      tenantId,
+      subjectId: assessment.subject_id,
+      roles,
+    });
+    return;
   }
+  throw new ForbiddenException(
+    'You can only modify an assessment for a class/subject you teach',
+  );
 }

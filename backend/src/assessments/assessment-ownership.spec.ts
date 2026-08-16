@@ -77,7 +77,9 @@ describe('assessment-ownership', () => {
   it('allows a teacher+HOD through a valid foreign-department teaching assignment', async () => {
     const prisma = mockPrisma({
       class_subjects: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'assigned-foreign-class' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'assigned-foreign-class' }),
       },
       staff_departments: {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-hist' }]),
@@ -100,6 +102,9 @@ describe('assessment-ownership', () => {
   it('still denies an unassigned teacher+HOD outside their headship', async () => {
     const prisma = mockPrisma({
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      staff_departments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-hist' }]),
+      },
     });
     await expect(
       assertCanMutateAssessment(prisma, assessment, 't-1', 'teacher-hod', [
@@ -107,5 +112,17 @@ describe('assessment-ownership', () => {
         'hod',
       ]),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('allows a teacher+HOD through their headship when no teaching assignment exists', async () => {
+    const prisma = mockPrisma({
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(
+      assertCanMutateAssessment(prisma, assessment, 't-1', 'teacher-hod', [
+        'teacher',
+        'hod',
+      ]),
+    ).resolves.toBeUndefined();
   });
 });

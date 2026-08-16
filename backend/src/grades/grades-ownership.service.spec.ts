@@ -167,12 +167,28 @@ describe('GradesOwnershipService', () => {
 
     it('still denies an unassigned teacher+HOD', async () => {
       prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-history' },
+      ]);
       await expect(
         service.assertCanImport('section-x', 'subject-x', T, 'teacher-hod', [
           'teacher',
           'hod',
         ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('allows an unassigned teacher+HOD through their matching headship', async () => {
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assertCanImport(
+          'section-sci',
+          'subject-sci',
+          T,
+          'teacher-hod',
+          ['teacher', 'hod'],
+        ),
+      ).resolves.toBeUndefined();
     });
   });
 });

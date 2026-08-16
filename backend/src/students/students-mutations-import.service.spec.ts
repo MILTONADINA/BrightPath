@@ -1,5 +1,9 @@
 import { StudentsMutationsService } from './students-mutations.service';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StudentsMutationsService import options', () => {
   const create = jest.fn();
   const tx = { students: { create } };

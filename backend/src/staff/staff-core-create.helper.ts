@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
+import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
@@ -28,6 +30,7 @@ export async function createStaffDatabaseRows({
   userId,
   staffNumber,
 }: CreateStaffDatabaseRowsParams) {
+  await assertTenantSeatAvailable(tx, tenantId, QuotaCounterKey.MAX_STAFF);
   await tx.profiles.upsert({
     where: { id: userId },
     create: {

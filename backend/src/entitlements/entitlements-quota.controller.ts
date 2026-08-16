@@ -7,8 +7,14 @@ import {
   UseGuards,
   Req,
   ForbiddenException,
+  ParseEnumPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { EntitlementsService, QuotaStatus } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -17,6 +23,7 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { EntitlementsIncrementUsageDto } from './dto/increment-usage.dto';
 import { LogEntitlementDenialDto } from './dto/log-denial.dto';
+import { QuotaCounterKey } from './quota-counter-key';
 
 /**
  * Quota/usage + denial endpoints for `entitlements`. Split out of
@@ -40,9 +47,11 @@ export class EntitlementsQuotaController {
   // Service scopes by the caller's tenant (req.user.tenant_id). No IDOR.
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
   @ApiOperation({ summary: 'Check if quota is available for a counter' })
+  @ApiQuery({ name: 'counterKey', enum: QuotaCounterKey })
   async checkQuota(
     @Req() req: Request,
-    @Query('counterKey') counterKey: string,
+    @Query('counterKey', new ParseEnumPipe(QuotaCounterKey))
+    counterKey: QuotaCounterKey,
     @Query('increment') increment?: string,
   ): Promise<QuotaStatus> {
     const tenantId = req.user?.tenant_id;
@@ -71,7 +80,7 @@ export class EntitlementsQuotaController {
     if (!tenantId) {
       throw new ForbiddenException('No tenant context');
     }
-    await this.entitlementsService.incrementUsage(
+    await this.entitlementsService.incrementUsageRequired(
       tenantId,
       dto.counterKey,
       dto.incrementBy || 1,
@@ -87,13 +96,15 @@ export class EntitlementsQuotaController {
   // Service scopes by the caller's tenant (req.user.tenant_id). No IDOR.
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get current usage for a counter' })
+  @ApiQuery({ name: 'counterKey', enum: QuotaCounterKey })
   async getCurrentUsage(
     @Req() req: Request,
-    @Query('counterKey') counterKey: string,
+    @Query('counterKey', new ParseEnumPipe(QuotaCounterKey))
+    counterKey: QuotaCounterKey,
   ): Promise<{ usage: number }> {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
-      return { usage: 0 };
+      throw new ForbiddenException('No tenant context');
     }
     const usage = await this.entitlementsService.getCurrentUsage(
       tenantId,

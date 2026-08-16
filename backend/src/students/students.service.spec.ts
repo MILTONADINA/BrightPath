@@ -13,6 +13,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StudentsService', () => {
   let service: StudentsService;
   let consent: {

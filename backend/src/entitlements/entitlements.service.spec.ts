@@ -231,14 +231,14 @@ describe('EntitlementsService', () => {
 
       const result = await service.checkQuotaAvailable(
         'tenant-1',
-        'students_count',
+        'sms_messages',
         1,
       );
 
       expect(result).toEqual(quotaStatus);
       expect(mockRpc).toHaveBeenCalledWith('check_quota_available', {
         p_tenant_id: 'tenant-1',
-        p_counter_key: 'students_count',
+        p_counter_key: 'sms_messages',
         p_increment: 1,
       });
     });
@@ -289,11 +289,11 @@ describe('EntitlementsService', () => {
         .mockResolvedValue({ data: quotaStatus, error: null });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
-      await service.checkQuotaAvailable('tenant-1', 'students_count');
+      await service.checkQuotaAvailable('tenant-1', 'sms_messages');
 
       expect(mockRpc).toHaveBeenCalledWith('check_quota_available', {
         p_tenant_id: 'tenant-1',
-        p_counter_key: 'students_count',
+        p_counter_key: 'sms_messages',
         p_increment: 1,
       });
     });
@@ -309,7 +309,7 @@ describe('EntitlementsService', () => {
 
       const result = await service.checkQuotaAvailable(
         'tenant-1',
-        'staff_count',
+        'unbounded_counter',
         1,
       );
 
@@ -351,7 +351,7 @@ describe('EntitlementsService', () => {
 
       const params = mockPrismaService.$executeRaw.mock.calls[0].slice(1);
       expect(params[0]).toBe('tenant-1'); // tenant_id
-      expect(params[1]).toBe('students_count'); // counter_key
+      expect(params[1]).toBe('max_students'); // canonical counter_key
       expect(params[2]).toBe(1); // count_value / increment default
     });
 
@@ -363,6 +363,22 @@ describe('EntitlementsService', () => {
       await expect(
         service.incrementUsage('tenant-1', 'students_count'),
       ).resolves.toBeUndefined();
+    });
+
+    it('required metering propagates a lost counter write', async () => {
+      mockPrismaService.$executeRaw.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.incrementUsageRequired('tenant-1', 'max_students', 1),
+      ).rejects.toThrow('db down');
+    });
+
+    it('required metering succeeds after one durable counter write', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+
+      await expect(
+        service.incrementUsageRequired('tenant-1', 'max_staff', 1),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -399,7 +415,7 @@ describe('EntitlementsService', () => {
       expect(result).toBe(42);
     });
 
-    it('should return 0 on error', async () => {
+    it('should surface an error instead of returning measured zero', async () => {
       const chainedClient = {
         from: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnValue({
@@ -420,11 +436,9 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      const result = await service.getCurrentUsage(
-        'tenant-1',
-        'students_count',
-      );
-      expect(result).toBe(0);
+      await expect(
+        service.getCurrentUsage('tenant-1', 'students_count'),
+      ).rejects.toThrow('Quota usage is temporarily unavailable');
     });
 
     it('should return 0 when no counter exists', async () => {

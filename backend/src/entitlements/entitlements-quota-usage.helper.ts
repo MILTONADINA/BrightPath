@@ -38,8 +38,6 @@ export async function incrementEntitlementUsage(
   // here vs operation counts in billing-rate-limit), so keeping BOTH columns in
   // lock-step is safe (no double counting) and makes every reader agree without
   // a migration or a reader change.
-  // Usage metering is best-effort: a counter write must never 500 the user's
-  // actual operation (mirrors billing-rate-limit's swallow). Log + swallow.
   try {
     await prisma.$executeRaw`
       INSERT INTO usage_counters (tenant_id, counter_key, count_value, current_value, period_start, period_end)
@@ -53,5 +51,6 @@ export async function incrementEntitlementUsage(
       `incrementUsage failed for ${counterKey}`,
       (error as Error)?.message || error,
     );
+    throw error;
   }
 }

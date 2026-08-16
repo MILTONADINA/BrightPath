@@ -10,6 +10,8 @@ import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
 import { runStudentSerializableTransaction } from './student-transaction.helper';
 import { auditCreatedStudent } from './student-create-audit.helper';
+import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
+import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -46,9 +48,6 @@ export class StudentsMutationsService {
     userId: string,
     options: { profileId?: string; currentStatus?: string } = {},
   ) {
-    // SECURITY: tenant_id/organization_id are ALWAYS derived from the
-    // authenticated caller's profile. Any client-supplied value on the DTO is
-    // ignored so a caller can never create a student under another tenant.
     const user = userId
       ? await this.prisma.profiles.findUnique({
           where: { id: userId },
@@ -83,13 +82,6 @@ export class StudentsMutationsService {
       consentPolicy,
     );
 
-    // students.date_of_birth / enrollment_date are NOT NULL @db.Date columns.
-    // A blank/malformed CSV cell (e.g. p_date_of_birth: '' from the bulk-import
-    // DTO, which intentionally allows an empty value) becomes new Date('') =
-    // Invalid Date — the consent gate treats that as a non-minor and lets it
-    // through, then Prisma rejects the Invalid Date with an unhandled runtime
-    // error => HTTP 500. Validate here, at the shared sink, so EVERY caller
-    // gets a clean 400 (VALIDATION_ERROR) for either date field instead.
     const dob = this.parseRequiredDate(data.date_of_birth, 'date_of_birth');
     // A future date_of_birth would persist a negative age (and mislead the
     // consent/minor gate). Reject anything after the end of today.
@@ -109,6 +101,11 @@ export class StudentsMutationsService {
     const student = await runStudentSerializableTransaction(
       this.prisma,
       async (tx) => {
+        await assertTenantSeatAvailable(
+          tx,
+          tenant_id,
+          QuotaCounterKey.MAX_STUDENTS,
+        );
         const student = await tx.students.create({
           data: {
             first_name: data.first_name,

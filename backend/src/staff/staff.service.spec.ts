@@ -6,6 +6,10 @@ import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StaffService', () => {
   let service: StaffService;
 

@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { StaffCoreService } from './staff-core.service';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
   const prisma = {

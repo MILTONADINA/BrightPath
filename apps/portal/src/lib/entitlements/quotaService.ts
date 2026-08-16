@@ -71,7 +71,7 @@ export async function getCurrentUsage(
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Error fetching usage:', error);
-    return 0;
+    throw error;
   }
 }
 

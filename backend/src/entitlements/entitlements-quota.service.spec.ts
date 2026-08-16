@@ -23,6 +23,7 @@ describe('EntitlementsQuotaService', () => {
   const prisma = {
     tenants: { findUnique: jest.fn() },
     students: { count: jest.fn() },
+    staff: { count: jest.fn() },
     $executeRaw: jest.fn(),
   };
 
@@ -55,7 +56,7 @@ describe('EntitlementsQuotaService', () => {
       rpc.mockResolvedValue({ data: status, error: null });
 
       await expect(
-        service.checkQuotaAvailable('t-1', 'students_count', 1),
+        service.checkQuotaAvailable('t-1', 'sms_messages', 1),
       ).resolves.toEqual(status);
       expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
     });
@@ -84,7 +85,7 @@ describe('EntitlementsQuotaService', () => {
       });
       expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
         where: { id: 't-1' },
-        select: { max_students: true },
+        select: { max_students: true, max_staff: true },
       });
       // Tenant isolation: the count is explicitly tenant-scoped and excludes
       // soft-deleted students.
@@ -125,14 +126,27 @@ describe('EntitlementsQuotaService', () => {
       expect(prisma.students.count).not.toHaveBeenCalled();
     });
 
-    it('fails OPEN (unlimited) for counters that have no per-tenant limit column', async () => {
-      rpcUnavailable();
+    it('uses max_staff for the canonical portal key and denies at the staff cap', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({
+        max_students: 500,
+        max_staff: 20,
+      });
+      prisma.staff.count.mockResolvedValue(20);
 
-      const result = await service.checkQuotaAvailable('t-1', 'staff_count', 1);
+      const result = await service.checkQuotaAvailable('t-1', 'max_staff', 1);
 
-      expect(result).toEqual({ allowed: true, unlimited: true, current: 0 });
-      expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
-      expect(prisma.students.count).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        allowed: false,
+        unlimited: false,
+        limit: 20,
+        current: 20,
+        available: 0,
+        reason: 'Staff limit reached',
+      });
+      expect(prisma.staff.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1', deleted_at: null },
+      });
+      expect(rpc).not.toHaveBeenCalled();
     });
 
     it('keeps the legacy 100 default when the tenant-limit lookup itself errors (never widens the cap on a blip)', async () => {
@@ -208,6 +222,17 @@ describe('EntitlementsQuotaService', () => {
       await expect(
         service.enforceQuotaForCreate('t-1', 'sms_count', 1),
       ).rejects.toMatchObject({ code: ErrorCode.QUOTA_EXCEEDED });
+    });
+
+    it('uses QUOTA.STAFF_LIMIT for a denied staff seat', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({
+        max_students: 100,
+        max_staff: 1,
+      });
+      prisma.staff.count.mockResolvedValue(1);
+      await expect(
+        service.enforceQuotaForCreate('t-1', 'max_staff', 1),
+      ).rejects.toMatchObject({ code: ErrorCode.QUOTA_STAFF_LIMIT });
     });
 
     it('resolves with the status (and logs nothing) when the quota allows the create', async () => {

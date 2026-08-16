@@ -4,6 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import {
   hasTenantMaterialAccess,
+  materialAudienceWhere,
+  resolveMaterialAudienceForCaller,
   resolveMaterialClassIdsForCaller,
 } from './lms-material-access.helper';
 import {
@@ -37,17 +39,19 @@ export class LmsMaterialsQueryService {
     let allowedClassIds: string[] | null = null;
 
     if (!isStaff) {
-      allowedClassIds = await resolveMaterialClassIdsForCaller(
+      const audience = await resolveMaterialAudienceForCaller(
         this.prisma,
         userId,
         tenantId,
         userRoles,
       );
-      if (!allowedClassIds?.length) {
+      const audienceWhere = audience ? materialAudienceWhere(audience) : [];
+      if (!audience || audienceWhere.length === 0) {
         return [];
       }
+      allowedClassIds = audience.classIds;
       where.visibility = { in: [...STUDENT_VISIBLE] };
-      where.class_id = { in: allowedClassIds };
+      where.OR = audienceWhere;
     }
 
     if (classId) {
@@ -144,18 +148,18 @@ export class LmsMaterialsQueryService {
       course_id: { in: courseIds },
     };
     if (!isStaff) {
-      const allowed =
-        (await resolveMaterialClassIdsForCaller(
-          this.prisma,
-          userId,
-          tenantId,
-          userRoles,
-        )) ?? [];
+      const audience = await resolveMaterialAudienceForCaller(
+        this.prisma,
+        userId,
+        tenantId,
+        userRoles,
+      );
+      const allowed = audience ? materialAudienceWhere(audience) : [];
       if (allowed.length === 0) {
         return [];
       }
       where.visibility = { in: [...STUDENT_VISIBLE] };
-      where.class_id = { in: allowed };
+      where.OR = allowed;
     }
     const rows = await this.prisma.course_materials.findMany({
       where,

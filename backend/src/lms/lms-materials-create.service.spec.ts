@@ -108,6 +108,7 @@ describe('LmsMaterialsCreateService', () => {
           title: 't',
           material_type: 'document',
           subject_id: 'foreign',
+          visibility: 'draft',
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
@@ -149,7 +150,7 @@ describe('LmsMaterialsCreateService', () => {
           file_size_bytes: null,
           duration_seconds: null,
           display_order: null,
-          visibility: null,
+          visibility: 'draft',
           description: null,
           file_url: null,
         }),
@@ -157,13 +158,56 @@ describe('LmsMaterialsCreateService', () => {
       const out = await service.create('u1', {
         title: 'Notes',
         material_type: 'link',
+        visibility: 'draft',
       });
       const data = prisma.course_materials.create.mock.calls[0][0].data;
       expect(data.file_size_bytes).toBeNull();
-      expect(data.visibility).toBe('students_only');
+      expect(data.visibility).toBe('draft');
       expect(data.description).toBeNull();
       expect(out).toMatchObject({
         file_size_bytes: null,
+        visibility: 'draft',
+      });
+    });
+
+    it('rejects ambiguous student-visible material with no class or course audience', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
+
+      await expect(
+        service.create('u1', {
+          title: 'Unscoped visible material tag',
+          material_type: 'document',
+          visibility: 'students_only',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
+    it('preserves course-only published material creation', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
+      prisma.course_materials.create.mockResolvedValue(
+        materialRow({
+          id: 'course-create-tag',
+          course_id: 'course-tag',
+          class_id: null,
+        }),
+      );
+
+      const result = await service.create('u1', {
+        title: 'Course-only visible tag',
+        material_type: 'document',
+        course_id: 'course-tag',
+        visibility: 'students_only',
+      });
+
+      expect(result?.id).toBe('course-create-tag');
+      expect(
+        prisma.course_materials.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        course_id: 'course-tag',
+        class_id: null,
         visibility: 'students_only',
       });
     });

@@ -38,6 +38,9 @@ describe('LmsReadsService', () => {
       students: { findFirst: jest.fn() },
       student_guardians: { findMany: jest.fn() },
       student_enrollments: { findMany: jest.fn() },
+      student_course_enrollments: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       course_materials: { findMany: jest.fn() },
       material_progress: { findMany: jest.fn() },
     };
@@ -99,7 +102,7 @@ describe('LmsReadsService', () => {
       const out = await service.listMaterials('u1', {}, ['student']);
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
-      expect(where.class_id).toEqual({ in: ['class-a'] });
+      expect(where.OR).toEqual([{ class_id: { in: ['class-a'] } }]);
       expect(out).toHaveLength(1);
       expect(out[0]).toMatchObject({
         id: 'enrolled-material',
@@ -153,12 +156,41 @@ describe('LmsReadsService', () => {
       expect(where).toEqual({
         tenant_id: 't1',
         visibility: { in: ['students_only', 'public'] },
-        class_id: { in: ['child-class'] },
+        OR: [{ class_id: { in: ['child-class'] } }],
       });
       expect(out).toHaveLength(1);
       expect(out[0]).toMatchObject({
         id: 'child-material',
         class_id: 'child-class',
+      });
+    });
+
+    it('lets a linked parent read a child course-only material', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'course-child-tag' },
+      ]);
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+      prisma.student_course_enrollments.findMany.mockResolvedValue([
+        { course_id: 'parent-course-tag' },
+      ]);
+      prisma.course_materials.findMany.mockResolvedValue([
+        materialRow({
+          id: 'parent-course-material-tag',
+          class_id: null,
+          course_id: 'parent-course-tag',
+        }),
+      ]);
+
+      const result = await service.listMaterials('parent-user', {}, ['parent']);
+
+      expect(result).not.toHaveLength(0);
+      expect(result[0].id).toBe('parent-course-material-tag');
+      expect(
+        prisma.course_materials.findMany.mock.calls[0][0].where.OR,
+      ).toContainEqual({
+        class_id: null,
+        course_id: { in: ['parent-course-tag'] },
       });
     });
 

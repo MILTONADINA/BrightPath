@@ -4,7 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import {
   hasTenantMaterialAccess,
-  resolveMaterialClassIdsForCaller,
+  materialAudienceWhere,
+  resolveMaterialAudienceForCaller,
   STUDENT_MATERIAL_VISIBILITY,
 } from './lms-material-access.helper';
 
@@ -78,17 +79,19 @@ export class LmsReadsService {
     if (hasTenantMaterialAccess(roles)) {
       if (filter.classId) where.class_id = filter.classId;
     } else {
-      const allowedClassIds = await resolveMaterialClassIdsForCaller(
+      const audience = await resolveMaterialAudienceForCaller(
         this.prisma,
         userId,
         tenantId,
         roles,
       );
-      if (!allowedClassIds?.length) return [];
-      if (filter.classId && !allowedClassIds.includes(filter.classId))
+      const allowed = audience ? materialAudienceWhere(audience) : [];
+      if (!audience || allowed.length === 0) return [];
+      if (filter.classId && !audience.classIds.includes(filter.classId))
         return [];
       where.visibility = { in: [...STUDENT_MATERIAL_VISIBILITY] };
-      where.class_id = filter.classId ?? { in: allowedClassIds };
+      where.OR = allowed;
+      if (filter.classId) where.class_id = filter.classId;
     }
     const rows = await this.prisma.course_materials.findMany({
       where,

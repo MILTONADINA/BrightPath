@@ -134,6 +134,14 @@ export class LmsMaterialsCreateService {
     if (!organizationId) {
       throw new BadRequestException('No organization exists for this tenant');
     }
+    const visibility = dto.visibility ?? 'students_only';
+    const audienceCount =
+      Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));
+    if (visibility !== 'draft' && audienceCount !== 1) {
+      throw new BadRequestException(
+        'Published material must target exactly one class or course',
+      );
+    }
     // R67: FK-validate course/subject/class against the caller's tenant before
     // the write. Service role bypasses RLS, so an unvalidated client FK could
     // reference another tenant's row (tenant-isolation break); mirrors the
@@ -156,7 +164,7 @@ export class LmsMaterialsCreateService {
         course_id: dto.course_id ?? null,
         subject_id: dto.subject_id ?? null,
         class_id: dto.class_id ?? null,
-        visibility: dto.visibility ?? 'students_only',
+        visibility,
         file_size_bytes:
           dto.file_size_bytes == null ? null : BigInt(dto.file_size_bytes),
         duration_seconds: dto.duration_seconds ?? null,

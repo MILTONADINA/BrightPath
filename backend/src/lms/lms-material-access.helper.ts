@@ -42,6 +42,37 @@ async function enrolledClassIds(
   ];
 }
 
+export interface MaterialAudience {
+  classIds: string[];
+  courseIds: string[];
+}
+
+async function enrolledAudience(
+  prisma: PrismaService,
+  tenantId: string,
+  studentIds: string[],
+): Promise<MaterialAudience> {
+  if (studentIds.length === 0) return { classIds: [], courseIds: [] };
+  const [classIds, courseEnrollments] = await Promise.all([
+    enrolledClassIds(prisma, tenantId, studentIds),
+    prisma.student_course_enrollments.findMany({
+      where: {
+        tenant_id: tenantId,
+        student_id: { in: studentIds },
+        status: { in: ENROLLED_STATUSES },
+      },
+      select: { course_id: true },
+      take: 1000,
+    }),
+  ]);
+  return {
+    classIds,
+    courseIds: [
+      ...new Set((courseEnrollments ?? []).map((row) => row.course_id)),
+    ],
+  };
+}
+
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */
 export async function resolveMaterialClassIdsForCaller(
   prisma: PrismaService,
@@ -71,7 +102,52 @@ export async function resolveMaterialClassIdsForCaller(
     });
     studentIds = [...new Set(links.map((link) => link.student_id))];
   }
-  return enrolledClassIds(prisma, tenantId, studentIds);
+  return (await enrolledAudience(prisma, tenantId, studentIds)).classIds;
+}
+
+/** Resolve both secondary-class and tertiary-course learner audiences. */
+export async function resolveMaterialAudienceForCaller(
+  prisma: PrismaService,
+  userId: string | undefined,
+  tenantId: string,
+  roles: AppRole[],
+): Promise<MaterialAudience | null> {
+  if (hasTenantMaterialAccess(roles)) return null;
+  if (!userId) return { classIds: [], courseIds: [] };
+
+  let studentIds: string[] = [];
+  if (roles.includes(APP_ROLES.STUDENT)) {
+    const student = await prisma.students.findFirst({
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (student) studentIds = [student.id];
+  } else if (roles.includes(APP_ROLES.PARENT)) {
+    const links = await prisma.student_guardians.findMany({
+      where: {
+        tenant_id: tenantId,
+        guardians: { user_id: userId, tenant_id: tenantId },
+        students: { tenant_id: tenantId, deleted_at: null },
+      },
+      select: { student_id: true },
+      take: 100,
+    });
+    studentIds = [...new Set(links.map((link) => link.student_id))];
+  }
+  return enrolledAudience(prisma, tenantId, studentIds);
+}
+
+export function materialAudienceWhere(
+  audience: MaterialAudience,
+): Prisma.course_materialsWhereInput[] {
+  return [
+    ...(audience.classIds.length
+      ? [{ class_id: { in: audience.classIds } }]
+      : []),
+    ...(audience.courseIds.length
+      ? [{ class_id: null, course_id: { in: audience.courseIds } }]
+      : []),
+  ];
 }
 
 /** Predicate used by progress writes so a tenant UUID alone never grants access. */
@@ -81,12 +157,13 @@ export async function studentAccessibleMaterialWhere(
   studentId: string,
   materialId: string,
 ): Promise<Prisma.course_materialsWhereInput | null> {
-  const classIds = await enrolledClassIds(prisma, tenantId, [studentId]);
-  if (classIds.length === 0) return null;
+  const audience = await enrolledAudience(prisma, tenantId, [studentId]);
+  const allowed = materialAudienceWhere(audience);
+  if (allowed.length === 0) return null;
   return {
     id: materialId,
     tenant_id: tenantId,
-    class_id: { in: classIds },
+    OR: allowed,
     visibility: { in: [...STUDENT_MATERIAL_VISIBILITY] },
   };
 }

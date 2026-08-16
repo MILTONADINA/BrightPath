@@ -12,6 +12,9 @@ describe('MaterialProgressService', () => {
       profiles: { findUnique: jest.fn() },
       students: { findFirst: jest.fn() },
       student_enrollments: { findMany: jest.fn() },
+      student_course_enrollments: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       course_materials: { findFirst: jest.fn() },
       material_progress: { upsert: jest.fn() },
     };
@@ -47,7 +50,7 @@ describe('MaterialProgressService', () => {
       where: {
         id: 'm1',
         tenant_id: 't1',
-        class_id: { in: ['class-a'] },
+        OR: [{ class_id: { in: ['class-a'] } }],
         visibility: { in: ['students_only', 'public'] },
       },
       select: { id: true },
@@ -82,7 +85,7 @@ describe('MaterialProgressService', () => {
       { class_sections: { class_id: 'class-a' } },
     ]);
     prisma.course_materials.findFirst.mockImplementation(({ where }: any) =>
-      where.class_id ? null : { id: 'foreign-class-material' },
+      where.OR ? null : { id: 'foreign-class-material' },
     );
     prisma.material_progress.upsert.mockResolvedValue({
       id: 'foreign-progress-leak',
@@ -95,10 +98,30 @@ describe('MaterialProgressService', () => {
     expect(prisma.course_materials.findFirst.mock.calls[0][0].where).toEqual({
       id: 'foreign-material',
       tenant_id: 't1',
-      class_id: { in: ['class-a'] },
+      OR: [{ class_id: { in: ['class-a'] } }],
       visibility: { in: ['students_only', 'public'] },
     });
     expect(prisma.material_progress.upsert).toHaveBeenCalledTimes(0);
+  });
+
+  it('allows progress on a course-only material for an active course enrollment', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.students.findFirst.mockResolvedValue({ id: 'course-student-tag' });
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+    prisma.student_course_enrollments.findMany.mockResolvedValue([
+      { course_id: 'course-progress-tag' },
+    ]);
+    prisma.course_materials.findFirst.mockResolvedValue({
+      id: 'course-material-progress-tag',
+    });
+    prisma.material_progress.upsert.mockResolvedValue({ id: 'progress-tag' });
+
+    await expect(
+      service.track('course-material-progress-tag', { progress: 25 }, 'u1'),
+    ).resolves.toEqual({ id: 'progress-tag' });
+    expect(prisma.course_materials.findFirst.mock.calls[0][0].where.OR).toEqual(
+      [{ class_id: null, course_id: { in: ['course-progress-tag'] } }],
+    );
   });
 
   it('fails closed without a current enrolment before querying material', async () => {

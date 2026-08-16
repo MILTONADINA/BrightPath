@@ -9,6 +9,7 @@ describe('LmsMaterialsQueryService', () => {
     students: { findFirst: jest.Mock };
     student_guardians: { findMany: jest.Mock };
     student_enrollments: { findMany: jest.Mock };
+    student_course_enrollments: { findMany: jest.Mock };
   };
 
   const sampleRow = {
@@ -35,6 +36,9 @@ describe('LmsMaterialsQueryService', () => {
             students: { findFirst: jest.fn() },
             student_guardians: { findMany: jest.fn() },
             student_enrollments: { findMany: jest.fn() },
+            student_course_enrollments: {
+              findMany: jest.fn().mockResolvedValue([]),
+            },
           },
         },
       ],
@@ -122,7 +126,9 @@ describe('LmsMaterialsQueryService', () => {
       expect(where.visibility).toEqual({
         in: ['students_only', 'public'],
       });
-      expect(where.class_id).toEqual({ in: ['class-a', 'class-b'] });
+      expect(where.OR).toContainEqual({
+        class_id: { in: ['class-a', 'class-b'] },
+      });
       // crucial: 'private' is NOT in the allowed visibility set
       expect(where.visibility.in).not.toContain('private');
     });
@@ -204,7 +210,46 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
       });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
-      expect(where.class_id).toEqual({ in: ['class-a'] });
+      expect(where.OR).toEqual([{ class_id: { in: ['class-a'] } }]);
+    });
+
+    it('returns a course-only material for an actively enrolled tertiary student', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-course-tag' });
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+      prisma.student_course_enrollments.findMany.mockResolvedValue([
+        { course_id: 'course-enrolled-tag' },
+      ]);
+      prisma.course_materials.findMany.mockResolvedValue([
+        {
+          ...sampleRow,
+          id: 'course-material-tag',
+          class_id: null,
+          course_id: 'course-enrolled-tag',
+        },
+      ]);
+
+      const result = await service.listDetailed({
+        tenantId: 't1',
+        userId: 'tertiary-user-tag',
+        userRoles: ['student'],
+      });
+
+      expect(result).not.toHaveLength(0);
+      expect(result[0].id).toBe('course-material-tag');
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.OR).toContainEqual({
+        class_id: null,
+        course_id: { in: ['course-enrolled-tag'] },
+      });
+      expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          student_id: { in: ['student-course-tag'] },
+          status: { in: ['active', 'enrolled'] },
+        },
+        select: { course_id: true },
+        take: 1000,
+      });
     });
   });
 
@@ -286,7 +331,7 @@ describe('LmsMaterialsQueryService', () => {
       });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where.course_id).toEqual({ in: ['c1'] });
-      expect(where.class_id).toEqual({ in: ['class-a'] });
+      expect(where.OR).toEqual([{ class_id: { in: ['class-a'] } }]);
       expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
     });
 

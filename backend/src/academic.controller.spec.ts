@@ -11,6 +11,8 @@ import { CoursesService } from './academic/courses.service';
 import { ProgramsService } from './academic/programs.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { ValidationPipe } from '@nestjs/common';
+import { CreateAcademicYearDto } from './academic/dto/academic.dto';
 
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -167,6 +169,53 @@ describe('AcademicController', () => {
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
       return expect(result).resolves.toEqual({ id: 'ay-1' });
+    });
+
+    it('accepts a complete create body without a client-owned tenant_id', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      const body = {
+        name: '2026-2027',
+        start_date: '2026-09-01',
+        end_date: '2027-07-31',
+        status: 'active',
+      };
+
+      await expect(
+        pipe.transform(body, {
+          type: 'body',
+          metatype: CreateAcademicYearDto,
+        }),
+      ).resolves.toMatchObject(body);
+    });
+
+    it('rejects a supplied tenant_id instead of advertising it as authoritative', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          {
+            tenant_id: '11111111-1111-4111-8111-111111111111',
+            name: '2026-2027',
+            start_date: '2026-09-01',
+            end_date: '2027-07-31',
+            status: 'active',
+          },
+          { type: 'body', metatype: CreateAcademicYearDto },
+        ),
+      ).rejects.toMatchObject({
+        response: {
+          message: expect.arrayContaining([
+            'property tenant_id should not exist',
+          ]),
+        },
+      });
     });
   });
 

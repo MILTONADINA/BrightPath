@@ -14,20 +14,23 @@ export function IsReasonableDate(validationOptions?: ValidationOptions) {
       validator: {
         validate(value: unknown) {
           if (typeof value !== 'string') return false;
-          const date = new Date(value);
-          if (isNaN(date.getTime())) return false;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+          const [year, month, day] = value.split('-').map(Number);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          if (
+            date.getUTCFullYear() !== year ||
+            date.getUTCMonth() !== month - 1 ||
+            date.getUTCDate() !== day
+          ) {
+            return false;
+          }
           const now = new Date();
-          const maxFuture = new Date(
-            now.getFullYear(),
-            now.getMonth(),
-            now.getDate() + 1,
+          const today = new Date(
+            Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
           );
-          const minPast = new Date(
-            now.getFullYear() - 2,
-            now.getMonth(),
-            now.getDate(),
-          );
-          return date <= maxFuture && date >= minPast;
+          const minPast = new Date(today);
+          minPast.setUTCFullYear(minPast.getUTCFullYear() - 2);
+          return date <= today && date >= minPast;
         },
         defaultMessage() {
           return 'Date must be within the last 2 years and not in the future';

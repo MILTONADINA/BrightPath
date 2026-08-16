@@ -135,4 +135,44 @@ describe('GradesOwnershipService', () => {
       expect(prisma.grades.count).not.toHaveBeenCalled();
     });
   });
+
+  describe('assertCanImport', () => {
+    it('allows a teacher+HOD assigned outside their headed department', async () => {
+      prisma.class_subjects.findFirst.mockResolvedValue({
+        id: 'assigned-foreign-section',
+      });
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-hist' },
+      ]);
+
+      await expect(
+        service.assertCanImport(
+          'section-history',
+          'subject-history',
+          T,
+          'teacher-hod',
+          ['teacher', 'hod'],
+        ),
+      ).resolves.toBeUndefined();
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: T,
+          class_section_id: 'section-history',
+          subject_id: 'subject-history',
+          teacher_id: 'teacher-hod',
+        },
+        select: { id: true },
+      });
+    });
+
+    it('still denies an unassigned teacher+HOD', async () => {
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assertCanImport('section-x', 'subject-x', T, 'teacher-hod', [
+          'teacher',
+          'hod',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
 });

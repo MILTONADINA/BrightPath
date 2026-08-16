@@ -3,6 +3,7 @@ import { BillingUpgradeRequestsController } from './billing-upgrade-requests.con
 import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('BillingUpgradeRequestsController', () => {
   let controller: BillingUpgradeRequestsController;
@@ -53,4 +54,17 @@ describe('BillingUpgradeRequestsController', () => {
     controller.create({} as any, {} as any);
     expect(svc.create).toHaveBeenCalledWith('', {});
   });
+
+  it.each(['list', 'review'] as const)(
+    '%s remains owner-scoped and does not advertise tenantless platform access',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        BillingUpgradeRequestsController.prototype[method],
+      );
+      expect(roles).toHaveLength(1);
+      expect(roles).toContain(UserRole.OWNER);
+      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
+    },
+  );
 });

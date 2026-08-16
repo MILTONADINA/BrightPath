@@ -45,8 +45,12 @@ export class AcademicController {
   ) {
     // tenant_id is the caller's JWT tenant — never a body-supplied value.
     return this.yearsService.create({
-      ...data,
       tenant_id: req.user!.tenant_id || '',
+      name: data.name,
+      start_date: data.start_date,
+      end_date: data.end_date,
+      is_current: data.is_current,
+      status: data.status,
     });
   }
 

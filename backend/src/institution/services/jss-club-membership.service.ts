@@ -53,6 +53,7 @@ export class JssClubMembershipService {
         club_id: clubId,
         student_id: studentId,
         tenant_id: profile.tenant_id,
+        is_active: { not: false },
       },
     });
     if (existing) throw new ConflictException('Already a member');
@@ -85,8 +86,9 @@ export class JssClubMembershipService {
         const dup = await tx.club_memberships.findFirst({
           where: {
             club_id: clubId,
-            student_id: studentId,
-            tenant_id: tenantId,
+              student_id: studentId,
+              tenant_id: tenantId,
+              is_active: { not: false },
           },
           select: { id: true },
         });
@@ -105,8 +107,25 @@ export class JssClubMembershipService {
     const maxMembers = club.max_members;
     return this.prisma.$transaction(
       async (tx) => {
+        await tx.$executeRaw(
+          Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`club-join:${clubId}:${studentId}`}))`,
+        );
+        const dup = await tx.club_memberships.findFirst({
+          where: {
+            club_id: clubId,
+            student_id: studentId,
+            tenant_id: tenantId,
+            is_active: { not: false },
+          },
+          select: { id: true },
+        });
+        if (dup) throw new ConflictException('Already a member');
         const count = await tx.club_memberships.count({
-          where: { club_id: clubId, tenant_id: tenantId },
+          where: {
+            club_id: clubId,
+            tenant_id: tenantId,
+            is_active: { not: false },
+          },
         });
         if (count >= maxMembers) {
           throw new BadRequestException('club is full');
@@ -147,12 +166,17 @@ export class JssClubMembershipService {
         club_id: clubId,
         student_id: studentId,
         tenant_id: profile.tenant_id,
+        is_active: { not: false },
       },
     });
     if (!membership) throw new NotFoundException('Membership not found');
 
-    return this.prisma.club_memberships.deleteMany({
+    const leftDate = new Date(
+      await resolveTenantLocalDate(this.prisma, profile.tenant_id),
+    );
+    return this.prisma.club_memberships.updateMany({
       where: { id: membership.id, tenant_id: profile.tenant_id },
+      data: { is_active: false, left_date: leftDate },
     });
   }
 }

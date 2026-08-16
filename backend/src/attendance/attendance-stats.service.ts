@@ -119,37 +119,68 @@ export class AttendanceStatsService {
     thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
     thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
-    const recordsWhere: Prisma.attendance_recordsWhereInput = {
-      tenant_id: tenantId,
-      marked_by: teacherId,
-      date: { gte: thirtyDaysAgo },
-    };
-
-    // Aggregate DB-side over the FULL 30-day window (no row cap). A teacher who
-    // marked >200 classes in the window would otherwise be undercounted and
-    // handed a biased attendance rate derived from only the first page.
-    const [totalSessions, entries] = await Promise.all([
-      this.prisma.attendance_records.count({ where: recordsWhere }),
-      this.prisma.attendance_entries.groupBy({
-        by: ['status'],
-        where: { attendance_records: recordsWhere },
-        _count: { status: true },
-      }),
-    ]);
-
-    let presentCount = 0;
-    let totalEntries = 0;
-
-    entries.forEach((entry) => {
-      const n = Number(entry._count.status) || 0;
-      totalEntries += n;
-      if (entry.status === 'present') presentCount += n;
-    });
+    // A session is marked only when the write transaction reached `completed`
+    // AND contains one entry for every currently enrolled, live student in the
+    // class. Draft, empty, and partially populated records remain pending. Keep
+    // the classification and attendance-rate inputs in one uncapped DB aggregate.
+    const [stats] = await this.prisma.$queryRaw<
+      Array<{
+        total_sessions: bigint | number;
+        marked_sessions: bigint | number;
+        present_entries: bigint | number;
+        total_entries: bigint | number;
+      }>
+    >(Prisma.sql`
+      WITH teacher_records AS (
+        SELECT ar.id, ar.status, ar.class_id
+        FROM public.attendance_records ar
+        WHERE ar.tenant_id = ${tenantId}::uuid
+          AND ar.marked_by = ${teacherId}::uuid
+          AND ar.date >= ${thirtyDaysAgo}::date
+      ), session_counts AS (
+        SELECT tr.id, tr.status,
+          (SELECT COUNT(*) FROM public.attendance_entries ae
+           WHERE ae.tenant_id = ${tenantId}::uuid
+             AND ae.attendance_record_id = tr.id) AS entry_count,
+          (SELECT COUNT(DISTINCT se.student_id)
+           FROM public.class_sections cs
+           JOIN public.student_enrollments se
+             ON se.class_section_id = cs.id
+            AND se.tenant_id = ${tenantId}::uuid
+            AND se.deleted_at IS NULL
+            AND se.status IN ('active', 'enrolled')
+           JOIN public.students s
+             ON s.id = se.student_id
+            AND s.tenant_id = ${tenantId}::uuid
+            AND s.deleted_at IS NULL
+           WHERE cs.tenant_id = ${tenantId}::uuid
+             AND (cs.class_id = tr.class_id OR cs.id = tr.class_id)
+          ) AS required_count
+        FROM teacher_records tr
+      )
+      SELECT COUNT(*) AS total_sessions,
+        COUNT(*) FILTER (WHERE sc.status = 'completed'
+          AND sc.required_count > 0 AND sc.entry_count = sc.required_count) AS marked_sessions,
+        COALESCE(SUM(CASE WHEN sc.status = 'completed'
+          AND sc.required_count > 0 AND sc.entry_count = sc.required_count
+          THEN (SELECT COUNT(*) FROM public.attendance_entries ae
+                WHERE ae.tenant_id = ${tenantId}::uuid
+                  AND ae.attendance_record_id = sc.id
+                  AND ae.status = 'present') ELSE 0 END), 0) AS present_entries,
+        COALESCE(SUM(CASE WHEN sc.status = 'completed'
+          AND sc.required_count > 0 AND sc.entry_count = sc.required_count
+          THEN sc.entry_count ELSE 0 END), 0) AS total_entries
+      FROM session_counts sc
+    `);
+    const totalSessions = Number(stats?.total_sessions ?? 0);
+    const markedSessions = Number(stats?.marked_sessions ?? 0);
+    const presentCount = Number(stats?.present_entries ?? 0);
+    const totalEntries = Number(stats?.total_entries ?? 0);
 
     return {
       totalSessions,
-      pendingSessions: 0,
-      markedSessions: totalSessions,
+      pendingSessions: totalSessions - markedSessions,
+      markedSessions,
       attendanceRate:
         totalEntries > 0 ? (presentCount / totalEntries) * 100 : 0,
     };

@@ -16,10 +16,6 @@ import {
 // ============ ACADEMIC YEARS ============
 
 export class CreateAcademicYearDto {
-  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
-  @IsUUID()
-  tenant_id!: string;
-
   @ApiProperty({
     description: 'Academic year name',
     example: '2026-2027',

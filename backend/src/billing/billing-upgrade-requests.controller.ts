@@ -50,7 +50,7 @@ export class BillingUpgradeRequestsController {
   }
 
   @Get('owner/upgrade-requests')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'List plan-upgrade requests for your tenant' })
   list(@Req() req: Request) {
     return this.svc.listForOwner(this.sub(req));
@@ -58,7 +58,7 @@ export class BillingUpgradeRequestsController {
 
   @Post('owner/upgrade-requests/:id/review')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Approve or reject a plan-upgrade request' })
   @ApiParam({ name: 'id', format: 'uuid' })
   review(

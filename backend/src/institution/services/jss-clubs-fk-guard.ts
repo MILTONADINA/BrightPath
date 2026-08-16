@@ -1,8 +1,9 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   resolveRestrictedRoles,
   assertOwnStudentScope,
+  isParentOrStudentOnly,
 } from './secondary-university-idor-guard';
 
 /**
@@ -57,8 +58,19 @@ export async function resolveOwnedStudentId(
   tenantId: string,
   suppliedStudentId?: string,
 ): Promise<string> {
-  const studentId = suppliedStudentId ?? userId;
   const roles = await resolveRestrictedRoles(prisma, userId, tenantId);
+  let studentId = suppliedStudentId;
+  if (!studentId) {
+    if (!isParentOrStudentOnly(roles) || !roles.includes('student')) {
+      throw new BadRequestException('student_id is required for staff callers');
+    }
+    const ownStudent = await prisma.students.findFirst({
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!ownStudent) throw new NotFoundException('Student not found');
+    studentId = ownStudent.id;
+  }
   await assertOwnStudentScope(prisma, userId, studentId, roles, tenantId);
   const student = await prisma.students.findFirst({
     where: { id: studentId, tenant_id: tenantId, deleted_at: null },

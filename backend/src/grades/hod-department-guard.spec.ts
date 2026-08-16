@@ -93,6 +93,20 @@ describe('assertHodDepartmentAuthority', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('keeps HOD workflow routes department-bound for a teacher+HOD', async () => {
+    const prisma = mockPrisma({
+      staff_departments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-hist' }]),
+      },
+    });
+    await expect(
+      assertHodDepartmentAuthority(prisma, {
+        ...base,
+        roles: ['teacher', 'hod'],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('R76: hod_tvet with NO headship anywhere (incl. trade_departments) is refused', async () => {
     const prisma = mockPrisma({
       hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },

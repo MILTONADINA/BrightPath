@@ -32,6 +32,7 @@ const READ_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.HOD,
   UserRole.REGISTRAR,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.PARENT,
   UserRole.STUDENT,
 ] as const;

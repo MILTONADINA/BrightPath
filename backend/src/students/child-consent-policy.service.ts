@@ -167,20 +167,22 @@ export class ChildConsentPolicyService {
     },
   ): Promise<void> {
     const { tenantId, studentId, policy, age, recordedBy } = params;
+    const granted = policy.consentBasis === 'school_authorization';
     await tx.parental_consents.create({
       data: {
         tenant_id: tenantId,
         student_id: studentId,
         parent_id: null,
         consent_type: policy.consentBasis,
-        granted: true,
-        granted_at: new Date(),
+        granted,
+        granted_at: granted ? new Date() : null,
         notes: JSON.stringify({
           basis: policy.consentBasis,
           minor_age_threshold: policy.minorAgeThreshold,
           age_at_enrollment: age,
           recorded_by: recordedBy,
           source: 'student_creation',
+          status: granted ? 'granted' : 'pending_verification',
         }),
       },
     });

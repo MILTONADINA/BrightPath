@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   LastKnownGoodEntitlements,
@@ -368,7 +368,7 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       ]);
     });
 
-    it('DENIES and logs when the fallback lookup itself throws', async () => {
+    it('surfaces dependency failure distinctly when the fallback lookup throws', async () => {
       lastKnownGoodEntitlements.set(
         'tenant-1',
         [
@@ -381,26 +381,27 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
         sourceVersion(),
       );
       const findUnique = jest.fn().mockRejectedValue(new Error('db down'));
-      const result = await resolveEntitlementsFallback(
-        makePrisma(findUnique),
-        'tenant-1',
-        logger,
-      );
-      expect(result).toEqual([]);
+      await expect(
+        resolveEntitlementsFallback(
+          makePrisma(findUnique),
+          'tenant-1',
+          logger,
+        ),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('db down'),
       );
     });
 
-    it('DENIES when the thrown value is not an Error', async () => {
+    it('surfaces a non-Error dependency rejection as unavailable', async () => {
       const findUnique = jest.fn().mockRejectedValue('boom');
-      expect(
-        await resolveEntitlementsFallback(
+      await expect(
+        resolveEntitlementsFallback(
           makePrisma(findUnique),
           'tenant-1',
           logger,
         ),
-      ).toEqual([]);
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('boom'),
       );

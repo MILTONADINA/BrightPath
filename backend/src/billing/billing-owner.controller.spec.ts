@@ -4,6 +4,7 @@ import { BillingUsageHistoryService } from './billing-usage-history.service';
 import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('BillingOwnerController', () => {
   let controller: BillingOwnerController;
@@ -68,4 +69,22 @@ describe('BillingOwnerController', () => {
     controller.usageHistory({} as any);
     expect(usage.history).toHaveBeenCalledWith('');
   });
+
+  it.each([
+    'usageHistory',
+    'listCustomerOrganizations',
+    'createOrganization',
+    'updateOrganization',
+  ] as const)(
+    '%s remains owner-scoped and excludes a tenantless platform admin',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        BillingOwnerController.prototype[method],
+      );
+      expect(roles).toHaveLength(1);
+      expect(roles).toContain(UserRole.OWNER);
+      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
+    },
+  );
 });

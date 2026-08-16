@@ -16,6 +16,14 @@ describe('AttendanceService', () => {
   let service: AttendanceService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        total_sessions: 0,
+        marked_sessions: 0,
+        present_entries: 0,
+        total_entries: 0,
+      },
+    ]),
     // R75: attendance-trends weekday label resolves the tenant timezone.
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     attendance_records: {
@@ -951,18 +959,21 @@ describe('AttendanceService', () => {
   describe('getTeacherStats', () => {
     it('should return teacher session stats', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(2);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
-        { status: 'present', _count: { status: 3 } },
-        { status: 'absent', _count: { status: 1 } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 2,
+          marked_sessions: 1,
+          present_entries: 3,
+          total_entries: 4,
+        },
       ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
 
       expect(result.totalSessions).toBe(2);
-      expect(result.markedSessions).toBe(2);
+      expect(result.markedSessions).toBe(1);
       expect(result.attendanceRate).toBe(75); // 3 present out of 4
-      expect(result.pendingSessions).toBe(0);
+      expect(result.pendingSessions).toBe(1);
     });
 
     it('should throw when user has no tenant', async () => {
@@ -975,8 +986,14 @@ describe('AttendanceService', () => {
 
     it('should return 0 rate when no entries', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 0,
+          marked_sessions: 0,
+          present_entries: 0,
+          total_entries: 0,
+        },
+      ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
 
@@ -991,10 +1008,13 @@ describe('AttendanceService', () => {
     it('reports the full session count and unbiased rate above the old 200 cap', async () => {
       mockUserProfile('tenant-1');
       // 500 sessions and 5000 entries — well past the retired take:200 page.
-      mockPrismaService.attendance_records.count.mockResolvedValue(500);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
-        { status: 'present', _count: { status: 4000 } },
-        { status: 'absent', _count: { status: 1000 } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 500,
+          marked_sessions: 500,
+          present_entries: 4000,
+          total_entries: 5000,
+        },
       ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
@@ -1003,24 +1023,8 @@ describe('AttendanceService', () => {
       expect(result.totalSessions).toBe(500);
       expect(result.markedSessions).toBe(500);
       expect(result.attendanceRate).toBe(80); // 4000 / 5000
-      // The figure is derived from count + groupBy, not a row-capped findMany.
-      expect(mockPrismaService.attendance_records.count).toHaveBeenCalledTimes(
-        1,
-      );
-      const countArg = mockPrismaService.attendance_records.count.mock
-        .calls[0][0] as any;
-      expect(countArg.take).toBeUndefined();
-      expect(countArg.where).toMatchObject({
-        tenant_id: 'tenant-1',
-        marked_by: 'teacher-1',
-      });
-      const groupByArg = mockPrismaService.attendance_entries.groupBy.mock
-        .calls[0][0] as any;
-      expect(groupByArg.take).toBeUndefined();
-      expect(groupByArg.where.attendance_records).toMatchObject({
-        tenant_id: 'tenant-1',
-        marked_by: 'teacher-1',
-      });
+      // One DB aggregate, never a capped record page.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       // No record page is fetched to derive these figures.
       expect(
         mockPrismaService.attendance_records.findMany,
@@ -1029,14 +1033,21 @@ describe('AttendanceService', () => {
 
     it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 0,
+          marked_sessions: 0,
+          present_entries: 0,
+          total_entries: 0,
+        },
+      ]);
 
       await service.getTeacherStats('user-1', 'teacher-1');
 
-      const boundary = (
-        mockPrismaService.attendance_records.count.mock.calls[0][0] as any
-      ).where.date.gte as Date;
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      const boundary = sql.values.find((value) => value instanceof Date) as Date;
       // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
       // tenants comparing against the date-only column.
       expect(boundary.getUTCHours()).toBe(0);
@@ -1047,6 +1058,33 @@ describe('AttendanceService', () => {
       expected.setUTCHours(0, 0, 0, 0);
       expected.setUTCDate(expected.getUTCDate() - 30);
       expect(boundary.getTime()).toBe(expected.getTime());
+    });
+
+    it('reports an empty draft beside a populated completed record as pending plus marked', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 2,
+          marked_sessions: 1,
+          present_entries: 19,
+          total_entries: 20,
+        },
+      ]);
+
+      const result = await service.getTeacherStats('user-1', 'teacher-1');
+
+      expect(result).toEqual({
+        totalSessions: 2,
+        pendingSessions: 1,
+        markedSessions: 1,
+        attendanceRate: 95,
+      });
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+      };
+      const query = sql.strings.join('?');
+      expect(query).toContain("sc.status = 'completed'");
+      expect(query).toContain('sc.entry_count = sc.required_count');
     });
   });
 

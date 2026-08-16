@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Entitlement } from './entitlements.service';
@@ -317,6 +317,9 @@ export async function resolveEntitlementsFallback(
     logger.error(
       `Entitlements DENIED for tenant ${tenantId}: entitlement fallback lookup failed (${(error as Error)?.message ?? String(error)}).`,
     );
-    return [];
+    throw new ServiceUnavailableException(
+      'Entitlements could not be resolved; retry the request',
+      { cause: error },
+    );
   }
 }

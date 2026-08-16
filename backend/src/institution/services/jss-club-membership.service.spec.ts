@@ -24,6 +24,7 @@ describe('JssClubMembershipService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       deleteMany: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     // R86-05: when max_members is set, joinClub recounts + creates inside an
@@ -134,6 +135,38 @@ describe('JssClubMembershipService', () => {
       expect(mockPrisma.club_memberships.create).toHaveBeenCalled();
     });
 
+    it('resolves an omitted student_id through the student profile link', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst
+        .mockResolvedValueOnce({ id: 'student-row-tag' })
+        .mockResolvedValueOnce({ id: 'student-row-tag' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-self' });
+
+      await service.joinClub(userId, { club_id: 'club-1' } as never);
+
+      expect(mockPrisma.students.findFirst.mock.calls[0][0]).toEqual({
+        where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ student_id: 'student-row-tag' }),
+      });
+    });
+
+    it('requires staff callers to supply an explicit student_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+
+      await expect(
+        service.joinClub(userId, { club_id: 'club-1' } as never),
+      ).rejects.toThrow('student_id is required for staff callers');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundException when the student is not in the tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
@@ -212,7 +245,11 @@ describe('JssClubMembershipService', () => {
 
       expect(result).toEqual({ id: 'mem-ok' });
       expect(mockPrisma.club_memberships.count).toHaveBeenCalledWith({
-        where: { club_id: 'club-1', tenant_id: tenantId },
+        where: {
+          club_id: 'club-1',
+          tenant_id: tenantId,
+          is_active: { not: false },
+        },
       });
     });
 
@@ -292,7 +329,7 @@ describe('JssClubMembershipService', () => {
       expect(mockPrisma.club_memberships.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('deletes the membership for an owning caller, tenant-scoped', async () => {
+    it('records departure without deleting membership history', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
@@ -300,7 +337,8 @@ describe('JssClubMembershipService', () => {
         id: 'mem-1',
         tenant_id: tenantId,
       });
-      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+      mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.leaveClub(userId, {
         club_id: 'club-1',
@@ -308,9 +346,14 @@ describe('JssClubMembershipService', () => {
       } as never);
 
       expect(result.count).toBe(1);
-      expect(mockPrisma.club_memberships.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrisma.club_memberships.updateMany).toHaveBeenCalledWith({
         where: { id: 'mem-1', tenant_id: tenantId },
+        data: {
+          is_active: false,
+          left_date: expect.any(Date),
+        },
       });
+      expect(mockPrisma.club_memberships.deleteMany).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when the membership is absent', async () => {

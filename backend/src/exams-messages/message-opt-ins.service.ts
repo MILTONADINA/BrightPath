@@ -2,6 +2,11 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type OptInChannel = 'sms' | 'whatsapp' | 'push';
+const SUPPORTED_OPT_IN_CHANNELS: readonly OptInChannel[] = [
+  'sms',
+  'whatsapp',
+  'push',
+];
 
 /**
  * Per-user messaging-channel consent (message_opt_ins). Tenant is resolved from
@@ -34,7 +39,9 @@ export class MessageOptInsService {
       id: row.id,
       user_id: row.user_id,
       channel_type: row.channel,
-      opted_in: row.is_opted_in ?? false,
+      // Delivery is opt-out: only an explicit false suppresses fan-out. Null is
+      // therefore the same effective state as an absent row (enabled).
+      opted_in: row.is_opted_in !== false,
       consented_at: row.opted_in_at?.toISOString() ?? null,
       revoked_at: row.opted_out_at?.toISOString() ?? null,
     };
@@ -47,7 +54,19 @@ export class MessageOptInsService {
       orderBy: { created_at: 'asc' },
       take: 100,
     });
-    return rows.map((r) => this.present(r));
+    const persisted = new Map(rows.map((row) => [row.channel, row]));
+    return SUPPORTED_OPT_IN_CHANNELS.map((channel) => {
+      const row = persisted.get(channel);
+      if (row) return this.present(row);
+      return {
+        id: `effective-default:${targetUserId}:${channel}`,
+        user_id: targetUserId,
+        channel_type: channel,
+        opted_in: true,
+        consented_at: null,
+        revoked_at: null,
+      };
+    });
   }
 
   async upsert(

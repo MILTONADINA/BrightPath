@@ -128,7 +128,11 @@ describe('ExamsService', () => {
     mockPrismaService.organizations.findFirst.mockResolvedValue({
       id: 'org-1',
     });
-    mockPrismaService.exam_sessions.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
+      id: 'ok',
+      start_date: new Date('2026-03-01'),
+      end_date: new Date('2026-03-31'),
+    });
     mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'ok' });
     mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
       id: 'ok',
@@ -654,6 +658,69 @@ describe('ExamsService', () => {
         mockPrismaService.exam_timetable_entries.create,
       ).not.toHaveBeenCalled();
     });
+
+    it('rejects an exam date outside the tenant-scoped session window', async () => {
+      mockPrismaService.exam_sessions.findFirst
+        .mockResolvedValueOnce({ id: 'session-1' })
+        .mockResolvedValueOnce({
+          start_date: new Date('2026-03-01'),
+          end_date: new Date('2026-03-05'),
+        });
+
+      await expect(
+        service.createTimetableEntry(
+          {
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            exam_date: '2026-03-06',
+            start_time: '09:00',
+            end_time: '11:00',
+            duration_minutes: 120,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('exam_date must fall within');
+      expect(mockPrismaService.exam_timetable_entries.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a client duration that disagrees with the time interval', async () => {
+      await expect(
+        service.createTimetableEntry(
+          {
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            exam_date: '2026-03-05',
+            start_time: '09:00',
+            end_time: '11:00',
+            duration_minutes: 30,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('duration_minutes must match');
+      expect(mockPrismaService.exam_timetable_entries.create).not.toHaveBeenCalled();
+    });
+
+    it.each(['2026-03-01', '2026-03-31'])(
+      'accepts an inclusive session boundary date %s',
+      async (examDate) => {
+        mockPrismaService.exam_timetable_entries.create.mockResolvedValue({
+          id: `entry-${examDate}`,
+        });
+        await expect(
+          service.createTimetableEntry(
+            {
+              exam_session_id: 'session-1',
+              subject_id: 'subj-1',
+              exam_date: examDate,
+              start_time: '09:00',
+              end_time: '11:00',
+              duration_minutes: 120,
+            } as any,
+            'tenant-1',
+          ),
+        ).resolves.toMatchObject({ id: `entry-${examDate}` });
+      },
+    );
   });
 
   describe('getTimetable', () => {

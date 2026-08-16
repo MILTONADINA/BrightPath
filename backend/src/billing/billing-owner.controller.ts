@@ -42,14 +42,14 @@ export class BillingOwnerController {
   }
 
   @Get('owner/usage/history')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Recent usage snapshots for the owner tenant' })
   usageHistory(@Req() req: Request) {
     return this.usage.history(this.sub(req));
   }
 
   @Get('owner/customer-organizations')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({
     summary: 'List the owner tenant customer organizations with billing info',
   })
@@ -59,7 +59,7 @@ export class BillingOwnerController {
 
   @Post('organizations')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Create a customer organization with billing info' })
   createOrganization(
     @Req() req: Request,
@@ -69,7 +69,7 @@ export class BillingOwnerController {
   }
 
   @Patch('organizations/:id')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Update a customer organization' })
   updateOrganization(
     @Req() req: Request,

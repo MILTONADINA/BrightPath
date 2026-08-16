@@ -32,6 +32,11 @@ import {
  */
 
 const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
+const TEACHING_ROLES = ['teacher'];
+
+function carriesHodRole(roles?: string[]): boolean {
+  return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
+}
 
 /**
  * True when the caller must be DEPARTMENT-bound: carries an HOD role but none of
@@ -41,7 +46,16 @@ const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
  */
 export function isHodDeptBound(roles?: string[]): boolean {
   if (isPrivilegedDeptRole(roles)) return false;
-  return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
+  // Relationship guards that branch on this predicate must evaluate the union
+  // of applicable capabilities. A teacher who is also an HOD keeps the teacher
+  // assignment path; HOD-only callers remain department-bound.
+  if ((roles ?? []).some((r) => TEACHING_ROLES.includes(r))) return false;
+  return carriesHodRole(roles);
+}
+
+/** HOD-only workflow routes still enforce headship even for multi-role users. */
+function mustEnforceHodAuthority(roles?: string[]): boolean {
+  return !isPrivilegedDeptRole(roles) && carriesHodRole(roles);
 }
 
 /** Union of every department the caller currently heads. */
@@ -125,7 +139,7 @@ export async function assertHodOwnsSubject(
   },
 ): Promise<void> {
   const { userId, tenantId, subjectId, roles } = params;
-  if (!isHodDeptBound(roles)) return;
+  if (!mustEnforceHodAuthority(roles)) return;
 
   const headshipIds = await resolveHeadshipDeptIds(prisma, tenantId, userId);
   if (headshipIds.size === 0) {
@@ -172,7 +186,7 @@ export async function assertHodDepartmentAuthority(
   },
 ): Promise<void> {
   const { userId, tenantId, assessmentId, roles } = params;
-  if (!isHodDeptBound(roles)) return;
+  if (!mustEnforceHodAuthority(roles)) return;
   const assessment = await prisma.assessments.findFirst({
     where: { id: assessmentId, tenant_id: tenantId },
     select: { subject_id: true },

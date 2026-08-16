@@ -71,11 +71,21 @@ export class CounselingQueriesController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Upcoming scheduled sessions for a counselor' })
   @ApiParam({ name: 'counselorId', description: 'Counselor (staff) UUID' })
-  upcoming(
+  async upcoming(
     @Param('counselorId', ParseUUIDPipe) counselorId: string,
     @Req() req: Request,
   ) {
     const tenantId = this.tenantOrThrow(req);
+    // A READ of confidential counseling PII has no mutation row as secondary
+    // evidence. Await persistence before querying/returning the session details.
+    await this.auditService.logAwait({
+      tenantId,
+      userId: req.user?.sub ?? '',
+      action: 'READ',
+      resourceType: 'CounselingSession',
+      resourceId: counselorId,
+      changes: { scope: 'counselor-upcoming' },
+    });
     return this.service.upcomingForCounselor(tenantId, counselorId);
   }
 }

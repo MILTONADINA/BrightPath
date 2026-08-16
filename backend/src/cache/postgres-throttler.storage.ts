@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  incrementRateLimit,
+  reapExpiredThrottleRows,
+} from './postgres-throttler.queries';
 
 // @nestjs/throttler exports ThrottlerStorageRecord only from a dist subpath;
 // declare the structural shape locally (implements ThrottlerStorage checks it).
@@ -30,13 +33,11 @@ type ThrottlerStorageRecord = {
  * front coarse IP rate-limiting at the edge (no DB write), leaving this for the
  * app-layer per-route/per-identifier limits.
  *
- * Error policy is per-bucket. Most buckets fail OPEN so a limiter hiccup can't
- * take down bulk read traffic. Security-sensitive buckets (SENSITIVE_THROTTLERS
- * — the strict `short` burst limiter that fronts auth/OTP/login, plus an `auth`
- * bucket reserved for it) fail CLOSED, so a DB error cannot silently disable
- * brute-force protection. The downside (a transient rate_limit-table error
- * returns 429) is bounded: that table lives in the same Postgres the app reads
- * users/roles from, so a storage error already means auth is degraded anyway.
+ * Error policy is route-sensitive. Ordinary routes use the one-second global
+ * `short` tier and fail OPEN, so a counter-table fault cannot stop attendance or
+ * other core work. Explicit 60-second auth/OTP `short` overrides (and the
+ * reserved `auth` bucket) fail CLOSED so storage loss cannot disable brute-force
+ * protection.
  */
 @Injectable()
 export class PostgresThrottlerStorage implements ThrottlerStorage {
@@ -44,13 +45,14 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
 
   // Reap expired rows at most once per instance per interval (best-effort).
   private static readonly REAP_INTERVAL_MS = 10 * 60 * 1000;
-  // Cap rows removed per sweep so a DELETE can never hold a long lock.
-  private static readonly REAP_BATCH = 5000;
   private lastReapAt = 0;
 
-  // Buckets that fail CLOSED on a storage error (override via env, comma-sep).
+  // Dedicated bucket names that fail closed. Explicit auth/OTP overrides on
+  // `short` are additionally recognized by their route-level TTL below; the
+  // one-second GLOBAL short tier must not turn an auxiliary outage into a
+  // product-wide 429.
   private readonly sensitiveThrottlers = new Set(
-    (process.env.THROTTLE_FAIL_CLOSED ?? 'short,auth')
+    (process.env.THROTTLE_FAIL_CLOSED ?? 'auth')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
@@ -79,27 +81,32 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
     this.maybeReap(now);
 
     try {
-      const rows = await this.prisma.$queryRaw<Array<{ count: number }>>(
-        Prisma.sql`
-          INSERT INTO public.rate_limit (identifier, window_start, count, expires_at)
-          VALUES (${identifier}, ${windowStart}, 1, ${expiresAt})
-          ON CONFLICT (identifier, window_start)
-          DO UPDATE SET count = public.rate_limit.count + 1
-          RETURNING count
-        `,
-      );
+      const rows = await incrementRateLimit(this.prisma, {
+        identifier,
+        windowStart,
+        expiresAt,
+        limit,
+        blockMs,
+      });
       const totalHits = Number(rows[0]?.count ?? 1);
       const timeToExpire = Math.max(
         0,
         Math.ceil((windowEndsAtMs - now) / 1000),
       );
-      const isBlocked = totalHits > limit;
+      const blockedUntil = rows[0]?.blocked_until
+        ? new Date(rows[0].blocked_until).getTime()
+        : null;
+      const isBlocked = blockedUntil !== null && blockedUntil > now;
       const timeToBlockExpire = isBlocked
-        ? Math.max(timeToExpire, Math.ceil(blockMs / 1000))
+        ? Math.max(1, Math.ceil((blockedUntil - now) / 1000))
         : 0;
       return { totalHits, timeToExpire, isBlocked, timeToBlockExpire };
     } catch (error) {
-      const failClosed = this.sensitiveThrottlers.has(throttlerName);
+      const failClosed =
+        this.sensitiveThrottlers.has(throttlerName) ||
+        // Every shipped auth/OTP `short` override is an explicit 60-second
+        // route throttle; the global ordinary-route tier is exactly one second.
+        (throttlerName === 'short' && ttl >= 30_000);
       this.logger.warn(
         `Postgres throttler increment failed (fail-${failClosed ? 'closed' : 'open'} for '${throttlerName}'): ${String(error)}`,
       );
@@ -146,28 +153,6 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
   }
 
   private async reapExpired(): Promise<void> {
-    const batch = PostgresThrottlerStorage.REAP_BATCH;
-    try {
-      await this.prisma.$executeRaw(
-        Prisma.sql`
-          DELETE FROM public.rate_limit
-          WHERE ctid IN (
-            SELECT ctid FROM public.rate_limit
-            WHERE expires_at < now() LIMIT ${batch}
-          )
-        `,
-      );
-      await this.prisma.$executeRaw(
-        Prisma.sql`
-          DELETE FROM public.idempotency_keys
-          WHERE ctid IN (
-            SELECT ctid FROM public.idempotency_keys
-            WHERE expires_at < now() LIMIT ${batch}
-          )
-        `,
-      );
-    } catch (error) {
-      this.logger.warn(`Expired-row reap failed: ${String(error)}`);
-    }
+    await reapExpiredThrottleRows(this.prisma, this.logger);
   }
 }

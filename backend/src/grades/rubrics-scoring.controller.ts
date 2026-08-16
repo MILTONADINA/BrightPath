@@ -55,7 +55,11 @@ export class RubricsScoringController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.scoringService.listScores(submissionId, req.user?.sub ?? '');
+    return this.scoringService.listScores(
+      submissionId,
+      req.user?.sub ?? '',
+      req.userRoles ?? [],
+    );
   }
 
   @Post(':submissionId/scores')
@@ -104,6 +108,10 @@ export class RubricsScoringController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.scoringService.calculate(submissionId, req.user?.sub ?? '');
+    return this.scoringService.calculate(
+      submissionId,
+      req.user?.sub ?? '',
+      req.userRoles ?? [],
+    );
   }
 }

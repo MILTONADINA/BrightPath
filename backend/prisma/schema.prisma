@@ -576,6 +576,7 @@ model announcements {
   target_audience String        @db.VarChar(50)
   target_grade_id String?       @db.Uuid
   target_class_id String?       @db.Uuid
+  department_id   String?       @db.Uuid
   priority        String?       @default("normal") @db.VarChar(50)
   publish_at      DateTime      @db.Timestamptz(6)
   expires_at      DateTime?     @db.Timestamptz(6)
@@ -586,15 +587,34 @@ model announcements {
   users           public_users  @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   classes         classes?      @relation(fields: [target_class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   grade_levels    grade_levels? @relation(fields: [target_grade_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  departments     departments?  @relation(fields: [department_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  announcement_department_recipients announcement_department_recipients[]
 
   @@index([author_id], map: "idx_announcements_author_id_fk")
   @@index([created_at(sort: Desc)], map: "idx_announcements_created_at")
   @@index([is_published, publish_at], map: "idx_announcements_published")
   @@index([target_class_id], map: "idx_announcements_target_class_id_fk")
   @@index([target_grade_id], map: "idx_announcements_target_grade_id_fk")
+  @@index([tenant_id, department_id], map: "idx_announcements_tenant_department")
   @@index([tenant_id, publish_at(sort: Desc)], map: "idx_announcements_tenant")
   @@index([tenant_id, created_at], map: "idx_announcements_tenant_date")
+  @@schema("public")
+}
+
+/// Materialized, tenant-bound audience for department announcements.
+model announcement_department_recipients {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  announcement_id String        @db.Uuid
+  user_id         String        @db.Uuid
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  announcements   announcements @relation(fields: [announcement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           public_users  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([announcement_id, user_id])
+  @@index([tenant_id, user_id], map: "idx_announcement_department_recipients_viewer")
   @@schema("public")
 }
 
@@ -1741,6 +1761,7 @@ model department_delegations {
   delegator_id                                     String       @db.Uuid
   delegate_id                                      String       @db.Uuid
   permission_scope                                 Json
+  permission_key                                   String       @db.VarChar(50)
   start_date                                       DateTime?    @default(now()) @db.Timestamptz(6)
   end_date                                         DateTime?    @db.Timestamptz(6)
   reason                                           String?
@@ -1774,9 +1795,11 @@ model departments {
   created_at             DateTime?                @default(now()) @db.Timestamptz(6)
   updated_at             DateTime?                @default(now()) @db.Timestamptz(6)
   department_delegations department_delegations[]
+  announcements          announcements[]
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   hod_assignments        hod_assignments[]
   staff_departments      staff_departments[]
+  subjects               subjects[]
 
   @@unique([tenant_id, name])
   @@index([created_at(sort: Desc)], map: "idx_departments_created_at")
@@ -4804,6 +4827,7 @@ model subjects {
   code                    String                      @db.VarChar(50)
   description             String?
   category                String?                     @db.VarChar(50)
+  department_id           String?                     @db.Uuid
   is_active               Boolean                     @default(true)
   created_at              DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at              DateTime                    @default(now()) @db.Timestamptz(6)
@@ -4814,6 +4838,7 @@ model subjects {
   grades                  grades[]
   lms_assignments         lms_assignments[]
   subject_assignments     subject_assignments[]
+  departments             departments?                @relation(fields: [department_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   tenants                 tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   timetable_entries       timetable_entries[]
   staffSubjectAssignments staff_subject_assignments[]
@@ -4821,6 +4846,7 @@ model subjects {
   @@unique([tenant_id, code])
   @@index([created_at(sort: Desc)], map: "idx_subjects_created_at")
   @@index([tenant_id], map: "idx_subjects_tenant")
+  @@index([tenant_id, department_id], map: "idx_subjects_tenant_department")
   @@schema("public")
 }
 
@@ -4942,6 +4968,7 @@ model tenants {
   alumni_contributions          alumni_contributions[]
   alumni_events                 alumni_events[]
   announcements                 announcements[]
+  announcement_department_recipients announcement_department_recipients[]
   assessments                   assessments[]
   asset_categories              asset_categories[]
   assets                        assets[]
@@ -5894,6 +5921,7 @@ model public_users {
   academic_programs                                                            academic_programs[]
   alumni_events                                                                alumni_events[]
   announcements                                                                announcements[]
+  announcement_department_recipients                                           announcement_department_recipients[]
   assignment_submissions                                                       assignment_submissions[]
   attachment_placements_attachment_placements_approved_byTousers               attachment_placements[]   @relation("attachment_placements_approved_byTousers")
   attachment_placements_attachment_placements_institution_supervisor_idTousers attachment_placements[]   @relation("attachment_placements_institution_supervisor_idTousers")
@@ -7453,6 +7481,7 @@ model submission_rubric_scores {
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@unique([submission_id, criteria_id], map: "uq_submission_rubric_scores_submission_criteria")
   @@schema("public")
 }
 

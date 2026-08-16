@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
+import { AlumniListQuery } from './alumni-list.helper';
 
 @Injectable()
 export class AlumniService {
@@ -14,11 +15,8 @@ export class AlumniService {
   createAlumni(data: Prisma.alumniUncheckedCreateInput) {
     return this.records.createAlumni(data);
   }
-  findAllAlumni(
-    tenantId: string,
-    filters?: { graduationYear?: number; search?: string },
-  ) {
-    return this.records.findAllAlumni(tenantId, filters);
+  findAllAlumni(tenantId: string, query?: AlumniListQuery) {
+    return this.records.findAllAlumni(tenantId, query);
   }
   findAlumniById(id: string, tenantId: string) {
     return this.records.findAlumniById(id, tenantId);

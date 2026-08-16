@@ -29,6 +29,7 @@ import {
   UpdateAlumniDto,
   ConvertToAlumniDto,
 } from './dto/alumni.dto';
+import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -51,16 +52,13 @@ export class AlumniController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all alumni' })
   @ApiResponse({ status: 200, description: 'List of alumni' })
-  findAllAlumni(
-    @Req() req: Request,
-    @Query('graduationYear') graduationYear?: string,
-    @Query('search') search?: string,
-  ) {
+  findAllAlumni(@Req() req: Request, @Query() query: AlumniListQueryDto = {}) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.findAllAlumni(tenantId, {
-      graduationYear: graduationYear ? parseInt(graduationYear) : undefined,
-      search,
-    });
+    return this.alumniService.findAllAlumni(tenantId, query).then((result) => ({
+      success: true,
+      data: result.data,
+      meta: result.meta,
+    }));
   }
 
   @Get(':id')

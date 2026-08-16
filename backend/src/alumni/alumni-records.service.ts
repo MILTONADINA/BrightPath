@@ -12,6 +12,7 @@ import {
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
+import { AlumniListQuery, listAlumniPage } from './alumni-list.helper';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -40,27 +41,8 @@ export class AlumniRecordsService {
     if (!student) throw new NotFoundException('Student not found');
   }
 
-  async findAllAlumni(
-    tenantId: string,
-    filters?: { graduationYear?: number; search?: string },
-  ) {
-    const where: Prisma.alumniWhereInput = { tenant_id: tenantId };
-
-    if (filters?.graduationYear) where.graduation_year = filters.graduationYear;
-    if (filters?.search) {
-      where.OR = [
-        { current_email: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-    return this.prisma.alumni.findMany({
-      where,
-      include: {
-        students: { select: STUDENT_IDENTITY_SELECT },
-        alumni_employment: { orderBy: ALUMNI_EMPLOYMENT_ORDER, take: 1 },
-      },
-      orderBy: { graduation_year: 'desc' },
-      take: 100,
-    });
+  findAllAlumni(tenantId: string, query?: AlumniListQuery) {
+    return listAlumniPage(this.prisma, tenantId, query);
   }
 
   async findAlumniById(id: string, tenantId: string) {

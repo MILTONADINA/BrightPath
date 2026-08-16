@@ -97,7 +97,8 @@ describe('AlumniService', () => {
 
       const result = await service.findAllAlumni('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(2);
     });
 
     it('should filter by graduation year', async () => {
@@ -109,7 +110,8 @@ describe('AlumniService', () => {
         graduationYear: 2024,
       });
 
-      expect(result[0].graduation_year).toBe(2024);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data[0].graduation_year).toBe(2024);
     });
 
     it('prefers a current employer and pushes unknown start dates last', async () => {

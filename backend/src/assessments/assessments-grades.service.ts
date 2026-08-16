@@ -7,10 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
-import {
-  assertAssessmentRefsInTenant,
-  resolveSectionToClass,
-} from './assessment-tenant-guard';
+import { authorizeAssessmentUpdate } from './assessment-tenant-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -110,12 +107,17 @@ export class AssessmentsGradesService {
       );
     }
 
-    // R10-05: validate client-supplied subject/class_section FKs against the caller tenant — a foreign id would leak that tenant's PII.
-    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
-      subject_id: updateDto.subject_id,
-      class_section_id: updateDto.class_section_id,
-      term_id: updateDto.term_id,
-    });
+    const { classSectionId } = await authorizeAssessmentUpdate(
+      this.prisma,
+      tenantId,
+      assessment,
+      {
+        subject_id: updateDto.subject_id,
+        class_section_id: updateDto.class_section_id,
+        term_id: updateDto.term_id,
+      },
+      caller,
+    );
 
     // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
     if (updateDto.status && updateDto.status !== assessment.status)
@@ -128,11 +130,6 @@ export class AssessmentsGradesService {
       );
 
     // assessments.class_section_id FKs to classes.id but the portal submits a class_sections.id — resolve section→parent-class (as create() does) or the raw id causes a P2003 FK violation (409) on edit.
-    const class_section_id = await resolveSectionToClass(
-      this.prisma,
-      updateDto.class_section_id,
-      tenantId,
-    );
     return updateAssessmentWithGradeFloor(
       this.prisma,
       id,
@@ -144,7 +141,7 @@ export class AssessmentsGradesService {
         description: updateDto.description,
         type: updateDto.type,
         subject_id: updateDto.subject_id,
-        class_section_id,
+        class_section_id: classSectionId,
         term_id: updateDto.term_id, // was omitted → term edit silently dropped
         max_marks: updateDto.total_marks,
         weight: updateDto.weight,

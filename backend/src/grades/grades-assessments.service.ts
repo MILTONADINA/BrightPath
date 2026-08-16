@@ -86,7 +86,14 @@ export class GradesAssessmentsService {
     // Object-level auth (R88 parity): plain teacher bound to taught class/subject.
     await assertCallerCanMutateAssessment(this.prisma, a, tenantId, caller);
     // Sibling-parity locks: released/verified edit-lock + R16-03 FK guard + floor.
-    await assertAssessmentUpdatable(this.prisma, id, tenantId, a, data);
+    const { classSectionId } = await assertAssessmentUpdatable(
+      this.prisma,
+      id,
+      tenantId,
+      a,
+      data,
+      caller,
+    );
     return updateAssessmentWithGradeFloor(
       this.prisma,
       id,
@@ -108,8 +115,8 @@ export class GradesAssessmentsService {
           ),
         }),
         ...(data.subject_id && { subject_id: data.subject_id }),
-        ...(data.class_section_id && {
-          class_section_id: data.class_section_id,
+        ...(data.class_section_id !== undefined && {
+          class_section_id: classSectionId,
         }),
         ...(data.term_id && { term_id: data.term_id }),
         updated_at: new Date(),
@@ -123,9 +130,6 @@ export class GradesAssessmentsService {
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {
-    // R33: aggregate the reported figures DB-side over the FULL cohort — the old
-    // findMany({ take: 500 }) sample biased count/average/highest/lowest/passRate
-    // into a truncated undercount for any assessment with more than 500 grades.
     return aggregateAssessmentStatistics(this.prisma, id, tenantId, (aid) =>
       this.findAssessmentById(aid, tenantId),
     );
@@ -174,11 +178,6 @@ export class GradesAssessmentsService {
       roles,
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    // `roles` MUST be threaded into the per-row upsert. Without it
-    // GradesCrudService.upsert authorizes as `roles === undefined`, which is
-    // neither privileged() nor isHodDeptBound(), so it falls through to the
-    // "are you the assigned teacher?" lookup and throws Forbidden for every
-    // row of an ADMIN's import — 120 rows in, 0 rows persisted, 201 returned.
     const ctx = { assessment, tenantId, userId, gradeRanges, roles };
     let imported = 0;
     let errors = 0;

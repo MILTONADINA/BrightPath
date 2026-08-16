@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertAssessmentRefsInTenant } from '../assessments/assessment-tenant-guard';
+import { authorizeAssessmentUpdate } from '../assessments/assessment-tenant-guard';
+import type { AssessmentCaller } from '../assessments/assessment-ownership';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 
 /**
@@ -18,18 +19,30 @@ export async function assertAssessmentUpdatable(
   prisma: PrismaService,
   assessmentId: string,
   tenantId: string,
-  current: { status?: string | null; max_marks?: number | null },
+  current: {
+    status?: string | null;
+    max_marks?: number | null;
+    class_section_id: string | null;
+    subject_id: string | null;
+  },
   data: GradesUpdateAssessmentDto,
-): Promise<void> {
+  caller?: AssessmentCaller,
+): Promise<{ classSectionId: string | null | undefined }> {
   if (current.status === 'released' || current.status === 'verified') {
     throw new BadRequestException(
       'Cannot update a released or verified assessment',
     );
   }
 
-  await assertAssessmentRefsInTenant(prisma, tenantId, {
-    subject_id: data.subject_id,
-    class_section_id: data.class_section_id,
-    term_id: data.term_id,
-  });
+  return authorizeAssessmentUpdate(
+    prisma,
+    tenantId,
+    current,
+    {
+      subject_id: data.subject_id,
+      class_section_id: data.class_section_id,
+      term_id: data.term_id,
+    },
+    caller,
+  );
 }

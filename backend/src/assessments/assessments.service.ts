@@ -7,9 +7,8 @@ import { AssessmentsGradesService } from './assessments-grades.service';
 import { type AssessmentCaller } from './assessment-ownership';
 import {
   authorizeAssessmentCreate,
-  findDuplicateAssessment,
+  dedupeOrCreateAssessment,
 } from './assessment-tenant-guard';
-import { clampCreateAssessmentStatus } from './assessment-status-transition';
 
 const ASSESSMENT_INCLUDE = {
   classes: { select: { name: true } },
@@ -44,45 +43,23 @@ export class AssessmentsService {
         term_id: createDto.term_id,
       },
     );
-    // Idempotency: a double-submit must not create a duplicate. Dedup on the
-    // natural key (tenant_id, name, subject_id, class_section_id, term_id) and
-    // return the prior row (re-queried with the list include) on a hit. Clients
-    // send no X-Idempotency-Key so the inert global interceptor cannot cover this.
-    // FOLLOWUP(owner migration): a partial unique index makes this atomic.
-    const dup = await findDuplicateAssessment(this.prisma, {
+    return dedupeOrCreateAssessment(
+      this.prisma,
       tenantId,
-      name: createDto.name,
-      subject_id: createDto.subject_id,
-      class_section_id: classSectionId,
-      term_id: createDto.term_id,
-    });
-    if (dup) {
-      return this.prisma.assessments.findFirst({
-        where: { id: dup.id, tenant_id: tenantId },
-        include: ASSESSMENT_INCLUDE,
-      });
-    }
-    return this.prisma.assessments.create({
-      data: {
-        tenant_id: tenantId,
+      classSectionId,
+      {
         name: createDto.name,
         description: createDto.description,
         type: createDto.type,
         subject_id: createDto.subject_id,
-        class_section_id: classSectionId,
         term_id: createDto.term_id,
-        max_marks: createDto.total_marks || 100,
+        max_marks: createDto.total_marks,
         weight: createDto.weight,
-        due_date: createDto.due_date ? new Date(createDto.due_date) : null,
-        // Privilege-escalation guard: a create may only start in a
-        // non-privileged initial state; verified/released are reachable only
-        // via the role-gated transition/verify chain. See clamp helper.
-        status: clampCreateAssessmentStatus(createDto.status),
-        is_published:
-          clampCreateAssessmentStatus(createDto.status) === 'published',
+        due_date: createDto.due_date,
+        status: createDto.status,
       },
-      include: ASSESSMENT_INCLUDE,
-    });
+      ASSESSMENT_INCLUDE,
+    );
   }
 
   async findAll(

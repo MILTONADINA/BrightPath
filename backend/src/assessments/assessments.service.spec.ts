@@ -28,6 +28,7 @@ describe('AssessmentsService', () => {
     // count/avg/max/min + a FILTER pass-count in one $queryRaw, never a
     // capped grades.findMany reduced in JS.
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
     // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
     // and each referenced FK is owned by that tenant by default (echo the id).
@@ -122,6 +123,7 @@ describe('AssessmentsService', () => {
     mockPrisma.$transaction.mockImplementation(
       (callback: (tx: unknown) => unknown) => callback(mockPrisma),
     );
+    mockPrisma.$executeRaw.mockResolvedValue(1);
     mockPrisma.$queryRaw.mockResolvedValue([{ id: 'a1' }]);
     mockPrisma.assessments.updateManyAndReturn.mockImplementation(
       async (args: unknown) => {
@@ -576,6 +578,99 @@ describe('AssessmentsService', () => {
         select: { id: true },
       });
       expect(mockPrisma.assessments.update).toHaveBeenCalled();
+    });
+
+    it('rejects a teacher retargeting an owned assessment to an untaught pair', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'target-parent-class',
+      });
+      mockPrisma.class_subjects.findFirst
+        .mockResolvedValueOnce({ id: 'old-pair-assignment' })
+        .mockResolvedValueOnce(null);
+      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+
+      await expect(
+        service.update(
+          'a1',
+          tenantId,
+          {
+            subject_id: 'untaught-subject',
+            class_section_id: 'target-section',
+          } as any,
+          { userId: 'teacher-x', roles: ['teacher'] },
+        ),
+      ).rejects.toThrow('You can only modify an assessment');
+
+      expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrisma.class_subjects.findFirst.mock.calls[1][0].where,
+      ).toEqual(
+        expect.objectContaining({
+          subject_id: 'untaught-subject',
+          teacher_id: 'teacher-x',
+          class_sections: { class_id: 'target-parent-class' },
+        }),
+      );
+      expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+    });
+
+    it('preserves a teacher retargeting to another pair they teach', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'target-parent-class',
+      });
+      mockPrisma.class_subjects.findFirst
+        .mockResolvedValueOnce({ id: 'old-pair-assignment' })
+        .mockResolvedValueOnce({ id: 'target-pair-assignment' });
+      mockPrisma.assessments.update.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'taught-subject',
+        class_section_id: 'target-parent-class',
+      });
+
+      const updated = await service.update(
+        'a1',
+        tenantId,
+        {
+          subject_id: 'taught-subject',
+          class_section_id: 'target-section',
+        } as any,
+        { userId: 'teacher-x', roles: ['teacher'] },
+      );
+
+      expect(updated).toMatchObject({
+        subject_id: 'taught-subject',
+        class_section_id: 'target-parent-class',
+      });
+      expect(mockPrisma.assessments.update.mock.calls[0][0].data).toMatchObject(
+        {
+          subject_id: 'taught-subject',
+          class_section_id: 'target-parent-class',
+        },
+      );
+    });
+
+    it('preserves an HOD retarget inside their department', async () => {
+      armHodDeptGuard('dept-sci');
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'science-parent-class',
+      });
+      mockPrisma.assessments.update.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'chemistry',
+      });
+
+      const updated = await service.update(
+        'a1',
+        tenantId,
+        { subject_id: 'chemistry', class_section_id: 'science-section' } as any,
+        { userId: 'science-hod', roles: ['hod'] },
+      );
+
+      expect(updated).toMatchObject({ id: 'a1', subject_id: 'chemistry' });
+      expect(mockPrisma.assessments.update).toHaveBeenCalledTimes(1);
     });
 
     it('update lets a privileged (admin) caller bypass the ownership check', async () => {

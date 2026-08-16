@@ -97,6 +97,7 @@ describe('GradesService', () => {
     },
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -2049,6 +2050,10 @@ describe('GradesService', () => {
     // findFirst({id, tenant_id}). Echo ownership for that tenant-scoped shape;
     // individual tests override a single table to null to exercise rejections.
     beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
       const ownFirst = (args: any) =>
         Promise.resolve(
           args?.where?.id && args?.where?.tenant_id != null
@@ -4924,6 +4929,11 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         tenant_id: 'tn1',
+        class_section_id: 'old-class',
+        subject_id: 'old-subject',
+      });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        class_id: 'cs1',
       });
       mockPrismaService.assessments.update.mockResolvedValue({ id: 'a1' });
       const result = await service.updateAssessment('a1', 'tn1', {

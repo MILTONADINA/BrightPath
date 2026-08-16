@@ -49,8 +49,12 @@ describe('OwnerService', () => {
     },
     invoices: { findMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn() },
     user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
-    profiles: { findUnique: jest.fn(), findMany: jest.fn() },
-    org_users: { findFirst: jest.fn() },
+    profiles: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    org_users: { findFirst: jest.fn(), findMany: jest.fn() },
     tenant_subscription: { findFirst: jest.fn(), create: jest.fn() },
     attendance_records: {
       findMany: jest.fn(),
@@ -633,18 +637,19 @@ describe('OwnerService', () => {
 
   describe('getOwnerContext', () => {
     it('should return owner context with organization and school', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue({
-        user_id: 'user-1',
+      mockPrisma.profiles.findFirst.mockResolvedValue({
         organization_id: 'org-1',
-      });
-      mockPrisma.organizations.findUnique.mockResolvedValue({
-        id: 'org-1',
-        name: 'My Org',
         tenant_id: mockTenantId,
       });
+      mockPrisma.org_users.findMany.mockResolvedValue([
+        { organization_id: 'org-1' },
+      ]);
+      mockPrisma.organizations.findMany.mockResolvedValue([
+        { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
+      ]);
       mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-1' });
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
       expect(result).toEqual({
         organization_id: 'org-1',
@@ -655,39 +660,36 @@ describe('OwnerService', () => {
     });
 
     it('should return null school_id when no school exists', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue({
-        user_id: 'user-1',
+      mockPrisma.profiles.findFirst.mockResolvedValue({
         organization_id: 'org-1',
-      });
-      mockPrisma.organizations.findUnique.mockResolvedValue({
-        id: 'org-1',
-        name: 'My Org',
         tenant_id: mockTenantId,
       });
+      mockPrisma.org_users.findMany.mockResolvedValue([]);
+      mockPrisma.organizations.findMany.mockResolvedValue([
+        { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
+      ]);
       mockPrisma.schools.findFirst.mockResolvedValue(null);
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
       expect(result.school_id).toBeNull();
     });
 
     it('falls back to profile org/tenant when no org_user link exists', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue(null);
-      mockPrisma.profiles.findUnique.mockResolvedValue({
+      mockPrisma.org_users.findMany.mockResolvedValue([]);
+      mockPrisma.profiles.findFirst.mockResolvedValue({
         organization_id: 'org-2',
         tenant_id: mockTenantId,
       });
-      mockPrisma.organizations.findUnique.mockResolvedValue({
-        id: 'org-2',
-        name: 'Profile Org',
-        tenant_id: mockTenantId,
-      });
+      mockPrisma.organizations.findMany.mockResolvedValue([
+        { id: 'org-2', name: 'Profile Org', tenant_id: mockTenantId },
+      ]);
       mockPrisma.schools.findFirst.mockResolvedValue(null);
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
-      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(mockPrisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'user-1', tenant_id: mockTenantId },
         select: { organization_id: true, tenant_id: true },
       });
       expect(result).toEqual({
@@ -699,13 +701,13 @@ describe('OwnerService', () => {
     });
 
     it('returns well-formed defaults (tenant from profile) when no org resolvable', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue(null);
-      mockPrisma.profiles.findUnique.mockResolvedValue({
+      mockPrisma.org_users.findMany.mockResolvedValue([]);
+      mockPrisma.profiles.findFirst.mockResolvedValue({
         organization_id: null,
         tenant_id: mockTenantId,
       });
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
       expect(result).toEqual({
         organization_id: null,
@@ -716,11 +718,10 @@ describe('OwnerService', () => {
     });
 
     it('returns all-null defaults when neither org_user nor profile exist', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue(null);
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
       mockPrisma.profiles.findMany.mockResolvedValue([]);
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
       expect(result).toEqual({
         organization_id: null,
@@ -731,18 +732,21 @@ describe('OwnerService', () => {
     });
 
     it('returns defaults (tenant from profile) when org_user org row is missing', async () => {
-      mockPrisma.org_users.findFirst.mockResolvedValue({
-        user_id: 'user-1',
+      mockPrisma.profiles.findFirst.mockResolvedValue({
         organization_id: 'org-1',
+        tenant_id: mockTenantId,
       });
-      mockPrisma.organizations.findUnique.mockResolvedValue(null);
+      mockPrisma.org_users.findMany.mockResolvedValue([
+        { organization_id: 'org-1' },
+      ]);
+      mockPrisma.organizations.findMany.mockResolvedValue([]);
 
-      const result = await service.getOwnerContext('user-1');
+      const result = await service.getOwnerContext('user-1', mockTenantId);
 
       expect(result).toEqual({
         organization_id: null,
         organization_name: null,
-        tenant_id: null,
+        tenant_id: mockTenantId,
         school_id: null,
       });
     });

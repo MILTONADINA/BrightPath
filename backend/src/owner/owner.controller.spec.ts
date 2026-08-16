@@ -420,6 +420,7 @@ describe('OwnerController', () => {
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
       );
     });
 
@@ -430,6 +431,7 @@ describe('OwnerController', () => {
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid-2',
+        '',
       );
     });
 
@@ -438,7 +440,10 @@ describe('OwnerController', () => {
 
       await controller.getOwnerContext({ user: {} } as any);
 
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
   });
 
@@ -589,6 +594,7 @@ describe('OwnerController', () => {
       await controller.getOwnerContext(mockReq());
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
       );
     });
 
@@ -597,13 +603,17 @@ describe('OwnerController', () => {
       await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid1',
+        '',
       );
     });
 
     it('should use empty string when both sub and userId are undefined', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
       await controller.getOwnerContext({ user: {} } as any);
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
   });
 

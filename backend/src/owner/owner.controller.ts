@@ -139,8 +139,9 @@ export class OwnerController {
   @ApiOperation({ summary: 'Get owner context for the current user' })
   @Roles(UserRole.OWNER)
   getOwnerContext(@Req() req: Request) {
-    const user = req.user as { sub?: string; userId?: string } | undefined;
+    const user = req.user as
+      { sub?: string; userId?: string; tenant_id?: string } | undefined;
     const userId = user?.sub ?? user?.userId ?? '';
-    return this.ownerService.getOwnerContext(userId);
+    return this.ownerService.getOwnerContext(userId, user?.tenant_id ?? '');
   }
 }

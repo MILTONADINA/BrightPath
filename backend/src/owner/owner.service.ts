@@ -157,8 +157,8 @@ export class OwnerService {
 
   // ========== OWNER CONTEXT ==========
 
-  getOwnerContext(userId: string) {
-    return this.contextSvc.getOwnerContext(userId);
+  getOwnerContext(userId: string, tenantId?: string) {
+    return this.contextSvc.getOwnerContext(userId, tenantId);
   }
 
   // ========== DASHBOARD ==========

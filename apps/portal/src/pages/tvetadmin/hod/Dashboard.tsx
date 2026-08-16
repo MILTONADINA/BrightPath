@@ -27,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function HODTVETDashboard() {
 
@@ -34,11 +35,23 @@ export default function HODTVETDashboard() {
   useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useTVETHODStats(tenantId);
-  const { data: units, isLoading: unitsLoading, } = useTVETCompetencyUnits(tenantId);
-  const { data: instructorWorkload, } = useTVETInstructorWorkload(tenantId);
-  const { data: passRates, } = useTVETCompetencyPassRates(tenantId);
+  const statsQuery = useTVETHODStats(tenantId);
+  const unitsQuery = useTVETCompetencyUnits(tenantId);
+  const workloadQuery = useTVETInstructorWorkload(tenantId);
+  const passRatesQuery = useTVETCompetencyPassRates(tenantId);
+  const queryError = statsQuery.error || unitsQuery.error || workloadQuery.error || passRatesQuery.error;
+  const queriesLoading = statsQuery.isLoading || unitsQuery.isLoading || workloadQuery.isLoading || passRatesQuery.isLoading;
+  const stats = statsQuery.data;
+  const units = unitsQuery.data;
+  const instructorWorkload = workloadQuery.data;
+  const passRates = passRatesQuery.data;
+
+  if (queryError) {
+    return <ErrorState error={queryError} title="TVET department dashboard unavailable" retry={() => void Promise.all([
+      statsQuery.refetch(), unitsQuery.refetch(), workloadQuery.refetch(), passRatesQuery.refetch(),
+    ])} />;
+  }
+  if (queriesLoading) return <Box sx={{ py: 6, textAlign: 'center' }}>Loading TVET department dashboard...</Box>;
 
   const statCards = [
     { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "info.main" },
@@ -79,7 +92,7 @@ export default function HODTVETDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -105,9 +118,7 @@ export default function HODTVETDashboard() {
               <CardDescription>Units in your trade department</CardDescription>
             </CardHeader>
             <CardContent>
-              {unitsLoading ? (
-                <p>Loading units...</p>
-              ) : units && units.length > 0 ? (
+              {units && units.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {units.map((unit: CompetencyUnitWithAssignments) => {
                     const rates = passRates?.[unit.id];

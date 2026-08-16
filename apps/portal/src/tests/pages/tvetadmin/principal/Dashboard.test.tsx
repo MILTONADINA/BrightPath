@@ -99,16 +99,16 @@ describe('TVETPrincipalDashboard', () => {
     expect(getByTestId('partner-list')).toBeTruthy();
   });
 
-  it('navigates to settings when Institution Settings is clicked', () => {
-    const { getByText } = wrap(<TVETPrincipalDashboard />);
-    fireEvent.click(getByText('Institution Settings'));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+  it('does not advertise tenant settings outside the role capability', () => {
+    const { queryByText } = wrap(<TVETPrincipalDashboard />);
+    expect(queryByText('Institution Settings')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('navigates to the attachments management page from the attachments tab', () => {
-    const { getByText } = wrap(<TVETPrincipalDashboard />);
-    fireEvent.click(getByText('Manage Industrial Attachments'));
-    expect(mockNavigate).toHaveBeenCalledWith('/tvet/attachments');
+  it('does not advertise the unauthorized generic attachments route', () => {
+    const { queryByText } = wrap(<TVETPrincipalDashboard />);
+    expect(queryByText('Manage Industrial Attachments')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('switches to the trades tab when the header Add Trade button is clicked', () => {

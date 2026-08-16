@@ -1,9 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -54,16 +52,6 @@ export default function VCDashboard() {
             Welcome back, {user?.email?.split("@")[0]}. Here's your institution overview.
           </Box>
         </div>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/academic/calendar")}>
-            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Academic Calendar
-          </Button>
-          <Button onClick={() => navigate("/communication/announcements")}>
-            <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Send Announcement
-          </Button>
-        </Box>
       </Box>
 
       {/* Stats Grid */}
@@ -89,7 +77,6 @@ export default function VCDashboard() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="faculties">Faculties</TabsTrigger>
           <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="financial">Financial</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
@@ -187,18 +174,10 @@ export default function VCDashboard() {
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/admin/users-roles")}>
-                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Manage DVCs
-                </Button>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => setActiveTab("faculties")}>
                   <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Faculty Management
-                </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/finance/reports")}>
-                  <AttachMoneyIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Financial Reports
                 </Button>
                 <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/reports")}>
                   <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
@@ -230,28 +209,6 @@ export default function VCDashboard() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <DepartmentList />
             </Box>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="financial">
-          <Card>
-            <CardHeader>
-              <CardTitle>Financial Overview</CardTitle>
-              <CardDescription>University financial status and reports</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-                <AttachMoneyIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
-                <Box component="p">Financial dashboards, revenue and fee analytics for the institution.</Box>
-                <Button onClick={() => navigate("/finance/dashboard")}>
-                  <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  Open Finance Dashboard
-                </Button>
-                <Button variant="outline" onClick={() => navigate("/finance/reports")}>
-                  View Financial Reports
-                </Button>
-              </Box>
-            </CardContent>
           </Card>
         </TabsContent>
 

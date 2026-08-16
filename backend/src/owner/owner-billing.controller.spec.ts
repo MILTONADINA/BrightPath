@@ -154,6 +154,7 @@ describe('OwnerBilling', () => {
         id: 'school-1',
         principal_id: 'prof-old',
       });
+      prisma.staff.findFirst.mockResolvedValue({ user_id: 'u-old' });
       const activeMembers = new Set(['u-old', 'u-new']);
       prisma.$queryRaw.mockImplementation(
         async (query: { values: unknown[] }) => {
@@ -185,6 +186,14 @@ describe('OwnerBilling', () => {
           }),
         }),
       );
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          OR: [{ profile_id: 'prof-old' }, { user_id: 'prof-old' }],
+        },
+        select: { user_id: true },
+      });
       expect(
         prisma.$queryRaw.mock.calls.map(([query]) => query.values),
       ).toEqual([

@@ -117,7 +117,7 @@ describe('GradesWorkflowController', () => {
   });
 
   it('publishByAssessments forwards the admitted roles for object authorization', () => {
-    const req = { ...mockReq, userRoles: ['hod'] } as any;
+    const req = { ...mockReq, userRoles: ['exam_officer'] } as any;
     controller.publishByAssessments(
       { assessmentIds: ['assessment-tag'] } as any,
       req,
@@ -126,7 +126,24 @@ describe('GradesWorkflowController', () => {
       ['assessment-tag'],
       'tenant-1',
       'user-1',
-      ['hod'],
+      ['exam_officer'],
+    );
+  });
+
+  it('does not admit a plain HOD to the bulk-release route', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      GradesWorkflowController.prototype.publishByAssessments,
+    ) as string[];
+    expect(roles).not.toHaveLength(0);
+    expect(roles).not.toContain('hod');
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        'admin',
+        'school_admin',
+        'principal',
+        'exam_officer',
+      ]),
     );
   });
 
@@ -222,6 +239,7 @@ describe('GradesWorkflowController', () => {
     expect(mockGradesService.releaseGrades).toHaveBeenCalledWith(
       'a-1',
       'tenant-1',
+      'user-1',
     );
   });
 

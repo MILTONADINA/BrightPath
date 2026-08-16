@@ -84,7 +84,12 @@ export class GradesService {
     userId: string,
     roles?: string[],
   ) {
-    return this.grading.publishByAssessments(assessmentIds, tenantId, userId, roles);
+    return this.grading.publishByAssessments(
+      assessmentIds,
+      tenantId,
+      userId,
+      roles,
+    );
   }
   remove(id: string, tenantId: string, userId?: string) {
     return this.crud.remove(id, tenantId, userId);
@@ -171,8 +176,8 @@ export class GradesService {
       tenantId,
     );
   }
-  releaseGrades(id: string, tenantId: string) {
-    return this.assessmentsWorkflow.releaseGrades(id, tenantId);
+  releaseGrades(id: string, tenantId: string, userId: string) {
+    return this.assessmentsWorkflow.releaseGrades(id, tenantId, userId);
   }
   // prettier-ignore
   rejectAssessment(id: string, reason: string, tenantId: string, userId?: string, roles?: string[]) {

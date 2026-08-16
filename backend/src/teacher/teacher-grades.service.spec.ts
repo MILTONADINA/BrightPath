@@ -50,6 +50,7 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
           );
         }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
       $transaction:
         txImpl ??
         jest.fn(async (fn: any) =>
@@ -85,6 +86,21 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
     // Guard runs before any write is attempted.
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects saving into an assessment already released to learners', async () => {
+    const { service, prisma } = makeService();
+    prisma.$queryRaw.mockResolvedValue([{ id: 'a1', status: 'released' }]);
+
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 'student-release-tag', marks: 90 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
+    expect(prisma.grades.upsert).not.toHaveBeenCalled();
   });
 
   it('throws a DomainException (HTTP 400 mapped) not a silent persist', async () => {

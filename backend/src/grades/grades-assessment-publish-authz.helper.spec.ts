@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
 
 describe('assertAssessmentPublishBatch', () => {
@@ -6,28 +10,34 @@ describe('assertAssessmentPublishBatch', () => {
   function mockTx(overrides: Record<string, unknown> = {}) {
     return {
       $queryRaw: jest.fn().mockResolvedValue([
-        { id: 'assessment-science-tag' },
-        { id: 'assessment-second-tag' },
+        { id: 'assessment-science-tag', status: 'verified' },
+        { id: 'assessment-second-tag', status: 'verified' },
       ]),
       assessments: {
-        findFirst: jest.fn().mockResolvedValue({ subject_id: 'subject-science-tag' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ subject_id: 'subject-science-tag' }),
       },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
       hod_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-science-tag' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ department_id: 'dept-science-tag' }]),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       departments: { findMany: jest.fn().mockResolvedValue([]) },
       trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
       staff_subject_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ staff_id: 'staff-subject-tag' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ staff_id: 'staff-subject-tag' }]),
       },
       staff_departments: {
-        findMany: jest.fn().mockResolvedValue([
-          { department_id: 'dept-science-tag' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ department_id: 'dept-science-tag' }]),
       },
       ...overrides,
     } as any;
@@ -35,14 +45,20 @@ describe('assertAssessmentPublishBatch', () => {
 
   it('rejects the whole batch when an HOD targets another department', async () => {
     const tx = mockTx({
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'assessment-history-tag' }]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'assessment-history-tag', status: 'verified' },
+        ]),
       assessments: {
-        findFirst: jest.fn().mockResolvedValue({ subject_id: 'subject-history-tag' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ subject_id: 'subject-history-tag' }),
       },
       staff_departments: {
-        findMany: jest.fn().mockResolvedValue([
-          { department_id: 'dept-history-tag' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ department_id: 'dept-history-tag' }]),
       },
     });
     await expect(
@@ -71,7 +87,11 @@ describe('assertAssessmentPublishBatch', () => {
     'preserves the tenant-wide %s publishing path',
     async (role) => {
       const tx = mockTx({
-        $queryRaw: jest.fn().mockResolvedValue([{ id: 'assessment-science-tag' }]),
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'assessment-science-tag', status: 'verified' },
+          ]),
       });
       await expect(
         assertAssessmentPublishBatch(tx, audit, {
@@ -85,9 +105,30 @@ describe('assertAssessmentPublishBatch', () => {
     },
   );
 
+  it('rejects draft assessments instead of skipping approval states', async () => {
+    const tx = mockTx({
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ id: 'assessment-draft-tag', status: 'draft' }]),
+    });
+    await expect(
+      assertAssessmentPublishBatch(tx, audit, {
+        assessmentIds: ['assessment-draft-tag'],
+        tenantId: 'tenant-tag',
+        userId: 'admin-tag',
+        roles: ['admin'],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.assessments.findFirst).not.toHaveBeenCalled();
+  });
+
   it('fails before authorization when any requested assessment is absent', async () => {
     const tx = mockTx({
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'assessment-science-tag' }]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'assessment-science-tag', status: 'verified' },
+        ]),
     });
     await expect(
       assertAssessmentPublishBatch(tx, audit, {

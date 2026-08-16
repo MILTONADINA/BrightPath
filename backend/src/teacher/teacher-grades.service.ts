@@ -152,6 +152,7 @@ export class TeacherGradesService {
             assessment_id: assessmentId,
             term_id: termId,
           })),
+          tenantId,
         );
         await Promise.all(
           buildGradeUpserts(tx, grades, sectionByStudent, {

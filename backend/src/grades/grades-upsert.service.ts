@@ -11,6 +11,7 @@ import {
 } from './grades-marks-guard.helper';
 import { AuditService } from '../audit/audit.service';
 import { logGradeWrite, logGradeWrites } from './grade-audit.helper';
+import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 
 @Injectable()
 export class GradesUpsertService {
@@ -27,6 +28,9 @@ export class GradesUpsertService {
   async createOrRestore(data: Prisma.gradesUncheckedCreateInput) {
     return this.prisma.$transaction(
       async (tx) => {
+        await assertAssessmentsAcceptGradeWrites(tx, data.tenant_id, [
+          data.assessment_id,
+        ]);
         const tombstone = await tx.grades.findFirst({
           where: {
             student_id: data.student_id,
@@ -61,8 +65,7 @@ export class GradesUpsertService {
    * grade whose assessment has no max (null), matching the create path.
    */
   async upsert(dto: CreateGradeDto, userId: string) {
-    // Resolve the assessment's SERVER max (and validate marks <= it) here, so
-    // the persisted divisor is authoritative regardless of dto.max_marks.
+    // Resolve the server assessment maximum before persisting.
     const assessmentMax = await assertGradeMarksWithinAssessmentMax(
       this.prisma,
       dto.assessment_id,
@@ -72,6 +75,9 @@ export class GradesUpsertService {
     const serverMax = assessmentMax ?? dto.max_marks;
     const row = await this.prisma.$transaction(
       async (tx) => {
+        await assertAssessmentsAcceptGradeWrites(tx, dto.tenant_id, [
+          dto.assessment_id,
+        ]);
         // Dedup lookup intentionally does NOT filter deleted_at: a soft-deleted
         // row still holds the unique slot (see createOrRestore), so the upsert
         // must find the tombstone and resurrect it via deleted_at: null below.
@@ -141,7 +147,7 @@ export class GradesUpsertService {
       async (tx) => {
         // Published-lock INSIDE the tx (Serializable): a concurrent publish
         // between the check and the upserts aborts+retries, never overwrites.
-        await assertNoVerifiedGradeInBatch(tx, dtos);
+        await assertNoVerifiedGradeInBatch(tx, dtos, dtos[0].tenant_id);
         return Promise.all(
           dtos.map((dto) => {
             // SERVER-AUTHORITATIVE max for this assessment, never the client

@@ -27,7 +27,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
-/** Grades Verification Controller (split from GradesWorkflowController). */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
@@ -53,7 +52,7 @@ export class GradesVerificationController {
       body.notes || '',
       req.user.sub,
       req.user.tenant_id || '',
-      req.userRoles, // R75: dept-binds a plain HOD
+      req.userRoles,
     );
   }
 
@@ -83,7 +82,11 @@ export class GradesVerificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.releaseGrades(id, req.user.tenant_id || '');
+    return this.gradesService.releaseGrades(
+      id,
+      req.user.tenant_id || '',
+      req.user.sub,
+    );
   }
 
   @Post('assessments/:id/reject')
@@ -132,9 +135,7 @@ export class GradesVerificationController {
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
   )
-  @ApiOperation({
-    summary: 'Get detailed assessment info with grade statistics',
-  })
+  @ApiOperation({ summary: 'Get detailed assessment info with grade statistics' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getAssessmentDetail(
     @Param('id', ParseUUIDPipe) id: string,

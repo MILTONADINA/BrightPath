@@ -13,6 +13,7 @@ import { buildGradeUpdateData } from './grades-update-data.helper';
 import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
+import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -122,11 +123,12 @@ export class GradesCrudService {
     );
     // Compare-and-set on verified_at: a concurrent publish between the read
     // above and this write must not be overwritten (GRADE_LOCKED, race-safe).
-    const res = await this.prisma.grades.updateMany({
-      where: { id, tenant_id: tenantId, verified_at: null },
+    await updateGradeWithAssessmentLock(this.prisma, {
+      id,
+      tenantId,
+      assessmentId: grade.assessment_id,
       data,
     });
-    assertGradeMutated(res.count, id, 'modified');
     logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
       marksObtained: updateDto.marks_obtained,
       letterGrade: updateDto.letter_grade,

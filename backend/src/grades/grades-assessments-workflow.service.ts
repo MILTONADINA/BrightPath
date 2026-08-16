@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
@@ -14,6 +13,7 @@ import {
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import { assertHodAuthorityAudited } from './hod-department-guard';
+import { transitionAssessmentWithGradeLock } from './grades-assessment-transition.helper';
 
 // Assessment status-transition workflow (extracted from GradesAssessmentsService
 // for Q-10). Each method is a status change gated by the assessment existing
@@ -49,27 +49,14 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
     from: string[],
     to: string,
+    releasedBy?: string,
   ) {
-    const claimed = await this.prisma.assessments.updateMany({
-      where: { id, tenant_id: tenantId, status: { in: from } },
-      // Mirror workflow_status + is_published in lock-step with status (twin:
-      // assessment-status-transition.ts) — workflowStats groups by
-      // workflow_status, so leaving it 'draft' strands a verified assessment.
-      data: {
-        status: to,
-        workflow_status: to,
-        is_published:
-          to === 'published' || to === 'verified' || to === 'released',
-        updated_at: new Date(),
-      },
-    });
-    if (claimed.count === 0) {
-      throw new ConflictException(
-        'Assessment status changed concurrently; please retry',
-      );
-    }
-    return this.prisma.assessments.findFirst({
-      where: { id, tenant_id: tenantId },
+    return transitionAssessmentWithGradeLock(this.prisma, {
+      id,
+      tenantId,
+      from,
+      to,
+      releasedBy,
     });
   }
 
@@ -124,7 +111,13 @@ export class GradesAssessmentsWorkflowService {
         `Invalid assessment status transition: ${currentStatus} → ${status}`,
       );
     }
-    return this.transition(id, tenantId, [currentStatus], status);
+    return this.transition(
+      id,
+      tenantId,
+      [currentStatus],
+      status,
+      caller?.userId,
+    );
   }
 
   async verifyAssessmentAsHOD(
@@ -169,17 +162,17 @@ export class GradesAssessmentsWorkflowService {
     id: string,
     approved: boolean,
     _notes: string,
-    _userId: string,
+    userId: string,
     tenantId: string,
   ) {
     await this.ensureExists(id, tenantId);
     if (!approved) return null;
-    return this.transition(id, tenantId, ['verified'], 'released'); // verified→released
+    return this.transition(id, tenantId, ['verified'], 'released', userId); // verified→released
   }
 
-  async releaseGrades(id: string, tenantId: string) {
+  async releaseGrades(id: string, tenantId: string, userId: string) {
     await this.ensureExists(id, tenantId);
-    return this.transition(id, tenantId, ['verified'], 'released');
+    return this.transition(id, tenantId, ['verified'], 'released', userId);
   }
 
   async rejectAssessment(

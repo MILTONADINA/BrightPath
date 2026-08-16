@@ -95,7 +95,6 @@ export class GradesWorkflowController {
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
     UserRole.PRINCIPAL,
-    UserRole.HOD,
     UserRole.EXAM_OFFICER,
   )
   @ApiOperation({ summary: 'Publish every grade for the given assessments' })

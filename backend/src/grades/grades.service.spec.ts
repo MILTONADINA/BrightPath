@@ -123,6 +123,12 @@ describe('GradesService', () => {
 
     service = module.get<GradesService>(GradesService);
     audit = module.get<AuditService>(AuditService);
+    mockPrismaService.$transaction.mockImplementation(async (callback: any) =>
+      typeof callback === 'function'
+        ? callback(mockPrismaService)
+        : Promise.all(callback),
+    );
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
     // importGrades verifies the teacher is assigned to the class+subject —
     // default to "assigned" so existing import tests exercise the happy path.
     mockPrismaService.class_subjects.findFirst.mockResolvedValue({
@@ -355,6 +361,20 @@ describe('GradesService', () => {
         select: { max_marks: true },
       });
       expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+
+    it('rejects a new grade when its parent assessment is already released', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { id: 'assessment-1', status: 'released' },
+      ]);
+
+      await expect(
+        service.create(createDto as any, 'user-1', ['admin']),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
+      expect(mockPrismaService.grades.create).not.toHaveBeenCalled();
     });
 
     it('validates and saves a legitimate fractional mark unchanged', async () => {
@@ -1115,6 +1135,30 @@ describe('GradesService', () => {
       ).rejects.toThrow('Grade with ID nonexistent not found');
     });
 
+    it('rejects PATCH when the parent is released even if verified_at is null', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'grade-release-tag',
+        tenant_id: 'tenant-1',
+        assessment_id: 'assessment-release-tag',
+        marks_obtained: 80,
+        max_marks: 100,
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { id: 'assessment-release-tag', status: 'released' },
+      ]);
+
+      await expect(
+        service.update('grade-release-tag', 'tenant-1', {
+          remarks: 'must-not-persist-tag',
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
+      expect(mockPrismaService.grades.updateMany).not.toHaveBeenCalled();
+    });
+
     it('refuses to modify a VERIFIED grade (locked)', async () => {
       mockPrismaService.grades.findFirst.mockResolvedValue({
         id: 'g1',
@@ -1381,8 +1425,8 @@ describe('GradesService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).$queryRaw.mockResolvedValue([
-        { id: 'assessment-science-tag' },
-        { id: 'assessment-history-tag' },
+        { id: 'assessment-science-tag', status: 'verified' },
+        { id: 'assessment-history-tag', status: 'verified' },
       ]);
       mockPrismaService.assessments.findFirst
         .mockResolvedValueOnce({ subject_id: 'subject-science-tag' })
@@ -1410,8 +1454,8 @@ describe('GradesService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).$queryRaw.mockResolvedValue([
-        { id: 'a1' },
-        { id: 'a2' },
+        { id: 'a1', status: 'verified' },
+        { id: 'a2', status: 'verified' },
       ]);
       (mockPrismaService.grades as any).updateMany = jest
         .fn()
@@ -1457,8 +1501,8 @@ describe('GradesService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).$queryRaw.mockResolvedValue([
-        { id: 'a1' },
-        { id: 'a2' },
+        { id: 'a1', status: 'verified' },
+        { id: 'a2', status: 'verified' },
       ]);
       (mockPrismaService.grades as any).updateMany = jest
         .fn()
@@ -1467,12 +1511,9 @@ describe('GradesService', () => {
         .fn()
         .mockResolvedValue({ count: 2 });
       (audit.log as jest.Mock).mockClear();
-      await service.publishByAssessments(
-        ['a1', 'a2'],
-        'tenant-1',
-        'user-1',
-        ['admin'],
-      );
+      await service.publishByAssessments(['a1', 'a2'], 'tenant-1', 'user-1', [
+        'admin',
+      ]);
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'UPDATE',
@@ -1557,6 +1598,7 @@ describe('GradesService', () => {
 
     it('should update an existing grade in transaction', async () => {
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
           update: jest
@@ -1578,6 +1620,7 @@ describe('GradesService', () => {
 
     it('should create a new grade when none exists in transaction', async () => {
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -1597,10 +1640,34 @@ describe('GradesService', () => {
       expect(result.id).toBe('new-1');
     });
 
+    it('rejects upsert against a released parent before update or insert', async () => {
+      const mockTx = {
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ id: 'a1', status: 'released' }]),
+        grades: {
+          findFirst: jest.fn(),
+          update: jest.fn(),
+          create: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(mockTx),
+      );
+
+      await expect(service.upsert(dto, 'user-1')).rejects.toMatchObject({
+        code: ErrorCode.GRADE_LOCKED,
+      });
+      expect(mockTx.grades.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.grades.update).not.toHaveBeenCalled();
+      expect(mockTx.grades.create).not.toHaveBeenCalled();
+    });
+
     // Audit-trail gap (MED): the single upsert save path must also write an
     // audit entry (it previously did not — same blind spot as bulkUpsert).
     it('writes a CREATE audit entry for the single upsert save', async () => {
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -1669,6 +1736,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'g-verified',
@@ -1697,6 +1765,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'tomb-v',
@@ -1726,6 +1795,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -1751,6 +1821,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
           update: jest.fn().mockResolvedValue({ id: 'existing-1' }),
@@ -3240,6 +3311,16 @@ describe('GradesService', () => {
           }),
         }),
       );
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            assessment_id: 'a1',
+            tenant_id: 'tenant-1',
+            verified_at: null,
+          }),
+          data: expect.objectContaining({ verified_by: 'user-1' }),
+        }),
+      );
     });
 
     it('throws 409 when released concurrently (no longer verified)', async () => {
@@ -3277,9 +3358,24 @@ describe('GradesService', () => {
       });
       mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.releaseGrades('a1', 'tenant-1');
+      const result = await service.releaseGrades(
+        'a1',
+        'tenant-1',
+        'releaser-1',
+      );
 
       expect(result.status).toBe('released');
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            assessment_id: 'a1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            verified_at: null,
+          },
+          data: expect.objectContaining({ verified_by: 'releaser-1' }),
+        }),
+      );
     });
 
     it('throws 409 when released concurrently', async () => {
@@ -3289,16 +3385,16 @@ describe('GradesService', () => {
       });
       mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.releaseGrades('a1', 'tenant-1')).rejects.toThrow(
-        'changed concurrently',
-      );
+      await expect(
+        service.releaseGrades('a1', 'tenant-1', 'releaser-1'),
+      ).rejects.toThrow('changed concurrently');
     });
 
     it('should throw when assessment not found', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.releaseGrades('nonexistent', 'tenant-1'),
+        service.releaseGrades('nonexistent', 'tenant-1', 'releaser-1'),
       ).rejects.toThrow('Assessment nonexistent not found');
     });
   });
@@ -3385,6 +3481,7 @@ describe('GradesService', () => {
         .fn()
         .mockImplementation(async (fn) =>
           fn({
+            $queryRaw: jest.fn().mockResolvedValue([]),
             grades: { findFirst: jest.fn().mockResolvedValue(null), create },
           }),
         );
@@ -3451,6 +3548,7 @@ describe('GradesService', () => {
       };
       // Mock upsert via $transaction
       const mockTx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: 'g1' }),
@@ -3493,6 +3591,7 @@ describe('GradesService', () => {
         .mockRejectedValueOnce(new Error('DB error'))
         .mockImplementation(async (fn) =>
           fn({
+            $queryRaw: jest.fn().mockResolvedValue([]),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: jest.fn().mockResolvedValue({ id: 'g2' }),
@@ -3533,6 +3632,7 @@ describe('GradesService', () => {
         .fn()
         .mockImplementation(async (fn) =>
           fn({
+            $queryRaw: jest.fn().mockResolvedValue([]),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: upsertCreate,
@@ -3993,6 +4093,7 @@ describe('GradesService', () => {
       mockPrismaService.$transaction.mockImplementation(
         async (fn: Function) => {
           const mockTx = {
+            $queryRaw: jest.fn().mockResolvedValue([]),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: jest.fn().mockResolvedValue({ id: 'g-new' }),
@@ -4134,7 +4235,11 @@ describe('GradesService', () => {
       });
       mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.releaseGrades('a1', 'tenant-1');
+      const result = await service.releaseGrades(
+        'a1',
+        'tenant-1',
+        'releaser-1',
+      );
 
       expect(result.status).toBe('released');
     });

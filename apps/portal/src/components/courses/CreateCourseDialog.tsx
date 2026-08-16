@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { useAuth } from "@/contexts/AuthContext";
 
 const formSchema = z.object({
   code: z.string().min(2, "Course code is required"),
@@ -56,6 +57,8 @@ interface ProgramOption {
 
 export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogProps) {
   const queryClient = useQueryClient();
+  const { hasRole } = useAuth();
+  const canCreateCourse = hasRole("admin");
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -105,6 +108,24 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
   const onSubmit = (values: FormData) => {
     createCourseMutation.mutate(values);
   };
+
+  if (!canCreateCourse) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent sx={{ maxWidth: '2xl' }}>
+          <DialogHeader>
+            <DialogTitle>Course changes unavailable</DialogTitle>
+            <DialogDescription>
+              Course creation is restricted to school administrators.
+            </DialogDescription>
+          </DialogHeader>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: 2 }}>
+            <Button onClick={() => onOpenChange(false)}>Close</Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -106,8 +106,8 @@ describe('AdvancedEngagementService', () => {
       const students = [makeStudent(1), makeStudent(2)];
       mockPrisma.students.findMany.mockResolvedValueOnce(students);
       mockPrisma.grades.groupBy.mockResolvedValueOnce([
-        { student_id: students[0].id, _avg: { marks_obtained: 55 } },
-        { student_id: students[1].id, _avg: { marks_obtained: 20 } },
+        { student_id: students[0].id, _avg: { percentage: 55 } },
+        { student_id: students[1].id, _avg: { percentage: 20 } },
       ]);
       mockPrisma.attendance_entries.groupBy.mockResolvedValueOnce([
         { student_id: students[0].id, status: 'present', _count: { _all: 8 } },

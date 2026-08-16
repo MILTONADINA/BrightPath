@@ -346,7 +346,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // Low grades (full-set avg 40, computed DB-side)
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 40 } },
+        { student_id: 's1', _avg: { percentage: 40 } },
       ]);
       // Poor attendance (all 4 absent → 0% present)
       (mockPrismaService as any).attendance_entries = {
@@ -381,7 +381,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // Below average grades (avg 55) + declining attendance (80% = 8/10)
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 55 } },
+        { student_id: 's1', _avg: { percentage: 55 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest.fn().mockResolvedValue([
@@ -410,7 +410,7 @@ describe('AdvancedAnalyticsService', () => {
         },
       ]);
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 90 } },
+        { student_id: 's1', _avg: { percentage: 90 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest
@@ -442,8 +442,8 @@ describe('AdvancedAnalyticsService', () => {
         },
       ]);
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 55 } },
-        { student_id: 's2', _avg: { marks_obtained: 30 } },
+        { student_id: 's1', _avg: { percentage: 55 } },
+        { student_id: 's2', _avg: { percentage: 30 } },
       ]);
       // s1: 80% attendance (declining), s2: 50% attendance (poor)
       (mockPrismaService as any).attendance_entries = {
@@ -487,7 +487,7 @@ describe('AdvancedAnalyticsService', () => {
       const gradeArgs = mockPrismaService.grades.groupBy.mock.calls[0][0];
       expect(gradeArgs).not.toHaveProperty('take');
       expect(gradeArgs.by).toEqual(['student_id']);
-      expect(gradeArgs._avg).toEqual({ marks_obtained: true });
+      expect(gradeArgs._avg).toEqual({ percentage: true });
       const attArgs = (mockPrismaService as any).attendance_entries.groupBy.mock
         .calls[0][0];
       expect(attArgs).not.toHaveProperty('take');
@@ -1160,7 +1160,7 @@ describe('AdvancedAnalyticsService', () => {
         { id: 's1', profiles: { full_name: 'Test' }, admission_number: 'A01' },
       ]);
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 20 } },
+        { student_id: 's1', _avg: { percentage: 20 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest
@@ -1182,7 +1182,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // avgScore < 60 → +20, 75 <= attendance < 85 → +20, total=40 → low risk
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 55 } },
+        { student_id: 's1', _avg: { percentage: 55 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest.fn().mockResolvedValue([
@@ -1256,7 +1256,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // _avg 0 is a REAL scored mark (not null) → academic risk applies.
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 0 } },
+        { student_id: 's1', _avg: { percentage: 0 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest
@@ -1279,7 +1279,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // avgScore < 50 => +40, 75 <= attendanceRate < 85 => +20. riskScore = 60 => medium
       mockPrismaService.grades.groupBy.mockResolvedValue([
-        { student_id: 's1', _avg: { marks_obtained: 30 } },
+        { student_id: 's1', _avg: { percentage: 30 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
         groupBy: jest.fn().mockResolvedValue([

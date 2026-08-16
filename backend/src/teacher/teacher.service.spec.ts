@@ -20,6 +20,9 @@ describe('TeacherService', () => {
   let service: TeacherService;
 
   const mockPrismaService = {
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ id: 'assessment-1', status: 'draft' }]),
     staff: {
       findFirst: jest.fn(),
     },

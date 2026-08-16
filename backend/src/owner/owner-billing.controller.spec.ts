@@ -28,7 +28,11 @@ describe('OwnerBilling', () => {
     tenants: { findFirst: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
-    plan_definitions: { findUnique: jest.Mock; findMany: jest.Mock };
+    plan_definitions: {
+      findFirst: jest.Mock;
+      findUnique: jest.Mock;
+      findMany: jest.Mock;
+    };
     $executeRaw: jest.Mock;
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -59,7 +63,11 @@ describe('OwnerBilling', () => {
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
-      plan_definitions: { findUnique: jest.fn(), findMany: jest.fn() },
+      plan_definitions: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+      },
       // Invoice generation serializes find-then-create in an advisory-locked tx;
       // the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
@@ -393,7 +401,7 @@ describe('OwnerBilling', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValue({
+      prisma.plan_definitions.findFirst.mockResolvedValue({
         monthly_price: '50',
         yearly_price: '500',
       });

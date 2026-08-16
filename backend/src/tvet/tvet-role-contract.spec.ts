@@ -15,6 +15,8 @@ describe('TVET route role contracts', () => {
     const list = rolesFor(TvetController.prototype, 'findAllCompetencyUnits');
     expect(create).toContain(UserRole.TVET_PRINCIPAL);
     expect(list).toContain(UserRole.TVET_PRINCIPAL);
+    expect(create).toContain(UserRole.ADMIN);
+    expect(list).toContain(UserRole.TEACHER);
     expect(create).not.toContain(UserRole.STUDENT);
   });
 
@@ -22,6 +24,7 @@ describe('TVET route role contracts', () => {
     const assign = rolesFor(TvetUnitInstructorController.prototype, 'assign');
     const remove = rolesFor(TvetController.prototype, 'deleteCompetencyUnit');
     expect(assign).toContain(UserRole.HOD_TVET);
+    expect(assign).toContain(UserRole.ADMIN);
     expect(remove).not.toContain(UserRole.HOD_TVET);
   });
 
@@ -40,6 +43,8 @@ describe('TVET route role contracts', () => {
     );
     expect(placements).toContain(UserRole.INDUSTRIAL_LIAISON);
     expect(createPartner).toContain(UserRole.INDUSTRIAL_LIAISON);
+    expect(placements).toContain(UserRole.ADMIN);
+    expect(createPartner).toContain(UserRole.PRINCIPAL);
     expect(deletePartner).not.toContain(UserRole.INDUSTRIAL_LIAISON);
   });
 });

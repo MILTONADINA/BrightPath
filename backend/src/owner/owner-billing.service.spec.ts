@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OwnerBillingService } from './owner-billing.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 const T = 'tenant-1';
 
@@ -33,7 +34,7 @@ describe('OwnerBillingService', () => {
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn() },
-      plan_definitions: { findUnique: jest.fn() },
+      plan_definitions: { findFirst: jest.fn() },
       // Invoice generation serializes the find-then-create in an advisory-locked
       // transaction; the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
@@ -457,7 +458,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50',
         yearly_price: '500',
       });
@@ -480,6 +481,11 @@ describe('OwnerBillingService', () => {
       expect(data.invoice_number).toMatch(/^INV-/);
       expect(data.line_items[0].plan_instance_id).toBe('pi-1');
       expect(data.line_items).toHaveLength(1);
+      expect(data.plan_instance_id).toBe('pi-1');
+      expect(prisma.plan_definitions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pd-1', status: 'active' },
+        select: { monthly_price: true, yearly_price: true },
+      });
     });
 
     it('uses the yearly price for annual billing cycles', async () => {
@@ -488,7 +494,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'annual',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50',
         yearly_price: '500',
       });
@@ -511,7 +517,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50.00',
         yearly_price: '500.00',
       });
@@ -562,7 +568,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50.00',
         yearly_price: '500.00',
       });
@@ -598,7 +604,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50.00',
         yearly_price: '500.00',
       });
@@ -631,21 +637,38 @@ describe('OwnerBillingService', () => {
       });
     });
 
-    it('prices at zero when the instance has no plan definition', async () => {
+    it('fails closed without an active plan definition and creates no invoice', async () => {
       prisma.plan_instances.findFirst.mockResolvedValueOnce({
         id: 'pi-1',
         billing_cycle: 'monthly',
         plan_definition_id: null,
       });
       prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
-      prisma.subscription_invoices.create.mockResolvedValueOnce({
-        id: 'inv-0',
-      });
 
-      await service.generateInvoice(T, dto);
-      expect(prisma.plan_definitions.findUnique).not.toHaveBeenCalled();
-      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
-      expect(data.total_amount.toString()).toBe('0');
+      await expect(service.generateInvoice(T, dto)).rejects.toThrow(
+        'Active plan definition is required',
+      );
+      expect(prisma.plan_definitions.findFirst).not.toHaveBeenCalled();
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the linked plan definition no longer resolves', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-missing',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce(null);
+
+      await expect(service.generateInvoice(T, dto)).rejects.toThrow(
+        'Active plan definition is required',
+      );
+      expect(prisma.plan_definitions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pd-missing', status: 'active' },
+        select: { monthly_price: true, yearly_price: true },
+      });
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
     });
 
     it('is idempotent: returns the existing draft without creating a duplicate', async () => {
@@ -654,7 +677,7 @@ describe('OwnerBillingService', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
         monthly_price: '50',
         yearly_price: '500',
       });
@@ -669,9 +692,83 @@ describe('OwnerBillingService', () => {
         prisma.subscription_invoices.findFirst.mock.calls[0][0].where;
       expect(where).toMatchObject({
         tenant_id: T,
-        status: { in: ['draft', 'pending'] },
-        line_items: { array_contains: [{ plan_instance_id: 'pi-1' }] },
+        plan_instance_id: 'pi-1',
       });
+      expect(where).not.toHaveProperty('status');
+    });
+
+    it('returns an existing paid invoice for the same plan period', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-retired-after-billing',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-paid-tagged',
+        status: 'paid',
+      });
+
+      await expect(service.generateInvoice(T, dto)).resolves.toEqual({
+        invoiceId: 'inv-paid-tagged',
+      });
+      expect(prisma.plan_definitions.findFirst).not.toHaveBeenCalled();
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+      expect(
+        prisma.subscription_invoices.findFirst.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: T,
+        plan_instance_id: 'pi-1',
+        billing_period_start: new Date('2026-06-01'),
+        billing_period_end: new Date('2026-06-30'),
+      });
+    });
+
+    it('returns the unique-index winner after a concurrent create collision', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('duplicate plan period', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-race-winner',
+      });
+
+      await expect(service.generateInvoice(T, dto)).resolves.toEqual({
+        invoiceId: 'inv-race-winner',
+      });
+      expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: T,
+          plan_instance_id: 'pi-1',
+          billing_period_start: new Date('2026-06-01'),
+          billing_period_end: new Date('2026-06-30'),
+        },
+        select: { id: true },
+      });
+    });
+
+    it('rejects an unsupported stored billing cycle without creating an invoice', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'fortnightly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
+        monthly_price: '50',
+        yearly_price: '500',
+      });
+
+      await expect(service.generateInvoice(T, dto)).rejects.toThrow(
+        'Unsupported billing cycle: fortnightly',
+      );
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
     });
   });
 });

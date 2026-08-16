@@ -6628,6 +6628,7 @@ model message_templates {
 model subscription_invoices {
   id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String    @db.Uuid
+  plan_instance_id     String?   @db.Uuid
   invoice_number       String
   amount               Decimal   @db.Decimal(15, 2)
   tax_amount           Decimal?  @default(0) @db.Decimal(15, 2)
@@ -6642,6 +6643,7 @@ model subscription_invoices {
   created_at           DateTime? @default(now()) @db.Timestamptz(6)
   updated_at           DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, plan_instance_id, billing_period_start, billing_period_end], map: "uq_subscription_invoice_plan_period")
   @@index([tenant_id])
   @@schema("public")
 }

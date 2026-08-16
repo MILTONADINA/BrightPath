@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -30,23 +31,26 @@ export interface PlanInstanceRow {
 
 /**
  * The invoice amount for one billing period: yearly price for annual cycles,
- * otherwise the monthly price. Falls back to 0 when no plan definition is
- * linked so the draft can still be created and corrected by the owner.
+ * otherwise the monthly price. Missing definitions and unknown stored cycles
+ * are configuration errors: a financial obligation must never guess a price.
  */
 export function invoiceAmountForCycle(
   instance: PlanInstanceRow,
 ): Prisma.Decimal {
   const def = instance.plan_definitions;
-  if (!def) return new Prisma.Decimal(0);
-  const cycle = (instance.billing_cycle ?? 'monthly').toLowerCase();
-  const annual = cycle === 'annual' || cycle === 'yearly' || cycle === 'year';
-  return new Prisma.Decimal(annual ? def.yearly_price : def.monthly_price);
+  if (!def) throw new ConflictException('Active plan definition is required');
+  const cycle = instance.billing_cycle?.toLowerCase();
+  if (cycle === 'monthly' || cycle === 'month') {
+    return new Prisma.Decimal(def.monthly_price);
+  }
+  if (cycle === 'annual' || cycle === 'yearly' || cycle === 'year') {
+    return new Prisma.Decimal(def.yearly_price);
+  }
+  throw new ConflictException(`Unsupported billing cycle: ${cycle ?? 'null'}`);
 }
 
 /**
- * Where-clause matching an existing draft/pending invoice for the same tenant,
- * plan instance and billing period — used for idempotent generation so a retry
- * returns the prior draft instead of duplicating it.
+ * Match the durable plan/period identity regardless of mutable invoice status.
  */
 export function existingPlanInvoiceWhere(args: {
   tenantId: string;
@@ -56,12 +60,9 @@ export function existingPlanInvoiceWhere(args: {
 }): Prisma.subscription_invoicesWhereInput {
   return {
     tenant_id: args.tenantId,
+    plan_instance_id: args.planInstanceId,
     billing_period_start: args.periodStart,
     billing_period_end: args.periodEnd,
-    status: { in: ['draft', 'pending'] },
-    line_items: {
-      array_contains: [{ plan_instance_id: args.planInstanceId }],
-    },
   };
 }
 
@@ -176,6 +177,7 @@ export function buildPlanInvoiceData(args: {
 
   return {
     tenant_id: args.tenantId,
+    plan_instance_id: args.instance.id,
     invoice_number: invoiceNumber,
     amount,
     tax_amount: taxAmount,
@@ -207,22 +209,11 @@ export async function runGenerateInvoice(
   });
   if (!row) throw new NotFoundException('Plan instance not found');
 
-  const def = row.plan_definition_id
-    ? await prisma.plan_definitions.findUnique({
-        where: { id: row.plan_definition_id },
-        select: { monthly_price: true, yearly_price: true },
-      })
-    : null;
-  const instance: PlanInstanceRow = { ...row, plan_definitions: def };
-
   const periodStart = new Date(dto.billingPeriodStart);
   const periodEnd = new Date(dto.billingPeriodEnd);
 
-  // subscription_invoices has no @@unique on (tenant, plan-instance, period), so
-  // a plain findFirst→create lets two double-submitted requests both miss and
-  // both insert a duplicate draft. Serialize on the dedup key with a tx-scoped
-  // advisory lock: the second caller blocks until the first commits, then sees
-  // its row and returns it (the documented idempotent behaviour).
+  // Serialize normal retries on the durable plan-period key. Database
+  // uniqueness remains the authoritative fallback for every other writer.
   const lockKey = `owner-inv:${tenantId}:${dto.planInstanceId}:${periodStart.toISOString()}:${periodEnd.toISOString()}`;
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw(
@@ -238,6 +229,17 @@ export async function runGenerateInvoice(
       select: { id: true },
     });
     if (existing) return { invoiceId: existing.id };
+
+    const def = row.plan_definition_id
+      ? await tx.plan_definitions.findFirst({
+          where: { id: row.plan_definition_id, status: 'active' },
+          select: { monthly_price: true, yearly_price: true },
+        })
+      : null;
+    const instance: PlanInstanceRow = { ...row, plan_definitions: def };
+    // Resolve price before any invoice create; this also validates the stored
+    // cycle and rejects a null, missing, inactive, or unsupported definition.
+    invoiceAmountForCycle(instance);
 
     const tenant = await tx.tenants.findFirst({
       where: { id: tenantId },
@@ -257,6 +259,23 @@ export async function runGenerateInvoice(
       select: { id: true },
     });
     return { invoiceId: created.id };
+  }).catch(async (error: unknown) => {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const winner = await prisma.subscription_invoices.findFirst({
+        where: existingPlanInvoiceWhere({
+          tenantId,
+          planInstanceId: dto.planInstanceId,
+          periodStart,
+          periodEnd,
+        }),
+        select: { id: true },
+      });
+      if (winner) return { invoiceId: winner.id };
+    }
+    throw error;
   });
 }
 

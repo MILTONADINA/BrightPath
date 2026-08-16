@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 import {
   assertOverageLinesCoherent,
+  existingPlanInvoiceWhere,
   existingOverageInvoiceWhere,
   listPlanInstances,
   runGenerateOverageInvoice,
@@ -111,6 +112,29 @@ describe('owner-invoice.helper — overage idempotency key', () => {
     ]);
     expect(res).toBe(existing);
     expect(tx.subscription_invoices.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('owner-invoice.helper — plan-period identity', () => {
+  it('keeps two legitimate plan instances in the same period distinct', () => {
+    const periodStart = new Date('2026-08-01');
+    const periodEnd = new Date('2026-08-31');
+    const first = existingPlanInvoiceWhere({
+      tenantId: 'tenant-tagged',
+      planInstanceId: 'plan-instance-alpha',
+      periodStart,
+      periodEnd,
+    });
+    const second = existingPlanInvoiceWhere({
+      tenantId: 'tenant-tagged',
+      planInstanceId: 'plan-instance-beta',
+      periodStart,
+      periodEnd,
+    });
+
+    expect(first.plan_instance_id).toBe('plan-instance-alpha');
+    expect(second.plan_instance_id).toBe('plan-instance-beta');
+    expect(first).not.toEqual(second);
   });
 });
 

@@ -141,12 +141,11 @@ export class StaffImportStaffRecordDto {
   hireDate?: string;
 }
 
-/** Assign a staff member as class teacher of a named class section. */
+/** Assign a staff member as class teacher of an exact active class section. */
 export class StaffImportAssignClassTeacherDto {
-  @ApiProperty({ description: 'Class section name to resolve' })
-  @IsString()
-  @MaxLength(100)
-  className!: string;
+  @ApiProperty({ format: 'uuid', description: 'Exact class section id' })
+  @IsUUID()
+  classSectionId!: string;
 
   @ApiProperty({ format: 'uuid', description: 'Teacher (profile/user) id' })
   @IsUUID()

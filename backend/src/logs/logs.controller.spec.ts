@@ -115,21 +115,31 @@ describe('LogsController', () => {
   });
 
   describe('logDebug', () => {
-    it('should log debug info and return success', () => {
-      const result = controller.logDebug(req, {
-        message: 'Debug info',
-        level: 'debug',
-        context: { action: 'click' },
-      } as any);
-      expect(result).toEqual({ success: true });
-    });
+    it.each([
+      ['debug', 'debug'],
+      ['info', 'log'],
+      ['warn', 'warn'],
+    ] as const)('preserves the accepted %s level', (level, method) => {
+      const logger = (controller as unknown as { logger: Record<string, jest.Mock> })
+        .logger;
+      const debug = jest.spyOn(logger, 'debug').mockImplementation();
+      const info = jest.spyOn(logger, 'log').mockImplementation();
+      const warn = jest.spyOn(logger, 'warn').mockImplementation();
 
-    it('should handle warn level', () => {
       const result = controller.logDebug(req, {
-        message: 'Warning info',
-        level: 'warn',
+        message: `Tagged ${level} event`,
+        level,
+        context: { source: `fixture-${level}` },
       } as any);
+
       expect(result).toEqual({ success: true });
+      expect({ debug, log: info, warn }[method]).toHaveBeenCalledWith(
+        `[frontend:u1] Tagged ${level} event`,
+        { source: `fixture-${level}` },
+      );
+      expect(debug).toHaveBeenCalledTimes(method === 'debug' ? 1 : 0);
+      expect(info).toHaveBeenCalledTimes(method === 'log' ? 1 : 0);
+      expect(warn).toHaveBeenCalledTimes(method === 'warn' ? 1 : 0);
     });
 
     it('should default to debug when no level specified', () => {

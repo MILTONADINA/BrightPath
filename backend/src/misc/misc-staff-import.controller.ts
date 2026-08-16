@@ -110,7 +110,7 @@ export class MiscStaffImportController {
 
   @Post('assign-class-teacher')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Assign a class teacher to a named class' })
+  @ApiOperation({ summary: 'Assign a class teacher to an active class section' })
   assignClassTeacher(
     @Body() dto: StaffImportAssignClassTeacherDto,
     @CurrentUser() user: AuthUser,

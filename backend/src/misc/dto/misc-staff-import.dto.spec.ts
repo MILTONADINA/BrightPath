@@ -1,6 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { StaffImportProfileDto } from './misc-staff-import.dto';
+import {
+  StaffImportAssignClassTeacherDto,
+  StaffImportProfileDto,
+} from './misc-staff-import.dto';
 
 describe('StaffImportProfileDto role', () => {
   const input = {
@@ -26,5 +29,32 @@ describe('StaffImportProfileDto role', () => {
       expect(errors).not.toHaveLength(0);
       expect(errors.some((error) => error.property === 'role')).toBe(true);
     }
+  });
+});
+
+describe('StaffImportAssignClassTeacherDto', () => {
+  const uuid = '11111111-1111-4111-8111-111111111111';
+
+  it('accepts exact section and teacher UUIDs', async () => {
+    const errors = await validate(
+      plainToInstance(StaffImportAssignClassTeacherDto, {
+        classSectionId: uuid,
+        teacherId: uuid,
+      }),
+    );
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects the legacy ambiguous className-only payload', async () => {
+    const errors = await validate(
+      plainToInstance(StaffImportAssignClassTeacherDto, {
+        className: '1A',
+        teacherId: uuid,
+      }),
+    );
+    expect(errors).not.toHaveLength(0);
+    expect(errors.some((error) => error.property === 'classSectionId')).toBe(
+      true,
+    );
   });
 });

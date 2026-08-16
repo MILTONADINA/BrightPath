@@ -96,6 +96,8 @@ export class LogsController {
 
     if (level === 'warn') {
       this.logger.warn(`[frontend:${userId}] ${data.message}`, data.context);
+    } else if (level === 'info') {
+      this.logger.log(`[frontend:${userId}] ${data.message}`, data.context);
     } else {
       this.logger.debug(`[frontend:${userId}] ${data.message}`, data.context);
     }

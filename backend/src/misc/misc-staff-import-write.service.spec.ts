@@ -29,7 +29,7 @@ describe('MiscStaffImportWriteService', () => {
       },
       class_sections: { findFirst: jest.fn(), update: jest.fn() },
       departments: { findFirst: jest.fn(), update: jest.fn() },
-      hod_assignments: { upsert: jest.fn() },
+      hod_assignments: { updateMany: jest.fn(), upsert: jest.fn() },
       // resolveTenantLocalDate → tenants.findUnique for the tenant-local start_date.
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -503,10 +503,18 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.class_sections.findFirst.mockResolvedValue({ id: 'sec9' });
       const out = await service.assignClassTeacher('u1', {
-        className: '1A',
+        classSectionId: 'section-current-tag',
         teacherId: 't9',
       });
       expect(out).toEqual({ id: 'sec9' });
+      expect(prisma.class_sections.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'section-current-tag',
+          tenant_id: 't1',
+          is_active: true,
+        },
+        select: { id: true },
+      });
       expect(prisma.class_sections.update).toHaveBeenCalledWith({
         where: { id: 'sec9' },
         data: { class_teacher_id: 'staff9' },
@@ -516,7 +524,10 @@ describe('MiscStaffImportWriteService', () => {
     it('throws when teacher not in tenant', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignClassTeacher('u1', { className: '1A', teacherId: 't9' }),
+        service.assignClassTeacher('u1', {
+          classSectionId: 'section-current-tag',
+          teacherId: 't9',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -525,7 +536,7 @@ describe('MiscStaffImportWriteService', () => {
       prisma.class_sections.findFirst.mockResolvedValue(null);
       expect(
         await service.assignClassTeacher('u1', {
-          className: 'X',
+          classSectionId: 'section-missing-tag',
           teacherId: 't9',
         }),
       ).toBeNull();
@@ -546,6 +557,29 @@ describe('MiscStaffImportWriteService', () => {
         where: { id: 'dep9' },
         data: { head_of_department_id: 'staff9' },
       });
+      expect(prisma.hod_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          department_id: 'dep9',
+          user_id: { not: 'h9' },
+          OR: [
+            { end_date: null },
+            { end_date: { gte: expect.any(Date) } },
+          ],
+        },
+        data: { end_date: expect.any(Date) },
+      });
+      const endDate = prisma.hod_assignments.updateMany.mock.calls[0][0].data
+        .end_date as Date;
+      const startDate = prisma.hod_assignments.upsert.mock.calls[0][0].create
+        .start_date as Date;
+      expect(endDate.getTime()).toBeLessThan(startDate.getTime());
+      expect(prisma.hod_assignments.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: { end_date: null, is_acting: false },
+          create: expect.objectContaining({ is_acting: false }),
+        }),
+      );
     });
 
     it('batches the HOD pointer update and the upsert in one $transaction', async () => {
@@ -557,7 +591,7 @@ describe('MiscStaffImportWriteService', () => {
       // sequential awaits where a failed upsert strands the new
       // head_of_department_id with no hod_assignments row.
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(2);
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
     });
 
     it('fails the whole batch (rollback) when the upsert rejects mid-transaction', async () => {

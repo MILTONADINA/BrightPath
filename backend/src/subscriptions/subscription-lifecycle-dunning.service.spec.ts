@@ -21,6 +21,7 @@ describe('SubscriptionLifecycleService dunning fault containment', () => {
       .mockRejectedValueOnce(new Error('transient DB error for tenant-1'))
       .mockResolvedValue({ count: 1 });
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       tenant_subscription: {
         updateMany,
         findMany: jest

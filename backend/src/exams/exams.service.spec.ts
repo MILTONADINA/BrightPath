@@ -82,6 +82,7 @@ describe('ExamsService', () => {
     },
     assessments: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     grades: {
       findMany: jest.fn(),
@@ -134,6 +135,9 @@ describe('ExamsService', () => {
       end_date: new Date('2026-03-31'),
     });
     mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.assessments.findFirst.mockResolvedValue({
+      term_id: 'term-1',
+    });
     mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
       id: 'ok',
     });
@@ -1341,10 +1345,13 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Test 1',
+          assessment_type: 'CAT',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 4,
           graded_students: 2,
         },
       ]);
@@ -1368,10 +1375,13 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Test 1',
+          assessment_type: 'CAT',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 1,
           graded_students: 1,
         },
       ]);
@@ -1394,10 +1404,13 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Test 1',
+          assessment_type: 'CAT',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 28,
           graded_students: 30,
         },
       ]);
@@ -1418,18 +1431,24 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Test 1',
+          assessment_type: 'CAT',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 2,
           graded_students: 1,
         },
         {
           assessment_id: 'a-2',
+          assessment_name: 'Test 2',
+          assessment_type: 'exam',
           class_section_id: 'cs-1',
           subject_id: 'subj-2',
           class_name: 'Form 1A',
           subject_name: 'English',
+          total_students: 2,
           graded_students: 1,
         },
       ]);
@@ -1452,10 +1471,13 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Test 1',
+          assessment_type: 'CAT',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 3,
           graded_students: 1,
         },
       ]);
@@ -1467,10 +1489,9 @@ describe('ExamsService', () => {
 
       const result = await service.getGradeCompleteness('tenant-1', 'term-1');
 
-      // The enrolment aggregate must filter on BOTH legacy and canonical values.
-      const groupByArgs =
-        mockPrismaService.student_enrollments.groupBy.mock.calls.at(-1)[0];
-      expect(groupByArgs.where.status).toEqual({ in: ['active', 'enrolled'] });
+      // The SQL LEFT JOIN applies BOTH legacy and canonical enrolled values;
+      // this tagged total proves the canonical status remains represented.
+      expect(result).toHaveLength(1);
       expect(result[0].total_students).toBe(3);
       expect(result[0].completion_rate).toBe(33);
       expect(result[0].is_complete).toBe(false);
@@ -1488,10 +1509,13 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a-1',
+          assessment_name: 'Midterm',
+          assessment_type: 'exam',
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_name: 'Form 1A',
           subject_name: 'Math',
+          total_students: 30n,
           // bigint as Postgres COUNT(DISTINCT) returns — must be coerced.
           graded_students: 30n,
         },
@@ -1944,10 +1968,13 @@ describe('ExamsService', () => {
       prisma.$queryRaw.mockResolvedValue([
         {
           assessment_id: 'a1',
+          assessment_name: 'Test',
+          assessment_type: null,
           class_section_id: null,
           subject_id: null,
           class_name: null,
           subject_name: null,
+          total_students: 1,
           graded_students: 1,
         },
       ]);

@@ -45,6 +45,27 @@ describe('GdprService', () => {
               findUnique: jest.fn(),
               findFirst: jest.fn(),
               update: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            user_roles: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+              count: jest.fn().mockResolvedValue(0),
+              findFirst: jest.fn().mockResolvedValue(null),
+            },
+            user_sessions: {
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            auth_users: {
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            notification_preferences: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            user_accessibility_preferences: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            user_locale_preferences: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
             students: {
               findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
@@ -88,6 +109,8 @@ describe('GdprService', () => {
               deleteMany: jest.fn(),
             },
             security_audit_events: { create: jest.fn() },
+            $queryRaw: jest.fn().mockResolvedValue([{ id: 'u1' }]),
+            $executeRaw: jest.fn().mockResolvedValue(0),
             // R4-10: erasure now runs all PII writes inside a single
             // interactive transaction. Default mock invokes the callback with
             // the prisma mock itself so the same table mocks are used as `tx`.
@@ -226,9 +249,13 @@ describe('GdprService', () => {
 
       expect(result.success).toBe(true);
       expect(result.counts.profileAnonymized).toBe(true);
-      expect(prisma.profiles.update).toHaveBeenCalledWith(
+      expect(prisma.profiles.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ status: 'erased' }),
+          where: { id: 'u1' },
+          data: expect.objectContaining({
+            status: 'disabled',
+            consents: {},
+          }),
         }),
       );
     });

@@ -54,6 +54,30 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result).toBe(6);
   });
 
+  it('loads enrollment-scoped materials and maps the raw LMS response', async () => {
+    mockGet.mockResolvedValue({ data: [{
+      id: 'material-tagged', title: 'Subject-linked Notes', material_type: 'document',
+      file_size_bytes: 4096, file_url: '/tagged.pdf', description: 'tagged description',
+      created_at: '2026-08-17T00:00:00.000Z', course_id: 'course-tagged',
+      courses: { name: 'Biology', code: 'BIO-TAG' }, profiles: { full_name: 'Lecturer Tagged' },
+    }] });
+    const result = await studentPortalService.getCourseMaterials(['subject-uuid-not-course'], 'tenant-1');
+
+    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/lms/materials/detailed');
+    expect(result[0]).toMatchObject({
+      id: 'material-tagged', file_name: 'Subject-linked Notes', file_type: 'document',
+      file_size: 4096, course: { id: 'course-tagged', name: 'Biology', code: 'BIO-TAG' },
+    });
+    expect(mockGet).not.toHaveBeenCalledWith('/academic/materials/by-courses', expect.anything());
+  });
+
+  it('preserves a genuine empty enrolled-material response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(studentPortalService.getCourseMaterials([], 'tenant-1')).resolves.toEqual([]);
+    expect(mockGet).toHaveBeenCalledWith('/lms/materials/detailed');
+  });
+
   // ---- Grades ----
 
   it('getRecentGrades calls GET /grades/student/:id with limit=5 and returns the raw grade shape', async () => {

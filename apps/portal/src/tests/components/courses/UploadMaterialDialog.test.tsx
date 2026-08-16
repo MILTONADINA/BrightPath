@@ -17,9 +17,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/services/storageService', () => ({
-  uploadCourseMaterial: vi.fn().mockResolvedValue({ filePath: 'mock/path' })
+const storageMocks = vi.hoisted(() => ({
+  uploadFile: vi.fn().mockResolvedValue({ id: 'file-tagged-009', path: 'mock/path' }),
+  deleteFile: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock('@/lib/services/storageService', () => storageMocks);
 
 // Passthrough resolver so handleSubmit always reaches onSubmit with the current
 // form values — lets us exercise the upload mutation's onSuccess (cache-key
@@ -172,7 +174,7 @@ describe('UploadMaterialDialog', () => {
 
       const postSpy = vi.mocked(backendApi.post);
       await waitFor(() => {
-        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object));
+        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object), expect.any(Object));
       });
       const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as Record<string, unknown>;
       // Non-whitelisted keys would trip forbidNonWhitelisted (400) — they must be absent.
@@ -188,6 +190,36 @@ describe('UploadMaterialDialog', () => {
         file_type: 'application/pdf',
         is_published: expect.anything(),
       });
+    });
+
+    it('retries metadata finalize with one idempotency key after a lost response', async () => {
+      const postSpy = vi.mocked(backendApi.post);
+      postSpy.mockRejectedValueOnce(new Error('response lost')).mockResolvedValueOnce({ data: {} });
+      const { getByTestId } = render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter><UploadMaterialDialog open onOpenChange={vi.fn()} courseId="course-1" /></MemoryRouter>
+        </QueryClientProvider>,
+      );
+      fireEvent.click(getByTestId('pick-file'));
+      fireEvent.click(getByTestId('submit-upload'));
+
+      await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(2));
+      expect(postSpy.mock.calls[0][2]).toEqual({ headers: { 'Idempotency-Key': 'course-material:file-tagged-009' } });
+      expect(postSpy.mock.calls[1][2]).toEqual(postSpy.mock.calls[0][2]);
+      expect(storageMocks.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('soft-deletes the confirmed file record when metadata cannot be finalized', async () => {
+      vi.mocked(backendApi.post).mockRejectedValue(new Error('metadata unavailable'));
+      const { getByTestId } = render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter><UploadMaterialDialog open onOpenChange={vi.fn()} courseId="course-1" /></MemoryRouter>
+        </QueryClientProvider>,
+      );
+      fireEvent.click(getByTestId('pick-file'));
+      fireEvent.click(getByTestId('submit-upload'));
+
+      await waitFor(() => expect(storageMocks.deleteFile).toHaveBeenCalledWith('file-tagged-009'));
     });
   });
 });

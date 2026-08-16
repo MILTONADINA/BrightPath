@@ -31,8 +31,18 @@ interface IssueBookDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+export function isDueDateBeforeBorrowingDate(dueDate: Date, borrowingDate = new Date()): boolean {
+  const due = new Date(dueDate);
+  const borrowed = new Date(borrowingDate);
+  due.setHours(0, 0, 0, 0);
+  borrowed.setHours(0, 0, 0, 0);
+  return due < borrowed;
+}
+
 export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const [dueDate, setDueDate] = useState<Date>();
+  const borrowingDate = new Date();
+  borrowingDate.setHours(0, 0, 0, 0);
   const [studentId, setStudentId] = useState("");
   const [bookId, setBookId] = useState("");
   const [bookSearch, setBookSearch] = useState("");
@@ -52,6 +62,10 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
     }
     if (!dueDate) {
       toast.error("Please pick a due date");
+      return;
+    }
+    if (isDueDateBeforeBorrowingDate(dueDate, borrowingDate)) {
+      toast.error("Due date cannot be before the borrowing date");
       return;
     }
     borrowBook.mutate(
@@ -140,6 +154,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
                   mode="single"
                   selected={dueDate}
                   onSelect={setDueDate}
+                  disabled={{ before: borrowingDate }}
                   initialFocus
                 />
               </PopoverContent>

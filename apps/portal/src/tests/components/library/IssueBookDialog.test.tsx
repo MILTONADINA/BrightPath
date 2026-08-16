@@ -90,6 +90,7 @@ vi.mock('@/components/ui/popover', () => ({
 }));
 
 import { IssueBookDialog } from '@/components/library/IssueBookDialog';
+import { isDueDateBeforeBorrowingDate } from '@/components/library/IssueBookDialog';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -104,6 +105,19 @@ describe('IssueBookDialog', () => {
       isLoading: false,
     });
     (toast.error as ReturnType<typeof vi.fn>).mockClear();
+  });
+
+  it('rejects a due calendar date before the borrowing calendar date', () => {
+    expect(isDueDateBeforeBorrowingDate(
+      new Date(2026, 7, 17, 23, 59),
+      new Date(2026, 7, 18, 0, 1),
+    )).toBe(true);
+  });
+
+  it('allows the borrowing date itself and a future due date', () => {
+    const borrowed = new Date(2026, 7, 18, 15, 30);
+    expect(isDueDateBeforeBorrowingDate(new Date(2026, 7, 18, 0, 0), borrowed)).toBe(false);
+    expect(isDueDateBeforeBorrowingDate(new Date(2026, 7, 19, 0, 0), borrowed)).toBe(false);
   });
 
   it('renders nothing when open=false', () => {

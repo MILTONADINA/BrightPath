@@ -30,15 +30,22 @@ const mockHouseholds = [
     address: null,
   },
 ];
+const householdHookState: {
+  households: typeof mockHouseholds;
+  isLoading: boolean;
+  error: Error | null;
+} = { households: mockHouseholds, isLoading: false, error: null };
 
 vi.mock('@/hooks/useHouseholds', async () => {
   const actual = await vi.importActual('@/hooks/useHouseholds');
   return {
     ...actual,
     useHouseholds: () => ({
-      households: mockHouseholds,
+      households: householdHookState.households,
       createHousehold: mockCreateHousehold,
       isCreating: false,
+      isLoading: householdHookState.isLoading,
+      error: householdHookState.error,
     }),
   };
 });
@@ -109,6 +116,24 @@ const wrap = (ui: React.ReactElement) =>
 describe('HouseholdManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    householdHookState.households = mockHouseholds;
+    householdHookState.isLoading = false;
+    householdHookState.error = null;
+  });
+
+  it('renders a retryable failure instead of an empty household list', () => {
+    householdHookState.error = new Error('households offline');
+    wrap(<HouseholdManagement />);
+    expect(screen.getByText('Failed to load households')).toBeInTheDocument();
+    expect(screen.queryByText('No households found.')).toBeNull();
+    expect(screen.queryByText('The Kamau Family')).toBeNull();
+  });
+
+  it('reserves the empty message for a successful empty response', () => {
+    householdHookState.households = [];
+    wrap(<HouseholdManagement />);
+    expect(screen.getByText('No households found.')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load households')).toBeNull();
   });
 
   it('renders without crashing', () => {

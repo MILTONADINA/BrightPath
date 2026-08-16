@@ -18,9 +18,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useHouseholds } from "@/hooks/useHouseholds";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function HouseholdManagement() {
-  const { households, createHousehold, isCreating } = useHouseholds();
+  const { households, createHousehold, isCreating, isLoading, error } = useHouseholds();
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     household_name: "",
@@ -51,6 +54,20 @@ export function HouseholdManagement() {
       }
     );
   };
+
+  if (isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load households"
+        retry={() => void queryClient.invalidateQueries({ queryKey: ["households"] })}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
@@ -143,8 +160,11 @@ export function HouseholdManagement() {
         </Dialog>
       </Box>
 
-      <Box sx={{ display: 'grid', gap: { md: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
-        {households.map((household) => (
+      {households.length === 0 ? (
+        <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>No households found.</Box>
+      ) : (
+        <Box sx={{ display: 'grid', gap: { md: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
+          {households.map((household) => (
           <Card key={household.id}>
             <CardHeader sx={{ pb: { sm: 1.5 } }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { sm: 1 } }}>
@@ -181,8 +201,9 @@ export function HouseholdManagement() {
               </Button>
             </CardContent>
           </Card>
-        ))}
-      </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }

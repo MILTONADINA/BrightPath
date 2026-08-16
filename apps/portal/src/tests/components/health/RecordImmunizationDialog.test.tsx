@@ -96,6 +96,24 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 describe('RecordImmunizationDialog', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('preserves Nairobi local calendar day after midnight', async () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = 'Africa/Nairobi';
+    try {
+      const { localCalendarDate } = await import('@/components/health/RecordImmunizationDialog');
+      const afterMidnight = new Date(2026, 7, 18, 1, 15, 0);
+      expect(afterMidnight.toISOString().slice(0, 10)).toBe('2026-08-17');
+      expect(localCalendarDate(afterMidnight)).toBe('2026-08-18');
+    } finally {
+      process.env.TZ = previousTimezone;
+    }
+  });
+
+  it('keeps an ordinary local daytime date unchanged', async () => {
+    const { localCalendarDate } = await import('@/components/health/RecordImmunizationDialog');
+    expect(localCalendarDate(new Date(2026, 7, 18, 12, 0, 0))).toBe('2026-08-18');
+  });
+
   it('renders nothing when open=false', async () => {
     const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
     const { container } = render(

@@ -17,6 +17,43 @@
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
 
+interface ResumeRecord {
+  tenantId: string;
+  admissionNumber: string;
+  studentId: string;
+  profileId: string | null;
+  state: 'awaiting_class' | 'class_failed';
+}
+
+const RESUME_KEY = 'brightpath:student-import:resume';
+let currentTenantId = '';
+let currentStudent: ResumeRecord | null = null;
+let resumeCandidate: ResumeRecord | null = null;
+
+function readResume(): ResumeRecord | null {
+  try {
+    const value = sessionStorage.getItem(RESUME_KEY);
+    return value ? JSON.parse(value) as ResumeRecord : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeResume(record: ResumeRecord | null): void {
+  currentStudent = record;
+  try {
+    if (record) sessionStorage.setItem(RESUME_KEY, JSON.stringify(record));
+    else sessionStorage.removeItem(RESUME_KEY);
+  } catch {
+    // The in-memory record still supports retry when storage is unavailable.
+  }
+}
+
+function markClassFailure(): void {
+  const record = currentStudent ?? readResume();
+  if (record) writeResume({ ...record, state: 'class_failed' });
+}
+
 // ============================================================================
 // USER CONTEXT
 // ============================================================================
@@ -36,6 +73,10 @@ export async function getStudentImportContext() {
   if (!profile?.tenant_id) {
     throw new Error('No tenant found');
   }
+
+  currentTenantId = profile.tenant_id;
+  currentStudent = readResume();
+  resumeCandidate = null;
 
   return { user, profile };
 }
@@ -129,6 +170,15 @@ export async function checkDuplicateAdmissionNumber(
     (s) =>
       (s.admission_number ?? '').trim().toLowerCase() === needle.toLowerCase()
   );
+  const pending = readResume();
+  if (
+    match && pending?.state === 'class_failed' &&
+    pending.tenantId === currentTenantId &&
+    pending.admissionNumber.toLowerCase() === needle.toLowerCase()
+  ) {
+    resumeCandidate = pending;
+    return null;
+  }
   return match ? { id: match.id } : null;
 }
 
@@ -141,9 +191,15 @@ export async function getClassSectionByName(
 ): Promise<{ id: string } | null> {
   const needle = name.trim().toLowerCase();
   if (!needle) return null;
-  const classes = await fetchAllClasses();
-  const match = classes.find((c) => c.name.trim().toLowerCase() === needle);
-  return match ? { id: match.id } : null;
+  try {
+    const classes = await fetchAllClasses();
+    const match = classes.find((c) => c.name.trim().toLowerCase() === needle);
+    if (!match) throw new Error(`Class "${name.trim()}" was not found`);
+    return { id: match.id };
+  } catch (error) {
+    markClassFailure();
+    throw error;
+  }
 }
 
 // ============================================================================
@@ -176,6 +232,15 @@ export interface ImportStudentInput {
 export async function createStudentWithProfileFromImport(
   input: ImportStudentInput
 ): Promise<{ id: string; profile_id?: string | null }> {
+  if (
+    resumeCandidate?.tenantId === currentTenantId &&
+    resumeCandidate.admissionNumber.toLowerCase() === input.admission_number.trim().toLowerCase()
+  ) {
+    const resumed = resumeCandidate;
+    resumeCandidate = null;
+    currentStudent = resumed;
+    return { id: resumed.studentId, profile_id: resumed.profileId };
+  }
   const { data } = await backendApi.post<{
     id: string;
     profile_id?: string | null;
@@ -199,6 +264,13 @@ export async function createStudentWithProfileFromImport(
       p_medical_info: input.medical_info || null,
     }
   );
+  writeResume({
+    tenantId: currentTenantId,
+    admissionNumber: input.admission_number.trim(),
+    studentId: data.id,
+    profileId: data.profile_id ?? null,
+    state: 'awaiting_class',
+  });
   return data;
 }
 
@@ -210,7 +282,13 @@ export async function assignStudentToClass(
   profileId: string,
   classId: string
 ): Promise<void> {
-  await backendApi.patch(`/students/${profileId}/class`, {
-    class_id: classId,
-  });
+  try {
+    await backendApi.patch(`/students/${profileId}/class`, {
+      class_id: classId,
+    });
+    writeResume(null);
+  } catch (error) {
+    markClassFailure();
+    throw error;
+  }
 }

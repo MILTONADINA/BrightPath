@@ -122,7 +122,10 @@ describe('CountrySelectionStep', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeTruthy();
     });
-    expect(screen.getByText(/Showing a default list of countries/)).toBeTruthy();
+    expect(screen.getByText(/Showing the bundled country list/)).toBeTruthy();
     expect(screen.getByText(/boom/)).toBeTruthy();
+    expect(screen.getByText('Algeria')).toBeTruthy();
+    expect(screen.getByText('Zimbabwe')).toBeTruthy();
+    expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(54);
   });
 });

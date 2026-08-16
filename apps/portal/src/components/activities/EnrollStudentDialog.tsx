@@ -31,6 +31,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
 import { useStudents } from '@/hooks/useStudents';
+import { useAcademicYears } from '@/hooks/useAcademicData';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 
@@ -53,12 +55,26 @@ export function EnrollStudentDialog({
 
     const enrollMutation = useEnrollInActivity();
     const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: existingParticipation } = useActivityParticipation(activityId);
+    const participationQuery = useActivityParticipation(activityId);
+    const academicYearsQuery = useAcademicYears();
+    const { data: existingParticipation } = participationQuery;
+    const { data: academicYears } = academicYearsQuery;
+    const currentAcademicYearId = academicYears?.find((year) => year.is_current)?.id;
 
-    // Get IDs of students already enrolled
+    // Only an active row in the current year blocks enrollment. The backend's
+    // activity/student/year transaction revives inactive rows and creates a new
+    // row for a new academic year, so historical participation stays eligible.
     const enrolledStudentIds = useMemo(() => {
-        return new Set(existingParticipation?.map((p) => p.student_id) || []);
-    }, [existingParticipation]);
+        if (!currentAcademicYearId) return new Set<string>();
+        return new Set(
+            existingParticipation
+                ?.filter((p) =>
+                    p.status === 'active' &&
+                    (p as typeof p & { academic_year_id?: string }).academic_year_id === currentAcademicYearId
+                )
+                .map((p) => p.student_id) || []
+        );
+    }, [currentAcademicYearId, existingParticipation]);
 
     // Filter students based on search and exclude already enrolled
     const filteredStudents = useMemo(() => {
@@ -172,10 +188,19 @@ export function EnrollStudentDialog({
                         </Box>
 
                         <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
-                            {studentsLoading ? (
+                            {studentsLoading || participationQuery.isLoading || academicYearsQuery.isLoading ? (
                                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                     <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
                                 </Box>
+                            ) : participationQuery.error || academicYearsQuery.error || !currentAcademicYearId ? (
+                                <ErrorState
+                                    error={participationQuery.error || academicYearsQuery.error}
+                                    title="Enrollment eligibility unavailable"
+                                    message={!participationQuery.error && !academicYearsQuery.error && !currentAcademicYearId
+                                        ? "No current academic year is configured."
+                                        : undefined}
+                                    retry={() => void Promise.all([participationQuery.refetch(), academicYearsQuery.refetch()])}
+                                />
                             ) : filteredStudents.length === 0 ? (
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>
                                     <PeopleIcon sx={{ height: 32, width: 32, mb: 1 }} />
@@ -248,7 +273,7 @@ export function EnrollStudentDialog({
                     </Button>
                     <Button
                         onClick={handleEnroll}
-                        disabled={enrollMutation.isPending || selectedStudents.length === 0}
+                        disabled={enrollMutation.isPending || selectedStudents.length === 0 || !currentAcademicYearId}
                     >
                         {enrollMutation.isPending && (
                             <CircularProgress size={16} sx={{ mr: 1 }} />
@@ -260,4 +285,3 @@ export function EnrollStudentDialog({
         </Dialog>
     );
 }
-

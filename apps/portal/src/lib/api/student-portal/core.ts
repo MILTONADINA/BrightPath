@@ -191,9 +191,6 @@ export const studentPortalService = {
     return data;
   },
 
-  /**
-   * Get payments for invoices
-   */
   async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<Record<string, unknown>[]> {
     if (invoiceIds.length === 0) return [];
     const { data } = await backendApi.get<Record<string, unknown>[]>(
@@ -203,11 +200,7 @@ export const studentPortalService = {
     return data;
   },
 
-  /**
-   * Get timetable entries across a student's class sections. Fan out per class
-   * over GET /timetables/class/:id/schedule (STUDENT-gated, plural controller;
-   * the old singular /timetable/by-classes 404'd) and flatten for aggregation.
-   */
+  // Fan out over the student-gated class schedule endpoint, then flatten.
   async getLegacyTimetableEntries(classIds: string[]): Promise<unknown[]> {
     if (classIds.length === 0) return [];
     const schedules = await Promise.all(
@@ -221,21 +214,35 @@ export const studentPortalService = {
     return schedules.flat();
   },
 
-  /**
-   * Get course materials
-   */
-  async getCourseMaterials(courseIds: string[], _tenantId: string): Promise<CourseMaterial[]> {
-    if (courseIds.length === 0) return [];
-    const { data } = await backendApi.get<CourseMaterial[]>(
-      '/academic/materials/by-courses',
-      { params: { courseIds: courseIds.join(',') } }
-    );
-    return data;
+  async getCourseMaterials(_subjectIds: string[], _tenantId: string): Promise<CourseMaterial[]> {
+    type RawMaterial = {
+      id: string;
+      title: string;
+      material_type: string;
+      file_size_bytes?: number | null;
+      file_url?: string | null;
+      description?: string | null;
+      created_at: string;
+      course_id?: string | null;
+      courses?: { name: string; code: string } | null;
+      profiles?: { full_name: string } | null;
+    };
+    const { data } = await backendApi.get<RawMaterial[]>('/lms/materials/detailed');
+    return data.map((material) => ({
+      id: material.id,
+      file_name: material.title,
+      file_type: material.material_type,
+      file_size: material.file_size_bytes ?? 0,
+      file_url: material.file_url ?? undefined,
+      description: material.description ?? undefined,
+      created_at: material.created_at,
+      course: material.course_id && material.courses
+        ? { id: material.course_id, ...material.courses }
+        : null,
+      profiles: material.profiles,
+    }));
   },
 
-  /**
-   * Get signed URL for file download via the backend files API.
-   */
   async getSignedUrl(fileId: string): Promise<string | null> {
     try {
       const { data } = await backendApi.get<{ signedUrl?: string }>(`/files/${fileId}`);
@@ -246,9 +253,6 @@ export const studentPortalService = {
     }
   },
 
-  /**
-   * Get borrowed books for a student
-   */
   async getBorrowedBooks(studentId: string, _tenantId: string): Promise<LibraryTransaction[]> {
     // Raw rows are library_borrowings: borrowed_date/returned_date/borrower_id + Decimal
     // fine_amount (string); map to issue_date/return_date/student_id + coerce (mirrors invoices).

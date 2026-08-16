@@ -41,6 +41,7 @@ const onePageClasses = (rows: Array<{ id: string; name: string }>) => ({
 describe('api/student-import', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     mockGet.mockResolvedValue({ data: {} });
     mockPost.mockResolvedValue({ data: { id: 'new' } });
     mockPatch.mockResolvedValue({});
@@ -129,10 +130,9 @@ describe('api/student-import', () => {
     expect(result?.id).toBe('cs1');
   });
 
-  it('getClassSectionByName returns null when the class name is unknown', async () => {
+  it('getClassSectionByName rejects when a requested class is unknown', async () => {
     mockGet.mockResolvedValue(onePageClasses([{ id: 'cs1', name: 'Form 1A' }]));
-    const result = await getClassSectionByName('Form 9Z', 't1');
-    expect(result).toBeNull();
+    await expect(getClassSectionByName('Form 9Z', 't1')).rejects.toThrow('Class "Form 9Z" was not found');
   });
 
   // ---- Student Creation (atomic, routed) ----
@@ -166,5 +166,31 @@ describe('api/student-import', () => {
     mockPatch.mockResolvedValue({});
     await assignStudentToClass('pr1', 'cs1');
     expect(mockPatch).toHaveBeenCalledWith('/students/pr1/class', { class_id: 'cs1' });
+  });
+
+  it('resumes class assignment after a committed create and failed class PATCH', async () => {
+    mockGet.mockResolvedValueOnce({ data: { tenant_id: 't1' } });
+    await getStudentImportContext();
+    mockPost.mockResolvedValueOnce({ data: { id: 'student-resume', profile_id: 'profile-resume' } });
+
+    const input = { full_name: 'Resume Tagged', admission_number: 'RESUME-009' };
+    const created = await createStudentWithProfileFromImport(input);
+    expect(created.id).toBe('student-resume');
+
+    mockPatch.mockRejectedValueOnce(new Error('class patch unavailable'));
+    await expect(assignStudentToClass('profile-resume', 'class-tagged')).rejects.toThrow('class patch unavailable');
+
+    mockGet.mockResolvedValueOnce({ data: [{ id: 'student-resume', admission_number: 'RESUME-009' }] });
+    await expect(checkDuplicateAdmissionNumber('RESUME-009')).resolves.toBeNull();
+    await expect(createStudentWithProfileFromImport(input)).resolves.toEqual({
+      id: 'student-resume',
+      profile_id: 'profile-resume',
+    });
+    expect(mockPost).toHaveBeenCalledTimes(1);
+
+    mockPatch.mockResolvedValueOnce({});
+    await assignStudentToClass('profile-resume', 'class-tagged');
+    expect(mockPatch).toHaveBeenLastCalledWith('/students/profile-resume/class', { class_id: 'class-tagged' });
+    expect(sessionStorage.getItem('brightpath:student-import:resume')).toBeNull();
   });
 });

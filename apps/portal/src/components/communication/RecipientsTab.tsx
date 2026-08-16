@@ -5,8 +5,9 @@ import AddIcon from "@mui/icons-material/Add";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useQuery } from "@tanstack/react-query";
-import { fetchAllRecipients, type RecipientListItem } from "@/lib/api/communication";
+import { fetchCommunicationRecipients, type RecipientListItem } from "@/lib/api/communication";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,14 +15,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErrorState } from "@/components/shared/ErrorState";
+
+type RecipientType = RecipientListItem["type"];
+type CandidateType = "students" | "parents" | "staff";
+
+function candidateText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function toRecipient(row: Record<string, unknown>, type: CandidateType): RecipientListItem {
+  const singular = type.slice(0, -1) as RecipientType;
+  const sourceId = candidateText(row.recipient_id) || candidateText(row.id);
+  const name = candidateText(row.full_name) ||
+    [candidateText(row.first_name), candidateText(row.last_name)].filter(Boolean).join(" ") ||
+    candidateText(row.admission_number) || candidateText(row.staff_number) || "Unnamed recipient";
+  return {
+    id: `${singular}:${sourceId}`,
+    name,
+    type: singular,
+    class: candidateText(row.admission_number),
+    student: "linked student",
+    role: candidateText(row.staff_number),
+    phone: "",
+    email: "",
+    status: "active",
+  };
+}
 
 export function RecipientsTab() {
   const navigate = useNavigate();
@@ -32,12 +53,21 @@ export function RecipientsTab() {
   const [statusFilter, setStatusFilter] = useState("all");
   const { profile } = useAuth();
 
-  // Fetch real recipients data via API
-  const { data: recipients } = useQuery({
+  const { data: recipients, isLoading, error, refetch } = useQuery({
     queryKey: ["recipients", profile?.tenant_id, filterType],
     queryFn: async (): Promise<RecipientListItem[]> => {
-      if (!profile?.tenant_id) return [];
-      return fetchAllRecipients(filterType);
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      const requestedTypes: CandidateType[] = filterType === "all"
+        ? ["students", "parents", "staff"]
+        : [`${filterType}s` as CandidateType];
+      const schoolId = profile.school_id || profile.tenant_id;
+      const groups = await Promise.all(
+        requestedTypes.map(async (type) => ({
+          type,
+          rows: await fetchCommunicationRecipients(type, schoolId),
+        })),
+      );
+      return groups.flatMap(({ type, rows }) => rows.map((row) => toRecipient(row, type)));
     },
     enabled: !!profile?.tenant_id,
   });
@@ -56,13 +86,9 @@ export function RecipientsTab() {
     return matchesSearch && matchesFilter && matchesStatus;
   });
 
-  const handleSelectRecipient = (id: string) => {
-    setSelectedRecipients((prev) =>
-      prev.includes(id)
-        ? prev.filter((recipientId) => recipientId !== id)
-        : [...prev, id]
-    );
-  };
+  const handleSelectRecipient = (id: string) => setSelectedRecipients((prev) =>
+    prev.includes(id) ? prev.filter((recipientId) => recipientId !== id) : [...prev, id]
+  );
 
   const handleSelectAll = () => {
     if (selectedRecipients.length === filteredRecipients.length) {
@@ -85,13 +111,10 @@ export function RecipientsTab() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    return status === "active" ? "default" : "destructive";
-  };
+  const getStatusColor = (status: string) => status === "active" ? "default" : "destructive";
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Search and Filters */}
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -151,13 +174,29 @@ export function RecipientsTab() {
         </CardContent>
       </Card>
 
-      {/* Recipients List */}
       <Card>
         <CardHeader>
-          <CardTitle>Recipients ({filteredRecipients.length})</CardTitle>
+          <CardTitle>
+            Recipients{!isLoading && !error ? ` (${filteredRecipients.length})` : ""}
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
+          {isLoading ? (
+            <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}><CircularProgress /></Box>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Failed to load recipients"
+              retry={() => void refetch()}
+            />
+          ) : filteredRecipients.length === 0 ? (
+            <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>No recipients found.</Box>
+          ) : (
+            <>
+              <Box sx={{ color: "text.secondary", fontSize: "0.75rem", mb: 1 }}>
+                Showing up to 1,000 recipients per type from the tenant directory.
+              </Box>
+              <Table>
             <TableHeader>
               <TableRow>
                 <TableHead sx={{ width: 48 }}>
@@ -228,11 +267,12 @@ export function RecipientsTab() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+              </Table>
+            </>
+          )}
         </CardContent>
       </Card>
 
-      {/* Quick Actions */}
       <Card>
         <CardHeader>
           <CardTitle>Quick Actions</CardTitle>

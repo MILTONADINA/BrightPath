@@ -9,8 +9,9 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
 });
 
+const authState = vi.hoisted(() => ({ roles: [] as Array<{ role: string }> }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], isLoading: false }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: authState.roles, isLoading: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -39,6 +40,21 @@ describe('FeatureGate', () => {
   beforeEach(() => {
     mockCanUseFeature.mockReset();
     mockCanPerformAction.mockReset();
+    authState.roles = [];
+  });
+
+  it('fails closed for an org admin using a permission-only gate', async () => {
+    authState.roles = [{ role: 'org_admin' }];
+    wrap(<FeatureGate permission="manage_system_settings" fallback={<div>permission-denied</div>}><div>restricted-settings</div></FeatureGate>);
+    expect(await screen.findByText('permission-denied')).toBeTruthy();
+    expect(screen.queryByText('restricted-settings')).toBeNull();
+  });
+
+  it('allows a canonically listed role through a permission-only gate', async () => {
+    authState.roles = [{ role: 'owner' }];
+    wrap(<FeatureGate permission="manage_system_settings" fallback={<div>permission-denied</div>}><div>owner-settings</div></FeatureGate>);
+    expect(await screen.findByText('owner-settings')).toBeTruthy();
+    expect(screen.queryByText('permission-denied')).toBeNull();
   });
 
   it('renders children when no featureKey or action (default allow)', async () => {

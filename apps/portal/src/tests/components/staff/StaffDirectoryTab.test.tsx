@@ -10,6 +10,9 @@ import { lightTheme } from '@/theme/muiTheme';
 
 // Mock hooks
 const mockDeleteMutateAsync = vi.fn().mockResolvedValue(undefined);
+const mockStaffRefetch = vi.fn();
+let staffPageError: Error | null = null;
+let forceEmptyStaffPage = false;
 const mockStaffData = [
   {
     id: 'staff1',
@@ -55,7 +58,7 @@ const mockUseStaffPage = vi.fn((params: {
   search?: string;
   isTeachingStaff?: boolean;
 } = {}) => {
-  let data = [...mockStaffData];
+  let data = forceEmptyStaffPage ? [] : [...mockStaffData];
   if (params.search) {
     const search = params.search.toLowerCase();
     data = data.filter((member) =>
@@ -78,6 +81,8 @@ const mockUseStaffPage = vi.fn((params: {
       },
     },
     isLoading: false,
+    error: staffPageError,
+    refetch: mockStaffRefetch,
   };
 });
 
@@ -134,9 +139,26 @@ describe('StaffDirectoryTab', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    staffPageError = null;
+    forceEmptyStaffPage = false;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+  });
+
+  it('renders authorization/query failures distinctly from an empty school', () => {
+    staffPageError = new Error('403 deputy denied');
+    renderTab();
+    expect(screen.getByText('Failed to load staff')).toBeTruthy();
+    expect(screen.queryByText(/No staff members found/)).toBeNull();
+    expect(screen.queryByText('John Doe')).toBeNull();
+  });
+
+  it('still renders the legitimate empty-school state after a successful response', () => {
+    forceEmptyStaffPage = true;
+    renderTab();
+    expect(screen.getByText(/No staff members found/)).toBeTruthy();
+    expect(screen.queryByText('Failed to load staff')).toBeNull();
   });
 
   afterEach(() => {

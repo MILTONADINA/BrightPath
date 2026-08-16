@@ -13,7 +13,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     useDormitories,
-    useBedAllocations,
     useExeatRequests,
     useApproveExeat,
     useRejectExeat,
@@ -59,21 +58,21 @@ export function K12BoardingTab() {
 
     // Data hooks
     const { data: dormitories, isLoading: dormitoriesLoading } = useDormitories();
-    const { data: allocations } = useBedAllocations();
     const { data: exeatRequests, isLoading: exeatsLoading } = useExeatRequests({ status: 'pending' });
     
     // Mutations
     const approveMutation = useApproveExeat();
     const rejectMutation = useRejectExeat();
 
-    // Calculate occupancy
-    const getOccupancy = (dormId: string) => {
-        const dormAllocations = allocations?.filter((a) => {
-            // Check if allocation belongs to this dormitory via room
-            return a.room?.dormitory_id === dormId;
-        });
-        return dormAllocations?.length || 0;
+    type DormitoryWithOccupiedCount = Dormitory & {
+        _count?: { bed_allocations?: number };
     };
+    const getOccupancy = (dormitory: DormitoryWithOccupiedCount) =>
+        dormitory._count?.bed_allocations ?? 0;
+    const occupiedBeds = dormitories?.reduce(
+        (total, dormitory) => total + getOccupancy(dormitory),
+        0,
+    ) ?? 0;
 
     // Handlers
     const handleEditDormitory = (dormitory: Dormitory) => {
@@ -130,7 +129,7 @@ export function K12BoardingTab() {
                         </Box>
                         <Box>
                             <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Occupied Beds</Box>
-                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{allocations?.length || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{occupiedBeds}</Box>
                         </Box>
                     </Box>
                 </Card>
@@ -182,7 +181,7 @@ export function K12BoardingTab() {
                         </TableHeader>
                         <TableBody>
                             {dormitories?.map((dorm) => {
-                                const occupied = getOccupancy(dorm.id);
+                                const occupied = getOccupancy(dorm);
                                 const capacity = dorm.capacity || 0;
                                 const isFull = capacity > 0 && occupied >= capacity;
                                 
@@ -191,9 +190,9 @@ export function K12BoardingTab() {
                                         <TableCell sx={{ fontWeight: 500 }}>{dorm.name}</TableCell>
                                         <TableCell>
                                             <Badge variant="outline">
-                                                {dorm.gender === 'male' ? 'Boys' :
-                                                 dorm.gender === 'female' ? 'Girls' :
-                                                 dorm.gender === 'mixed' ? 'Mixed' : '-'}
+                                                {dorm.gender_restriction === 'male' ? 'Boys' :
+                                                 dorm.gender_restriction === 'female' ? 'Girls' :
+                                                 dorm.gender_restriction === 'mixed' ? 'Mixed' : '-'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>{capacity || '-'}</TableCell>
@@ -243,7 +242,9 @@ export function K12BoardingTab() {
             <AddDormitoryDialog
                 open={addDormitoryOpen}
                 onOpenChange={handleCloseDormitoryDialog}
-                dormitory={editingDormitory}
+                dormitory={editingDormitory ? Object.assign({}, editingDormitory, {
+                    gender: editingDormitory.gender_restriction,
+                }) : null}
             />
         </Box>
     );

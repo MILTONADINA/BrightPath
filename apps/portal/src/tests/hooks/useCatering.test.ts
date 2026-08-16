@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -9,6 +10,11 @@ vi.mock('@/lib/api/catering', () => ({
   createMealPlan: vi.fn().mockResolvedValue({ id: 'mp-1' }),
   fetchKitchenInventory: vi.fn().mockResolvedValue([]),
   fetchDietaryRequirements: vi.fn().mockResolvedValue([]),
+}));
+
+const backendGet = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { get: (...args: unknown[]) => backendGet(...args) },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -49,6 +55,14 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useCatering', () => {
+  beforeEach(() => {
+    backendGet.mockReset().mockImplementation((url: string) => Promise.resolve({
+      data: url.endsWith('/stats')
+        ? { dailyMeals: 0, scheduledMeals: 0, lowStock: 0, pendingOrders: 0 }
+        : [],
+    }));
+  });
+
   describe('useCateringStats', () => {
     it('returns query object', () => {
       const { result } = renderHook(() => useCateringStats(), { wrapper });
@@ -60,6 +74,26 @@ describe('useCatering', () => {
     it('isLoading is boolean', () => {
       const { result } = renderHook(() => useCateringStats(), { wrapper });
       expect(typeof result.current.isLoading).toBe('boolean');
+    });
+
+    it('preserves a successful zero-stat response as genuine data', async () => {
+      const { result } = renderHook(() => useCateringStats(), { wrapper });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual({ dailyMeals: 0, scheduledMeals: 0, lowStock: 0, pendingOrders: 0 });
+      expect(result.current.error).toBeNull();
+    });
+
+    it('throws a stats outage to the route error boundary instead of fabricating zeros', async () => {
+      backendGet.mockRejectedValue(new Error('catering stats offline'));
+      class Boundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
+        state = { error: null as Error | null };
+        static getDerivedStateFromError(error: Error) { return { error }; }
+        render() { return this.state.error ? React.createElement('div', null, this.state.error.message) : this.props.children; }
+      }
+      const Consumer = () => { useCateringStats(); return React.createElement('div', null, 'stats-ready'); };
+      render(React.createElement(Boundary, null, React.createElement(wrapper, null, React.createElement(Consumer))));
+      expect(await screen.findByText('catering stats offline')).toBeTruthy();
+      expect(screen.queryByText('stats-ready')).toBeNull();
     });
   });
 
@@ -94,6 +128,13 @@ describe('useCatering', () => {
       const { result } = renderHook(() => useKitchenInventory(), { wrapper });
       expect(result.current).toBeDefined();
       expect(result.current).toHaveProperty('isLoading');
+    });
+
+    it('preserves a successful empty inventory response', async () => {
+      const { result } = renderHook(() => useKitchenInventory(), { wrapper });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual([]);
+      expect(result.current.error).toBeNull();
     });
   });
 

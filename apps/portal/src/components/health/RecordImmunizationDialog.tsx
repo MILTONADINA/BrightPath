@@ -33,13 +33,20 @@ interface RecordImmunizationDialogProps {
     onOpenChange: (open: boolean) => void;
 }
 
+export function localCalendarDate(date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizationDialogProps) {
     const [formData, setFormData] = useState({
         student_id: '',
         vaccine_name: '',
         vaccine_code: '',
         dose_number: 1,
-        administration_date: new Date().toISOString().split('T')[0],
+        administration_date: localCalendarDate(),
         next_dose_date: '',
         administered_by: '',
         clinic_facility: '',

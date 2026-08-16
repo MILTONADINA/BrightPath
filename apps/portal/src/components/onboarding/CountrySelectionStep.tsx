@@ -11,80 +11,19 @@ import { useToast } from "@/hooks/useToast";
 import { CountryPreset } from "@/types/common";
 import { normalizeCountryPreset } from "./normalize-country-preset";
 import { Box } from "@mui/material";
+import { ALL_AFRICAN_COUNTRIES } from "@/lib/constants/countries";
 
-// Fallback countries in case database query fails
-const FALLBACK_COUNTRIES: CountryPreset[] = [
-  {
-    id: "KE",
-    name: "Kenya",
-    currency: { code: "KES", symbol: "KSh", name: "Kenya Shilling" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "TZ",
-    name: "Tanzania",
-    currency: { code: "TZS", symbol: "TSh", name: "Tanzania Shilling" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "UG",
-    name: "Uganda",
-    currency: { code: "UGX", symbol: "USh", name: "Uganda Shilling" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "RW",
-    name: "Rwanda",
-    currency: { code: "RWF", symbol: "FRw", name: "Rwanda Franc" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "NG",
-    name: "Nigeria",
-    currency: { code: "NGN", symbol: "₦", name: "Nigerian Naira" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "GH",
-    name: "Ghana",
-    currency: { code: "GHS", symbol: "₵", name: "Ghana Cedi" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-  {
-    id: "ZA",
-    name: "South Africa",
-    currency: { code: "ZAR", symbol: "R", name: "South African Rand" },
-    education: {},
-    formats: {},
-    messaging: {},
-    created_at: "",
-    updated_at: "",
-  },
-];
+// Bundled with the portal so setup remains accurate when the catalog is offline.
+const FALLBACK_COUNTRIES: CountryPreset[] = ALL_AFRICAN_COUNTRIES.map((country) => ({
+  id: country.code,
+  name: country.name,
+  currency: { code: country.currency, symbol: "", name: country.currencyName },
+  education: {},
+  formats: {},
+  messaging: {},
+  created_at: "",
+  updated_at: "",
+}));
 
 interface CountrySelectionStepProps {
   onNext: (countryId: string) => void;
@@ -126,7 +65,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
       setFilteredCountries(FALLBACK_COUNTRIES);
       toast({
         title: "Using default countries",
-        description: "Could not load all countries. Showing common options.",
+        description: "Could not refresh the catalog. Showing the bundled African country list.",
         variant: "default",
       });
     } finally {
@@ -194,7 +133,10 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
           role="alert"
           sx={{ textAlign: 'center', px: 2, py: 1.5, borderRadius: 1, bgcolor: 'warning.light', color: 'warning.dark', fontSize: { sm: '0.875rem' } }}
         >
-          Showing a default list of countries. {loadError}
+          Showing the bundled country list. {loadError}
+          <Button size="sm" variant="outline" onClick={() => void loadCountries()} sx={{ ml: 1.5 }}>
+            Retry
+          </Button>
         </Box>
       )}
 

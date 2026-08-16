@@ -525,10 +525,9 @@ describe('Settings API', () => {
       );
     });
 
-    it('should return null on error', async () => {
+    it('should propagate authorization/network errors instead of fabricating an unset gateway', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchPaymentGateway('stripe');
-      expect(res).toBeNull();
+      await expect(fetchPaymentGateway('stripe')).rejects.toThrow('fail');
     });
   });
 

@@ -7496,7 +7496,7 @@ model email_whitelist {
 model contract_overrides {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id      String    @db.Uuid
-  staff_id       String    @db.Uuid
+  staff_id       String?   @db.Uuid
   override_type  String
   original_value Json?
   new_value      Json?

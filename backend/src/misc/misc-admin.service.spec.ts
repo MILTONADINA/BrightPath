@@ -170,13 +170,13 @@ describe('MiscContractOverridesService', () => {
       override_type: 'max_seats',
       new_value: { is_enabled: true, override_value: 5 },
       expiry_date: null,
-      approved_by: 'u1',
+      approved_by: 'platform-admin-auth-tag',
       created_at: new Date(),
       updated_at: new Date(),
     });
     // The override must land on dto.tenant_id (the selected customer tenant),
     // NOT the platform admin's own profile tenant.
-    const res = await service.create('u1', {
+    const res = await service.create('platform-admin-auth-tag', {
       tenant_id: 'target-tenant',
       feature_key: 'max_seats',
       is_enabled: true,
@@ -190,7 +190,8 @@ describe('MiscContractOverridesService', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           tenant_id: 'target-tenant',
-          staff_id: 'u1',
+          staff_id: null,
+          approved_by: 'platform-admin-auth-tag',
         }),
       }),
     );

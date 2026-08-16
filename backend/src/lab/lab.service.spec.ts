@@ -167,6 +167,35 @@ describe('LabService', () => {
         expect.objectContaining({ take: 10 }),
       );
     });
+
+    it('returns deterministic continuation metadata beyond the first 100 rows', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `equipment-first-page-${index}`,
+      }));
+      const last = [{ id: 'equipment-page-two-tag' }];
+      mockPrismaService.lab_equipment.findMany
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(last);
+      mockPrismaService.lab_equipment.count.mockResolvedValue(101);
+
+      const pageOne = await service.findAllEquipment('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+      const pageTwo = await service.findAllEquipment('tenant-1', {
+        page: 2,
+        limit: 100,
+      });
+
+      expect(pageOne.data).toHaveLength(100);
+      expect(pageOne.meta.hasMore).toBe(true);
+      expect(pageTwo.data).toHaveLength(1);
+      expect(pageTwo.data[0].id).toBe('equipment-page-two-tag');
+      expect(pageTwo.meta.hasMore).toBe(false);
+      expect(mockPrismaService.lab_equipment.findMany.mock.calls[1][0]).toEqual(
+        expect.objectContaining({ skip: 100, take: 100 }),
+      );
+    });
   });
 
   // =========================================================================
@@ -180,6 +209,15 @@ describe('LabService', () => {
       const result = await service.findEquipmentById('eq-1', 'tenant-1');
 
       expect(result).toEqual(equipment);
+      expect(mockPrismaService.lab_equipment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            lab_maintenance: expect.objectContaining({
+              where: { tenant_id: 'tenant-1' },
+            }),
+          }),
+        }),
+      );
     });
 
     it('should throw NotFoundException when equipment not found', async () => {
@@ -440,12 +478,26 @@ describe('LabService', () => {
     });
 
     it('should return maintenance records for a tenant', async () => {
-      await service.findAllMaintenance('tenant-1');
+      (mockPrismaService as any).lab_maintenance.findMany.mockResolvedValue([
+        {
+          id: 'same-tenant-maintenance-tag',
+          lab_equipment: { name: 'same-tenant-equipment-tag' },
+        },
+      ]);
+      (mockPrismaService as any).lab_maintenance.count.mockResolvedValue(1);
+      const result = await service.findAllMaintenance('tenant-1');
 
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].id).toBe('same-tenant-maintenance-tag');
       expect(
         (mockPrismaService as any).lab_maintenance.findMany,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            lab_equipment: { tenant_id: 'tenant-1' },
+          },
+        }),
       );
     });
 
@@ -500,6 +552,9 @@ describe('LabService', () => {
       (mockPrismaService.lab_equipment as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+      });
 
       const result = await service.completeMaintenance('maint-1', 'tenant-1');
 
@@ -523,6 +578,21 @@ describe('LabService', () => {
       await expect(
         service.completeMaintenance('bad', 'tenant-1'),
       ).rejects.toThrow('Maintenance record not found');
+    });
+
+    it('fails closed when a legacy maintenance row points at foreign equipment', async () => {
+      (mockPrismaService as any).lab_maintenance.findFirst.mockResolvedValue({
+        id: 'mismatch-maintenance-tag',
+        equipment_id: 'foreign-equipment-tag',
+      });
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.completeMaintenance('mismatch-maintenance-tag', 'tenant-1'),
+      ).rejects.toThrow('Maintenance record not found');
+      expect(
+        (mockPrismaService as any).lab_maintenance.update,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -570,6 +640,28 @@ describe('LabService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
       );
+    });
+
+    it('exposes chemical continuation metadata instead of a silent cap', async () => {
+      (mockPrismaService as any).lab_chemicals.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, (_, index) => ({
+          id: `chemical-tag-${index}`,
+        })),
+      );
+      (mockPrismaService as any).lab_chemicals.count.mockResolvedValue(101);
+
+      const result = await service.findAllChemicals('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+
+      expect(result.data).toHaveLength(100);
+      expect(result.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
     });
 
     it('should filter by category', async () => {

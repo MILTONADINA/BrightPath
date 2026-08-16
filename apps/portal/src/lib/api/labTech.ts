@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllLabPages } from './labTechPagination';
 
 // ============================================================================
 // TYPES - EQUIPMENT
@@ -119,10 +120,11 @@ export async function fetchLabEquipment(
   searchTerm?: string,
   limit = 50
 ): Promise<LabEquipment[]> {
-  const { data } = await backendApi.get<LabEquipment[]>('/lab/equipment', {
-    params: { search: searchTerm, limit },
-  });
-  return data;
+  return fetchAllLabPages<LabEquipment>(
+    '/lab/equipment',
+    { search: searchTerm },
+    Math.min(Math.max(limit, 1), 100),
+  );
 }
 
 /**
@@ -179,10 +181,11 @@ export async function updateEquipment(
  * Fetch lab maintenance records.
  */
 export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]> {
-  const { data } = await backendApi.get<LabMaintenance[]>('/lab/maintenance', {
-    params: { limit },
-  });
-  return data;
+  return fetchAllLabPages<LabMaintenance>(
+    '/lab/maintenance',
+    { status: 'pending' },
+    Math.min(Math.max(limit, 1), 100),
+  );
 }
 
 /**
@@ -191,10 +194,11 @@ export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]>
 export async function fetchMaintenanceByEquipment(
   equipmentId: string
 ): Promise<LabMaintenance[]> {
-  const { data } = await backendApi.get<LabMaintenance[]>('/lab/maintenance', {
-    params: { equipmentId },
-  });
-  return data;
+  return fetchAllLabPages<LabMaintenance>(
+    '/lab/maintenance',
+    { equipmentId },
+    100,
+  );
 }
 
 export interface CreateMaintenanceInput {
@@ -239,18 +243,18 @@ export async function completeLabMaintenance(
  * Fetch lab chemicals.
  */
 export async function fetchLabChemicals(): Promise<LabChemical[]> {
-  const { data } = await backendApi.get<LabChemical[]>('/lab/chemicals');
-  return data;
+  return fetchAllLabPages<LabChemical>('/lab/chemicals', {}, 100);
 }
 
 /**
  * Fetch low stock chemicals.
  */
 export async function fetchLowStockChemicals(): Promise<LabChemical[]> {
-  const { data } = await backendApi.get<LabChemical[]>('/lab/chemicals', {
-    params: { lowStock: 'true' },
-  });
-  return data;
+  return fetchAllLabPages<LabChemical>(
+    '/lab/chemicals',
+    { lowStock: 'true' },
+    100,
+  );
 }
 
 /**

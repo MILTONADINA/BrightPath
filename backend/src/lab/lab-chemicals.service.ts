@@ -15,7 +15,12 @@ export class LabChemicalsService {
 
   async findAllChemicals(
     tenantId: string,
-    filters?: { category?: string; lowStock?: boolean },
+    filters?: {
+      category?: string;
+      lowStock?: boolean;
+      page?: number;
+      limit?: number;
+    },
   ) {
     const where: Prisma.lab_chemicalsWhereInput = { tenant_id: tenantId };
 
@@ -24,11 +29,21 @@ export class LabChemicalsService {
       where.quantity = { lt: new Prisma.Decimal(10) };
     }
 
-    return this.prisma.lab_chemicals.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 100);
+    const page = Math.max(filters?.page ?? 1, 1);
+    const [data, total] = await Promise.all([
+      this.prisma.lab_chemicals.findMany({
+        where,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.lab_chemicals.count({ where }),
+    ]);
+    return {
+      data,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
   }
 
   async updateChemical(

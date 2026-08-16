@@ -59,12 +59,14 @@ export class LabInventoryController {
     @Query('equipmentId') equipmentId?: string,
     @Query('status') status?: string,
     @Query('limit') limit?: string,
+    @Query('page') page?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.findAllMaintenance(tenantId, {
       equipmentId,
       status,
-      limit: limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50,
+      limit: limit ? Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100) : 50,
+      page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
 
@@ -103,11 +105,15 @@ export class LabInventoryController {
     @Req() req: Request,
     @Query('category') category?: string,
     @Query('lowStock') lowStock?: string,
+    @Query('limit') limit?: string,
+    @Query('page') page?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.findAllChemicals(tenantId, {
       category,
       lowStock: lowStock === 'true',
+      limit: limit ? Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100) : 50,
+      page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
 

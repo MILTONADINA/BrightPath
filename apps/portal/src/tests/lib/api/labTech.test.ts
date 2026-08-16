@@ -22,6 +22,7 @@ import {
   updateEquipmentStatus,
   updateEquipment,
   fetchLabMaintenance,
+  fetchMaintenanceByEquipment,
   createLabMaintenance,
   completeLabMaintenance,
   fetchLabChemicals,
@@ -51,14 +52,14 @@ describe('api/labTech', () => {
     it('calls GET /lab/equipment with default limit', async () => {
       await fetchLabEquipment();
       expect(mockGet).toHaveBeenCalledWith('/lab/equipment', {
-        params: { search: undefined, limit: 50 },
+        params: { search: undefined, page: 1, limit: 50 },
       });
     });
 
     it('passes search term', async () => {
       await fetchLabEquipment('microscope', 10);
       expect(mockGet).toHaveBeenCalledWith('/lab/equipment', {
-        params: { search: 'microscope', limit: 10 },
+        params: { search: 'microscope', page: 1, limit: 10 },
       });
     });
   });
@@ -99,7 +100,40 @@ describe('api/labTech', () => {
   describe('fetchLabMaintenance', () => {
     it('calls GET /lab/maintenance with default limit', async () => {
       await fetchLabMaintenance();
-      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', { params: { limit: 20 } });
+      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', {
+        params: { status: 'pending', page: 1, limit: 20 },
+      });
+    });
+
+    it('requests pending maintenance explicitly and exhausts every page', async () => {
+      const first = Array.from({ length: 20 }, (_, index) => ({
+        id: `maintenance-first-${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: first, meta: { hasMore: true } },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'maintenance-page-two-tag' }],
+            meta: { hasMore: false },
+          },
+        });
+
+      const result = await fetchLabMaintenance(20);
+
+      expect(result).toHaveLength(21);
+      expect(result[20].id).toBe('maintenance-page-two-tag');
+      expect(mockGet.mock.calls[1][1]).toEqual({
+        params: { status: 'pending', page: 2, limit: 20 },
+      });
+    });
+
+    it('preserves complete per-equipment maintenance history', async () => {
+      await fetchMaintenanceByEquipment('equipment-tag');
+      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', {
+        params: { equipmentId: 'equipment-tag', page: 1, limit: 100 },
+      });
     });
   });
 
@@ -127,14 +161,42 @@ describe('api/labTech', () => {
   describe('fetchLabChemicals', () => {
     it('calls GET /lab/chemicals', async () => {
       await fetchLabChemicals();
-      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals');
+      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', {
+        params: { page: 1, limit: 100 },
+      });
+    });
+
+    it('returns chemicals after row 100 by following continuation pages', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `chemical-first-${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: first, meta: { hasMore: true } },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'chemical-page-two-tag' }],
+            meta: { hasMore: false },
+          },
+        });
+
+      const result = await fetchLabChemicals();
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('chemical-page-two-tag');
+      expect(mockGet.mock.calls[1][1]).toEqual({
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 
   describe('fetchLowStockChemicals', () => {
     it('calls GET /lab/chemicals with lowStock param', async () => {
       await fetchLowStockChemicals();
-      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', { params: { lowStock: 'true' } });
+      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', {
+        params: { lowStock: 'true', page: 1, limit: 100 },
+      });
     });
   });
 

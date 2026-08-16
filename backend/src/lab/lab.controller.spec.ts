@@ -158,6 +158,7 @@ describe('LabController', () => {
         status: 'active',
         category: 'optical',
         limit: 50,
+        page: 1,
       });
     });
   });
@@ -170,6 +171,7 @@ describe('LabController', () => {
         equipmentId: 'e1',
         status: 'pending',
         limit: 10,
+        page: 1,
       });
     });
   });
@@ -587,6 +589,7 @@ describe('LabController', () => {
         status: 'working',
         category: 'optics',
         limit: 10,
+        page: 1,
       });
     });
   });
@@ -620,6 +623,7 @@ describe('LabController', () => {
         equipmentId: 'e1',
         status: 'pending',
         limit: 50,
+        page: 1,
       });
     });
 

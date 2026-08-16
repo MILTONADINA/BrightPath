@@ -60,6 +60,7 @@ export class LabController {
     @Query('status') status?: string,
     @Query('category') category?: string,
     @Query('limit') limit?: string,
+    @Query('page') page?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.findAllEquipment(tenantId, {
@@ -67,7 +68,8 @@ export class LabController {
       status,
       category,
       // Clamp client-supplied limit: cap at 100, default 50, ignore NaN/<=0.
-      limit: limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50,
+      limit: limit ? Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100) : 50,
+      page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
 

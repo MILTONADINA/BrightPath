@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { LabChemicalsService } from './lab-chemicals.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { assertEquipmentSafeToDelete } from './lab-delete-guard.helper';
+import { listLabEquipment, listLabMaintenance } from './lab-list.helper';
 
 @Injectable()
 export class LabService {
@@ -37,30 +38,21 @@ export class LabService {
       status?: string;
       category?: string;
       limit?: number;
+      page?: number;
     },
   ) {
-    const where: Prisma.lab_equipmentWhereInput = { tenant_id: tenantId };
-
-    if (filters?.status) where.status = filters.status;
-    if (filters?.category) where.category = filters.category;
-    if (filters?.search) {
-      where.OR = [
-        { name: { contains: filters.search, mode: 'insensitive' } },
-        { asset_code: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
-    return this.prisma.lab_equipment.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      take: filters?.limit ?? 100,
-    });
+    return listLabEquipment(this.prisma, tenantId, filters);
   }
 
   async findEquipmentById(id: string, tenantId: string) {
     const equipment = await this.prisma.lab_equipment.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { lab_maintenance: { orderBy: { scheduled_date: 'desc' } } },
+      include: {
+        lab_maintenance: {
+          where: { tenant_id: tenantId },
+          orderBy: { scheduled_date: 'desc' },
+        },
+      },
     });
     if (!equipment) throw new NotFoundException('Equipment not found');
     return equipment;
@@ -113,18 +105,14 @@ export class LabService {
 
   async findAllMaintenance(
     tenantId: string,
-    filters?: { equipmentId?: string; status?: string; limit?: number },
+    filters?: {
+      equipmentId?: string;
+      status?: string;
+      limit?: number;
+      page?: number;
+    },
   ) {
-    const where: Prisma.lab_maintenanceWhereInput = { tenant_id: tenantId };
-    if (filters?.equipmentId) where.equipment_id = filters.equipmentId;
-    if (filters?.status) where.status = filters.status;
-
-    return this.prisma.lab_maintenance.findMany({
-      where,
-      include: { lab_equipment: { select: { name: true, asset_code: true } } },
-      orderBy: { scheduled_date: 'asc' },
-      take: filters?.limit ?? 50,
-    });
+    return listLabMaintenance(this.prisma, tenantId, filters);
   }
 
   async completeMaintenance(id: string, tenantId: string) {
@@ -132,6 +120,12 @@ export class LabService {
       where: { id, tenant_id: tenantId },
     });
     if (!maintenance)
+      throw new NotFoundException('Maintenance record not found');
+    const coherentEquipment = await this.prisma.lab_equipment.findFirst({
+      where: { id: maintenance.equipment_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!coherentEquipment)
       throw new NotFoundException('Maintenance record not found');
 
     const now = new Date();
@@ -167,7 +161,12 @@ export class LabService {
 
   findAllChemicals(
     tenantId: string,
-    filters?: { category?: string; lowStock?: boolean },
+    filters?: {
+      category?: string;
+      lowStock?: boolean;
+      page?: number;
+      limit?: number;
+    },
   ) {
     return this.chemicalsService.findAllChemicals(tenantId, filters);
   }

@@ -616,7 +616,10 @@ describe('TvetController', () => {
   describe('getTrades', () => {
     it('should call service with tenant_id', () => {
       controller.getTrades(mockReq());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -667,7 +670,10 @@ describe('TvetController', () => {
   describe('getPartners', () => {
     it('should call service with tenant_id', () => {
       controller.getPartners(mockReq());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -1041,7 +1047,7 @@ describe('TvetController', () => {
     // Trades — tenant_id ?? ''
     it('getTrades with missing tenant_id', () => {
       controller.getTrades(reqNoTenant());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('', undefined);
     });
 
     it('getTradeById with missing tenant_id', () => {
@@ -1067,7 +1073,10 @@ describe('TvetController', () => {
     // Partners — tenant_id ?? ''
     it('getPartners with missing tenant_id', () => {
       controller.getPartners(reqNoTenant());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        '',
+        undefined,
+      );
     });
 
     it('getPartnerById with missing tenant_id', () => {
@@ -1411,7 +1420,10 @@ describe('TvetController', () => {
     // ── trades and partners: tenant present ──
     it('getTrades with tenant present', () => {
       controller.getTrades(mockReq());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
 
     it('getTradeById with tenant present', () => {
@@ -1449,7 +1461,10 @@ describe('TvetController', () => {
 
     it('getPartners with tenant present', () => {
       controller.getPartners(mockReq());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
 
     it('getPartnerById with tenant present', () => {

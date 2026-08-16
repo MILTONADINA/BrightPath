@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TvetIndustryService } from './tvet-industry.service';
 import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
+import { TvetPageQuery } from './tvet-catalog-pagination.helper';
 
 // TvetIndustryFacade — thin facade delegating trades, partners, and stats
 // sub-domains to focused sub-services. Split out of TvetService (Q-10).
@@ -14,8 +15,8 @@ export class TvetIndustryFacade {
   ) {}
 
   // ---- TRADES ----
-  getTrades(tenantId: string) {
-    return this.trades.getTrades(tenantId);
+  getTrades(tenantId: string, page?: TvetPageQuery) {
+    return this.trades.getTrades(tenantId, page);
   }
   getTradeById(id: string, tenantId: string) {
     return this.trades.getTradeById(id, tenantId);
@@ -49,8 +50,8 @@ export class TvetIndustryFacade {
   }
 
   // ---- PARTNERS ----
-  getPartners(tenantId: string) {
-    return this.industry.getPartners(tenantId);
+  getPartners(tenantId: string, page?: TvetPageQuery) {
+    return this.industry.getPartners(tenantId, page);
   }
   getPartnerById(id: string, tenantId: string) {
     return this.industry.getPartnerById(id, tenantId);
@@ -88,8 +89,8 @@ export class TvetIndustryFacade {
   deletePartner(id: string, tenantId: string) {
     return this.industry.deletePartner(id, tenantId);
   }
-  getPlacements(tenantId: string, status?: string) {
-    return this.industry.getPlacements(tenantId, status);
+  getPlacements(tenantId: string, status?: string, page?: TvetPageQuery) {
+    return this.industry.getPlacements(tenantId, status, page);
   }
 
   // ---- STATS ----

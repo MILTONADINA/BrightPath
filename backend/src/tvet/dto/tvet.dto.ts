@@ -15,6 +15,7 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 // R91: the persisted competency result vocabulary. tvet-assessments.service
 // derives overall_result purely from `=== 'competent'`, so a free-text result
@@ -24,6 +25,29 @@ const COMPETENCY_RESULTS = [
   'not_yet_competent',
   'absent',
 ] as const;
+
+export class TvetCatalogPageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Number of records per page',
+    default: 100,
+    minimum: 1,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  limit?: number = 100;
+
+  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
+}
+
+export class TvetCatalogQueryDto extends TvetCatalogPageQueryDto {}
 
 // ============ COMPETENCY UNITS ============
 
@@ -155,7 +179,7 @@ export class UpdateCompetencyUnitDto {
   assessment_criteria?: string;
 }
 
-export class CompetencyUnitsQueryDto {
+export class CompetencyUnitsQueryDto extends TvetCatalogPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by program', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -560,7 +584,7 @@ const PLACEMENT_STATUSES = [
   'cancelled',
 ] as const;
 
-export class PlacementsQueryDto {
+export class PlacementsQueryDto extends TvetCatalogPageQueryDto {
   @ApiPropertyOptional({
     description: 'Filter placements by status',
     enum: PLACEMENT_STATUSES,

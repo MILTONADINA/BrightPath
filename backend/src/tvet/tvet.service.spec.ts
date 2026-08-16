@@ -121,7 +121,13 @@ describe('TvetService', () => {
 
       const result = await service.findAllCompetencyUnits('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta).toEqual({
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      });
       expect(mockPrismaService.competency_units.findMany).toHaveBeenCalled();
     });
   });

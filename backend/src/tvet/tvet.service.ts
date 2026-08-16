@@ -16,6 +16,7 @@ import {
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
 import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import { TvetPageQuery } from './tvet-catalog-pagination.helper';
 
 // TvetService — thin facade delegating to focused sub-services.
 @Injectable()
@@ -33,7 +34,11 @@ export class TvetService {
   }
   findAllCompetencyUnits(
     tenantId: string,
-    filters?: { programId?: string; level?: string; search?: string },
+    filters?: {
+      programId?: string;
+      level?: string;
+      search?: string;
+    } & TvetPageQuery,
   ) {
     return this.competency.findAllCompetencyUnits(tenantId, filters);
   }

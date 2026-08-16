@@ -4,6 +4,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import {
+  readTvetCursor,
+  tvetCursorPage,
+  tvetPageLimit,
+  TvetPageQuery,
+} from './tvet-catalog-pagination.helper';
 
 @Injectable()
 export class TvetIndustryService {
@@ -16,24 +23,48 @@ export class TvetIndustryService {
     return { ...p, rating: p.rating != null ? Number(p.rating) : null };
   }
 
-  async getPartners(tenantId: string) {
+  async getPartners(tenantId: string, page?: TvetPageQuery) {
+    const limit = tvetPageLimit(page);
+    const where: Prisma.industry_partnersWhereInput = {
+      tenant_id: tenantId,
+      is_active: true,
+    };
+    const cursor = readTvetCursor(page?.after, 'partners');
+    if (cursor) where.AND = [{ OR: [
+      { company_name: { gt: cursor.name } },
+      { company_name: cursor.name, id: { gt: cursor.id } },
+    ] }]; // prettier-ignore
     const partners = await this.prisma.industry_partners.findMany({
-      where: { tenant_id: tenantId, is_active: true },
-      orderBy: { company_name: 'asc' },
-      take: 100,
+      where,
+      orderBy: [{ company_name: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
     });
-    return partners.map((p) => this.serialize(p));
+    const rows = partners.map((p) => this.serialize(p));
+    return tvetCursorPage(rows, limit, 'partners', (row) => ({
+      name: row.company_name,
+      id: row.id,
+    }));
   }
 
   // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
   // table reads placement.students.{first_name,last_name} and
   // placement.industry_partners.company_name, so include those relations.
-  async getPlacements(tenantId: string, status?: string) {
-    return this.prisma.attachment_placements.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(status ? { status } : {}),
-      },
+  async getPlacements(tenantId: string, status?: string, page?: TvetPageQuery) {
+    const limit = tvetPageLimit(page);
+    const where: Prisma.attachment_placementsWhereInput = {
+      tenant_id: tenantId,
+      ...(status ? { status } : {}),
+    };
+    const cursor = readTvetCursor(page?.after, 'placements');
+    if (cursor) {
+      const startDate = new Date(cursor.startDate);
+      where.AND = [{ OR: [
+        { start_date: { lt: startDate } },
+        { start_date: startDate, id: { lt: cursor.id } },
+      ] }]; // prettier-ignore
+    }
+    const rows = await this.prisma.attachment_placements.findMany({
+      where,
       select: {
         id: true,
         status: true,
@@ -43,9 +74,13 @@ export class TvetIndustryService {
         students: { select: { id: true, first_name: true, last_name: true } },
         industry_partners: { select: { id: true, company_name: true } },
       },
-      orderBy: { start_date: 'desc' },
-      take: 100,
+      orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
     });
+    return tvetCursorPage(rows, limit, 'placements', (row) => ({
+      startDate: row.start_date.toISOString(),
+      id: row.id,
+    }));
   }
 
   async getPartnerById(id: string, tenantId: string) {

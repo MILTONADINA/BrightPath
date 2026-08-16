@@ -460,7 +460,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getPlacements('t1');
 
-      expect(result).toEqual(rows);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toEqual(rows);
+      expect(result.meta.hasMore).toBe(false);
       expect(
         mockPrismaService.attachment_placements.findMany,
       ).toHaveBeenCalledWith(
@@ -560,7 +562,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getTrades('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta.hasMore).toBe(false);
     });
   });
 
@@ -825,7 +829,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getPartners('t1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.hasMore).toBe(false);
     });
 
     it('passes dashboard fields through and normalizes rating to a number', async () => {
@@ -840,7 +846,9 @@ describe('TvetIndustryFacade', () => {
         },
       ]);
 
-      const [p] = await facade.getPartners('t1');
+      const { data } = await facade.getPartners('t1');
+      expect(data).not.toHaveLength(0);
+      const [p] = data;
 
       expect(p.current_attachments).toBe(3);
       expect(p.partnership_type).toBe('attachment');
@@ -854,7 +862,9 @@ describe('TvetIndustryFacade', () => {
         { id: 'ip1', company_name: 'Acme Corp', rating: null },
       ]);
 
-      const [p] = await facade.getPartners('t1');
+      const { data } = await facade.getPartners('t1');
+      expect(data).not.toHaveLength(0);
+      const [p] = data;
 
       expect(p.rating).toBeNull();
     });

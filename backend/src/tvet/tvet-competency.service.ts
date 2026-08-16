@@ -7,6 +7,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import {
+  readTvetCursor,
+  tvetCursorPage,
+  tvetPageLimit,
+  TvetPageQuery,
+} from './tvet-catalog-pagination.helper';
 
 @Injectable()
 export class TvetCompetencyService {
@@ -27,8 +33,13 @@ export class TvetCompetencyService {
 
   async findAllCompetencyUnits(
     tenantId: string,
-    filters?: { programId?: string; level?: string; search?: string },
+    filters?: {
+      programId?: string;
+      level?: string;
+      search?: string;
+    } & TvetPageQuery,
   ) {
+    const limit = tvetPageLimit(filters);
     const where: Prisma.competency_unitsWhereInput = { tenant_id: tenantId };
     if (filters?.programId) where.program_id = filters.programId;
     if (filters?.level) {
@@ -42,12 +53,25 @@ export class TvetCompetencyService {
         { description: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-    return this.prisma.competency_units.findMany({
+    const cursor = readTvetCursor(filters?.after, 'units');
+    if (cursor) {
+      where.AND = [{ OR: [
+        { level: { gt: cursor.level } },
+        { level: cursor.level, unit_code: { gt: cursor.unitCode } },
+        { level: cursor.level, unit_code: cursor.unitCode, id: { gt: cursor.id } },
+      ] }]; // prettier-ignore
+    }
+    const rows = await this.prisma.competency_units.findMany({
       where,
       include: { programs: true },
-      orderBy: [{ level: 'asc' }, { unit_code: 'asc' }],
-      take: 100,
+      orderBy: [{ level: 'asc' }, { unit_code: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
     });
+    return tvetCursorPage(rows, limit, 'units', (row) => ({
+      level: row.level,
+      unitCode: row.unit_code,
+      id: row.id,
+    }));
   }
 
   async findCompetencyUnitById(id: string, tenantId: string) {

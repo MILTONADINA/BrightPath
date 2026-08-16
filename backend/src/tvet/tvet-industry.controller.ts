@@ -28,6 +28,7 @@ import {
   CreatePartnerDto,
   UpdatePartnerDto,
   PlacementsQueryDto,
+  TvetCatalogQueryDto,
 } from './dto/tvet.dto';
 
 /**
@@ -52,8 +53,8 @@ export class TvetIndustryController {
     UserRole.TEACHER,
   )
   @ApiOperation({ summary: 'List trades' })
-  getTrades(@Req() req: Request) {
-    return this.tvetService.getTrades(req.user?.tenant_id ?? '');
+  getTrades(@Req() req: Request, @Query() query?: TvetCatalogQueryDto) {
+    return this.tvetService.getTrades(req.user?.tenant_id ?? '', query);
   }
 
   @Get('trades/:id')
@@ -109,8 +110,8 @@ export class TvetIndustryController {
     UserRole.TEACHER,
   )
   @ApiOperation({ summary: 'List industry partners' })
-  getPartners(@Req() req: Request) {
-    return this.tvetService.getPartners(req.user?.tenant_id ?? '');
+  getPartners(@Req() req: Request, @Query() query?: TvetCatalogQueryDto) {
+    return this.tvetService.getPartners(req.user?.tenant_id ?? '', query);
   }
 
   @Get('partners/:id')
@@ -177,10 +178,7 @@ export class TvetIndustryController {
   )
   @ApiOperation({ summary: 'List industrial-attachment placements' })
   getPlacements(@Req() req: Request, @Query() query: PlacementsQueryDto) {
-    return this.tvetService.getPlacements(
-      req.user?.tenant_id ?? '',
-      query.status,
-    );
+    return this.tvetService.getPlacements(req.user?.tenant_id ?? '', query.status, query); // prettier-ignore
   }
 
   // ========== INSTRUCTOR WORKLOAD ==========

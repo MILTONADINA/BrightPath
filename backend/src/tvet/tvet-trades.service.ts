@@ -4,6 +4,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import {
+  readTvetCursor,
+  tvetCursorPage,
+  tvetPageLimit,
+  TvetPageQuery,
+} from './tvet-catalog-pagination.helper';
 
 // Trade-department CRUD extracted from TvetIndustryService for Q-10.
 // `trade_departments` are the academic-side concept (carpentry, masonry,
@@ -15,13 +22,23 @@ import { PrismaService } from '../prisma/prisma.service';
 export class TvetTradesService {
   constructor(private prisma: PrismaService) {}
 
-  async getTrades(tenantId: string) {
+  async getTrades(tenantId: string, page?: TvetPageQuery) {
+    const limit = tvetPageLimit(page);
+    const where: Prisma.trade_departmentsWhereInput = {
+      tenant_id: tenantId,
+      is_active: true,
+    };
+    const cursor = readTvetCursor(page?.after, 'trades');
+    if (cursor) where.AND = [{ OR: [
+      { name: { gt: cursor.name } },
+      { name: cursor.name, id: { gt: cursor.id } },
+    ] }]; // prettier-ignore
     const trades = await this.prisma.trade_departments.findMany({
-      where: { tenant_id: tenantId, is_active: true },
-      orderBy: { name: 'asc' },
-      take: 100,
+      where,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
     });
-    return trades.map((t) => ({
+    const rows = trades.map((t) => ({
       id: t.id,
       name: t.name,
       code: t.code,
@@ -30,6 +47,10 @@ export class TvetTradesService {
       description: t.description,
       created_at: t.created_at,
       updated_at: t.updated_at,
+    }));
+    return tvetCursorPage(rows, limit, 'trades', (row) => ({
+      name: row.name,
+      id: row.id,
     }));
   }
 

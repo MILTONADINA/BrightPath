@@ -60,6 +60,28 @@ describe('EnrollmentsBulkService', () => {
   });
 
   describe('bulkEnroll — capacity ceiling', () => {
+    it('locks live students and the active target inside the insert transaction', async () => {
+      tx.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 's1' }])
+        .mockResolvedValueOnce([{ id: 'sec-1' }]);
+      tx.students = { findMany: echoIds() };
+      tx.grade_levels = { findMany: echoIds() };
+      tx.academic_years = { findMany: echoIds() };
+
+      await service.bulkEnroll([row('s1')]);
+
+      const sql = tx.$queryRaw.mock.calls.map((call: any[]) =>
+        call[0].strings.join(' '),
+      );
+      expect(sql).toHaveLength(2);
+      expect(sql[0]).toContain('FROM public.students');
+      expect(sql[1]).toContain('is_active = true');
+      expect(
+        sql.every((statement: string) => statement.includes('FOR UPDATE')),
+      ).toBe(true);
+    });
+
     it('REJECTS a batch that would overfill a section (39 active + 2 > 40)', async () => {
       tx.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', capacity: 40 },

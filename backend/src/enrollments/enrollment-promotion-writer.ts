@@ -7,6 +7,7 @@ import {
   buildPromotionInserts,
 } from './enrollment-promotion-partition';
 import { assertSectionsHaveCapacity } from './enrollment-bulk-capacity-guard';
+import { lockAndAssertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 
 // Post-claim write phase for batchPromote, extracted so the service stays under
 // the 200-line gate. The caller has ALREADY won the atomic enrolled→completed
@@ -29,6 +30,19 @@ export async function writePromotedEnrollments(
   enrollmentDate: Date,
 ): Promise<PromotionResult[]> {
   const studentIds = claimed.map((e) => e.student_id);
+  await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
+    studentIds,
+    classSectionIds: [target.toClassSectionId],
+    gradeLevelIds: [target.toGradeLevelId],
+    academicYearIds: [target.academicYearId],
+    placements: [
+      {
+        classSectionId: target.toClassSectionId,
+        gradeLevelId: target.toGradeLevelId,
+        academicYearId: target.academicYearId,
+      },
+    ],
+  });
   // Partial-overlap guard: a concurrent batchPromote may have claimed + created
   // SOME of these students first. Skip any student already holding an active
   // target enrollment so we never insert a duplicate active row.

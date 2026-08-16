@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
+import {
+  assertBulkEnrollmentTargetsInTenant,
+  lockAndAssertBulkEnrollmentTargetsInTenant,
+} from './enrollment-bulk-fk-guard';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   createEnrollmentsWithCapacity,
@@ -52,6 +55,17 @@ export class EnrollmentsBulkService {
     // already-enrolled (student_id, academic_year_id) pairs and skip them.
     const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
+        studentIds: uniqueEnrollments.map((e) => e.student_id),
+        classSectionIds: uniqueEnrollments.map((e) => e.class_section_id),
+        gradeLevelIds: uniqueEnrollments.map((e) => e.grade_level_id),
+        academicYearIds: uniqueEnrollments.map((e) => e.academic_year_id),
+        placements: uniqueEnrollments.map((e) => ({
+          classSectionId: e.class_section_id,
+          gradeLevelId: e.grade_level_id,
+          academicYearId: e.academic_year_id,
+        })),
+      });
       const existing = await tx.student_enrollments.findMany({
         where: {
           deleted_at: null,
@@ -107,6 +121,13 @@ export class EnrollmentsBulkService {
     const uniqueStudentIds = [...new Set(studentIds)];
     const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
+        studentIds: uniqueStudentIds,
+        classSectionIds: [classSectionId],
+        gradeLevelIds: [gradeLevelId],
+        academicYearIds: [academicYearId],
+        placements: [{ classSectionId, gradeLevelId, academicYearId }],
+      });
       // R17-03 (idempotency): term_id is NULL here too, so read the students
       // already enrolled this academic year (tenant-scoped, not soft-deleted)
       // and only insert the rest, closing the check-then-insert race.

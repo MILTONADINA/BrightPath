@@ -1,9 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 
 type EnrollmentInput = {
   student_id: string;
@@ -32,10 +33,11 @@ export async function assertSectionHasCapacity(
   classSectionId: string,
 ): Promise<void> {
   const section = await tx.class_sections.findFirst({
-    where: { id: classSectionId, tenant_id: tenantId },
+    where: { id: classSectionId, tenant_id: tenantId, is_active: true },
     select: { capacity: true },
   });
-  if (section?.capacity == null) return; // null capacity = unlimited
+  if (!section) throw new NotFoundException('Target class section not found');
+  if (section.capacity == null) return; // null capacity = unlimited
   const active = await tx.student_enrollments.count({
     where: {
       deleted_at: null,
@@ -65,6 +67,12 @@ export async function insertEnrollmentWithCapacity(
     ? new Date(data.enrollment_date)
     : new Date(await resolveTenantLocalDate(prisma, data.tenant_id));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockAndAssertEnrollmentTargetsInTenant(tx, data.tenant_id, {
+      studentId: data.student_id,
+      classSectionId: data.class_section_id,
+      gradeLevelId: data.grade_level_id,
+      academicYearId: data.academic_year_id,
+    });
     await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
     return tx.student_enrollments.create({
       data: {

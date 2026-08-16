@@ -97,6 +97,7 @@ export class BoardingAllocationsController {
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of bed allocations' })
   findAllocations(
     @Req() req: Request,
@@ -105,6 +106,7 @@ export class BoardingAllocationsController {
     @Query('status') status?: string,
     @Query('search') search?: string,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findBedAllocations(tenantId, {
@@ -113,6 +115,7 @@ export class BoardingAllocationsController {
       status,
       search,
       limit,
+      after,
     });
   }
 }

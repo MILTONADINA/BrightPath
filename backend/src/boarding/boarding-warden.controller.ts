@@ -99,18 +99,21 @@ export class BoardingWardenController {
   }
 
   @Get('warden/allocations')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.WARDEN,
-    UserRole.MATRON,
-    UserRole.TEACHER,
-  )
+  @Roles(...WARDEN_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'List pending boarding-house allocation requests' })
   @ApiQuery({ name: 'status', required: false, enum: ['pending'] })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'Pending allocation requests' })
-  listAllocations(@Req() req: Request) {
-    return this.allocations.listPending(req.user?.tenant_id ?? '');
+  listAllocations(
+    @Req() req: Request,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
+  ) {
+    return this.allocations.listPending(req.user?.tenant_id ?? '', {
+      limit,
+      after,
+    });
   }
 
   @Post('warden/allocations')

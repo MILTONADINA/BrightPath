@@ -96,7 +96,10 @@ describe('BoardingWardenController', () => {
 
   it('listAllocations uses the JWT tenant', async () => {
     await controller.listAllocations(req);
-    expect(allocations.listPending).toHaveBeenCalledWith('tenant-1');
+    expect(allocations.listPending).toHaveBeenCalledWith('tenant-1', {
+      limit: undefined,
+      after: undefined,
+    });
   });
 
   it('createAllocation forwards the dto with the JWT tenant', async () => {

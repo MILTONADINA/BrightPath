@@ -53,6 +53,7 @@ describe('BoardingService', () => {
     },
     mess_bills: {
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -111,10 +112,11 @@ describe('BoardingService', () => {
         { id: '2', name: 'Girls Dorm A', capacity: 100 },
       ];
       mockPrismaService.dormitories.findMany.mockResolvedValue(mockDorms);
+      mockPrismaService.dormitories.count.mockResolvedValue(2);
 
       const result = await service.findAllDormitories('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
     });
   });
 
@@ -1066,6 +1068,7 @@ describe('BoardingService', () => {
   describe('findMessBills', () => {
     beforeEach(() => {
       mockPrismaService.mess_bills.findMany.mockResolvedValue([]);
+      mockPrismaService.mess_bills.count.mockResolvedValue(0);
     });
 
     it('should return all mess bills for a tenant', async () => {
@@ -1176,10 +1179,10 @@ describe('BoardingService', () => {
   // =========================================================================
   describe('endBedAllocation', () => {
     it('should end a bed allocation', async () => {
-      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
-        id: 'ba-1',
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.bed_allocations.update.mockResolvedValue({
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
         id: 'ba-1',
         status: 'vacated',
       });
@@ -1194,6 +1197,9 @@ describe('BoardingService', () => {
     });
 
     it('should throw NotFoundException when allocation not found', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
 
       await expect(

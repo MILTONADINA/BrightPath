@@ -8,6 +8,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllBoardingRows } from './boarding-pagination-helper';
 
 /**
  * Read-only GETs degrade gracefully: if the warden endpoints are unreachable
@@ -140,9 +141,14 @@ export async function fetchBoardingHouses(
 export async function fetchPendingAllocations(
   _tenantId?: string
 ): Promise<BoardingAllocation[]> {
-  return safeGet<BoardingAllocation[]>('/boarding/warden/allocations', [], {
-    params: { status: 'pending' },
-  });
+  try {
+    return await fetchAllBoardingRows<BoardingAllocation>(
+      '/boarding/warden/allocations',
+      { status: 'pending' },
+    );
+  } catch {
+    return [];
+  }
 }
 
 /**

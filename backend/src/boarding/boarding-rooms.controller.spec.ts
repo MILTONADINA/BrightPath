@@ -66,6 +66,7 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         'd1',
+        { limit: undefined, after: undefined },
       );
     });
 
@@ -74,6 +75,7 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+        { limit: undefined, after: undefined },
       );
     });
   });
@@ -116,6 +118,7 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         '',
         undefined,
+        { limit: undefined, after: undefined },
       );
     });
     it('updateRoom with missing tenant_id', () => {

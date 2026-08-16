@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
@@ -10,11 +14,6 @@ export interface BedAllocationInput {
   bedNumber: string;
   startDate: Date;
   tenantId: string;
-}
-
-interface AllocatableRoom {
-  capacity: number | null;
-  dormitory_id: string;
 }
 
 const SERIALIZABLE_ATTEMPTS = 3;
@@ -31,7 +30,6 @@ const SERIALIZABLE_ATTEMPTS = 3;
 export async function allocateBedAtomic(
   prisma: PrismaService,
   data: BedAllocationInput,
-  room: AllocatableRoom,
   currentYear: { id: string },
 ) {
   let attempts = 0;
@@ -48,6 +46,51 @@ export async function allocateBedAtomic(
             currentYear.id,
             data.tenantId,
           );
+          // Serialize allocation against room capacity/activity changes and
+          // room/dormitory deletion. Re-read every policy field after locking;
+          // the service preflight is deliberately not authoritative.
+          const [lockedRoom] = await tx.$queryRaw<Array<{ id: string }>>(
+            Prisma.sql`
+              SELECT r.id
+              FROM public.dormitory_rooms r
+              JOIN public.dormitories d ON d.id = r.dormitory_id
+              WHERE r.id = ${data.roomId}::uuid
+                AND d.tenant_id = ${data.tenantId}::uuid
+              FOR UPDATE OF r, d
+            `,
+          );
+          if (!lockedRoom) throw new NotFoundException('Room not found');
+          const room = await tx.dormitory_rooms.findFirst({
+            where: {
+              id: data.roomId,
+              dormitories: { tenant_id: data.tenantId },
+            },
+            include: {
+              dormitories: { select: { gender_restriction: true } },
+            },
+          });
+          if (!room) throw new NotFoundException('Room not found');
+          if (room.is_active === false) {
+            throw new BadRequestException('Room is not active');
+          }
+          const required = room.dormitories?.gender_restriction
+            ?.trim()
+            .toLowerCase();
+          if (required && required !== 'mixed') {
+            const student = await tx.students.findFirst({
+              where: {
+                id: data.studentId,
+                tenant_id: data.tenantId,
+                deleted_at: null,
+              },
+              select: { gender: true },
+            });
+            if ((student?.gender ?? '').trim().toLowerCase() !== required) {
+              throw new BadRequestException(
+                `Dormitory is restricted to ${required} students`,
+              );
+            }
+          }
           // The service preflight can also go stale while another allocation
           // holds the student row. Recheck after our lock so a concurrent
           // double-submit cannot assign the student to a second occupied bed.
@@ -65,7 +108,11 @@ export async function allocateBedAtomic(
             );
           }
           const occupied = await tx.bed_allocations.count({
-            where: { dormitory_room_id: data.roomId, status: 'occupied' },
+            where: {
+              dormitory_room_id: data.roomId,
+              tenant_id: data.tenantId,
+              status: 'occupied',
+            },
           });
           if (occupied >= (room.capacity ?? 0)) {
             throw new BadRequestException('Room is at full capacity');

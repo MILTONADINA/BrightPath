@@ -8,6 +8,12 @@ import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { assertDormitoryWardensInTenant } from './boarding-dormitory-warden.helper';
+import { BoardingPageQuery } from './boarding-list-pagination.helper';
+import {
+  DormitoryListQuery,
+  listDormitories,
+  listDormitoryRooms,
+} from './boarding-operational-list.helper';
 
 @Injectable()
 export class BoardingRoomsService {
@@ -24,27 +30,8 @@ export class BoardingRoomsService {
     return this.prisma.dormitories.create({ data });
   }
 
-  async findAllDormitories(
-    tenantId: string,
-    filters?: { type?: string; isActive?: boolean },
-  ) {
-    const where: Prisma.dormitoriesWhereInput = { tenant_id: tenantId };
-    if (filters?.type) where.gender_restriction = filters.type;
-    if (filters?.isActive !== undefined) where.is_active = filters.isActive;
-
-    return this.prisma.dormitories.findMany({
-      where,
-      include: {
-        dormitory_rooms: true,
-        _count: {
-          // Writers persist 'occupied' (and 'vacated' on end) — never 'active'.
-          // Reads MUST use the same canonical status or occupancy is always 0.
-          select: { bed_allocations: { where: { status: 'occupied' } } },
-        },
-      },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+  async findAllDormitories(tenantId: string, filters?: DormitoryListQuery) {
+    return listDormitories(this.prisma, tenantId, filters);
   }
 
   async findDormitoryById(id: string, tenantId: string) {
@@ -117,27 +104,12 @@ export class BoardingRoomsService {
     });
   }
 
-  async findAllRooms(tenantId: string, dormitoryId?: string) {
-    // Tenant scope is ALWAYS enforced via the dormitories relation. An optional
-    // dormitoryId only narrows within the caller's tenant — it must never be
-    // allowed to replace the tenant predicate (cross-tenant room read IDOR).
-    const where: Prisma.dormitory_roomsWhereInput = {
-      dormitories: { tenant_id: tenantId },
-    };
-    if (dormitoryId) where.dormitory_id = dormitoryId;
-
-    return this.prisma.dormitory_rooms.findMany({
-      where,
-      include: {
-        dormitories: true,
-        _count: {
-          // Match the canonical 'occupied' status writers persist (see R7-15).
-          select: { bed_allocations: { where: { status: 'occupied' } } },
-        },
-      },
-      orderBy: { room_number: 'asc' },
-      take: 100,
-    });
+  async findAllRooms(
+    tenantId: string,
+    dormitoryId?: string,
+    query: BoardingPageQuery = {},
+  ) {
+    return listDormitoryRooms(this.prisma, tenantId, dormitoryId, query);
   }
 
   async updateRoom(

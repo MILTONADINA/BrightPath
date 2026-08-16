@@ -63,6 +63,9 @@ describe('BoardingAllocationsService', () => {
     // tests still reach the capacity/create logic; the FK-tenant tests below
     // override this per-case.
     mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrismaService.$queryRaw
+      .mockReset()
+      .mockResolvedValue([{ id: 'locked' }]);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -414,12 +417,11 @@ describe('BoardingAllocationsService', () => {
       await expect(service.allocateBed(allocInput)).rejects.toThrow(
         'Dormitory is restricted to male students',
       );
-      // Blocked BEFORE any write: no create, and not even the capacity tx.
+      // Blocked inside the locked transaction before any write.
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
-      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
-      // The guard must be fed real data: the room lookup pulls the dormitory's
-      // gender_restriction, and the gender read is tenant-scoped (2nd student
-      // call; the 1st is the R9-04 tenant guard whose select is unchanged).
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      // The guard must be fed transaction-current data: the room re-read pulls
+      // the dormitory's gender restriction and the gender read is tenant-scoped.
       const roomArg =
         mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
       expect(roomArg.include.dormitories.select.gender_restriction).toBe(true);
@@ -485,10 +487,10 @@ describe('BoardingAllocationsService', () => {
 
   describe('endBedAllocation', () => {
     it('vacates a tenant-owned allocation', async () => {
-      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
-        id: 'a1',
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.bed_allocations.update.mockResolvedValue({
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'vacated',
       });
@@ -500,17 +502,22 @@ describe('BoardingAllocationsService', () => {
         where: { id: 'a1', tenant_id: 'tenant-1' },
       });
       const updateArg =
-        mockPrismaService.bed_allocations.update.mock.calls[0][0];
+        mockPrismaService.bed_allocations.updateMany.mock.calls[0][0];
+      expect(updateArg.where.status).toBe('occupied');
+      expect(updateArg.where.allocation_date).toEqual({ lte: end });
       expect(updateArg.data.status).toBe('vacated');
       expect(updateArg.data.deallocation_date).toBe(end);
     });
 
     it('throws when the allocation is not in the caller tenant', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
       await expect(
         service.endBedAllocation('a1', 'tenant-1', new Date()),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrismaService.bed_allocations.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.updateMany).toHaveBeenCalled();
     });
   });
 
@@ -612,14 +619,14 @@ describe('BoardingAllocationsService', () => {
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       expect(arg.where.tenant_id).toBe('tenant-1');
       expect(arg.where.dormitory_room_id).toBe('r1');
-      expect(arg.take).toBe(20);
+      expect(arg.take).toBe(21);
     });
 
-    it('caps the requested limit at 100', async () => {
+    it('rejects a requested limit above 100', async () => {
       mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
-      await service.findBedAllocations('tenant-1', { limit: 500 });
-      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
-      expect(arg.take).toBe(100);
+      await expect(
+        service.findBedAllocations('tenant-1', { limit: 500 }),
+      ).rejects.toThrow('limit must be an integer from 1 to 100');
     });
 
     it('applies a case-insensitive students relation filter when search is provided', async () => {
@@ -629,7 +636,7 @@ describe('BoardingAllocationsService', () => {
         limit: 50,
       });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
-      expect(arg.take).toBe(50);
+      expect(arg.take).toBe(51);
       // R67: soft-deleted students are always excluded, alongside the search OR.
       expect(arg.where.students).toEqual({
         deleted_at: null,

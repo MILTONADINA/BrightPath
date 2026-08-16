@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllBoardingRows } from '../boarding-pagination-helper';
 import type {
   TimetableEntry,
   ScheduleClass,
@@ -180,8 +181,7 @@ export async function fetchScheduleCreatorTeachers(): Promise<ScheduleTeacher[]>
 }
 
 export async function fetchScheduleRooms(): Promise<ScheduleRoom[]> {
-  const { data } = await backendApi.get<ScheduleRoom[]>('/boarding/rooms');
-  return data;
+  return fetchAllBoardingRows<ScheduleRoom>('/boarding/rooms');
 }
 
 // ============================================================================

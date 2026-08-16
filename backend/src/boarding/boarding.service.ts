@@ -45,8 +45,12 @@ export class BoardingService {
   ) {
     return this.rooms.createRoom(tenantId, data);
   }
-  findAllRooms(tenantId: string, dormitoryId?: string) {
-    return this.rooms.findAllRooms(tenantId, dormitoryId);
+  findAllRooms(
+    tenantId: string,
+    dormitoryId?: string,
+    query?: Parameters<BoardingRoomsService['findAllRooms']>[2],
+  ) {
+    return this.rooms.findAllRooms(tenantId, dormitoryId, query);
   }
   updateRoom(
     id: string,

@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllBoardingRows } from './boarding-pagination-helper';
 
 // ============================================================================
 // TYPES
@@ -135,10 +136,7 @@ export async function fetchMatronStats(_tenantId?: string): Promise<MatronStats>
 export async function fetchDormitories(
   _tenantId?: string
 ): Promise<BoardingHouse[]> {
-  const { data } = await backendApi.get<BoardingHouse[]>(
-    '/boarding/dormitories'
-  );
-  return data;
+  return fetchAllBoardingRows<BoardingHouse>('/boarding/dormitories');
 }
 
 // ============================================================================
@@ -165,10 +163,10 @@ export async function fetchWelfareRecords(
   _tenantId?: string,
   limit = 20
 ): Promise<WelfareRecord[]> {
-  const { data } = await backendApi.get<ExeatRow[]>('/boarding/exeats', {
-    params: { limit },
+  const rows = await fetchAllBoardingRows<ExeatRow>('/boarding/exeats', {
+    limit,
   });
-  return (data ?? []).map((row): WelfareRecord => ({
+  return rows.map((row): WelfareRecord => ({
     id: row.id,
     tenant_id: row.tenant_id ?? '',
     student_id: row.student_id,
@@ -278,17 +276,15 @@ export async function fetchBoardingStudents(
   searchTerm?: string,
   limit = 20
 ): Promise<BoardingStudent[]> {
-  const { data } = await backendApi.get<BedAllocationRow[]>(
+  const rows = await fetchAllBoardingRows<BedAllocationRow>(
     '/boarding/allocations',
-    {
-      params: { search: searchTerm, limit },
-    }
+    { search: searchTerm, limit },
   );
   // The endpoint returns raw bed_allocations rows — the student name/admission
   // are nested under `students` and the dormitory under
   // `dormitory_rooms.dormitories`. Flatten to the BoardingStudent shape the
   // dashboard renders; reading them at the top level rendered silent blanks.
-  return (data ?? []).map((row) => ({
+  return rows.map((row) => ({
     id: row.student_id ?? row.id,
     first_name: row.students?.first_name ?? '',
     last_name: row.students?.last_name ?? '',

@@ -10,6 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
   BadRequestException,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -52,17 +53,23 @@ export class BoardingMessController {
   @ApiOperation({ summary: 'List mess bills with optional filters' })
   @ApiQuery({ name: 'hostelAllocationId', required: false })
   @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of mess bills' })
   findMessBills(
     @Req() req: Request,
     @Query('hostelAllocationId', new ParseUUIDPipe({ optional: true }))
     hostelAllocationId?: string,
     @Query('status') status?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findMessBills(tenantId, {
       hostelAllocationId,
       status,
+      ...(limit !== undefined ? { limit } : {}),
+      ...(after ? { after } : {}),
     });
   }
 

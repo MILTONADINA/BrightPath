@@ -10,6 +10,11 @@ import {
   createBoardingHouseAllocationAtomic,
   transitionBoardingHouseAllocationAtomic,
 } from './boarding-warden-allocation-write.helper';
+import {
+  BoardingPageQuery,
+  boardingPage,
+  boardingPageArgs,
+} from './boarding-list-pagination.helper';
 
 /**
  * BoardingWardenAllocationsService — warden-subsystem allocation lifecycle on
@@ -31,8 +36,33 @@ export class BoardingWardenAllocationsService {
    * pending-requests tab. Joins boarding_houses (house name) and students
    * (identity fields only — never the full PII row). Tenant-scoped + row-bounded.
    */
-  async listPending(tenantId: string) {
-    return this.prisma.$queryRaw(Prisma.sql`
+  async listPending(tenantId: string, query: BoardingPageQuery = {}) {
+    const { limit, pageCursor } = boardingPageArgs(query);
+    const boundary = !pageCursor
+      ? Prisma.empty
+      : pageCursor.inclusive
+        ? Prisma.sql`AND (a.created_at, a.id) <= (
+            SELECT created_at, id FROM public.boarding_house_allocations
+            WHERE id = ${pageCursor.id}::uuid AND tenant_id = ${tenantId}::uuid
+          )`
+        : Prisma.sql`AND (a.created_at, a.id) < (
+            SELECT created_at, id FROM public.boarding_house_allocations
+            WHERE id = ${pageCursor.id}::uuid AND tenant_id = ${tenantId}::uuid
+          )`;
+    const [totalRow] = await this.prisma.$queryRaw<
+      Array<{ total: bigint | number }>
+    >(Prisma.sql`
+      SELECT COUNT(*) AS total
+      FROM public.boarding_house_allocations a
+      JOIN public.students s ON s.id = a.student_id
+        AND s.tenant_id = a.tenant_id AND s.deleted_at IS NULL
+      JOIN public.academic_years y ON y.id = a.academic_year_id
+        AND y.tenant_id = a.tenant_id AND y.is_current = true
+      WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending'
+    `);
+    const rows = await this.prisma.$queryRaw<
+      Array<{ id: string; created_at: Date } & Record<string, unknown>>
+    >(Prisma.sql`
       SELECT a.*,
         json_build_object('name', h.name) AS boarding_houses,
         json_build_object(
@@ -52,9 +82,11 @@ export class BoardingWardenAllocationsService {
        AND y.tenant_id = a.tenant_id
        AND y.is_current = true
       WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending'
-      ORDER BY a.created_at DESC
-      LIMIT 100
+      ${boundary}
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT ${limit + 1}
     `);
+    return boardingPage(rows, limit, Number(totalRow?.total ?? 0));
   }
 
   /**

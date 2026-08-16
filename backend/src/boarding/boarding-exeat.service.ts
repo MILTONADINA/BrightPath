@@ -5,13 +5,18 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
 import {
   deriveMessBillPaymentStatus,
   updateMessBillWithDerivedState,
 } from './mess-bill-payment-state';
+import {
+  ExeatListQuery,
+  listExeatRequests,
+  listMessBills,
+  MessBillListQuery,
+} from './boarding-operational-list.helper';
 
 @Injectable()
 export class BoardingExeatService {
@@ -26,36 +31,11 @@ export class BoardingExeatService {
     return createExeatRequest(this.prisma, data, callerSub, callerRoles);
   }
 
-  async findExeatRequests(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      status?: string;
-      fromDate?: Date;
-      toDate?: Date;
-    },
-  ) {
+  async findExeatRequests(tenantId: string, filters?: ExeatListQuery) {
     // This endpoint feeds the operational exeat roster. Student soft-delete
     // retains exeat history, so without the relation guard a withdrawn student's
     // pending/approved request remains actionable and their PII stays on the UI.
-    const where: Prisma.exeat_requestsWhereInput = {
-      tenant_id: tenantId,
-      students: { deleted_at: null },
-    };
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.status) where.status = filters.status;
-    if (filters?.fromDate || filters?.toDate) {
-      where.leave_start = {};
-      if (filters?.fromDate) where.leave_start.gte = filters.fromDate;
-      if (filters?.toDate) where.leave_start.lte = filters.toDate;
-    }
-
-    return this.prisma.exeat_requests.findMany({
-      where,
-      include: { students: { select: STUDENT_IDENTITY_SELECT } },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listExeatRequests(this.prisma, tenantId, filters);
   }
 
   // TOCTOU sweep (mirrors leave-requests): keep the NotFound check, then
@@ -145,21 +125,8 @@ export class BoardingExeatService {
     });
   }
 
-  async findMessBills(
-    tenantId: string,
-    filters?: { hostelAllocationId?: string; status?: string },
-  ) {
-    const where: Prisma.mess_billsWhereInput = { tenant_id: tenantId };
-    if (filters?.hostelAllocationId)
-      where.hostel_allocation_id = filters.hostelAllocationId;
-    if (filters?.status) where.payment_status = filters.status;
-
-    return this.prisma.mess_bills.findMany({
-      where,
-      include: { hostel_allocations: true },
-      orderBy: { billing_period_start: 'desc' },
-      take: 100,
-    });
+  async findMessBills(tenantId: string, filters?: MessBillListQuery) {
+    return listMessBills(this.prisma, tenantId, filters);
   }
 
   async updateMessBill(

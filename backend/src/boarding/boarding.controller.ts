@@ -11,6 +11,7 @@ import {
   Req,
   ParseUUIDPipe,
   BadRequestException,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -67,17 +68,23 @@ export class BoardingController {
   @ApiOperation({ summary: 'List all dormitories with optional filters' })
   @ApiQuery({ name: 'type', required: false })
   @ApiQuery({ name: 'isActive', required: false, enum: ['true', 'false'] })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of dormitories' })
   findAllDormitories(
     @Req() req: Request,
     @Query('type') type?: string,
     @Query('isActive') isActive?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findAllDormitories(tenantId, {
       type,
       isActive:
         isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      ...(limit !== undefined ? { limit } : {}),
+      ...(after ? { after } : {}),
     });
   }
 

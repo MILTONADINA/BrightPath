@@ -13,6 +13,7 @@ describe('BoardingRoomsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     dormitory_rooms: {
       findFirst: jest.fn(),
@@ -20,6 +21,7 @@ describe('BoardingRoomsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     bed_allocations: {
       count: jest.fn().mockResolvedValue(0),
@@ -135,7 +137,7 @@ describe('BoardingRoomsService', () => {
       await service.findAllDormitories('tenant-1');
       const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
-      expect(arg.take).toBe(100);
+      expect(arg.take).toBe(101);
     });
 
     it('findAllDormitories applies type and isActive=true filters', async () => {
@@ -300,7 +302,7 @@ describe('BoardingRoomsService', () => {
       // dormitoryId must NOT drop the tenant_id predicate.
       expect(arg.where.dormitories).toEqual({ tenant_id: 'tenant-1' });
       expect(arg.where.dormitory_id).toBe('foreign-dorm-uuid');
-      expect(arg.take).toBe(100);
+      expect(arg.take).toBe(101);
     });
 
     it('scopes by tenant when no dormitoryId is supplied', async () => {

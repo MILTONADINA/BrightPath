@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { ExeatRequest, ExeatStatus, MessBill, BoardingStats } from './dormitories';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // EXEAT REQUESTS
@@ -12,7 +13,9 @@ import type { ExeatRequest, ExeatStatus, MessBill, BoardingStats } from './dormi
 type CreateExeatInput = Omit<ExeatRequest, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'students'>;
 
 export async function fetchExeatRequests(status?: ExeatStatus, studentId?: string): Promise<ExeatRequest[]> {
-  const { data } = await backendApi.get<ExeatRequest[]>('/boarding/exeats', { params: { status, studentId } }); return data;
+  return fetchAllRows((after) => backendApi.get<ExeatRequest[]>('/boarding/exeats', {
+    params: after ? { status, studentId, after } : { status, studentId },
+  }));
 }
 
 export async function createExeatRequest(input: CreateExeatInput): Promise<ExeatRequest> {
@@ -49,7 +52,9 @@ export async function returnFromExeat(id: string): Promise<ExeatRequest> {
 type CreateMessBillInput = Omit<MessBill, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 
 export async function fetchMessBills(hostelAllocationId?: string, status?: string): Promise<MessBill[]> {
-  const { data } = await backendApi.get<MessBill[]>('/boarding/mess-bills', { params: { hostelAllocationId, status } }); return data;
+  return fetchAllRows((after) => backendApi.get<MessBill[]>('/boarding/mess-bills', {
+    params: after ? { hostelAllocationId, status, after } : { hostelAllocationId, status },
+  }));
 }
 
 export async function createMessBill(input: CreateMessBillInput): Promise<MessBill> {

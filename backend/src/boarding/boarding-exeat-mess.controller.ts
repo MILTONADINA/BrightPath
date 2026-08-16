@@ -9,6 +9,7 @@ import {
   Req,
   ParseUUIDPipe,
   BadRequestException,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -67,6 +68,8 @@ export class BoardingExeatMessController {
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'fromDate', required: false })
   @ApiQuery({ name: 'toDate', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of exeat requests' })
   findExeats(
     @Req() req: Request,
@@ -74,6 +77,8 @@ export class BoardingExeatMessController {
     @Query('status') status?: string,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findExeatRequests(tenantId, {
@@ -81,6 +86,8 @@ export class BoardingExeatMessController {
       status,
       fromDate: fromDate ? new Date(fromDate) : undefined,
       toDate: toDate ? new Date(toDate) : undefined,
+      ...(limit !== undefined ? { limit } : {}),
+      ...(after ? { after } : {}),
     });
   }
 

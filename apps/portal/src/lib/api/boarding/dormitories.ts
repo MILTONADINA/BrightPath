@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -57,7 +58,9 @@ export interface BoardingStats {
 type CreateDormitoryInput = Omit<Dormitory, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'warden' | 'dormitory_rooms'>;
 
 export async function fetchDormitories(type?: DormitoryType, isActive?: boolean): Promise<Dormitory[]> {
-  const { data } = await backendApi.get<Dormitory[]>('/boarding/dormitories', { params: { type, isActive } }); return data;
+  return fetchAllRows((after) => backendApi.get<Dormitory[]>('/boarding/dormitories', {
+    params: after ? { type, isActive, after } : { type, isActive },
+  }));
 }
 
 export async function fetchDormitoryById(id: string): Promise<Dormitory> {
@@ -81,7 +84,9 @@ export async function deleteDormitory(id: string): Promise<void> { await backend
 type CreateRoomInput = Omit<Room, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 
 export async function fetchRooms(dormitoryId?: string): Promise<Room[]> {
-  const { data } = await backendApi.get<Room[]>('/boarding/rooms', { params: dormitoryId ? { dormitoryId } : undefined }); return data;
+  return fetchAllRows((after) => backendApi.get<Room[]>('/boarding/rooms', {
+    params: dormitoryId || after ? { dormitoryId, ...(after ? { after } : {}) } : undefined,
+  }));
 }
 
 export async function createRoom(input: CreateRoomInput): Promise<Room> {
@@ -101,7 +106,9 @@ export async function deleteRoom(id: string): Promise<void> { await backendApi.d
 interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; }
 
 export async function fetchBedAllocations(roomId?: string, studentId?: string, status?: string): Promise<BedAllocation[]> {
-  const { data } = await backendApi.get<BedAllocation[]>('/boarding/allocations', { params: { roomId, studentId, status } }); return data;
+  return fetchAllRows((after) => backendApi.get<BedAllocation[]>('/boarding/allocations', {
+    params: after ? { roomId, studentId, status, after } : { roomId, studentId, status },
+  }));
 }
 
 export async function allocateBed(input: AllocateBedInput): Promise<BedAllocation> {

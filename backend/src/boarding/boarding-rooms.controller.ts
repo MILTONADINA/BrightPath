@@ -10,6 +10,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -47,13 +48,20 @@ export class BoardingRoomsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all rooms, optionally filtered by dormitory' })
   @ApiQuery({ name: 'dormitoryId', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of rooms' })
   findAllRooms(
     @Req() req: Request,
     @Query('dormitoryId') dormitoryId?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findAllRooms(tenantId, dormitoryId);
+    return this.boardingService.findAllRooms(tenantId, dormitoryId, {
+      limit,
+      after,
+    });
   }
 
   @Patch('rooms/:id')

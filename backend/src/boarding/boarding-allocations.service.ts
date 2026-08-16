@@ -12,6 +12,10 @@ import {
   allocateBedAtomic,
   BedAllocationInput,
 } from './boarding-bed-allocation-write.helper';
+import {
+  boardingPage,
+  boardingPageArgs,
+} from './boarding-list-pagination.helper';
 
 @Injectable()
 export class BoardingAllocationsService {
@@ -43,30 +47,6 @@ export class BoardingAllocationsService {
         'Student already has an active bed allocation',
       );
 
-    const room = await this.prisma.dormitory_rooms.findFirst({
-      where: {
-        id: data.roomId,
-        dormitories: { tenant_id: data.tenantId },
-      },
-      include: { dormitories: { select: { gender_restriction: true } } },
-    });
-    if (!room) throw new NotFoundException('Room not found');
-
-    // dormitories.gender_restriction ('male'|'female'; NULL/''/'mixed' = open):
-    // a single-gender dorm only takes students whose recorded gender matches.
-    const required = room.dormitories?.gender_restriction?.trim().toLowerCase();
-    if (required && required !== 'mixed') {
-      const s = await this.prisma.students.findFirst({
-        where: { id: data.studentId, tenant_id: data.tenantId },
-        select: { gender: true },
-      });
-      if ((s?.gender ?? '').trim().toLowerCase() !== required) {
-        throw new BadRequestException(
-          `Dormitory is restricted to ${required} students`,
-        );
-      }
-    }
-
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },
     });
@@ -75,7 +55,7 @@ export class BoardingAllocationsService {
         'No current academic year found for tenant',
       );
 
-    return allocateBedAtomic(this.prisma, data, room, currentYear);
+    return allocateBedAtomic(this.prisma, data, currentYear);
   }
 
   // Warden Approve/Reject on a pending allocation (pending -> active|rejected),
@@ -121,14 +101,36 @@ export class BoardingAllocationsService {
     tenantId: string,
     endDate: Date,
   ) {
+    const { count } = await this.prisma.bed_allocations.updateMany({
+      where: {
+        id: allocationId,
+        tenant_id: tenantId,
+        status: 'occupied',
+        deallocation_date: null,
+        allocation_date: { lte: endDate },
+      },
+      data: {
+        deallocation_date: endDate,
+        status: 'vacated',
+        updated_at: new Date(),
+      },
+    });
+    if (count === 1) {
+      return this.prisma.bed_allocations.findFirst({
+        where: { id: allocationId, tenant_id: tenantId },
+      });
+    }
     const allocation = await this.prisma.bed_allocations.findFirst({
       where: { id: allocationId, tenant_id: tenantId },
+      select: { allocation_date: true, status: true },
     });
     if (!allocation) throw new NotFoundException('Allocation not found');
-    return this.prisma.bed_allocations.update({
-      where: { id: allocationId },
-      data: { deallocation_date: endDate, status: 'vacated' },
-    });
+    if (endDate < allocation.allocation_date) {
+      throw new BadRequestException(
+        'Allocation end date cannot be before its start date',
+      );
+    }
+    throw new ConflictException('Allocation is no longer occupied');
   }
 
   async findBedAllocations(
@@ -139,6 +141,7 @@ export class BoardingAllocationsService {
       status?: string;
       search?: string;
       limit?: number;
+      after?: string;
     },
   ) {
     const where: Prisma.bed_allocationsWhereInput = { tenant_id: tenantId };
@@ -160,15 +163,21 @@ export class BoardingAllocationsService {
     }
     where.students = studentFilter;
 
-    return this.prisma.bed_allocations.findMany({
-      where,
-      include: {
-        // PII clamp: identity fields only — never `students:true`.
-        students: { select: STUDENT_IDENTITY_SELECT },
-        dormitory_rooms: { include: { dormitories: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: Math.min(filters?.limit ?? 20, 100),
-    });
+    const { limit, cursor, skip } = boardingPageArgs(filters, 20);
+    const [rows, total] = await Promise.all([
+      this.prisma.bed_allocations.findMany({
+        where,
+        include: {
+          // PII clamp: identity fields only — never `students:true`.
+          students: { select: STUDENT_IDENTITY_SELECT },
+          dormitory_rooms: { include: { dormitories: true } },
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+        take: limit + 1,
+      }),
+      this.prisma.bed_allocations.count({ where }),
+    ]);
+    return boardingPage(rows, limit, total);
   }
 }

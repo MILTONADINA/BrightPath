@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,9 +15,10 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const gdprState = vi.hoisted(() => ({ requests: [] as Array<Record<string, unknown>>, mutate: vi.fn() }));
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  usePlatformSettingsValue: () => ({ data: [], isLoading: false, error: null }),
-  useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+  usePlatformSettingsValue: () => ({ data: gdprState.requests, isLoading: false, error: null }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: gdprState.mutate, isPending: false }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -83,7 +84,12 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/platform/GDPRRequestsTable', () => ({
-  GDPRRequestsTable: (props: any) => <div data-testid="GDPRRequestsTable">{props.children || 'GDPRRequestsTable'}</div>
+  GDPRRequestsTable: (props: any) => <div data-testid="GDPRRequestsTable">
+    {props.requests.map((request: any) => request.status === 'pending' ? <React.Fragment key={request.id}>
+      <button onClick={() => props.onProcess(request.id, 'approve')}>Approve {request.id}</button>
+      <button onClick={() => props.onProcess(request.id, 'reject')}>Reject {request.id}</button>
+    </React.Fragment> : <button key={request.id} onClick={() => props.onProcess(request.id, 'complete')}>Complete {request.id}</button>)}
+  </div>
 }));
 
 import GDPRDataExportTools from '@/pages/platform/GDPRDataExportTools';
@@ -94,9 +100,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GDPRDataExportTools', () => {
+  beforeEach(() => {
+    gdprState.mutate.mockClear();
+    gdprState.requests = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<GDPRDataExportTools />);
     expect(container).toBeTruthy();
+  });
+
+  it('connects approve, reject, and complete actions to the status mutation', () => {
+    gdprState.requests = [
+      { id: 'pending-tag', type: 'export', tenant_id: 't1', tenant_name: 'Tenant One', requester_email: 'one@example.test', status: 'pending', created_at: '2026-08-17' },
+      { id: 'processing-tag', type: 'access', tenant_id: 't2', tenant_name: 'Tenant Two', requester_email: 'two@example.test', status: 'processing', created_at: '2026-08-17' },
+    ];
+    expect(gdprState.requests).toHaveLength(2);
+    wrap(<GDPRDataExportTools />);
+    fireEvent.click(screen.getByText('Approve pending-tag'));
+    fireEvent.click(screen.getByText('Reject pending-tag'));
+    fireEvent.click(screen.getByText('Complete processing-tag'));
+
+    const updates = gdprState.mutate.mock.calls.map(([payload]) => payload.item.status);
+    expect(updates).toEqual(['processing', 'rejected', 'completed']);
   });
 
   it('does not falsely promise permanent deletion in the confirm dialog', () => {

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,8 @@ const { tenantHookState } = vi.hoisted(() => ({
     deleteTenant: { mutate: vi.fn() },
   },
 }));
+const backendPatch = vi.hoisted(() => vi.fn().mockResolvedValue({ data: {} }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { patch: (...args: unknown[]) => backendPatch(...args) } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -63,9 +65,36 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TenantsManager', () => {
+  beforeEach(() => {
+    tenantHookState.tenants = [];
+    tenantHookState.deleteTenant.mutate.mockClear();
+    backendPatch.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<TenantsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('requires an exact typed name and suspends rather than hard-deleting', async () => {
+    tenantHookState.tenants = [{
+      id: 'tenant-tagged', name: 'Lakeview Academy', active: true, tier: 'gold',
+      created_at: '2026-01-01T00:00:00.000Z',
+    }];
+    wrap(<TenantsManager />);
+    fireEvent.click(screen.getByRole('button', { name: 'Decommission Lakeview Academy' }));
+
+    const confirmation = screen.getByLabelText('Tenant name');
+    const decommission = screen.getByRole('button', { name: 'Decommission' });
+    expect(decommission).toBeDisabled();
+    fireEvent.change(confirmation, { target: { value: 'Lakeview' } });
+    expect(decommission).toBeDisabled();
+    fireEvent.change(confirmation, { target: { value: 'Lakeview Academy' } });
+    expect(decommission).not.toBeDisabled();
+    fireEvent.click(decommission);
+
+    await waitFor(() => expect(backendPatch).toHaveBeenCalledWith('/platform/tenants/tenant-tagged', { status: 'suspended' }));
+    expect(tenantHookState.deleteTenant.mutate).not.toHaveBeenCalled();
   });
 
   it('renders tenants beyond the former 15-row display cap', () => {

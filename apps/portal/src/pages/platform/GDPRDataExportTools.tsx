@@ -196,9 +196,7 @@ export default function GDPRDataExportTools() {
         {/* Requests Table */}
         <GDPRRequestsTable
           requests={requests || []}
-          onApprove={(id) => handleProcess(id, "approve")}
-          onReject={(id) => handleProcess(id, "reject")}
-          onComplete={(id) => handleProcess(id, "complete")}
+          onProcess={handleProcess}
           onConfirmDelete={(request) => { setSelectedRequest(request); setConfirmDeleteOpen(true); }}
         />
 

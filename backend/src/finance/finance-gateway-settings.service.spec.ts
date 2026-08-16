@@ -31,6 +31,7 @@ describe('FinanceGatewaySettingsService', () => {
         create: jest.fn().mockResolvedValue({ id: 's-1' }),
         update: jest.fn().mockResolvedValue({ id: 's-1' }),
       },
+      mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
       payment_gateways: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },

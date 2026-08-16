@@ -3,11 +3,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   SMS_SETTINGS_SELECT,
-  MPESA_SETTINGS_SELECT,
   WHATSAPP_SETTINGS_SELECT,
   safeApiKeyView,
-  safeMpesaView,
 } from './settings-comms-secrets.util';
+import {
+  readCanonicalMpesaIntegration,
+  upsertCanonicalMpesaIntegration,
+} from '../finance/mpesa-canonical-settings.helper';
 
 /**
  * SMS / M-Pesa / WhatsApp integration settings.
@@ -81,11 +83,10 @@ export class SettingsCommsService {
   }
 
   async findMpesaSettings(tenantId: string) {
-    return safeMpesaView(
-      await this.prisma.mpesa_settings.findFirst({
-        where: { tenant_id: tenantId },
-        select: MPESA_SETTINGS_SELECT,
-      }),
+    return readCanonicalMpesaIntegration(
+      this.prisma,
+      this.encryption,
+      tenantId,
     );
   }
 
@@ -97,42 +98,15 @@ export class SettingsCommsService {
       passkey?: string;
       environment?: string;
       shortcode?: string;
+      is_enabled?: boolean;
     },
   ) {
-    const existing = await this.prisma.mpesa_settings.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    const secret = this.encryption.encryptIfPresent(data.consumer_secret);
-    const passkey = this.encryption.encryptIfPresent(data.passkey);
-
-    if (existing) {
-      await this.prisma.mpesa_settings.update({
-        where: { id: existing.id },
-        data: {
-          consumer_key: data.consumer_key,
-          ...(secret && { consumer_secret: secret }),
-          ...(passkey && { passkey }),
-          ...(data.environment !== undefined && {
-            environment: data.environment,
-          }),
-          ...(data.shortcode !== undefined && { shortcode: data.shortcode }),
-          updated_at: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.mpesa_settings.create({
-        data: {
-          tenant_id: tenantId,
-          consumer_key: data.consumer_key,
-          consumer_secret: secret ?? '',
-          passkey,
-          environment: data.environment || 'sandbox',
-          shortcode: data.shortcode || null,
-        },
-      });
-    }
-    return this.findMpesaSettings(tenantId);
+    return upsertCanonicalMpesaIntegration(
+      this.prisma,
+      this.encryption,
+      tenantId,
+      data,
+    );
   }
 
   async findWhatsappSettings(tenantId: string) {

@@ -51,6 +51,21 @@ describe('SettingsService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    payment_gateway_settings: {
+      findFirst: jest.fn(),
+      create: jest.fn(({ data }) => ({
+        id: 'gateway-created',
+        created_at: new Date('2026-08-17T00:00:00Z'),
+        ...data,
+      })),
+      update: jest.fn(({ where, data }) => ({
+        id: where.id,
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        created_at: new Date('2026-08-17T00:00:00Z'),
+        ...data,
+      })),
+    },
     whatsapp_settings: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -484,83 +499,132 @@ describe('SettingsService', () => {
   });
 
   describe('findMpesaSettings', () => {
-    it('redacts consumer_secret/passkey and exposes is_configured', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
-        consumer_key: 'ck',
-        shortcode: '174379',
-        consumer_secret: 'enc:cs',
-        passkey: 'enc:pk',
+    it('reads the canonical charge row and redacts its secrets', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue({
+        id: 'canonical-tag',
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        settings: {
+          _enc: `enc:${JSON.stringify({
+            consumer_key: 'canonical-key',
+            consumer_secret: 'canonical-secret',
+            passkey: 'canonical-passkey',
+            business_shortcode: '600111',
+          })}`,
+        },
+        is_active: true,
+        test_mode: false,
       });
       const result = await service.findMpesaSettings('tenant-1');
-      // consumer_key/shortcode are public identifiers; the secrets must not leak.
       expect(result).not.toHaveProperty('consumer_secret');
       expect(result).not.toHaveProperty('passkey');
       expect(result).toMatchObject({
-        shortcode: '174379',
-        consumer_key: 'ck',
+        id: 'canonical-tag',
+        shortcode: '600111',
+        consumer_key: 'canonical-key',
+        environment: 'production',
+        is_enabled: true,
         is_configured: true,
+      });
+      expect(
+        mockPrismaService.payment_gateway_settings.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', gateway: 'mpesa' },
       });
     });
 
     it('should return null when no settings', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue(
+        null,
+      );
       mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
       const result = await service.findMpesaSettings('tenant-1');
       expect(result).toBeNull();
     });
+
+    it('migrates tagged legacy credentials into the canonical charge row', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
+        consumer_key: 'legacy-key-tag',
+        consumer_secret: 'enc:legacy-secret-tag',
+        passkey: 'enc:legacy-passkey-tag',
+        shortcode: '700222',
+        environment: 'sandbox',
+      });
+
+      const result = await service.findMpesaSettings('tenant-1');
+
+      expect(result).toMatchObject({
+        consumer_key: 'legacy-key-tag',
+        shortcode: '700222',
+        is_configured: true,
+      });
+      const created =
+        mockPrismaService.payment_gateway_settings.create.mock.calls[0][0].data;
+      expect(created.gateway).toBe('mpesa');
+      expect(created.tenant_id).toBe('tenant-1');
+      expect(mockEncryption.decrypt).toHaveBeenCalledWith(
+        'enc:legacy-secret-tag',
+      );
+      expect(JSON.stringify(created.settings)).toContain('legacy-secret-tag');
+    });
   });
 
   describe('upsertMpesaSettings', () => {
-    it('encrypts consumer_secret + passkey on create, returns redacted', async () => {
-      mockPrismaService.mpesa_settings.findFirst
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          id: 'mp-new',
-          consumer_key: 'ck',
-          consumer_secret: 'enc:cs',
-          passkey: 'enc:pk',
-        });
-      mockPrismaService.mpesa_settings.create.mockResolvedValue({
-        id: 'mp-new',
-      });
-      const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-        passkey: 'pk',
-      });
-      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('cs');
-      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('pk');
-      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            consumer_secret: 'enc:cs',
-            passkey: 'enc:pk',
-          }),
-        }),
+    it('writes the same canonical row consumed by tests and charges', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue(
+        null,
       );
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
+      const result = await service.upsertMpesaSettings('tenant-1', {
+        consumer_key: 'screen-key-tag',
+        consumer_secret: 'screen-secret-tag',
+        passkey: 'screen-passkey-tag',
+        shortcode: '800333',
+        environment: 'production',
+        is_enabled: true,
+      });
+      const create =
+        mockPrismaService.payment_gateway_settings.create.mock.calls[0][0].data;
+      expect(create).toMatchObject({
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        is_active: true,
+        test_mode: false,
+      });
+      expect(JSON.stringify(create.settings)).toContain('screen-secret-tag');
+      expect(mockPrismaService.mpesa_settings.create).not.toHaveBeenCalled();
       expect(result).not.toHaveProperty('consumer_secret');
       expect(result?.is_configured).toBe(true);
     });
 
-    it('should update existing M-Pesa settings (secret encrypted)', async () => {
-      mockPrismaService.mpesa_settings.findFirst
-        .mockResolvedValueOnce({ id: 'mp1' })
-        .mockResolvedValueOnce({
-          id: 'mp1',
-          consumer_key: 'ck',
-          environment: 'production',
-          consumer_secret: 'enc:cs',
-          passkey: null,
-        });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
+    it('preserves omitted canonical secrets while updating identifiers', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue({
+        id: 'gateway-existing',
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        settings: {
+          _enc: `enc:${JSON.stringify({
+            consumer_key: 'old-key',
+            consumer_secret: 'preserved-secret-tag',
+            passkey: 'preserved-passkey-tag',
+          })}`,
+        },
+        is_active: true,
+        test_mode: true,
+      });
       const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
+        consumer_key: 'new-key',
         environment: 'production',
       });
       const updateArg =
-        mockPrismaService.mpesa_settings.update.mock.calls[0][0];
-      expect(updateArg.data.consumer_secret).toBe('enc:cs');
+        mockPrismaService.payment_gateway_settings.update.mock.calls[0][0];
+      expect(JSON.stringify(updateArg.data.settings)).toContain(
+        'preserved-secret-tag',
+      );
+      expect(JSON.stringify(updateArg.data.settings)).toContain('new-key');
       expect(result).not.toHaveProperty('consumer_secret');
       expect(result?.environment).toBe('production');
     });
@@ -892,10 +956,14 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('upsertMpesaSettings — update existing', () => {
     it('should update existing Mpesa settings with optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue({
+        id: 'gateway-1',
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        settings: { _enc: `enc:${JSON.stringify({})}` },
+        is_active: false,
+        test_mode: true,
       });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
 
       await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'ck',
@@ -905,38 +973,50 @@ describe('SettingsService', () => {
         shortcode: '174379',
       });
 
-      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
+      expect(
+        mockPrismaService.payment_gateway_settings.update,
+      ).toHaveBeenCalled();
     });
 
     it('should update without optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue({
+        id: 'gateway-1',
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        settings: { _enc: `enc:${JSON.stringify({})}` },
+        is_active: true,
+        test_mode: true,
       });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
 
       await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'ck',
         consumer_secret: 'cs',
       });
 
-      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
+      expect(
+        mockPrismaService.payment_gateway_settings.update,
+      ).toHaveBeenCalled();
     });
 
     it('should create new Mpesa settings when none exist', async () => {
+      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue(
+        null,
+      );
       mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.mpesa_settings.create.mockResolvedValue({ id: 'mp2' });
 
       await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'ck',
         consumer_secret: 'cs',
       });
 
-      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.payment_gateway_settings.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            passkey: null,
-            environment: 'sandbox',
-            shortcode: null,
+            gateway: 'mpesa',
+            is_active: true,
+            test_mode: true,
           }),
         }),
       );

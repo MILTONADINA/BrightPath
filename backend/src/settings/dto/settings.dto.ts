@@ -280,6 +280,11 @@ export class UpsertMpesaSettingsDto {
   @IsString()
   @MaxLength(20)
   shortcode?: string;
+
+  @ApiPropertyOptional({ description: 'Enable M-Pesa charge initiation' })
+  @IsOptional()
+  @IsBoolean()
+  is_enabled?: boolean;
 }
 
 // ========== WhatsApp Settings ==========

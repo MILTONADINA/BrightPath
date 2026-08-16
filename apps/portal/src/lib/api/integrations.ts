@@ -59,15 +59,15 @@ export async function saveMpesaSettings(
   // means "keep the stored value". Omit blank secrets rather than overwriting them.
   const consumerSecret = formData.consumer_secret.trim();
   const passkey = formData.passkey.trim();
-  // UpsertMpesaSettingsDto whitelists ONLY consumer_key/consumer_secret/passkey/
-  // environment/shortcode (forbidNonWhitelisted rejects anything else). There is
-  // no `is_enabled` column — drop it. tenant_id is derived from the JWT.
+  // The integrations route is an adapter over the canonical finance gateway
+  // row; tenant_id is derived from the JWT and enablement is persisted there.
   const payload = {
     shortcode: formData.shortcode.trim(),
     consumer_key: formData.consumer_key.trim(),
     ...(consumerSecret ? { consumer_secret: consumerSecret } : {}),
     ...(passkey ? { passkey } : {}),
     environment: formData.is_sandbox ? 'sandbox' : 'production',
+    is_enabled: formData.is_enabled,
   };
 
   // Backend endpoint is an upsert keyed by tenant; no per-id PATCH route exists.

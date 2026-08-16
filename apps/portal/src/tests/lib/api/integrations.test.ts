@@ -91,6 +91,7 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'sandbox',
+        is_enabled: true,
       });
     });
 
@@ -115,6 +116,7 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'production',
+        is_enabled: true,
       });
     });
 
@@ -137,11 +139,12 @@ describe('Integrations API', () => {
         shortcode: '174379',
         consumer_key: 'key',
         environment: 'sandbox',
+        is_enabled: true,
       });
       const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(payload).not.toHaveProperty('consumer_secret');
       expect(payload).not.toHaveProperty('passkey');
-      expect(payload).not.toHaveProperty('is_enabled');
+      expect(payload.is_enabled).toBe(true);
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {

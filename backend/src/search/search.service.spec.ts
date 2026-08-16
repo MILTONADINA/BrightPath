@@ -29,7 +29,7 @@ describe('SearchService', () => {
   const mockClient = {
     createIndex: jest.fn(),
     index: jest.fn().mockReturnValue(mockIndex),
-    waitForTask: jest.fn(),
+    tasks: { waitForTask: jest.fn() },
     health: jest.fn(),
     getStats: jest.fn(),
     multiSearch: jest.fn(),
@@ -326,7 +326,7 @@ describe('SearchService', () => {
       mockIndex.updateFilterableAttributes.mockImplementation(async () => ({
         taskUid: ++taskUid,
       }));
-      mockClient.waitForTask.mockResolvedValue({ status: 'succeeded' });
+      mockClient.tasks.waitForTask.mockResolvedValue({ status: 'succeeded' });
       (service as any).client = mockClient;
 
       await (service as any).initializeIndexes();
@@ -348,7 +348,7 @@ describe('SearchService', () => {
         'current_status',
         'grade_level',
       ]);
-      expect(mockClient.waitForTask).toHaveBeenCalledTimes(9);
+      expect(mockClient.tasks.waitForTask).toHaveBeenCalledTimes(9);
     });
 
     it('configures existing indexes but propagates real bootstrap failures', async () => {

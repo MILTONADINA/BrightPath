@@ -12,6 +12,7 @@ import {
   mergeGatewaySecrets,
   safeGatewayView,
 } from './finance-gateway-settings.util';
+import { findOrMigrateMpesaGatewayRow } from './mpesa-canonical-settings.helper';
 
 type Result = { success: boolean; message?: string };
 
@@ -56,9 +57,12 @@ export class FinanceGatewaySettingsService {
   ): Promise<Record<string, unknown> | null> {
     const t = await this.tenant(userId);
     if (!t) return null;
-    const row = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
-    });
+    const row =
+      gateway === 'mpesa'
+        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, t)
+        : await this.prisma.payment_gateway_settings.findFirst({
+            where: { tenant_id: t, gateway },
+          });
     if (!row) return null;
     return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
   }
@@ -84,9 +88,12 @@ export class FinanceGatewaySettingsService {
     tenantId: string,
     gateway: string,
   ): Promise<Record<string, unknown> | null> {
-    const row = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: tenantId, gateway },
-    });
+    const row =
+      gateway === 'mpesa'
+        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, tenantId)
+        : await this.prisma.payment_gateway_settings.findFirst({
+            where: { tenant_id: tenantId, gateway },
+          });
     if (!row) return null;
     return {
       ...this.decryptSettings(row.settings),
@@ -111,10 +118,13 @@ export class FinanceGatewaySettingsService {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const { is_enabled, is_sandbox, ...incoming } = dto;
-    const existing = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
-      select: { id: true, settings: true },
-    });
+    const existing =
+      gateway === 'mpesa'
+        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, t)
+        : await this.prisma.payment_gateway_settings.findFirst({
+            where: { tenant_id: t, gateway },
+            select: { id: true, settings: true },
+          });
     const merged = mergeGatewaySecrets(
       this.decryptSettings(existing?.settings),
       incoming,
@@ -170,7 +180,6 @@ export class FinanceGatewaySettingsService {
     }
   }
 
-  /** Store an encrypted config blob on a payment_gateways row. */
   async configureGateway(
     userId: string,
     gatewayId: string,

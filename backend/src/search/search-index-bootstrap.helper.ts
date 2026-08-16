@@ -22,7 +22,7 @@ async function waitForTask(
   task: { taskUid?: number },
 ): Promise<void> {
   if (typeof task.taskUid === 'number') {
-    await client.waitForTask(task.taskUid);
+    await client.tasks.waitForTask(task.taskUid);
   }
 }
 

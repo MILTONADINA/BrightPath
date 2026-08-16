@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   canListAttachments: true,
   attachments: vi.fn(),
   refetch: vi.fn(),
+  principalStats: vi.fn(),
+  attachmentStats: vi.fn(),
 }));
 
 const result = <T,>(key: string, data: T) => ({
@@ -26,12 +28,19 @@ vi.mock("@/contexts/AuthContext", () => ({
 }));
 
 vi.mock("@/hooks/useTvet", () => ({
-  useTVETPrincipalStats: () => result("principal-stats", {
-    students: 321, instructors: 22, trades: 7, partners: 8, activeAttachments: 9, competencyUnits: 10,
-  }),
+  useTVETPrincipalStats: (tenantId?: string) => {
+    mocks.principalStats(tenantId);
+    return tenantId ? result("principal-stats", {
+      students: 321, instructors: 22, trades: 7, partners: 8, activeAttachments: 9, competencyUnits: 10,
+    }) : result("disabled-principal-stats", undefined);
+  },
   useTVETTrades: () => result("trades", []),
   useTVETPartners: () => result("partners", []),
-  useAttachmentStats: () => result("attachment-stats", { pending: 3, active: 4, completed: 0 }),
+  useAttachmentStats: (tenantId?: string) => {
+    mocks.attachmentStats(tenantId);
+    return tenantId ? result("attachment-stats", { pending: 3, active: 4, completed: 0 })
+      : result("disabled-attachment-stats", undefined);
+  },
   useTVETHODStats: () => result("hod-stats", { units: 17, instructors: 5, trainees: 88, completedAssessments: 44 }),
   useTVETCompetencyUnits: () => result("units", []),
   useTVETInstructorWorkload: () => result("workload", {}),
@@ -73,6 +82,8 @@ describe("W002 TVET dashboard contracts", () => {
     mocks.errorKey = "";
     mocks.canListAttachments = true;
     mocks.refetch.mockResolvedValue(undefined);
+    mocks.principalStats.mockReset();
+    mocks.attachmentStats.mockReset();
     mocks.attachments.mockResolvedValue([
       { id: "W002-COMPLETED-ONE", status: "completed" },
       { id: "W002-COMPLETED-TWO", status: "completed" },
@@ -93,6 +104,7 @@ describe("W002 TVET dashboard contracts", () => {
     await waitFor(() => expect(mocks.attachments).toHaveBeenCalledWith(undefined, "completed"));
     const completed = await screen.findByText("2");
     expect(completed).toBeInTheDocument();
+    expect(screen.getByText("321")).toBeInTheDocument();
     expect(screen.queryByText("Completion count unavailable for this role")).not.toBeInTheDocument();
   });
 
@@ -100,10 +112,15 @@ describe("W002 TVET dashboard contracts", () => {
     mocks.canListAttachments = false;
     renderPage(<TVETPrincipalDashboard />);
     expect(screen.getByText("Completion count unavailable for this role")).toBeInTheDocument();
+    expect(mocks.principalStats).toHaveBeenCalledWith(undefined);
+    expect(mocks.attachmentStats).toHaveBeenCalledWith(undefined);
+    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(mocks.attachments).not.toHaveBeenCalled();
     expect(screen.queryByText("Institution Settings")).not.toBeInTheDocument();
     expect(screen.queryByText("Manage Industrial Attachments")).not.toBeInTheDocument();
     expect(screen.getByText("Add Trade")).toBeInTheDocument();
+    expect(screen.getByText("W002 Trade Management")).toBeInTheDocument();
+    expect(screen.getByText("W002 Partner Management")).toBeInTheDocument();
   });
 
   it("renders an HOD read failure instead of zero and empty dashboard claims", () => {

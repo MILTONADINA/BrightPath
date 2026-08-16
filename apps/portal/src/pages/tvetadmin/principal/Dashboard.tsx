@@ -29,11 +29,12 @@ export default function TVETPrincipalDashboard() {
   const { tenantId, hasAnyRole } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
-  const statsQuery = useTVETPrincipalStats(tenantId);
+  const canReadPrincipalStats = hasAnyRole?.(["admin", "principal"]) ?? false;
+  const statsQuery = useTVETPrincipalStats(canReadPrincipalStats ? tenantId : undefined);
   const tradesQuery = useTVETTrades(tenantId);
   const partnersQuery = useTVETPartners(tenantId);
-  const attachmentStatsQuery = useAttachmentStats(tenantId);
-  const canListAttachments = hasAnyRole?.(["admin", "principal"]) ?? false;
+  const attachmentStatsQuery = useAttachmentStats(canReadPrincipalStats ? tenantId : undefined);
+  const canListAttachments = canReadPrincipalStats;
   const completedQuery = useQuery({
     queryKey: ["tvet-completed-attachments", tenantId],
     queryFn: () => fetchStudentAttachments(undefined, "completed"),
@@ -51,19 +52,20 @@ export default function TVETPrincipalDashboard() {
 
   if (queryError) {
     return <ErrorState error={queryError} title="TVET dashboard unavailable" retry={() => void Promise.all([
-      statsQuery.refetch(), tradesQuery.refetch(), partnersQuery.refetch(), attachmentStatsQuery.refetch(),
+      tradesQuery.refetch(), partnersQuery.refetch(),
+      ...(canReadPrincipalStats ? [statsQuery.refetch(), attachmentStatsQuery.refetch()] : []),
       ...(canListAttachments ? [completedQuery.refetch()] : []),
     ])} />;
   }
   if (queriesLoading) return <Box sx={{ py: 6, textAlign: 'center' }}>Loading TVET dashboard...</Box>;
 
   const statCards = [
-    { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "info.main" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "success.main" },
-    { label: "Trade Departments", value: stats?.trades || 0, icon: BuildIcon, color: "warning.main" },
-    { label: "Industry Partners", value: stats?.partners || 0, icon: BusinessIcon, color: "secondary.main" },
-    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: WorkIcon, color: "info.dark" },
-    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: EmojiEventsIcon, color: "error.light" },
+    { label: "Trainees", value: stats?.students ?? null, icon: SchoolIcon, color: "info.main" },
+    { label: "Instructors", value: stats?.instructors ?? null, icon: PeopleIcon, color: "success.main" },
+    { label: "Trade Departments", value: stats?.trades ?? trades?.length ?? 0, icon: BuildIcon, color: "warning.main" },
+    { label: "Industry Partners", value: stats?.partners ?? partners?.length ?? 0, icon: BusinessIcon, color: "secondary.main" },
+    { label: "Active Attachments", value: stats?.activeAttachments ?? null, icon: WorkIcon, color: "info.dark" },
+    { label: "Competency Units", value: stats?.competencyUnits ?? null, icon: EmojiEventsIcon, color: "error.light" },
   ];
 
   return (
@@ -94,7 +96,7 @@ export default function TVETPrincipalDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {stat.value.toLocaleString()}
+                {stat.value === null ? "Unavailable" : stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -161,14 +163,14 @@ export default function TVETPrincipalDashboard() {
                       <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                       <span>Pending Placement</span>
                     </Box>
-                    <Badge variant="secondary">{attachmentStats?.pending || 0}</Badge>
+                    <Badge variant="secondary">{canReadPrincipalStats ? attachmentStats?.pending || 0 : "Unavailable"}</Badge>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                       <span>Currently on Attachment</span>
                     </Box>
-                    <Badge>{attachmentStats?.active || 0}</Badge>
+                    <Badge>{canReadPrincipalStats ? attachmentStats?.active || 0 : "Unavailable"}</Badge>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

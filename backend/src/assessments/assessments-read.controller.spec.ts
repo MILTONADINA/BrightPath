@@ -3,6 +3,7 @@ import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('AssessmentsReadController', () => {
   let controller: AssessmentsReadController;
@@ -36,7 +37,10 @@ describe('AssessmentsReadController', () => {
     jest.clearAllMocks();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
+  };
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -49,17 +53,43 @@ describe('AssessmentsReadController', () => {
     expect(controller.findGrades).toBeDefined();
   });
 
+  it.each(['findAll', 'findOne', 'getStatistics', 'findGrades'] as const)(
+    'admits the canonical class_teacher role on %s',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AssessmentsReadController.prototype[method],
+      );
+      expect(roles).toContain(UserRole.CLASS_TEACHER);
+    },
+  );
+
   describe('findAll', () => {
     it('should delegate with filters including type', async () => {
       mockAssessmentsService.findAll.mockResolvedValue([]);
-      await controller.findAll('c1', 't1', 's1', 'draft', 'quiz', req);
-      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith('t1', {
-        classId: 'c1',
-        termId: 't1',
-        subjectId: 's1',
-        status: 'draft',
-        type: 'quiz',
-      });
+      await controller.findAll(
+        'c1',
+        't1',
+        's1',
+        'draft',
+        'quiz',
+        50,
+        'cursor-1',
+        req,
+      );
+      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith(
+        't1',
+        {
+          classId: 'c1',
+          termId: 't1',
+          subjectId: 's1',
+          status: 'draft',
+          type: 'quiz',
+          limit: 50,
+          after: 'cursor-1',
+        },
+        { userId: 'u1', roles: ['teacher'] },
+      );
     });
 
     it('falsy tenant', async () => {
@@ -70,15 +100,23 @@ describe('AssessmentsReadController', () => {
         undefined as any,
         undefined as any,
         undefined as any,
+        100,
+        undefined as any,
         { user: { sub: '', tenant_id: '' } } as any,
       );
-      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith('', {
-        classId: undefined,
-        termId: undefined,
-        subjectId: undefined,
-        status: undefined,
-        type: undefined,
-      });
+      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith(
+        '',
+        {
+          classId: undefined,
+          termId: undefined,
+          subjectId: undefined,
+          status: undefined,
+          type: undefined,
+          limit: 100,
+          after: undefined,
+        },
+        { userId: '', roles: [] },
+      );
     });
   });
 
@@ -86,7 +124,10 @@ describe('AssessmentsReadController', () => {
     it('should return single assessment', async () => {
       mockAssessmentsService.findOne.mockResolvedValue({ id: 'a1' });
       const result = await controller.findOne('a1', req);
-      expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', 't1');
+      expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', 't1', {
+        userId: 'u1',
+        roles: ['teacher'],
+      });
       expect(result).toEqual({ id: 'a1' });
     });
 
@@ -95,7 +136,10 @@ describe('AssessmentsReadController', () => {
       await controller.findOne('a1', {
         user: { sub: '', tenant_id: '' },
       } as any);
-      expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', '');
+      expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', '', {
+        userId: '',
+        roles: [],
+      });
     });
   });
 
@@ -109,6 +153,7 @@ describe('AssessmentsReadController', () => {
       expect(mockAssessmentsService.getStatistics).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: ['teacher'] },
       );
       expect(result.average).toBe(75);
     });
@@ -121,6 +166,7 @@ describe('AssessmentsReadController', () => {
       expect(mockAssessmentsService.getStatistics).toHaveBeenCalledWith(
         'a1',
         '',
+        { userId: '', roles: [] },
       );
     });
   });
@@ -128,20 +174,34 @@ describe('AssessmentsReadController', () => {
   describe('findGrades', () => {
     it('should return grades for assessment', async () => {
       mockAssessmentsService.findGrades.mockResolvedValue([{ id: 'g1' }]);
-      const result = await controller.findGrades('a1', req);
+      const result = await controller.findGrades('a1', 50, 'cursor-2', req);
       expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: ['teacher'] },
+        50,
+        'cursor-2',
       );
       expect(result).toEqual([{ id: 'g1' }]);
     });
 
     it('falsy tenant', async () => {
       mockAssessmentsService.findGrades.mockResolvedValue([]);
-      await controller.findGrades('a1', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-      expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith('a1', '');
+      await controller.findGrades(
+        'a1',
+        100,
+        undefined as any,
+        {
+          user: { sub: '', tenant_id: '' },
+        } as any,
+      );
+      expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith(
+        'a1',
+        '',
+        { userId: '', roles: [] },
+        100,
+        undefined,
+      );
     });
   });
 });

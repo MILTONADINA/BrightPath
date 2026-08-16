@@ -6,6 +6,8 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  DefaultValuePipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +21,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
+const ASSESSMENT_READ_ROLES = [
+  UserRole.TEACHER,
+  UserRole.CLASS_TEACHER,
+  UserRole.ADMIN,
+  UserRole.HOD,
+  UserRole.PRINCIPAL,
+  UserRole.EXAM_OFFICER,
+];
+
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
 @Controller('assessments')
@@ -27,13 +38,7 @@ export class AssessmentsReadController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
 
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments with optional filters' })
   @ApiResponse({
     status: 200,
@@ -52,26 +57,28 @@ export class AssessmentsReadController {
     // Free-form assessment category (exam/quiz/homework…); the AssessmentsManager
     // Type dropdown forwards this and it filters assessments.type server-side.
     @Query('type') type: string,
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+    @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findAll(tenantId, {
-      classId,
-      termId,
-      subjectId,
-      status,
-      type,
-    });
+    return this.assessmentsService.findAll(
+      tenantId,
+      {
+        classId,
+        termId,
+        subjectId,
+        status,
+        type,
+        limit,
+        after,
+      },
+      this.caller(req),
+    );
   }
 
   @Get(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -81,17 +88,11 @@ export class AssessmentsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findOne(id, tenantId);
+    return this.assessmentsService.findOne(id, tenantId, this.caller(req));
   }
 
   @Get(':id/statistics')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get assessment statistics' })
   @ApiResponse({
     status: 200,
@@ -104,17 +105,15 @@ export class AssessmentsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.getStatistics(id, tenantId);
+    return this.assessmentsService.getStatistics(
+      id,
+      tenantId,
+      this.caller(req),
+    );
   }
 
   @Get(':id/grades')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @ApiResponse({
     status: 200,
@@ -124,9 +123,21 @@ export class AssessmentsReadController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   findGrades(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+    @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findGrades(id, tenantId);
+    return this.assessmentsService.findGrades(
+      id,
+      tenantId,
+      this.caller(req),
+      limit,
+      after,
+    );
+  }
+
+  private caller(req: AuthenticatedRequest) {
+    return { userId: req.user.sub, roles: req.userRoles ?? [] };
   }
 }

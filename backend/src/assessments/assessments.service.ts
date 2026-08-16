@@ -9,6 +9,12 @@ import {
   authorizeAssessmentCreate,
   dedupeOrCreateAssessment,
 } from './assessment-tenant-guard';
+import {
+  AssessmentReadCaller,
+  AssessmentReadFilters,
+  assertAssessmentReadable,
+  findReadableAssessments,
+} from './assessment-read.helper';
 
 const ASSESSMENT_INCLUDE = {
   classes: { select: { name: true } },
@@ -64,14 +70,12 @@ export class AssessmentsService {
 
   async findAll(
     tenantId: string,
-    filters?: {
-      classId?: string;
-      termId?: string;
-      subjectId?: string;
-      status?: string;
-      type?: string;
-    },
+    filters: AssessmentReadFilters = {},
+    caller?: AssessmentReadCaller,
   ) {
+    if (caller) {
+      return findReadableAssessments(this.prisma, tenantId, filters, caller);
+    }
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
 
     if (filters?.classId) where.class_section_id = filters.classId;
@@ -93,7 +97,10 @@ export class AssessmentsService {
     });
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, caller?: AssessmentReadCaller) {
+    if (caller) {
+      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
+    }
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
@@ -112,12 +119,28 @@ export class AssessmentsService {
 
   // ── Delegated to AssessmentsGradesService ──
 
-  getStatistics(assessmentId: string, tenantId: string) {
-    return this.gradesService.getStatistics(assessmentId, tenantId);
+  getStatistics(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.gradesService.getStatistics(assessmentId, tenantId, caller);
   }
 
-  findGrades(assessmentId: string, tenantId: string) {
-    return this.gradesService.findGrades(assessmentId, tenantId);
+  findGrades(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+    limit?: number,
+    after?: string,
+  ) {
+    return this.gradesService.findGrades(
+      assessmentId,
+      tenantId,
+      caller,
+      limit,
+      after,
+    );
   }
 
   update(

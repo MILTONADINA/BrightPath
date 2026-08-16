@@ -100,14 +100,29 @@ describe('AssessmentsController', () => {
     it('should delegate with filters', async () => {
       mockAssessmentsService.findAll.mockResolvedValue([]);
       // R: findAll gained a `type` filter arg (before req) for the Type dropdown.
-      await controller.findAll('c1', 't1', 's1', 'draft', 'exam', req);
-      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith('t1', {
-        classId: 'c1',
-        termId: 't1',
-        subjectId: 's1',
-        status: 'draft',
-        type: 'exam',
-      });
+      await controller.findAll(
+        'c1',
+        't1',
+        's1',
+        'draft',
+        'exam',
+        100,
+        undefined,
+        req,
+      );
+      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith(
+        't1',
+        {
+          classId: 'c1',
+          termId: 't1',
+          subjectId: 's1',
+          status: 'draft',
+          type: 'exam',
+          limit: 100,
+          after: undefined,
+        },
+        { userId: 'u1', roles: ['teacher'] },
+      );
     });
   });
 
@@ -233,6 +248,8 @@ describe('AssessmentsController', () => {
           undefined as any,
           undefined as any,
           undefined as any,
+          100,
+          undefined as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
       );
@@ -262,9 +279,14 @@ describe('AssessmentsController', () => {
   it('findGrades — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.findGrades('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.findGrades(
+          '00000000-0000-0000-0000-000000000001',
+          100,
+          undefined as any,
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+        ),
       );
     } catch (_) {}
   });

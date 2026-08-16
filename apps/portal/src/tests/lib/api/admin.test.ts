@@ -347,6 +347,9 @@ describe('admin API', () => {
       ],
     });
     const result = await fetchProgramsWithDetails('t1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
+      params: { organizationId: 't1' },
+    });
     expect(result[0].program_name).toBe('CS');
     expect(result[0].program_code).toBe('CS101');
     expect(result[0].program_type).toBe('undergraduate');
@@ -374,6 +377,7 @@ describe('admin API', () => {
       program_code: 'CS101',
       program_name: 'CS',
       program_type: 'undergraduate',
+      organization_id: 's1',
       duration_years: 4,
       credit_hours_required: 120,
     });

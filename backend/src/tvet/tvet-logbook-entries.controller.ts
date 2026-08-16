@@ -21,6 +21,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateLogbookEntriesDto } from './dto/tvet.dto';
 
+type RoleAwareRequest = Request & { authorizedRoles?: string[] };
+
 /**
  * TvetLogbookEntriesController — flat /tvet/logbook-entries route used by the
  * portal's AttachmentLogbooks page (attachment id travels in the body).
@@ -42,8 +44,17 @@ export class TvetLogbookEntriesController {
   @ApiResponse({ status: 404, description: 'Attachment not found for tenant' })
   createLogbookEntry(
     @Body() dto: CreateLogbookEntriesDto,
-    @Req() req: Request,
+    @Req() req: RoleAwareRequest,
   ) {
-    return this.logbook.createLogbookEntry(ownerContext(req), dto);
+    // RolesGuard may admit STUDENT while the caller also carries an unrelated
+    // staff-tier role. Ownership decisions must use only roles that authorized
+    // this route, or that unrelated role disables the student self-check.
+    return this.logbook.createLogbookEntry(
+      ownerContext({
+        user: req.user,
+        userRoles: req.authorizedRoles ?? req.userRoles,
+      }),
+      dto,
+    );
   }
 }

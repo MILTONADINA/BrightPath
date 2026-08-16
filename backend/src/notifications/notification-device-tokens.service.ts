@@ -9,8 +9,8 @@ import { DevicePlatform } from './dto/device-token.dto';
 // retained). The push service injects this for fan-out + invalid
 // token cleanup.
 //
-// register/remove are ATOMIC single-statement $executeRaw UPDATEs that
-// recompute the `settings.tokens` JSON array in SQL. The previous
+// register serializes ownership transfer with a token advisory lock; each
+// JSON-array mutation is an atomic $executeRaw UPDATE. The previous
 // read-modify-write (findFirst whole column -> mutate in JS -> update whole
 // column) lost updates when two devices of the same user registered
 // concurrently: each read the same array, appended its own token, and wrote
@@ -40,19 +40,12 @@ export class NotificationDeviceTokensService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!profile?.tenant_id) {
+    const tenantId = profile?.tenant_id;
+    if (!tenantId) {
       throw new ForbiddenException(
         'A tenant-scoped user profile is required to register a device token',
       );
     }
-    // R69: an FCM token is bound to ONE physical device. On a shared family
-    // phone, if the prior owner never unregistered (logout while offline /
-    // session-expiry / reinstall — the Flutter best-effort DELETE is swallowed
-    // offline), their set still holds the token, and a push targeted at them
-    // would be FCM-delivered to the device now used by whoever registers next —
-    // leaking another family's child PII. Transfer ownership: evict the token
-    // from every OTHER user's set before (re)binding it to this user.
-    await this.evictTokenFromOtherUsers(token, settingCategory);
     const registeredAt = new Date().toISOString();
     const newElement = JSON.stringify({
       token,
@@ -63,46 +56,40 @@ export class NotificationDeviceTokensService {
     // value — drop any element whose token = the new token, append the new
     // element last, keep the newest MAX_DEVICE_TOKENS (highest ordinal). No
     // whole-column read-modify-write, so concurrent registrations don't clobber.
-    const affected = await this.prisma.$executeRaw(Prisma.sql`
-      UPDATE tenant_settings
-      SET settings = jsonb_set(
-            COALESCE(settings, '{}'::jsonb),
-            '{tokens}'::text[],
-            (
-              SELECT COALESCE(jsonb_agg(elem ORDER BY ord ASC), '[]'::jsonb)
-              FROM (
-                SELECT elem, ord
-                FROM (
-                  SELECT e.value AS elem, e.ordinality AS ord
-                  FROM jsonb_array_elements(
-                         COALESCE(settings->'tokens', '[]'::jsonb)
-                       ) WITH ORDINALITY AS e(value, ordinality)
-                  WHERE e.value->>'token' IS DISTINCT FROM ${token}
-                  UNION ALL
-                  SELECT ${newElement}::jsonb, 9223372036854775807::bigint
-                ) merged
-                ORDER BY ord DESC
-                LIMIT ${MAX_DEVICE_TOKENS}
-              ) capped
-            ),
-            true
-          ),
+    // Serialize every transfer for this physical token, then evict + bind in
+    // one transaction. Without the token lock, evict-A/evict-B/bind-A/bind-B
+    // can leave the same FCM token owned by two accounts.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`
+        SELECT pg_advisory_xact_lock(hashtextextended(${token}, 0))
+      `);
+      await this.evictTokenFromOtherUsers(tx, token, settingCategory);
+      const affected = await tx.$executeRaw(Prisma.sql`
+        UPDATE tenant_settings
+        SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{tokens}'::text[],
+          (SELECT COALESCE(jsonb_agg(elem ORDER BY ord ASC), '[]'::jsonb)
+           FROM (SELECT elem, ord FROM (
+             SELECT e.value AS elem, e.ordinality AS ord
+             FROM jsonb_array_elements(COALESCE(settings->'tokens', '[]'::jsonb))
+               WITH ORDINALITY AS e(value, ordinality)
+             WHERE e.value->>'token' IS DISTINCT FROM ${token}
+             UNION ALL SELECT ${newElement}::jsonb, 9223372036854775807::bigint
+           ) merged ORDER BY ord DESC LIMIT ${MAX_DEVICE_TOKENS}) capped), true),
           updated_at = now()
-      WHERE setting_category = ${settingCategory}
-    `);
-    if (affected === 0) {
-      // Row does not exist yet — create it. (Preserves the original create
-      // path; first-registration is not the concurrent-clobber case.)
-      await this.prisma.tenant_settings.create({
-        data: {
-          tenant_id: profile.tenant_id,
-          setting_category: settingCategory,
-          settings: {
-            tokens: [{ token, platform, registered_at: registeredAt }],
+        WHERE setting_category = ${settingCategory}
+      `);
+      if (affected === 0) {
+        await tx.tenant_settings.create({
+          data: {
+            tenant_id: tenantId,
+            setting_category: settingCategory,
+            settings: {
+              tokens: [{ token, platform, registered_at: registeredAt }],
+            },
           },
-        },
-      });
-    }
+        });
+      }
+    });
     this.logger.log(`Device token registered for user ${userId} (${platform})`);
   }
 
@@ -112,10 +99,11 @@ export class NotificationDeviceTokensService {
    * filter against the current column value — no read-modify-write clobber.
    */
   private async evictTokenFromOtherUsers(
+    tx: Prisma.TransactionClient,
     token: string,
     ownCategory: string,
   ): Promise<void> {
-    await this.prisma.$executeRaw(Prisma.sql`
+    await tx.$executeRaw(Prisma.sql`
       UPDATE tenant_settings
       SET settings = jsonb_set(
             COALESCE(settings, '{}'::jsonb),

@@ -59,8 +59,15 @@ export async function claimInvitation(
   invitation: ClaimableInvitation,
   token: string,
   acceptedAt: Date,
-): Promise<{ organizationId: string | null; role: string }> {
-  const role = normalizeCustomInvitationRole(invitation.role);
+): Promise<{
+  organizationId: string | null;
+  role: string;
+  provisionsPrincipal: boolean;
+}> {
+  const identityRole = normalizeCustomInvitationRole(invitation.role);
+  const normalizedRole = normalizeRole(invitation.role);
+  const provisionsPrincipal = normalizedRole === APP_ROLES.PRINCIPAL;
+  const role = identityRole ?? (provisionsPrincipal ? normalizedRole : null);
   if (!role) {
     throw new InvitationAcceptanceGuardError(DOMAIN_ONBOARDING_REQUIRED);
   }
@@ -81,5 +88,6 @@ export async function claimInvitation(
   return {
     organizationId: await validateInvitationOrganization(tx, invitation),
     role,
+    provisionsPrincipal,
   };
 }

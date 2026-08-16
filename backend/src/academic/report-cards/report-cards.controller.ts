@@ -29,6 +29,8 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../../entitlements/feature-entitlement.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { assertReportCardClassAccess } from './report-card-class-authz.helper';
 
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
@@ -38,6 +40,7 @@ export class ReportCardsController {
   constructor(
     private readonly reportCardsService: ReportCardsService,
     private readonly queueService: QueueService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get('student/:studentId')
@@ -112,6 +115,14 @@ export class ReportCardsController {
   ) {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
+
+    await assertReportCardClassAccess(
+      this.prisma,
+      tenantId,
+      classId,
+      userId,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
 
     // For bulk reports, offload to queue via QueueService
     const job = await this.queueService.generateBulkReportCards({

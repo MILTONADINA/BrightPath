@@ -39,7 +39,12 @@ describe('JobResultController', () => {
     await expect(controller.getResult(tagged.jobId, request)).resolves.toBe(
       tagged,
     );
-    expect(getReportResult).toHaveBeenCalledWith(tagged.jobId, 'tenant-r101');
+    expect(getReportResult).toHaveBeenCalledWith(
+      tagged.jobId,
+      'tenant-r101',
+      'user-r101',
+      [APP_ROLES.TEACHER],
+    );
   });
 
   it('propagates retrieval failures instead of fabricating an empty result', async () => {

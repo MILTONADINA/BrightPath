@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  PrincipalApprovalScope,
+  resolvePrincipalApprovalScope,
+  schoolScopeMissing,
+} from './principal-approval-scope.helper';
 
 /** Aggregated pending-approval counts surfaced on the principal dashboard. */
 export interface PendingApprovalsCounts {
@@ -30,11 +35,17 @@ export class PrincipalApprovalsService {
   }
 
   /** Count assessments awaiting principal sign-off (pending/submitted/draft). */
-  async assessmentsCount(tenantId: string): Promise<{ count: number }> {
+  async assessmentsCount(
+    tenantId: string,
+    organizationId?: string | null,
+  ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.assessments.count({
       where: {
         tenant_id: tenantId,
+        ...(organizationId
+          ? { classes: { is: { organization_id: organizationId } } }
+          : {}),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -52,25 +63,74 @@ export class PrincipalApprovalsService {
   }
 
   /** Count pending staff leave requests for the tenant. */
-  async leaveRequestsCount(tenantId: string): Promise<{ count: number }> {
+  async leaveRequestsCount(
+    tenantId: string,
+    organizationId?: string | null,
+  ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.staff_leave_requests.count({
-      where: { tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: tenantId,
+        status: 'pending',
+        ...(organizationId
+          ? { staff: { is: { organization_id: organizationId } } }
+          : {}),
+      },
     });
     return { count };
   }
 
   /** Combined counts used by the dashboard's single-call path. */
-  async counts(tenantId: string): Promise<PendingApprovalsCounts> {
+  async counts(
+    tenantId: string,
+    organizationId?: string | null,
+  ): Promise<PendingApprovalsCounts> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
     const [assessments, leaveRequests] = await Promise.all([
-      this.assessmentsCount(tenantId),
-      this.leaveRequestsCount(tenantId),
+      this.assessmentsCount(tenantId, organizationId),
+      this.leaveRequestsCount(tenantId, organizationId),
     ]);
     return {
       assessments: assessments.count,
       expenses: this.expensesCount(tenantId).count,
       leaveRequests: leaveRequests.count,
     };
+  }
+
+  private async callerScope(
+    userId: string,
+  ): Promise<PrincipalApprovalScope | null> {
+    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
+    return !scope || schoolScopeMissing(scope) ? null : scope;
+  }
+
+  async countsForUser(userId: string): Promise<PendingApprovalsCounts> {
+    const scope = await this.callerScope(userId);
+    return scope
+      ? this.counts(
+          scope.tenantId,
+          scope.tenantWide ? null : scope.organizationId,
+        )
+      : { assessments: 0, expenses: 0, leaveRequests: 0 };
+  }
+
+  async assessmentsCountForUser(userId: string): Promise<{ count: number }> {
+    const scope = await this.callerScope(userId);
+    return scope
+      ? this.assessmentsCount(
+          scope.tenantId,
+          scope.tenantWide ? null : scope.organizationId,
+        )
+      : { count: 0 };
+  }
+
+  async leaveRequestsCountForUser(userId: string): Promise<{ count: number }> {
+    const scope = await this.callerScope(userId);
+    return scope
+      ? this.leaveRequestsCount(
+          scope.tenantId,
+          scope.tenantWide ? null : scope.organizationId,
+        )
+      : { count: 0 };
   }
 }

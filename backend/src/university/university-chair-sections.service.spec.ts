@@ -8,6 +8,8 @@ describe('UniversityChairSectionsService', () => {
 
   const mockPrismaService = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    user_roles: { findFirst: jest.fn() },
     university_courses: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     course_sections: {
@@ -121,7 +123,12 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.course_sections.findFirst.mockResolvedValue({
         id: 'sec-1',
       });
-      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'inst-1' });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-inst-1',
+      });
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        id: 'role-1',
+      });
       mockPrismaService.course_sections.update.mockResolvedValue({
         id: 'sec-1',
         instructor_id: 'inst-1',
@@ -158,7 +165,7 @@ describe('UniversityChairSectionsService', () => {
         id: 'sec-1',
       });
       // Instructor UUID resolves to a row outside the caller tenant.
-      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
         service.updateSection(USER, 'sec-1', {
@@ -166,8 +173,13 @@ describe('UniversityChairSectionsService', () => {
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
 
-      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-user', tenant_id: TENANT },
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'foreign-user',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
         select: { id: true },
       });
       expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
@@ -190,8 +202,26 @@ describe('UniversityChairSectionsService', () => {
       });
 
       expect(result.status).toBe('closed');
-      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.course_sections.update).toHaveBeenCalled();
+    });
+
+    it('rejects a live non-teaching staff profile as instructor', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue({
+        id: 'sec-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-parent',
+      });
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateSection(USER, 'sec-1', { instructor_id: 'parent-user' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
     });
   });
 });

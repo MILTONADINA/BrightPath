@@ -15,7 +15,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
@@ -26,19 +25,28 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateVehicleDto, UpdateVehicleDto } from './dto/transport.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  assignedTransportIds,
+  assertAssignedTransportId,
+  requiresDriverAssignment,
+} from './transport-driver-scope.helper';
+
+type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportController {
-  constructor(private readonly transportService: TransportService) {}
+  constructor(
+    private readonly transportService: TransportService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  // ========== VEHICLES ==========
   @Post('vehicles')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a vehicle' })
-  @ApiResponse({ status: 201, description: 'Vehicle created' })
   createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
@@ -49,7 +57,13 @@ export class TransportController {
   }
 
   @Get('vehicles')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.TRANSPORT_OFFICER,
+    UserRole.DRIVER,
+  )
   @ApiOperation({ summary: 'List all vehicles' })
   @ApiQuery({
     name: 'serviceDue',
@@ -57,16 +71,25 @@ export class TransportController {
     enum: ['true', 'false'],
     description: 'Only vehicles whose next service date has arrived or passed',
   })
-  @ApiResponse({ status: 200, description: 'List of vehicles' })
-  findAllVehicles(
-    @Req() req: Request,
+  async findAllVehicles(
+    @Req() req: RoleAwareRequest,
     @Query('status') status?: string,
     @Query('search') search?: string,
     @Query('serviceDue') serviceDue?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    // The portal's "vehicles due service" view sends ?serviceDue=true; before it
-    // was declared here it was dropped and the endpoint returned the whole fleet.
+    if (requiresDriverAssignment(req.authorizedRoles)) {
+      const { vehicleIds } = await assignedTransportIds(
+        this.prisma,
+        req.user?.sub ?? '',
+        tenantId,
+      );
+      return Promise.all(
+        vehicleIds.map((id) =>
+          this.transportService.findVehicleById(id, tenantId),
+        ),
+      );
+    }
     return this.transportService.findAllVehicles(tenantId, {
       status,
       search,
@@ -75,12 +98,29 @@ export class TransportController {
   }
 
   @Get('vehicles/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.TRANSPORT_OFFICER,
+    UserRole.DRIVER,
+  )
   @ApiOperation({ summary: 'Get vehicle by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Vehicle details' })
-  findVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  async findVehicle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleAwareRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
+    if (requiresDriverAssignment(req.authorizedRoles)) {
+      await assertAssignedTransportId(
+        this.prisma,
+        req.user?.sub ?? '',
+        tenantId,
+        'vehicle',
+        id,
+      );
+    }
     return this.transportService.findVehicleById(id, tenantId);
   }
 
@@ -88,7 +128,6 @@ export class TransportController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a vehicle' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Vehicle updated' })
   updateVehicle(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateVehicleDto,
@@ -102,7 +141,6 @@ export class TransportController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a vehicle' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Vehicle deleted' })
   deleteVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.transportService.deleteVehicle(id, tenantId);

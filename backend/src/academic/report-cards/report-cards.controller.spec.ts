@@ -13,9 +13,24 @@ import {
   FeatureEntitlementGuard,
   REQUIRED_ENTITLEMENT_KEY,
 } from '../../entitlements/feature-entitlement.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { APP_ROLES } from '../../auth/app-roles';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
+  const prisma = {
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'c1',
+        class_id: 'parent-c1',
+        class_teacher_id: null,
+      }),
+    },
+    staff: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    timetable_entries: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -23,6 +38,7 @@ describe('ReportCardsController', () => {
       providers: [
         { provide: ReportCardsService, useValue: {} },
         { provide: QueueService, useValue: {} },
+        { provide: PrismaService, useValue: prisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -66,6 +82,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: mockSvc },
           { provide: QueueService, useValue: mockQueue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -78,12 +95,61 @@ describe('ReportCardsController', () => {
         .useValue({ canActivate: () => true })
         .compile();
       const ctrl = mod.get(ReportCardsController);
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        authorizedRoles: [APP_ROLES.ADMIN],
+      };
       const result = await ctrl.generateBulkReportCards('c1', 'term-1', req);
       expect(result).toEqual({
         message: 'Bulk report generation started',
         jobId: 'job-1',
       });
+    });
+
+    it('denies an unassigned teacher before enqueueing', async () => {
+      const queue = { generateBulkReportCards: jest.fn() };
+      const localPrisma = {
+        ...prisma,
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'foreign-section',
+            class_id: 'parent-class',
+            class_teacher_id: null,
+          }),
+        },
+        staff: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff-other' }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: {} },
+          { provide: QueueService, useValue: queue },
+          { provide: PrismaService, useValue: localPrisma },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+
+      await expect(
+        ctrl.generateBulkReportCards('foreign-section', 'term-1', {
+          user: { sub: 'teacher-other', tenant_id: 't1' },
+          authorizedRoles: [APP_ROLES.TEACHER],
+        }),
+      ).rejects.toThrow('classes you teach');
+      expect(queue.generateBulkReportCards).not.toHaveBeenCalled();
     });
   });
 
@@ -99,6 +165,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: mockSvc },
           { provide: QueueService, useValue: mockQueue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -189,6 +256,7 @@ describe('ReportCardsController', () => {
     const setUser = {
       canActivate: (ctx: ExecutionContext) => {
         ctx.switchToHttp().getRequest().user = { sub: 'u1', tenant_id: 't1' };
+        ctx.switchToHttp().getRequest().authorizedRoles = [APP_ROLES.ADMIN];
         return true;
       },
     };
@@ -199,6 +267,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: svc },
           { provide: QueueService, useValue: queue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)

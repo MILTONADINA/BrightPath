@@ -39,6 +39,7 @@ export class TvetUnitInstructorController {
     UserRole.TVET_PRINCIPAL,
     UserRole.TVET_DEPUTY,
     UserRole.HOD,
+    UserRole.HOD_TVET,
   )
   @ApiOperation({ summary: 'Assign an instructor to a competency unit' })
   @ApiResponse({ status: 201, description: 'Instructor assigned' })

@@ -8,6 +8,7 @@ import {
 } from './invitation-preview.helper';
 import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
 import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
+import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -28,7 +29,6 @@ export class OnboardingInvitationAcceptanceService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Look up a pending invitation by its token. Public — pre-auth. */
   async getInvitationByToken(token: string) {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
@@ -46,7 +46,6 @@ export class OnboardingInvitationAcceptanceService {
     }
   }
 
-  /** Accept an invitation by token and authenticated user. */
   // envelope: intentional 200 — the portal accept-invitation flow branches
   // on the body (setup.ts acceptInvitation: `if (data.error) throw ...`),
   // not the HTTP status; switching these negative outcomes to thrown 4xx
@@ -86,13 +85,16 @@ export class OnboardingInvitationAcceptanceService {
 
       const accepted = await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
-        const { organizationId, role: acceptedRole } =
-          await acceptanceGuard.claimInvitation(
-            tx,
-            invitation,
-            dto.invitationToken,
-            acceptedAt,
-          );
+        const {
+          organizationId,
+          role: acceptedRole,
+          provisionsPrincipal,
+        } = await acceptanceGuard.claimInvitation(
+          tx,
+          invitation,
+          dto.invitationToken,
+          acceptedAt,
+        );
 
         // This deliberately reads the caller's own globally-unique profile id
         // without tenant scope so an existing foreign tenant is detected rather
@@ -144,6 +146,21 @@ export class OnboardingInvitationAcceptanceService {
             data: { id: user.sub, ...profileData },
           });
         }
+        let staffId: string | null = null;
+        if (provisionsPrincipal) {
+          if (!organizationId) {
+            throw new acceptanceGuard.InvitationAcceptanceGuardError(
+              acceptanceGuard.INVALID_ORGANIZATION,
+            );
+          }
+          staffId = await provisionInvitedPrincipal(
+            tx,
+            invitation,
+            user.sub,
+            organizationId,
+            acceptedAt,
+          );
+        }
         await tx.user_roles.create({
           data: {
             user_id: user.sub,
@@ -157,7 +174,7 @@ export class OnboardingInvitationAcceptanceService {
             role: acceptedRole,
           },
         });
-        return { acceptedRole, organizationId, auditUserId };
+        return { acceptedRole, organizationId, auditUserId, staffId };
       });
 
       await recordInvitationAcceptanceAudit(this.prisma, this.logger, {

@@ -10,6 +10,8 @@ import {
   assertReportDeliveryResult,
   ReportDeliveryResult,
 } from './report-delivery-result';
+import { AppRole } from '../auth/app-roles';
+import { assertReportCardClassAccess } from '../academic/report-cards/report-card-class-authz.helper';
 
 export interface ReportJobResult {
   jobId: string;
@@ -25,6 +27,14 @@ function persistedResult(payload: unknown): unknown {
   return (payload as Record<string, unknown>).result;
 }
 
+function persistedClassId(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return null;
+  }
+  const value = (payload as Record<string, unknown>).classId;
+  return typeof value === 'string' ? value : null;
+}
+
 @Injectable()
 export class JobResultService {
   constructor(private readonly prisma: PrismaService) {}
@@ -32,9 +42,11 @@ export class JobResultService {
   async getReportResult(
     jobId: string,
     tenantId?: string | null,
+    userId?: string | null,
+    roles: AppRole[] = [],
   ): Promise<ReportJobResult> {
-    if (!tenantId) {
-      throw new ForbiddenException('A tenant context is required');
+    if (!tenantId || !userId) {
+      throw new ForbiddenException('A tenant-scoped caller is required');
     }
 
     const row = await this.prisma.job_queue.findFirst({
@@ -47,6 +59,19 @@ export class JobResultService {
       select: { id: true, status: true, payload: true, last_error: true },
     });
     if (!row) throw new NotFoundException('Report job not found');
+    const classId = persistedClassId(row.payload);
+    if (!classId) {
+      throw new InternalServerErrorException(
+        'Report job is missing its class authorization scope',
+      );
+    }
+    await assertReportCardClassAccess(
+      this.prisma,
+      tenantId,
+      classId,
+      userId,
+      roles,
+    );
 
     if (row.status !== 'completed') {
       return {

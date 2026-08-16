@@ -77,6 +77,7 @@ describe('NotificationService', () => {
     // Atomic device-token register/remove issue a single $executeRaw UPDATE
     // (no whole-column read-modify-write). Default: 1 row affected (row exists).
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
 
   const mockQueueService = {
@@ -90,6 +91,11 @@ describe('NotificationService', () => {
 
   beforeEach(async () => {
     mockPrismaService.$executeRaw.mockResolvedValue(1);
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
+    mockPrismaService.$transaction.mockImplementation(
+      async (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    );
     mockPrismaService.profiles.findUnique.mockResolvedValue({
       tenant_id: 'tenant-1',
     });
@@ -436,8 +442,9 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
-      // Two atomic statements (cross-user eviction + own-user append); NEVER the
-      // whole-column update() the pre-fix read-modify-write used.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      // Eviction and bind both execute through the transaction client.
       expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
@@ -453,6 +460,34 @@ describe('NotificationService', () => {
             v.includes('"platform":"ios"'),
         ),
       ).toBe(true);
+    });
+
+    it('keeps the token lock, eviction, and bind in the same transaction', async () => {
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        tenant_settings: { create: jest.fn() },
+      };
+      mockPrismaService.$transaction.mockImplementationOnce(async (callback) =>
+        callback(tx as any),
+      );
+
+      await service.registerDeviceToken(
+        'user-transfer',
+        'physical-token',
+        'ios',
+      );
+
+      expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+      const lockValues = (
+        tx.$queryRaw.mock.calls[0][0] as { values: unknown[] }
+      ).values;
+      expect(lockValues).toContain('physical-token');
+      expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.$executeRaw.mock.invocationCallOrder[0],
+      );
     });
 
     it('should create new record when the row does not exist (0 rows affected)', async () => {
@@ -554,8 +589,9 @@ describe('NotificationService', () => {
         service.registerDeviceToken('user-1', 'device-B', 'android'),
       ]);
 
-      // R69: each concurrent register = an eviction + an atomic append (2 each,
-      // 4 total); still no whole-column read-modify-write update().
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      // Each register performs eviction + bind inside its token-locked tx.
       expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
       // No lost-update-prone read-modify-write: no whole-column findFirst read
       // feeding an update(), and no update() at all on this path.

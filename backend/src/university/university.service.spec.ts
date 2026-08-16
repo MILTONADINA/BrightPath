@@ -239,7 +239,12 @@ describe('UniversityService', () => {
         NotFoundException,
       );
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'dean-1', tenant_id: TENANT },
+        where: {
+          id: 'dean-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
         select: { id: true },
       });
       expect(mockPrismaService.faculties.create).not.toHaveBeenCalled();
@@ -381,7 +386,12 @@ describe('UniversityService', () => {
         service.updateFaculty(TENANT, ID, { dean_id: 'foreign-dean' }),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-dean', tenant_id: TENANT },
+        where: {
+          id: 'foreign-dean',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
         select: { id: true },
       });
       expect(mockPrismaService.faculties.update).not.toHaveBeenCalled();

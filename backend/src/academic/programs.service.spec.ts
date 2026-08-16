@@ -20,6 +20,7 @@ describe('ProgramsService', () => {
     },
     organizations: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     student_program_enrollments: {
       count: jest.fn(),
@@ -62,16 +63,19 @@ describe('ProgramsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.programs.create.mockResolvedValue({ id: 'prog-1' });
 
       await service.create('user-1', { program_name: 'BSc CS' } as any);
 
-      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
-      );
+      expect(mockPrismaService.organizations.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_active: true },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: 2,
+      });
     });
 
     it('should use an explicit in-tenant organization_id when provided', async () => {
@@ -133,27 +137,66 @@ describe('ProgramsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
 
       await expect(
         service.create('user-1', { program_name: 'BSc CS' } as any),
       ).rejects.toThrow('Organization ID is required');
     });
-  });
 
-  describe('findAll', () => {
-    it('should return programs scoped by tenant', async () => {
+    it('requires an explicit organization when multiple are eligible', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.programs.findMany.mockResolvedValue([{ id: 'prog-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-school-a-tag' },
+        { id: 'org-school-b-tag' },
+      ]);
 
-      const result = await service.findAll('user-1');
+      await expect(
+        service.create('user-1', { program_name: 'Shared name' } as any),
+      ).rejects.toThrow('multiple organizations');
+      expect(mockPrismaService.programs.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAll', () => {
+    it('returns only programs scoped by tenant and requested organization', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-school-a-tag',
+      });
+      mockPrismaService.programs.findMany.mockResolvedValue([
+        { id: 'program-school-a-tag' },
+      ]);
+
+      const result = await service.findAll('user-1', 'org-school-a-tag');
 
       expect(result).toHaveLength(1);
       expect(mockPrismaService.programs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-school-a-tag',
+          },
+        }),
       );
+    });
+
+    it('does not silently list tenant-wide programs when multiple schools exist', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-a' },
+        { id: 'org-b' },
+      ]);
+      await expect(service.findAll('user-1')).rejects.toThrow(
+        'multiple organizations',
+      );
+      expect(mockPrismaService.programs.findMany).not.toHaveBeenCalled();
     });
 
     it('should throw when user has no tenant', async () => {

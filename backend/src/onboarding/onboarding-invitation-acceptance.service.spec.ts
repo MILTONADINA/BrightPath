@@ -14,6 +14,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       create: jest.fn(),
     },
     public_users: { findUnique: jest.fn(), create: jest.fn() },
+    staff: { create: jest.fn() },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
@@ -54,6 +55,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
     mockPrisma.public_users.findUnique.mockResolvedValue(null);
     mockPrisma.public_users.create.mockResolvedValue({});
     mockPrisma.user_roles.create.mockResolvedValue({});
+    mockPrisma.staff.create.mockResolvedValue({ id: 'staff-principal-tag' });
     mockPrisma.audit_logs.create.mockResolvedValue({});
   });
 
@@ -165,6 +167,43 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
       expect(mockPrisma.profiles.create).toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+    });
+
+    it('atomically provisions the staff row for a group-onboarding principal token', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        id: 'principal-invite-tag',
+        role: 'principal',
+        display_name: 'Principal Fixture Tag',
+        phone: '+254700000001',
+      });
+
+      await expect(
+        service.acceptInvitation(user, { invitationToken: 'tok' }),
+      ).resolves.toEqual({ success: true });
+
+      expect(mockPrisma.staff.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          organization_id: 's1',
+          user_id: 'u1',
+          profile_id: 'u1',
+          designation: 'Principal',
+          phone: '+254700000001',
+          employment_status: 'active',
+        }),
+        select: { id: true },
+      });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u1',
+          organization_id: 's1',
+          role: 'principal',
+        }),
+      });
+      expect(mockPrisma.staff.create.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrisma.user_roles.create.mock.invocationCallOrder[0],
+      );
     });
 
     it('creates the public user mirror before FK-bearing acceptance writes', async () => {

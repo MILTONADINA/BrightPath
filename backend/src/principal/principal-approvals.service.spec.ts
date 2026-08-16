@@ -7,6 +7,7 @@ describe('PrincipalApprovalsService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     assessments: { count: jest.fn() },
     staff_leave_requests: { count: jest.fn() },
   };
@@ -108,6 +109,65 @@ describe('PrincipalApprovalsService', () => {
         expenses: 0,
         leaveRequests: 5,
       });
+    });
+  });
+
+  describe('caller-scoped counts', () => {
+    it('counts only the principal’s server-bound organization', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-two-school-tag',
+        organization_id: 'school-a-tag',
+        school_id: null,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a-tag' },
+      ]);
+      mockPrisma.assessments.count.mockResolvedValue(2);
+      mockPrisma.staff_leave_requests.count.mockResolvedValue(3);
+
+      await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
+        assessments: 2,
+        expenses: 0,
+        leaveRequests: 3,
+      });
+      expect(mockPrisma.assessments.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-two-school-tag',
+          classes: { is: { organization_id: 'school-a-tag' } },
+          is_published: false,
+          status: { in: ['pending', 'submitted'] },
+        },
+      });
+      expect(mockPrisma.staff_leave_requests.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-two-school-tag',
+          status: 'pending',
+          staff: { is: { organization_id: 'school-a-tag' } },
+        },
+      });
+    });
+
+    it('preserves tenant-wide counts for a tenant owner', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-network-tag',
+        organization_id: 'school-a-tag',
+        school_id: null,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'owner', organization_id: null },
+      ]);
+      mockPrisma.assessments.count.mockResolvedValue(7);
+      mockPrisma.staff_leave_requests.count.mockResolvedValue(8);
+
+      const result = await service.countsForUser('owner-tag');
+
+      expect(result.assessments).toBe(7);
+      expect(
+        mockPrisma.assessments.count.mock.calls[0][0].where,
+      ).not.toHaveProperty('classes');
+      expect(
+        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where,
+      ).not.toHaveProperty('staff');
     });
   });
 });

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoProgramDependents } from './academic-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { resolveProgramOrganization } from './program-organization-scope.helper';
 
 @Injectable()
 export class ProgramsService {
@@ -24,29 +25,11 @@ export class ProgramsService {
       );
     }
 
-    // Get organization_id from the first organization in the tenant if not
-    // provided. R42-02: when the client DOES supply organization_id, validate it
-    // belongs to the caller's tenant (Prisma bypasses RLS) before the write —
-    // otherwise the program row references a foreign tenant's organization.
-    let organization_id = data.organization_id;
-    if (!organization_id) {
-      const org = await this.prisma.organizations.findFirst({
-        where: { tenant_id: user.tenant_id },
-        select: { id: true },
-      });
-      if (!org) {
-        throw new BadRequestException(
-          'Organization ID is required and could not be resolved.',
-        );
-      }
-      organization_id = org.id;
-    } else {
-      await assertOrganizationInTenant(
-        this.prisma,
-        user.tenant_id,
-        organization_id,
-      );
-    }
+    const organization_id = await resolveProgramOrganization(
+      this.prisma,
+      user.tenant_id,
+      data.organization_id,
+    );
 
     return this.prisma.programs.create({
       data: {
@@ -57,7 +40,7 @@ export class ProgramsService {
     });
   }
 
-  async findAll(userId: string) {
+  async findAll(userId: string, organizationId?: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -69,9 +52,15 @@ export class ProgramsService {
       );
     }
 
+    const effectiveOrganizationId = await resolveProgramOrganization(
+      this.prisma,
+      user.tenant_id,
+      organizationId,
+    );
     return this.prisma.programs.findMany({
       where: {
         tenant_id: user.tenant_id,
+        organization_id: effectiveOrganizationId,
       },
       orderBy: {
         program_name: 'asc',

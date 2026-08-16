@@ -242,13 +242,13 @@ describe('UsersController', () => {
 
     it('should validate password and terminate other sessions', async () => {
       const mockSecurity = (controller as any).securityService;
-      const result = await controller.markPasswordChanged(mockUser, {
-        newPassword: 'StrongP@ss1!',
-        currentSessionId: 'sess-1',
-      });
+      const result = await controller.markPasswordChanged(
+        { ...mockUser, sessionId: 'current-jwt-session' },
+        { newPassword: 'StrongP@ss1!' },
+      );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'sess-1');
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'current-jwt-session');
       expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
         'user-1',
         'StrongP@ss1!',
@@ -259,7 +259,7 @@ describe('UsersController', () => {
       expect(
         mockUsersService.updateForcedPassword.mock.invocationCallOrder[0],
       ).toBeLessThan(
-        mockSecurity.executeTerminateAllOtherSessions.mock
+        mockSecurity.executeTerminateAllOtherSessionsByToken.mock
           .invocationCallOrder[0],
       );
       expect(result).toEqual({ success: true });
@@ -316,20 +316,20 @@ describe('UsersController', () => {
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
     });
 
-    it('uses the ID-keyed filter when the client supplies a row id', async () => {
+    it('cannot preserve a caller-selected same-user session row', async () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {
           newPassword: 'StrongP@ss1!',
           currentSessionId: 'row-uuid-1',
-        },
+        } as any,
       );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'row-uuid-1');
-      expect(
         mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
       ).not.toHaveBeenCalled();
     });
 

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
 import { AdminTablesService } from './admin-tables.service';
@@ -7,6 +7,7 @@ import { MessageOptInsService } from './message-opt-ins.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 // F-017 dedup: ExamSlotsController was deleted (it shadowed the role-gated
 // ExamTimetableSlotsController) — its tests were removed here. The exam-slots
@@ -15,7 +16,10 @@ describe('ExamsMessages controllers', () => {
   let prefs: MessagePrefsController;
   let admin: AdminTablesController;
 
-  const adminTablesService = { getTable: jest.fn() };
+  const adminTablesService = {
+    getTable: jest.fn(),
+    getPlatformTenants: jest.fn(),
+  };
   const optInsService = { list: jest.fn(), upsert: jest.fn() };
   const prisma = {
     profiles: { findUnique: jest.fn() },
@@ -124,7 +128,26 @@ describe('ExamsMessages controllers', () => {
   });
 
   describe('AdminTablesController', () => {
-    it('delegates with the exact tenant admitted by RolesGuard', async () => {
+    it('admits the actual routed platform role and loads the redacted tenant registry', async () => {
+      adminTablesService.getPlatformTenants.mockResolvedValue({
+        rows: [{ id: 'tenant-tag', name: 'Tagged School' }],
+        total: 1,
+      });
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AdminTablesController.prototype.getTable,
+      );
+      expect(roles).toEqual([UserRole.PLATFORM_ADMIN]);
+
+      const result = await admin.getTable('tenants', {}, {
+        user: { sub: 'platform-user' },
+      } as never);
+      expect(result.rows).not.toHaveLength(0);
+      expect(adminTablesService.getPlatformTenants).toHaveBeenCalledWith({});
+      expect(result.rows[0]).toMatchObject({ name: 'Tagged School' });
+    });
+
+    it('preserves tenant scoping when a platform caller browses another table', async () => {
       adminTablesService.getTable.mockResolvedValue({ rows: [], total: 0 });
       const query = { page: 2, pageSize: 10 };
       const result = await admin.getTable('students', query, req);
@@ -134,6 +157,15 @@ describe('ExamsMessages controllers', () => {
         query,
       );
       expect(result).toEqual({ rows: [], total: 0 });
+    });
+
+    it('does not fabricate an empty global result without selected tenant context', async () => {
+      expect(() =>
+        admin.getTable('students', {}, {
+          user: { sub: 'platform-user' },
+        } as never),
+      ).toThrow(BadRequestException);
+      expect(adminTablesService.getTable).not.toHaveBeenCalled();
     });
   });
 });

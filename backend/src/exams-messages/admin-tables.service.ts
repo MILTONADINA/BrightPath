@@ -149,4 +149,32 @@ export class AdminTablesService {
 
     return { rows, total };
   }
+
+  async getPlatformTenants(
+    query: AdminTablesQueryDto,
+  ): Promise<AdminTableResponse> {
+    const page = query.page ?? 0;
+    const pageSize = query.pageSize ?? 25;
+    const [rows, total] = await Promise.all([
+      this.prisma.tenants.findMany({
+        skip: page * pageSize,
+        take: pageSize,
+        orderBy: this.parseSort(query.sort),
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          slug: true,
+          status: true,
+          country_code: true,
+          currency: true,
+          is_active: true,
+          created_at: true,
+          updated_at: true,
+        },
+      }),
+      this.prisma.tenants.count(),
+    ]);
+    return { rows, total };
+  }
 }

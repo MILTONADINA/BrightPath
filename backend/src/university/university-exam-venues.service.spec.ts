@@ -105,6 +105,15 @@ describe('UniversityExamVenuesService', () => {
       const result = await service.assignInvigilator(USER, dto);
 
       expect(result).toEqual({ id: 'i1' });
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'st1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
+        select: { id: true },
+      });
       expect(prisma.university_exam_invigilators.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: TENANT,

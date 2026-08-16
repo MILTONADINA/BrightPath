@@ -142,7 +142,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['manage_club', 'schedule_activity'],
   },
   driver: {
-    routes: ['/dashboard', '/transport/dashboard'],
+    routes: ['/dashboard', '/transport'],
     features: ['view_routes', 'view_schedule'],
     actions: ['view_route', 'report_issue'],
   },

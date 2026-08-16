@@ -186,4 +186,33 @@ describe('AdminTablesService', () => {
       tenant_id: 'tenant-a-authorized-tag',
     });
   });
+
+  it('returns a non-empty redacted global tenant registry for platform admins', async () => {
+    mockPrisma.tenants.findMany.mockResolvedValue([
+      { id: 'tenant-platform-tag', name: 'Platform Tenant Tag' },
+    ]);
+    mockPrisma.tenants.count.mockResolvedValue(1);
+
+    const result = await service.getPlatformTenants({ page: 1, pageSize: 10 });
+
+    expect(result.rows).not.toHaveLength(0);
+    expect(mockPrisma.tenants.findMany).toHaveBeenCalledWith({
+      skip: 10,
+      take: 10,
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        slug: true,
+        status: true,
+        country_code: true,
+        currency: true,
+        is_active: true,
+        created_at: true,
+        updated_at: true,
+      },
+    });
+    expect(result.rows[0]).toMatchObject({ name: 'Platform Tenant Tag' });
+  });
 });

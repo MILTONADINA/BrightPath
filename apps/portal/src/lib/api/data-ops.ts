@@ -108,6 +108,7 @@ export async function ensureProgramExists(schoolId: string, name: string): Promi
   );
   if (match) return match.id;
   const { data } = await backendApi.post<{ id: string } | null>('/academic/programs', {
+    organization_id: schoolId,
     program_name: target,
     program_code: deriveCode(target, 'PROG'),
     program_type: 'general',

@@ -5,10 +5,24 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JobResultService } from './job-result.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 describe('JobResultService', () => {
   const findFirst = jest.fn();
-  const prisma = { job_queue: { findFirst } };
+  const prisma = {
+    job_queue: { findFirst },
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'class-r101',
+        class_id: 'parent-class-r101',
+        class_teacher_id: null,
+      }),
+    },
+    staff: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    timetable_entries: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+  };
   let service: JobResultService;
 
   const manifest = {
@@ -28,6 +42,9 @@ describe('JobResultService', () => {
     service = new JobResultService(prisma as unknown as PrismaService);
   });
 
+  const getAsAdmin = (jobId: string, tenantId = 'tenant-r101') =>
+    service.getReportResult(jobId, tenantId, 'admin-r101', [APP_ROLES.ADMIN]);
+
   it('returns the tagged durable manifest for a completed tenant job', async () => {
     findFirst.mockResolvedValue({
       id: 'job-r101',
@@ -36,9 +53,7 @@ describe('JobResultService', () => {
       last_error: null,
     });
 
-    await expect(
-      service.getReportResult('job-r101', 'tenant-r101'),
-    ).resolves.toEqual({
+    await expect(getAsAdmin('job-r101')).resolves.toEqual({
       jobId: 'job-r101',
       status: 'completed',
       result: manifest,
@@ -66,9 +81,7 @@ describe('JobResultService', () => {
         last_error: null,
       });
 
-      await expect(
-        service.getReportResult('job-r101', 'tenant-r101'),
-      ).resolves.toEqual({
+      await expect(getAsAdmin('job-r101')).resolves.toEqual({
         jobId: 'job-r101',
         status,
         result: null,
@@ -85,9 +98,7 @@ describe('JobResultService', () => {
       last_error: 'signer unavailable R101',
     });
 
-    await expect(
-      service.getReportResult('job-r101', 'tenant-r101'),
-    ).resolves.toEqual({
+    await expect(getAsAdmin('job-r101')).resolves.toEqual({
       jobId: 'job-r101',
       status: 'failed',
       result: null,
@@ -99,13 +110,14 @@ describe('JobResultService', () => {
     findFirst.mockResolvedValue({
       id: 'job-empty',
       status: 'completed',
-      payload: { result: { count: 0, urls: [], files: [] } },
+      payload: {
+        classId: 'class-r101',
+        result: { count: 0, urls: [], files: [] },
+      },
       last_error: null,
     });
 
-    await expect(
-      service.getReportResult('job-empty', 'tenant-r101'),
-    ).resolves.toMatchObject({
+    await expect(getAsAdmin('job-empty')).resolves.toMatchObject({
       status: 'completed',
       result: { count: 0, urls: [], files: [] },
     });
@@ -119,29 +131,69 @@ describe('JobResultService', () => {
       last_error: null,
     });
 
-    await expect(
-      service.getReportResult('job-broken', 'tenant-r101'),
-    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    await expect(getAsAdmin('job-broken')).rejects.toBeInstanceOf(
+      InternalServerErrorException,
+    );
   });
 
   it('keeps a truly missing tenant-scoped job as not found', async () => {
     findFirst.mockResolvedValue(null);
-    await expect(
-      service.getReportResult('missing-job', 'tenant-r101'),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(getAsAdmin('missing-job')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('denies a caller without tenant context before querying', async () => {
     await expect(
-      service.getReportResult('job-r101', null),
+      service.getReportResult('job-r101', null, 'admin-r101', [
+        APP_ROLES.ADMIN,
+      ]),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('propagates a database outage instead of returning an empty result', async () => {
     findFirst.mockRejectedValue(new Error('job DB unavailable R101'));
+    await expect(getAsAdmin('job-r101')).rejects.toThrow(
+      'job DB unavailable R101',
+    );
+  });
+
+  it('denies an unassigned teacher before returning signed URLs', async () => {
+    findFirst.mockResolvedValue({
+      id: 'job-r101',
+      status: 'completed',
+      payload: { classId: 'class-r101', result: manifest },
+      last_error: null,
+    });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-unassigned' });
+    prisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
+
     await expect(
-      service.getReportResult('job-r101', 'tenant-r101'),
-    ).rejects.toThrow('job DB unavailable R101');
+      service.getReportResult('job-r101', 'tenant-r101', 'teacher-other', [
+        APP_ROLES.TEACHER,
+      ]),
+    ).rejects.toThrow('classes you teach');
+  });
+
+  it('preserves result access for an assigned subject teacher', async () => {
+    findFirst.mockResolvedValue({
+      id: 'job-r101',
+      status: 'completed',
+      payload: { classId: 'class-r101', result: manifest },
+      last_error: null,
+    });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-subject' });
+    prisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });
+    prisma.timetable_entries.findFirst.mockResolvedValue(null);
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-tag' });
+
+    await expect(
+      service.getReportResult('job-r101', 'tenant-r101', 'teacher-subject', [
+        APP_ROLES.TEACHER,
+      ]),
+    ).resolves.toMatchObject({ status: 'completed', result: manifest });
   });
 });

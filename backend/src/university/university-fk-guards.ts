@@ -20,7 +20,12 @@ export async function assertDeanInTenant(
 ): Promise<void> {
   if (!deanId) return;
   const dean = await prisma.staff.findFirst({
-    where: { id: deanId, tenant_id: tenantId },
+    where: {
+      id: deanId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      employment_status: { in: ['active', 'probation', 'on_leave'] },
+    },
     select: { id: true },
   });
   if (!dean) throw new NotFoundException('Dean not found');
@@ -45,9 +50,33 @@ export async function assertInstructorInTenant(
   instructorId?: string | null,
 ): Promise<void> {
   if (!instructorId) return;
-  const instructor = await prisma.profiles.findFirst({
-    where: { id: instructorId, tenant_id: tenantId },
+  const instructor = await prisma.staff.findFirst({
+    where: {
+      user_id: instructorId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      employment_status: { in: ['active', 'probation', 'on_leave'] },
+    },
     select: { id: true },
   });
   if (!instructor) throw new NotFoundException('Instructor not found');
+  const teachingRole = await prisma.user_roles.findFirst({
+    where: {
+      user_id: instructorId,
+      tenant_id: tenantId,
+      role: {
+        in: [
+          'teacher',
+          'lecturer',
+          'professor',
+          'associate_professor',
+          'senior_lecturer',
+          'assistant_lecturer',
+          'tutorial_assistant',
+        ],
+      },
+    },
+    select: { id: true },
+  });
+  if (!teachingRole) throw new NotFoundException('Instructor not found');
 }

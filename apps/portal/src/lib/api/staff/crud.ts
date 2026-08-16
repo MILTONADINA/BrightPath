@@ -178,7 +178,8 @@ export async function updateStaff(id: string, input: UpdateStaffInput) {
 }
 
 export async function deleteStaff(id: string) {
-  return updateStaff(id, { employment_status: 'terminated', termination_date: new Date().toISOString() });
+  const { data } = await backendApi.delete(`/staff/${id}`);
+  return data;
 }
 
 // ============================================

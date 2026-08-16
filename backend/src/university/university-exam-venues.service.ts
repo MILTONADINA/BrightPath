@@ -68,7 +68,12 @@ export class UniversityExamVenuesService {
 
     // The staff member must belong to the caller's tenant.
     const staff = await this.prisma.staff.findFirst({
-      where: { id: dto.staff_id, tenant_id: tenantId },
+      where: {
+        id: dto.staff_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: { in: ['active', 'probation', 'on_leave'] },
+      },
       select: { id: true },
     });
     if (!staff) {

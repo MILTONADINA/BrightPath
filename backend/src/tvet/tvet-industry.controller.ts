@@ -43,14 +43,28 @@ export class TvetIndustryController {
 
   // ========== TRADES ==========
   @Get('trades')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.INDUSTRIAL_LIAISON,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'List trades' })
   getTrades(@Req() req: Request) {
     return this.tvetService.getTrades(req.user?.tenant_id ?? '');
   }
 
   @Get('trades/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.INDUSTRIAL_LIAISON,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'Get trade by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getTradeById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -58,14 +72,14 @@ export class TvetIndustryController {
   }
 
   @Post('trades')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Create a trade department' })
   createTrade(@Req() req: Request, @Body() dto: CreateTradeDto) {
     return this.tvetService.createTrade(req.user?.tenant_id ?? '', dto);
   }
 
   @Patch('trades/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Update a trade' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateTrade(
@@ -86,14 +100,28 @@ export class TvetIndustryController {
 
   // ========== INDUSTRY PARTNERS ==========
   @Get('partners')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.INDUSTRIAL_LIAISON,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'List industry partners' })
   getPartners(@Req() req: Request) {
     return this.tvetService.getPartners(req.user?.tenant_id ?? '');
   }
 
   @Get('partners/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.INDUSTRIAL_LIAISON,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'Get partner by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getPartnerById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -101,14 +129,24 @@ export class TvetIndustryController {
   }
 
   @Post('partners')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.INDUSTRIAL_LIAISON,
+  )
   @ApiOperation({ summary: 'Register an industry partner' })
   createPartner(@Req() req: Request, @Body() dto: CreatePartnerDto) {
     return this.tvetService.createPartner(req.user?.tenant_id ?? '', dto);
   }
 
   @Patch('partners/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.INDUSTRIAL_LIAISON,
+  )
   @ApiOperation({ summary: 'Update a partner' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updatePartner(
@@ -129,7 +167,14 @@ export class TvetIndustryController {
 
   // ========== PLACEMENTS ==========
   @Get('placements')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.INDUSTRIAL_LIAISON,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'List industrial-attachment placements' })
   getPlacements(@Req() req: Request, @Query() query: PlacementsQueryDto) {
     return this.tvetService.getPlacements(
@@ -140,7 +185,13 @@ export class TvetIndustryController {
 
   // ========== INSTRUCTOR WORKLOAD ==========
   @Get('instructors/workload')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.TEACHER,
+  )
   @ApiOperation({
     summary: 'Instructor workload (units & hours) by instructor',
   })

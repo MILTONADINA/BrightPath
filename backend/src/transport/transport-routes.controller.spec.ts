@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('TransportRoutesController', () => {
   let controller: TransportRoutesController;
@@ -22,6 +23,7 @@ describe('TransportRoutesController', () => {
   // client omits it (resolveTenantOrganizationId → organizations.findFirst).
   const mockPrisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+    driver_vehicle_assignments: { findMany: jest.fn() },
   };
 
   const mockReq = (
@@ -109,6 +111,46 @@ describe('TransportRoutesController', () => {
         { vehicleRegistration: undefined, active: undefined },
       );
     });
+
+    it('returns only a DRIVER caller’s assigned routes without a roster', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
+        { vehicle_id: 'vehicle-own', route_id: 'route-own-tag' },
+      ]);
+      mockTransportService.findRouteById.mockResolvedValue({
+        id: 'route-own-tag',
+      });
+      const driverReq = {
+        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      } as unknown as Request;
+
+      await expect(controller.findAllRoutes(driverReq)).resolves.toEqual([
+        { id: 'route-own-tag' },
+      ]);
+      expect(mockTransportService.findAllRoutes).not.toHaveBeenCalled();
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
+        'route-own-tag',
+        'tenant-1',
+        false,
+      );
+    });
+  });
+
+  it('declares TRANSPORT_OFFICER and DRIVER on route reads only', () => {
+    const readRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      TransportRoutesController.prototype.findAllRoutes,
+    );
+    const writeRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      TransportRoutesController.prototype.updateRoute,
+    );
+    expect(readRoles).toEqual(
+      expect.arrayContaining([UserRole.TRANSPORT_OFFICER, UserRole.DRIVER]),
+    );
+    expect(writeRoles).not.toContain(UserRole.DRIVER);
+    expect(writeRoles).not.toContain(UserRole.TRANSPORT_OFFICER);
   });
 
   describe('findRoute', () => {

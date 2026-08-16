@@ -12,13 +12,7 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -27,17 +21,22 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRouteDto, UpdateRouteDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import {
+  assignedTransportIds,
+  assertAssignedTransportId,
+  requiresDriverAssignment,
+} from './transport-driver-scope.helper';
 
-// Roles allowed to see a route's full student roster on GET /routes/:id. A
-// parent-only caller gets the route + stops without other families' children.
-const STAFF_ROSTER_ROLES = [
+type RoleAwareRequest = Request & { authorizedRoles?: string[] };
+
+const STAFF_ROSTER_ROLES = new Set([
   'admin',
   'school_admin',
   'principal',
   'owner',
   'teacher',
   'hod',
-];
+]);
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -49,17 +48,11 @@ export class TransportRoutesController {
     private readonly prisma: PrismaService,
   ) {}
 
-  // ========== ROUTES ==========
   @Post('routes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a transport route' })
-  @ApiResponse({ status: 201, description: 'Route created' })
   async createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // organization_id is server-derived from the caller's tenant when the client
-    // does not supply one (mirrors the tenant_id pattern). The service validates
-    // an explicitly-supplied org against the tenant.
     const organizationId =
       data.organization_id ??
       (await resolveTenantOrganizationId(this.prisma, tenantId));
@@ -71,15 +64,32 @@ export class TransportRoutesController {
   }
 
   @Get('routes')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'List all routes' })
-  @ApiResponse({ status: 200, description: 'List of routes' })
-  findAllRoutes(
-    @Req() req: Request,
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.TRANSPORT_OFFICER,
+    UserRole.DRIVER,
+  )
+  async findAllRoutes(
+    @Req() req: RoleAwareRequest,
     @Query('vehicleRegistration') vehicleRegistration?: string,
     @Query('active') active?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    if (requiresDriverAssignment(req.authorizedRoles)) {
+      const { routeIds } = await assignedTransportIds(
+        this.prisma,
+        req.user?.sub ?? '',
+        tenantId,
+      );
+      return Promise.all(
+        routeIds.map((id) =>
+          this.transportService.findRouteById(id, tenantId, false),
+        ),
+      );
+    }
     return this.transportService.findAllRoutes(tenantId, {
       vehicleRegistration,
       active: active === 'true' ? true : active === 'false' ? false : undefined,
@@ -87,23 +97,36 @@ export class TransportRoutesController {
   }
 
   @Get('routes/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get route by ID' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route details' })
-  findRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.TRANSPORT_OFFICER,
+    UserRole.DRIVER,
+  )
+  async findRoute(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleAwareRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
+    if (requiresDriverAssignment(req.authorizedRoles)) {
+      await assertAssignedTransportId(
+        this.prisma,
+        req.user?.sub ?? '',
+        tenantId,
+        'route',
+        id,
+      );
+    }
     const includeRoster = (req.userRoles ?? []).some((r) =>
-      STAFF_ROSTER_ROLES.includes(r),
+      STAFF_ROSTER_ROLES.has(r),
     );
     return this.transportService.findRouteById(id, tenantId, includeRoster);
   }
 
   @Patch('routes/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a route' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route updated' })
   updateRoute(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRouteDto,
@@ -115,9 +138,6 @@ export class TransportRoutesController {
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a route' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route deleted' })
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.transportService.deleteRoute(id, tenantId);

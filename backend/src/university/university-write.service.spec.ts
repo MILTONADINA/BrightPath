@@ -93,6 +93,15 @@ describe('UniversityWriteService', () => {
           lecturer_id: 'l-1',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'l-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
+        select: { id: true },
+      });
     });
 
     it('creates a tenant-scoped offering with defaults for optional fields', async () => {
@@ -146,6 +155,11 @@ describe('UniversityWriteService', () => {
           is_active: false,
         }),
       });
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
     });
   });
 
@@ -166,6 +180,15 @@ describe('UniversityWriteService', () => {
       await expect(
         service.createEnrollment(USER, enrollmentDto),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 's-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          current_status: { in: ['active', 'enrolled'] },
+        },
+        select: { id: true },
+      });
     });
 
     it('throws NotFound when the program is not in tenant', async () => {

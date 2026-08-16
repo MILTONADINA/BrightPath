@@ -175,13 +175,12 @@ describe('Staff API Service', () => {
   });
 
   describe('deleteStaff', () => {
-    it('soft-deletes by updating employment_status to terminated', async () => {
-      mockPatch.mockResolvedValueOnce({ data: { id: 's1', employment_status: 'terminated' } });
+    it('uses the identity-offboarding DELETE endpoint', async () => {
+      mockDelete.mockResolvedValueOnce({ data: { id: 's1', deleted_at: '2026-08-17' } });
       const result = await deleteStaff('s1');
-      expect(mockPatch).toHaveBeenCalledWith('/staff/s1', expect.objectContaining({
-        employment_status: 'terminated',
-      }));
-      expect(result).toEqual(expect.objectContaining({ employment_status: 'terminated' }));
+      expect(mockDelete).toHaveBeenCalledWith('/staff/s1');
+      expect(mockPatch).not.toHaveBeenCalled();
+      expect(result).toEqual(expect.objectContaining({ deleted_at: '2026-08-17' }));
     });
   });
 

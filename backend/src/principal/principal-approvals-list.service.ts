@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolvePrincipalApprovalScope,
+  schoolScopeMissing,
+} from './principal-approval-scope.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -54,11 +58,14 @@ export class PrincipalApprovalsListService {
 
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
+    if (!scope || schoolScopeMissing(scope)) return [];
     const rows = await this.prisma.assessments.findMany({
       where: {
-        tenant_id: tenantId,
+        tenant_id: scope.tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : { classes: { is: { organization_id: scope.organizationId! } } }),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -80,10 +87,16 @@ export class PrincipalApprovalsListService {
 
   /** Staff leave requests awaiting approval, with requester name. */
   async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
+    if (!scope || schoolScopeMissing(scope)) return [];
     const rows = await this.prisma.staff_leave_requests.findMany({
-      where: { tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: scope.tenantId,
+        status: 'pending',
+        ...(scope.tenantWide
+          ? {}
+          : { staff: { is: { organization_id: scope.organizationId! } } }),
+      },
       select: {
         id: true,
         start_date: true,

@@ -66,7 +66,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.approvals.counts(await this.tenant(req));
+    return this.approvals.countsForUser(req.user?.sub ?? '');
   }
 
   @Get('approvals/assessments/count')
@@ -81,7 +81,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.assessmentsCount(await this.tenant(req));
+    return this.approvals.assessmentsCountForUser(req.user?.sub ?? '');
   }
 
   @Get('approvals/expenses/count')
@@ -108,7 +108,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.leaveRequestsCount(await this.tenant(req));
+    return this.approvals.leaveRequestsCountForUser(req.user?.sub ?? '');
   }
 
   @Get('system-alerts')

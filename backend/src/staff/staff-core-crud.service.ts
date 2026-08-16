@@ -164,6 +164,11 @@ export class StaffCoreCrudService {
   }
 
   async update(id: string, tenantId: string, dto: UpdateStaffDto) {
+    if (dto.employment_status === 'terminated') {
+      throw new BadRequestException(
+        'Terminate staff through DELETE /staff/:id so identity access is revoked',
+      );
+    }
     const existing = await this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
     });

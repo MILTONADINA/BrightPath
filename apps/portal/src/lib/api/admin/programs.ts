@@ -51,8 +51,10 @@ interface ProgramResponse {
   created_at?: string;
 }
 
-export async function fetchProgramsWithDetails(_tenantId: string): Promise<ProgramDetail[]> {
-    const { data } = await backendApi.get<ProgramResponse[]>('/academic/programs');
+export async function fetchProgramsWithDetails(organizationId: string): Promise<ProgramDetail[]> {
+    const { data } = await backendApi.get<ProgramResponse[]>('/academic/programs', {
+      params: { organizationId },
+    });
     return data.map((p) => ({
         id: p.id,
         program_name: p.program_name || '',
@@ -83,7 +85,7 @@ export async function fetchProgramEnrollmentCounts(
  */
 export async function saveProgramWithDetails(
     _tenantId: string,
-    _schoolId: string,
+    schoolId: string,
     data: ProgramFormData,
     existingId?: string
 ): Promise<void> {
@@ -94,6 +96,7 @@ export async function saveProgramWithDetails(
     const durationYears = Number.parseFloat(data.duration_years);
     const creditHours = Number.parseInt(data.credit_hours_required, 10);
     const payload = {
+        organization_id: schoolId,
         program_code: data.program_code,
         program_name: data.program_name,
         program_type: data.program_type,

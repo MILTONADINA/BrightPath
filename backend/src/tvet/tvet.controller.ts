@@ -36,7 +36,7 @@ export class TvetController {
 
   // ========== COMPETENCY UNITS ==========
   @Post('competency-units')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Create a competency unit' })
   createCompetencyUnit(
     @Body() dto: CreateCompetencyUnitDto,
@@ -54,7 +54,13 @@ export class TvetController {
   }
 
   @Get('competency-units')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'List competency units' })
   findAllCompetencyUnits(
     @Req() req: Request,
@@ -67,7 +73,13 @@ export class TvetController {
   }
 
   @Get('competency-units/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.HOD_TVET,
+    UserRole.TEACHER,
+  )
   @ApiOperation({ summary: 'Get competency unit by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findCompetencyUnit(
@@ -81,7 +93,7 @@ export class TvetController {
   }
 
   @Patch('competency-units/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Update a competency unit' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateCompetencyUnit(

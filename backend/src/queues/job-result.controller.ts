@@ -31,6 +31,11 @@ export class JobResultController {
     @Param('jobId', ParseUUIDPipe) jobId: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<ReportJobResult> {
-    return this.resultService.getReportResult(jobId, req.user?.tenant_id);
+    return this.resultService.getReportResult(
+      jobId,
+      req.user?.tenant_id,
+      req.user?.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 }

@@ -9,6 +9,8 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -61,8 +63,20 @@ export class AcademicProgramsCoursesController {
   )
   @ApiOperation({ summary: 'List all programs for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of programs' })
-  findAllPrograms(@Request() req: Express.Request) {
-    return this.programsService.findAll(req.user!.sub);
+  findAllPrograms(
+    @Request() req: Express.Request,
+    @Query('organizationId') organizationId?: string,
+    @Query('schoolId') legacySchoolId?: string,
+  ) {
+    if (organizationId && legacySchoolId && organizationId !== legacySchoolId) {
+      throw new BadRequestException(
+        'organizationId and schoolId must identify the same organization',
+      );
+    }
+    return this.programsService.findAll(
+      req.user!.sub,
+      organizationId ?? legacySchoolId,
+    );
   }
 
   // Must be declared BEFORE `programs/:id` so the literal `enrollment-counts`

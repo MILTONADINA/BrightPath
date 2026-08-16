@@ -30,7 +30,7 @@ export class UniversityWriteService {
   }
 
   private async assertInTenant(
-    model: 'courses' | 'academic_years' | 'staff' | 'students' | 'programs',
+    model: 'courses' | 'academic_years' | 'programs',
     tenantId: string,
     id: string,
     label: string,
@@ -48,6 +48,36 @@ export class UniversityWriteService {
     if (!row) throw new NotFoundException(`${label} not found`);
   }
 
+  private async assertLiveStaff(
+    tenantId: string,
+    id: string,
+    label: string,
+  ): Promise<void> {
+    const row = await this.prisma.staff.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: { in: ['active', 'probation', 'on_leave'] },
+      },
+      select: { id: true },
+    });
+    if (!row) throw new NotFoundException(`${label} not found`);
+  }
+
+  private async assertLiveStudent(tenantId: string, id: string): Promise<void> {
+    const row = await this.prisma.students.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        current_status: { in: ['active', 'enrolled'] },
+      },
+      select: { id: true },
+    });
+    if (!row) throw new NotFoundException('Student not found');
+  }
+
   async createCourseOffering(userId: string, dto: CreateCourseOfferingDto) {
     const tenantId = await this.resolveTenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
@@ -59,7 +89,7 @@ export class UniversityWriteService {
       'Academic year',
     );
     if (dto.lecturer_id)
-      await this.assertInTenant('staff', tenantId, dto.lecturer_id, 'Lecturer');
+      await this.assertLiveStaff(tenantId, dto.lecturer_id, 'Lecturer');
     return this.prisma.course_offerings.create({
       data: {
         tenant_id: tenantId,
@@ -79,7 +109,7 @@ export class UniversityWriteService {
   async createEnrollment(userId: string, dto: CreateProgramEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
-    await this.assertInTenant('students', tenantId, dto.student_id, 'Student');
+    await this.assertLiveStudent(tenantId, dto.student_id);
     await this.assertInTenant('programs', tenantId, dto.program_id, 'Program');
     const registrationNumber = dto.registration_number.trim();
     const existing = await this.prisma.student_program_enrollments.findFirst({

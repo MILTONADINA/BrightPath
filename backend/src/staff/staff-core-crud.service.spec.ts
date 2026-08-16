@@ -458,21 +458,19 @@ describe('StaffCoreCrudService', () => {
       expect(data.date_of_joining).toBeUndefined();
     });
 
-    it('coerces ISO date strings to Date for the soft-delete (terminate) write', async () => {
+    it('rejects termination through generic PATCH so offboarding cannot be bypassed', async () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      prisma.staff.update.mockResolvedValue({ id: 'staff-1' });
 
-      await service.update('staff-1', 't-1', {
-        employment_status: 'terminated',
-        termination_date: '2026-06-16T00:00:00.000Z',
-      });
-
-      const data = prisma.staff.update.mock.calls[0][0].data;
-      expect(data.employment_status).toBe('terminated');
-      expect(data.termination_date).toBeInstanceOf(Date);
-      expect((data.termination_date as Date).toISOString()).toBe(
-        '2026-06-16T00:00:00.000Z',
+      await expect(
+        service.update('staff-1', 't-1', {
+          employment_status: 'terminated',
+          termination_date: '2026-06-16T00:00:00.000Z',
+        }),
+      ).rejects.toThrow(
+        'Terminate staff through DELETE /staff/:id so identity access is revoked',
       );
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.staff.update).not.toHaveBeenCalled();
     });
   });
 

@@ -5,6 +5,8 @@ import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
+import { PrismaService } from '../prisma/prisma.service';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('TransportController', () => {
   let controller: TransportController;
@@ -15,6 +17,9 @@ describe('TransportController', () => {
     findVehicleById: jest.fn(),
     updateVehicle: jest.fn(),
     deleteVehicle: jest.fn(),
+  };
+  const mockPrisma = {
+    driver_vehicle_assignments: { findMany: jest.fn() },
   };
 
   const mockReq = (
@@ -29,6 +34,7 @@ describe('TransportController', () => {
       controllers: [TransportController],
       providers: [
         { provide: TransportService, useValue: mockTransportService },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -100,6 +106,52 @@ describe('TransportController', () => {
         { status: undefined, search: undefined, serviceDue: false },
       );
     });
+
+    it('returns only a DRIVER caller’s assigned vehicles', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
+        { vehicle_id: 'vehicle-own-tag', route_id: 'route-own-tag' },
+      ]);
+      mockTransportService.findVehicleById.mockResolvedValue({
+        id: 'vehicle-own-tag',
+      });
+      const req = {
+        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      } as unknown as Request;
+
+      const result = await controller.findAllVehicles(req);
+
+      expect(result).toEqual([{ id: 'vehicle-own-tag' }]);
+      expect(mockTransportService.findAllVehicles).not.toHaveBeenCalled();
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
+        'vehicle-own-tag',
+        'tenant-1',
+      );
+    });
+
+    it('preserves tenant-wide catalog read for TRANSPORT_OFFICER', async () => {
+      const req = {
+        user: { tenant_id: 'tenant-1', sub: 'officer-user' },
+        authorizedRoles: ['transport_officer'],
+      } as unknown as Request;
+      await controller.findAllVehicles(req);
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalled();
+      expect(
+        mockPrisma.driver_vehicle_assignments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  it('declares the narrow transport roles on vehicle reads', () => {
+    const listRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      TransportController.prototype.findAllVehicles,
+    );
+    expect(listRoles).toEqual(
+      expect.arrayContaining([UserRole.TRANSPORT_OFFICER, UserRole.DRIVER]),
+    );
+    expect(listRoles).not.toContain(UserRole.STUDENT);
   });
 
   describe('findVehicle', () => {

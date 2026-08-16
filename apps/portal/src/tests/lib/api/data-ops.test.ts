@@ -104,6 +104,7 @@ describe('api/data-ops', () => {
       '/academic/programs',
       expect.objectContaining({
         program_name: 'Arts',
+        organization_id: 'sc1',
         program_type: 'general',
         // duration_years is REQUIRED on CreateProgramDto — must be sent or the
         // auto-create 400s.

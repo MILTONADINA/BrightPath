@@ -8,12 +8,17 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
-import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
 import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
 import {
-  generateMpesaPassword,
-  getMpesaAccessToken,
-} from './financial-mpesa-daraja.helper';
+  createMpesaInitiationAttempt,
+  discardMpesaInitiationAttempt,
+  finalizeMpesaInitiationAttempt,
+  markMpesaInitiationUnknown,
+  MpesaDefinitiveRejectionError,
+  MpesaInitiationAttempt,
+  MpesaRequestNotSentError,
+  requestMpesaStkPush,
+} from './financial-mpesa-initiation.helper';
 import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
@@ -115,75 +120,63 @@ export class FinancialMpesaService {
       throw new ConflictException('M-Pesa payment already in progress');
     }
 
-    let stkResponse: {
-      MerchantRequestID: string;
-      CheckoutRequestID: string;
-      ResponseCode: string;
-      ResponseDescription: string;
-      CustomerMessage: string;
-    };
+    let attempt: MpesaInitiationAttempt;
     try {
-      const accessToken = await getMpesaAccessToken(
-        this.mpesaBaseUrl,
-        this.mpesaConsumerKey,
-        this.mpesaConsumerSecret,
-      );
-      const { timestamp, password } = generateMpesaPassword(
-        this.mpesaShortcode,
-        this.mpesaPasskey,
-      );
-      const res = await fetch(
-        `${this.mpesaBaseUrl}/mpesa/stkpush/v1/processrequest`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            BusinessShortCode: this.mpesaShortcode,
-            Password: password,
-            Timestamp: timestamp,
-            TransactionType: 'CustomerPayBillOnline',
-            Amount: amount,
-            PartyA: phoneNumber,
-            PartyB: this.mpesaShortcode,
-            PhoneNumber: phoneNumber,
-            CallBackURL:
-              this.mpesaCallbackUrl || `${this.mpesaBaseUrl}/callback`,
-            AccountReference: accountReference,
-            TransactionDesc: transactionDesc,
-          }),
-          signal: AbortSignal.timeout(15000),
-        },
-      );
-      if (!res.ok) {
-        throw new Error(
-          `M-Pesa STK Push request failed (${res.status}): ${await res.text()}`,
-        );
-      }
-      stkResponse = (await res.json()) as typeof stkResponse;
-      if (stkResponse.ResponseCode !== '0') {
-        throw new Error(
-          `M-Pesa STK Push rejected: ${stkResponse.ResponseDescription}`,
-        );
-      }
+      attempt = await createMpesaInitiationAttempt(this.prisma, {
+        tenantId,
+        studentId,
+        invoiceId: invoiceId!,
+        userId,
+        amount,
+        phoneNumber,
+        accountReference,
+        transactionDesc,
+        reservationToken: reservation.token,
+      });
     } catch (error) {
       await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
       throw error;
     }
 
-    // R12-05: STK prompt is live; persist the pending row so the webhook can
-    // reconcile -> credit the invoice (helper throws 502 on persist failure).
-    await persistPendingMpesaPayment(this.prisma, this.logger, {
+    let stkResponse;
+    try {
+      stkResponse = await requestMpesaStkPush({
+        baseUrl: this.mpesaBaseUrl,
+        consumerKey: this.mpesaConsumerKey!,
+        consumerSecret: this.mpesaConsumerSecret!,
+        passkey: this.mpesaPasskey!,
+        shortcode: this.mpesaShortcode,
+        callbackUrl: this.mpesaCallbackUrl || `${this.mpesaBaseUrl}/callback`,
+        amount,
+        phoneNumber,
+        accountReference,
+        transactionDesc,
+      });
+    } catch (error) {
+      if (
+        error instanceof MpesaRequestNotSentError ||
+        error instanceof MpesaDefinitiveRejectionError
+      ) {
+        await discardMpesaInitiationAttempt(this.prisma, tenantId, attempt);
+        await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
+      } else {
+        await markMpesaInitiationUnknown(
+          this.prisma,
+          this.logger,
+          tenantId,
+          attempt,
+          error,
+        );
+      }
+      throw error;
+    }
+
+    await finalizeMpesaInitiationAttempt(
+      this.prisma,
       tenantId,
-      studentId,
-      amount,
-      invoiceId,
-      userId,
-      checkoutRequestId: stkResponse.CheckoutRequestID,
-      merchantRequestId: stkResponse.MerchantRequestID,
-    });
+      attempt,
+      stkResponse,
+    );
 
     return {
       success: true,

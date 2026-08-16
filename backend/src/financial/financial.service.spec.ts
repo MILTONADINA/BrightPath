@@ -1255,6 +1255,8 @@ describe('FinancialService', () => {
           payments: {
             create: jest.fn().mockResolvedValue({ id: 'pay-live' }),
             findFirst: jest.fn().mockResolvedValue(null),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           idempotency_keys: {
             create: jest.fn().mockResolvedValue({}),
@@ -1352,15 +1354,17 @@ describe('FinancialService', () => {
         expect(result.merchant_request_id).toBe('merch-123');
         expect(result.message).toBe('Enter your PIN');
 
-        // R12-05: the pending row is persisted via the two-phase helper (data +
-        // select:{id}), tenant-anchored from the validated invoice.
+        // The pending row exists before Daraja is contacted, then its stable
+        // local identity is replaced with the returned reconciliation key.
         expect(livePrisma.payments.create).toHaveBeenCalledWith(
           expect.objectContaining({
             data: expect.objectContaining({
               payment_method: 'mpesa',
               currency: 'KES',
               status: 'pending',
-              payment_reference: 'checkout-456',
+              payment_reference: expect.stringContaining(
+                'provider-outcome-unknown:',
+              ),
               // student_id is derived from the validated invoice, NOT the client.
               student_id: 'stu-1',
               invoice_id: 'inv-1',
@@ -1368,6 +1372,17 @@ describe('FinancialService', () => {
               // payment_date is the tenant-local YYYY-MM-DD (not a full UTC
               // timestamp) so the @db.Date column isn't truncated a day early.
               payment_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+            }),
+          }),
+        );
+        expect(livePrisma.payments.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              id: 'pay-live',
+              tenant_id: 't1',
+            }),
+            data: expect.objectContaining({
+              payment_reference: 'checkout-456',
             }),
           }),
         );
@@ -1461,11 +1476,7 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
-      // R12-05: a DB failure persisting the pending row AFTER a live STK push
-      // must surface a reconcilable 502 PAYMENT_GATEWAY_ERROR — never a silent
-      // 500 or a success — so the orphaned charge can be reconciled rather than
-      // lost to the invoice.
-      it('throws PAYMENT_GATEWAY_ERROR when the pending-payment persist fails after the STK push', async () => {
+      it('retains the provisional row when finalization fails after a live STK push', async () => {
         const mockOAuthResponse = {
           ok: true,
           json: jest.fn().mockResolvedValue({ access_token: 'mock-token' }),
@@ -1488,10 +1499,8 @@ describe('FinancialService', () => {
           .mockResolvedValueOnce(mockOAuthResponse as any)
           .mockResolvedValueOnce(mockStkResponse as any);
 
-        // The STK prompt is already live; the persist throws (DB hiccup).
-        livePrisma.payments.create.mockRejectedValueOnce(
-          new Error('connection reset'),
-        );
+        // The pre-send row exists, but replacing its local reference fails.
+        livePrisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
 
         const promise = liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
@@ -1499,16 +1508,25 @@ describe('FinancialService', () => {
           invoice_id: 'inv-1',
         });
 
-        // 502 PAYMENT_GATEWAY_ERROR carrying the orphaned CheckoutRequestID so an
-        // operator can reconcile — not a raw 500, not a fake success.
         await expect(promise).rejects.toMatchObject({
-          code: 'PAYMENT.GATEWAY_ERROR',
-          details: expect.objectContaining({
-            checkoutRequestId: 'checkout-orphan',
-            invoiceId: 'inv-1',
+          response: expect.objectContaining({
+            code: 'MPESA_PROVIDER_OUTCOME_UNKNOWN',
           }),
         });
+        expect(livePrisma.payments.create).toHaveBeenCalledTimes(1);
+        expect(livePrisma.payments.deleteMany).not.toHaveBeenCalled();
         expect(livePrisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+        expect(livePrisma.payments.updateMany).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              metadata: expect.objectContaining({
+                provider_outcome: 'accepted',
+                needs_reconciliation: true,
+                checkout_request_id: 'checkout-orphan',
+              }),
+            }),
+          }),
+        );
 
         fetchSpy.mockRestore();
       });
@@ -1529,12 +1547,13 @@ describe('FinancialService', () => {
         ).rejects.toThrow(
           'M-Pesa OAuth token request failed (401): Unauthorized',
         );
+        expect(livePrisma.payments.deleteMany).toHaveBeenCalledTimes(1);
         expect(livePrisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
 
         fetchSpy.mockRestore();
       });
 
-      it('should throw when STK Push request fails', async () => {
+      it('retains the attempt when Daraja returns an ambiguous 5xx', async () => {
         const fetchSpy = jest
           .spyOn(global, 'fetch')
           .mockResolvedValueOnce({
@@ -1553,7 +1572,23 @@ describe('FinancialService', () => {
             amount: 1000,
             invoice_id: 'inv-1',
           }),
-        ).rejects.toThrow('M-Pesa STK Push request failed (500): Server Error');
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'MPESA_PROVIDER_OUTCOME_UNKNOWN',
+          }),
+        });
+        expect(livePrisma.payments.deleteMany).not.toHaveBeenCalled();
+        expect(livePrisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+        expect(livePrisma.payments.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              metadata: expect.objectContaining({
+                provider_outcome: 'unknown',
+                needs_reconciliation: true,
+              }),
+            }),
+          }),
+        );
 
         fetchSpy.mockRestore();
       });
@@ -1580,6 +1615,54 @@ describe('FinancialService', () => {
             invoice_id: 'inv-1',
           }),
         ).rejects.toThrow('M-Pesa STK Push rejected: Insufficient funds');
+        expect(livePrisma.payments.deleteMany).toHaveBeenCalledTimes(1);
+        expect(livePrisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+
+        fetchSpy.mockRestore();
+      });
+
+      it('keeps the durable attempt and reservation after a post-send timeout', async () => {
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockRejectedValueOnce(
+            Object.assign(new Error('W007 STK response timeout'), {
+              name: 'AbortError',
+            }),
+          );
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000,
+            invoice_id: 'inv-1',
+          }),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'MPESA_PROVIDER_OUTCOME_UNKNOWN',
+          }),
+        });
+
+        expect(livePrisma.payments.create).toHaveBeenCalledTimes(1);
+        expect(fetchSpy.mock.calls).toHaveLength(2);
+        expect(
+          livePrisma.payments.create.mock.invocationCallOrder[0],
+        ).toBeLessThan(fetchSpy.mock.invocationCallOrder[1]);
+        expect(livePrisma.payments.deleteMany).not.toHaveBeenCalled();
+        expect(livePrisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+        expect(livePrisma.payments.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              metadata: expect.objectContaining({
+                provider_outcome: 'unknown',
+                needs_reconciliation: true,
+              }),
+            }),
+          }),
+        );
 
         fetchSpy.mockRestore();
       });

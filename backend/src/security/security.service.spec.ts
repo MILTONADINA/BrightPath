@@ -41,6 +41,7 @@ describe('SecurityService', () => {
               update: jest.fn(),
               updateMany: jest.fn(),
               create: jest.fn(),
+              upsert: jest.fn().mockResolvedValue({}),
             },
             security_audit_events: {
               findMany: jest.fn(),
@@ -104,7 +105,11 @@ describe('SecurityService', () => {
 
       const result = await service.executeFetchUserSessions('u1', 'tenant-1');
 
-      expect(result).toEqual(mockSessions);
+      expect(mockSessions).not.toHaveLength(0);
+      expect(result).toEqual({
+        items: mockSessions,
+        pageInfo: { hasMore: false, nextCursor: null },
+      });
       expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
         where: { id: 'u1', tenant_id: 'tenant-1' },
         select: { id: true },
@@ -115,7 +120,9 @@ describe('SecurityService', () => {
             user_id: 'u1',
             tenant_id: 'tenant-1',
             is_active: true,
+            ended_at: null,
           },
+          take: 101,
         }),
       );
     });
@@ -137,12 +144,15 @@ describe('SecurityService', () => {
       expect(select.id).toBe(true);
     });
 
-    it('returns [] for a cross-tenant target (no session read)', async () => {
+    it('returns an explicit empty page for a cross-tenant target (no session read)', async () => {
       prisma.profiles = {
         findFirst: jest.fn().mockResolvedValue(null),
       } as any;
       const result = await service.executeFetchUserSessions('u-foreign', 't-1');
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        items: [],
+        pageInfo: { hasMore: false, nextCursor: null },
+      });
       expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
     });
   });
@@ -152,11 +162,9 @@ describe('SecurityService', () => {
       prisma.user_sessions.findFirst.mockResolvedValue({
         id: 's1',
         user_id: 'u1',
+        session_token: 'duplicate-token-tag',
       });
-      prisma.user_sessions.update.mockResolvedValue({
-        id: 's1',
-        is_active: false,
-      });
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 2 });
 
       await service.executeTerminateSession('s1', 'u1');
 
@@ -165,12 +173,13 @@ describe('SecurityService', () => {
           where: { id: 's1', user_id: 'u1' },
         }),
       );
-      expect(prisma.user_sessions.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 's1' },
-          data: expect.objectContaining({ is_active: false }),
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'u1', session_token: 'duplicate-token-tag' },
+        data: expect.objectContaining({
+          is_active: false,
+          ended_at: expect.any(Date),
         }),
-      );
+      });
     });
 
     it('should throw NotFoundException when session not found for user', async () => {
@@ -823,6 +832,7 @@ describe('SecurityService', () => {
             is_enabled: true,
             secret_encrypted: 'enc:secret',
             verified_at: null,
+            version: { increment: 1 },
             updated_at: expect.any(Date),
           },
         }),
@@ -861,6 +871,7 @@ describe('SecurityService', () => {
         data: {
           is_enabled: false,
           verified_at: null,
+          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });

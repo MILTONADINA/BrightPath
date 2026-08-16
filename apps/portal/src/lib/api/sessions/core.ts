@@ -26,6 +26,11 @@ export interface UserSession {
   expires_at: string;
 }
 
+interface UserSessionPage {
+  items: UserSession[];
+  pageInfo: { hasMore: boolean; nextCursor: string | null };
+}
+
 export interface SecurityEvent {
   id: string;
   user_id: string;
@@ -47,8 +52,27 @@ export interface SecurityEvent {
 // ============================================
 
 export async function fetchUserSessions(userId: string): Promise<UserSession[]> {
-  const { data } = await backendApi.get<UserSession[]>(`/security/sessions/${userId}`);
-  return data;
+  const sessions: UserSession[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+
+  do {
+    const { data } = await backendApi.get<UserSessionPage>(
+      `/security/sessions/${userId}`,
+      { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
+    );
+    sessions.push(...data.items);
+    if (!data.pageInfo.hasMore) return sessions;
+
+    const nextCursor = data.pageInfo.nextCursor;
+    if (!nextCursor || seenCursors.has(nextCursor)) {
+      throw new Error('Session inventory pagination did not advance');
+    }
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  } while (cursor);
+
+  return sessions;
 }
 
 export async function terminateSession(sessionId: string): Promise<void> {

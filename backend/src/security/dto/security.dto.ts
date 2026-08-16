@@ -1,5 +1,93 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUUID, MaxLength, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  MaxLength,
+  IsIn,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class SessionPageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Last session ID from the prior page',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  cursor?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 100,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class SessionListItemDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  user_id!: string;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  tenant_id!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  ip_address!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  user_agent!: string | null;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  device_info!: Record<string, unknown> | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  started_at!: Date | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  last_active_at!: Date | null;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  ended_at!: Date | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  is_active!: boolean | null;
+}
+
+export class SessionPageInfoDto {
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  nextCursor!: string | null;
+}
+
+export class SessionPageResponseDto {
+  @ApiProperty({ type: [SessionListItemDto] })
+  items!: SessionListItemDto[];
+
+  @ApiProperty({ type: SessionPageInfoDto })
+  pageInfo!: SessionPageInfoDto;
+}
 
 export class TerminateOtherSessionsDto {
   @ApiProperty({ description: 'Current session ID to keep alive' })

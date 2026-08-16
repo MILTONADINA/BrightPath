@@ -4,6 +4,13 @@ import type { SecurityService } from '../security/security.service';
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
+/** Tenant cutoffs need distinct natural keys under the per-session uniqueness invariant. */
+export function allSessionsRevokedToken(tenantId?: string | null): string {
+  return tenantId
+    ? `${ALL_SESSIONS_REVOKED_TOKEN}:${tenantId}`
+    : ALL_SESSIONS_REVOKED_TOKEN;
+}
+
 type SessionStore = Pick<PrismaService, 'user_sessions'> &
   Partial<Pick<PrismaService, '$transaction'>>;
 
@@ -69,36 +76,17 @@ export async function recordUserSession(
   if (!sessionId) return;
 
   try {
-    // No unique index on session_token, so update-then-create rather than
-    // upsert. A repeat login on the same session refreshes it instead of
-    // stacking duplicate rows in the user's device list.
-    const updated = await prisma.user_sessions.updateMany({
+    // The database natural key makes concurrent first requests collapse to one
+    // row. The update deliberately never changes terminal state, so an upsert
+    // that meets a revocation tombstone cannot reactivate it.
+    await prisma.user_sessions.upsert({
       where: {
-        user_id: args.userId,
-        session_token: sessionId,
-        is_active: true,
-        ended_at: null,
+        user_id_session_token: {
+          user_id: args.userId,
+          session_token: sessionId,
+        },
       },
-      data: {
-        last_active_at: new Date(),
-        expires_at: expiryFromPayload(args.payload),
-        ip_address: args.ip,
-        user_agent: args.userAgent,
-        updated_at: new Date(),
-      },
-    });
-    if (updated.count > 0) return;
-
-    // A terminal row is a revocation tombstone. Never turn it back into an
-    // active session, or a login-hook request racing with logout wins later.
-    const existing = await prisma.user_sessions.findFirst({
-      where: { user_id: args.userId, session_token: sessionId },
-      select: { id: true },
-    });
-    if (existing) return;
-
-    await prisma.user_sessions.create({
-      data: {
+      create: {
         user_id: args.userId,
         tenant_id: args.tenantId,
         session_token: sessionId,
@@ -106,6 +94,13 @@ export async function recordUserSession(
         user_agent: args.userAgent,
         expires_at: expiryFromPayload(args.payload),
         is_active: true,
+      },
+      update: {
+        last_active_at: new Date(),
+        expires_at: expiryFromPayload(args.payload),
+        ip_address: args.ip,
+        user_agent: args.userAgent,
+        updated_at: new Date(),
       },
     });
   } catch (error) {
@@ -133,25 +128,27 @@ export async function isSessionRevoked(
   tenantId?: string | null,
 ): Promise<boolean> {
   if (!sessionId && issuedAtSeconds === undefined) return false;
+  const cutoffTokens = [
+    ALL_SESSIONS_REVOKED_TOKEN,
+    ...(tenantId ? [allSessionsRevokedToken(tenantId)] : []),
+  ];
   const rows = await prisma.user_sessions.findMany({
     // prisma-scan-allow-unbounded: one user's exact session token plus logout-all sentinel is bounded.
     where: {
       user_id: userId,
       OR: [
         ...(sessionId ? [{ session_token: sessionId }] : []),
-        {
-          session_token: ALL_SESSIONS_REVOKED_TOKEN,
-          OR: [
-            { tenant_id: null },
-            ...(tenantId ? [{ tenant_id: tenantId }] : []),
-          ],
-        },
+        { session_token: { in: cutoffTokens } },
       ],
     },
     select: { session_token: true, is_active: true, ended_at: true },
   });
-  const exact = rows.find((row) => row.session_token === sessionId);
-  if (exact && (exact.is_active === false || exact.ended_at !== null)) {
+  const exactIsTerminal = rows.some(
+    (row) =>
+      row.session_token === sessionId &&
+      (row.is_active === false || row.ended_at !== null),
+  );
+  if (exactIsTerminal) {
     return true;
   }
 
@@ -160,7 +157,7 @@ export async function isSessionRevoked(
       ? issuedAtSeconds * 1000
       : null;
   return rows.some((row) => {
-    if (row.session_token !== ALL_SESSIONS_REVOKED_TOKEN || !row.ended_at) {
+    if (!cutoffTokens.includes(row.session_token) || !row.ended_at) {
       return false;
     }
     // A token without iat cannot prove it was minted after logout-all.
@@ -182,6 +179,7 @@ export async function revokeAllUserSessions(
   options: { tenantId?: string; now?: Date; transactionClient?: boolean } = {},
 ): Promise<{ count: number }> {
   const now = options.now ?? new Date();
+  const cutoffToken = allSessionsRevokedToken(options.tenantId);
   const write = async (tx: Pick<PrismaService, 'user_sessions'>) => {
     const result = await tx.user_sessions.updateMany({
       where: {
@@ -192,11 +190,20 @@ export async function revokeAllUserSessions(
       },
       data: { is_active: false, ended_at: now, updated_at: now },
     });
-    await tx.user_sessions.create({
-      data: {
+    await tx.user_sessions.upsert({
+      where: {
+        user_id_session_token: { user_id: userId, session_token: cutoffToken },
+      },
+      create: {
         user_id: userId,
         tenant_id: options.tenantId ?? null,
-        session_token: ALL_SESSIONS_REVOKED_TOKEN,
+        session_token: cutoffToken,
+        expires_at: now,
+        is_active: false,
+        ended_at: now,
+        updated_at: now,
+      },
+      update: {
         expires_at: now,
         is_active: false,
         ended_at: now,

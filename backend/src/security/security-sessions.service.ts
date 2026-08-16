@@ -8,42 +8,21 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { terminateOtherSessions } from './security-session-termination.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import {
+  fetchActiveSessionPage,
+  SessionPageQuery,
+} from './security-session-page.helper';
 
 @Injectable()
 export class SecuritySessionsService {
   constructor(private prisma: PrismaService) {}
 
-  async executeFetchUserSessions(userId: string, callerTenantId: string) {
-    // Verify both the target profile and every returned session belong to the
-    // caller tenant. Shared identities can have sessions in several tenants.
-    if (!callerTenantId) return [];
-    const target = await this.prisma.profiles.findFirst({
-      where: { id: userId, tenant_id: callerTenantId },
-      select: { id: true },
-    });
-    if (!target) return [];
-    // Explicit select EXCLUDING session_token. It holds Supabase's session_id
-    // claim — an identifier, not a credential — but it is still the handle
-    // revocation targets, so this admin/principal-facing listing does not
-    // serialize other users' session handles.
-    return this.prisma.user_sessions.findMany({
-      where: { user_id: userId, tenant_id: callerTenantId, is_active: true },
-      orderBy: { last_active_at: 'desc' },
-      take: 100,
-      select: {
-        id: true,
-        user_id: true,
-        tenant_id: true,
-        ip_address: true,
-        user_agent: true,
-        device_info: true,
-        started_at: true,
-        last_active_at: true,
-        expires_at: true,
-        ended_at: true,
-        is_active: true,
-      },
-    });
+  executeFetchUserSessions(
+    userId: string,
+    callerTenantId: string,
+    query: SessionPageQuery = {},
+  ) {
+    return fetchActiveSessionPage(this.prisma, userId, callerTenantId, query);
   }
 
   async executeTerminateSession(sessionId: string, userId: string) {
@@ -56,9 +35,13 @@ export class SecuritySessionsService {
         'Session not found or does not belong to user',
       );
     }
-    return this.prisma.user_sessions.update({
-      where: { id: sessionId },
-      data: { is_active: false, ended_at: new Date() },
+    const endedAt = new Date();
+    await this.prisma.user_sessions.updateMany({
+      where: { user_id: userId, session_token: session.session_token },
+      data: { is_active: false, ended_at: endedAt },
+    });
+    return this.prisma.user_sessions.findFirst({
+      where: { id: sessionId, user_id: userId },
     });
   }
 

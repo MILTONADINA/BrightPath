@@ -3794,11 +3794,39 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last session ID from the prior page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPageResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -55905,6 +55933,108 @@
           }
         }
       },
+      "SessionListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "device_info": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "tenant_id",
+          "ip_address",
+          "user_agent",
+          "device_info",
+          "started_at",
+          "last_active_at",
+          "expires_at",
+          "ended_at",
+          "is_active"
+        ]
+      },
+      "SessionPageInfoDto": {
+        "type": "object",
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "SessionPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionListItemDto"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/SessionPageInfoDto"
+          }
+        },
+        "required": [
+          "items",
+          "pageInfo"
+        ]
+      },
       "TerminateOtherSessionsDto": {
         "type": "object",
         "properties": {
@@ -56238,14 +56368,6 @@
           "entity_id": {
             "type": "object",
             "description": "Entity ID the action targeted"
-          },
-          "reauth_method": {
-            "type": "string",
-            "description": "Re-auth method used (e.g. password)"
-          },
-          "reauth_completed": {
-            "type": "boolean",
-            "description": "Whether re-auth completed successfully"
           }
         },
         "required": [

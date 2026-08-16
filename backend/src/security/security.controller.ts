@@ -5,6 +5,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -23,7 +24,11 @@ import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
-import { TerminateOtherSessionsDto } from './dto/security.dto';
+import {
+  SessionPageQueryDto,
+  SessionPageResponseDto,
+  TerminateOtherSessionsDto,
+} from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 
 @ApiTags('Security')
@@ -38,14 +43,17 @@ export class SecurityController {
 
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
+  @ApiResponse({ status: 200, type: SessionPageResponseDto })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getUserSessions(
     @Req() req: Request,
     @Param('userId', ParseUUIDPipe) userId: string,
+    @Query() query: SessionPageQueryDto,
   ) {
     return this.securityService.executeFetchUserSessions(
       userId,
       req.user?.tenant_id ?? '',
+      query,
     );
   }
 

@@ -111,14 +111,19 @@ describe('SecurityController', () => {
 
   describe('getUserSessions', () => {
     it('returns sessions, passing the caller tenant for the ownership check', async () => {
-      const sessions = [{ id: 's-1', device: 'Chrome' }];
+      const sessions = {
+        items: [{ id: 's-1', device: 'Chrome' }],
+        pageInfo: { hasMore: false, nextCursor: null },
+      };
       const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const query = { limit: 40 };
       mockSecurityService.executeFetchUserSessions.mockResolvedValue(sessions);
-      const result = await controller.getUserSessions(req, 'user-1');
+      const result = await controller.getUserSessions(req, 'user-1', query);
       expect(result).toEqual(sessions);
       expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
+        query,
       );
     });
 
@@ -127,9 +132,9 @@ describe('SecurityController', () => {
       mockSecurityService.executeFetchUserSessions.mockRejectedValue(
         new Error('fail'),
       );
-      await expect(controller.getUserSessions(req, 'user-1')).rejects.toThrow(
-        'fail',
-      );
+      await expect(
+        controller.getUserSessions(req, 'user-1', {}),
+      ).rejects.toThrow('fail');
     });
   });
 

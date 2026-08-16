@@ -15,8 +15,16 @@ export class SecurityService {
   ) {}
 
   // ===== Sessions =====
-  executeFetchUserSessions(userId: string, callerTenantId: string) {
-    return this.sessions.executeFetchUserSessions(userId, callerTenantId);
+  executeFetchUserSessions(
+    userId: string,
+    callerTenantId: string,
+    query: { cursor?: string; limit?: number } = {},
+  ) {
+    return this.sessions.executeFetchUserSessions(
+      userId,
+      callerTenantId,
+      query,
+    );
   }
   executeTerminateSession(sessionId: string, userId: string) {
     return this.sessions.executeTerminateSession(sessionId, userId);

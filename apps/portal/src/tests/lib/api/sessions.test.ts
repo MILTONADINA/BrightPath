@@ -103,10 +103,66 @@ describe('Sessions API', () => {
 
   describe('fetchUserSessions', () => {
     it('should get user sessions', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [{ id: 's1' }],
+          pageInfo: { hasMore: false, nextCursor: null },
+        },
+      });
       const res = await fetchUserSessions('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/sessions/u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/sessions/u1', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual([{ id: 's1' }]);
+    });
+
+    it('follows every continuation so older active sessions are not hidden', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'new-session-tag' }],
+            pageInfo: { hasMore: true, nextCursor: 'cursor-page-2-tag' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'old-session-tag' }],
+            pageInfo: { hasMore: false, nextCursor: null },
+          },
+        });
+
+      const sessions = await fetchUserSessions('session-user-tag');
+
+      expect(sessions).not.toHaveLength(0);
+      expect(sessions.map((session) => session.id)).toEqual([
+        'new-session-tag',
+        'old-session-tag',
+      ]);
+      expect(mockGet).toHaveBeenNthCalledWith(
+        2,
+        '/security/sessions/session-user-tag',
+        { params: { limit: 100, cursor: 'cursor-page-2-tag' } },
+      );
+    });
+
+    it('rejects a claimed continuation that cannot advance', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'first-page-session-tag' }],
+            pageInfo: { hasMore: true, nextCursor: 'repeated-cursor-tag' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'second-page-session-tag' }],
+            pageInfo: { hasMore: true, nextCursor: 'repeated-cursor-tag' },
+          },
+        });
+
+      await expect(fetchUserSessions('session-user-tag')).rejects.toThrow(
+        'Session inventory pagination did not advance',
+      );
     });
   });
 

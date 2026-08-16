@@ -93,6 +93,8 @@ export async function persistSessionAttendance(
 
       const roster = studentIds.length
         ? await tx.activity_participation.findMany({
+            // prisma-scan-allow-unbounded: bounded by the DTO's 500-student
+            // attendee cap; every submitted student must be roster-validated.
             where: {
               tenant_id: tenantId,
               activity_id: session.activity_id,

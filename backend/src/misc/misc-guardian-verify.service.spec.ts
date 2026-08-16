@@ -14,7 +14,7 @@ import { SmsService } from '../communication/sms/sms.service';
 describe('MiscGuardianVerifyService', () => {
   let service: MiscGuardianVerifyService;
   const prisma = {
-    profiles: { findUnique: jest.fn() },
+    profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
     parent_verifications: {
@@ -50,12 +50,14 @@ describe('MiscGuardianVerifyService', () => {
       remaining: 4,
     });
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.profiles.findFirst.mockResolvedValue({ id: 'profile-parent-1' });
     // R16-01 FK guard default: the linked student is in the caller's tenant.
     prisma.students.findFirst.mockResolvedValue({ id: 's1' });
     // Symmetric FK guard default: the linked guardian is in the caller's tenant
     // and (for delivery) has both an email and a phone on file.
     prisma.guardians.findFirst.mockResolvedValue({
       id: 'p1',
+      user_id: 'profile-parent-1',
       email: 'guardian@example.com',
       phone_primary: '+254712345678',
       preferred_contact_method: 'sms',
@@ -86,7 +88,7 @@ describe('MiscGuardianVerifyService', () => {
     expect(prisma.parent_verifications.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         tenant_id: 't1',
-        parent_id: 'p1',
+        parent_id: 'profile-parent-1',
         student_id: 's1',
         status: 'pending',
       }),
@@ -165,10 +167,65 @@ describe('MiscGuardianVerifyService', () => {
     ).rejects.toThrow('Guardian not found');
     expect(prisma.guardians.findFirst).toHaveBeenCalledWith({
       where: { id: 'foreign-p', tenant_id: 't1' },
-      select: { id: true },
+      select: { id: true, user_id: true },
     });
     expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();
     expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a guardian row that is not linked to a parent profile', async () => {
+    prisma.guardians.findFirst.mockResolvedValue({ id: 'p1', user_id: null });
+
+    await expect(
+      service.createVerification('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        verification_method: 'phone',
+      }),
+    ).rejects.toThrow('Guardian has no linked parent profile');
+    expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
+  it('uses the linked profile key throughout create, send, and validate', async () => {
+    prisma.parent_verifications.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'verification-linked',
+        verification_code: '123456',
+        expires_at: new Date(Date.now() + 60_000),
+        created_at: new Date(),
+      });
+    prisma.parent_verifications.create.mockResolvedValue({
+      id: 'verification-linked',
+    });
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    prisma.parent_verifications.update.mockResolvedValue({
+      id: 'verification-linked',
+      expires_at: null,
+      created_at: new Date(),
+    });
+
+    await service.createVerification('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      verification_method: 'phone',
+    });
+    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    await service.validateOtp('u1', {
+      parent_id: 'p1',
+      code: '123456',
+    });
+
+    expect(prisma.parent_verifications.create.mock.calls[0][0].data).toEqual(
+      expect.objectContaining({ parent_id: 'profile-parent-1' }),
+    );
+    expect(
+      prisma.parent_verifications.updateMany.mock.calls[0][0].where.parent_id,
+    ).toBe('profile-parent-1');
+    expect(
+      prisma.parent_verifications.findFirst.mock.calls[2][0].where.parent_id,
+    ).toBe('profile-parent-1');
   });
 
   it('sendOtp 404s when no pending verification', async () => {
@@ -251,6 +308,7 @@ describe('MiscGuardianVerifyService', () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     prisma.guardians.findFirst.mockResolvedValue({
       id: 'p1',
+      user_id: 'profile-parent-1',
       email: 'guardian@example.com',
       phone_primary: null,
       preferred_contact_method: 'sms',
@@ -264,6 +322,7 @@ describe('MiscGuardianVerifyService', () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     prisma.guardians.findFirst.mockResolvedValue({
       id: 'p1',
+      user_id: 'profile-parent-1',
       email: null,
       phone_primary: null,
       preferred_contact_method: null,

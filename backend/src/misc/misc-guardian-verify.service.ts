@@ -15,6 +15,7 @@ import {
   SendOtpDto,
   ValidateOtpDto,
 } from './dto/misc-guardian-verify.dto';
+import { resolveGuardianProfileId } from './misc-guardian-parent-key.helper';
 
 /**
  * Links a guardian to a student via OTP (parent_verifications).
@@ -22,14 +23,10 @@ import {
  */
 @Injectable()
 export class MiscGuardianVerifyService {
-  // Brute-force lockout on the 6-digit OTP (mirrors the sibling OTP services:
-  // OnboardingOtpService / MiscAuthOtpChallengeService) — 5 verify attempts per
-  // pending verification id within a 15-minute window, Postgres-backed so it
-  // holds across serverless instances.
+  // Postgres-backed brute-force lockout: 5 attempts per pending verification.
   private static readonly VERIFY_MAX_ATTEMPTS = 5;
   private static readonly VERIFY_WINDOW_SEC = 15 * 60;
 
-  // OTP expiry window (kept in sync with the out-of-band delivery help-text).
   private static readonly EXPIRY_MINUTES =
     MiscGuardianOtpDeliveryService.EXPIRY_MINUTES;
 
@@ -57,22 +54,15 @@ export class MiscGuardianVerifyService {
     // bypasses RLS, so confirm it belongs to the caller's tenant before linking a
     // parent to it (404 on miss) — otherwise a foreign student could be linked.
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-    // Symmetric cross-tenant FK guard for the client-supplied parent_id. It is
-    // an FK to the tenant-scoped `guardians` table (there is no `parents` model)
-    // and Prisma bypasses RLS, so confirm the guardian belongs to the caller's
-    // tenant before linking — otherwise a foreign guardian could be stamped onto
-    // a verification (uniform 404 for missing/foreign — no existence oracle).
-    const guardian = await this.prisma.guardians.findFirst({
-      where: { id: dto.parent_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!guardian) {
-      throw new NotFoundException('Guardian not found');
-    }
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
+    );
     const existing = await this.prisma.parent_verifications.findFirst({
       where: {
         tenant_id: tenantId,
-        parent_id: dto.parent_id,
+        parent_id: parentProfileId,
         student_id: dto.student_id,
       },
       select: { id: true },
@@ -94,7 +84,7 @@ export class MiscGuardianVerifyService {
     return this.prisma.parent_verifications.create({
       data: {
         tenant_id: tenantId,
-        parent_id: dto.parent_id,
+        parent_id: parentProfileId,
         student_id: dto.student_id,
         status: 'pending',
       },
@@ -110,8 +100,13 @@ export class MiscGuardianVerifyService {
    */
   async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
     const tenantId = await this.resolveTenant(userId);
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
+    );
     // 60s resend cooldown (429) — each send is a REAL SMS/email (anti-bomb).
-    await enforceGuardianOtpCooldown(this.prisma, tenantId, dto.parent_id);
+    await enforceGuardianOtpCooldown(this.prisma, tenantId, parentProfileId);
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(
       Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
@@ -120,7 +115,7 @@ export class MiscGuardianVerifyService {
     const updated = await this.prisma.parent_verifications.updateMany({
       where: {
         tenant_id: tenantId,
-        parent_id: dto.parent_id,
+        parent_id: parentProfileId,
         status: 'pending',
       },
       data: {
@@ -141,10 +136,15 @@ export class MiscGuardianVerifyService {
   /** Validate the OTP and mark the verification as verified. */
   async validateOtp(userId: string, dto: ValidateOtpDto) {
     const tenantId = await this.resolveTenant(userId);
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
+    );
     const record = await this.prisma.parent_verifications.findFirst({
       where: {
         tenant_id: tenantId,
-        parent_id: dto.parent_id,
+        parent_id: parentProfileId,
         status: 'pending',
       },
       orderBy: { created_at: 'desc' },

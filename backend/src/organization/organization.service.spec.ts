@@ -25,6 +25,7 @@ describe('OrganizationService', () => {
     tenants: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      count: jest.fn(),
       update: jest.fn(),
     },
     onboarding_state: {
@@ -90,11 +91,23 @@ describe('OrganizationService', () => {
 
   describe('getOrgMetrics', () => {
     it('should return org metrics with school, student and staff counts', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue([
-        { id: 'school-1', name: 'Main Campus' },
-        { id: 'school-2', name: 'Branch Campus' },
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        {
+          id: 'school-1',
+          name: 'Main Campus',
+          is_active: true,
+          _count: { students: 200, staff: 15 },
+        },
+        {
+          id: 'school-2',
+          name: 'Branch Campus',
+          is_active: true,
+          _count: { students: 100, staff: 10 },
+        },
       ]);
-      mockPrismaService.schools.count.mockResolvedValue(2);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(2);
       mockPrismaService.students.count.mockResolvedValue(300);
       mockPrismaService.staff.count.mockResolvedValue(25);
 
@@ -107,8 +120,10 @@ describe('OrganizationService', () => {
     });
 
     it('should return zero counts when organisation has no data', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue([]);
-      mockPrismaService.schools.count.mockResolvedValue(0);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
 
@@ -122,21 +137,25 @@ describe('OrganizationService', () => {
     // Sample-then-aggregate (LOW): a tenant with >100 schools must report the
     // TRUE total (DB-side count), not the take:100 display page's length.
     it('reports the full school count when the tenant has >100 schools', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue(
+      mockPrismaService.organizations.findMany.mockResolvedValue(
         Array.from({ length: 100 }, (_, i) => ({
           id: `school-${i}`,
           name: `School ${i}`,
+          is_active: true,
+          _count: { students: 60, staff: 7 },
         })),
       );
-      mockPrismaService.schools.count.mockResolvedValue(150);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(150)
+        .mockResolvedValueOnce(149);
       mockPrismaService.students.count.mockResolvedValue(9000);
       mockPrismaService.staff.count.mockResolvedValue(700);
 
       const result = await service.getOrgMetrics('tenant-1');
 
       expect(result.totalSchools).toBe(150); // full count, not the 100-page length
-      expect(result.activeSchools).toBe(150);
-      expect(mockPrismaService.schools.count).toHaveBeenCalledWith({
+      expect(result.activeSchools).toBe(149);
+      expect(mockPrismaService.organizations.count).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
       });
     });
@@ -146,23 +165,44 @@ describe('OrganizationService', () => {
     it('should return tenant onboarding status list', async () => {
       const createdAt = new Date('2025-01-01');
       mockPrismaService.tenants.findMany.mockResolvedValue([
-        { id: 'tenant-1', name: 'Greenfield School', created_at: createdAt },
+        {
+          id: 'tenant-1',
+          name: 'Greenfield School',
+          created_at: createdAt,
+          onboarding_state: [
+            {
+              completed_steps: ['all'],
+              total_steps: 1,
+              completed_at: createdAt,
+              last_updated_at: createdAt,
+              started_at: createdAt,
+            },
+          ],
+        },
       ]);
+      mockPrismaService.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_id).toBe('tenant-1');
-      expect(result[0].tenant_name).toBe('Greenfield School');
-      expect(result[0].status).toBe('complete');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].tenant_id).toBe('tenant-1');
+      expect(result.items[0].tenant_name).toBe('Greenfield School');
+      expect(result.items[0].status).toBe('complete');
+      expect(result).toMatchObject({ total: 1, hasMore: false });
     });
 
     it('should return empty array when no tenants exist', async () => {
       mockPrismaService.tenants.findMany.mockResolvedValue([]);
+      mockPrismaService.tenants.count.mockResolvedValue(0);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result).toHaveLength(0);
+      expect(result).toEqual({
+        items: [],
+        total: 0,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
   });
 
@@ -1119,18 +1159,26 @@ describe('OrganizationService', () => {
   });
 
   // ============================================
-  // getTenantOnboardingStatus — null created_at
+  // getTenantOnboardingStatus — no state yet
   // ============================================
-  describe('getTenantOnboardingStatus (null date)', () => {
-    it('should use current date when created_at is null', async () => {
+  describe('getTenantOnboardingStatus (no state yet)', () => {
+    it('uses the real tenant creation time as the initial activity', async () => {
+      const createdAt = new Date('2026-08-17T01:02:03.000Z');
       mockPrismaService.tenants.findMany.mockResolvedValue([
-        { id: 'tenant-1', name: 'School', created_at: null },
+        {
+          id: 'tenant-1',
+          name: 'School',
+          created_at: createdAt,
+          onboarding_state: [],
+        },
       ]);
+      mockPrismaService.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result[0].created_at).toBeDefined();
-      expect(result[0].last_activity_at).toBeDefined();
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].created_at).toBe(createdAt.toISOString());
+      expect(result.items[0].last_activity_at).toBe(createdAt.toISOString());
     });
   });
 

@@ -1,4 +1,12 @@
-import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -13,6 +21,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { TrackOnboardingEventDto } from './dto/track-onboarding-event.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -38,8 +47,8 @@ export class OrganizationOnboardingController {
     status: 200,
     description: 'Onboarding status returned successfully',
   })
-  async getTenantOnboardingStatus() {
-    return this.organizationService.getTenantOnboardingStatus();
+  async getTenantOnboardingStatus(@Query() query: TenantOnboardingQueryDto) {
+    return this.organizationService.getTenantOnboardingStatus(query);
   }
 
   @SkipRoles()

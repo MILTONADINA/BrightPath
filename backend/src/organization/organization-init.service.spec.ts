@@ -151,6 +151,24 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     });
   });
 
+  it('keeps the RPC-allocated slug while preserving legitimate tenant configuration', async () => {
+    setRoles(null, null);
+
+    await service.initializeOrganization(
+      dto({ orgName: 'Same Name W012', slug: 'colliding-client-slug-W012' }),
+      'fresh-user-W012',
+      'founder-W012@school.test',
+      'Founder W012',
+    );
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 'tenant-new' },
+      data: { name: 'Same Name W012', country_code: 'KE' },
+    });
+    const updateData = prisma.tenants.update.mock.calls[0][0].data;
+    expect(updateData).not.toHaveProperty('slug');
+  });
+
   it('RESUMES the caller own tenant when it already holds owner (group signup retry)', async () => {
     setRoles({ tenant_id: 'tenant-mine', role: 'owner' }, null);
 

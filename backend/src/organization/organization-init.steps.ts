@@ -33,7 +33,11 @@ export async function applyPostRpcConfiguration(
 ): Promise<void> {
   await tx.tenants.update({
     where: { id: tenantId },
-    data: { slug: dto.slug, name: dto.orgName, country_code: countryCode },
+    // The signup RPC allocates the globally-unique final slug in the same
+    // transaction that creates the tenant. Never replace it post-commit with
+    // the caller's deterministic preview slug: a collision here would strand
+    // an otherwise-created tenant and make every retry fail.
+    data: { name: dto.orgName, country_code: countryCode },
   });
 
   const orgs = await tx.organizations.findMany({

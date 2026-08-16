@@ -16,6 +16,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import {
   AuthCalendarBillingService,
   ActivePlanInstanceResult,
@@ -33,6 +34,7 @@ export class BillingPlansController {
   constructor(private readonly service: AuthCalendarBillingService) {}
 
   @Get('tenant-plans/active')
+  @SkipSubscription()
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,

@@ -2,7 +2,6 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -119,30 +118,13 @@ export class AcademicYearsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    // R9-10: academic_years has no deleted_at (hard-delete only) and its FKs
-    // (terms.academic_year_id, student_enrollments.academic_year_id, ...) are
-    // onDelete: Cascade — deleting a year cascade-wipes its terms, which in turn
-    // cascade-wipe every grade for the period, defeating the grades soft-delete
-    // invariant. Block the delete when dependent academic records exist.
-    const [terms, enrollments, invoices] = await Promise.all([
-      this.prisma.terms.count({
-        where: { academic_year_id: id, tenant_id: tenantId },
-      }),
-      this.prisma.student_enrollments.count({
-        where: { academic_year_id: id, tenant_id: tenantId },
-      }),
-      this.prisma.invoices.count({
-        where: { academic_year_id: id, tenant_id: tenantId },
-      }),
-    ]);
-    const dependents = terms + enrollments + invoices;
-    if (dependents > 0) {
-      throw new ConflictException(
-        `Cannot delete academic year: ${dependents} dependent record(s) (terms, enrollments or invoices) reference it. Remove those first.`,
-      );
-    }
-    return this.prisma.academic_years.deleteMany({
+    // Academic years anchor many retention-sensitive trees (terms/grades,
+    // course offerings/LMS submissions, fees, timetables, and enrolments). A
+    // hard delete can therefore never be made safe by a growing list of child
+    // counts. Archive the tenant-scoped row so every historical FK is retained.
+    return this.prisma.academic_years.updateMany({
       where: { id, tenant_id: tenantId },
+      data: { status: 'archived', is_current: false, updated_at: new Date() },
     });
   }
 }

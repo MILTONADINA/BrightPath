@@ -579,10 +579,15 @@ describe('EventsGateway', () => {
       });
       mockPrisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
+        version: 2,
         verified_at: factorVerifiedAt,
       });
       mockPrisma.user_sessions.findFirst.mockResolvedValue({
-        device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+        device_info: {
+          mfa_verified_at: '2026-01-02T00:00:00.000Z',
+          mfa_factor_id: 'mfa-1',
+          mfa_factor_version: 2,
+        },
       });
 
       const result = await gateway.stream('valid-token', createMockRequest());

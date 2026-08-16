@@ -3,6 +3,7 @@ import { BillingPlansController } from './billing-plans.controller';
 import { AuthCalendarBillingService } from './auth-calendar-billing.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SKIP_SUBSCRIPTION_KEY } from '../common/decorators/skip-subscription.decorator';
 
 describe('BillingPlansController', () => {
   let controller: BillingPlansController;
@@ -42,6 +43,24 @@ describe('BillingPlansController', () => {
     expect(result).toBe(plan);
     expect(service.getTenantId).toHaveBeenCalledWith('u-1');
     expect(service.getActivePlanInstance).toHaveBeenCalledWith('t-1');
+  });
+
+  it('exempts only the blocked-subscription active-plan read', () => {
+    expect(
+      Reflect.getMetadata(
+        SKIP_SUBSCRIPTION_KEY,
+        BillingPlansController.prototype.getActivePlan,
+      ),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        SKIP_SUBSCRIPTION_KEY,
+        BillingPlansController.prototype.getPlanTier,
+      ),
+    ).not.toBe(true);
+    expect(Reflect.getMetadata(SKIP_SUBSCRIPTION_KEY, BillingPlansController)).not.toBe(
+      true,
+    );
   });
 
   it('returns null when there is no active plan', async () => {

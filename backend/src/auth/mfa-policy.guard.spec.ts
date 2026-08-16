@@ -78,10 +78,15 @@ describe('MfaPolicyGuard', () => {
   it('allows a caller with a current proof for this exact session', async () => {
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'f1',
+      version: 2,
       verified_at: new Date('2026-01-01T00:00:00.000Z'),
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+      device_info: {
+        mfa_verified_at: '2026-01-02T00:00:00.000Z',
+        mfa_factor_id: 'f1',
+        mfa_factor_version: 2,
+      },
     });
     await expect(
       guard.canActivate(
@@ -243,10 +248,15 @@ describe('MfaPolicyGuard', () => {
     });
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'factor-1',
+      version: 5,
       verified_at: new Date('2026-01-01T00:00:00.000Z'),
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: { mfa_verified_at: '2026-01-02T00:00:00.000Z' },
+      device_info: {
+        mfa_verified_at: '2026-01-02T00:00:00.000Z',
+        mfa_factor_id: 'factor-1',
+        mfa_factor_version: 5,
+      },
     });
 
     await expect(
@@ -262,6 +272,35 @@ describe('MfaPolicyGuard', () => {
       ),
     ).resolves.toBe(true);
     expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('rejects a session proof bound to the factor version before rotation', async () => {
+    prisma.user_mfa.findFirst.mockResolvedValue({
+      id: 'factor-rotated',
+      version: 8,
+      verified_at: new Date('2026-01-03T00:00:00.000Z'),
+    });
+    prisma.user_sessions.findFirst.mockResolvedValue({
+      device_info: {
+        mfa_verified_at: '2026-01-04T00:00:00.000Z',
+        mfa_factor_id: 'factor-rotated',
+        mfa_factor_version: 7,
+      },
+    });
+
+    await expect(
+      guard.canActivate(
+        ctx(
+          authedReq({
+            user: {
+              sub: 'user-1',
+              tenant_id: 'tenant-1',
+              sessionId: 'stale-factor-session',
+            },
+          }),
+        ),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('checks the target factor before allowing a cross-user re-enrollment', async () => {

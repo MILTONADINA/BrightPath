@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -694,6 +693,29 @@ describe('ClassesService', () => {
       const result = await service.findAllGradeLevels('user-1');
 
       expect(result).toEqual(levels);
+      expect((mockPrismaService as any).grade_levels.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+      });
+    });
+
+    it('does not fabricate completeness by capping a tenant with 101 levels', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const levels = Array.from({ length: 101 }, (_, i) => ({
+        id: `grade-W007-${i + 1}`,
+        name: `Grade ${i + 1}`,
+      }));
+      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(levels);
+
+      const result = await service.findAllGradeLevels('user-1');
+
+      expect(result.length).toBeGreaterThan(0);
+      expect(result).toHaveLength(101);
+      expect((mockPrismaService as any).grade_levels.findMany).toHaveBeenCalledWith(
+        expect.not.objectContaining({ take: expect.any(Number) }),
+      );
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
@@ -746,19 +768,16 @@ describe('ClassesService', () => {
     beforeEach(() => {
       (mockPrismaService as any).grade_levels = {
         findFirst: jest.fn(),
+        updateMany: jest.fn(),
         deleteMany: jest.fn(),
       };
-      (mockPrismaService as any).student_enrollments = {
-        count: jest.fn().mockResolvedValue(0),
-      };
-      (mockPrismaService as any).classes.count = jest.fn().mockResolvedValue(0);
     });
 
-    it('should delete a grade level after verifying existence', async () => {
+    it('archives a truly empty grade level after verifying existence', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
         id: 'gl1',
       });
-      (mockPrismaService as any).grade_levels.deleteMany.mockResolvedValue({
+      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({
         count: 1,
       });
 
@@ -766,10 +785,15 @@ describe('ClassesService', () => {
 
       expect(result).toEqual({ count: 1 });
       expect(
-        (mockPrismaService as any).grade_levels.deleteMany,
+        (mockPrismaService as any).grade_levels.updateMany,
       ).toHaveBeenCalledWith({
         where: { id: 'gl1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          is_active: false,
+          updated_at: expect.any(Date),
+        }),
       });
+      expect((mockPrismaService as any).grade_levels.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent grade level', async () => {
@@ -780,35 +804,19 @@ describe('ClassesService', () => {
       );
     });
 
-    // R28-01: the second delete path must refuse to cascade-wipe enrollments.
-    it('throws ConflictException (409) when dependent enrollments exist', async () => {
+    it('preserves fee and exam records by archiving the grade level', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
         id: 'gl1',
+        fee_structures: [{ id: 'fee-W007' }],
+        exam_timetable_entries: [{ id: 'exam-W007' }],
       });
-      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(3);
-      (mockPrismaService as any).classes.count.mockResolvedValue(0);
+      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({ count: 1 });
 
-      await expect(
-        service.removeGradeLevel('gl1', 'tenant-1'),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(
-        (mockPrismaService as any).grade_levels.deleteMany,
-      ).not.toHaveBeenCalled();
-    });
-
-    it('throws ConflictException (409) when dependent classes exist', async () => {
-      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
-        id: 'gl1',
+      await expect(service.removeGradeLevel('gl1', 'tenant-1')).resolves.toEqual({
+        count: 1,
       });
-      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(0);
-      (mockPrismaService as any).classes.count.mockResolvedValue(2);
-
-      await expect(
-        service.removeGradeLevel('gl1', 'tenant-1'),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(
-        (mockPrismaService as any).grade_levels.deleteMany,
-      ).not.toHaveBeenCalled();
+      expect((mockPrismaService as any).grade_levels.updateMany).toHaveBeenCalled();
+      expect((mockPrismaService as any).grade_levels.deleteMany).not.toHaveBeenCalled();
     });
   });
 

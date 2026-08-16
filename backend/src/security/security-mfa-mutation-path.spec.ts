@@ -134,10 +134,15 @@ describe('MFA mutation HTTP guard path', () => {
   it('allows rotation after this exact session completes MFA', async () => {
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'factor-1',
+      version: 4,
       verified_at: new Date('2026-07-01T00:00:00.000Z'),
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: { mfa_verified_at: '2026-07-02T00:00:00.000Z' },
+      device_info: {
+        mfa_verified_at: '2026-07-02T00:00:00.000Z',
+        mfa_factor_id: 'factor-1',
+        mfa_factor_version: 4,
+      },
     });
 
     await request(app.getHttpServer())

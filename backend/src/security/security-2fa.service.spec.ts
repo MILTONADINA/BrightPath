@@ -150,7 +150,14 @@ describe('Security2faService', () => {
     });
 
     it('binds a valid self-service challenge to the current session', async () => {
-      (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({ valid: true });
+      (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({
+        valid: true,
+        factorProof: {
+          factorId: 'factor-session',
+          factorVersion: 6,
+          verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      });
       await service.verify('u-1', '123456', {
         sub: 'u-1',
         tenant_id: 't-1',
@@ -162,6 +169,10 @@ describe('Security2faService', () => {
           user_id: 'u-1',
           tenant_id: 't-1',
           session_token: 'session-1',
+          device_info: expect.objectContaining({
+            mfa_factor_id: 'factor-session',
+            mfa_factor_version: 6,
+          }),
         }),
       });
     });

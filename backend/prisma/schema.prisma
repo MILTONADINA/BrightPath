@@ -5745,6 +5745,7 @@ model user_mfa {
   id                     String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id                String     @db.Uuid
   method                 String
+  version                Int        @default(1)
   is_enabled             Boolean?   @default(false)
   secret_encrypted       String?
   backup_codes_encrypted String?

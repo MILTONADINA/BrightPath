@@ -177,6 +177,7 @@ describe('SecurityMfaService (methods by id)', () => {
           is_enabled: true,
           secret_encrypted: 'encrypted-new-secret',
           verified_at: null,
+          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });
@@ -192,6 +193,7 @@ describe('SecurityMfaService (methods by id)', () => {
         data: {
           is_enabled: false,
           verified_at: null,
+          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });
@@ -203,14 +205,52 @@ describe('SecurityMfaService (methods by id)', () => {
       (mockPrisma.user_mfa as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
-      await service.markVerified('user-1');
+      const expected = {
+        id: 'factor-tagged',
+        version: 7,
+        secret: 'plain-tagged',
+        secretEncrypted: 'cipher-tagged',
+        verifiedAt: null,
+      };
+      const out = await service.markVerified('user-1', expected);
       const arg = (mockPrisma.user_mfa as any).updateMany.mock.calls[0][0];
       expect(arg.where).toEqual({
+        id: 'factor-tagged',
         user_id: 'user-1',
         is_enabled: true,
+        version: 7,
+        secret_encrypted: 'cipher-tagged',
         verified_at: null,
       });
       expect(arg.data.verified_at).toBeInstanceOf(Date);
+      expect(out).toMatchObject({
+        factorId: 'factor-tagged',
+        factorVersion: 7,
+      });
+    });
+
+    it('returns no proof when the expected factor version lost the CAS', async () => {
+      mockPrisma.user_mfa.updateMany.mockResolvedValue({ count: 0 });
+      const expected = {
+        id: 'old-factor',
+        version: 3,
+        secret: 'old-secret',
+        secretEncrypted: 'old-cipher',
+        verifiedAt: null,
+      };
+
+      await expect(
+        service.markVerified('user-1', expected),
+      ).resolves.toBeNull();
+      expect(mockPrisma.user_mfa.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'old-factor',
+          user_id: 'user-1',
+          version: 3,
+          secret_encrypted: 'old-cipher',
+        }),
+        data: expect.any(Object),
+      });
     });
   });
 

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
@@ -6,6 +10,7 @@ import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { Prisma } from '@prisma/client';
 import { MedicalRecordsEncryptionService } from './medical-records-encryption.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { populatedMedicalFields } from './medical-records-audit.helper';
 
 @Injectable()
 export class MedicalRecordsService {
@@ -115,10 +120,37 @@ export class MedicalRecordsService {
     });
   }
 
-  async remove(studentId: string, tenantId: string) {
-    await this.findByStudent(studentId, tenantId);
-    return this.prisma.student_medical_records.deleteMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+  async remove(studentId: string, tenantId: string, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const record = await tx.student_medical_records.findFirst({
+        where: { student_id: studentId, tenant_id: tenantId },
+      });
+      if (!record) {
+        throw new NotFoundException(
+          `Medical record for student ${studentId} not found`,
+        );
+      }
+      const deleted = await tx.student_medical_records.deleteMany({
+        where: { student_id: studentId, tenant_id: tenantId },
+      });
+      if (deleted.count !== 1) {
+        throw new ConflictException('Medical record was already deleted');
+      }
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: userId || null,
+          action: 'DELETE',
+          resource_type: 'MedicalRecord',
+          resource_id: studentId,
+          changes: {
+            fields: populatedMedicalFields(record),
+            hardDelete: true,
+          },
+          status: 'success',
+        },
+      });
+      return deleted;
     });
   }
 }

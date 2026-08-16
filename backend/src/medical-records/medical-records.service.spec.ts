@@ -27,6 +27,12 @@ describe('MedicalRecordsService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
     },
+    audit_logs: {
+      create: jest.fn(),
+    },
+    $transaction: jest.fn((work: (tx: unknown) => unknown) =>
+      work(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -299,7 +305,7 @@ describe('MedicalRecordsService', () => {
       const existingRecord = {
         id: 'med-1',
         student_id: 'stu-1',
-        blood_group: null,
+        blood_group: 'enc_O+',
         genotype: null,
         known_allergies: null,
         current_medications: null,
@@ -311,7 +317,7 @@ describe('MedicalRecordsService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
-      const result = await service.remove('stu-1', 'tenant-1');
+      const result = await service.remove('stu-1', 'tenant-1', 'auditor-1');
 
       expect(result.count).toBe(1);
       expect(
@@ -319,6 +325,20 @@ describe('MedicalRecordsService', () => {
       ).toHaveBeenCalledWith({
         where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
       });
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'auditor-1',
+          action: 'DELETE',
+          resource_type: 'MedicalRecord',
+          resource_id: 'stu-1',
+          changes: { fields: ['blood_group'], hardDelete: true },
+          status: 'success',
+        }),
+      });
+      expect(
+        JSON.stringify(mockPrismaService.audit_logs.create.mock.calls[0][0]),
+      ).not.toContain('enc_O+');
     });
 
     it('should throw NotFoundException when record to delete not found', async () => {
@@ -326,9 +346,42 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.remove('bad-stu', 'tenant-1')).rejects.toThrow(
-        'not found',
+      await expect(
+        service.remove('bad-stu', 'tenant-1', 'auditor-1'),
+      ).rejects.toThrow('not found');
+      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a losing concurrent delete and records no second success audit', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'med-race-tagged',
+          blood_group: 'enc_A+',
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      };
+
+      await expect(
+        service.remove('stu-race', 'tenant-1', 'auditor-2'),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('rolls back the delete result when the transaction audit insert fails', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'med-audit-fail-tagged',
+          blood_group: 'enc_B+',
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      };
+      mockPrismaService.audit_logs.create.mockRejectedValue(
+        new Error('tagged audit outage'),
       );
+
+      await expect(
+        service.remove('stu-audit-fail', 'tenant-1', 'auditor-3'),
+      ).rejects.toThrow('tagged audit outage');
     });
   });
 

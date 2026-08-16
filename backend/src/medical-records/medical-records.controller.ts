@@ -86,8 +86,9 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    const record = await this.service.findByStudent(studentId, tenantId);
     await this.audit.read(req, 'full-record', studentId);
-    return this.service.findByStudent(studentId, tenantId);
+    return record;
   }
 
   @Get('emergency/:studentId')
@@ -102,8 +103,9 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    const info = await this.service.getEmergencyInfo(studentId, tenantId);
     await this.audit.read(req, 'emergency-info', studentId);
-    return this.service.getEmergencyInfo(studentId, tenantId);
+    return info;
   }
 
   @Patch('student/:studentId')
@@ -137,11 +139,6 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    // student_medical_records has NO deleted_at column (schema.prisma:4487-4511)
-    // so this destroys the row. Snapshot it and write the audit trail BEFORE the
-    // destroy — afterwards there is nothing left to describe what was lost.
-    const existing = await this.service.findByStudent(studentId, tenantId);
-    await this.audit.write(req, 'DELETE', studentId, existing);
-    return this.service.remove(studentId, tenantId);
+    return this.service.remove(studentId, tenantId, req.user?.sub ?? '');
   }
 }

@@ -183,6 +183,17 @@ describe('MedicalRecordsController', () => {
         }),
       );
     });
+
+    it('does not log a successful PHI read when the record is missing', async () => {
+      mockMedRecordsService.findByStudent.mockRejectedValue(
+        new NotFoundException('tagged missing record'),
+      );
+
+      await expect(controller.findByStudent('missing-s1', req)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
+    });
   });
 
   describe('getEmergencyInfo', () => {
@@ -204,6 +215,17 @@ describe('MedicalRecordsController', () => {
           changes: { category: 'emergency-info' },
         }),
       );
+    });
+
+    it('does not log a successful emergency PHI read on 404', async () => {
+      mockMedRecordsService.getEmergencyInfo.mockRejectedValue(
+        new NotFoundException('tagged missing emergency record'),
+      );
+
+      await expect(
+        controller.getEmergencyInfo('missing-s1', req),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
   });
 
@@ -248,65 +270,31 @@ describe('MedicalRecordsController', () => {
 
   describe('remove', () => {
     it('should delete medical record', async () => {
-      mockMedRecordsService.findByStudent.mockResolvedValue({ id: 'mr1' });
       mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
       const result = await controller.remove('s1', req);
       expect(result).toEqual({ count: 1 });
+      expect(mockMedRecordsService.remove).toHaveBeenCalledWith(
+        's1',
+        't1',
+        'u1',
+      );
     });
 
-    it('writes a DELETE audit row describing the destroyed record BEFORE destroying it', async () => {
-      const order: string[] = [];
-      mockMedRecordsService.findByStudent.mockResolvedValue({
-        id: 'mr1',
-        blood_group: 'O+',
-        known_allergies: 'peanuts',
-        medical_conditions: null,
-      });
-      mockAuditService.logAwait.mockImplementation(() => {
-        order.push('audit');
-        return Promise.resolve();
-      });
-      mockMedRecordsService.remove.mockImplementation(() => {
-        order.push('delete');
-        return Promise.resolve({ count: 1 });
-      });
-
+    it('delegates atomic delete+audit and never pre-logs success', async () => {
+      mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
       await controller.remove('s1', req);
-
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'DELETE',
-          resourceType: 'MedicalRecord',
-          resourceId: 's1',
-          userId: 'u1',
-          tenantId: 't1',
-          changes: {
-            fields: ['blood_group', 'known_allergies'],
-            hardDelete: true,
-          },
-        }),
-      );
-      // The trail must exist before the row is irreversibly destroyed.
-      expect(order).toEqual(['audit', 'delete']);
-      // and it must not republish the medical values themselves
-      const payload = JSON.stringify(
-        mockAuditService.logAwait.mock.calls[0][0],
-      );
-      expect(payload).not.toContain('O+');
-      expect(payload).not.toContain('peanuts');
-      mockAuditService.logAwait.mockReset();
-      mockMedRecordsService.remove.mockReset();
+      expect(mockMedRecordsService.findByStudent).not.toHaveBeenCalled();
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
 
-    it('does not destroy anything when the record is not in the caller tenant', async () => {
-      mockMedRecordsService.findByStudent.mockRejectedValue(
+    it('propagates an atomic delete miss without a controller success audit', async () => {
+      mockMedRecordsService.remove.mockRejectedValue(
         new NotFoundException('nope'),
       );
       await expect(controller.remove('s1', req)).rejects.toThrow(
         NotFoundException,
       );
-      expect(mockMedRecordsService.remove).not.toHaveBeenCalled();
-      mockMedRecordsService.findByStudent.mockReset();
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
   });
 

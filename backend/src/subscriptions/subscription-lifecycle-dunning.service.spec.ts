@@ -13,13 +13,16 @@ import { OrganizationDunningService } from '../organization/organization-dunning
 describe('SubscriptionLifecycleService dunning fault containment', () => {
   it('one tenant suspend error does not abort the loop; others still processed', async () => {
     const longPast = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
-    const update = jest
+    const updateMany = jest
       .fn()
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 0 })
       .mockRejectedValueOnce(new Error('transient DB error for tenant-1'))
-      .mockResolvedValue({});
+      .mockResolvedValue({ count: 1 });
     const prisma = {
       tenant_subscription: {
-        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        updateMany,
         findMany: jest
           .fn()
           .mockResolvedValueOnce([
@@ -27,7 +30,6 @@ describe('SubscriptionLifecycleService dunning fault containment', () => {
             { tenant_id: 'tenant-2', current_period_end: longPast },
           ])
           .mockResolvedValueOnce([]),
-        update,
       },
     };
     const notificationService = { sendNotification: jest.fn() };
@@ -58,9 +60,14 @@ describe('SubscriptionLifecycleService dunning fault containment', () => {
     await expect(service.handleExpiration()).resolves.toBeUndefined();
 
     // Both tenants attempted despite tenant-1 throwing.
-    expect(update).toHaveBeenCalledTimes(2);
-    expect(update).toHaveBeenNthCalledWith(2, {
-      where: { tenant_id: 'tenant-2' },
+    const suspendCalls = updateMany.mock.calls.slice(3);
+    expect(suspendCalls).toHaveLength(2);
+    expect(suspendCalls[1][0]).toEqual({
+      where: {
+        tenant_id: 'tenant-2',
+        status: 'past_due',
+        current_period_end: longPast,
+      },
       data: expect.objectContaining({ status: expect.any(String) }),
     });
     // The sweep completed, so caches were still invalidated.

@@ -19,6 +19,7 @@ describe('SubscriptionService', () => {
       updateMany: jest.Mock;
       update: jest.Mock;
     };
+    tenant_settings: { findUnique: jest.Mock };
   };
   let redis: {
     isAvailable: jest.Mock;
@@ -33,6 +34,9 @@ describe('SubscriptionService', () => {
         findMany: jest.fn(),
         updateMany: jest.fn(),
         update: jest.fn(),
+      },
+      tenant_settings: {
+        findUnique: jest.fn().mockResolvedValue(null),
       },
     };
 
@@ -181,9 +185,13 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledWith(
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-overdue' },
+          where: {
+            tenant_id: 'tenant-overdue',
+            status: SubscriptionStatus.PAST_DUE,
+            current_period_end: pastDate,
+          },
           data: expect.objectContaining({
             status: SubscriptionStatus.SUSPENDED,
           }),
@@ -219,12 +227,14 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany
         .mockResolvedValueOnce(fullPage)
         .mockResolvedValueOnce(tailPage);
-      prisma.tenant_subscription.update.mockResolvedValue({});
-
       await service.handleExpiration();
 
       // Every past-due tenant across BOTH pages processed (503 suspends).
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledTimes(503);
+      const suspendCalls =
+        prisma.tenant_subscription.updateMany.mock.calls.filter(
+          ([arg]) => arg.data?.status === SubscriptionStatus.SUSPENDED,
+        );
+      expect(suspendCalls).toHaveLength(503);
       const calls = prisma.tenant_subscription.findMany.mock.calls;
       expect(calls[calls.length - 1][0]).toEqual(
         expect.objectContaining({
@@ -458,8 +468,14 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't1' } }),
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            status: SubscriptionStatus.PAST_DUE,
+            current_period_end: tenDaysAgo,
+          }),
+        }),
       );
     });
   });
@@ -662,7 +678,9 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 'tn1', current_period_end: fifteenDaysAgo },
       ]);
-      prisma.tenant_subscription.update.mockRejectedValue('string error');
+      prisma.tenant_subscription.updateMany.mockRejectedValueOnce(
+        'string error',
+      );
       try {
         await service.handleExpiration();
       } catch (_) {}

@@ -17,6 +17,8 @@ describe('AssignmentSubmissionsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
+      create: jest.fn(),
       upsert: jest.fn(),
       // Grade-integrity lock reads the existing status; default: none (new).
       findUnique: jest.fn().mockResolvedValue(null),
@@ -41,6 +43,10 @@ describe('AssignmentSubmissionsService', () => {
   const submissionWith = (assignment: Record<string, unknown>) => ({
     id: SUB_ID,
     tenant_id: TENANT,
+    status: 'submitted',
+    updated_at: new Date('2026-08-16T08:00:00.000Z'),
+    submission_text: 'tagged submitted work',
+    submission_notes: 'tagged student note',
     lms_assignments: {
       created_by: 'owner-teacher',
       class_id: 'class-1',
@@ -48,6 +54,14 @@ describe('AssignmentSubmissionsService', () => {
       max_score: 100,
       ...assignment,
     },
+  });
+
+  const editableSubmission = (status: string) => ({
+    id: 'editable-submission-tagged',
+    status,
+    updated_at: new Date('2026-08-16T07:00:00.000Z'),
+    graded_at:
+      status === 'returned' ? new Date('2026-08-15T07:00:00.000Z') : null,
   });
 
   beforeEach(async () => {
@@ -59,6 +73,11 @@ describe('AssignmentSubmissionsService', () => {
     }).compile();
     service = module.get(AssignmentSubmissionsService);
     jest.clearAllMocks();
+    prisma.assignment_submissions.findUnique.mockResolvedValue(null);
+    prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 1 });
+    prisma.assignment_submissions.create.mockResolvedValue({
+      id: 'new-submission-tagged',
+    });
   });
 
   describe('create (student submit)', () => {
@@ -84,7 +103,7 @@ describe('AssignmentSubmissionsService', () => {
         ...assignment,
       });
       prisma.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
-      prisma.assignment_submissions.upsert.mockResolvedValue({
+      prisma.assignment_submissions.create.mockResolvedValue({
         id: 'sub-new',
         status: 'submitted',
       });
@@ -109,53 +128,46 @@ describe('AssignmentSubmissionsService', () => {
         },
         select: { id: true },
       });
-      const arg = prisma.assignment_submissions.upsert.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        assignment_id_student_id: {
-          assignment_id: ASG_ID,
-          student_id: STUDENT_ID,
-        },
-      });
-      expect(arg.create.tenant_id).toBe(TENANT);
-      expect(arg.create.student_id).toBe(STUDENT_ID);
-      expect(arg.create.assignment_id).toBe(ASG_ID);
-      expect(arg.create.submission_text).toBe('My answer');
+      const arg = prisma.assignment_submissions.create.mock.calls[0][0];
+      expect(arg.data.tenant_id).toBe(TENANT);
+      expect(arg.data.student_id).toBe(STUDENT_ID);
+      expect(arg.data.assignment_id).toBe(ASG_ID);
+      expect(arg.data.submission_text).toBe('My answer');
       // The grader-facing note is now persisted (was silently dropped).
-      expect(arg.create.submission_notes).toBe('ran late, sorry');
-      expect(arg.update.submission_notes).toBe('ran late, sorry');
-      expect(arg.create.status).toBe('submitted');
-      expect(arg.update.status).toBe('submitted');
-      expect(arg.create.submitted_at).toBeInstanceOf(Date);
+      expect(arg.data.submission_notes).toBe('ran late, sorry');
+      expect(arg.data.status).toBe('submitted');
+      expect(arg.data.submitted_at).toBeInstanceOf(Date);
     });
 
     it('rejects re-submitting an already-graded submission (grade-integrity lock)', async () => {
       arrangeHappyPath();
-      prisma.assignment_submissions.findUnique.mockResolvedValue({
-        status: 'graded',
-      });
+      prisma.assignment_submissions.findUnique.mockResolvedValue(
+        editableSubmission('graded'),
+      );
       await expect(
         service.create(ASG_ID, TENANT, { text_content: 'x' }, STUDENT_USER),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+      expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
     });
 
     it('clears the stale grade when re-submitting a RETURNED submission', async () => {
       arrangeHappyPath();
-      prisma.assignment_submissions.findUnique.mockResolvedValue({
-        status: 'returned',
-      });
+      prisma.assignment_submissions.findUnique.mockResolvedValue(
+        editableSubmission('returned'),
+      );
       await service.create(
         ASG_ID,
         TENANT,
         { text_content: 'redo' },
         STUDENT_USER,
       );
-      const arg = prisma.assignment_submissions.upsert.mock.calls[0][0];
-      expect(arg.update.score).toBeNull();
-      expect(arg.update.feedback).toBeNull();
-      expect(arg.update.graded_by).toBeNull();
-      expect(arg.update.graded_at).toBeNull();
-      expect(arg.update.status).toBe('submitted');
+      const arg = prisma.assignment_submissions.updateMany.mock.calls[0][0];
+      expect(arg.data.score).toBeNull();
+      expect(arg.data.letter_grade).toBeNull();
+      expect(arg.data.feedback).toBeNull();
+      expect(arg.data.graded_by).toBeNull();
+      expect(arg.data.graded_at).toBeNull();
+      expect(arg.data.status).toBe('submitted');
     });
 
     it('flags status=late when past due but late submission is allowed', async () => {
@@ -166,7 +178,7 @@ describe('AssignmentSubmissionsService', () => {
 
       await service.create(ASG_ID, TENANT, {}, STUDENT_USER);
       expect(
-        prisma.assignment_submissions.upsert.mock.calls[0][0].create.status,
+        prisma.assignment_submissions.create.mock.calls[0][0].data.status,
       ).toBe('late');
     });
 
@@ -251,9 +263,11 @@ describe('AssignmentSubmissionsService', () => {
 
     it('a double-submit updates the existing row (idempotent upsert)', async () => {
       arrangeHappyPath();
-      prisma.assignment_submissions.upsert
-        .mockResolvedValueOnce({ id: 'sub-x', status: 'submitted' })
-        .mockResolvedValueOnce({ id: 'sub-x', status: 'submitted' });
+      const existing = editableSubmission('submitted');
+      prisma.assignment_submissions.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce({ ...existing, submission_text: 'v2' });
 
       await service.create(
         ASG_ID,
@@ -268,11 +282,32 @@ describe('AssignmentSubmissionsService', () => {
         STUDENT_USER,
       );
 
-      // Both calls target the same natural key — upsert, never a duplicate create.
-      const first = prisma.assignment_submissions.upsert.mock.calls[0][0];
-      const second = prisma.assignment_submissions.upsert.mock.calls[1][0];
-      expect(first.where).toEqual(second.where);
-      expect(second.update.submission_text).toBe('v2');
+      expect(
+        prisma.assignment_submissions.create.mock.calls[0][0].data
+          .submission_text,
+      ).toBe('v1');
+      expect(
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data
+          .submission_text,
+      ).toBe('v2');
+    });
+
+    it('rejects when grading wins after the student snapshot is read', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.findUnique.mockResolvedValue(
+        editableSubmission('submitted'),
+      );
+      prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.create(
+          ASG_ID,
+          TENANT,
+          { text_content: 'racing edit' },
+          STUDENT_USER,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
     });
   });
 
@@ -299,7 +334,7 @@ describe('AssignmentSubmissionsService', () => {
         ...assignment,
       });
       prisma.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
-      prisma.assignment_submissions.upsert.mockResolvedValue({
+      prisma.assignment_submissions.create.mockResolvedValue({
         id: 'draft-new',
         status: 'draft',
       });
@@ -323,21 +358,14 @@ describe('AssignmentSubmissionsService', () => {
         },
         select: { id: true },
       });
-      const arg = prisma.assignment_submissions.upsert.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        assignment_id_student_id: {
-          assignment_id: ASG_ID,
-          student_id: STUDENT_ID,
-        },
-      });
-      expect(arg.create.tenant_id).toBe(TENANT);
-      expect(arg.create.student_id).toBe(STUDENT_ID);
-      expect(arg.create.assignment_id).toBe(ASG_ID);
-      expect(arg.create.submission_text).toBe('Work in progress');
+      const arg = prisma.assignment_submissions.create.mock.calls[0][0];
+      expect(arg.data.tenant_id).toBe(TENANT);
+      expect(arg.data.student_id).toBe(STUDENT_ID);
+      expect(arg.data.assignment_id).toBe(ASG_ID);
+      expect(arg.data.submission_text).toBe('Work in progress');
       // NOT 'submitted' — submit still owns that flip.
-      expect(arg.create.status).toBe('draft');
-      expect(arg.update.status).toBe('draft');
-      expect(arg.create.submitted_at).toBeUndefined();
+      expect(arg.data.status).toBe('draft');
+      expect(arg.data.submitted_at).toBeUndefined();
     });
 
     it('saves a draft even when past due (no due-date gate before submit)', async () => {
@@ -353,15 +381,17 @@ describe('AssignmentSubmissionsService', () => {
         STUDENT_USER,
       );
       expect(
-        prisma.assignment_submissions.upsert.mock.calls[0][0].create.status,
+        prisma.assignment_submissions.create.mock.calls[0][0].data.status,
       ).toBe('draft');
     });
 
     it('re-saving a draft updates the existing row, not a duplicate', async () => {
       arrangeHappyPath();
-      prisma.assignment_submissions.upsert
-        .mockResolvedValueOnce({ id: 'draft-x', status: 'draft' })
-        .mockResolvedValueOnce({ id: 'draft-x', status: 'draft' });
+      const existing = editableSubmission('draft');
+      prisma.assignment_submissions.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce({ ...existing, submission_text: 'v2' });
 
       await service.saveDraft(
         ASG_ID,
@@ -376,10 +406,69 @@ describe('AssignmentSubmissionsService', () => {
         STUDENT_USER,
       );
 
-      const first = prisma.assignment_submissions.upsert.mock.calls[0][0];
-      const second = prisma.assignment_submissions.upsert.mock.calls[1][0];
-      expect(first.where).toEqual(second.where);
-      expect(second.update.submission_text).toBe('v2');
+      expect(
+        prisma.assignment_submissions.create.mock.calls[0][0].data
+          .submission_text,
+      ).toBe('v1');
+      expect(
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data
+          .submission_text,
+      ).toBe('v2');
+    });
+
+    it('clears every stale grade field when returned work first enters draft', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.findUnique.mockResolvedValue(
+        editableSubmission('returned'),
+      );
+
+      await service.saveDraft(
+        ASG_ID,
+        TENANT,
+        { text_content: 'tagged revision draft' },
+        STUDENT_USER,
+      );
+
+      const data =
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
+      expect(data).toEqual(
+        expect.objectContaining({
+          status: 'draft',
+          score: null,
+          letter_grade: null,
+          feedback: null,
+          graded_by: null,
+          graded_at: null,
+        }),
+      );
+    });
+
+    it('preserves the grade columns untouched when re-saving an ordinary draft', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.findUnique.mockResolvedValue(
+        editableSubmission('draft'),
+      );
+
+      await service.saveDraft(
+        ASG_ID,
+        TENANT,
+        { text_content: 'tagged ordinary draft' },
+        STUDENT_USER,
+      );
+
+      const data =
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
+      const gradeFields = [
+        'score',
+        'letter_grade',
+        'feedback',
+        'graded_by',
+        'graded_at',
+      ];
+      expect(gradeFields).not.toHaveLength(0);
+      for (const field of gradeFields) {
+        expect(data).not.toHaveProperty(field);
+      }
     });
 
     it('403s when the caller is not a student in the tenant', async () => {
@@ -451,8 +540,15 @@ describe('AssignmentSubmissionsService', () => {
         ['teacher'],
       );
 
-      const arg = prisma.assignment_submissions.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: SUB_ID });
+      const arg = prisma.assignment_submissions.updateMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: SUB_ID,
+        tenant_id: TENANT,
+        status: 'submitted',
+        updated_at: new Date('2026-08-16T08:00:00.000Z'),
+        submission_text: 'tagged submitted work',
+        submission_notes: 'tagged student note',
+      });
       expect(Number(arg.data.score)).toBe(90);
       expect(arg.data.feedback).toBe('Good');
       expect(arg.data.status).toBe('graded');
@@ -477,7 +573,8 @@ describe('AssignmentSubmissionsService', () => {
       );
 
       expect(
-        prisma.assignment_submissions.update.mock.calls[0][0].data.letter_grade,
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data
+          .letter_grade,
       ).toBe('A-');
     });
 
@@ -496,7 +593,7 @@ describe('AssignmentSubmissionsService', () => {
       );
 
       expect(
-        prisma.assignment_submissions.update.mock.calls[0][0].data.status,
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data.status,
       ).toBe('returned');
     });
 
@@ -509,7 +606,7 @@ describe('AssignmentSubmissionsService', () => {
           'teacher',
         ]),
       ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.assignment_submissions.update).not.toHaveBeenCalled();
+      expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
     });
 
     it('404s when the submission is not in the caller tenant', async () => {
@@ -539,7 +636,24 @@ describe('AssignmentSubmissionsService', () => {
       await service.grade(SUB_ID, TENANT, { score: 10 }, 'teaching-teacher', [
         'teacher',
       ]);
-      expect(prisma.assignment_submissions.update).toHaveBeenCalled();
+      expect(prisma.assignment_submissions.updateMany).toHaveBeenCalled();
+    });
+
+    it('rejects a grade when the student changes the sampled row first', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        submissionWith({}),
+      );
+      prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.grade(
+          SUB_ID,
+          TENANT,
+          { score: 88, feedback: 'stale view' },
+          'owner-teacher',
+          ['teacher'],
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 
@@ -658,7 +772,7 @@ describe('AssignmentSubmissionsService', () => {
         ['teacher'],
       );
 
-      const arg = prisma.assignment_submissions.update.mock.calls[0][0];
+      const arg = prisma.assignment_submissions.updateMany.mock.calls[0][0];
       expect(arg.data.status).toBe('returned');
       expect(arg.data.feedback).toBe('Revise');
     });
@@ -671,7 +785,7 @@ describe('AssignmentSubmissionsService', () => {
 
       await service.returnToStudent(SUB_ID, TENANT, {}, undefined, ['admin']);
       expect(
-        prisma.assignment_submissions.update.mock.calls[0][0].data,
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data,
       ).not.toHaveProperty('feedback');
     });
   });

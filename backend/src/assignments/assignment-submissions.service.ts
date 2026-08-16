@@ -14,6 +14,7 @@ import {
   submitStudentAssignment,
   saveStudentAssignmentDraft,
 } from './assignment-submit.helper';
+import { updateGradingState } from './assignment-grading-write.helper';
 
 /** AssignmentSubmissionsService — grading + a student's own-submission read; ownership enforced in-code because the Prisma role bypasses RLS (assignment-grade-authz / profile_id). */
 @Injectable()
@@ -137,7 +138,7 @@ export class AssignmentSubmissionsService {
     userId?: string,
     roles?: string[],
   ) {
-    const { assignment } = await this.loadAndAuthorize(
+    const { submission, assignment } = await this.loadAndAuthorize(
       submissionId,
       tenantId,
       userId,
@@ -150,16 +151,13 @@ export class AssignmentSubmissionsService {
         `Score cannot exceed the assignment total of ${maxScore}`,
       );
     }
-    return this.prisma.assignment_submissions.update({
-      where: { id: submissionId },
-      data: {
-        score: new Prisma.Decimal(dto.score),
-        feedback: dto.feedback ?? null,
-        status: dto.return_to_student ? 'returned' : 'graded',
-        graded_by: userId ?? null,
-        graded_at: new Date(),
-        ...(dto.grade !== undefined ? { letter_grade: dto.grade } : {}),
-      },
+    return updateGradingState(this.prisma, submission, {
+      score: new Prisma.Decimal(dto.score),
+      feedback: dto.feedback ?? null,
+      status: dto.return_to_student ? 'returned' : 'graded',
+      graded_by: userId ?? null,
+      graded_at: new Date(),
+      ...(dto.grade !== undefined ? { letter_grade: dto.grade } : {}),
     });
   }
 
@@ -170,15 +168,17 @@ export class AssignmentSubmissionsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.loadAndAuthorize(submissionId, tenantId, userId, roles);
-    return this.prisma.assignment_submissions.update({
-      where: { id: submissionId },
-      data: {
-        status: 'returned',
-        graded_by: userId ?? null,
-        graded_at: new Date(),
-        ...(dto.feedback !== undefined ? { feedback: dto.feedback } : {}),
-      },
+    const { submission } = await this.loadAndAuthorize(
+      submissionId,
+      tenantId,
+      userId,
+      roles,
+    );
+    return updateGradingState(this.prisma, submission, {
+      status: 'returned',
+      graded_by: userId ?? null,
+      graded_at: new Date(),
+      ...(dto.feedback !== undefined ? { feedback: dto.feedback } : {}),
     });
   }
 

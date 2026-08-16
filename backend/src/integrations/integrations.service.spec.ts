@@ -6,6 +6,7 @@ import { IntegrationsMessagingTestService } from './integrations-messaging-test.
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
+import { EncryptionService } from '../common/encryption.service';
 import { promises as dns } from 'node:dns';
 import * as nodemailer from 'nodemailer';
 
@@ -21,6 +22,7 @@ const createTransportMock = nodemailer.createTransport as unknown as jest.Mock;
 
 describe('IntegrationsService', () => {
   let service: IntegrationsService;
+  let canonicalGatewayRow: Record<string, unknown> | null;
 
   const mockPrismaService = {
     integrations: {
@@ -48,8 +50,31 @@ describe('IntegrationsService', () => {
     post: jest.fn(),
     axiosRef: { get: jest.fn(), post: jest.fn() },
   };
+  const mockEncryption = {
+    encrypt: jest.fn((plain: string) =>
+      Buffer.from(plain, 'utf8').toString('base64'),
+    ),
+    decrypt: jest.fn((cipher: string) =>
+      Buffer.from(cipher, 'base64').toString('utf8'),
+    ),
+  };
 
   beforeEach(async () => {
+    canonicalGatewayRow = null;
+    (mockPrismaService as any).payment_gateway_settings = {
+      findFirst: jest.fn().mockImplementation(() => canonicalGatewayRow),
+      create: jest.fn().mockImplementation(({ data }: any) => {
+        canonicalGatewayRow = { id: 'gateway-tag', ...data };
+        return canonicalGatewayRow;
+      }),
+      update: jest.fn().mockImplementation(({ data }: any) => {
+        canonicalGatewayRow = { ...canonicalGatewayRow, ...data };
+        return canonicalGatewayRow;
+      }),
+    };
+    (mockPrismaService as any).mpesa_settings = {
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         IntegrationsService,
@@ -58,6 +83,7 @@ describe('IntegrationsService', () => {
         IntegrationsMessagingTestService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: EncryptionService, useValue: mockEncryption },
         { provide: HttpService, useValue: mockHttpService },
       ],
     }).compile();
@@ -73,88 +99,17 @@ describe('IntegrationsService', () => {
     expect(service).toBeDefined();
   });
 
-  // ===========================================================================
-  // CONSTRUCTOR — ENCRYPTION_KEY validation
-  // ===========================================================================
-
   describe('constructor', () => {
-    it('should throw InternalServerErrorException when ENCRYPTION_KEY is missing', async () => {
-      await expect(
-        Test.createTestingModule({
-          providers: [
-            IntegrationsService,
-            IntegrationsCredentialsService,
-            IntegrationsTestService,
-            IntegrationsMessagingTestService,
-            { provide: PrismaService, useValue: mockPrismaService },
-            {
-              provide: ConfigService,
-              useValue: { get: jest.fn(() => undefined) },
-            },
-            { provide: HttpService, useValue: mockHttpService },
-          ],
-        }).compile(),
-      ).rejects.toThrow('ENCRYPTION_KEY environment variable is required');
-    });
-
-    it('should hash key to 32 bytes when key length != 32', async () => {
-      const module = await Test.createTestingModule({
-        providers: [
-          IntegrationsService,
-          IntegrationsCredentialsService,
-          IntegrationsTestService,
-          IntegrationsMessagingTestService,
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                if (key === 'ENCRYPTION_KEY') return 'short-key';
-                return null;
-              }),
-            },
-          },
-          { provide: HttpService, useValue: mockHttpService },
-        ],
-      }).compile();
-
-      const svc = module.get<IntegrationsService>(IntegrationsService);
-      expect(svc).toBeDefined();
-    });
-
-    it('always derives a 32-byte PBKDF2 key (never the env value verbatim)', async () => {
-      // Hardened: the key is now PBKDF2-derived to a 32-byte Buffer regardless
-      // of the env-var length — using the raw env value as the AES key (the old
-      // length===32 verbatim branch) was the weakness this fix removed.
-      const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
-      expect(exact32).toHaveLength(32);
-
-      const module = await Test.createTestingModule({
-        providers: [
-          IntegrationsService,
-          IntegrationsCredentialsService,
-          IntegrationsTestService,
-          IntegrationsMessagingTestService,
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) =>
-                key === 'ENCRYPTION_KEY' ? exact32 : null,
-              ),
-            },
-          },
-          { provide: HttpService, useValue: mockHttpService },
-        ],
-      }).compile();
-
-      const credSvc = module.get<IntegrationsCredentialsService>(
-        IntegrationsCredentialsService,
+    it('delegates encryption to the canonical EncryptionService', async () => {
+      (mockPrismaService as any).integration_settings = {
+        upsert: jest.fn().mockResolvedValue({ id: 'canonical-delegate-tag' }),
+      };
+      await service.saveCredentials('t1', 'sms', 'provider-tag', {
+        apiKey: 'key-tag',
+      });
+      expect(mockEncryption.encrypt).toHaveBeenCalledWith(
+        JSON.stringify({ apiKey: 'key-tag' }),
       );
-      expect(Buffer.isBuffer(credSvc.encryptionKey)).toBe(true);
-      expect(credSvc.encryptionKey).toHaveLength(32);
-      // Never the raw env value (which would be the weak verbatim key).
-      expect(credSvc.encryptionKey.toString('utf8')).not.toBe(exact32);
     });
   });
 
@@ -169,9 +124,8 @@ describe('IntegrationsService', () => {
         findUnique: jest.fn(),
       };
 
-      const result = await service.saveCredentials('t1', 'mpesa', 'safaricom', {
-        consumerKey: 'ck-123',
-        consumerSecret: 'cs-456',
+      const result = await service.saveCredentials('t1', 'sms', 'safaricom', {
+        apiKey: 'key-123',
       });
 
       expect(result).toEqual({ id: 'is-1' });
@@ -181,7 +135,7 @@ describe('IntegrationsService', () => {
         where: {
           tenant_id_integration_type_provider: {
             tenant_id: 't1',
-            integration_type: 'mpesa',
+            integration_type: 'sms',
             provider: 'safaricom',
           },
         },
@@ -191,7 +145,7 @@ describe('IntegrationsService', () => {
         }),
         create: expect.objectContaining({
           tenant_id: 't1',
-          integration_type: 'mpesa',
+          integration_type: 'sms',
           provider: 'safaricom',
           config_encrypted: expect.any(String),
           is_active: true,

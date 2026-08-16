@@ -1,245 +1,234 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { BadRequestException } from '@nestjs/common';
-import * as crypto from 'crypto';
+import { createCipheriv, pbkdf2Sync, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
+import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
+import { SettingsIntegrationsExtService } from '../settings/settings-integrations-ext.service';
 
-describe('IntegrationsCredentialsService', () => {
-  // The raw ENCRYPTION_KEY env value. It is NEVER used verbatim as the AES key:
-  // the service derives a 32-byte (256-bit) key from it via PBKDF2.
-  const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
-
+describe('IntegrationsCredentialsService canonical persistence', () => {
+  const rawKey = 'abcdefghijklmnopqrstuvwxyz012345';
   let service: IntegrationsCredentialsService;
-
-  const mockPrismaService = {
-    integration_settings: {
-      upsert: jest.fn(),
-      findUnique: jest.fn(),
-    },
-  };
+  let prisma: any;
+  let encryption: { encrypt: jest.Mock; decrypt: jest.Mock };
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    prisma = {
+      integration_settings: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn().mockImplementation(({ data }: any) => ({
+          id: 'integration-updated-tag',
+          ...data,
+        })),
+        create: jest.fn().mockImplementation(({ data }: any) => ({
+          id: 'integration-created-tag',
+          ...data,
+        })),
+        upsert: jest.fn().mockResolvedValue({ id: 'generic-tag' }),
+      },
+      payment_gateway_settings: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation(({ data }: any) => ({
+          id: 'gateway-created-tag',
+          created_at: new Date('2026-08-16T00:00:00Z'),
+          updated_at: new Date('2026-08-16T00:00:00Z'),
+          ...data,
+        })),
+        update: jest.fn(),
+      },
+      mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    encryption = {
+      encrypt: jest.fn((plain: string) => `canonical:${plain}`),
+      decrypt: jest.fn((cipher: string) => {
+        if (!cipher.startsWith('canonical:')) throw new Error('legacy framing');
+        return cipher.slice('canonical:'.length);
+      }),
+    };
+    const module = await Test.createTestingModule({
       providers: [
         IntegrationsCredentialsService,
-        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: PrismaService, useValue: prisma },
+        { provide: EncryptionService, useValue: encryption },
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string) =>
-              key === 'ENCRYPTION_KEY' ? exact32 : null,
-            ),
+            get: (key: string) => (key === 'ENCRYPTION_KEY' ? rawKey : null),
           },
         },
       ],
     }).compile();
-
-    service = module.get<IntegrationsCredentialsService>(
-      IntegrationsCredentialsService,
-    );
+    service = module.get(IntegrationsCredentialsService);
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  describe('key derivation (full 256-bit entropy)', () => {
-    it('derives a 32-byte Buffer key via PBKDF2 (not a hex substring)', () => {
-      expect(Buffer.isBuffer(service.encryptionKey)).toBe(true);
-      expect(service.encryptionKey).toHaveLength(32);
-      // It must be the PBKDF2 derivation, NOT the raw env value verbatim and
-      // NOT the old SHA-256-hex-substring (~128-bit) key.
-      const expected = crypto.pbkdf2Sync(
-        exact32,
-        'brightpath-aes256-salt',
-        100000,
-        32,
-        'sha256',
-      );
-      expect(service.encryptionKey.equals(expected)).toBe(true);
-      expect(service.encryptionKey.toString('utf8')).not.toBe(exact32);
-    });
-  });
-
-  describe('encrypt (AES-256-GCM)', () => {
-    it('produces an authenticated iv:authTag:ciphertext payload', () => {
-      const out = service.encrypt('hello');
-      const parts = out.split(':');
-
-      // Three hex segments: 16-byte IV, 16-byte auth tag, ciphertext.
-      expect(parts).toHaveLength(3);
-      expect(Buffer.from(parts[0], 'hex')).toHaveLength(16);
-      expect(Buffer.from(parts[1], 'hex')).toHaveLength(16);
-      expect(parts[2].length).toBeGreaterThan(0);
-    });
-
-    it('uses a fresh random IV per call (no deterministic output)', () => {
-      const a = service.encrypt('same-plaintext');
-      const b = service.encrypt('same-plaintext');
-      expect(a).not.toBe(b);
-    });
-
-    it('round-trips through decrypt', () => {
-      const secret = JSON.stringify({ apiKey: 'k-123', secret: 's-456' });
-      expect(service.decrypt(service.encrypt(secret))).toBe(secret);
-    });
-  });
-
-  describe('decrypt integrity (GCM auth tag)', () => {
-    it('rejects ciphertext whose body was tampered with', () => {
-      const [iv, authTag, ciphertext] = service.encrypt('topsecret').split(':');
-      // Flip the final hex nibble of the ciphertext.
-      const lastChar = ciphertext.slice(-1);
-      const flipped = lastChar === 'a' ? 'b' : 'a';
-      const tampered = `${iv}:${authTag}:${ciphertext.slice(0, -1)}${flipped}`;
-
-      expect(() => service.decrypt(tampered)).toThrow();
-    });
-
-    it('rejects ciphertext whose auth tag was tampered with', () => {
-      const [iv, authTag, ciphertext] = service.encrypt('topsecret').split(':');
-      const lastChar = authTag.slice(-1);
-      const flipped = lastChar === 'a' ? 'b' : 'a';
-      const tampered = `${iv}:${authTag.slice(0, -1)}${flipped}:${ciphertext}`;
-
-      expect(() => service.decrypt(tampered)).toThrow();
-    });
-
-    it('throws BadRequestException for an empty IV segment', () => {
-      expect(() => service.decrypt(':deadbeef')).toThrow(BadRequestException);
-    });
-  });
-
-  describe('decrypt legacy AES-256-CBC fallback', () => {
-    // The pre-upgrade KEY: a 32-char ASCII-hex substring of SHA-256(env) — the
-    // weak ~128-bit derivation, NOT the PBKDF2 key. Real legacy config_encrypted
-    // rows were sealed under THIS key, so decrypt()'s CBC branch must use it.
-    const legacyKey = Buffer.from(
-      crypto
-        .createHash('sha256')
-        .update(exact32)
-        .digest('hex')
-        .substring(0, 32),
+  it('writes onboarding M-Pesa credentials to the live gateway store and reads them back', async () => {
+    const result = await service.saveCredentials(
+      'tenant-tag',
+      'mpesa',
+      'mpesa',
+      {
+        consumerKey: 'consumer-key-tag',
+        consumerSecret: 'consumer-secret-tag',
+        passkey: 'passkey-tag',
+        shortcode: '174379',
+        isSandbox: false,
+      },
     );
 
-    // Encrypt a value exactly the way the pre-upgrade code did (CBC + legacyKey)
-    // so we can prove existing config_encrypted rows still read after the GCM
-    // switch and re-derived PBKDF2 key.
-    function legacyCbcEncrypt(text: string): string {
-      const iv = crypto.randomBytes(16);
-      const cipher = crypto.createCipheriv('aes-256-cbc', legacyKey, iv);
-      const encrypted = Buffer.concat([cipher.update(text), cipher.final()]);
-      return `${iv.toString('hex')}:${encrypted.toString('hex')}`;
-    }
-
-    it('decrypts two-segment legacy CBC payloads under the old hex-substring key', () => {
-      const legacy = legacyCbcEncrypt('legacy-secret');
-      expect(legacy.split(':')).toHaveLength(2);
-      expect(service.decrypt(legacy)).toBe('legacy-secret');
+    expect(prisma.integration_settings.upsert).not.toHaveBeenCalled();
+    expect(prisma.payment_gateway_settings.create).toHaveBeenCalledTimes(1);
+    const create = prisma.payment_gateway_settings.create.mock.calls[0][0].data;
+    expect(create).toMatchObject({
+      tenant_id: 'tenant-tag',
+      gateway: 'mpesa',
+      is_active: true,
+      test_mode: false,
+    });
+    const stored = JSON.parse(encryption.decrypt(create.settings._enc));
+    expect(stored).toEqual({
+      consumer_key: 'consumer-key-tag',
+      consumer_secret: 'consumer-secret-tag',
+      passkey: 'passkey-tag',
+      business_shortcode: '174379',
+    });
+    expect(result).toMatchObject({
+      id: 'gateway-created-tag',
+      is_configured: true,
     });
 
-    it('does NOT decrypt a legacy CBC row sealed under the new PBKDF2 key (proves key separation)', () => {
-      // A CBC payload made with the PBKDF2 key is not a real legacy row; it must
-      // fail under the legacyKey path, locking the rotation against regressions.
-      const iv = crypto.randomBytes(16);
-      const cipher = crypto.createCipheriv(
-        'aes-256-cbc',
-        Buffer.from(service.encryptionKey),
-        iv,
-      );
-      const encrypted = Buffer.concat([
-        cipher.update('mismatch'),
-        cipher.final(),
-      ]);
-      const payload = `${iv.toString('hex')}:${encrypted.toString('hex')}`;
-      let decryptedToExpected = false;
-      try {
-        decryptedToExpected = service.decrypt(payload) === 'mismatch';
-      } catch {
-        decryptedToExpected = false;
-      }
-      expect(decryptedToExpected).toBe(false);
+    prisma.payment_gateway_settings.findFirst.mockResolvedValue({
+      ...create,
+      id: 'gateway-created-tag',
     });
-  });
-
-  describe('saveCredentials', () => {
-    it('encrypts and upserts credentials scoped by tenant', async () => {
-      mockPrismaService.integration_settings.upsert.mockResolvedValue({
-        id: 'is-1',
-      });
-
-      const result = await service.saveCredentials('t1', 'mpesa', 'safaricom', {
-        consumerKey: 'ck-123',
-      });
-
-      expect(result).toEqual({ id: 'is-1' });
-      const arg =
-        mockPrismaService.integration_settings.upsert.mock.calls[0][0];
-      expect(arg.where.tenant_id_integration_type_provider.tenant_id).toBe(
-        't1',
-      );
-      // Stored payload is GCM (three segments).
-      expect((arg.create.config_encrypted as string).split(':')).toHaveLength(
-        3,
-      );
+    const live = await service.getCredentials('tenant-tag', 'mpesa', 'mpesa');
+    expect(live).toMatchObject({
+      consumer_key: 'consumer-key-tag',
+      consumer_secret: 'consumer-secret-tag',
+      passkey: 'passkey-tag',
+    });
+    const chargeReader = new FinanceGatewaySettingsService(
+      prisma,
+      encryption as any,
+    );
+    await expect(
+      chargeReader.getForTenant('tenant-tag', 'mpesa'),
+    ).resolves.toMatchObject({
+      consumer_key: 'consumer-key-tag',
+      consumer_secret: 'consumer-secret-tag',
+      is_enabled: true,
     });
   });
 
-  describe('getCredentials', () => {
-    it('decrypts a stored GCM payload', async () => {
-      const encrypted = service.encrypt(JSON.stringify({ apiKey: 'key-123' }));
-      mockPrismaService.integration_settings.findUnique.mockResolvedValue({
-        config_encrypted: encrypted,
-      });
-
-      const result = await service.getCredentials('t1', 'sms', 'at');
-      expect(result).toEqual({ apiKey: 'key-123' });
+  it('writes canonical email ciphertext with canonical snake_case keys', async () => {
+    await service.saveCredentials('tenant-tag', 'email', 'smtp', {
+      smtpHost: 'smtp.tag.test',
+      smtpPort: 587,
+      smtpUsername: 'user-tag',
+      smtpPassword: 'password-tag',
+      fromEmail: 'from@tag.test',
+      fromName: 'From Tag',
+      useTls: true,
     });
 
-    it('returns null when no settings found', async () => {
-      mockPrismaService.integration_settings.findUnique.mockResolvedValue(null);
-      expect(await service.getCredentials('t1', 'sms', 'at')).toBeNull();
+    expect(prisma.integration_settings.create).toHaveBeenCalledTimes(1);
+    const data = prisma.integration_settings.create.mock.calls[0][0].data;
+    expect(data.integration_type).toBe('email');
+    const decoded = JSON.parse(encryption.decrypt(data.config_encrypted));
+    expect(decoded).toMatchObject({
+      smtp_host: 'smtp.tag.test',
+      smtp_port: 587,
+      smtp_username: 'user-tag',
+      smtp_password: 'password-tag',
+      from_email: 'from@tag.test',
+      from_name: 'From Tag',
+      use_tls: true,
     });
+    expect(decoded).not.toHaveProperty('smtpHost');
 
-    it('returns null when config_encrypted is null', async () => {
-      mockPrismaService.integration_settings.findUnique.mockResolvedValue({
-        config_encrypted: null,
-      });
-      expect(await service.getCredentials('t1', 'sms', 'at')).toBeNull();
+    prisma.profiles = {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-tag' }),
+    };
+    prisma.integration_settings.findFirst.mockResolvedValueOnce({
+      id: 'integration-created-tag',
+      provider: 'smtp',
+      is_active: true,
+      config_encrypted: data.config_encrypted,
+      created_at: new Date('2026-08-16T00:00:00Z'),
+      updated_at: new Date('2026-08-16T00:00:00Z'),
     });
-
-    it('returns null when decryption fails (tampered/invalid data)', async () => {
-      mockPrismaService.integration_settings.findUnique.mockResolvedValue({
-        config_encrypted: 'invalid:data',
-      });
-      expect(await service.getCredentials('t1', 'sms', 'at')).toBeNull();
+    const canonicalReader = new SettingsIntegrationsExtService(
+      prisma,
+      encryption as any,
+    );
+    await expect(
+      canonicalReader.findEmailSettings('user-tag'),
+    ).resolves.toMatchObject({
+      smtp_host: 'smtp.tag.test',
+      smtp_username: 'user-tag',
+      is_configured: true,
     });
   });
 
-  // CHARACTERIZATION tests, not guards: Node 24 already refuses every
-  // truncated GCM tag, so these pass with or without the explicit length check
-  // in the service (confirmed by mutation). They are kept because they pin the
-  // property the code depends on — if a future runtime or algorithm change
-  // started accepting short tags, these would catch it.
-  describe('GCM authentication tag length', () => {
-    it('refuses a truncated auth tag instead of accepting it', () => {
-      const plaintext = 'super-secret-api-key';
-      const encrypted = service.encrypt(plaintext);
-      const [iv, tag, ct] = encrypted.split(':');
-      expect(Buffer.from(tag, 'hex')).toHaveLength(16);
+  it('repairs an existing email row without trying to decrypt it first', async () => {
+    prisma.integration_settings.findFirst.mockResolvedValueOnce({
+      id: 'legacy-row-tag',
+    });
+    await service.saveCredentials('tenant-tag', 'email', 'smtp', {
+      smtpHost: 'repaired.tag.test',
+      smtpPassword: 'new-secret-tag',
+    });
+    expect(prisma.integration_settings.update).toHaveBeenCalledWith({
+      where: { id: 'legacy-row-tag' },
+      data: expect.objectContaining({
+        provider: 'smtp',
+        config_encrypted: expect.stringMatching(/^canonical:/),
+      }),
+    });
+    expect(encryption.decrypt).not.toHaveBeenCalled();
+  });
 
-      const truncated = [iv, tag.slice(0, 8), ct].join(':'); // 4-byte tag
-      expect(() => service.decrypt(truncated)).toThrow();
+  it('dual-reads a colon-hex email row, normalizes it, and migrates it in place', async () => {
+    const iv = randomBytes(16);
+    const key = pbkdf2Sync(
+      rawKey,
+      'brightpath-aes256-salt',
+      100000,
+      32,
+      'sha256',
+    );
+    const cipher = createCipheriv('aes-256-gcm', key, iv);
+    const plaintext = JSON.stringify({
+      smtpHost: 'legacy.tag.test',
+      smtpPassword: 'legacy-secret-tag',
+    });
+    const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    const legacy = `${iv.toString('hex')}:${cipher.getAuthTag().toString('hex')}:${encrypted.toString('hex')}`;
+    prisma.integration_settings.findUnique.mockResolvedValueOnce({
+      id: 'legacy-row-tag',
+      config_encrypted: legacy,
     });
 
-    it('still round-trips a correctly tagged value', () => {
-      const plaintext = 'super-secret-api-key';
-      expect(service.decrypt(service.encrypt(plaintext))).toBe(plaintext);
+    const result = await service.getCredentials('tenant-tag', 'email', 'smtp');
+
+    expect(result).toMatchObject({
+      smtp_host: 'legacy.tag.test',
+      smtp_password: 'legacy-secret-tag',
     });
+    expect(prisma.integration_settings.update).toHaveBeenCalledWith({
+      where: { id: 'legacy-row-tag' },
+      data: expect.objectContaining({
+        config_encrypted: expect.stringMatching(/^canonical:/),
+      }),
+    });
+  });
+
+  it('preserves the generic store for a legitimate non-payment integration', async () => {
+    await service.saveCredentials('tenant-tag', 'sms', 'africas-talking', {
+      apiKey: 'sms-key-tag',
+    });
+    expect(prisma.integration_settings.upsert).toHaveBeenCalledTimes(1);
+    expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
   });
 });

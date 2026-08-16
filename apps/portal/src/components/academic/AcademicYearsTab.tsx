@@ -32,9 +32,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AcademicYearsTab() {
-  const { data: academicYears = [], isLoading } = useAcademicYears();
+  const { data: academicYears, isLoading, error, refetch } = useAcademicYears();
   const createMutation = useCreateAcademicYear();
   const updateMutation = useUpdateAcademicYear();
   const deleteMutation = useDeleteAcademicYear();
@@ -59,7 +60,6 @@ export function AcademicYearsTab() {
     });
     setIsDialogOpen(true);
   };
-
   const handleEdit = (year: AcademicYear) => {
     setEditingYear(year);
     setFormData({
@@ -70,21 +70,16 @@ export function AcademicYearsTab() {
     });
     setIsDialogOpen(true);
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate end date is after start date
     if (formData.start_date && formData.end_date) {
       const startDate = new Date(formData.start_date);
       const endDate = new Date(formData.end_date);
-
       if (endDate <= startDate) {
         toast.error("End date must be after start date");
         return;
       }
     }
-
     if (editingYear) {
       await updateMutation.mutateAsync({
         id: editingYear.id,
@@ -96,7 +91,6 @@ export function AcademicYearsTab() {
 
     setIsDialogOpen(false);
   };
-
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
@@ -109,6 +103,14 @@ export function AcademicYearsTab() {
 
   if (isLoading) {
     return <Box>Loading...</Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState error={error} title="Academic years unavailable"
+        message="We couldn't verify the academic-year inventory. Retry before creating or changing academic structure."
+        retry={() => void refetch()} />
+    );
   }
 
   return (
@@ -126,7 +128,7 @@ export function AcademicYearsTab() {
           </Box>
         </CardHeader>
         <CardContent>
-          {!academicYears || academicYears.length === 0 ? (
+          {academicYears?.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 6 }, textAlign: 'center', px: 2 }}>
               <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
               <Box component="h3" sx={{ fontSize: { xs: '1.5rem', sm: '1.125rem' }, fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Academic Years</Box>
@@ -150,7 +152,7 @@ export function AcademicYearsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {Array.isArray(academicYears) && academicYears.map((year) => (
+                {academicYears?.map((year) => (
                   <TableRow key={year.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
                     <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>

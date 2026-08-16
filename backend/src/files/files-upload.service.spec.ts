@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('FilesUploadService', () => {
   let service: FilesUploadService;
@@ -17,12 +18,17 @@ describe('FilesUploadService', () => {
       },
     }),
   };
+  const createIntent = jest.fn().mockResolvedValue({ id: 'intent-issued' });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
+        {
+          provide: PrismaService,
+          useValue: { file_upload_intents: { create: createIntent } },
+        },
       ],
     }).compile();
 
@@ -61,11 +67,22 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
+      expect(createIntent).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          requested_by: 'user-issued-1',
+          path: result.path,
+          file_name: 'photo.jpg',
+          category: 'avatar',
+          expires_at: expect.any(Date),
+        }),
+      });
     });
 
     it('should reject file exceeding category size limit', async () => {
@@ -78,6 +95,7 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/exceeds/i);
     });
@@ -92,6 +110,7 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/not allowed/i);
     });
@@ -105,6 +124,7 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
@@ -121,6 +141,7 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).not.toMatch(/\.$/);
@@ -147,6 +168,7 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/upload URL/i);
     });

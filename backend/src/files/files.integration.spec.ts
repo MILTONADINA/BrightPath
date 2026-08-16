@@ -130,6 +130,18 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({}),
       },
+      file_upload_intents: {
+        create: jest.fn().mockResolvedValue({ id: 'intent-created' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'intent-confirm',
+          file_name: 'mock.jpg',
+          category: FileCategory.AVATAR,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $transaction: jest.fn(
+        (callback: (tx: unknown) => unknown) => callback(mockPrismaService),
+      ),
     };
 
     // Guard stub: injects a synthetic authenticated user so guards always pass

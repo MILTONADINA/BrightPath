@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   RequestUploadUrlDto,
   FILE_SIZE_LIMITS,
@@ -20,11 +21,15 @@ const UPLOAD_URL_EXPIRY_SECONDS = 600;
 export class FilesUploadService {
   private readonly logger = new Logger(FilesUploadService.name);
 
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async requestUploadUrl(
     dto: RequestUploadUrlDto,
     tenantId: string,
+    userId: string,
   ): Promise<{ uploadUrl: string; path: string; expiresIn: number }> {
     const maxSize = FILE_SIZE_LIMITS[dto.category];
     if (dto.fileSize > maxSize) {
@@ -64,6 +69,19 @@ export class FilesUploadService {
         { storageError: error?.message },
       );
     }
+
+    await this.prisma.file_upload_intents.create({
+      data: {
+        tenant_id: tenantId,
+        path,
+        requested_by: userId,
+        category: dto.category,
+        file_name: dto.filename,
+        mime_type: dto.mimeType,
+        size_bytes: BigInt(dto.fileSize),
+        expires_at: new Date(Date.now() + UPLOAD_URL_EXPIRY_SECONDS * 1000),
+      },
+    });
 
     return {
       uploadUrl: data.signedUrl,

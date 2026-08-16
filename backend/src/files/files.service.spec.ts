@@ -51,7 +51,7 @@ describe('FilesService', () => {
       }),
       findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
         for (const row of rows.values()) {
-          if (row.deleted_at !== null) continue;
+          if (where.deleted_at === null && row.deleted_at !== null) continue;
           if (row.tenant_id !== where.tenant_id) continue;
           // R71-04: confirmUpload now also looks up by `path` (idempotency);
           // getFile/deleteFile look up by `id`. Match whichever key is supplied.
@@ -76,6 +76,23 @@ describe('FilesService', () => {
         },
       ),
     },
+    file_upload_intents: {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'intent-created', ...data }),
+      ),
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: 'intent-active',
+          file_name: 'issued-file.pdf',
+          category: where.category,
+        }),
+      ),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $transaction: jest.fn(
+      (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    ),
     // Used by validateParentChildAccess (file IDOR ownership check).
     // Default to null (not self / not linked) — individual tests override.
     students: {
@@ -142,6 +159,7 @@ describe('FilesService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
@@ -159,6 +177,7 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/exceeds/i);
     });
@@ -173,6 +192,7 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/not allowed/i);
     });
@@ -186,6 +206,7 @@ describe('FilesService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
@@ -214,6 +235,7 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/upload URL/i);
     });
@@ -251,7 +273,9 @@ describe('FilesService', () => {
 
       expect(result.id).toBeDefined();
       expect(result.tenantId).toBe('tenant-1');
-      expect(result.filename).toBe('photo.jpg');
+      // Metadata is authoritative from the server-issued intent, not a value
+      // the confirmation caller can replace.
+      expect(result.filename).toBe('issued-file.pdf');
       // SEC: confirm must NOT persist a permanent public link — the private
       // bucket is gated by a per-request signed URL on the guarded read instead.
       expect(result.url).toBe('');
@@ -514,7 +538,7 @@ describe('FilesService', () => {
 
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.id).toBe(confirmed.id);
-      expect(result.filename).toBe('report.pdf');
+      expect(result.filename).toBe('issued-file.pdf');
     });
 
     it('mints a short-lived signed URL on the guarded read (private-bucket gate)', async () => {
@@ -552,7 +576,7 @@ describe('FilesService', () => {
       // 1h TTL, signed against the stored path. Document is an attachment
       // category → forced download disposition (SEC: defense-in-depth vs XSS).
       expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600, {
-        download: 'report.pdf',
+        download: 'issued-file.pdf',
       });
       // The permanent public link is never persisted.
       expect(result.url).toBe('');

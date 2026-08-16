@@ -2672,6 +2672,25 @@ model file_records {
   @@index([tenant_id], map: "idx_file_records_tenant")
   @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
   @@index([entity_type, entity_id], map: "idx_file_records_entity")
+  @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
+  @@schema("public")
+}
+
+model file_upload_intents {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  path         String
+  requested_by String    @db.Uuid
+  category     String
+  file_name    String
+  mime_type    String
+  size_bytes   BigInt
+  expires_at   DateTime  @db.Timestamptz(6)
+  consumed_at  DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, path], map: "file_upload_intents_tenant_path_uniq")
+  @@index([expires_at], map: "idx_file_upload_intents_expiry")
   @@schema("public")
 }
 

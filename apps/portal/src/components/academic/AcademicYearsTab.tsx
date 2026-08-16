@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
 // prettier-ignore
 import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear, type AcademicYear } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
@@ -33,13 +32,20 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
-
+import { useAuth } from "@/contexts/AuthContext";
 export function AcademicYearsTab() {
+  const { hasRole } = useAuth();
+  if (!hasRole("admin")) {
+    return <ErrorState title="Academic structure unavailable"
+      message="Academic-year management is restricted to school administrators." />;
+  }
+  return <AcademicYearsManager />;
+}
+function AcademicYearsManager() {
   const { data: academicYears, isLoading, error, refetch } = useAcademicYears();
   const createMutation = useCreateAcademicYear();
   const updateMutation = useUpdateAcademicYear();
   const deleteMutation = useDeleteAcademicYear();
-
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingYear, setEditingYear] = useState<AcademicYear | null>(null);
   const [formData, setFormData] = useState({
@@ -49,7 +55,6 @@ export function AcademicYearsTab() {
     is_current: false,
   });
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
-
   const handleCreate = () => {
     setEditingYear(null);
     setFormData({
@@ -88,23 +93,19 @@ export function AcademicYearsTab() {
     } else {
       await createMutation.mutateAsync(formData);
     }
-
     setIsDialogOpen(false);
   };
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
-
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
       await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
-
   if (isLoading) {
     return <Box>Loading...</Box>;
   }
-
   if (error) {
     return (
       <ErrorState error={error} title="Academic years unavailable"
@@ -112,7 +113,6 @@ export function AcademicYearsTab() {
         retry={() => void refetch()} />
     );
   }
-
   return (
     <>
       <Card>

@@ -77,8 +77,10 @@ describe('LeaveManagement', () => {
     expect(leaveState.data).toHaveLength(3);
     wrap(<LeaveManagement />);
     expect(useLeaveRequestsMock).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByText('pending-tag').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('approved-tag').length).toBeGreaterThan(0);
+    const pendingRows = screen.getAllByText('pending-tag');
+    const approvedRows = screen.getAllByText('approved-tag');
+    expect(pendingRows).toHaveLength(2); // All + Pending tabs.
+    expect(approvedRows).toHaveLength(2); // All + Approved tabs.
   });
 
   it('renders request 21 and later instead of silently slicing the table', () => {

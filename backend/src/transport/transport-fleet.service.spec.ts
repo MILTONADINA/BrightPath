@@ -16,6 +16,17 @@ describe('TransportFleetService (vehicle delete guard)', () => {
   let service: TransportFleetService;
 
   const mockPrismaService = {
+    // The delete now holds the parent row locked (SELECT ... FOR UPDATE) across
+    // the dependency guard and the delete itself, so a child committed in
+    // between can no longer be cascade-erased while both requests report
+    // success. $queryRaw returns the locked row; a [] would mean "vanished".
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'veh-1' }]),
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
+
     // Vehicle reads derive `service_due` from next_service_due against the
     // TENANT-LOCAL calendar day, which reads tenants.timezone.
     tenants: {

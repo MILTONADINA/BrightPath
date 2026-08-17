@@ -76,6 +76,7 @@ export class BoardingRoomsService {
     // permanently hard-wipe that student boarding state, so block when any
     // bed allocations reference the dormitory. (dormitory_rooms are pure
     // lifecycle children of the dorm and are NOT a blocker on their own.)
+    // justified: child FK is RESTRICT
     const allocations = await this.prisma.bed_allocations.count({
       where: { dormitory_id: id, tenant_id: tenantId },
     });
@@ -136,6 +137,7 @@ export class BoardingRoomsService {
     // deleted_at), so deleting a room hard-wipes every student bed allocation
     // in it (which student sleeps where, allocation dates). Block when any
     // exist — mirror the deleteDormitory guard at the room granularity.
+    // justified: child FK is RESTRICT
     const allocations = await this.prisma.bed_allocations.count({
       where: { dormitory_room_id: id, tenant_id: tenantId },
     });

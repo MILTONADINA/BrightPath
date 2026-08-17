@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { Prisma } from '@prisma/client';
 import {
   assertNoAlumniContributionDependents,
@@ -82,8 +83,31 @@ export class AlumniRecordsService {
     // donation records: amount, receipt_number, transaction_reference,
     // tax_deductible) Cascade — block the wipe when contributions exist instead
     // of irreversibly destroying financial history.
-    await assertNoAlumniContributionDependents(this.prisma, id, tenantId);
-    return deleteAlumniWithoutContributions(this.prisma, id, tenantId);
+    // NOT justified by RESTRICT: schema.prisma declares alumni_contributions
+    // .alumni_id as Restrict, but that comes from 20260816120000_w006, which is
+    // NOT APPLIED (ledger stops at 20260726140338). The LIVE constraint is still
+    // ON DELETE CASCADE, so a donation committed between the count and the
+    // delete is destroyed and the P2003 fallback never fires. Hold the alumni
+    // row locked across both until w006 is applied.
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'alumni',
+      id,
+      tenantId,
+      () => new NotFoundException('Alumni record not found'),
+      async (tx) => {
+        await assertNoAlumniContributionDependents(
+          tx as unknown as PrismaService,
+          id,
+          tenantId,
+        );
+        return deleteAlumniWithoutContributions(
+          tx as unknown as PrismaService,
+          id,
+          tenantId,
+        );
+      },
+    );
   }
 
   async convertToAlumni(

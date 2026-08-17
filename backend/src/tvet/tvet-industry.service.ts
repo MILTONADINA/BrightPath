@@ -172,6 +172,7 @@ export class TvetIndustryService {
     });
     if (!existing)
       throw new NotFoundException(`Partner with ID ${id} not found`);
+    // justified: child FK is RESTRICT (ON DELETE NO ACTION) — no cascade race.
     const placementCount = await this.prisma.attachment_placements.count({
       where: { partner_id: id },
     });

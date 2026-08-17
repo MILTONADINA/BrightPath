@@ -82,7 +82,16 @@ describe('TvetService', () => {
     staff: {
       count: jest.fn(),
     },
-    $queryRaw: jest.fn(),
+    // deleteCompetencyUnit holds SELECT ... FOR UPDATE on the unit across the
+    // assessment count and the delete: the live FK is still ON DELETE CASCADE
+    // (w006 is unapplied), so an assessment committed in between would otherwise
+    // be hard-wiped with its student results.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'unit-1' }]),
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
   };
 
   beforeEach(async () => {

@@ -1,54 +1,66 @@
-# Unlocked count-then-delete sites
+# Unlocked count-then-delete: the cascade-race class
 
-Detector: `brightpath-no-unlocked-count-then-cascade-delete` (`.claude/semgrep/brightpath-invariants.yml`).
+Detector: `brightpath-no-unlocked-count-then-cascade-delete` in
+`.claude/semgrep/brightpath-invariants.yml`.
 
-A `count()` guard followed by `deleteMany()` outside a transaction is a
-read-modify-write race whenever the child FK is ON DELETE CASCADE: a child
-committed between the two statements is not counted, and the delete then
-cascade-erases it while BOTH requests report success. Nothing is logged.
+## The defect
 
-Verified instance: `assets.asset_category_id` is `onDelete: Cascade`, and
-`AssetCategoriesService.deleteCategory` counts then deletes unlocked — an asset
-created inside the window is destroyed.
+A `count()` guard followed by a `deleteMany()` on the same client, outside a
+transaction, is a read-modify-write race whenever the child FK is ON DELETE
+CASCADE. A child committed between the two statements is not counted and the
+delete then cascade-erases it. Both requests report success; nothing is logged.
 
-## How to fix
+## Fix
 
-Use `deleteParentWithLockedGuard` (`backend/src/common/locked-parent-delete.helper.ts`).
-It opens one transaction, takes `SELECT ... FOR UPDATE` on the tenant-owned
-parent, then runs the guard and the delete inside it. PostgreSQL takes a
-key-share lock on the parent for an FK insert, so `FOR UPDATE` is what forces a
-concurrent writer to be observed. A site whose child FK is `RESTRICT` only needs
-a `// justified: FK is RESTRICT` note — the database already refuses.
+`deleteParentWithLockedGuard` (`backend/src/common/locked-parent-delete.helper.ts`)
+opens one transaction, takes `SELECT ... FOR UPDATE` on the tenant-owned parent,
+404s if the row is gone or foreign, then runs the guard and the delete inside it.
+PostgreSQL takes a key-share lock on the parent for an FK insert, so `FOR UPDATE`
+forces a concurrent writer to be observed rather than missed.
 
-## Already closed
+## Verify the FK against the LIVE database, not schema.prisma
 
-- assessments: teacher route + two sibling services (`deleteAssessmentWithoutGrades`)
-- lab equipment (`deleteParentWithLockedGuard`)
-- academic years / terms / grade levels (`lockAcademicParent` + `runAcademicSerialized`)
+**42 migrations are unapplied** (the applied ledger stops at `20260726140338`),
+so `schema.prisma` describes the DESIRED state. A declared `Restrict` may still
+be `Cascade` in production. This bit twice:
 
-## Open: 38 sites across 22 files
+- `tvet-competency` was classified justified-Restrict from the schema; a reviewer
+  queried `pg_constraint` and found `competency_assessments_unit_id_fkey` is
+  still `ON DELETE CASCADE`, because `20260816120000_w006` is unapplied.
+- `alumni_contributions.alumni_id` has the same provenance and the same gap.
+- The backup cascade guard lost `assignment_submissions` for the same reason,
+  which would have let a restore erase students' submitted coursework.
 
-| File | Lines |
+Both delete sites are now locked, and the backup guard asserts a SUPERSET of the
+schema-derived closure rather than equality.
+
+## Closed
+
+| Site | How |
 |---|---|
-| `backend/src/activities/activities-core.service.ts` | 150, 151 |
-| `backend/src/alumni/alumni-events.service.ts` | 110 |
-| `backend/src/alumni/alumni-records.service.ts` | 152 |
-| `backend/src/assets/asset-categories.service.ts` | 86, 88, 96 |
-| `backend/src/assets/assets.service.ts` | 125, 126 |
-| `backend/src/attendance/attendance-records.service.ts` | 183 |
-| `backend/src/boarding/boarding-rooms.service.ts` | 70, 79, 131, 139 |
-| `backend/src/communication/announcements.service.ts` | 178 |
-| `backend/src/departments/departments.service.ts` | 157, 159 |
-| `backend/src/guardians/guardians-links.service.ts` | 83, 134 |
-| `backend/src/institution/services/jss-clubs.service.ts` | 161, 166, 171 |
-| `backend/src/owner/owner-schools.service.ts` | 116 |
-| `backend/src/security/security-write.service.ts` | 148 |
-| `backend/src/staff/staff-assignments.service.ts` | 117 |
-| `backend/src/timetable/timetable-entries.service.ts` | 102 |
-| `backend/src/timetable/timetable.service.ts` | 95 |
-| `backend/src/transport/transport-fleet.service.ts` | 105, 108, 194 |
-| `backend/src/transport/transport-routes.service.ts` | 97, 99, 158, 165 |
-| `backend/src/tvet/tvet-assessments.service.ts` | 132 |
-| `backend/src/tvet/tvet-competency.service.ts` | 120 |
-| `backend/src/tvet/tvet-industry.service.ts` | 175 |
-| `backend/src/tvet/tvet-trades.service.ts` | 170 |
+| assessments (teacher route + 2 siblings) | `deleteAssessmentWithoutGrades` |
+| lab equipment | `deleteParentWithLockedGuard` |
+| academic years / terms / grade levels | `lockAcademicParent` + serializable tx |
+| activities (participation + sessions) | extracted `activities-delete.helper.ts` |
+| asset categories | `deleteParentWithLockedGuard` |
+| boarding rooms, departments, jss clubs | `deleteParentWithLockedGuard` |
+| transport fleet + routes | `transport-delete.helper.ts` |
+| tvet competency units | `deleteParentWithLockedGuard` |
+| alumni records | `deleteParentWithLockedGuard` |
+
+## Remaining matches: 2 (both benign)
+
+`tvet-industry.service.ts:176` and `tvet-trades.service.ts:171` count
+`attachment_placements`, whose FK is `onDelete: NoAction` — the database refuses
+the parent delete, so there is no cascade to race. Both carry a `// justified:`
+comment; semgrep cannot reliably match comments, so they remain in the baseline
+of 39 rather than being excluded. Any NEW site pushes the count to 40 and fails
+the ratchet.
+
+## Detector precision
+
+The first version of this rule matched `await $GUARD(...) ... deleteMany(...)`
+and fired 38 times, of which only 6 were real — an ~80% false-positive rate that
+had briefly pushed the ratchet baseline to 75. It now requires both statements on
+`this.prisma` in one body, which is the shape that is actually racy: a count on
+`tx` is already inside a transaction.

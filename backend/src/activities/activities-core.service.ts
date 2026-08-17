@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-import { assertActivityHasNoDependents } from './activities-delete-guard';
+import { deleteActivityLocked } from './activities-delete.helper';
 
 export interface ActivityCreateInput {
   tenant_id: string;
@@ -148,10 +148,10 @@ export class ActivitiesCoreService {
 
   async deleteActivity(id: string, tenantId: string) {
     await this.findActivityById(id, tenantId);
-    await assertActivityHasNoDependents(this.prisma, id, tenantId); // R72 cascade guard
-    return this.prisma.extra_curricular_activities.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // R72 cascade guard, now race-free: both child FKs are onDelete: Cascade, so
+    // the dependent count and the delete must run under one FOR UPDATE lock on
+    // the activity (see activities-delete.helper.ts).
+    return deleteActivityLocked(this.prisma, id, tenantId);
   }
 
   async getActivitiesStats(tenantId: string) {

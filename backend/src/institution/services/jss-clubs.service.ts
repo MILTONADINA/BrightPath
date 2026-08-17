@@ -12,7 +12,7 @@ import {
   JoinClubDto,
 } from '../dto/institution.dto';
 import { assertPatronInTenant } from './jss-clubs-fk-guard';
-import { assertClubHasNoMembers } from './jss-clubs-delete-guard';
+import { deleteClubLocked } from './jss-clubs-delete.helper';
 import { JssClubMembershipService } from './jss-club-membership.service';
 import { createClubIdempotently } from './jss-clubs-create.helper';
 
@@ -167,11 +167,10 @@ export class JssClubsService {
       where: { id: clubId, tenant_id: profile.tenant_id },
     });
     if (!club) throw new NotFoundException('Club not found');
-    // R72: block the cascade-wipe of member history.
-    await assertClubHasNoMembers(this.prisma, clubId, profile.tenant_id);
-    return this.prisma.student_clubs.deleteMany({
-      where: { id: clubId, tenant_id: profile.tenant_id },
-    });
+    // R72: block the cascade-wipe of member history. The membership count and
+    // the delete run inside ONE transaction holding this club row locked, so a
+    // membership committed between them cannot be silently cascade-erased.
+    return deleteClubLocked(this.prisma, clubId, profile.tenant_id);
   }
 
   leaveClub(userId: string, data: LeaveClubDto) {

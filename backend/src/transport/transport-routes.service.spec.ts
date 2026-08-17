@@ -7,6 +7,12 @@ describe('TransportRoutesService', () => {
   let service: TransportRoutesService;
 
   const mockPrismaService = {
+    // The delete now holds the parent row locked (SELECT ... FOR UPDATE) across
+    // the dependency guard and the delete itself, so a child committed in
+    // between can no longer be cascade-erased while both requests report
+    // success. $queryRaw returns the locked row; a [] would mean "vanished".
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'route-1' }]),
+
     transport_routes: {
       findFirst: jest.fn(),
       findMany: jest.fn(),

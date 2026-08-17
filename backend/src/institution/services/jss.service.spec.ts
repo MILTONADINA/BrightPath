@@ -337,6 +337,9 @@ describe('JssService', () => {
       id: 'club-1',
       tenant_id: tenantId,
     });
+    // deleteClub now takes SELECT ... FOR UPDATE on the club before counting
+    // memberships, so the lock must return the row; [] means "vanished" -> 404.
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: 'club-1' }]);
     mockPrisma.club_memberships.count.mockResolvedValueOnce(0);
     mockPrisma.student_clubs.deleteMany.mockResolvedValue({ count: 1 });
     await service.deleteClub(userId, 'club-1');
@@ -354,6 +357,7 @@ describe('JssService', () => {
       id: 'club-1',
       tenant_id: tenantId,
     });
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: 'club-1' }]);
     mockPrisma.club_memberships.count.mockResolvedValueOnce(3);
     await expect(service.deleteClub(userId, 'club-1')).rejects.toBeInstanceOf(
       ConflictException,

@@ -4,6 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -117,25 +118,39 @@ export class TvetCompetencyService {
     // results (theory_result, practical_result, overall_result, assessor).
     // A bare deleteMany on the unit would permanently hard-wipe every student's
     // competency assessment for it, so block the delete when any exist.
-    const assessments = await this.prisma.competency_assessments.count({
-      where: { unit_id: id, tenant_id: tenantId },
-    });
-    if (assessments > 0) {
-      throw new ConflictException(
-        `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
-      );
-    }
-    try {
-      return await this.prisma.competency_units.deleteMany({
-        where: { id, tenant_id: tenantId },
-      });
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'P2003') {
-        throw new ConflictException(
-          'Cannot delete competency unit: a student assessment now references it.',
-        );
-      }
-      throw error;
-    }
+    // NOT justified by RESTRICT: 20260816120000_w006 flips this FK to Restrict
+    // but is NOT APPLIED (ledger stops at 20260726140338), so pg_constraint
+    // still reports ON DELETE CASCADE. An assessment committed between the count
+    // and the delete is hard-wiped — with its theory/practical/overall results —
+    // and the P2003 fallback never fires because the cascade succeeds.
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'competency_units',
+      id,
+      tenantId,
+      () => new NotFoundException('Competency unit not found'),
+      async (tx) => {
+        const assessments = await tx.competency_assessments.count({
+          where: { unit_id: id, tenant_id: tenantId },
+        });
+        if (assessments > 0) {
+          throw new ConflictException(
+            `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
+          );
+        }
+        try {
+          return await tx.competency_units.deleteMany({
+            where: { id, tenant_id: tenantId },
+          });
+        } catch (error) {
+          if ((error as { code?: string })?.code === 'P2003') {
+            throw new ConflictException(
+              'Cannot delete competency unit: a student assessment now references it.',
+            );
+          }
+          throw error;
+        }
+      },
+    );
   }
 }

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { assertVehicleHasNoHistory } from './transport-delete-guard.helper';
+import { deleteVehicleLocked } from './transport-delete.helper';
 import { assertDriverStaffInOrganization } from './transport-driver-staff.guard';
 import {
   buildVehicleWhere,
@@ -105,10 +105,10 @@ export class TransportFleetService {
     await this.findVehicleById(id, tenantId);
     // fuel_logs.vehicle_id and transport_trips.vehicle_id are ON DELETE CASCADE:
     // without this guard the hard delete silently destroys fuel spend + trips.
-    await assertVehicleHasNoHistory(this.prisma, id, tenantId);
-    return this.prisma.transport_vehicles.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // Guard and delete run under ONE FOR UPDATE lock on the vehicle, so a fuel
+    // log committed between the count and the delete can't be cascade-erased
+    // unseen (transport-delete.helper.ts).
+    return deleteVehicleLocked(this.prisma, id, tenantId);
   }
 
   // ========== DRIVERS ==========

@@ -167,6 +167,7 @@ export class TvetTradesService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException(`Trade with ID ${id} not found`);
+    // justified: child FK is RESTRICT (ON DELETE NO ACTION) — no cascade race.
     const placementCount = await this.prisma.attachment_placements.count({
       where: { trade_department_id: id },
     });

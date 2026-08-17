@@ -7,7 +7,11 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('AlumniService', () => {
   let service: AlumniService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
+    // deleteAlumni holds SELECT ... FOR UPDATE on the alumni row across the
+    // contribution guard and the delete: the live FK is still ON DELETE CASCADE
+    // (w006 unapplied), so a donation committed in between would be destroyed.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'alumni-1' }]),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },

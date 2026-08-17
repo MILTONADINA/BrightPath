@@ -156,6 +156,7 @@ export class DepartmentsService {
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
     // Block the hard delete when it would cascade-wipe org-structure state.
+    // justified: child FK is RESTRICT
     await assertNoDepartmentDependents(this.prisma, id, tenantId);
 
     return this.prisma.departments.deleteMany({

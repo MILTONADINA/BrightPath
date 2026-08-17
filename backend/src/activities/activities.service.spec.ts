@@ -10,6 +10,12 @@ describe('ActivitiesService', () => {
   let service: ActivitiesService;
 
   const mockPrismaService = {
+    // The delete now holds the parent row locked (SELECT ... FOR UPDATE) across
+    // the dependency guard and the delete itself, so a child committed in
+    // between can no longer be cascade-erased while both requests report
+    // success. $queryRaw returns the locked row; a [] would mean "vanished".
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'act-1' }]),
+
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },

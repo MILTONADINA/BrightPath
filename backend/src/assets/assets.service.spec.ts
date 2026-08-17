@@ -22,7 +22,11 @@ describe('AssetsService', () => {
   };
   const profileNoTenant = { id: userId, tenant_id: null };
 
-  const mockTx = {
+  const mockTx: any = {
+    // deleteCategory holds SELECT ... FOR UPDATE on the category across the
+    // asset count and the delete: assets.asset_category_id is ON DELETE CASCADE,
+    // so an asset created in between would otherwise be silently destroyed.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'cat-1' }]),
     assets: {
       // R73-17: transferAssets now batches validation with one findMany per
       // table (asset + recipient staff) instead of a findFirst pair per row.
@@ -36,7 +40,7 @@ describe('AssetsService', () => {
     },
   };
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     profiles: { findUnique: jest.fn() },
     assets: {
       findMany: jest.fn(),
@@ -63,8 +67,27 @@ describe('AssetsService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    // The transaction client exposes mockTx's explicit delegates and falls
+    // through to the root mock for everything else, so a test that configures
+    // mockPrismaService.<model> still works for code that moved inside a
+    // transaction (e.g. the locked category delete).
     $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
-      cb(mockTx),
+      cb(
+        new Proxy(mockTx, {
+          get: (t, k) => {
+            const own = (t as Record<string | symbol, unknown>)[k];
+            const root = (mockPrismaService as Record<string | symbol, unknown>)[
+              k
+            ];
+            // Merge per MODEL, not per top-level key: mockTx.assets defines
+            // findMany/update but not count, and code moved inside the
+            // transaction still needs the root mock's count.
+            if (own && root && typeof own === 'object' && typeof root === 'object')
+              return { ...(root as object), ...(own as object) };
+            return own ?? root;
+          },
+        }) as typeof mockTx,
+      ),
     ),
   };
 

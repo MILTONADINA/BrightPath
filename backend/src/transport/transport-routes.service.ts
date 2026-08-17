@@ -5,9 +5,9 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { createRouteStopWithNextOrder } from './route-stop-order.helper';
 import {
-  assertRouteHasNoAssignments,
-  assertStopHasNoAssignments,
-} from './transport-delete-guard.helper';
+  deleteRouteLocked,
+  deleteRouteStopLocked,
+} from './transport-delete.helper';
 
 @Injectable()
 export class TransportRoutesService {
@@ -95,11 +95,10 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    // R28-02: block deleting a route while assignments cascade-reference it.
-    await assertRouteHasNoAssignments(this.prisma, id, tenantId);
-    return this.prisma.transport_routes.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // R28-02: block deleting a route while assignments cascade-reference it —
+    // counted and deleted under ONE FOR UPDATE lock on the route, so an
+    // assignment committed mid-check can't be cascade-erased unseen.
+    return deleteRouteLocked(this.prisma, id, tenantId);
   }
 
   // ========== ROUTE STOPS ==========
@@ -162,10 +161,9 @@ export class TransportRoutesService {
     // transport_assignments.stop_id is ON DELETE SET NULL, so an unguarded
     // delete silently blanks the boarding point of every student on this stop
     // instead of failing — mirror the route guard above and refuse with counts.
-    await assertStopHasNoAssignments(this.prisma, id, tenantId);
-    return this.prisma.route_stops.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // Guard + delete hold the stop FOR UPDATE: a rider assigned between the two
+    // would otherwise lose stop_id without ever being counted.
+    return deleteRouteStopLocked(this.prisma, id, tenantId);
   }
 
   async reorderRouteStops(

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 @Injectable()
 export class AssetCategoriesService {
@@ -93,18 +94,32 @@ export class AssetCategoriesService {
       throw new NotFoundException('Asset category not found');
     }
 
-    const assetsCount = await this.prisma.assets.count({
-      where: { asset_category_id: id },
-    });
+    // assets.asset_category_id is onDelete: Cascade, so counting and then
+    // deleting in two statements let an asset committed in between escape the
+    // guard and be cascade-erased — both requests reported success and the new
+    // asset was gone with nothing logged. Hold the category row locked across
+    // the count AND the delete (see locked-parent-delete.helper.ts).
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'asset_categories',
+      id,
+      tenantId,
+      () => new NotFoundException('Asset category not found'),
+      async (tx) => {
+        const assetsCount = await tx.assets.count({
+          where: { asset_category_id: id },
+        });
 
-    if (assetsCount > 0) {
-      throw new BadRequestException(
-        'Cannot delete category that has assets assigned to it',
-      );
-    }
+        if (assetsCount > 0) {
+          throw new BadRequestException(
+            'Cannot delete category that has assets assigned to it',
+          );
+        }
 
-    return this.prisma.asset_categories.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+        return tx.asset_categories.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+      },
+    );
   }
 }

@@ -22,6 +22,12 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
   academic_years: [
     'activity_participation',
     'assessments',
+    // STILL CASCADE IN PRODUCTION. schema.prisma says Restrict, but that comes
+    // from 20260816120000_w006_race_proof_delete_guards.sql, which is NOT
+    // applied (the applied ledger stops at 20260726140338). This guard protects
+    // the LIVE database, so it must follow the live constraint — dropping it
+    // would let a restore cascade-erase students' submitted work.
+    'assignment_submissions',
     'attendance_entries',
     'attendance_records',
     'bed_allocations',
@@ -66,8 +72,10 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'timetable_entries',
     'timetables',
   ],
-  // subjects.id ← 10 tables.
+  // subjects.id ← 11 tables.
   subjects: [
+    // See the academic_years note: Restrict is unapplied, live is Cascade.
+    'assignment_submissions',
     'class_subjects',
     'course_materials',
     'exam_seating',

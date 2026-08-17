@@ -74,14 +74,32 @@ describe('backup-restore-guard.helper', () => {
       }
     });
 
+    // SUPERSET, not equality. schema.prisma is the DESIRED state; this guard
+    // protects the LIVE database, and 42 migrations are currently unapplied. A
+    // child the schema calls Restrict but production still cascades MUST stay
+    // covered. Over-coverage only blocks a restore; under-coverage destroys
+    // data, so the asymmetry decides the direction of this assertion.
     it.each(['academic_years', 'terms', 'subjects', 'departments'])(
-      'matches the transitive Cascade closure derived from schema.prisma (%s)',
+      'covers at least the transitive Cascade closure derived from schema.prisma (%s)',
       (root) => {
-        expect([...CASCADE_DESCENDANTS[root]].sort()).toEqual(
-          deriveCascadeClosure(root),
-        );
+        const guarded = new Set(CASCADE_DESCENDANTS[root]);
+        for (const child of deriveCascadeClosure(root)) {
+          expect([...guarded]).toContain(child);
+        }
       },
     );
+
+    it('keeps assignment_submissions guarded while w006 is unapplied', () => {
+      // 20260816120000_w006_race_proof_delete_guards.sql flips
+      // assignment_submissions_assignment_id_fkey to RESTRICT, but the applied
+      // ledger stops at 20260726140338 — production still CASCADEs. Dropping
+      // this entry (which a schema-equality assertion invited) would let a
+      // restore silently erase students' submitted coursework.
+      expect(CASCADE_DESCENDANTS.academic_years).toContain(
+        'assignment_submissions',
+      );
+      expect(CASCADE_DESCENDANTS.subjects).toContain('assignment_submissions');
+    });
 
     it('covers far more than the 4 tables the old guard counted', () => {
       // The pre-fix guard counted grades/invoices/student_enrollments/

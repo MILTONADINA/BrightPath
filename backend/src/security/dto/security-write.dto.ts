@@ -132,5 +132,4 @@ export class LogSensitiveActionDto {
   @IsString()
   @MaxLength(100)
   entity_id?: string | null;
-
 }

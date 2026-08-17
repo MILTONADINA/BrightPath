@@ -2,14 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityPageQueryDto } from './dto/university-page.dto';
 
-function resultPage<T extends { id: string }>(rows: T[], limit: number, total: number) {
+function resultPage<T extends { id: string }>(
+  rows: T[],
+  limit: number,
+  total: number,
+) {
   const hasMore = rows.length > limit;
   const pageRows = rows.slice(0, limit);
   return {
     rows: pageRows,
     pageInfo: {
       hasMore,
-      nextCursor: hasMore ? pageRows.at(-1)?.id ?? null : null,
+      nextCursor: hasMore ? (pageRows.at(-1)?.id ?? null) : null,
       total,
     },
   };
@@ -24,7 +28,10 @@ export class UniversityStructurePagesService {
     const baseWhere = { tenant_id: tenantId, is_active: true };
     const [rows, total] = await Promise.all([
       this.prisma.faculties.findMany({
-        where: { ...baseWhere, ...(query.cursor && { id: { gt: query.cursor } }) },
+        where: {
+          ...baseWhere,
+          ...(query.cursor && { id: { gt: query.cursor } }),
+        },
         orderBy: { id: 'asc' },
         take: limit + 1,
         select: {
@@ -38,7 +45,9 @@ export class UniversityStructurePagesService {
           created_at: true,
           updated_at: true,
           staff: {
-            select: { users: { select: { first_name: true, last_name: true } } },
+            select: {
+              users: { select: { first_name: true, last_name: true } },
+            },
           },
         },
       }),
@@ -72,7 +81,10 @@ export class UniversityStructurePagesService {
     const baseWhere = { tenant_id: tenantId, is_active: true };
     const [rows, total] = await Promise.all([
       this.prisma.academic_departments.findMany({
-        where: { ...baseWhere, ...(query.cursor && { id: { gt: query.cursor } }) },
+        where: {
+          ...baseWhere,
+          ...(query.cursor && { id: { gt: query.cursor } }),
+        },
         orderBy: { id: 'asc' },
         take: limit + 1,
         include: {
@@ -100,9 +112,11 @@ export class UniversityStructurePagesService {
         chair: department.users_academic_departments_chair_idTousers
           ? {
               first_name:
-                department.users_academic_departments_chair_idTousers.first_name ?? '',
+                department.users_academic_departments_chair_idTousers
+                  .first_name ?? '',
               last_name:
-                department.users_academic_departments_chair_idTousers.last_name ?? '',
+                department.users_academic_departments_chair_idTousers
+                  .last_name ?? '',
             }
           : null,
         created_at: department.created_at,

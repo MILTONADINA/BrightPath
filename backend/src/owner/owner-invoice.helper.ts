@@ -215,56 +215,12 @@ export async function runGenerateInvoice(
   // Serialize normal retries on the durable plan-period key. Database
   // uniqueness remains the authoritative fallback for every other writer.
   const lockKey = `owner-inv:${tenantId}:${dto.planInstanceId}:${periodStart.toISOString()}:${periodEnd.toISOString()}`;
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw(
-      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
-    );
-    const existing = await tx.subscription_invoices.findFirst({
-      where: existingPlanInvoiceWhere({
-        tenantId,
-        planInstanceId: dto.planInstanceId,
-        periodStart,
-        periodEnd,
-      }),
-      select: { id: true },
-    });
-    if (existing) return { invoiceId: existing.id };
-
-    const def = row.plan_definition_id
-      ? await tx.plan_definitions.findFirst({
-          where: { id: row.plan_definition_id, status: 'active' },
-          select: { monthly_price: true, yearly_price: true },
-        })
-      : null;
-    const instance: PlanInstanceRow = { ...row, plan_definitions: def };
-    // Resolve price before any invoice create; this also validates the stored
-    // cycle and rejects a null, missing, inactive, or unsupported definition.
-    invoiceAmountForCycle(instance);
-
-    const tenant = await tx.tenants.findFirst({
-      where: { id: tenantId },
-      select: { settings: true },
-    });
-    const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
-    const taxConfig = normalizeTaxConfig(settings.taxConfig);
-
-    const created = await tx.subscription_invoices.create({
-      data: buildPlanInvoiceData({
-        tenantId,
-        instance,
-        periodStart,
-        periodEnd,
-        taxConfig,
-      }),
-      select: { id: true },
-    });
-    return { invoiceId: created.id };
-  }).catch(async (error: unknown) => {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      const winner = await prisma.subscription_invoices.findFirst({
+  return prisma
+    .$transaction(async (tx) => {
+      await tx.$executeRaw(
+        Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+      );
+      const existing = await tx.subscription_invoices.findFirst({
         where: existingPlanInvoiceWhere({
           tenantId,
           planInstanceId: dto.planInstanceId,
@@ -273,10 +229,57 @@ export async function runGenerateInvoice(
         }),
         select: { id: true },
       });
-      if (winner) return { invoiceId: winner.id };
-    }
-    throw error;
-  });
+      if (existing) return { invoiceId: existing.id };
+
+      const def = row.plan_definition_id
+        ? await tx.plan_definitions.findFirst({
+            where: { id: row.plan_definition_id, status: 'active' },
+            select: { monthly_price: true, yearly_price: true },
+          })
+        : null;
+      const instance: PlanInstanceRow = { ...row, plan_definitions: def };
+      // Resolve price before any invoice create; this also validates the stored
+      // cycle and rejects a null, missing, inactive, or unsupported definition.
+      invoiceAmountForCycle(instance);
+
+      const tenant = await tx.tenants.findFirst({
+        where: { id: tenantId },
+        select: { settings: true },
+      });
+      const settings =
+        (tenant?.settings as Record<string, unknown> | null) ?? {};
+      const taxConfig = normalizeTaxConfig(settings.taxConfig);
+
+      const created = await tx.subscription_invoices.create({
+        data: buildPlanInvoiceData({
+          tenantId,
+          instance,
+          periodStart,
+          periodEnd,
+          taxConfig,
+        }),
+        select: { id: true },
+      });
+      return { invoiceId: created.id };
+    })
+    .catch(async (error: unknown) => {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const winner = await prisma.subscription_invoices.findFirst({
+          where: existingPlanInvoiceWhere({
+            tenantId,
+            planInstanceId: dto.planInstanceId,
+            periodStart,
+            periodEnd,
+          }),
+          select: { id: true },
+        });
+        if (winner) return { invoiceId: winner.id };
+      }
+      throw error;
+    });
 }
 
 /**

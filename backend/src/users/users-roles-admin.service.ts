@@ -146,7 +146,9 @@ export class UsersRolesAdminService {
     actorUserId?: string,
   ) {
     const tenant = this.assertTenant(tenantId);
-    const desired = [...new Set(roles.map((role) => this.assertValidRole(role)))];
+    const desired = [
+      ...new Set(roles.map((role) => this.assertValidRole(role))),
+    ];
     return replaceUserRoleSet({
       prisma: this.prisma,
       tenantId: tenant,

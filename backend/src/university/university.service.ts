@@ -141,10 +141,20 @@ export class UniversityService {
   getDeptStaff(tenantId: string, userId: string, roles: string[]) {
     return this.departments.getDeptStaff(tenantId, userId, roles);
   }
-  getDeptCoursesPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+  getDeptCoursesPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
     return this.departments.getDeptCoursesPage(tenantId, userId, roles, query);
   }
-  getDeptStaffPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+  getDeptStaffPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
     return this.departments.getDeptStaffPage(tenantId, userId, roles, query);
   }
 }

@@ -1,4 +1,10 @@
-import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -20,7 +26,9 @@ export class UsersProfilePagesController {
 
   @Get('profiles-with-roles/page')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  @ApiOperation({ summary: 'Search a keyset page of tenant profiles with roles' })
+  @ApiOperation({
+    summary: 'Search a keyset page of tenant profiles with roles',
+  })
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ProfileRolePageQueryDto,

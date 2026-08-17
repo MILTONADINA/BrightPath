@@ -135,7 +135,9 @@ export class GradesVerificationController {
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
   )
-  @ApiOperation({ summary: 'Get detailed assessment info with grade statistics' })
+  @ApiOperation({
+    summary: 'Get detailed assessment info with grade statistics',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   getAssessmentDetail(
     @Param('id', ParseUUIDPipe) id: string,

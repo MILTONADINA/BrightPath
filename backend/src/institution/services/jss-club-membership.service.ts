@@ -86,9 +86,9 @@ export class JssClubMembershipService {
         const dup = await tx.club_memberships.findFirst({
           where: {
             club_id: clubId,
-              student_id: studentId,
-              tenant_id: tenantId,
-              is_active: { not: false },
+            student_id: studentId,
+            tenant_id: tenantId,
+            is_active: { not: false },
           },
           select: { id: true },
         });

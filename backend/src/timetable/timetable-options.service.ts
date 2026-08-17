@@ -3,7 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
-function page<T extends { id: string }>(rows: T[], limit: number, total: number) {
+function page<T extends { id: string }>(
+  rows: T[],
+  limit: number,
+  total: number,
+) {
   const hasMore = rows.length > limit;
   const data = rows.slice(0, limit);
   return {

@@ -11,7 +11,7 @@ import {
   useRevokeSession,
   useLogoutAllDevices,
   type SessionSettings } from "@/hooks/useSessionManagement";
-import { useCompleteSessionInventory } from "@/components/settings/SessionManagement";
+import { useCompleteSessionInventory } from "@/components/settings/use-complete-session-inventory";
 import * as sessionsApi from "@/lib/api/sessions";
 import { ErrorState } from "@/components/shared/ErrorState";
 import {

@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { useActiveSessions } from '@/hooks/useSessionManagement';
-import { sessionsApi } from '@/lib/api/sessions';
-import type { Session } from '@/types/session';
+import {
+  useActiveSessions,
+  type Session,
+} from '@/hooks/useSessionManagement';
+import * as sessionsApi from '@/lib/api/sessions';
 
 /**
  * Session inventory, with completeness reported EXPLICITLY.

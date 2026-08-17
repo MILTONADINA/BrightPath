@@ -63,7 +63,7 @@ export async function getProfilesWithRolesPage(
     })),
     pageInfo: {
       hasMore,
-      nextCursor: hasMore ? pageProfiles.at(-1)?.id ?? null : null,
+      nextCursor: hasMore ? (pageProfiles.at(-1)?.id ?? null) : null,
       total,
     },
   };

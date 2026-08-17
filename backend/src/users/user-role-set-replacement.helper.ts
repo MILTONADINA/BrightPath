@@ -1,7 +1,4 @@
-import {
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
@@ -27,7 +24,8 @@ const MAX_SERIALIZABLE_ATTEMPTS = 3;
 
 function canonicalStoredRole(role: string): string {
   const normalized = normalizeRole(role);
-  if (!normalized) throw new BadRequestException(`Invalid stored role: ${role}`);
+  if (!normalized)
+    throw new BadRequestException(`Invalid stored role: ${role}`);
   return normalized;
 }
 
@@ -66,7 +64,9 @@ async function replaceInsideTransaction(
       distinct: ['role'],
     }),
   ]);
-  const current = new Set(currentRows.map((row) => canonicalStoredRole(row.role)));
+  const current = new Set(
+    currentRows.map((row) => canonicalStoredRole(row.role)),
+  );
   const desiredSet = new Set(desired);
   const toAdd = desired.filter((role) => !current.has(role));
   const toRemove = [...current].filter((role) => !desiredSet.has(role));
@@ -87,7 +87,9 @@ async function replaceInsideTransaction(
     await tx.profiles.updateMany({
       where: { id: userId, tenant_id: tenantId },
       data: {
-        ...(profile.full_name !== undefined && { full_name: profile.full_name }),
+        ...(profile.full_name !== undefined && {
+          full_name: profile.full_name,
+        }),
         ...(profile.email !== undefined && { email: profile.email }),
         ...(profile.phone !== undefined && { phone: profile.phone }),
         updated_at: new Date(),
@@ -105,7 +107,11 @@ async function replaceInsideTransaction(
   }
   if (toAdd.length > 0) {
     await tx.user_roles.createMany({
-      data: toAdd.map((role) => ({ user_id: userId, tenant_id: tenantId, role })),
+      data: toAdd.map((role) => ({
+        user_id: userId,
+        tenant_id: tenantId,
+        role,
+      })),
       skipDuplicates: true,
     });
   }
@@ -135,7 +141,10 @@ export async function replaceUserRoleSet(input: ReplacementInput) {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {
-      if (attempt === MAX_SERIALIZABLE_ATTEMPTS || !isRetryableSerializationError(error)) {
+      if (
+        attempt === MAX_SERIALIZABLE_ATTEMPTS ||
+        !isRetryableSerializationError(error)
+      ) {
         throw error;
       }
     }

@@ -53,7 +53,10 @@ export async function resolveQuotaFallback(
     return { allowed: true, unlimited: true, current: 0 };
   }
 
-  const students = counterKey === QuotaCounterKey.MAX_STUDENTS;
+  // String comparison against the enum's VALUE: counterKey is a plain string
+  // (canonicalQuotaKey returns string), so `=== QuotaCounterKey.X` is an unsafe
+  // enum comparison with no shared enum type.
+  const students = counterKey === String(QuotaCounterKey.MAX_STUDENTS);
   let limit: number | null;
   try {
     const tenant = await prisma.tenants.findUnique({
@@ -141,10 +144,11 @@ export function assertQuotaAllowed(
   status: QuotaStatus,
 ): void {
   if (status.allowed) return;
+  const canonical = canonicalQuotaKey(counterKey);
   const code =
-    canonicalQuotaKey(counterKey) === QuotaCounterKey.MAX_STUDENTS
+    canonical === String(QuotaCounterKey.MAX_STUDENTS)
       ? ErrorCode.QUOTA_STUDENTS_LIMIT
-      : canonicalQuotaKey(counterKey) === QuotaCounterKey.MAX_STAFF
+      : canonical === String(QuotaCounterKey.MAX_STAFF)
         ? ErrorCode.QUOTA_STAFF_LIMIT
         : ErrorCode.QUOTA_EXCEEDED;
   throw new DomainException(code, status.reason ?? 'Plan quota exceeded', {

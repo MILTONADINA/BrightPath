@@ -26,7 +26,10 @@ import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { COUNSELING_ROLES, auditCounseling } from '../counseling/counseling.access';
+import {
+  COUNSELING_ROLES,
+  auditCounseling,
+} from '../counseling/counseling.access';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
   CreateCounselingSessionDto,

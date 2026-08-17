@@ -100,7 +100,10 @@ export class UserRolesController {
   @ApiOperation({ summary: "Atomically update a user's profile and roles" })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Profile and roles updated' })
-  @ApiResponse({ status: 401, description: 'Recent re-authentication required' })
+  @ApiResponse({
+    status: 401,
+    description: 'Recent re-authentication required',
+  })
   @ApiResponse({ status: 403, description: 'Forbidden role change' })
   updateAccount(
     @CurrentUser() user: AuthenticatedUser,

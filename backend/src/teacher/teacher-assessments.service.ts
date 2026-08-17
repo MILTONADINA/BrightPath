@@ -102,8 +102,12 @@ export class TeacherAssessmentsService {
     // F-003: a grade committed between an unlocked count and the delete is
     // cascade-erased (grades.assessment_id is onDelete: Cascade) and BOTH
     // requests report success. The shared guard locks the row across both.
-    return deleteAssessmentWithoutGrades(this.prisma, assessmentId, tenantId, () =>
-      new NotFoundException('Assessment not found'));
+    return deleteAssessmentWithoutGrades(
+      this.prisma,
+      assessmentId,
+      tenantId,
+      () => new NotFoundException('Assessment not found'),
+    );
   }
 
   async getAssessmentDetail(assessmentId: string, tenantId: string) {

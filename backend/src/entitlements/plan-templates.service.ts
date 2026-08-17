@@ -19,7 +19,9 @@ export class PlanTemplatesService {
 
   async findAll(status?: string, cursor?: string, limit = 50) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      throw new BadRequestException('limit must be an integer between 1 and 100');
+      throw new BadRequestException(
+        'limit must be an integer between 1 and 100',
+      );
     }
     const where: Prisma.plan_templatesWhereInput = {};
     if (status) where.status = status;
@@ -38,7 +40,7 @@ export class PlanTemplatesService {
       items,
       total,
       hasMore,
-      nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null,
+      nextCursor: hasMore ? (items[items.length - 1]?.id ?? null) : null,
     };
   }
 

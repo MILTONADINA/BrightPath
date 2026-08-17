@@ -97,7 +97,9 @@ export async function createExamTimetableEntryForTenant(
   }
   const derivedDuration = (endTime.getTime() - startTime.getTime()) / 60_000;
   if (!Number.isInteger(derivedDuration)) {
-    throw new BadRequestException('Exam duration must be a whole number of minutes');
+    throw new BadRequestException(
+      'Exam duration must be a whole number of minutes',
+    );
   }
   if (dto.duration_minutes !== derivedDuration) {
     throw new BadRequestException(

@@ -1,9 +1,5 @@
 import { Prisma } from '@prisma/client';
-import {
-  maxScalePoints,
-  pointsForLetter,
-  type GradeRange,
-} from './grades-scale.helper';
+import { pointsForLetter, type GradeRange } from './grades-scale.helper';
 
 /**
  * Shared pure helpers for the tertiary academic surfaces (course enrollments,

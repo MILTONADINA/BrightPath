@@ -21,6 +21,12 @@ export type SeatQuotaKey =
   QuotaCounterKey.MAX_STUDENTS | QuotaCounterKey.MAX_STAFF;
 
 /** Accept old server-internal names while emitting only canonical public keys. */
+/** Quota keys that count SEATS (students/staff) rather than usage events. */
+const SEAT_QUOTA_KEYS: ReadonlySet<string> = new Set<string>([
+  QuotaCounterKey.MAX_STUDENTS,
+  QuotaCounterKey.MAX_STAFF,
+]);
+
 export function canonicalQuotaKey(key: string): string {
   if (key === 'students_count') return QuotaCounterKey.MAX_STUDENTS;
   if (key === 'staff_count') return QuotaCounterKey.MAX_STAFF;
@@ -28,9 +34,8 @@ export function canonicalQuotaKey(key: string): string {
 }
 
 export function isSeatQuotaKey(key: string): boolean {
-  const canonical = canonicalQuotaKey(key);
-  return (
-    canonical === QuotaCounterKey.MAX_STUDENTS ||
-    canonical === QuotaCounterKey.MAX_STAFF
-  );
+  // Set membership rather than `=== QuotaCounterKey.X`: canonicalQuotaKey
+  // returns a plain string, so comparing it to an enum member is an unsafe
+  // enum comparison (the two sides have no shared enum type).
+  return SEAT_QUOTA_KEYS.has(canonicalQuotaKey(key));
 }

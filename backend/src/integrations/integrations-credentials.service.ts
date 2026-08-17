@@ -12,6 +12,11 @@ import {
   normalizeIntegrationCredentials,
 } from './integrations-legacy-credentials.helper';
 
+/** A client-supplied credential field must be a real string, not a coerced object. */
+function requiredString(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 @Injectable()
 export class IntegrationsCredentialsService {
   private readonly logger = new Logger(IntegrationsCredentialsService.name);
@@ -34,8 +39,11 @@ export class IntegrationsCredentialsService {
         this.encryption,
         tenantId,
         {
-          consumer_key: String(
-            credentials.consumer_key ?? credentials.consumerKey ?? '',
+          // A client-supplied JSON value may be an object/array; String() would
+          // store "[object Object]" as a real consumer key and the integration
+          // would fail later with no trace of why. Accept only a string.
+          consumer_key: requiredString(
+            credentials.consumer_key ?? credentials.consumerKey,
           ),
           consumer_secret: optionalString(
             credentials.consumer_secret ?? credentials.consumerSecret,

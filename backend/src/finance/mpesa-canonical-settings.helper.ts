@@ -45,7 +45,7 @@ export async function findOrMigrateMpesaGatewayRow(
   const canonical = await prisma.payment_gateway_settings.findFirst({
     where: { tenant_id: tenantId, gateway: 'mpesa' },
   });
-  if (canonical) return canonical as GatewayRow;
+  if (canonical) return canonical;
 
   const legacy = await prisma.mpesa_settings.findFirst({
     where: { tenant_id: tenantId },
@@ -58,7 +58,7 @@ export async function findOrMigrateMpesaGatewayRow(
     passkey: decryptLegacySecret(encryption, legacy.passkey),
     business_shortcode: legacy.shortcode ?? undefined,
   };
-  return (await prisma.payment_gateway_settings.create({
+  return await prisma.payment_gateway_settings.create({
     data: {
       tenant_id: tenantId,
       gateway: 'mpesa',
@@ -66,7 +66,7 @@ export async function findOrMigrateMpesaGatewayRow(
       is_active: true,
       test_mode: legacy.environment !== 'production',
     },
-  })) as GatewayRow;
+  });
 }
 
 function integrationView(
@@ -138,5 +138,5 @@ export async function upsertCanonicalMpesaIntegration(
     : await prisma.payment_gateway_settings.create({
         data: { tenant_id: tenantId, gateway: 'mpesa', ...data },
       });
-  return integrationView(encryption, saved as GatewayRow);
+  return integrationView(encryption, saved);
 }

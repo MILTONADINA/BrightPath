@@ -83,7 +83,10 @@ export class UniversityChairController {
     @Query() query: UniversityPageQueryDto,
   ) {
     return this.universityService.getDeptCoursesPage(
-      req.user.tenant_id ?? '', req.user.sub, req.userRoles ?? [], query,
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+      query,
     );
   }
 
@@ -95,7 +98,10 @@ export class UniversityChairController {
     @Query() query: UniversityPageQueryDto,
   ) {
     return this.universityService.getDeptStaffPage(
-      req.user.tenant_id ?? '', req.user.sub, req.userRoles ?? [], query,
+      req.user.tenant_id ?? '',
+      req.user.sub,
+      req.userRoles ?? [],
+      query,
     );
   }
 }

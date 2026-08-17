@@ -6,10 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
-import {
-  findRecentSessionReauthProof,
-  REAUTH_FRESHNESS_WINDOW_MS,
-} from './session-reauth-proof.helper';
+import { findRecentSessionReauthProof } from './session-reauth-proof.helper';
 
 export { REAUTH_FRESHNESS_WINDOW_MS } from './session-reauth-proof.helper';
 

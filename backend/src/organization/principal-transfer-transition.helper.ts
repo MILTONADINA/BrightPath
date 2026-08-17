@@ -185,6 +185,15 @@ export async function activateDuePrincipalTransfers(
       firstError ??= error;
     }
   }
-  if (firstError) throw firstError;
+  // firstError is `unknown` (a catch binding). Rethrowing a non-Error loses the
+  // stack and Nest renders it as an opaque 500, so normalise it.
+  if (firstError) {
+    if (firstError instanceof Error) throw firstError;
+    // Not an Error: JSON-ify rather than String(), which would surface an object
+    // as the useless "[object Object]" and hide which transition actually failed.
+    throw new Error(
+      typeof firstError === 'string' ? firstError : JSON.stringify(firstError),
+    );
+  }
   return activated;
 }

@@ -10,7 +10,10 @@ import {
   chairStats,
 } from './university-chair-dashboard.helper';
 import { UniversityPageQueryDto } from './dto/university-page.dto';
-import { chairCoursesPage, chairStaffPage } from './university-chair-page.helper';
+import {
+  chairCoursesPage,
+  chairStaffPage,
+} from './university-chair-page.helper';
 
 @Injectable()
 export class UniversityDepartmentsService {
@@ -121,11 +124,21 @@ export class UniversityDepartmentsService {
     return chairStaff(this.prisma, tenantId, userId, roles);
   }
 
-  getDeptCoursesPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+  getDeptCoursesPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
     return chairCoursesPage(this.prisma, tenantId, userId, roles, query);
   }
 
-  getDeptStaffPage(tenantId: string, userId: string, roles: string[], query: UniversityPageQueryDto) {
+  getDeptStaffPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
     return chairStaffPage(this.prisma, tenantId, userId, roles, query);
   }
 }

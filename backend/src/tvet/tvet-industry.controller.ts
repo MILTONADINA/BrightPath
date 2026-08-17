@@ -11,7 +11,12 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -131,11 +136,7 @@ export class TvetIndustryController {
   }
 
   @Get('instructors/workload')
-  @Roles(
-    ...TVET_LEADER_ROLES,
-    UserRole.HOD_TVET,
-    UserRole.TEACHER,
-  )
+  @Roles(...TVET_LEADER_ROLES, UserRole.HOD_TVET, UserRole.TEACHER)
   @ApiOperation({
     summary: 'Instructor workload (units & hours) by instructor',
   })

@@ -6,14 +6,18 @@ import {
   sectionDepartmentScopeWhere,
 } from './university-leader-scope.helper';
 
-function pageInfo<T extends { id: string }>(rows: T[], limit: number, total: number) {
+function pageInfo<T extends { id: string }>(
+  rows: T[],
+  limit: number,
+  total: number,
+) {
   const hasMore = rows.length > limit;
   const items = rows.slice(0, limit);
   return {
     items,
     pageInfo: {
       hasMore,
-      nextCursor: hasMore ? items.at(-1)?.id ?? null : null,
+      nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
       total,
     },
   };
@@ -26,14 +30,22 @@ export async function chairCoursesPage(
   roles: string[],
   query: UniversityPageQueryDto,
 ) {
-  const scope = await resolveUniversityLeaderScope(prisma, tenantId, userId, roles);
+  const scope = await resolveUniversityLeaderScope(
+    prisma,
+    tenantId,
+    userId,
+    roles,
+  );
   const limit = query.limit ?? 100;
   const where = {
     tenant_id: tenantId,
     ...courseDepartmentScopeWhere(scope),
     ...(query.cursor && { id: { gt: query.cursor } }),
   };
-  const countWhere = { tenant_id: tenantId, ...courseDepartmentScopeWhere(scope) };
+  const countWhere = {
+    tenant_id: tenantId,
+    ...courseDepartmentScopeWhere(scope),
+  };
   const [rows, total] = await Promise.all([
     prisma.university_courses.findMany({
       where,
@@ -69,15 +81,27 @@ export async function chairStaffPage(
   roles: string[],
   query: UniversityPageQueryDto,
 ) {
-  const scope = await resolveUniversityLeaderScope(prisma, tenantId, userId, roles);
+  const scope = await resolveUniversityLeaderScope(
+    prisma,
+    tenantId,
+    userId,
+    roles,
+  );
   const limit = query.limit ?? 100;
   const scopeWhere = scope.tenantWide
     ? {}
-    : { users: { course_sections: { some: sectionDepartmentScopeWhere(scope) } } };
+    : {
+        users: {
+          course_sections: { some: sectionDepartmentScopeWhere(scope) },
+        },
+      };
   const baseWhere = { tenant_id: tenantId, deleted_at: null, ...scopeWhere };
   const [rows, total] = await Promise.all([
     prisma.staff.findMany({
-      where: { ...baseWhere, ...(query.cursor && { id: { gt: query.cursor } }) },
+      where: {
+        ...baseWhere,
+        ...(query.cursor && { id: { gt: query.cursor } }),
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
       select: { id: true, user_id: true, users: { select: { email: true } } },

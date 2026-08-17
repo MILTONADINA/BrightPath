@@ -10,6 +10,45 @@ export interface GradeRange {
   maxScore?: number;
   min_score?: number;
   max_score?: number;
+  /**
+   * Tenant-configured points for this band (SaveScaleSettings exposes `points`
+   * and the server persists it here). Schools outside the US 4.0 convention —
+   * a 5.0 scale, a 9-point scale, percentage points — set this, and GPA must
+   * honour it rather than assuming A=4.
+   */
+  points?: number;
+  grade_points?: number;
+}
+
+/** The points a tenant awards for a letter, or null when unconfigured. */
+export function pointsForLetter(
+  ranges: GradeRange[] | null | undefined,
+  letter: string,
+): number | null {
+  if (!ranges?.length) return null;
+  const wanted = letter.trim().toUpperCase();
+  for (const r of ranges) {
+    const label = (r.letter ?? r.grade ?? '').trim().toUpperCase();
+    if (label !== wanted) continue;
+    const pts = r.points ?? r.grade_points;
+    if (typeof pts === 'number' && Number.isFinite(pts)) return pts;
+  }
+  return null;
+}
+
+/** Highest points any configured band awards — the scale's maximum. */
+export function maxScalePoints(
+  ranges: GradeRange[] | null | undefined,
+): number | null {
+  if (!ranges?.length) return null;
+  let max: number | null = null;
+  for (const r of ranges) {
+    const pts = r.points ?? r.grade_points;
+    if (typeof pts === 'number' && Number.isFinite(pts)) {
+      max = max == null || pts > max ? pts : max;
+    }
+  }
+  return max;
 }
 
 /** Lower bound of a range, tolerating both camelCase and persisted snake_case. */

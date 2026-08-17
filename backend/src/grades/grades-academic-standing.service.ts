@@ -9,7 +9,11 @@ import {
   type GpaRecordRow,
   type StudentGpaResult,
 } from './grades-academic.helper';
-import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
+import {
+  calculateLetterGrade,
+  loadGradeRanges,
+  maxScalePoints,
+} from './grades-scale.helper';
 import {
   currentStudentGradeWhere,
   learnerGradeVisibilityWhere,
@@ -49,6 +53,11 @@ export class GradesAcademicStandingService {
       select: { id: true, cumulative_gpa: true, total_credits_earned: true },
       take: 1000,
     });
+    // Standing bands are fractions of the tenant's scale, so the scale maximum
+    // has to be loaded before any of them can be applied.
+    const scaleMax = maxScalePoints(
+      await loadGradeRanges(this.prisma, tenantId),
+    );
     return rows.map((r) => {
       const gpa = round2(Number(r.cumulative_gpa ?? 0));
       const credits = r.total_credits_earned ?? 0;
@@ -58,7 +67,7 @@ export class GradesAcademicStandingService {
         gpa,
         credits,
         credits_earned: credits,
-        academic_standing: standingFromGpa(gpa),
+        academic_standing: standingFromGpa(gpa, scaleMax),
       };
     });
   }
@@ -101,7 +110,11 @@ export class GradesAcademicStandingService {
       },
       take: 1000,
     });
-    const summary = calculateGpaSummary(rows, dto.termId);
+    const summary = calculateGpaSummary(
+      rows,
+      dto.termId,
+      await loadGradeRanges(this.prisma, tenantId),
+    );
     return {
       student_id: studentId,
       cumulative_gpa: summary.cumulativeGpa,

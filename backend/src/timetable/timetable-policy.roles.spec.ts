@@ -9,7 +9,10 @@ import {
 } from './timetable-policy.roles';
 
 const rolesFor = (controller: object, method: string) =>
-  Reflect.getMetadata(ROLES_KEY, (controller as Record<string, unknown>)[method]) as string[];
+  Reflect.getMetadata(
+    ROLES_KEY,
+    (controller as Record<string, unknown>)[method],
+  ) as string[];
 
 describe('timetable role policy', () => {
   it.each([UserRole.DEPUTY_ACADEMICS, UserRole.DIRECTOR_OF_STUDIES])(
@@ -17,18 +20,25 @@ describe('timetable role policy', () => {
     (role) => {
       expect(TIMETABLE_READ_ROLES).toContain(role);
       expect(TIMETABLE_WRITE_ROLES).toContain(role);
-      expect(rolesFor(TimetableController.prototype, 'findActive')).toContain(role);
-      expect(rolesFor(TimetableEntriesCrudController.prototype, 'createEntry')).toContain(role);
-      expect(rolesFor(TimetableEntriesCrudController.prototype, 'updateEntry')).toContain(role);
-      expect(rolesFor(TimetableOptionsController.prototype, 'subjects')).toContain(role);
+      expect(rolesFor(TimetableController.prototype, 'findActive')).toContain(
+        role,
+      );
+      expect(
+        rolesFor(TimetableEntriesCrudController.prototype, 'createEntry'),
+      ).toContain(role);
+      expect(
+        rolesFor(TimetableEntriesCrudController.prototype, 'updateEntry'),
+      ).toContain(role);
+      expect(
+        rolesFor(TimetableOptionsController.prototype, 'subjects'),
+      ).toContain(role);
     },
   );
 
   it('preserves established admin, principal, teacher, and student access', () => {
-    expect(TIMETABLE_WRITE_ROLES).toEqual(expect.arrayContaining([
-      UserRole.ADMIN,
-      UserRole.PRINCIPAL,
-    ]));
+    expect(TIMETABLE_WRITE_ROLES).toEqual(
+      expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]),
+    );
     expect(TIMETABLE_READ_ROLES).toContain(UserRole.TEACHER);
     expect(TIMETABLE_ACTIVE_READ_ROLES).toContain(UserRole.STUDENT);
   });
@@ -39,8 +49,13 @@ describe('timetable role policy', () => {
   });
 
   it('does not turn timetable update permission into delete permission', () => {
-    const deleteRoles = rolesFor(TimetableEntriesCrudController.prototype, 'removeEntry');
-    expect(deleteRoles).toEqual(expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]));
+    const deleteRoles = rolesFor(
+      TimetableEntriesCrudController.prototype,
+      'removeEntry',
+    );
+    expect(deleteRoles).toEqual(
+      expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]),
+    );
     expect(deleteRoles).not.toContain(UserRole.DEPUTY_ACADEMICS);
     expect(deleteRoles).not.toContain(UserRole.DIRECTOR_OF_STUDIES);
   });

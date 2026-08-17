@@ -18,9 +18,8 @@ describe('fetchMissingRosterPage', () => {
     }) as unknown as PrismaService;
 
   const argsOf = (prisma: PrismaService) =>
-    (
-      prisma.student_enrollments.findMany as unknown as jest.Mock
-    ).mock.calls[0][0];
+    (prisma.student_enrollments.findMany as unknown as jest.Mock).mock
+      .calls[0][0];
 
   it('scopes the roster to the tenant, the section and live enrolments', async () => {
     const prisma = makePrisma();

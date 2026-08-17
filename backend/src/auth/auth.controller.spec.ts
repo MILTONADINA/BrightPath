@@ -45,7 +45,9 @@ describe('AuthController', () => {
     };
   };
 
-  const mockReq = (overrides?: Partial<{ sub: string; tenant_id: string; sessionId: string }>) => {
+  const mockReq = (
+    overrides?: Partial<{ sub: string; tenant_id: string; sessionId: string }>,
+  ) => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
     return {
       user: {

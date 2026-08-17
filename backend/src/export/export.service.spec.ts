@@ -5,9 +5,8 @@ import { DataExportService } from './export.service';
 import { ExportFormatsService } from './export-formats.service';
 
 jest.mock('jspdf-autotable', () => {
-  const actual = jest.requireActual<typeof import('jspdf-autotable')>(
-    'jspdf-autotable',
-  );
+  const actual =
+    jest.requireActual<typeof import('jspdf-autotable')>('jspdf-autotable');
   return { ...actual, autoTable: jest.fn(actual.autoTable) };
 });
 
@@ -144,10 +143,7 @@ describe('DataExportService', () => {
       expect(csv).toContain(`"'\n=1+1"`);
       const cells = parseSingleColumnCsv(csv);
       expect(cells).toHaveLength(3);
-      expect(cells.slice(1)).toEqual([
-        "'\r=cmd|'/C calc'!A0",
-        "'\n=1+1",
-      ]);
+      expect(cells.slice(1)).toEqual(["'\r=cmd|'/C calc'!A0", "'\n=1+1"]);
       expect(cells.slice(1).every((cell) => !/^[=+@-]/.test(cell))).toBe(true);
     });
   });

@@ -142,15 +142,17 @@ describe('university leader ownership scope', () => {
       where: {
         tenant_id: 'tenant-tagged',
         is_active: true,
-        OR: [{
-          academic_programs: {
-            some: {
-              tenant_id: 'tenant-tagged',
-              coordinator_id: 'coordinator-user-tagged',
-              is_active: true,
+        OR: [
+          {
+            academic_programs: {
+              some: {
+                tenant_id: 'tenant-tagged',
+                coordinator_id: 'coordinator-user-tagged',
+                is_active: true,
+              },
             },
           },
-        }],
+        ],
       },
       select: { id: true },
       take: 100,

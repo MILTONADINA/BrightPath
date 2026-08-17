@@ -1028,8 +1028,19 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('upsertWhatsappSettings — update existing', () => {
     it('should update existing WhatsApp settings with all fields', async () => {
+      // This test previously ENCODED the routing-key hijack: it asserted that a
+      // client-supplied phone_number_id is written straight through, and its
+      // findFirst mock answered the (then non-existent) uniqueness probe as "a
+      // foreign tenant already holds this id". phone_number_id is the inbound
+      // WhatsApp routing key, so CLAIMING a new one is now gated
+      // (settings-comms-whatsapp-claim.helper.ts). Re-submitting the id the
+      // tenant already holds — the portal's real save/toggle path — is not
+      // re-gated, so that is what this branch-coverage test now sends. Claim
+      // rejection and first-claim verification are covered in
+      // settings-comms-whatsapp-claim.helper.spec.ts.
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
         id: 'wa1',
+        phone_number_id: 'pn1',
       });
       mockPrismaService.whatsapp_settings.update.mockResolvedValue({
         id: 'wa1',

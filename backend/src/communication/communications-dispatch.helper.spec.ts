@@ -57,7 +57,9 @@ describe('dispatchCommunicationRecipients', () => {
       },
     };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
-    invoke = jest.fn().mockResolvedValue({ error: null, data: { success: true } });
+    invoke = jest
+      .fn()
+      .mockResolvedValue({ error: null, data: { success: true } });
     supabase = { getClient: () => ({ functions: { invoke } }) };
   });
 

@@ -2,7 +2,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { replaceUserRoleSet } from './user-role-set-replacement.helper';
 
-const inputFor = (prisma: PrismaService, desired: string[], profile?: { full_name: string }) => ({
+const inputFor = (
+  prisma: PrismaService,
+  desired: string[],
+  profile?: { full_name: string },
+) => ({
   prisma,
   tenantId: 'tenant-1',
   userId: 'target-1',
@@ -22,41 +26,53 @@ describe('replaceUserRoleSet W010 serialization', () => {
       releaseNonSerialReads = resolve;
     });
 
-    const transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>, options?: { isolationLevel?: string }) => {
-      const serial = options?.isolationLevel === Prisma.TransactionIsolationLevel.Serializable;
-      const run = async () => callback({
-        $executeRaw: jest.fn().mockResolvedValue(1),
-        profiles: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'target-1' }),
-          updateMany: jest.fn(),
-        },
-        user_roles: {
-          findMany: jest.fn(async (args: any) => {
-            if (args.where.user_id === 'owner-1') return [{ role: 'owner' }];
-            if (!serial && nonSerialReads < 2) {
-              nonSerialReads += 1;
-              if (nonSerialReads === 2) releaseNonSerialReads?.();
-              await nonSerialBarrier;
-            }
-            return [...roles].map((role) => ({
-              id: `role-${role}`,
-              role,
-              tenant_id: 'tenant-1',
-            }));
-          }),
-          deleteMany: jest.fn(async (args: any) => {
-            for (const role of args.where.role.in) roles.delete(role);
-          }),
-          createMany: jest.fn(async (args: any) => {
-            for (const row of args.data) roles.add(row.role);
-          }),
-        },
-      });
-      if (!serial) return run();
-      const result = serialTail.then(run, run);
-      serialTail = result.then(() => undefined, () => undefined);
-      return result;
-    });
+    const transaction = jest.fn(
+      async (
+        callback: (tx: any) => Promise<unknown>,
+        options?: { isolationLevel?: string },
+      ) => {
+        const serial =
+          options?.isolationLevel ===
+          Prisma.TransactionIsolationLevel.Serializable;
+        const run = async () =>
+          callback({
+            $executeRaw: jest.fn().mockResolvedValue(1),
+            profiles: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'target-1' }),
+              updateMany: jest.fn(),
+            },
+            user_roles: {
+              findMany: jest.fn(async (args: any) => {
+                if (args.where.user_id === 'owner-1')
+                  return [{ role: 'owner' }];
+                if (!serial && nonSerialReads < 2) {
+                  nonSerialReads += 1;
+                  if (nonSerialReads === 2) releaseNonSerialReads?.();
+                  await nonSerialBarrier;
+                }
+                return [...roles].map((role) => ({
+                  id: `role-${role}`,
+                  role,
+                  tenant_id: 'tenant-1',
+                }));
+              }),
+              deleteMany: jest.fn(async (args: any) => {
+                for (const role of args.where.role.in) roles.delete(role);
+              }),
+              createMany: jest.fn(async (args: any) => {
+                for (const row of args.data) roles.add(row.role);
+              }),
+            },
+          });
+        if (!serial) return run();
+        const result = serialTail.then(run, run);
+        serialTail = result.then(
+          () => undefined,
+          () => undefined,
+        );
+        return result;
+      },
+    );
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
     await Promise.all([
@@ -66,28 +82,50 @@ describe('replaceUserRoleSet W010 serialization', () => {
 
     expect([...roles]).toEqual([]);
     expect(transaction).toHaveBeenCalledTimes(2);
-    expect(transaction.mock.calls.every(([, options]) =>
-      options?.isolationLevel === Prisma.TransactionIsolationLevel.Serializable,
-    )).toBe(true);
+    expect(
+      transaction.mock.calls.every(
+        ([, options]) =>
+          options?.isolationLevel ===
+          Prisma.TransactionIsolationLevel.Serializable,
+      ),
+    ).toBe(true);
   });
 
   it('rolls back the profile update when a later role write fails', async () => {
     const state = { full_name: 'before-tagged', roles: new Set(['teacher']) };
     const prisma = {
       $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-        const staged = { full_name: state.full_name, roles: new Set(state.roles) };
+        const staged = {
+          full_name: state.full_name,
+          roles: new Set(state.roles),
+        };
         const tx = {
           $executeRaw: jest.fn().mockResolvedValue(1),
           profiles: {
-            findFirst: jest.fn(async (args: any) => args.select ? { id: 'target-1' } : { id: 'target-1', full_name: staged.full_name }),
-            updateMany: jest.fn(async (args: any) => { staged.full_name = args.data.full_name; }),
+            findFirst: jest.fn(async (args: any) =>
+              args.select
+                ? { id: 'target-1' }
+                : { id: 'target-1', full_name: staged.full_name },
+            ),
+            updateMany: jest.fn(async (args: any) => {
+              staged.full_name = args.data.full_name;
+            }),
           },
           user_roles: {
             findMany: jest.fn(async (args: any) =>
-              (args.where.user_id === 'owner-1' ? ['owner'] : [...staged.roles])
-                .map((role) => ({ id: `role-${role}`, role, tenant_id: 'tenant-1' }))),
+              (args.where.user_id === 'owner-1'
+                ? ['owner']
+                : [...staged.roles]
+              ).map((role) => ({
+                id: `role-${role}`,
+                role,
+                tenant_id: 'tenant-1',
+              })),
+            ),
             deleteMany: jest.fn(),
-            createMany: jest.fn().mockRejectedValue(new Error('role-write-tagged-failure')),
+            createMany: jest
+              .fn()
+              .mockRejectedValue(new Error('role-write-tagged-failure')),
           },
         };
         const result = await callback(tx);
@@ -98,7 +136,9 @@ describe('replaceUserRoleSet W010 serialization', () => {
     } as unknown as PrismaService;
 
     await expect(
-      replaceUserRoleSet(inputFor(prisma, ['teacher', 'admin'], { full_name: 'after-tagged' })),
+      replaceUserRoleSet(
+        inputFor(prisma, ['teacher', 'admin'], { full_name: 'after-tagged' }),
+      ),
     ).rejects.toThrow('role-write-tagged-failure');
     expect(state.full_name).toBe('before-tagged');
     expect([...state.roles]).toEqual(['teacher']);
@@ -111,8 +151,10 @@ describe('replaceUserRoleSet W010 serialization', () => {
       profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'target-1' }) },
       user_roles: {
         findMany: jest.fn(async (args: any) =>
-          (args.where.user_id === 'owner-1' ? ['owner'] : [...roles])
-            .map((role) => ({ id: `role-${role}`, role, tenant_id: 'tenant-1' }))),
+          (args.where.user_id === 'owner-1' ? ['owner'] : [...roles]).map(
+            (role) => ({ id: `role-${role}`, role, tenant_id: 'tenant-1' }),
+          ),
+        ),
         deleteMany: jest.fn(),
         createMany: jest.fn(async (args: any) => {
           for (const row of args.data) roles.add(row.role);
@@ -120,7 +162,9 @@ describe('replaceUserRoleSet W010 serialization', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
+      $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) =>
+        callback(tx),
+      ),
     } as unknown as PrismaService;
 
     await replaceUserRoleSet(inputFor(prisma, ['teacher', 'admin']));

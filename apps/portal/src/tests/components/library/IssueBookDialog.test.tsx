@@ -90,7 +90,7 @@ vi.mock('@/components/ui/popover', () => ({
 }));
 
 import { IssueBookDialog } from '@/components/library/IssueBookDialog';
-import { isDueDateBeforeBorrowingDate } from '@/components/library/IssueBookDialog';
+import { isDueDateBeforeBorrowingDate } from '@/components/library/issue-book-dates';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

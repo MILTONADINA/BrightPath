@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
@@ -10,14 +10,13 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PlaceIcon from "@mui/icons-material/Place";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import TabletIcon from "@mui/icons-material/Tablet";
-import { useActiveSessions, useSessionManagement } from "@/hooks/useSessionManagement";
-import type { Session } from "@/hooks/session-management-helpers";
-import * as sessionsApi from "@/lib/api/sessions";
+import { useSessionManagement } from "@/hooks/useSessionManagement";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { useSessionInventoryCheck } from './use-complete-session-inventory';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,42 +28,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-interface SessionInventory {
-  sessions: Session[];
-  complete: boolean;
-  verificationPending: boolean;
-  detailsError?: Error;
-}
-
-function useSessionInventoryCheck(userId?: string) {
-  return useQuery({
-    queryKey: ["session-inventory-completeness", userId],
-    enabled: Boolean(userId),
-    queryFn: async () => {
-      if (!userId) throw new Error("Not authenticated");
-      await sessionsApi.fetchUserSessionsWithDetails(userId);
-      return true;
-    },
-  });
-}
-
-export function useCompleteSessionInventory() {
-  const activeSessions = useActiveSessions();
-  const check = useSessionInventoryCheck(activeSessions.data?.[0]?.user_id);
-  const data: SessionInventory | undefined = activeSessions.data ? {
-    sessions: activeSessions.data,
-    complete: check.isSuccess,
-    verificationPending: check.isPending,
-    detailsError: check.error instanceof Error ? check.error : undefined,
-  } : undefined;
-  return {
-    ...activeSessions,
-    data,
-    refetch: async () => {
-      await Promise.all([activeSessions.refetch(), check.refetch()]);
-    },
-  };
-}
 
 export function SessionManagement() {
   const queryClient = useQueryClient();

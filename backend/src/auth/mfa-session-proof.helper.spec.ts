@@ -123,12 +123,7 @@ describe('MFA session proof', () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
-      recordMfaSessionProof(
-        prisma,
-        'user-1',
-        { sub: 'user-1' },
-        factor,
-      ),
+      recordMfaSessionProof(prisma, 'user-1', { sub: 'user-1' }, factor),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_sessions.create).not.toHaveBeenCalled();
   });

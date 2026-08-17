@@ -382,11 +382,7 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       );
       const findUnique = jest.fn().mockRejectedValue(new Error('db down'));
       await expect(
-        resolveEntitlementsFallback(
-          makePrisma(findUnique),
-          'tenant-1',
-          logger,
-        ),
+        resolveEntitlementsFallback(makePrisma(findUnique), 'tenant-1', logger),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('db down'),
@@ -396,11 +392,7 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
     it('surfaces a non-Error dependency rejection as unavailable', async () => {
       const findUnique = jest.fn().mockRejectedValue('boom');
       await expect(
-        resolveEntitlementsFallback(
-          makePrisma(findUnique),
-          'tenant-1',
-          logger,
-        ),
+        resolveEntitlementsFallback(makePrisma(findUnique), 'tenant-1', logger),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('boom'),

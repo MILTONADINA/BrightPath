@@ -92,9 +92,9 @@ describe('PlanTemplatesService', () => {
           take: 26,
         }),
       );
-      await expect(service.findAll(undefined, undefined, 101)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.findAll(undefined, undefined, 101),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

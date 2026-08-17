@@ -1068,7 +1068,9 @@ describe('AttendanceService', () => {
       const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
         values: unknown[];
       };
-      const boundary = sql.values.find((value) => value instanceof Date) as Date;
+      const boundary = sql.values.find(
+        (value) => value instanceof Date,
+      ) as Date;
       // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
       // tenants comparing against the date-only column.
       expect(boundary.getUTCHours()).toBe(0);

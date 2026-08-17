@@ -76,13 +76,18 @@ describe('AssetsService', () => {
         new Proxy(mockTx, {
           get: (t, k) => {
             const own = (t as Record<string | symbol, unknown>)[k];
-            const root = (mockPrismaService as Record<string | symbol, unknown>)[
-              k
-            ];
+            const root = (
+              mockPrismaService as Record<string | symbol, unknown>
+            )[k];
             // Merge per MODEL, not per top-level key: mockTx.assets defines
             // findMany/update but not count, and code moved inside the
             // transaction still needs the root mock's count.
-            if (own && root && typeof own === 'object' && typeof root === 'object')
+            if (
+              own &&
+              root &&
+              typeof own === 'object' &&
+              typeof root === 'object'
+            )
               return { ...(root as object), ...(own as object) };
             return own ?? root;
           },

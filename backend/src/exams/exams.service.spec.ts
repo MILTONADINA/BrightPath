@@ -684,7 +684,9 @@ describe('ExamsService', () => {
           'tenant-1',
         ),
       ).rejects.toThrow('exam_date must fall within');
-      expect(mockPrismaService.exam_timetable_entries.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('rejects a client duration that disagrees with the time interval', async () => {
@@ -701,7 +703,9 @@ describe('ExamsService', () => {
           'tenant-1',
         ),
       ).rejects.toThrow('duration_minutes must match');
-      expect(mockPrismaService.exam_timetable_entries.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
     });
 
     it.each(['2026-03-01', '2026-03-31'])(

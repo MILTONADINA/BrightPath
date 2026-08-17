@@ -25,18 +25,11 @@ import { Box } from "@mui/material";
 import { useLibraryBooks, useBorrowBook } from "@/hooks/useLibrary";
 import { useStudents } from "@/hooks/queries/useStudents";
 import { toast } from "sonner";
+import { isDueDateBeforeBorrowingDate } from './issue-book-dates';
 
 interface IssueBookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-export function isDueDateBeforeBorrowingDate(dueDate: Date, borrowingDate = new Date()): boolean {
-  const due = new Date(dueDate);
-  const borrowed = new Date(borrowingDate);
-  due.setHours(0, 0, 0, 0);
-  borrowed.setHours(0, 0, 0, 0);
-  return due < borrowed;
 }
 
 export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {

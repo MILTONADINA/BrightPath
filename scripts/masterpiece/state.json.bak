@@ -1,0 +1,483 @@
+{
+  "round": 104,
+  "consecutive_zero_rounds": 0,
+  "stop_after_consecutive_zeros": 2,
+  "calibration": {
+    "master_seed": 20260815,
+    "pass_threshold": 0.7,
+    "remedy_threshold": 2,
+    "round_seeds": {
+      "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2": 11390333918961897172
+    }
+  },
+  "calibration_history": [],
+  "brief_amendments": [
+    {
+      "cause": "no-production-reachability",
+      "remedy": "REMEDY \u2014 PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
+      "source_round": "cov",
+      "refutations": 7,
+      "active": true
+    }
+  ],
+  "history": [
+    {
+      "round": 100,
+      "findings": 275,
+      "high": null,
+      "fixed": 116,
+      "refuted": null,
+      "note": "sampling, not saturation"
+    },
+    {
+      "round": 101,
+      "findings": 80,
+      "high": 47,
+      "fixed": 80,
+      "refuted": 8,
+      "note": "6 angles; regression hunts 12/7/9/8"
+    },
+    {
+      "round": 102,
+      "findings": 40,
+      "high": 21,
+      "fixed": 40,
+      "refuted": 0,
+      "note": "10 bounded angles; first fresh whole-platform sweep"
+    },
+    {
+      "round": 103,
+      "findings": 43,
+      "high": 20,
+      "fixed": 41,
+      "refuted": 0,
+      "note": "10 angles; 41/43 fixed; 2 RLS findings STILL OPEN (fix rejected as unsafe by external review)"
+    }
+  ],
+  "angle_yield": {
+    "c1_money": [
+      10,
+      1
+    ],
+    "c2_authz": [
+      9,
+      2
+    ],
+    "c3_offline": [
+      9,
+      2
+    ],
+    "c4_edge": [
+      12,
+      2
+    ],
+    "c5_portal": [
+      28,
+      9
+    ],
+    "c6_data_integrity": [
+      null,
+      6
+    ],
+    "c7_contracts": [
+      null,
+      1
+    ],
+    "c8_flutter_ui": [
+      null,
+      8
+    ],
+    "c9_ci_config": [
+      null,
+      3
+    ],
+    "c10_observability": [
+      null,
+      6
+    ]
+  },
+  "learned_failure_classes": [
+    {
+      "class": "silent-failure",
+      "seen": 29,
+      "rule": "an error rendered as legitimate data \u2014 a failed query as a zero, an outage as an empty state, a fabricated number. ERROR STATE MUST BE DISTINCT FROM GENUINE EMPTY."
+    },
+    {
+      "class": "verification-wired-to-nothing",
+      "seen": 13,
+      "rule": "a gate that cannot fail. Treat every gate as guilty until a mutation proves it fails."
+    },
+    {
+      "class": "guard-over-reach",
+      "seen": 8,
+      "rule": "a fix that blocks a legitimate path. Every guard needs PRESERVATION tests, mutation-proven by making the guard maximally strict."
+    },
+    {
+      "class": "read-modify-write race",
+      "seen": 15,
+      "rule": "two requests read, both decide, both write, both report success. Only the DB can serialize: unique index, CAS UPDATE, or serializable tx. Never another app-level check."
+    },
+    {
+      "class": "client-authoritative-fact",
+      "seen": 2,
+      "rule": "a client-supplied value used as authority over server state (clock, intent flag). Must be server-signed or server-observed."
+    },
+    {
+      "class": "cross-surface-fake-close",
+      "seen": 1,
+      "rule": "a fix applied on one side of a contract only (client loops, server ignores page). VERIFY END-TO-END at the layer the user hits."
+    },
+    {
+      "class": "capped-response-treated-as-complete",
+      "seen": 7,
+      "rule": "a server cap read as authoritative emptiness, pruning valid data. Completeness must be explicit (meta.hasMore/total)."
+    },
+    {
+      "class": "assignable-but-inert-role",
+      "seen": 2,
+      "rule": "a canonical, assignable role that no controller allowlist grants \u2014 the user can be given the role and still get 403 on the workflow it exists for. Seen: university_bursar (29 controllers), instructor (TVET dashboard+assessments). HUNT: for every role the product can assign, verify at least one controller grants it, and that its core workflow is reachable. Fix by ALIASING or by making the role non-assignable \u2014 never by blanket-adding it to many allowlists."
+    },
+    {
+      "class": "inert-control",
+      "seen": 2,
+      "rule": "a user-visible control that does nothing \u2014 a filter/selector whose value is never applied, an Undo whose callback is empty, a checkbox with no effect. The user believes they acted. Seen: platform revenue time-range selector, attendance Undo, invoice delivery checkboxes. HUNT: every interactive control must be traced to a real effect; if none exists, WIRE IT or REMOVE IT \u2014 never leave it visible."
+    },
+    {
+      "class": "currency-unit-is-per-provider",
+      "seen": 5,
+      "rule": "money units are defined by the PROVIDER, not by the currency alone, and not by ISO. The SAME currency takes different integers at different providers. Verified against this codebase: M-Pesa/Daraja takes WHOLE KES (no *100); Stripe treats KES and TZS as ordinary 2-decimal (so *100 IS correct); Stripe's true zero-decimal set is bif/clp/djf/gnf/jpy/kmf/krw/mga/pyg/rwf/vnd/vuv/xaf/xof/xpf; Stripe's three-decimal set is bhd/jod/kwd/omr/tnd; and ISK+UGX are a documented Stripe SPECIAL CASE \u2014 provider integers are x100 AND must be divisible by 100, while the local ledger stays in whole major units. NEVER 'fix' a *100 by reasoning from the currency name. Read the provider's exponent table (supabase/functions/_shared/stripe-amount.ts) and the ledger's own unit, then branch. CORRECTION: an earlier version of THIS rule claimed KES/UGX/TZS were flatly zero-decimal. That was wrong and would have caused a 100x UNDERCHARGE on Stripe KES. A lesson in this list can itself be a defect \u2014 when a fix contradicts a rule here, verify the rule before trusting it."
+    },
+    {
+      "class": "instance-fixed-class-open",
+      "seen": 1,
+      "rule": "a past round fixed the INSTANCE, not the CLASS. 20260728083000 revoked the blanket grant for 3 tables and only for `anon`; the identical grant stayed open for `authenticated` across ~178 tables. When you find an existing fix, derive the bug's GENERAL form and grep for that \u2014 never assume the fix generalised."
+    },
+    {
+      "class": "grant-outranks-policy",
+      "seen": 1,
+      "rule": "an RLS policy is only as strong as the GRANT beneath it. `tenant_id = get_user_tenant_id()` is NOT a role gate: with write granted to `authenticated`, a student can write any table in their own tenant via PostgREST and bypass all backend RBAC. Read GRANTs before policies."
+    }
+  ],
+  "harness": {
+    "angle_file_budget": 40,
+    "emit_early": true,
+    "deaths_last_round": 0,
+    "note": "read-only agents CANNOT write files; -o captures only the final message, so a token-limit death loses everything. Emit-early is mandatory."
+  },
+  "fixed_titles": [
+    "/finance/students/:studentId/invoices",
+    "/finance/students/:studentId/statement",
+    "/finance/students/list-for-statements",
+    "/platform/audit-logs/security",
+    "/platform/tenants",
+    "A failed fee reminder is reclaimed but its delivery key forbids a real retry",
+    "A lost response can turn one intended partial Stripe refund into two",
+    "Airtel notification persistence uses the canonical schema and guardian user FK",
+    "Align canonical grade-save DTO and OpenAPI validation bounds",
+    "All Invoices fetches every server-paginated page",
+    "Alternate LMS material read and progress routes omit class-enrolment authorization",
+    "Ambiguous reservation-insert responses can strand a subscription collection before any provider effect",
+    "Ambiguous setup-email delivery deletes the account behind the delivered link",
+    "Analytics failures cannot produce successful empty exports",
+    "Any teacher or HOD can rewrite principal-created institutional calendar events",
+    "Assignment attachment upload authorizes tenancy but not assignment ownership",
+    "Atomic cross-provider subscription invoice reservation with terminal release",
+    "Atomic grade save ownership snapshot",
+    "Atomic payment and invoice refund ledger",
+    "Attendance cross-device overwrite \u2014 proof: `return const AttendanceDailySnapshot.knownAbsent();` supplied a nu",
+    "Attendance pre-upgrade known-absent markers became unreadable",
+    "Attendance saving violates the backend's 100-student bulk contract",
+    "Attendance session creation bypasses the shared class-assignment guard",
+    "Both assessment-create APIs omit the teaching-assignment authorization used by every later mutation",
+    "Bounded, resumable conversation-history backfill",
+    "Bulk Billing distinguishes student outages from no students",
+    "Class selectors submit class IDs where class-section IDs are required",
+    "Clinic and patrol fallback timestamps are sampled after the failed request",
+    "Clinic newest-100 response pruned older valid visits",
+    "Clinic response-loss replay updates instead of acknowledging the committed visit",
+    "Communication Hub always reports zero messages sent",
+    "Communication approval views treat reviewed rows as pending and can bury real work",
+    "Communication-template management silently stops at 200 rows",
+    "Communication-template read failures are rendered as an empty tenant configuration",
+    "Completed attendance session can persist without student marks",
+    "Concurrent clinic sync edits bypass optimistic conflict detection",
+    "Concurrent keyless invoice creates double-bill a student",
+    "Concurrent security-round corrections lose earlier work",
+    "Confirmed line 53: `context.go('/payments/pending', extra: widget.invoice);`. Confirmation now uses the comple",
+    "Conversation creation samples its owner only after the network failure",
+    "Conversation reconnect paged to oldest cached message",
+    "Cross-tenant deprovision \u2014 confirmed by parent line 87 `: await tx.profiles.findUnique({ where: { id } });`; c",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "Deleted clinic visits resurrected \u2014 proof: refresh ended with append-only `_dao.upsertAll(...)`",
+    "Deleted messages resurrected \u2014 proof: refresh ended with append-only `_dao.upsertFromApi(records)`",
+    "Disposed initial message load could overwrite newer cache",
+    "Distinguish invoice transport failures from not found",
+    "Distinguish subscription outages from Free Tier",
+    "Durable, recipient-bound reminder dispatch identity",
+    "Durably persist queued report delivery results",
+    "Email OTP limits are bypassable with parallel requests",
+    "Explicit grade sync intent for overwrite and tombstone revival",
+    "Explicitly allow bursar and university_bursar on only payment list, create, and reconcile",
+    "Expose advanced-analytics dependency failures",
+    "Failed M-Pesa reference handoff creates a pending row that neither webhook nor cleanup can reconcile",
+    "Failed email delivery is recorded as retryable, never counted or cached as success; genuine success remains ca",
+    "Fractional refunds in zero-decimal African currencies are silently rounded",
+    "GDPR exports report success after read failure or silent 1000-row truncation",
+    "GET /finance/students/:studentId/invoices",
+    "GET /finance/students/:studentId/statement",
+    "GET /finance/students/list-for-statements",
+    "GET /platform/audit-logs/security",
+    "GET /platform/tenants",
+    "Gate every migration regression suite",
+    "Generated statement payment rows lose invoice, method, and date details",
+    "Grade tombstone revival \u2014 confirmed by parent lines 255 `if (!dto._base_updated_at)` and 264 `return result(..",
+    "GradeEntryNotifier bypasses pre-await author capture for new grades",
+    "Guardian fallback resolution for invoice reminders",
+    "Guardian opt-out reconciliation and canonical recipient deduplication",
+    "Institution outages no longer render Total Institutions 0",
+    "Invoice delivery checkboxes have no effect",
+    "Invoice export outages show an error and retry",
+    "Invoice reminders \u2014 confirmed by parent lines 87 `invokeEdgeFunction(\"send-sms\"...)` and 105 `invokeEdgeFuncti",
+    "Keyset continuation survives deletion of the returned boundary row",
+    "Later realtime messages survive in-flight complete snapshots",
+    "Lossless financial keyset pagination",
+    "Lost create-org responses duplicate group organizations",
+    "MTN notification persistence uses the canonical schema and guardian user FK",
+    "MTN polling now performs the required OAuth exchange and reconciles missed callbacks exactly once.",
+    "Make ZAP scanning injection-safe and fail-closed",
+    "Manual amount-paid PATCH erases a concurrent payment credit",
+    "Monthly revenue dashboards bucket collections by invoice/payment creation dates",
+    "Offline incident and chat payloads can be accepted into unreplayable dead letters",
+    "Offset-paginated GDPR sections can omit live rows during concurrent changes",
+    "Online-to-offline daily saves can miss the durable queue after their screen is disposed",
+    "Outstanding receivables remain separated by returned currency",
+    "PROVED attendance_list_screen.dart:71: appBar: AppBar(title: const Text('Attendance')); all core workflows now",
+    "PROVED clinic_visit_form_validators.dart:28: final parsed = num.tryParse(text); clinic temperatures now accept",
+    "PROVED conversation_detail_screen.dart:84 rendered Text('Failed to send message: $e'); messaging and clinic no",
+    "PROVED grade_entry.dart:118: if (pct >= 90) return 'A'; Flutter now loads the tenant's canonical /grading/scal",
+    "PROVED payment_initiate_screen.dart:75 used a non-scrollable Column; the M-Pesa form is now keyboard-safe and ",
+    "PROVED payment_provider.dart:96 set MpesaFlowStatus.failed after polling timeout; unknown outcomes now remain ",
+    "PROVED student_grade_row_parts.dart:82 used FilteringTextInputFormatter.digitsOnly and grade_entry_screen.dart",
+    "PROVED timetable_screen.dart:46: final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']; timetable now renders all ",
+    "Paginated clinic history with authoritative cache reconciliation",
+    "Paid This Month is grouped by invoice issue date",
+    "Parent and student all-term grade history stops at 100 rows",
+    "Payment exports are complete and fail closed",
+    "Pre-primary dashboard claims meals and nap status without reading those workflows",
+    "Prevent stale create-intent replay resurrection; pre-fix RED changed 76/B/deleted into 33/E/live",
+    "Principal Total Staff is always calculated as zero",
+    "Principal dashboard API outages are shown as safe empty states",
+    "Principal transfer substring matching upgrades deputy roles to full principal and over-revokes source roles",
+    "Production-bounded P6/P8 state-machine proof",
+    "Propagate activity-feed outages without false empty evidence",
+    "Propagate attendance-summary outages without fabricated zeros",
+    "Provisioning rollback can leave an email-occupying auth orphan",
+    "Range-aware fencing for overlapping clinic cache refreshes",
+    "Reconciliation outages no longer render as All Reconciled",
+    "Reconnect gap after 50 messages \u2014 proof: `_backfillLatest` performed one `listMessages(... limit: 50)` request",
+    "Refund processing races soft-delete and reopens refundable headroom",
+    "Refund-failure and dispute lifecycle reconciliation",
+    "Removed the inert revenue time-range selector",
+    "Replay-safe partial attendance commits",
+    "Report API failures are converted into a printable zero-value report",
+    "Require and atomically consume a recent Supabase-signed password AMR proof",
+    "Restore Stripe Elements production CSP",
+    "Resumed bounded backfill can permanently miss messages created between reconnects",
+    "Retryable message loss \u2014 proof: only `isOfflineSendError(error)` returned before outbox acknowledgement and bu",
+    "Schedule Creator silently hides entries after row 100",
+    "Scheduling class and teacher selectors expose only the first 25 choices",
+    "Security audit search and export only cover the newest 200 matches",
+    "Security-audit raw pagination skips one record at every v3 page boundary",
+    "Server-signed exact-tombstone grade revival capability",
+    "Server-sized student-statement snapshot batches",
+    "Stale attendance snapshots can replace a newer queued roster before replay",
+    "Statement printing opens an already-revoked object URL",
+    "Statement selector and ledger failures leave a blank, disabled dialog",
+    "Stripe card payment creates an intent but never presents or confirms it",
+    "Stripe refund initiation incorrectly reports asynchronous or failed provider results as completed",
+    "Students can alter graded submission attachments and staff deletion skips grading ownership",
+    "Subscription collections are assigned to creation month instead of settlement month",
+    "Subscription mobile-money cooldowns race before the provider effect",
+    "Successful grade saves never advance the local base version",
+    "Teacher All Parents uses an organization UUID as a school-row UUID",
+    "Teacher can email any student's report card to an arbitrary external address",
+    "Teacher email sending is a production no-op",
+    "Teacher homework creation can target and publish coursework for an unrelated class and subject",
+    "Tenant-owned Stripe charges cannot authenticate to the single-secret webhook",
+    "Terminal message page failed to reconcile soft-deleted history",
+    "The Term Report selector supplies academic-year IDs and mixes incompatible reporting periods",
+    "The portal cannot execute the accounting transition for an approved refund",
+    "The production secondary-principal dashboard displays fabricated tenant analytics",
+    "The production-backfill property generator cannot exercise continuation resumption with a changing head",
+    "Verification-outage sign-out \u2014 proof: `if (retryErr.response?.statusCode == 401) await clearLocalAuthSession(_",
+    "Endpoint-scoped sync rate limits",
+    "Connectivity-only durable backoff",
+    "Removed unsupported attendance Undo",
+    "Responsive fee line items",
+    "Locale-aware attendance date",
+    "Payment History and CSV load every payment",
+    "Bulk report cards include the complete class roster",
+    "Payment History distinguishes outages from an empty ledger",
+    "Payment History CSV safely escapes structured data",
+    "Attendance trend outages render an error with retry",
+    "Advanced Analytics distinguishes template outages from emptiness",
+    "Reachable Reports tabs expose dependency failures",
+    "Bulk report-card inclusion controls affect generated PDFs",
+    "Bulk report class picker loads every active class",
+    "Authorize standalone TVET instructors for assignment-scoped dashboards and competency assessments",
+    "PROVED: old `STRIPE_ZERO_DECIMAL` contained `'ugx'` and used `return Math.round(amount)`, while the ledger persisted the full major-unit amount. Centr",
+    "PROVED: the shared zero-decimal list incorrectly contained KES/TZS/UGX. Exact charge/refund/reconciliation conversion now uses currency exponents; KES",
+    "PROVED by old comment `Residual race: these reads and the write are separate PostgREST transactions` followed by an independent paid-status update. Se",
+    "PROVED: old code computed `alreadyPaid` with `Number(r.amount)` and stale outstanding before reserving. `reserve_stripe_subscription_collection` now l",
+    "PROVED duplicate report of the same webhook settlement/refund race. Both event orderings now finish partial with paid_at absent and exact completed co",
+    "PROVED: old handoff failure could leave a pending local sentinel while retirement errors were swallowed. Stable reservation sentinels now resume the s",
+    "Offline attendance UUID-substitution IDOR",
+    "Clinic CREATE replay overwrites newer correction",
+    "Book deletion cascades a racing live loan",
+    "Assessment deletion cascades a racing grade",
+    "Stale edit mutates a released assessment",
+    "Maximum-mark reduction races grade creation",
+    "Unsafe overage invoicing from unloaded plan data. Proof: `planParameters?.[STUDENT_LIMIT_KEY] ?? DEFAULT_STUDENT_LIMIT` and `usageSnapshot?.student_co",
+    "Usage outages fabricated zero usage. Proof: `catch { return { student_count: 0, storage_gb: 0 }; }` converted rejection into success.",
+    "Platform health, performance, and adoption were fabricated. Proof: literal `100%`, `Operational`, `120ms`, `0.01%`, and fixed adoption rankings had no",
+    "Career-stat failure became partial totals and zero reviews. Proof: stats destructuring omitted `error`, while `stats?.pendingReviews || 0` fabricated ",
+    "Payment and quota failures rendered false-green. Proof: payment-query error was discarded and quota used `queryFn: async () => { return []; }`.",
+    "School adapter dropped authoritative class and attendance values. Proof: it returned `activeTerms: data.totalClasses || 0` while omitting `totalClasse",
+    "The API-call untracked sentinel rendered as measured zero. Proof: `currentUsage?.api_calls || 0` collapsed `null` and numeric zero.",
+    "PDF generation now fails when student or grade queries fail",
+    "Five tenant analytics endpoints now propagate database failures",
+    "Platform counts now propagate failures instead of publishing zero",
+    "Attendance reports fail on profile-query errors while allowing absent profiles",
+    "Class-performance reports fail on enrichment errors while allowing absent enrichment",
+    "Offline sync contract fixed. Proof: sync.controller.ts says \"@ApiBody({ required: true\" with a \"oneOf\" of all four per-table DTOs; openapi.json now em",
+    "recordPayment route fixed. Proof: FinancialController declares \"@Controller('financial')\", \"@Post('payments')\", and \"@Body() body: RecordPaymentDto\"; "
+  ],
+  "angle_yield_by_round": {
+    "c1": [
+      3
+    ],
+    "c10": [
+      12
+    ],
+    "c2": [
+      1
+    ],
+    "c3": [
+      2
+    ],
+    "c4": [
+      3
+    ],
+    "c5": [
+      9
+    ],
+    "c6": [
+      6
+    ],
+    "c7": [
+      2
+    ],
+    "c8": [
+      3
+    ],
+    "c9": [
+      2
+    ]
+  },
+  "preservation_requirements": [
+    "Confirmed line 53: `context.go('/payments/pending', extra: widget.invo :: Forced successful results to always pending: exit 1; full-payment preservation found 0 widgets with `Received: KES 5,000",
+    "The portal cannot execute the accounting transition for an approved re :: Exposed Process for every non-processed row; preservation failed because tagged pending refund KES 5000 unexpectedly had",
+    "A lost response can turn one intended partial Stripe refund into two :: Retained the UUID after a terminal response; preservation failed because a distinct equal-amount refund reused the previ",
+    "Fractional refunds in zero-decimal African currencies are silently rou :: Rejected fractions for every currency; USD 19.73 preservation expected minor-unit amount \"1973\" but received null.",
+    "Monthly revenue dashboards bucket collections by invoice/payment creat :: Included pending attempts; preservation expected \"p.status = 'completed'\" but received \"p.status IN ('completed','pendin",
+    "Stripe refund initiation incorrectly reports asynchronous or failed pr :: Mapped succeeded refunds to pending; normal re_1 preservation failed with expected \"completed\", received \"pending\". A ze",
+    "Durably persist queued report delivery results :: Rejecting every `count === 0` result failed the preservation test: a genuine empty report job remained pending instead o",
+    "Expose advanced-analytics dependency failures :: Throwing on every genuine empty array failed the preservation test, which requires an empty at-risk response to remain s",
+    "Propagate attendance-summary outages without fabricated zeros :: Throwing whenever `totalStudents === 0` failed the preservation test for a genuinely empty school, which must still retu",
+    "Distinguish subscription outages from Free Tier :: Mapping a successful null subscription to `Subscription unavailable` failed the preservation test requiring a genuinely ",
+    "Distinguish invoice transport failures from not found :: Treating every query error as an outage failed the 404 preservation test, which requires a truly missing invoice to rend",
+    "Propagate activity-feed outages without false empty evidence :: Throwing whenever the database returned `rows=[]` failed the preservation test requiring a genuinely quiet feed to retur",
+    "PROVED attendance_list_screen.dart:71: appBar: AppBar(title: const Tex :: Hardcode French for every locale: English preservation failed; expected 'Type a message...', found 0. Restored full suit",
+    "PROVED timetable_screen.dart:46: final _days = ['Mon', 'Tue', 'Wed', ' :: Map unknown days to Monday: preservation failed because the unrecognized 'Orphaned' entry rendered; valid weekdays remai",
+    "PROVED grade_entry.dart:118: if (pct >= 90) return 'A'; Flutter now lo :: Assign every mark the highest band: default-scale preservation expected C but rendered A.",
+    "PROVED student_grade_row_parts.dart:82 used FilteringTextInputFormatte :: Accept arbitrary input: nonnumeric preservation failed because 'seven' was accepted; integer-mark preservation remains c",
+    "PROVED payment_provider.dart:96 set MpesaFlowStatus.failed after polli :: Treat authoritative failure as pending: preservation expected failed but received reconciliationPending.",
+    "PROVED clinic_visit_form_validators.dart:28: final parsed = num.tryPar :: Force every value to 37: invalid-input preservation failed because nonnumeric input returned no validation error.",
+    "PROVED payment_initiate_screen.dart:75 used a non-scrollable Column; t :: Compress the scroll list with itemExtent 1: preservation failed because the amount summary was not hit-testable; Arabic ",
+    "PROVED conversation_detail_screen.dart:84 rendered Text('Failed to sen :: Render a blank error: preservation failed because localized recovery guidance was absent.",
+    "Require and atomically consume a recent Supabase-signed password AMR p :: Trusting a client-supplied reauthenticated flag failed preservation: expected 401, received 201.",
+    "Explicitly allow bursar and university_bursar on only payment list, cr :: Allowing every role failed preservation: a teacher received 200 on GET /finance/payments instead of 403.",
+    "Reconciliation outages no longer render as All Reconciled :: Treating genuine empty data as an error failed the empty-state preservation test.",
+    "Payment exports are complete and fail closed :: Rejecting genuine empty exports failed the empty-export preservation test.",
+    "All Invoices fetches every server-paginated page :: Ignoring an explicit caller limit failed the limit-preservation test.",
+    "Analytics failures cannot produce successful empty exports :: Treating valid zero or optional-empty analytics as errors failed preservation tests.",
+    "Institution outages no longer render Total Institutions 0 :: Treating a genuine empty institution result as an error failed preservation.",
+    "Removed the inert revenue time-range selector :: Removing valid chart data failed the tagged-month preservation test.",
+    "Outstanding receivables remain separated by returned currency :: Refusing valid same-currency aggregation failed the tagged KES 50,000 preservation test.",
+    "MTN polling now performs the required OAuth exchange and reconciles mi :: Mapped MTN FAILED to completed: preservation expected failed, received completed.",
+    "Failed email delivery is recorded as retryable, never counted or cache :: Retried all cached outcomes: preservation observed 3 deliveries instead of 2. Restored verification: edge 1055/1055; fin",
+    "Atomic payment and invoice refund ledger :: Doubled-refund mutation failed once-only preservation: actual 200.00 vs expected 100.00; exit 1.",
+    "Refund-failure and dispute lifecycle reconciliation :: Treat-every-dispute-as-financial mutation failed preservation: reinstatement actual 372 vs expected 431 and warning disp",
+    "Airtel notification persistence uses the canonical schema and guardian :: Permanent FK error returned 503 instead of terminal 422; preservation test failed.",
+    "MTN notification persistence uses the canonical schema and guardian us :: Permanent FK error returned 503 instead of terminal 422; preservation test failed.",
+    "Align canonical grade-save DTO and OpenAPI validation bounds :: Replaced @IsNumber({maxDecimalPlaces:2}) with @IsInt(): preservation failed because valid marks_obtained=85.25 produced ",
+    "GradeEntryNotifier bypasses pre-await author capture for new grades :: Forcing an author suffix broke exact fallback-author preservation.",
+    "Online-to-offline daily saves can miss the durable queue after their s :: Swapping tenant and user ownership broke exact owner preservation.",
+    "Atomic grade save ownership snapshot :: Rejecting every fallback enqueue failed the same-scope preservation test: expected success=true, actual=false.",
+    "Replay-safe partial attendance commits :: Treating every natural-key match as self-committed failed genuine-conflict preservation: expected processed=0, actual=1."
+  ],
+  "round_mode_policy": {
+    "rule": "The stop test is a REPEAT sweep, not a fresh one. A round that invents 10 new angles mines virgin territory and can never reach zero \u2014 it measures the codebase's size, not its convergence. From R104 on, the default round re-runs the PREVIOUS round's exact angle set against the fixed tree. Two consecutive repeat-sweeps at zero = masterpiece.",
+    "modes": {
+      "repeat_sweep": "identical angle briefs re-run on the fixed tree. THE stop test. Zero here means the fixes held AND injected nothing.",
+      "fresh_sweep": "new angles over untouched territory. Expands coverage; does NOT count toward the zero streak on its own, but any finding it returns RESETS the streak (an open defect is an open defect).",
+      "regression_hunt": "diff-only review of the round's own fixes. Cheap, mandatory after every fix wave."
+    },
+    "counter_rule": "zero_streak increments ONLY on a repeat_sweep that returns zero after central verification. Any actionable finding from ANY mode resets it to 0.",
+    "learned_round": 103
+  },
+  "next_round_plan": {
+    "round": 104,
+    "mode": "repeat_sweep",
+    "angles": "identical to R103 c1-c10",
+    "gate": "launch only when writers==0 AND dirty==0"
+  },
+  "known_open": [
+    {
+      "id": "R103-c9-1",
+      "severity": "high",
+      "file": "supabase/migrations/20260420140000_grant_postgrest_access.sql:43",
+      "title": "Blanket PostgREST grant lets any authenticated tenant member write every public table",
+      "status": "OPEN \u2014 fix attempted and REJECTED (see docs/OWNER_PENDING_MIGRATIONS.md); reverted 7dc422cf8",
+      "why_open": "the rewrite must satisfy 9 preconditions incl. single-transaction apply order and private-schema helpers wired into every policy"
+    },
+    {
+      "id": "R103-c9-2",
+      "severity": "high",
+      "file": "supabase/migrations/20260207000008:28",
+      "title": "Global is_org_admin() lets an admin of one organization administer another where they are only a member",
+      "status": "OPEN \u2014 fix attempted and REJECTED; reverted 7dc422cf8",
+      "why_open": "org-scoped helper rejects legacy owners whose user_roles rows lack organization_id; needs a backfill first"
+    }
+  ],
+  "harness_lessons": [
+    {
+      "lesson": "verification legs must not share a mutable cache",
+      "round": 103,
+      "detail": "Running `deno test` standalone at the same time as ci-local-gates.sh (which runs its own deno suite) made both contend on DENO_DIR and flipped one WebAuthn crypto test to FAILED \u2014 a phantom product bug. Backend (Docker, named volumes), portal vitest and flutter test parallelise safely; two Deno runs do not. Run the deno leg EITHER standalone OR via gates, never both at once."
+    },
+    {
+      "lesson": "never commit while canonical backend verification is running",
+      "round": 103,
+      "detail": "The runner binds PASS to exact HEAD + tracked state, so mid-run commits produce `FAIL: tracked state changed during verification` even though every test passed. Freeze the tree for the duration."
+    },
+    {
+      "lesson": "reachability must be PROVEN by the auditor, and it has three failure shapes",
+      "round": "cov",
+      "detail": "Measured: a file-scoped sweep without a reachability requirement was 31% confirmed; adding 'name the route and the capability before reporting' took it to 88% on an independently-sampled 16. The two survivors show the residual shapes: (1) a component that is MOUNTED but whose open control no active capability grants, and (2) a branch behind a COMPILE-TIME flag that production builds do not set (ENABLE_CERT_PINNING). Neither is caught by an import graph. A defect in code that cannot execute is a config/dead-code finding, not a user-facing bug."
+    }
+  ]
+}

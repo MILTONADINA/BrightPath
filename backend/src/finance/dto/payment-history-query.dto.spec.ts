@@ -60,11 +60,14 @@ describe('PaymentHistoryQueryDto', () => {
   it.each([
     ['fractional', '12.5'],
     ['non-numeric', 'all'],
-  ])('rejects a %s limit rather than passing it through as take', async (_label, limit) => {
-    const errors = await errorsFor({ limit });
+  ])(
+    'rejects a %s limit rather than passing it through as take',
+    async (_label, limit) => {
+      const errors = await errorsFor({ limit });
 
-    expect(errors).toHaveLength(1);
-    expect(errors[0].property).toBe('limit');
-    expect(Object.keys(errors[0].constraints ?? {})).toContain('isInt');
-  });
+      expect(errors).toHaveLength(1);
+      expect(errors[0].property).toBe('limit');
+      expect(Object.keys(errors[0].constraints ?? {})).toContain('isInt');
+    },
+  );
 });

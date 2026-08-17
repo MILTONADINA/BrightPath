@@ -32,7 +32,9 @@ describe('anonymizeStudentRecords', () => {
 
     expect(count).toBe(2);
     expect(tx.students.updateMany).toHaveBeenCalledTimes(2);
-    expect(tx.students.updateMany.mock.calls.map(([query]: any[]) => query.where)).toEqual([
+    expect(
+      tx.students.updateMany.mock.calls.map(([query]: any[]) => query.where),
+    ).toEqual([
       { id: 's1', tenant_id: 'tn1' },
       { id: 's2', tenant_id: 'tn1' },
     ]);

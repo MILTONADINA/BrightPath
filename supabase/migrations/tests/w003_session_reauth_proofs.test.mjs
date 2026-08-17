@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 const sql = readFileSync(
-  join(import.meta.dirname, '..', '20260817012000_session_bound_reauth_proofs.sql'),
+  join(import.meta.dirname, '..', '20260817012200_session_bound_reauth_proofs.sql'),
   'utf8',
 );
 

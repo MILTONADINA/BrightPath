@@ -164,6 +164,15 @@
       "source_sha256": "795aa5e3eee7cbe5b24e20f938a977dba5da38e167091cbe02f2874e784a34c0"
     },
     {
+      "col": 5,
+      "count": 1,
+      "fingerprint": "820c549d85c9486c20cdcfcaea09e1c1870234075d5a047f5f1fdb39292f235f",
+      "line": 176,
+      "path": "backend/src/tvet/tvet-industry.service.ts",
+      "rule": "brightpath-no-unlocked-count-then-cascade-delete",
+      "source_sha256": "4691515d0dceff05aa3fda542bbab00a48a876d6e67f97c93dd24ff1b6a73950"
+    },
+    {
       "col": 48,
       "count": 1,
       "fingerprint": "85e7dc96f4d8f96b49395cc734b2dc6c4a1a5be9b9951c4bf127b2272c439520",
@@ -182,6 +191,15 @@
       "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
     },
     {
+      "col": 3,
+      "count": 1,
+      "fingerprint": "89f3ec229a5c1fa5168d4ce8c363967a75e037960072a619caa24598aa0bdba6",
+      "line": 34,
+      "path": "backend/src/financial/financial-mpesa-initiation.helper.ts",
+      "rule": "brightpath-no-float-money",
+      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
+    },
+    {
       "col": 31,
       "count": 1,
       "fingerprint": "99c1313350fa64aeda068afb96f90b359f36f23b13522438f7073fff4896a3f8",
@@ -191,11 +209,20 @@
       "source_sha256": "306404604eafdae76b028e85f91f04ea0a209d8b3e33e7c3372febf6b149b95f"
     },
     {
+      "col": 5,
+      "count": 1,
+      "fingerprint": "a43c2244adf1c7ed67ca0adaa2d8240b4a37e357174c5aa8fe042cc84f56f468",
+      "line": 171,
+      "path": "backend/src/tvet/tvet-trades.service.ts",
+      "rule": "brightpath-no-unlocked-count-then-cascade-delete",
+      "source_sha256": "33bd32323cbec033f0d68f38aae7c58552647967a09ea510528e9b003aca083a"
+    },
+    {
       "col": 3,
       "count": 1,
-      "fingerprint": "9a2176c339a2c52765315fa817c40946345c016085dd8a14c9a218c62c9e0437",
-      "line": 18,
-      "path": "backend/src/finance/payments-gateway.service.ts",
+      "fingerprint": "af2c982e97218df6fa0f7946cff600dff6d9b89cfa900d381e864b1603332a16",
+      "line": 20,
+      "path": "backend/src/financial/financial-mpesa-initiation.helper.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
     },
@@ -229,15 +256,6 @@
     {
       "col": 3,
       "count": 1,
-      "fingerprint": "bad5a600708d4a876651fa3af69e30c4efbbed0c1c68906bbfdf1c270e8c3cb3",
-      "line": 9,
-      "path": "backend/src/finance/invoices.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
-    },
-    {
-      "col": 3,
-      "count": 1,
       "fingerprint": "c0454b5d8989c255d7467231c527dbce0157851511d87432820bf06901487ad8",
       "line": 9,
       "path": "backend/src/organization/organization-billing-read.service.ts",
@@ -263,13 +281,13 @@
       "source_sha256": "6fc5165862b81fa08a646d1748bd3003618e148073813538ca3019bd59e89334"
     },
     {
-      "col": 3,
+      "col": 34,
       "count": 1,
-      "fingerprint": "d4a3007bcad40378d26d17a37fd4bd83dac847d37d1d8b4eb5fefd8b9be31a60",
-      "line": 136,
-      "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
+      "fingerprint": "d93f4e0f8a6f24b4c84684de3cf66339988b8a2ab0ba7af35c9a0548425e1fbd",
+      "line": 80,
+      "path": "backend/src/alumni/alumni-stats.service.ts",
       "rule": "brightpath-no-float-money",
-      "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
+      "source_sha256": "f4ddaaf3598086b9619e3d2ae0ac1edb0ad878460d6d4b22a1cd37d5bada6fcf"
     },
     {
       "col": 41,
@@ -335,6 +353,6 @@
       "source_sha256": "cc9a455c6a8672ca03077bbfedd02c1b5a23728048c0a5046e8c55badd5848da"
     }
   ],
-  "total": 37,
+  "total": 39,
   "version": 1
 }

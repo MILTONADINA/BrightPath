@@ -106,7 +106,9 @@ describe('MessageOptInsService', () => {
       id: 'push-deny-tag',
       opted_in: false,
     });
-    expect(res.find((item) => item.channel_type === 'sms')?.opted_in).toBe(true);
+    expect(res.find((item) => item.channel_type === 'sms')?.opted_in).toBe(
+      true,
+    );
   });
 
   it('upsert keys by (tenant, user, channel) and stamps consent', async () => {

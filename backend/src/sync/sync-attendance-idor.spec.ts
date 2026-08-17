@@ -141,8 +141,7 @@ describe('offline attendance object identity', () => {
         findMany: jest.fn(async ({ where }: any) => [
           {
             id: where.class_id === CLASS_A ? 'section-a' : 'section-b',
-            class_teacher_id:
-              where.class_id === CLASS_A ? STAFF : 'staff-b',
+            class_teacher_id: where.class_id === CLASS_A ? STAFF : 'staff-b',
           },
         ]),
       },

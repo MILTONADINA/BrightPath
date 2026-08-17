@@ -105,7 +105,9 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
     expect(sqlText(display)).toContain('last_reauth_at');
     expect(boundValues(claim)).toContain('reauth-valid-proof-user');
     expect(boundValues(claim)).toContain('reauth-default-session');
-    expect(boundValues(claim)).toContain('11111111-1111-4111-8111-111111111111');
+    expect(boundValues(claim)).toContain(
+      '11111111-1111-4111-8111-111111111111',
+    );
     expect(boundValues(claim)).not.toContain('ignored-path-target');
     expect(boundValues(claim)).toContainEqual(new Date(authenticatedAt * 1000));
   });

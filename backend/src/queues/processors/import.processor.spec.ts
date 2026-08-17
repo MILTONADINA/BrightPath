@@ -350,7 +350,11 @@ describe('ImportProcessor', () => {
       // download step. Either way it must FAIL, never report rows as imported.
       await expect(
         processor.process({
-          data: { tenant_id: 't1', type: 'students', rows: [{ last_name: 'Doe' }] },
+          data: {
+            tenant_id: 't1',
+            type: 'students',
+            rows: [{ last_name: 'Doe' }],
+          },
         } as never),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
     });
@@ -368,7 +372,11 @@ describe('ImportProcessor', () => {
       // LOUDLY instead of reporting rows as inserted. That is the real contract.
       await expect(
         processor.process({
-          data: { tenant_id: 't1', type: 'students', rows: [{ first_name: 'Test' }] },
+          data: {
+            tenant_id: 't1',
+            type: 'students',
+            rows: [{ first_name: 'Test' }],
+          },
         } as never),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
       // Nothing is written on the failure path.

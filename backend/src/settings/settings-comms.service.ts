@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
@@ -6,6 +6,11 @@ import {
   WHATSAPP_SETTINGS_SELECT,
   safeApiKeyView,
 } from './settings-comms-secrets.util';
+import {
+  MetaFetch,
+  WHATSAPP_META_FETCH,
+  resolveWhatsappRoutingKey,
+} from './settings-comms-whatsapp-claim.helper';
 import {
   readCanonicalMpesaIntegration,
   upsertCanonicalMpesaIntegration,
@@ -25,6 +30,9 @@ export class SettingsCommsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
+    @Optional()
+    @Inject(WHATSAPP_META_FETCH)
+    private readonly metaFetch?: MetaFetch,
   ) {}
 
   async findSmsSettings(tenantId: string) {
@@ -130,9 +138,26 @@ export class SettingsCommsService {
   ) {
     const existing = await this.prisma.whatsapp_settings.findFirst({
       where: { tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, phone_number_id: true, api_key_encrypted: true },
     });
     const apiKey = this.encryption.encryptIfPresent(data.api_key);
+
+    // phone_number_id is the inbound-routing key whatsapp-webhook resolves
+    // tenants by, and this endpoint is the writer a real user reaches. Claiming a
+    // new one must prove it is unclaimed AND Meta-owned; throws 409/403/503
+    // before anything is persisted. See settings-comms-whatsapp-claim.helper.ts.
+    const routingKey = await resolveWhatsappRoutingKey(
+      this.prisma,
+      this.encryption,
+      {
+        tenantId,
+        submitted: data.phone_number_id,
+        submittedApiKey: data.api_key,
+        existingRoutingKey: existing?.phone_number_id,
+        existingApiKeyEncrypted: existing?.api_key_encrypted,
+        fetchImpl: this.metaFetch,
+      },
+    );
 
     if (existing) {
       await this.prisma.whatsapp_settings.update({
@@ -140,9 +165,7 @@ export class SettingsCommsService {
         data: {
           ...(data.provider !== undefined && { provider: data.provider }),
           ...(apiKey && { api_key_encrypted: apiKey }),
-          ...(data.phone_number_id !== undefined && {
-            phone_number_id: data.phone_number_id,
-          }),
+          ...(routingKey !== undefined && { phone_number_id: routingKey }),
           ...(data.business_account_id !== undefined && {
             business_account_id: data.business_account_id,
           }),
@@ -156,7 +179,7 @@ export class SettingsCommsService {
           tenant_id: tenantId,
           provider: data.provider || 'meta',
           api_key_encrypted: apiKey,
-          phone_number_id: data.phone_number_id || null,
+          phone_number_id: routingKey ?? null,
           business_account_id: data.business_account_id || null,
           is_active: data.is_active ?? false,
         },

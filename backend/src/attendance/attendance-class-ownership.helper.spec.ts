@@ -58,11 +58,15 @@ describe('assertCanMarkClass', () => {
 
   it('preserves a legacy section assignment stored as the resolved staff UUID', async () => {
     const prisma = mockPrisma({
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-legacy-tag' }) },
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-legacy-tag' }),
+      },
       class_sections: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'section-tag', class_teacher_id: 'staff-legacy-tag' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'section-tag', class_teacher_id: 'staff-legacy-tag' },
+          ]),
       },
     });
     await assertCanMarkClass(
@@ -106,7 +110,9 @@ describe('assertCanMarkClass', () => {
 
   it('R76: a plain HOD who DOES homeroom the class may still mark', async () => {
     const prisma = mockPrisma({
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-hod-tag' }) },
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-hod-tag' }),
+      },
       classes: {
         findFirst: jest
           .fn()

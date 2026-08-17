@@ -34,7 +34,10 @@ describe('RecentReauthGuard', () => {
     ['missing user', undefined],
     ['missing subject', { tenant_id: 'tenant-freshness', sessionId: 's' }],
     ['missing tenant', { sub: 'user-freshness', sessionId: 's' }],
-    ['missing session', { sub: 'user-freshness', tenant_id: 'tenant-freshness' }],
+    [
+      'missing session',
+      { sub: 'user-freshness', tenant_id: 'tenant-freshness' },
+    ],
   ])('rejects %s without querying proof state', async (_label, user) => {
     await expect(guard.canActivate(context(user))).rejects.toEqual(
       new UnauthorizedException('Recent re-authentication required'),
@@ -85,23 +88,25 @@ describe('RecentReauthGuard', () => {
   });
 
   it('does not share session B freshness with a stolen session A token', async () => {
-    const stored = [{
-      session_id: 'session-b-legitimate',
-      authenticated_at: new Date(now.getTime() - 10_000),
-      method: 'password',
-    }];
-    findFirst.mockImplementation(({ where }: { where: { session_id?: string } }) =>
-      Promise.resolve(
-        where.session_id === undefined
-          ? stored[0]
-          : stored.find((proof) => proof.session_id === where.session_id) ?? null,
-      ),
+    const stored = [
+      {
+        session_id: 'session-b-legitimate',
+        authenticated_at: new Date(now.getTime() - 10_000),
+        method: 'password',
+      },
+    ];
+    findFirst.mockImplementation(
+      ({ where }: { where: { session_id?: string } }) =>
+        Promise.resolve(
+          where.session_id === undefined
+            ? stored[0]
+            : (stored.find((proof) => proof.session_id === where.session_id) ??
+                null),
+        ),
     );
 
     await expect(
-      guard.canActivate(
-        context({ ...actor, sessionId: 'session-a-stolen' }),
-      ),
+      guard.canActivate(context({ ...actor, sessionId: 'session-a-stolen' })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(
       guard.canActivate(

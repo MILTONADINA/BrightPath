@@ -413,7 +413,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
   it('scopes the teaching-assignment lookup to the caller tenant AND caller', async () => {
     const prisma = prismaMock();
     prisma.class_subjects.findMany.mockResolvedValue([
-      { subject_id: 'subject-science', class_sections: { class_id: 'class-science' } },
+      {
+        subject_id: 'subject-science',
+        class_sections: { class_id: 'class-science' },
+      },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
     prisma.assessments.findMany.mockResolvedValue([]);
@@ -437,7 +440,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     // { tenant_id } would expose every class in the school.
     const prisma = prismaMock();
     prisma.class_subjects.findMany.mockResolvedValue([
-      { subject_id: 'subject-science', class_sections: { class_id: 'class-science' } },
+      {
+        subject_id: 'subject-science',
+        class_sections: { class_id: 'class-science' },
+      },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
     prisma.assessments.findMany.mockResolvedValue([]);

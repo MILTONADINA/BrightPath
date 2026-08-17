@@ -1324,7 +1324,12 @@ describe('DisciplinaryController', () => {
             resourceType: 'CounselingSession',
           }),
         ],
-        [expect.objectContaining({ action: 'READ', changes: { scope: 'list' } })],
+        [
+          expect.objectContaining({
+            action: 'READ',
+            changes: { scope: 'list' },
+          }),
+        ],
         [
           expect.objectContaining({
             action: 'UPDATE',

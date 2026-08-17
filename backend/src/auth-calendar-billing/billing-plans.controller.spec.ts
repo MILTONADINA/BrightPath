@@ -58,9 +58,9 @@ describe('BillingPlansController', () => {
         BillingPlansController.prototype.getPlanTier,
       ),
     ).not.toBe(true);
-    expect(Reflect.getMetadata(SKIP_SUBSCRIPTION_KEY, BillingPlansController)).not.toBe(
-      true,
-    );
+    expect(
+      Reflect.getMetadata(SKIP_SUBSCRIPTION_KEY, BillingPlansController),
+    ).not.toBe(true);
   });
 
   it('returns null when there is no active plan', async () => {

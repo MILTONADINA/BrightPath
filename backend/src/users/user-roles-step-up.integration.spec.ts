@@ -40,16 +40,14 @@ describe('UserRolesController step-up HTTP contract', () => {
       }),
     ),
     session_reauth_proofs: {
-      findFirst: jest.fn(
-        ({ where }: { where: Record<string, string> }) => {
-          const authenticatedAt = reauthBySession.get(
-            proofKey(where.user_id, where.tenant_id, where.session_id),
-          );
-          return authenticatedAt
-            ? { authenticated_at: authenticatedAt, method: 'password' }
-            : null;
-        },
-      ),
+      findFirst: jest.fn(({ where }: { where: Record<string, string> }) => {
+        const authenticatedAt = reauthBySession.get(
+          proofKey(where.user_id, where.tenant_id, where.session_id),
+        );
+        return authenticatedAt
+          ? { authenticated_at: authenticatedAt, method: 'password' }
+          : null;
+      }),
     },
   };
 

@@ -100,7 +100,7 @@ describe('RecordImmunizationDialog', () => {
     const previousTimezone = process.env.TZ;
     process.env.TZ = 'Africa/Nairobi';
     try {
-      const { localCalendarDate } = await import('@/components/health/RecordImmunizationDialog');
+      const { localCalendarDate } = await import('@/components/health/local-calendar-date');
       const afterMidnight = new Date(2026, 7, 18, 1, 15, 0);
       expect(afterMidnight.toISOString().slice(0, 10)).toBe('2026-08-17');
       expect(localCalendarDate(afterMidnight)).toBe('2026-08-18');
@@ -110,7 +110,7 @@ describe('RecordImmunizationDialog', () => {
   });
 
   it('keeps an ordinary local daytime date unchanged', async () => {
-    const { localCalendarDate } = await import('@/components/health/RecordImmunizationDialog');
+    const { localCalendarDate } = await import('@/components/health/local-calendar-date');
     expect(localCalendarDate(new Date(2026, 7, 18, 12, 0, 0))).toBe('2026-08-18');
   });
 

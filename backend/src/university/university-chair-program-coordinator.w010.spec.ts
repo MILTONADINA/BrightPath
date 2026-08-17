@@ -27,6 +27,8 @@ describe('W010 program coordinator chair workflow policy', () => {
     ];
     expect(handlers).toHaveLength(2);
     expect(handlers.every((roles) => roles.length > 0)).toBe(true);
-    expect(handlers.every((roles) => !roles.includes(UserRole.LECTURER))).toBe(true);
+    expect(handlers.every((roles) => !roles.includes(UserRole.LECTURER))).toBe(
+      true,
+    );
   });
 });

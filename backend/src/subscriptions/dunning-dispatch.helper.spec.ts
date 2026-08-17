@@ -39,9 +39,11 @@ describe('dispatchDunningNotifications', () => {
           .mockResolvedValueOnce(tail),
       },
       dunning_dispatches: {
-        create: jest.fn().mockImplementation(({ data }) =>
-          Promise.resolve({ id: `dispatch-${data.recipient_id}` }),
-        ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }) =>
+            Promise.resolve({ id: `dispatch-${data.recipient_id}` }),
+          ),
         findUnique: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },

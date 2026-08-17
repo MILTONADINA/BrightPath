@@ -693,7 +693,9 @@ describe('ClassesService', () => {
       const result = await service.findAllGradeLevels('user-1');
 
       expect(result).toEqual(levels);
-      expect((mockPrismaService as any).grade_levels.findMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).grade_levels.findMany,
+      ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
       });
@@ -707,13 +709,17 @@ describe('ClassesService', () => {
         id: `grade-W007-${i + 1}`,
         name: `Grade ${i + 1}`,
       }));
-      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(levels);
+      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(
+        levels,
+      );
 
       const result = await service.findAllGradeLevels('user-1');
 
       expect(result.length).toBeGreaterThan(0);
       expect(result).toHaveLength(101);
-      expect((mockPrismaService as any).grade_levels.findMany).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).grade_levels.findMany,
+      ).toHaveBeenCalledWith(
         expect.not.objectContaining({ take: expect.any(Number) }),
       );
     });
@@ -793,7 +799,9 @@ describe('ClassesService', () => {
           updated_at: expect.any(Date),
         }),
       });
-      expect((mockPrismaService as any).grade_levels.deleteMany).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent grade level', async () => {
@@ -810,13 +818,21 @@ describe('ClassesService', () => {
         fee_structures: [{ id: 'fee-W007' }],
         exam_timetable_entries: [{ id: 'exam-W007' }],
       });
-      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({ count: 1 });
-
-      await expect(service.removeGradeLevel('gl1', 'tenant-1')).resolves.toEqual({
+      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({
         count: 1,
       });
-      expect((mockPrismaService as any).grade_levels.updateMany).toHaveBeenCalled();
-      expect((mockPrismaService as any).grade_levels.deleteMany).not.toHaveBeenCalled();
+
+      await expect(
+        service.removeGradeLevel('gl1', 'tenant-1'),
+      ).resolves.toEqual({
+        count: 1,
+      });
+      expect(
+        (mockPrismaService as any).grade_levels.updateMany,
+      ).toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

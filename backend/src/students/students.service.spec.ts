@@ -170,13 +170,11 @@ describe('StudentsService', () => {
 
     it('audits only the committed student when a P2034 replays the create callback', async () => {
       mockPrismaService.profiles = {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'user-1',
-            tenant_id: 'tenant-1',
-            organization_id: 'org-1',
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -248,13 +246,11 @@ describe('StudentsService', () => {
         last_name: 'X',
       };
       mockPrismaService.profiles = {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'user-1',
-            tenant_id: 'tenant-real',
-            organization_id: 'org-real',
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          tenant_id: 'tenant-real',
+          organization_id: 'org-real',
+        }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-real' }),
@@ -307,13 +303,11 @@ describe('StudentsService', () => {
 
     it('propagates a child-consent enforcement rejection (422) before writing', async () => {
       mockPrismaService.profiles = {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'user-1',
-            tenant_id: 'tenant-1',
-            organization_id: 'org-1',
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -340,13 +334,11 @@ describe('StudentsService', () => {
 
     it('records the consent basis inside the tx for an enabled minor', async () => {
       mockPrismaService.profiles = {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'user-1',
-            tenant_id: 'tenant-1',
-            organization_id: 'org-1',
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
       };
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),

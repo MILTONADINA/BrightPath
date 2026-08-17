@@ -139,8 +139,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      $transaction: jest.fn(
-        (callback: (tx: unknown) => unknown) => callback(mockPrismaService),
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(mockPrismaService),
       ),
     };
 

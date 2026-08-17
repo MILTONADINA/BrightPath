@@ -17,9 +17,11 @@ describe('getProfilesWithRolesPage W010 pagination', () => {
         count: jest.fn().mockResolvedValue(101),
       },
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { user_id: profiles[0].id, role: 'school_owner' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { user_id: profiles[0].id, role: 'school_owner' },
+          ]),
       },
     } as unknown as PrismaService;
 
@@ -69,7 +71,11 @@ describe('getProfilesWithRolesPage W010 pagination', () => {
 
     expect(result.items).toHaveLength(1);
     expect(result.items[0]?.id).toBe(row.id);
-    expect(result.pageInfo).toEqual({ hasMore: false, nextCursor: null, total: 1 });
+    expect(result.pageInfo).toEqual({
+      hasMore: false,
+      nextCursor: null,
+      total: 1,
+    });
   });
 });
 
@@ -122,10 +128,11 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
     const first = profileRow('101', 'Ada Lovelace');
     const second = profileRow('102', 'Grace Hopper');
     const cursor = '00000000-0000-4000-8000-000000000100';
-    const { prisma, profilesFindMany, profilesCount, rolesFindMany } = buildPrisma({
-      profiles: [first, second],
-      total: 42,
-    });
+    const { prisma, profilesFindMany, profilesCount, rolesFindMany } =
+      buildPrisma({
+        profiles: [first, second],
+        total: 42,
+      });
 
     const result = await getProfilesWithRolesPage(prisma, 'tenant-cursor', {
       cursor,
@@ -149,7 +156,11 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
     expect(profilesCount.mock.calls[0][0]).toEqual({
       where: { tenant_id: 'tenant-cursor' },
     });
-    expect(result.pageInfo).toEqual({ hasMore: false, nextCursor: null, total: 42 });
+    expect(result.pageInfo).toEqual({
+      hasMore: false,
+      nextCursor: null,
+      total: 42,
+    });
     expect(result.items.map((item) => item.id)).toEqual([first.id, second.id]);
   });
 
@@ -168,7 +179,9 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
     });
 
     const blank = buildPrisma({ profiles: [], total: 0 });
-    await getProfilesWithRolesPage(blank.prisma, 'tenant-search', { search: '   ' });
+    await getProfilesWithRolesPage(blank.prisma, 'tenant-search', {
+      search: '   ',
+    });
     expect(blank.profilesFindMany.mock.calls[0][0].where).toEqual({
       tenant_id: 'tenant-search',
     });
@@ -184,7 +197,11 @@ describe('getProfilesWithRolesPage empty page', () => {
     });
 
     expect(result.items).toEqual([]);
-    expect(result.pageInfo).toEqual({ hasMore: false, nextCursor: null, total: 0 });
+    expect(result.pageInfo).toEqual({
+      hasMore: false,
+      nextCursor: null,
+      total: 0,
+    });
     // `user_id: { in: [] }` is a pointless round trip on an intentionally
     // unbounded query — it must be skipped entirely.
     expect(rolesFindMany).not.toHaveBeenCalled();
@@ -210,7 +227,10 @@ describe('getProfilesWithRolesPage role projection', () => {
 
     // finance_officer and accountant both normalize to `finance`; the unknown
     // string must never reach the client as a raw database value.
-    expect(result.items[0]?.roles).toEqual([{ role: 'finance' }, { role: 'teacher' }]);
+    expect(result.items[0]?.roles).toEqual([
+      { role: 'finance' },
+      { role: 'teacher' },
+    ]);
     expect(result.items[1]?.roles).toEqual([]);
     expect(JSON.stringify(result.items)).not.toContain('not_a_real_role');
     expect(result.items[0]).toMatchObject({
@@ -253,7 +273,9 @@ describe('getProfilesWithRolesPage degenerate limit', () => {
       total: 5,
     });
 
-    const result = await getProfilesWithRolesPage(prisma, 'tenant-zero', { limit: 0 });
+    const result = await getProfilesWithRolesPage(prisma, 'tenant-zero', {
+      limit: 0,
+    });
 
     expect(profilesFindMany.mock.calls[0][0].take).toBe(1);
     expect(result.items).toEqual([]);

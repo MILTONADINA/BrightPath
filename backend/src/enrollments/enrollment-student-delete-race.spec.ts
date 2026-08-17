@@ -131,15 +131,13 @@ describe('enrollment create versus student deletion', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-live' }]),
       },
       class_sections: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: 'section-live',
-              grade_level_id: 'grade-live',
-              academic_year_id: 'year-live',
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'section-live',
+            grade_level_id: 'grade-live',
+            academic_year_id: 'year-live',
+          },
+        ]),
         findFirst: jest.fn().mockResolvedValue({ capacity: null }),
       },
       grade_levels: {

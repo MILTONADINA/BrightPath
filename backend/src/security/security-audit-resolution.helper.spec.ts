@@ -59,7 +59,13 @@ describe('resolveSecurityAuditEvent', () => {
     const prisma = {
       security_audit_events: {
         updateMany: jest.fn(
-          ({ where, data }: { where: Record<string, unknown>; data: object }) => {
+          ({
+            where,
+            data,
+          }: {
+            where: Record<string, unknown>;
+            data: object;
+          }) => {
             const admitted =
               where.id === event.id &&
               where.tenant_id === event.tenant_id &&

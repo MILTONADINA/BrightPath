@@ -92,6 +92,10 @@ describe('UniversityStructurePagesService W010', () => {
 
     expect(page.items).toHaveLength(1);
     expect(page.items[0]?.id).toBe(row.id);
-    expect(page.pageInfo).toEqual({ hasMore: false, nextCursor: null, total: 1 });
+    expect(page.pageInfo).toEqual({
+      hasMore: false,
+      nextCursor: null,
+      total: 1,
+    });
   });
 });

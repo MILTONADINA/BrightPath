@@ -22,18 +22,22 @@ describe('TimetableOptionsService', () => {
     const result = await service.subjects('tenant-tagged', { limit: 100 });
 
     expect(result.data).toHaveLength(100);
-    expect(result.data[0]).toEqual(expect.objectContaining({ id: 'subject-001' }));
+    expect(result.data[0]).toEqual(
+      expect.objectContaining({ id: 'subject-001' }),
+    );
     expect(result.meta).toEqual({
       total: 101,
       limit: 100,
       hasMore: true,
       nextCursor: 'subject-100',
     });
-    expect(prisma.subjects.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenant_id: 'tenant-tagged' },
-      orderBy: { id: 'asc' },
-      take: 101,
-    }));
+    expect(prisma.subjects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 'tenant-tagged' },
+        orderBy: { id: 'asc' },
+        take: 101,
+      }),
+    );
   });
 
   it('uses the subject cursor and preserves the final tagged row', async () => {
@@ -50,27 +54,37 @@ describe('TimetableOptionsService', () => {
     expect(result.data).toHaveLength(1);
     expect(result.data[0].name).toBe('Zulu Studies Tagged');
     expect(result.meta.hasMore).toBe(false);
-    expect(prisma.subjects.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenant_id: 'tenant-tagged', id: { gt: 'subject-100' } },
-    }));
+    expect(prisma.subjects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 'tenant-tagged', id: { gt: 'subject-100' } },
+      }),
+    );
   });
 
   it('returns only tenant-scoped active class options', async () => {
-    prisma.class_sections.findMany.mockResolvedValue([{ id: 'class-tagged', name: 'Form 4 Tagged' }]);
+    prisma.class_sections.findMany.mockResolvedValue([
+      { id: 'class-tagged', name: 'Form 4 Tagged' },
+    ]);
     prisma.class_sections.count.mockResolvedValue(1);
 
     const result = await service.classes('tenant-tagged', { limit: 100 });
 
     expect(result.data).toHaveLength(1);
     expect(result.data[0].id).toBe('class-tagged');
-    expect(prisma.class_sections.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenant_id: 'tenant-tagged', is_active: true },
-    }));
+    expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 'tenant-tagged', is_active: true },
+      }),
+    );
   });
 
   it('returns a minimal tenant-scoped teaching-staff projection', async () => {
     prisma.staff.findMany.mockResolvedValue([
-      { id: 'staff-tagged', user_id: 'user-tagged', profiles: { full_name: 'Teacher Tagged' } },
+      {
+        id: 'staff-tagged',
+        user_id: 'user-tagged',
+        profiles: { full_name: 'Teacher Tagged' },
+      },
     ]);
     prisma.staff.count.mockResolvedValue(1);
 
@@ -78,13 +92,18 @@ describe('TimetableOptionsService', () => {
 
     expect(result.data).toHaveLength(1);
     expect(result.data[0].profiles.full_name).toBe('Teacher Tagged');
-    expect(prisma.staff.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ tenant_id: 'tenant-tagged', deleted_at: null }),
-      select: {
-        id: true,
-        user_id: true,
-        profiles: { select: { full_name: true } },
-      },
-    }));
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-tagged',
+          deleted_at: null,
+        }),
+        select: {
+          id: true,
+          user_id: true,
+          profiles: { select: { full_name: true } },
+        },
+      }),
+    );
   });
 });

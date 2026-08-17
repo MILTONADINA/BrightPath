@@ -140,8 +140,9 @@ describe('backup-restore-guard.helper', () => {
     // onDelete: Restrict, so deleting a department with delegations, HOD
     // assignments or staff memberships fails loudly instead of wiping them.
     it('reports no cascade exposure for a Restrict-protected parent', () => {
-      expect(cascadeExposure(['departments'], new Set(['departments'])))
-        .toEqual([]);
+      expect(
+        cascadeExposure(['departments'], new Set(['departments'])),
+      ).toEqual([]);
     });
   });
 
@@ -165,7 +166,12 @@ describe('backup-restore-guard.helper', () => {
 
     it('scopes every count by tenant_id', async () => {
       const client = clientFor({});
-      await assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects']));
+      await assertNoCascadeWipe(
+        client,
+        't1',
+        ['subjects'],
+        new Set(['subjects']),
+      );
       expect(client.class_subjects.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
       });

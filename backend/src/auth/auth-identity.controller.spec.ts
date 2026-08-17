@@ -212,7 +212,9 @@ describe('AuthIdentityController', () => {
       expect(boundValues(claim)).toContain('t-1');
       expect(boundValues(claim)).toContain('session-unit-u-1');
       expect(boundValues(claim)).not.toContain('someone-else');
-      expect(boundValues(claim)).toContainEqual(new Date(proofTimestamp * 1000));
+      expect(boundValues(claim)).toContainEqual(
+        new Date(proofTimestamp * 1000),
+      );
     });
 
     it('does not write and reports failure when tenant context is missing', async () => {

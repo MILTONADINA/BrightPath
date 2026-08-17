@@ -106,10 +106,16 @@ describe('updateUnreleasedAssessment', () => {
     // caller authorized against exactly that null scope.
     const prisma = makePrisma([{ id: ID }]);
 
-    await updateUnreleasedAssessment(prisma, ID, TENANT, {}, {
-      class_section_id: null,
-      subject_id: null,
-    });
+    await updateUnreleasedAssessment(
+      prisma,
+      ID,
+      TENANT,
+      {},
+      {
+        class_section_id: null,
+        subject_id: null,
+      },
+    );
 
     expect(whereOf(prisma)).toMatchObject({
       class_section_id: null,

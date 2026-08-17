@@ -124,7 +124,9 @@ describe('assertReportCardClassAccess', () => {
 
   it('allows the PARENT-CLASS homeroom teacher when the section has none', async () => {
     const prisma = makePrisma({
-      classes: { findFirst: jest.fn().mockResolvedValue({ class_teacher_id: STAFF }) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: STAFF }),
+      },
     });
 
     await expect(
@@ -134,7 +136,9 @@ describe('assertReportCardClassAccess', () => {
 
   it('allows a teacher who has a timetable entry for the section', async () => {
     const prisma = makePrisma({
-      timetable_entries: { findFirst: jest.fn().mockResolvedValue({ id: 'tt-1' }) },
+      timetable_entries: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'tt-1' }),
+      },
     });
 
     await expect(
@@ -156,7 +160,9 @@ describe('assertReportCardClassAccess', () => {
 
   it('allows a teacher assigned to a subject in the section (matched on USER id)', async () => {
     const prisma = makePrisma({
-      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
     });
 
     await expect(
@@ -196,7 +202,9 @@ describe('assertReportCardClassAccess', () => {
           class_teacher_id: null,
         }),
       },
-      classes: { findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+      },
     });
 
     await expect(call(prisma, [APP_ROLES.TEACHER as AppRole])).rejects.toThrow(

@@ -5,7 +5,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useMutation } from "@tanstack/react-query";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { exportTenantBackup, requestDataDeletion } from "@/lib/api/data-ops";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Card,
@@ -32,13 +32,31 @@ import {
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
 
+/**
+ * Admin-only, TENANT-WIDE data-privacy tools (mounted behind
+ * `manage_system_settings` on Settings → Privacy).
+ *
+ * SCOPE (F1167). Every control here is tenant-wide, so every control targets a
+ * tenant-scoped backend route whose tenant_id comes from the JWT:
+ *   - Export  -> POST /backup/export                          (all tenant data)
+ *   - Delete  -> POST /settings/data-privacy/deletion-request  (recorded, reviewed)
+ *
+ * Both cards used to invoke the `gdpr-*-data` edge functions, which are
+ * SELF-SERVICE ONLY — they read and erase the caller's own profile/roles/
+ * notifications/sessions and nothing else. An admin clicking "Delete All Tenant
+ * Data" therefore got a self-erasure that archived THEIR OWN account (the
+ * opposite of the intent, and a self-lockout) while the UI reported "Data
+ * deletion request submitted successfully" and the tenant workflow had no
+ * request to process. The per-user equivalents live on /settings/privacy
+ * (PrivacySettingsPage) and are the only legitimate callers of those functions.
+ */
 export function GDPRTools() {
   const { profile: _profile } = useAuth();
   const [confirmText, setConfirmText] = useState("");
 
   const exportTenantData = useMutation({
     mutationFn: async () => {
-      return invokeEdgeFunction<Record<string, unknown>>("gdpr-export-data");
+      return exportTenantBackup();
     },
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -56,15 +74,17 @@ export function GDPRTools() {
   });
 
   const deleteTenantData = useMutation({
-    mutationFn: async (reason: string) => {
-      // The gdpr-delete-data edge function requires confirmDelete:true and
-      // returns HTTP 400 ("Deletion not confirmed") without it. The typed
-      // confirmation gate in this dialog is the user-facing confirmation, so
-      // pass the flag explicitly.
-      return invokeEdgeFunction<{ success: boolean }>("gdpr-delete-data", { confirmDelete: true, reason });
-    },
+    // Tenant-wide erasure is server-authoritative: the backend derives tenant_id
+    // from the JWT and atomically records the pending request plus its audit
+    // entry. It must NOT go through the gdpr-delete-data edge function, which
+    // can only erase the caller's own account — see the scope note above.
+    mutationFn: async (reason: string) => requestDataDeletion({ reason }),
     onSuccess: () => {
-      toast.success("Data deletion request submitted successfully");
+      // The backend records a PENDING request reviewed out of band; it does not
+      // delete anything yet, so do not claim data has been removed.
+      toast.success(
+        "Tenant data deletion request recorded — our team will process it within 30 days"
+      );
       setConfirmText("");
     },
     onError: (error: Error) => {
@@ -129,11 +149,13 @@ export function GDPRTools() {
           <Alert variant="destructive">
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              <strong>Warning: This action cannot be undone!</strong>
+              <strong>Warning: This cannot be undone once processed!</strong>
               <Box component="p" sx={{ mt: 1 }}>
-                This will permanently delete all students, grades, financial
-                records, and all other data. Your account will be closed and you
-                will lose access to the system.
+                This records a tenant-wide erasure request for every student,
+                grade, financial record and all other data belonging to your
+                organization. Nothing is deleted immediately and your own
+                account is not closed — the request is audit-logged and
+                processed by our team within 30 days.
               </Box>
             </AlertDescription>
           </Alert>

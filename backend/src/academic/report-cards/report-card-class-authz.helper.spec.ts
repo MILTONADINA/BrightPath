@@ -1,0 +1,224 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { APP_ROLES, type AppRole } from '../../auth/app-roles';
+import { PrismaService } from '../../prisma/prisma.service';
+import { assertReportCardClassAccess } from './report-card-class-authz.helper';
+
+/**
+ * Bulk report cards expose a whole class roster's grades, so this helper is the
+ * only thing standing between a teacher and another teacher's class. It grants
+ * through FOUR independent paths (section homeroom, parent-class homeroom,
+ * timetable entry, subject assignment) and every one of them was untested.
+ *
+ * Note the two id spaces: class_teacher_id and timetable_entries.teacher_id
+ * hold a STAFF id, while class_subjects.teacher_id holds a USER id. Mixing them
+ * up silently denies a legitimate teacher or, worse, matches the wrong person,
+ * so each path is asserted with distinctly tagged ids.
+ */
+describe('assertReportCardClassAccess', () => {
+  const TENANT = 'tenant-1';
+  const SECTION = 'section-1';
+  const PARENT_CLASS = 'class-1';
+  const USER = 'user-teacher';
+  const STAFF = 'staff-teacher';
+
+  type Mock = {
+    class_sections: { findFirst: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    classes: { findFirst: jest.Mock };
+    timetable_entries: { findFirst: jest.Mock };
+    class_subjects: { findFirst: jest.Mock };
+  };
+
+  const makePrisma = (over: Partial<Record<keyof Mock, unknown>> = {}) =>
+    ({
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: SECTION,
+          class_id: PARENT_CLASS,
+          class_teacher_id: 'staff-somebody-else',
+        }),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: 'staff-somebody-else',
+        }),
+      },
+      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      ...over,
+    }) as unknown as PrismaService & Mock;
+
+  const call = (prisma: PrismaService, roles: AppRole[]) =>
+    assertReportCardClassAccess(prisma, TENANT, SECTION, USER, roles);
+
+  it('404s an unknown or cross-tenant section before any authorization work', async () => {
+    const prisma = makePrisma({
+      class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+
+    await expect(call(prisma, [APP_ROLES.ADMIN as AppRole])).rejects.toThrow(
+      NotFoundException,
+    );
+    // A foreign section id must not even reveal whether the caller could have
+    // been authorized for it.
+    expect((prisma as unknown as Mock).staff.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('scopes the section lookup to the caller tenant', async () => {
+    const prisma = makePrisma();
+    await call(prisma, [APP_ROLES.ADMIN as AppRole]);
+    expect(
+      (prisma as unknown as Mock).class_sections.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: SECTION, tenant_id: TENANT },
+      }),
+    );
+  });
+
+  it.each([APP_ROLES.ADMIN, APP_ROLES.SCHOOL_ADMIN, APP_ROLES.PRINCIPAL])(
+    'allows %s tenant-wide without consulting any teaching assignment',
+    async (role) => {
+      const prisma = makePrisma();
+
+      await expect(call(prisma, [role as AppRole])).resolves.toBeUndefined();
+
+      expect(
+        (prisma as unknown as Mock).timetable_entries.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        (prisma as unknown as Mock).class_subjects.findFirst,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it('forbids a non-teaching role outright', async () => {
+    const prisma = makePrisma();
+    // A nurse/bursar/parent has no teaching relationship to reason about.
+    await expect(call(prisma, ['nurse' as AppRole])).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect((prisma as unknown as Mock).staff.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('allows the section homeroom teacher (matched on STAFF id)', async () => {
+    const prisma = makePrisma({
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: SECTION,
+          class_id: PARENT_CLASS,
+          class_teacher_id: STAFF,
+        }),
+      },
+    });
+
+    await expect(
+      call(prisma, [APP_ROLES.TEACHER as AppRole]),
+    ).resolves.toBeUndefined();
+    // Matched before any further lookup.
+    expect(
+      (prisma as unknown as Mock).timetable_entries.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('allows the PARENT-CLASS homeroom teacher when the section has none', async () => {
+    const prisma = makePrisma({
+      classes: { findFirst: jest.fn().mockResolvedValue({ class_teacher_id: STAFF }) },
+    });
+
+    await expect(
+      call(prisma, [APP_ROLES.TEACHER as AppRole]),
+    ).resolves.toBeUndefined();
+  });
+
+  it('allows a teacher who has a timetable entry for the section', async () => {
+    const prisma = makePrisma({
+      timetable_entries: { findFirst: jest.fn().mockResolvedValue({ id: 'tt-1' }) },
+    });
+
+    await expect(
+      call(prisma, [APP_ROLES.TEACHER as AppRole]),
+    ).resolves.toBeUndefined();
+    expect(
+      (prisma as unknown as Mock).timetable_entries.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          class_section_id: SECTION,
+          // timetable_entries.teacher_id is a STAFF id.
+          teacher_id: STAFF,
+        }),
+      }),
+    );
+  });
+
+  it('allows a teacher assigned to a subject in the section (matched on USER id)', async () => {
+    const prisma = makePrisma({
+      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }) },
+    });
+
+    await expect(
+      call(prisma, [APP_ROLES.TEACHER as AppRole]),
+    ).resolves.toBeUndefined();
+    expect(
+      (prisma as unknown as Mock).class_subjects.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          class_section_id: SECTION,
+          // class_subjects.teacher_id is a USER id, not a staff id.
+          teacher_id: USER,
+        }),
+      }),
+    );
+  });
+
+  it('forbids a teacher with no relationship to the section', async () => {
+    const prisma = makePrisma();
+
+    await expect(call(prisma, [APP_ROLES.TEACHER as AppRole])).rejects.toThrow(
+      /only access report cards for classes you teach/,
+    );
+  });
+
+  it('forbids a teacher who has no staff row, without crashing on the null', async () => {
+    // A user carrying the teacher role but no staff record must be denied, not
+    // matched against a null id and not throw a TypeError.
+    const prisma = makePrisma({
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: SECTION,
+          class_id: PARENT_CLASS,
+          class_teacher_id: null,
+        }),
+      },
+      classes: { findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }) },
+    });
+
+    await expect(call(prisma, [APP_ROLES.TEACHER as AppRole])).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('does not let a null class_teacher_id authorize a staffless caller', async () => {
+    // null === null must never read as "this is my class".
+    const prisma = makePrisma({
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: SECTION,
+          class_id: null,
+          class_teacher_id: null,
+        }),
+      },
+    });
+
+    await expect(call(prisma, [APP_ROLES.TEACHER as AppRole])).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+});

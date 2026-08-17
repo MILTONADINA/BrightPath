@@ -77,6 +77,14 @@ describe('GradesOwnershipService', () => {
       expect(prisma.grades.findFirst).not.toHaveBeenCalled();
     });
 
+    it('treats a caller with no roles at all as unprivileged', async () => {
+      // An absent roles claim must never be read as "no restrictions".
+      prisma.grades.findFirst.mockResolvedValue({ entered_by: 'other' });
+      await expect(service.assertCanMutate('g1', T, 'me')).rejects.toThrow(
+        'You can only modify grades you entered',
+      );
+    });
+
     it('no-op when no userId is supplied (internal call)', async () => {
       await expect(service.assertCanMutate('g1', T)).resolves.toBeUndefined();
       expect(prisma.grades.findFirst).not.toHaveBeenCalled();
@@ -104,6 +112,80 @@ describe('GradesOwnershipService', () => {
       await expect(
         service.assertCanMutate('g1', T, 'sci-hod', ['hod']),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('no-ops on a grade that is not in this tenant, and scopes the lookup by tenant_id', async () => {
+      // Prisma is service_role and bypasses RLS, so tenant_id in the where is
+      // the only isolation: another tenant's grade must read as "not found"
+      // and fall through to the tenant-scoped write (which 404s/no-ops),
+      // never to a ForbiddenException that would confirm the row exists.
+      prisma.grades.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assertCanMutate('foreign-grade', T, 'me', ['teacher']),
+      ).resolves.toBeUndefined();
+      expect(prisma.grades.findFirst).toHaveBeenCalledWith({
+        where: { deleted_at: null, id: 'foreign-grade', tenant_id: T },
+        select: { entered_by: true, subject_id: true },
+      });
+    });
+
+    it('allows a teacher+HOD to mutate a colleague grade inside their headship', async () => {
+      // teacher+HOD is NOT dept-bound (keeps the teacher path), so this only
+      // reaches the headship check after the entered_by check fails.
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'another-teacher',
+        subject_id: 'subj-sci',
+      });
+      await expect(
+        service.assertCanMutate('g1', T, 'teacher-hod', ['teacher', 'hod']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('FORBIDS a teacher+HOD mutating a colleague grade outside their headship', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'another-teacher',
+        subject_id: 'subj-hist',
+      });
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-hist' },
+      ]);
+      await expect(
+        service.assertCanMutate('g1', T, 'teacher-hod', ['teacher', 'hod']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('records an audit trail when the grade subject maps to no department', async () => {
+      // Unmapped subjects are allowed (failing closed would brick schools that
+      // never populate staff_subject_assignments) but must be visible.
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'another-teacher',
+        subject_id: 'subj-unmapped',
+      });
+      prisma.staff_subject_assignments.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.assertCanMutate('g1', T, 'sci-hod', ['hod']),
+      ).resolves.toBeUndefined();
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: T,
+          userId: 'sci-hod',
+          action: 'grade.mutate.unmapped_department_allow',
+          resourceType: 'grades',
+          resourceId: 'g1',
+        }),
+      );
+    });
+
+    it('FORBIDS an HOD role with no backing headship (role-cache poisoning)', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'another-teacher',
+        subject_id: 'subj-sci',
+      });
+      prisma.hod_assignments.findMany.mockResolvedValue([]);
+      await expect(
+        service.assertCanMutate('g1', T, 'ghost-hod', ['hod']),
+      ).rejects.toThrow('active department headship');
     });
   });
 
@@ -189,6 +271,114 @@ describe('GradesOwnershipService', () => {
           ['teacher', 'hod'],
         ),
       ).resolves.toBeUndefined();
+    });
+
+    it('bypasses the assignment lookup for a privileged role and for an internal call', async () => {
+      await expect(
+        service.assertCanImport('sec-1', 'subj-1', T, 'me', ['exam_officer']),
+      ).resolves.toBeUndefined();
+      await expect(
+        service.assertCanImport('sec-1', 'subj-1', T),
+      ).resolves.toBeUndefined();
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('routes an HOD-only caller through their department, not the teacher assignment', async () => {
+      await expect(
+        service.assertCanImport('section-sci', 'subj-sci', T, 'sci-hod', [
+          'hod',
+        ]),
+      ).resolves.toBeUndefined();
+      // A dept-bound HOD is never granted import rights by a class_subjects row.
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('FORBIDS an HOD-only caller importing another department subject', async () => {
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-hist' },
+      ]);
+      await expect(
+        service.assertCanImport('section-hist', 'subj-hist', T, 'sci-hod', [
+          'hod',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('FORBIDS a plain unassigned teacher', async () => {
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assertCanImport('sec-1', 'subj-1', T, 'me', ['teacher']),
+      ).rejects.toThrow('class/subject you are assigned to');
+    });
+  });
+
+  describe('assertCanImportMany', () => {
+    it('checks each distinct (class, subject) pair exactly once', async () => {
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'assigned' });
+
+      await expect(
+        service.assertCanImportMany(
+          [
+            { classSectionId: 'sec-1', subjectId: 'subj-1' },
+            { classSectionId: 'sec-1', subjectId: 'subj-1' },
+            { classSectionId: 'sec-2', subjectId: 'subj-2' },
+          ],
+          T,
+          'me',
+          ['teacher'],
+        ),
+      ).resolves.toBeUndefined();
+
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(2);
+      expect(
+        prisma.class_subjects.findFirst.mock.calls.map(([a]) => a.where),
+      ).toEqual([
+        {
+          tenant_id: T,
+          class_section_id: 'sec-1',
+          subject_id: 'subj-1',
+          teacher_id: 'me',
+        },
+        {
+          tenant_id: T,
+          class_section_id: 'sec-2',
+          subject_id: 'subj-2',
+          teacher_id: 'me',
+        },
+      ]);
+    });
+
+    it('rejects the whole batch when any later pair is unassigned', async () => {
+      // A single body-level check would pass this: the smuggled second pair is
+      // for a class/subject the teacher does not teach.
+      prisma.class_subjects.findFirst
+        .mockResolvedValueOnce({ id: 'assigned' })
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        service.assertCanImportMany(
+          [
+            { classSectionId: 'sec-mine', subjectId: 'subj-mine' },
+            { classSectionId: 'sec-theirs', subjectId: 'subj-theirs' },
+          ],
+          T,
+          'me',
+          ['teacher'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(2);
+    });
+
+    it('bypasses for a privileged role and for an internal call', async () => {
+      const pairs = [{ classSectionId: 'sec-1', subjectId: 'subj-1' }];
+      await expect(
+        service.assertCanImportMany(pairs, T, 'me', ['school_admin']),
+      ).resolves.toBeUndefined();
+      await expect(
+        service.assertCanImportMany(pairs, T),
+      ).resolves.toBeUndefined();
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
     });
   });
 });

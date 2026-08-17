@@ -171,11 +171,65 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(bound).not.toContain('%100%_a\\b%');
   });
 
+  it('listTransactions tenant-scopes the ledger and caps an oversized page', async () => {
+    const rows = [{ id: 'tx-1', store_item: { name: 'Rice', sku: 'RICE-1' } }];
+    queryRaw.mockResolvedValueOnce(rows);
+    await expect(service.listTransactions('user-1', 500)).resolves.toBe(rows);
+    const bound = lastBound();
+    // Without the bound tenant id the storekeeper would see another school's
+    // stock movements; without the cap a client could pull the whole ledger.
+    expect(bound).toContain('tenant-1');
+    expect(bound).toContain(100);
+    expect(bound).not.toContain(500);
+  });
+
+  it('listTransactions uses the 20-row default page and floors a non-positive limit', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listTransactions('user-1');
+    expect(lastBound()).toEqual(['tenant-1', 20]);
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listTransactions('user-1', 0);
+    expect(lastBound()).toEqual(['tenant-1', 1]);
+  });
+
+  it('listRequisitions tenant-scopes the queue and binds the status filter', async () => {
+    const rows = [{ id: 'req-1', status: 'pending' }];
+    queryRaw.mockResolvedValueOnce(rows);
+    await expect(service.listRequisitions('user-1', 'pending')).resolves.toBe(
+      rows,
+    );
+    const bound = lastBound();
+    expect(bound).toContain('tenant-1');
+    // The status is bound to both placeholders (IS NULL test + equality test).
+    expect(bound.filter((value) => value === 'pending')).toHaveLength(2);
+  });
+
+  it('listRequisitions binds NULL for an absent status so the whole tenant queue returns', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listRequisitions('user-1');
+    const bound = lastBound();
+    expect(bound).toContain('tenant-1');
+    // Both status placeholders must be NULL — a literal 'undefined' would
+    // silently match nothing and the dashboard would look empty.
+    expect(bound.filter((value) => value === null)).toHaveLength(2);
+  });
+
   it('updateItemQuantity 404s when nothing in the tenant matched', async () => {
     queryRaw.mockResolvedValueOnce([]); // UPDATE … RETURNING empty
     await expect(
       service.updateItemQuantity('user-1', 'item-other', 9),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('updateItemQuantity returns the updated row with the new quantity and tenant bound', async () => {
+    const updated = { id: 'item-1', current_quantity: 42 };
+    queryRaw.mockResolvedValueOnce([updated]); // UPDATE … RETURNING
+    await expect(
+      service.updateItemQuantity('user-1', 'item-1', 42),
+    ).resolves.toBe(updated);
+    // quantity, item id, JWT-resolved tenant id — in that bind order. The
+    // tenant id in the UPDATE … WHERE is what stops a bare-id cross-tenant write.
+    expect(lastBound()).toEqual([42, 'item-1', 'tenant-1']);
   });
 
   it('getItem returns the tenant-scoped row', async () => {

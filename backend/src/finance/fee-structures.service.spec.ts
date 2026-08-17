@@ -492,6 +492,83 @@ describe('FeeStructuresService', () => {
 
       expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
     });
+
+    it('writes every supplied billing column through the allowlist, tenant-scoped', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+      });
+      mockPrismaService.fee_structures.update.mockResolvedValue({ id: 'fs-1' });
+
+      await service.update('user-1', 'fs-1', {
+        name: 'Term 2 Tuition',
+        category: 'tuition',
+        amount: 7500,
+        billing_frequency: 'termly',
+        is_mandatory: false,
+        is_active: false,
+        academic_year_id: ACADEMIC_YEAR_ID,
+        grade_level_id: GRADE_LEVEL_ID,
+      } as any);
+
+      // Prisma runs as service_role (RLS bypassed), so tenant_id in the where
+      // clause is the only thing stopping a cross-tenant fee edit.
+      expect(mockPrismaService.fee_structures.update).toHaveBeenCalledWith({
+        where: { id: 'fs-1', tenant_id: TENANT_A },
+        data: {
+          name: 'Term 2 Tuition',
+          category: 'tuition',
+          amount: 7500,
+          billing_frequency: 'termly',
+          is_mandatory: false,
+          is_active: false,
+          academic_year_id: ACADEMIC_YEAR_ID,
+          grade_level_id: GRADE_LEVEL_ID,
+        },
+      });
+    });
+
+    it('leaves omitted columns untouched on a partial PATCH', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.fee_structures.update.mockResolvedValue({
+        id: 'fs-1',
+        is_active: false,
+      });
+
+      await service.update('user-1', 'fs-1', { is_active: false } as any);
+
+      // A one-field PATCH must not blank the fee's name/amount/frequency.
+      const call = mockPrismaService.fee_structures.update.mock.calls[0][0];
+      expect(Object.keys(call.data)).toEqual(['is_active']);
+      expect(call.data).toEqual({ is_active: false });
+      // Nothing to validate, so no FK lookups are issued.
+      expect(mockPrismaService.academic_years.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.grade_levels.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('clears the grade-level scope when grade_level_id is explicitly null', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.fee_structures.update.mockResolvedValue({ id: 'fs-1' });
+
+      await service.update('user-1', 'fs-1', { grade_level_id: null } as any);
+
+      // Explicit null widens the fee to all grades; it must reach Prisma as
+      // null (not be dropped like `undefined`) and skip the FK lookup.
+      expect(mockPrismaService.fee_structures.update).toHaveBeenCalledWith({
+        where: { id: 'fs-1', tenant_id: TENANT_A },
+        data: { grade_level_id: null },
+      });
+      expect(mockPrismaService.grade_levels.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {

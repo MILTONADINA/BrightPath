@@ -4,6 +4,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -458,6 +459,149 @@ describe('SecondarySubjectCombinationService', () => {
       const written = mockPrisma.student_subject_combinations.create.mock
         .calls[0][0].data.enrolled_date as Date;
       expect(written.toISOString()).toBe('2026-07-20T00:00:00.000Z');
+    });
+  });
+
+  // The DB unique key is @@unique([student_id, academic_year_id]) — NOT
+  // combination_id — so the combination-level "already registered" check does
+  // not cover a SECOND combination in the same year. These lock the year-level
+  // guard, the cross-tenant academic-year FK guard, and the P2002 fallback, all
+  // of which otherwise surface to the student as a raw 500.
+  describe('academic-year uniqueness and cross-tenant FK guards', () => {
+    it('409s a different combination in a year the student already occupies', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst
+        // No ACTIVE row for this combination…
+        .mockResolvedValueOnce(null)
+        // …but the (student_id, academic_year_id) unique key is already taken.
+        .mockResolvedValueOnce({ id: 'ssc-existing' });
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-2',
+        } as any),
+      ).rejects.toThrow(ConflictException);
+
+      const yearDupQuery =
+        mockPrisma.student_subject_combinations.findFirst.mock.calls[1][0];
+      expect(yearDupQuery.where).toEqual({
+        tenant_id: tenantId,
+        student_id: userId,
+        academic_year_id: 'ay-1',
+      });
+      // Status-agnostic on purpose: a withdrawn row still holds the unique key.
+      expect(yearDupQuery.where.status).toBeUndefined();
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('carries the actionable "withdraw it first" remedy in the year-level 409', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'ssc-existing' });
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-2',
+        } as any),
+      ).rejects.toThrow(/withdraw it first/i);
+    });
+
+    it('404s a foreign-tenant academic_year_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      // Prisma bypasses RLS: the client-supplied FK is not in this tenant.
+      mockPrisma.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          academic_year_id: 'foreign-ay',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          academic_year_id: 'foreign-ay',
+        } as any),
+      ).rejects.toThrow('Academic year not found');
+
+      expect(mockPrisma.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-ay', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('translates a P2002 race on create into a 409 instead of a 500', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      // Two concurrent registrations both passed the pre-checks.
+      mockPrisma.student_subject_combinations.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('unique violation', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      const error: unknown = await service
+        .registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          academic_year_id: 'ay-1',
+        } as any)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as Error).message).toBe(
+        'Student already has a subject combination for this academic year',
+      );
+    });
+
+    it('rethrows a non-P2002 database failure unchanged rather than masking it as a 409', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      // An FK violation must not be reported to the student as "already
+      // registered" — that would hide a genuinely broken write.
+      const fkError = new Prisma.PrismaClientKnownRequestError(
+        'foreign key constraint failed',
+        { code: 'P2003', clientVersion: 'test' },
+      );
+      mockPrisma.student_subject_combinations.create.mockRejectedValueOnce(
+        fkError,
+      );
+
+      const error: unknown = await service
+        .registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          academic_year_id: 'ay-1',
+        } as any)
+        .catch((e: unknown) => e);
+
+      expect(error).toBe(fkError);
+      expect(error).not.toBeInstanceOf(ConflictException);
     });
   });
 });

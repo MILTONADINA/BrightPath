@@ -1,7 +1,9 @@
+import { NotFoundException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import {
   deliverInvoiceReminder,
   resolveInvoiceReminderContacts,
+  sendResolvedInvoiceReminder,
 } from './finance-reminder-delivery.helper';
 
 jest.mock('nodemailer');
@@ -437,5 +439,354 @@ describe('resolveInvoiceReminderContacts', () => {
     expect(result.contacts).toEqual({ phones: [], emails: [] });
     expect(result.contacts.phones).toHaveLength(0);
     expect(result.contacts.emails).toHaveLength(0);
+  });
+});
+
+describe('deliverInvoiceReminder — phone relay rejection paths', () => {
+  const base = {
+    channel: 'sms',
+    tenantId: 'tenant-phone',
+    invoiceId: 'invoice-phone',
+    dispatchId: 'dispatch-phone',
+  };
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('fails without touching the provider when no usable phone survives normalization', async () => {
+    const invoke = jest.fn();
+    for (const phones of [undefined, [], ['   ', '']]) {
+      const out = await deliverInvoiceReminder({
+        ...base,
+        phones,
+        relay: { functions: { invoke } } as never,
+      });
+      // A blank guardian_phone is NOT a recipient: the bursar must be told
+      // nothing was sent rather than see a fabricated success toast.
+      expect(out).toEqual({
+        status: 'failed',
+        message: 'No phone number available',
+      });
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('never calls the provider without a durable tenant/invoice/dispatch claim', async () => {
+    const invoke = jest.fn();
+    const relay = { functions: { invoke } } as never;
+    for (const variant of [
+      { ...base, tenantId: undefined },
+      { ...base, invoiceId: undefined },
+      { ...base, dispatchId: undefined },
+    ]) {
+      const out = await deliverInvoiceReminder({
+        ...variant,
+        phones: ['+254700000001'],
+        relay,
+      });
+      // No dispatch identity => no idempotency key => a retry would double-send.
+      expect(out).toEqual({
+        status: 'failed',
+        message: 'Messaging provider not configured',
+      });
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('reports failed (never sent) when every relay invocation throws', async () => {
+    const invoke = jest.fn().mockRejectedValue(new Error('relay unreachable'));
+    const out = await deliverInvoiceReminder({
+      ...base,
+      phones: ['+254700000001', '+254700000002'],
+      relay: { functions: { invoke } } as never,
+    });
+    expect(out).toEqual({
+      status: 'failed',
+      message: 'Failed to send reminder',
+    });
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('surfaces a relay error object as failed, not as a silent success', async () => {
+    const invoke = jest
+      .fn()
+      .mockResolvedValue({ data: null, error: { message: 'provider 502' } });
+    const out = await deliverInvoiceReminder({
+      ...base,
+      channel: 'whatsapp',
+      phones: ['+254700000001', '+254700000002'],
+      relay: { functions: { invoke } } as never,
+    });
+    expect(out).toEqual({
+      status: 'failed',
+      message: 'Failed to send reminder',
+    });
+    // WhatsApp fans out in ONE relay call carrying both recipients.
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke.mock.calls[0][0]).toBe('send-whatsapp');
+    expect(invoke.mock.calls[0][1].body.to).toEqual([
+      '+254700000001',
+      '+254700000002',
+    ]);
+  });
+
+  it('reports a partial send instead of a clean success when one recipient is rejected', async () => {
+    const invoke = jest.fn().mockImplementation((_fn, options) =>
+      Promise.resolve({
+        data: { success: options.body.phone_number === '+254700000001' },
+        error: null,
+      }),
+    );
+    const out = await deliverInvoiceReminder({
+      ...base,
+      phones: ['+254700000001', '+254700000002'],
+      relay: { functions: { invoke } } as never,
+    });
+    // A provider that accepts only one of two guardians must not be reported
+    // to the bursar as an unqualified "sent".
+    expect(out).toEqual({ status: 'sent', message: '1 of 2 reminders sent' });
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('resolveInvoiceReminderContacts — 404 guards', () => {
+  const tenantId = 'tenant-guard';
+  const studentId = 'student-guard';
+  const student = {
+    first_name: 'Ada',
+    last_name: 'Lovelace',
+    profile_id: null,
+    guardian_phone: '+254700000001',
+    guardian_email: 'guardian@example.test',
+  };
+
+  const guardPrisma = (over: { student: unknown; tenant: unknown }) => ({
+    students: { findFirst: jest.fn().mockResolvedValue(over.student) },
+    student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: { findMany: jest.fn() },
+    tenants: { findFirst: jest.fn().mockResolvedValue(over.tenant) },
+  });
+
+  it('404s a student missing or soft-deleted in the caller tenant', async () => {
+    const prisma = guardPrisma({
+      student: null,
+      tenant: { country_code: 'KE' },
+    });
+
+    await expect(
+      resolveInvoiceReminderContacts(prisma as never, tenantId, studentId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    // No second-stage contact read once the tenant-scoped student read misses.
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('404s when the tenant row cannot be read rather than sending uncanonicalized numbers', async () => {
+    const prisma = guardPrisma({ student, tenant: null });
+
+    await expect(
+      resolveInvoiceReminderContacts(prisma as never, tenantId, studentId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.tenants.findFirst).toHaveBeenCalledWith({
+      where: { id: tenantId },
+      select: { country_code: true },
+    });
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
+  const TENANT = 'tenant-claim';
+  const INVOICE = 'invoice-claim';
+  const ORIGINAL_ENV = { ...process.env };
+
+  function claimPrisma() {
+    return {
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: INVOICE,
+          student_id: 'student-claim',
+          invoice_number: 'INV-9',
+          // invoices.balance is @db.Decimal(15,2) — Prisma serialises it as a
+          // STRING, so the reminder body must interpolate it verbatim.
+          balance: '1500.00',
+          currency: 'KES',
+        }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          profile_id: null,
+          guardian_phone: '+254700000001',
+          guardian_email: 'guardian@example.test',
+        }),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      profiles: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: {
+        findFirst: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
+      fee_reminder_logs: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+  }
+
+  const prismaError = (code: string, message: string) =>
+    Object.assign(new Error(message), { code });
+
+  beforeEach(() => {
+    // Keep email delivery deterministic: no ambient SMTP provider.
+    delete process.env.SMTP_HOST;
+  });
+
+  afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
+    jest.clearAllMocks();
+  });
+
+  it('replays an already-sent dispatch claim without re-delivering', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
+      id: 'log-sent',
+      status: 'sent',
+    });
+
+    const res = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+      'idem-key-replay-sent',
+    );
+
+    expect(res).toEqual({
+      success: true,
+      log_id: 'log-sent',
+      status: 'sent',
+    });
+    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
+    // The whole point of the replay: the guardian is not texted twice.
+    expect(invoke).not.toHaveBeenCalled();
+    // Prisma runs as service_role and BYPASSES RLS — the replay read must
+    // carry tenant_id or one tenant could read another's dispatch claim.
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledWith({
+      where: { id: expect.any(String), tenant_id: TENANT },
+      select: { id: true, status: true },
+    });
+  });
+
+  it('does not turn a previously failed claim into a success on replay', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
+      id: 'log-failed',
+      status: 'failed',
+    });
+
+    const res = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+      'idem-key-replay-failed',
+    );
+
+    expect(res).toEqual({
+      success: false,
+      log_id: 'log-failed',
+      status: 'failed',
+    });
+    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('a losing concurrent retry reuses the winner dispatch row, not a fresh identity', async () => {
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.findFirst
+      .mockResolvedValueOnce(null) // nothing claimed yet
+      .mockResolvedValueOnce({ id: 'winner-log', status: 'queued' });
+    prisma.fee_reminder_logs.create.mockRejectedValueOnce(
+      prismaError('P2002', 'Unique constraint failed on the fields: (`id`)'),
+    );
+
+    const res = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke: jest.fn() } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'email' },
+      'idem-key-race',
+    );
+
+    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
+    expect(res).toEqual({
+      success: false,
+      log_id: 'winner-log',
+      status: 'failed',
+      message: 'Email provider not configured',
+    });
+    // Reporting is written against the WINNER's id, tenant-scoped, and a
+    // failed delivery must never stamp sent_at.
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledWith({
+      where: { id: 'winner-log', tenant_id: TENANT },
+      data: {
+        status: 'failed',
+        sent_at: null,
+        updated_at: expect.any(Date),
+      },
+    });
+  });
+
+  it('propagates a non-unique-constraint claim failure without writing a reporting row', async () => {
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockRejectedValueOnce(
+      prismaError('P1001', "Can't reach database server"),
+    );
+
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke: jest.fn() } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'email' },
+        'idem-key-db-down',
+      ),
+    ).rejects.toThrow("Can't reach database server");
+
+    // A non-P2002 failure is NOT a race: no read-back, no reporting write, and
+    // above all no success returned to the bursar.
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
+  });
+
+  it('rethrows the unique-constraint error when no winning claim can be read back', async () => {
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockRejectedValueOnce(
+      prismaError('P2002', 'Unique constraint failed on the fields: (`id`)'),
+    );
+
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke: jest.fn() } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'email' },
+        'idem-key-race-lost-row',
+      ),
+    ).rejects.toMatchObject({ code: 'P2002' });
+
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 });

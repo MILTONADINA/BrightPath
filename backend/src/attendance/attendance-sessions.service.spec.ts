@@ -1,7 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const knownRequestError = (code: string) =>
+  new Prisma.PrismaClientKnownRequestError(code, {
+    code,
+    clientVersion: 'test',
+  });
 
 describe('AttendanceSessionsService', () => {
   let service: AttendanceSessionsService;
@@ -126,6 +133,21 @@ describe('AttendanceSessionsService', () => {
       await expect(service.listSessions('user-1', 10)).rejects.toThrow(
         ForbiddenException,
       );
+    });
+
+    it('returns an empty page and skips the marker lookup when the tenant has no sessions', async () => {
+      prisma.attendance_records.findMany.mockResolvedValue([]);
+
+      const result = await service.listSessions('user-1');
+
+      expect(result).toEqual([]);
+      // Default page size when the caller omits `limit`.
+      expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' }, take: 20 }),
+      );
+      // An empty marker set must short-circuit: no profiles round-trip, and in
+      // particular no unscoped `id: { in: [] }` query.
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -362,6 +384,83 @@ describe('AttendanceSessionsService', () => {
         service.createSession('user-1', 'sec-2', '2026-03-20'),
       ).rejects.toThrow(NotFoundException);
     });
+
+    describe('concurrent double-submit (offline-sync retry)', () => {
+      const arrangeRace = () => {
+        prisma.class_sections.findFirst.mockResolvedValue({
+          id: 'sec-race',
+          name: 'Race Stream',
+          class_id: 'class-race',
+        });
+        prisma.classes.findFirst.mockResolvedValue({ id: 'class-race' });
+      };
+
+      it('returns the winning session on a P2002 instead of surfacing a 500', async () => {
+        arrangeRace();
+        // Both requests miss the pre-read; the unique (tenant,class,date) index
+        // rejects the loser's insert, which must re-read rather than blow up.
+        prisma.attendance_records.findFirst
+          .mockReset()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'winner-session',
+            date: new Date('2026-03-20T00:00:00Z'),
+            created_at: new Date('2026-03-20T08:00:00Z'),
+            marked_by: 'other-teacher',
+            attendance_entries: [{ status: 'present' }, { status: 'late' }],
+          });
+        prisma.attendance_records.create.mockRejectedValueOnce(
+          knownRequestError('P2002'),
+        );
+
+        const result = await service.createSession(
+          'admin-a',
+          'sec-race',
+          '2026-03-20',
+          ['admin'],
+        );
+
+        expect(result).toEqual({
+          id: 'winner-session',
+          date: '2026-03-20T00:00:00.000Z',
+          session_type: null,
+          created_at: '2026-03-20T08:00:00.000Z',
+          class_sections: { id: 'sec-race', name: 'Race Stream' },
+          courses: null,
+          // The winner's marker profile is absent from this page of profiles,
+          // which must degrade to null rather than throw.
+          profiles: { full_name: null },
+          attendance_records: [{ status: 'present' }, { status: 'late' }],
+        });
+        // Exactly one insert attempt, then one re-read — never a second insert.
+        expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
+        expect(prisma.attendance_records.findFirst).toHaveBeenCalledTimes(2);
+      });
+
+      it('rethrows the P2002 when the re-read still finds no session for the day', async () => {
+        arrangeRace();
+        const p2002 = knownRequestError('P2002');
+        prisma.attendance_records.create.mockRejectedValueOnce(p2002);
+
+        // A unique violation on some OTHER constraint must not be swallowed as
+        // an idempotent success — the caller has to see the failure.
+        await expect(
+          service.createSession('admin-a', 'sec-race', '2026-03-20', ['admin']),
+        ).rejects.toBe(p2002);
+        expect(prisma.attendance_records.findFirst).toHaveBeenCalledTimes(2);
+      });
+
+      it('rethrows a non-P2002 database error without a second read', async () => {
+        arrangeRace();
+        const p2003 = knownRequestError('P2003');
+        prisma.attendance_records.create.mockRejectedValueOnce(p2003);
+
+        await expect(
+          service.createSession('admin-a', 'sec-race', '2026-03-20', ['admin']),
+        ).rejects.toBe(p2003);
+        expect(prisma.attendance_records.findFirst).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   describe('weeklySummary', () => {
@@ -385,6 +484,25 @@ describe('AttendanceSessionsService', () => {
         totalAbsent: 1,
         totalLate: 1,
         attendanceRate: 80,
+      });
+    });
+
+    it('counts a status outside present/absent/late in the total only', async () => {
+      prisma.attendance_entries.groupBy.mockResolvedValue([
+        { status: 'present', _count: { status: 2 } },
+        { status: 'excused', _count: { status: 2 } },
+      ]);
+
+      const result = await service.weeklySummary('user-1');
+
+      // `excused` is neither present nor an absence for the rate: it inflates
+      // the denominator only, so the rate is 2/4 and not 2/2.
+      expect(result).toEqual({
+        totalRecords: 4,
+        totalPresent: 2,
+        totalAbsent: 0,
+        totalLate: 0,
+        attendanceRate: 50,
       });
     });
 

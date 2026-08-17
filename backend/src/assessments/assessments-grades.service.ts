@@ -132,6 +132,11 @@ export class AssessmentsGradesService {
         due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
         updated_at: new Date(),
       },
+      // Pin the write to the pair authorization actually inspected.
+      {
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
     );
   }
 

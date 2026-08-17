@@ -121,6 +121,8 @@ export class GradesAssessmentsService {
         ...(data.term_id && { term_id: data.term_id }),
         updated_at: new Date(),
       },
+      // Pin the write to the pair authorization actually inspected.
+      { class_section_id: a.class_section_id, subject_id: a.subject_id },
     );
   }
 

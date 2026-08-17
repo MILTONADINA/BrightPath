@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaxMarksNotBelowGrades } from './assessment-max-marks-guard';
-import { updateUnreleasedAssessment } from './assessment-edit-cas';
+import {
+  updateUnreleasedAssessment,
+  type AuthorizedAssessmentScope,
+} from './assessment-edit-cas';
 
 /**
  * Lower an assessment cap while holding the parent row lock through the grade
@@ -15,13 +18,20 @@ export async function updateAssessmentWithGradeFloor(
   currentMaxMarks: number | null,
   newMaxMarks: number | null | undefined,
   data: Prisma.assessmentsUncheckedUpdateManyInput,
+  authorizedScope?: AuthorizedAssessmentScope,
 ) {
   if (
     newMaxMarks == null ||
     currentMaxMarks == null ||
     newMaxMarks >= currentMaxMarks
   ) {
-    return updateUnreleasedAssessment(prisma, id, tenantId, data);
+    return updateUnreleasedAssessment(
+      prisma,
+      id,
+      tenantId,
+      data,
+      authorizedScope,
+    );
   }
 
   return prisma.$transaction(async (tx) => {
@@ -34,6 +44,6 @@ export async function updateAssessmentWithGradeFloor(
     `);
 
     await assertMaxMarksNotBelowGrades(tx, id, tenantId, newMaxMarks);
-    return updateUnreleasedAssessment(tx, id, tenantId, data);
+    return updateUnreleasedAssessment(tx, id, tenantId, data, authorizedScope);
   });
 }

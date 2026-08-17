@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { TeacherGradesReadsService } from './teacher-grades-reads.service';
-import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import { deleteAssessmentWithoutGrades } from '../assessments/assessment-delete-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -99,11 +99,11 @@ export class TeacherAssessmentsService {
       tenantId,
       caller,
     );
-    // F-003: block the cascade that would destroy grades (incl. tombstones).
-    await assertAssessmentHasNoGrades(this.prisma, assessmentId, tenantId);
-    return this.prisma.assessments.deleteMany({
-      where: { id: assessmentId, tenant_id: tenantId },
-    });
+    // F-003: a grade committed between an unlocked count and the delete is
+    // cascade-erased (grades.assessment_id is onDelete: Cascade) and BOTH
+    // requests report success. The shared guard locks the row across both.
+    return deleteAssessmentWithoutGrades(this.prisma, assessmentId, tenantId, () =>
+      new NotFoundException('Assessment not found'));
   }
 
   async getAssessmentDetail(assessmentId: string, tenantId: string) {

@@ -7,7 +7,8 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('LabService', () => {
   let service: LabService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'equip-1' }]),
     lab_equipment: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -30,7 +31,14 @@ describe('LabService', () => {
       findFirst: jest.fn(),
     },
     // F-040: array-form $transaction resolves each PrismaPromise in the batch.
-    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    // deleteEquipment uses the CALLBACK form: it holds the equipment row locked
+    // (SELECT ... FOR UPDATE) across the maintenance guard and the delete, so a
+    // maintenance row committed in between can no longer be cascade-erased.
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
   };
 
   beforeEach(async () => {

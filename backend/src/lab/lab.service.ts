@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { LabChemicalsService } from './lab-chemicals.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { assertEquipmentSafeToDelete } from './lab-delete-guard.helper';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { listLabEquipment, listLabMaintenance } from './lab-list.helper';
 
 @Injectable()
@@ -80,10 +81,22 @@ export class LabService {
     // silently destroys the asset's entire maintenance + cost history. Refuse
     // once history exists and steer the caller to a terminal status instead
     // (see lab-delete-guard.helper.ts for the full rationale).
-    await assertEquipmentSafeToDelete(this.prisma, id);
-    return this.prisma.lab_equipment.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // Counting and then deleting in two statements let a maintenance row
+    // committed in between be cascade-erased while both requests reported
+    // success. Hold the equipment row locked across the guard and the delete.
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'lab_equipment',
+      id,
+      tenantId,
+      () => new NotFoundException('Lab equipment not found'),
+      async (tx) => {
+        await assertEquipmentSafeToDelete(tx, id);
+        return tx.lab_equipment.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+      },
+    );
   }
 
   // ========== LAB MAINTENANCE ==========

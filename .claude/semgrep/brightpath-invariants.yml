@@ -129,3 +129,44 @@ rules:
         - "**/billing.controller.ts"
     patterns:
       - pattern-regex: 'return\s*\{\s*success:\s*false'
+
+  - id: brightpath-no-unlocked-count-then-cascade-delete
+    languages: [ts]
+    severity: WARNING
+    message: >
+      A `count()` guard followed by a `deleteMany()` on the SAME service call
+      path is a read-modify-write race whenever the child FK is ON DELETE
+      CASCADE: a child committed between the two statements is not counted and
+      is then silently cascade-erased, while BOTH requests report success. This
+      shape has been found independently in assessments, terms, lab equipment
+      and transport. Wrap the guard and the delete in ONE transaction that first
+      takes `SELECT ... FOR UPDATE` on the tenant-owned parent — use
+      `deleteParentWithLockedGuard` (backend/src/common/locked-parent-delete.helper.ts)
+      or the domain equivalents (`deleteAssessmentWithoutGrades`,
+      `lockAcademicParent` + `runAcademicSerialized`). PostgreSQL takes a
+      key-share lock on the parent for an FK insert, so FOR UPDATE is what
+      forces the writer to be observed. If the child FK is RESTRICT (the DB
+      already refuses) annotate with `// justified: FK is RESTRICT`.
+    paths:
+      include:
+        - "backend/src/**/*.service.ts"
+        - "backend/src/**/*guard*.ts"
+        - "backend/src/**/*delete*.ts"
+      exclude:
+        - "*.spec.ts"
+        - "*.test.ts"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $C = await $P.$CHILD.count(...)
+              ...
+              await $P.$PARENT.deleteMany(...)
+          - pattern: |
+              await $GUARD(...)
+              ...
+              return this.prisma.$PARENT.deleteMany(...)
+      - pattern-not-inside: |
+          $PRISMA.$transaction(...)
+      - pattern-not-inside: |
+          // justified: ...
+          ...

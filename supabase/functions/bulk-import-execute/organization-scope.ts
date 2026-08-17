@@ -1,0 +1,262 @@
+// Organization scoping for bulk imports (F1147).
+//
+// THE BUG THIS REPLACES: the import resolved its target organization with
+//   .from("organizations").select("id").eq("tenant_id", tenantId)
+//     .order("created_at", { ascending: true }).limit(1).maybeSingle()
+// i.e. the tenant's OLDEST organization, whatever the caller intended. Nothing in
+// the request or the caller's membership selected it. `organizations` is not
+// unique per tenant (it carries parent_organization_id and tenants carry
+// max_schools), so a multi-school tenant importing a roster for school B had
+// every student/staff row stamped with school A — possibly an inactive one — and
+// no error anywhere. The service-role client bypasses RLS, so an explicit,
+// caller-authorized organization id is the only scoping that exists here.
+//
+// THE CONTRACT NOW:
+//   * An explicit organizationId is looked up by (id, tenant_id) — a foreign
+//     tenant's id can never resolve — must be active, and must be inside the
+//     caller's own organization scope unless the caller holds a tenant-wide role
+//     (a `user_roles` row with organization_id IS NULL).
+//   * With no explicit organizationId we derive it, and derive it only when it is
+//     UNAMBIGUOUS: exactly one active organization in the caller's scope. Two or
+//     more is a 400 asking for the id, never a silent guess.
+//   * A failed read is raised, never rendered as "no organization" or "not
+//     permitted" (see resolveImportOrganization).
+
+export interface OrganizationRow {
+  id?: unknown;
+  is_active?: unknown;
+}
+
+/** A `user_roles` row for the caller inside their tenant. */
+export interface CallerRoleRow {
+  role?: unknown;
+  organization_id?: unknown;
+}
+
+export type OrganizationResolution =
+  | { ok: true; organizationId: string }
+  | { ok: false; status: number; error: string; code?: string };
+
+export interface CallerOrganizationScope {
+  /** True when the caller holds at least one role with no organization_id. */
+  tenantWide: boolean;
+  /** Distinct organization ids the caller is explicitly scoped to. */
+  organizationIds: string[];
+}
+
+export interface OrganizationScopeClient {
+  // deno-lint-ignore no-explicit-any
+  from(table: string): any;
+}
+
+export const ORGANIZATION_REQUIRED_CODE = "ORGANIZATION_REQUIRED";
+
+/**
+ * Bound on the tenant-organization scan. Only used to decide "exactly one" vs
+ * "ambiguous", so a tenant with more organizations than this is still correctly
+ * reported as ambiguous.
+ */
+export const TENANT_ORGANIZATION_SCAN_LIMIT = 50;
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const NOT_PERMITTED = "Not permitted to import into this organization";
+
+function trimmedString(value: unknown): string | null {
+  if (typeof value === "string" && value.trim().length > 0) return value.trim();
+  return null;
+}
+
+/** `is_active` is nullable with a `true` default — only an explicit false is off. */
+function isActive(org: OrganizationRow): boolean {
+  return org.is_active !== false;
+}
+
+function sameId(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
+/**
+ * Read the caller's intended organization out of the raw request envelope. The
+ * portal posts a flat envelope; the legacy shape nests under `options`. Absent
+ * (null) means "derive it", which only succeeds when unambiguous.
+ */
+export function readRequestedOrganizationId(
+  body: Record<string, unknown>,
+): string | null {
+  const nested = body.options && typeof body.options === "object" &&
+      !Array.isArray(body.options)
+    ? body.options as Record<string, unknown>
+    : {};
+  return trimmedString(body.organizationId) ??
+    trimmedString(body.organization_id) ??
+    trimmedString(nested.organizationId) ??
+    trimmedString(nested.organization_id);
+}
+
+/**
+ * Split the caller's roles into "tenant-wide" (organization_id IS NULL, e.g. a
+ * tenant owner/administrator) and the explicit organizations they are scoped to.
+ */
+export function callerOrganizationScope(
+  rows: CallerRoleRow[] | null | undefined,
+): CallerOrganizationScope {
+  let tenantWide = false;
+  const organizationIds: string[] = [];
+  for (const row of rows ?? []) {
+    const id = trimmedString(row?.organization_id);
+    if (id === null) {
+      tenantWide = true;
+      continue;
+    }
+    if (!organizationIds.some((existing) => sameId(existing, id))) {
+      organizationIds.push(id);
+    }
+  }
+  return { tenantWide, organizationIds };
+}
+
+/**
+ * Pure decision: given the requested id (already looked up under the caller's
+ * tenant) or the tenant's organizations, plus the caller's role scope, return the
+ * organization every imported row must be stamped with — or the refusal.
+ */
+export function decideImportOrganization(input: {
+  requestedOrganizationId: string | null;
+  requestedOrganization: OrganizationRow | null;
+  tenantOrganizations: OrganizationRow[];
+  callerRoles: CallerRoleRow[] | null | undefined;
+}): OrganizationResolution {
+  const scope = callerOrganizationScope(input.callerRoles);
+  const requested = input.requestedOrganizationId;
+
+  if (requested !== null) {
+    if (!UUID_RE.test(requested)) {
+      return {
+        ok: false,
+        status: 400,
+        error: "organizationId must be a valid UUID",
+      };
+    }
+    const org = input.requestedOrganization;
+    const resolvedId = org ? trimmedString(org.id) : null;
+    // The lookup is scoped by (id, tenant_id): no row means the organization is
+    // not in the caller's tenant. Answer identically to an out-of-scope
+    // organization so existence in another tenant is never disclosed.
+    if (!org || !resolvedId || !sameId(resolvedId, requested)) {
+      return { ok: false, status: 403, error: NOT_PERMITTED };
+    }
+    if (!isActive(org)) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Target organization is inactive",
+      };
+    }
+    if (
+      !scope.tenantWide &&
+      !scope.organizationIds.some((id) => sameId(id, resolvedId))
+    ) {
+      return { ok: false, status: 403, error: NOT_PERMITTED };
+    }
+    return { ok: true, organizationId: resolvedId };
+  }
+
+  const activeTenantOrganizationIds = input.tenantOrganizations
+    .filter((org) => isActive(org))
+    .map((org) => trimmedString(org.id))
+    .filter((id): id is string => id !== null);
+
+  const candidates = scope.tenantWide
+    ? activeTenantOrganizationIds
+    : activeTenantOrganizationIds.filter((id) =>
+      scope.organizationIds.some((scoped) => sameId(scoped, id))
+    );
+
+  if (candidates.length === 1) {
+    return { ok: true, organizationId: candidates[0] };
+  }
+  if (candidates.length === 0) {
+    return {
+      ok: false,
+      status: 400,
+      // Response shape preserved for the pre-existing "tenant has no
+      // organization at all" case; a scope miss gets its own message.
+      error: input.tenantOrganizations.length === 0
+        ? "No organization for tenant"
+        : "No active organization is in scope for this caller",
+    };
+  }
+  return {
+    ok: false,
+    status: 400,
+    code: ORGANIZATION_REQUIRED_CODE,
+    error:
+      "This tenant has more than one organization: specify organizationId for the import",
+  };
+}
+
+/**
+ * Resolve + authorize the import's target organization.
+ *
+ * A read failure THROWS (the caller turns it into a 500). It must never degrade
+ * into a 400 "No organization for tenant" or a 403: an outage would then look
+ * like a legitimate configuration or permission answer.
+ */
+export async function resolveImportOrganization(
+  client: OrganizationScopeClient,
+  args: {
+    tenantId: string;
+    requestedOrganizationId: string | null;
+    callerRoles: CallerRoleRow[] | null | undefined;
+  },
+): Promise<OrganizationResolution> {
+  const requested = args.requestedOrganizationId;
+
+  if (requested !== null) {
+    if (!UUID_RE.test(requested)) {
+      // Never hand a malformed id to PostgREST: `.eq("id", "abc")` fails with a
+      // uuid syntax error and would surface as a 500 instead of a 400.
+      return {
+        ok: false,
+        status: 400,
+        error: "organizationId must be a valid UUID",
+      };
+    }
+    const { data, error } = await client
+      .from("organizations")
+      .select("id, is_active")
+      .eq("id", requested)
+      .eq("tenant_id", args.tenantId)
+      .maybeSingle();
+    if (error) throw new Error(readErrorMessage(error));
+    return decideImportOrganization({
+      requestedOrganizationId: requested,
+      requestedOrganization: (data ?? null) as OrganizationRow | null,
+      tenantOrganizations: [],
+      callerRoles: args.callerRoles,
+    });
+  }
+
+  const { data, error } = await client
+    .from("organizations")
+    .select("id, is_active")
+    .eq("tenant_id", args.tenantId)
+    .limit(TENANT_ORGANIZATION_SCAN_LIMIT);
+  if (error) throw new Error(readErrorMessage(error));
+  return decideImportOrganization({
+    requestedOrganizationId: null,
+    requestedOrganization: null,
+    tenantOrganizations: Array.isArray(data) ? data as OrganizationRow[] : [],
+    callerRoles: args.callerRoles,
+  });
+}
+
+function readErrorMessage(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message.length > 0) return message;
+  }
+  return "organization lookup failed";
+}

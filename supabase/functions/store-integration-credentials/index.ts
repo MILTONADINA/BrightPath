@@ -4,6 +4,8 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeCredentialCaller } from "./caller-auth.ts";
+import { assertWhatsAppPhoneNumberClaim } from "./whatsapp-claim.ts";
 
 // ---------------------------------------------------------------------------
 // AES-256-GCM encryption helpers
@@ -64,54 +66,24 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get user from auth header
-    const token = authHeader.replace("Bearer ", "");
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser(token);
-
-    if (userError || !user) {
-      throw new Error("Invalid authorization");
-    }
-
-    // Get tenant_id from user profile
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("tenant_id")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile?.tenant_id) {
-      throw new Error("No tenant found");
-    }
-
-    // SECURITY: only org admins/owners may WRITE integration secrets. Was: any
-    // authenticated tenant member could overwrite payment-gateway credentials.
-    const ADMIN_ROLES = [
-      "owner",
-      "school_owner",
-      "org_admin",
-      "admin",
-      "school_admin",
-      "platform_admin",
-    ];
-    const { data: callerRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("tenant_id", profile.tenant_id);
-    const isAdmin = (callerRoles ?? []).some((r) =>
-      ADMIN_ROLES.includes(String(r.role).toLowerCase())
-    );
-    if (!isAdmin) {
+    // SECURITY: only org admins/owners may WRITE integration secrets (was: any
+    // authenticated tenant member could overwrite payment-gateway credentials),
+    // and the account + device session must still be live. F1236: a locked or
+    // signed-out-everywhere admin keeps its role rows and its unexpired JWT, so
+    // the role check alone let a blocked session rewrite payment/messaging
+    // credentials here. authorizeCredentialCaller enforces profiles.status and
+    // the user_sessions revocation state the way NestJS's SupabaseStrategy does
+    // (which never runs for a direct edge invocation), and reports lookup
+    // outages as 503 instead of mislabelling them as a permission decision.
+    const caller = await authorizeCredentialCaller(supabase, authHeader);
+    if (!caller.ok) {
       console.warn(
-        `Forbidden integration-credentials write: user=${user.id} tenant=${profile.tenant_id}`,
+        `Rejected integration-credentials write: status=${caller.status} reason=${caller.error}`,
       );
       return new Response(
-        JSON.stringify({ success: false, error: "Forbidden" }),
+        JSON.stringify({ success: false, error: caller.error }),
         {
-          status: 403,
+          status: caller.status,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
@@ -119,6 +91,7 @@ serve(async (req: Request) => {
         },
       );
     }
+    const profile = { tenant_id: caller.tenantId };
 
     const body: RequestBody = await req.json();
     const type = body.type ?? body.integration_type;
@@ -180,6 +153,33 @@ serve(async (req: Request) => {
           accessToken: string;
           phoneNumberId: string;
         };
+
+        // SECURITY (F1235): phone_number_id is the authoritative inbound-routing
+        // key whatsapp-webhook resolves tenants by, and the table is unique on
+        // tenant_id only. Persisting an unverified client-supplied id let a
+        // tenant-B admin hijack (or 503-trap) tenant A's inbound messages.
+        // Fail closed BEFORE the write: the id must not be claimed by another
+        // tenant, and the submitted token must own it at Meta.
+        const claim = await assertWhatsAppPhoneNumberClaim(supabase, {
+          tenantId: profile.tenant_id,
+          phoneNumberId,
+          accessToken,
+        });
+        if (!claim.ok) {
+          console.warn(
+            `Rejected WhatsApp number claim: tenant=${profile.tenant_id} status=${claim.status}`,
+          );
+          return new Response(
+            JSON.stringify({ success: false, error: claim.error }),
+            {
+              status: claim.status,
+              headers: {
+                ...corsHeaders(req.headers.get("origin")),
+                "Content-Type": "application/json",
+              },
+            },
+          );
+        }
 
         result = await supabase.from("whatsapp_settings").upsert(
           {

@@ -6,8 +6,13 @@ import {
 import {
   buildCanonicalOnboardingPayload,
   canonicalOrganizationUrl,
+  COUNTRY_PRESETS,
   proxyStandaloneOnboarding,
 } from "./canonical-proxy.ts";
+import {
+  stripeCurrencyExponent,
+  toStripeAmount,
+} from "../_shared/stripe-amount.ts";
 
 const REQUEST = {
   school_name: "Kampala Bright School",
@@ -63,6 +68,104 @@ Deno.test("the legacy country curriculum default survives the canonical handoff"
   assertEquals(payload.curriculum, "CBC");
   assertEquals(payload.currency, "KES");
   assertEquals(payload.timezone, "Africa/Nairobi");
+});
+
+// ---------------------------------------------------------------------------
+// F1207 — the preset currency becomes canonical `tenants.currency`, so it must
+// be the CURRENT ISO 4217 code, never a withdrawn denomination.
+// ---------------------------------------------------------------------------
+
+/** Withdrawn ISO 4217 codes this table has carried or could plausibly regress to. */
+const HISTORICAL_ISO_CODES = new Set([
+  "SLL", // -> SLE (amendments 171/172, 1 SLE = 1,000 SLL)
+  "ZWL", // -> ZWG (amendment 177, 1 ZWG = 2,498.7242 ZWL)
+  "ZWD",
+  "ZWN",
+  "ZWR",
+  "MRO", // -> MRU
+  "STD", // -> STN
+  "GHC", // -> GHS
+  "ZMK", // -> ZMW
+  "MZM", // -> MZN
+  "SDD", // -> SDG
+  "MGF", // -> MGA
+  "AOR", // -> AOA
+  "CDL", // -> CDF
+  "GQE", // -> XAF
+]);
+
+Deno.test("F1207: Sierra Leone and Zimbabwe onboard with their CURRENT ISO currency", () => {
+  const sl = buildCanonicalOnboardingPayload(
+    { ...REQUEST, country: "SL", curriculum: undefined },
+    {
+      userId: "11111111-1111-1111-1111-111111111111",
+      authenticatedEmail: "owner@example.test",
+    },
+  );
+  assertEquals(sl.currency, "SLE");
+  assertEquals(sl.countryPresetId, "SL");
+  assertEquals(sl.timezone, "Africa/Freetown");
+
+  const zw = buildCanonicalOnboardingPayload(
+    { ...REQUEST, country: "ZW", curriculum: undefined },
+    {
+      userId: "11111111-1111-1111-1111-111111111111",
+      authenticatedEmail: "owner@example.test",
+    },
+  );
+  assertEquals(zw.currency, "ZWG");
+  assertEquals(zw.countryPresetId, "ZW");
+  assertEquals(zw.timezone, "Africa/Harare");
+});
+
+Deno.test("F1207: no country preset provisions a withdrawn ISO currency code", () => {
+  const entries = Object.entries(COUNTRY_PRESETS);
+  // Non-vacuous: the whole continent must actually be in the table.
+  assert(entries.length >= 54, `expected >=54 presets, got ${entries.length}`);
+
+  const stale = entries.filter(([, preset]) =>
+    HISTORICAL_ISO_CODES.has(preset.currency.toUpperCase())
+  );
+  assertEquals(
+    stale.map(([code, preset]) => `${code}:${preset.currency}`),
+    [],
+  );
+});
+
+Deno.test("preservation: every preset still yields a usable currency and IANA timezone", () => {
+  const entries = Object.entries(COUNTRY_PRESETS);
+  assert(entries.length >= 54, "expected the full African preset table");
+  for (const [code, preset] of entries) {
+    assert(
+      /^[A-Z]{3}$/.test(preset.currency),
+      `${code} has a malformed currency ${preset.currency}`,
+    );
+    assert(
+      /^[A-Za-z]+\/[A-Za-z_\-]+$/.test(preset.timezone),
+      `${code} has a malformed timezone ${preset.timezone}`,
+    );
+  }
+  // The two repaired countries must still be onboardable, not deleted.
+  assertEquals(COUNTRY_PRESETS.SL, {
+    currency: "SLE",
+    timezone: "Africa/Freetown",
+  });
+  assertEquals(COUNTRY_PRESETS.ZW, {
+    currency: "ZWG",
+    timezone: "Africa/Harare",
+  });
+});
+
+Deno.test("preservation: SLE/ZWG keep ordinary two-decimal provider amounts", () => {
+  // Currency units are per PROVIDER. Both replacements are plain two-decimal
+  // Stripe currencies, so the identity fix must not shift an amount exponent.
+  for (const currency of ["SLE", "ZWG", "KES", "TZS"]) {
+    assertEquals(stripeCurrencyExponent(currency), 2, currency);
+    assertEquals(toStripeAmount("1500.50", currency), 150050, currency);
+  }
+  // …and the zero-decimal neighbours in the same table are untouched.
+  assertEquals(stripeCurrencyExponent(COUNTRY_PRESETS.RW.currency), 0);
+  assertEquals(toStripeAmount("1500", COUNTRY_PRESETS.RW.currency), 1500);
 });
 
 Deno.test("unknown country presets fail before any canonical mutation", async () => {

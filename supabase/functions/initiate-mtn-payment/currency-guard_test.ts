@@ -19,6 +19,9 @@ import {
 Deno.test("UGX invoices are chargeable via MTN", () => {
   assert(isMtnSupportedCurrency("UGX"));
   assert(isMtnSupportedCurrency("ugx")); // case-insensitive
+  assert(isMtnSupportedCurrency("Ugx"));
+  assert(isMtnSupportedCurrency(" UGX ")); // padded storage still settles
+  assert(isMtnSupportedCurrency("\tugx\n"));
   assertEquals(MTN_SETTLEMENT_CURRENCY, "UGX");
 });
 
@@ -31,14 +34,28 @@ Deno.test("non-UGX invoices are rejected (the USD undercharge bug)", () => {
   assertFalse(isMtnSupportedCurrency("NGN"));
 });
 
-Deno.test("null/undefined currency defaults to UGX (legacy invoices predating the column)", () => {
-  assert(isMtnSupportedCurrency(undefined));
-  assert(isMtnSupportedCurrency(null));
+// REGRESSION (F1205): the guard used `(currency ?? MTN_SETTLEMENT_CURRENCY)`, so
+// a NULL currency column became "UGX" and index.ts sent `Math.round(amount)` as
+// whole UGX. NULL is a legal stored state (`currency TEXT DEFAULT 'USD'`,
+// nullable in the baseline migration and in schema.prisma) whose canonical
+// platform-billing meaning is USD (backend/src/finance/currency-default.ts
+// PLATFORM_DEFAULT_CURRENCY, and COALESCE(currency,'USD') in the settlement
+// RPC) — so a $500 debt was collected as UGX 500 (~$0.13).
+Deno.test("null/undefined currency FAILS CLOSED (never assumed to be UGX)", () => {
+  assertFalse(isMtnSupportedCurrency(null));
+  assertFalse(isMtnSupportedCurrency(undefined));
+  assertFalse(isMtnSupportedCurrency());
 });
 
-Deno.test("empty-string currency fails closed (not silently treated as UGX)", () => {
+Deno.test("empty/blank currency fails closed (not silently treated as UGX)", () => {
   // An explicit empty value is ambiguous, so it is rejected and routed to card.
   assertFalse(isMtnSupportedCurrency(""));
+  assertFalse(isMtnSupportedCurrency("   "));
+});
+
+Deno.test("non-string currency values fail closed", () => {
+  assertFalse(isMtnSupportedCurrency(0 as unknown as string));
+  assertFalse(isMtnSupportedCurrency({} as unknown as string));
 });
 
 // Lock in that the function actually WIRES the guard and no longer selects only

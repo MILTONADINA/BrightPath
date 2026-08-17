@@ -5,8 +5,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
 import { requireGrades, summarizeGrades } from "./report-data.ts";
+import { hasReportCardStaffAccess } from "./report-card-authz.ts";
 
 /** Escape a value for safe interpolation into the returned HTML document. */
 function escapeHtml(value: unknown): string {
@@ -145,13 +145,17 @@ serve(async (req: Request) => {
       });
     }
 
-    // Fail-closed authZ gate. Privileged staff (admin/school_admin/principal/
-    // finance tier) may pull any tenant-scoped student's report card. Otherwise
-    // the caller may only pull their OWN report card (student.profile_id ===
-    // callerUserId) or that of a child they are verifiably linked to via
+    // Fail-closed authZ gate. Only staff holding the ACADEMIC-RECORDS capability
+    // (report-card-authz.ts: school/university/TVET academic leadership, mirroring
+    // the canonical @Roles allowlist on GET /report-cards/student/:studentId) may
+    // pull any tenant-scoped student's report card. An invitation-rank check used
+    // to stand here, which handed tenant-wide grade access to every money role at
+    // hierarchy level 35 (bursar / finance / university_bursar) and to `vendor`.
+    // Otherwise the caller may only pull their OWN report card (student.profile_id
+    // === callerUserId) or that of a child they are verifiably linked to via
     // parent_student_links. Everyone else (other students, unrelated parents,
-    // weak support staff, unknown roles) is denied.
-    if (!anyRolePrivileged(callerRoles)) {
+    // finance-only staff, weak support staff, unknown roles) is denied.
+    if (!hasReportCardStaffAccess(callerRoles)) {
       let allowed = student.profile_id === callerUserId;
       if (!allowed) {
         const { data: link } = await supabase

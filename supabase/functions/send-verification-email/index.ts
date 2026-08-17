@@ -19,32 +19,49 @@
 //      address we issued it for — an attacker cannot email an arbitrary code to an
 //      arbitrary recipient. Unknown/mismatched/expired pairs are rejected (404)
 //      before any email is sent.
-//   2. PER-RECIPIENT RATE LIMIT — refuse (429) more than RESEND_MAX_PER_WINDOW
-//      sends per recipient within RESEND_WINDOW_MS, counting recent email_otps
-//      rows for this email. So even a holder of a valid code cannot be used to
-//      spam a recipient's inbox or BrightPath's Resend sender reputation.
+//   2. PER-RECIPIENT ATOMIC SLOT + RATE LIMIT (F1231) — every invocation, valid
+//      or not, first reserves a DURABLE slot for the recipient and is refused
+//      (429) once RESEND_MAX_PER_WINDOW slots are spent inside
+//      RESEND_WINDOW_MS. Until this was added the limit counted only
+//      `email_otps` rows — rows that solely send-email-otp creates — while this
+//      function reserved nothing, so its own calls never moved the number it
+//      gated on: an anon-key caller could submit unlimited 6-digit guesses and
+//      read the valid code straight off the 404-vs-200 answer (a ~900k-try
+//      oracle that bypasses verify-email-otp's ten-attempt guard), or replay one
+//      genuine code forever to spam the recipient and burn Resend quota. The
+//      budget now counts issuances AND this endpoint's attempts, and
+//      count+reserve run under an identifier lock so parallel requests cannot
+//      share one stale count. See resend-limit.ts.
 // Both checks require the service-role key (never the anon key), so the controls
 // cannot be bypassed by a caller who only holds the public anon key. If the
 // service-role key is absent we refuse (503) rather than fall back to an
-// unverified send. There is no edge-function test harness in this repo, so the
-// controls are asserted by review.
+// unverified send. Every accounting failure (count unavailable, reservation not
+// persisted, OTP lookup failed) fails CLOSED with 503 — an outage must never be
+// answered with an unmetered send or a legitimate-looking 404. The controls are
+// covered by resend-limit_test.ts (deno test).
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  createSupabaseIdentifierLockStore,
+  IdentifierRateLimitError,
+} from "../_shared/identifier-rate-limit.ts";
+import {
+  RESEND_ATTEMPT_REASON,
+  requireExactCount,
+  requireOtpLookup,
+  requireReservedAttempt,
+  reserveVerificationResendSlot,
+  resendWindowStartIso,
+  VerificationResendIntegrityError,
+} from "./resend-limit.ts";
 
 interface EmailRequest {
   to: string;
   code: string;
   firstName?: string;
 }
-
-// Per-recipient anti-automation window for verification (re)sends. Mirrors the
-// send-email-otp limiter: count recent email_otps rows for this recipient and
-// refuse once the cap is reached, capping inbox spam and Resend abuse even for a
-// caller holding a genuine code.
-const RESEND_WINDOW_MS = 15 * 60 * 1000; // 15-minute window
-const RESEND_MAX_PER_WINDOW = 5; // max verification emails per recipient per window
 
 // SHA-256-hash the supplied code to hex, mirroring how send-email-otp hashes the
 // OTP before storing it in email_otps.otp, so the lookup below matches a real row.
@@ -121,18 +138,55 @@ serve(async (req: Request) => {
     }
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
-    // Per-recipient rate limit: refuse once RESEND_MAX_PER_WINDOW verification
-    // emails have been issued to this recipient within RESEND_WINDOW_MS. Counting
-    // email_otps rows (created by send-email-otp on every issue) bounds how often
-    // this recipient can be emailed, even by a holder of a valid code.
-    const windowStart = new Date(Date.now() - RESEND_WINDOW_MS).toISOString();
-    const { count } = await admin
-      .from("email_otps")
-      .select("*", { count: "exact", head: true })
-      .eq("email", normalizedEmail)
-      .gte("created_at", windowStart);
+    // Per-recipient atomic slot + rate limit (F1231): charge THIS invocation to
+    // the recipient's window budget BEFORE the code is compared, so a wrong
+    // guess costs a slot too and the 404-vs-200 answer stops being an unlimited
+    // oracle. The budget counts issuances (email_otps, each of which emailed the
+    // recipient) plus this endpoint's own attempt rows; count and reservation run
+    // under one identifier lock, so parallel guesses cannot share a stale count.
+    const windowStart = resendWindowStartIso();
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      null;
+    const slot = await reserveVerificationResendSlot({
+      store: createSupabaseIdentifierLockStore(admin),
+      email: normalizedEmail,
+      countRecent: async () =>
+        requireExactCount(
+          await admin
+            .from("email_otps")
+            .select("*", { count: "exact", head: true })
+            .eq("email", normalizedEmail)
+            .gte("created_at", windowStart),
+          "verification code issuance",
+        ) +
+        requireExactCount(
+          await admin
+            .from("login_attempts")
+            .select("*", { count: "exact", head: true })
+            .eq("email", normalizedEmail)
+            .eq("failure_reason", RESEND_ATTEMPT_REASON)
+            .gte("created_at", windowStart),
+          "verification email resend",
+        ),
+      reserveAttempt: async () =>
+        requireReservedAttempt(
+          await admin
+            .from("login_attempts")
+            .insert({
+              email: normalizedEmail,
+              ip_address: clientIp,
+              user_agent: req.headers.get("user-agent"),
+              success: false,
+              failure_reason: RESEND_ATTEMPT_REASON,
+            })
+            .select("id")
+            .single(),
+        ),
+    });
 
-    if (count !== null && count >= RESEND_MAX_PER_WINDOW) {
+    if (!slot.allowed) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -147,20 +201,24 @@ serve(async (req: Request) => {
         },
       );
     }
+    const attemptId = slot.value;
 
     // Genuine-record verification: the (to, code) pair must match a real,
     // non-expired pending email_otps row. send-email-otp stores the SHA-256 hex
     // hash of the issued code in `otp`, so we hash the supplied code the same way
-    // and require an unexpired row for this recipient.
+    // and require an unexpired row for this recipient. A FAILED lookup throws
+    // (503) instead of answering 404 — an outage is not "no matching code".
     const codeHash = await sha256Hex(code);
-    const { data: otpRow } = await admin
-      .from("email_otps")
-      .select("id")
-      .eq("email", normalizedEmail)
-      .eq("otp", codeHash)
-      .eq("used", false)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
+    const otpRow = requireOtpLookup(
+      await admin
+        .from("email_otps")
+        .select("id")
+        .eq("email", normalizedEmail)
+        .eq("otp", codeHash)
+        .eq("used", false)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle(),
+    );
 
     if (!otpRow) {
       // No genuine, unexpired code we issued for this recipient — do not relay.
@@ -192,6 +250,9 @@ serve(async (req: Request) => {
       headers: {
         "Authorization": `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
+        // Bind the delivery to the durable slot reserved above, so a retried
+        // send of the SAME reserved attempt cannot email the recipient twice.
+        "Idempotency-Key": `verification-email:${attemptId}`,
       },
       body: JSON.stringify({
         from: "BrightPath <noreply@brightpath.africa>",
@@ -276,6 +337,25 @@ serve(async (req: Request) => {
 
     const data = await response.json();
 
+    // Reclassify the exact slot this delivery consumed. The row was reserved as
+    // success=false before the lookup, and the window count deliberately ignores
+    // `success`, so a delivered send still costs the recipient a slot — this is
+    // audit clarity, not budget relief. Best-effort: the email is already out, so
+    // an audit hiccup must not turn a delivered send into an error response.
+    const { data: auditedRow, error: auditError } = await admin
+      .from("login_attempts")
+      .update({ success: true })
+      .eq("id", attemptId)
+      .eq("failure_reason", RESEND_ATTEMPT_REASON)
+      .select("id")
+      .maybeSingle();
+    if (auditError || !auditedRow) {
+      console.error(
+        "send-verification-email: could not mark the reserved slot delivered",
+        { attemptId, error: auditError?.message ?? "no row updated" },
+      );
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -291,17 +371,25 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Error sending verification email:", error);
+    // An accounting/lock failure is an outage, not a bad request: answer 503 so
+    // the caller cannot mistake it for "invalid input" and, more importantly, so
+    // an unmetered send never happens on a degraded limiter (fail closed —
+    // mirrors send-email-otp / verify-email-otp).
+    const status = error instanceof VerificationResendIntegrityError ||
+        error instanceof IdentifierRateLimitError
+      ? 503
+      : 400;
     return new Response(
       JSON.stringify({
         success: false,
-        error: "Internal server error",
+        error: status === 503 ? "Service unavailable" : "Internal server error",
       }),
       {
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",
         },
-        status: 400,
+        status,
       },
     );
   }

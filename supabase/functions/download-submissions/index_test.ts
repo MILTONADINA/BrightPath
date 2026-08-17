@@ -26,8 +26,13 @@ import {
   SubmissionArchiveDownloadError,
 } from "./archive-download.ts";
 
-const SRC_URL = new URL("./index.ts", import.meta.url);
-const src = await Deno.readTextFile(SRC_URL);
+const indexSrc = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const collectSrc = await Deno.readTextFile(
+  new URL("./submission-collect.ts", import.meta.url),
+);
+// The submission/student/file reads moved into submission-collect.ts (F1161 +
+// F1162), so the column contract is asserted over the whole function.
+const src = `${indexSrc}\n${collectSrc}`;
 
 const MIGRATION_URL = new URL(
   "../../migrations/20260117000000_baseline.sql",
@@ -129,12 +134,51 @@ Deno.test("submission downloads use the active-profile caller resolver", () => {
 
 Deno.test("submission attachments are read from the canonical uploads bucket", () => {
   assert(
-    src.includes('.storage\n            .from("uploads")'),
+    /\.storage\s*\.from\("uploads"\)/.test(src),
     "the assignment upload service persists every submission attachment in uploads",
   );
   assertFalse(
     src.includes('.from("submissions")'),
     "there is no current submission uploader for a submissions bucket",
+  );
+});
+
+// F1161 + F1162: the submissions read runs under the service-role key, so the
+// only tenant isolation is an explicit predicate, and the only completeness
+// guarantee is deterministic paging under PostgREST's max_rows ceiling.
+Deno.test("the archive is built from the tenant-scoped, paginated collector", () => {
+  assert(
+    indexSrc.includes("collectSubmissionArchiveInput(supabase, {") &&
+      indexSrc.includes("tenantId: caller.tenantId"),
+    "index must build the archive from the tenant-scoped collector",
+  );
+  assertFalse(
+    /\.from\("assignment_submissions"\)/.test(indexSrc),
+    "index must not read submissions directly (that read bypassed tenant scope + paging)",
+  );
+  assertFalse(
+    /files:submission_files\(|student:students\(/.test(indexSrc),
+    "child rows must come from separately tenant-scoped queries, not unscoped embeds",
+  );
+
+  for (const table of ["assignment_submissions", "students", "submission_files"]) {
+    const at = collectSrc.indexOf(`.from("${table}")`);
+    assert(at >= 0, `collector must read ${table}`);
+    const query = collectSrc.slice(at, at + 600);
+    assert(
+      /\.eq\("tenant_id", args\.tenantId\)/.test(query),
+      `${table} read must carry an explicit tenant_id predicate`,
+    );
+    assert(
+      /\.order\("id", \{ ascending: true \}\)/.test(query) &&
+        /\.range\(from, to\)/.test(query),
+      `${table} read must page deterministically (order + range)`,
+    );
+  }
+  assert(
+    collectSrc.includes('from "../_shared/paginated-read.ts"') &&
+      collectSrc.includes("fetchAllPaginatedRows"),
+    "paging must use the shared helper that throws instead of truncating",
   );
 });
 

@@ -9,6 +9,10 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
 import {
+  canAnyRoleInvite,
+  type CallerRoleRow,
+} from "../_shared/invitation-authz.ts";
+import {
   normalizeImportEnvelope,
   resolveDisplayName,
   resolvePersonName,
@@ -32,6 +36,11 @@ import {
   buildStudentGuardianRow,
   requireParentLinkInput,
 } from "./parent-linking.ts";
+import {
+  type OrganizationResolution,
+  readRequestedOrganizationId,
+  resolveImportOrganization,
+} from "./organization-scope.ts";
 
 // R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
 // unbounded roster times the edge function out mid-loop and wedges the key.
@@ -108,21 +117,23 @@ serve(async (req: Request) => {
     // Resolve the caller's highest-authority role from the canonical user_roles
     // table, scoped to their tenant. This function runs under the service-role
     // key (RLS bypassed), so this in-code check is the only authZ backstop.
+    // `organization_id` is selected alongside the role because it is the caller's
+    // organization scope: a row with organization_id IS NULL is a tenant-wide
+    // role, any other value confines the caller to that organization (F1147).
     const { data: callerRoles } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", user.id)
       .eq("tenant_id", tenantId);
 
-    const callerRole = (callerRoles ?? []).reduce<string | null>(
-      (best, current) => {
-        const role = typeof current.role === "string" ? current.role : null;
-        if (!role) return best;
-        if (best === null) return role;
-        return getRoleLevel(role) < getRoleLevel(best) ? role : best;
-      },
-      null,
-    );
+    // Do NOT collapse the caller's roles to one. The gate is a CAPABILITY set,
+    // not a monotone function of hierarchy level, so the numerically strongest
+    // role can hide the one that actually carries the capability: an admin who
+    // also holds games_master/senior_master/discipline_master (routine in a
+    // school) was judged as the sports role and denied, and a same-level tie
+    // made the outcome depend on PostgREST row order. canAnyRoleInvite
+    // evaluates EVERY held role and lets the permitting one win.
+    const callerRoleRows = callerRoles ?? [];
 
     // Caller-authority gate (R7-12): this function runs under the service-role
     // key (RLS bypassed) and mass-provisions auth accounts/roles, so the
@@ -130,7 +141,7 @@ serve(async (req: Request) => {
     // above accounts may run any import; end users (parent/student) and weaker
     // support staff are denied outright. We probe the lowest creatable role
     // (student) — if the caller cannot grant even that, they cannot import.
-    const baselineGate = canInviteRole(callerRole, "student");
+    const baselineGate = canAnyRoleInvite(callerRoleRows, "student", false);
     if (!baselineGate.ok) {
       return new Response(
         JSON.stringify({ error: "Insufficient privilege to import records" }),
@@ -302,33 +313,39 @@ serve(async (req: Request) => {
     };
 
     // students/staff rows carry NOT-NULL organization_id (baseline). Resolve the
-    // caller's tenant organization ONCE up front (not per row). Skipped on
-    // dry_run (writes nothing) and for grade/fee imports (no org column).
-    const organizationId =
-      !options.dry_run && (type === "students" || type === "staff")
-        ? await resolveOrganizationId(supabase, tenantId)
-        : null;
-    if (
-      organizationId === null && !options.dry_run &&
-      (type === "students" || type === "staff")
-    ) {
-      // This is a handled failure rather than an exception, so release here as
-      // well: retaining the open key would turn a configuration error into 24
-      // hours of misleading "Import already in progress" responses.
-      if (releaseReservation) {
-        await releaseReservation();
-        releaseReservation = null;
-      }
-      return new Response(
-        JSON.stringify({ error: "No organization for tenant" }),
-        {
-          status: 400,
+    // target organization ONCE up front (not per row). Skipped on dry_run
+    // (writes nothing) and for parent imports (no org column on that path).
+    //
+    // F1147: this used to be "the tenant's oldest organization", which silently
+    // filed a whole roster under the wrong school in any multi-school tenant.
+    // The caller now names the organization (or it is derived only when
+    // unambiguous), it must live in their tenant, be active, and be inside their
+    // own organization scope.
+    let organizationId: string | null = null;
+    if (!options.dry_run && (type === "students" || type === "staff")) {
+      const resolution = await resolveImportOrganization(supabase, {
+        tenantId,
+        requestedOrganizationId: readRequestedOrganizationId(body),
+        callerRoles: callerRoles ?? [],
+      });
+      organizationId = resolution.ok ? resolution.organizationId : null;
+      if (organizationId === null) {
+        const refusal = organizationRefusal(resolution);
+        // This is a handled failure rather than an exception, so release here as
+        // well: retaining the open key would turn a configuration error into 24
+        // hours of misleading "Import already in progress" responses.
+        if (releaseReservation) {
+          await releaseReservation();
+          releaseReservation = null;
+        }
+        return new Response(JSON.stringify(refusal.body), {
+          status: refusal.status,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
           },
-        },
-      );
+        });
+      }
     }
 
     // From this point onward, an exception or runtime kill may follow a
@@ -356,7 +373,7 @@ serve(async (req: Request) => {
               row,
               tenantId,
               organizationId!,
-              callerRole,
+              callerRoleRows,
               accountSetup,
             );
             results.created++;
@@ -366,7 +383,7 @@ serve(async (req: Request) => {
               supabase,
               row,
               tenantId,
-              callerRole,
+              callerRoleRows,
               accountSetup,
             );
             results.created++;
@@ -498,24 +515,21 @@ function deleteInFlightKey(supabase: SupabaseClient) {
 }
 
 /**
- * Resolve the (single) organization for a tenant. students/staff both carry a
- * NOT-NULL organization_id (baseline), so every imported student/staff row must
- * be stamped with a real org. Returns null when the tenant has no organization,
- * which the caller turns into a 400 (an import with no org cannot succeed).
+ * Render a refused organization resolution. Only reached from the
+ * `organizationId === null` branch, which is why the ok variant is inert.
  */
-async function resolveOrganizationId(
-  supabase: SupabaseClient,
-  tenantId: string,
-): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("organizations")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data?.id as string) ?? null;
+function organizationRefusal(
+  resolution: OrganizationResolution,
+): { status: number; body: Record<string, unknown> } {
+  if (resolution.ok) {
+    return { status: 400, body: { error: "No organization for tenant" } };
+  }
+  return {
+    status: resolution.status,
+    body: resolution.code
+      ? { error: resolution.error, code: resolution.code }
+      : { error: resolution.error },
+  };
 }
 
 /** Coerce a row value to a non-empty trimmed string, or null. */
@@ -580,14 +594,14 @@ async function importStaff(
   row: Record<string, unknown>,
   tenantId: string,
   organizationId: string,
-  callerRole: string | null | undefined,
+  callerRoleRows: ReadonlyArray<CallerRoleRow>,
   accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): the caller may only mint a staff role whose
   // authority is <= their own. Fails closed (canInviteRole) on an unknown or
   // higher-authority target, blocking same-tenant vertical escalation.
   const targetRole = str(row.role) ?? "teacher";
-  const roleGate = canInviteRole(callerRole, targetRole);
+  const roleGate = canAnyRoleInvite(callerRoleRows, targetRole, false);
   if (!roleGate.ok) {
     throw new Error(roleGate.reason || "Not permitted to assign this role");
   }
@@ -623,9 +637,13 @@ async function importStaff(
   // last_name/role/is_active — it has full_name/status/gender/phone. R58: check
   // { error } and roll back the already-created (loginable) auth account so a
   // failed insert is not left orphaned NOR tallied as a successful create.
+  // F1147: the profile and the role row must carry the SAME organization the
+  // staff row is filed under. Omitting it left every imported account
+  // organization-less, so organization-scoped portal reads could not see them.
   const { error: profileError } = await supabase.from("profiles").insert({
     id: authUser.user.id,
     tenant_id: tenantId,
+    organization_id: organizationId,
     email,
     full_name: fullName,
     gender,
@@ -645,6 +663,7 @@ async function importStaff(
   const { error: roleError } = await supabase.from("user_roles").insert({
     user_id: authUser.user.id,
     tenant_id: tenantId,
+    organization_id: organizationId,
     role: targetRole,
   });
   if (roleError) {
@@ -744,13 +763,13 @@ async function importParent(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
-  callerRole: string | null | undefined,
+  callerRoleRows: ReadonlyArray<CallerRoleRow>,
   accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): parents sit at the lowest creatable tier, but we
   // still verify the caller has the authority to provision accounts at all
   // (fails closed for non-management callers who somehow reach this path).
-  const roleGate = canInviteRole(callerRole, "parent");
+  const roleGate = canAnyRoleInvite(callerRoleRows, "parent", false);
   if (!roleGate.ok) {
     throw new Error(
       roleGate.reason || "Not permitted to create parent accounts",

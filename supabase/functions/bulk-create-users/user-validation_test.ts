@@ -86,7 +86,12 @@ Deno.test("the complete batch is normalized before auth and unexpected failures 
   assert(validationAt >= 0 && validationAt < authAt);
   assert(source.includes("for (const userRecord of validatedUsers.valid)"));
   assert(source.includes("if (provisioned)"));
+  // F1142: the catch-all still compensates the whole `provisioned` set, now
+  // through the wrapper that removes the FK-blocking students row before the
+  // shared helper's auth gate (see student-rollback.ts).
   assert(
-    source.includes("await rollbackProvisionedUser(supabase, provisioned)"),
+    source.includes(
+      "await rollbackProvisionedUserWithStudent(supabase, provisioned)",
+    ),
   );
 });

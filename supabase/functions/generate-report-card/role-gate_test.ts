@@ -52,15 +52,21 @@ Deno.test("role gate: resolves roles from the canonical user_roles table", async
   );
 });
 
-Deno.test("role gate: privilege check uses anyRolePrivileged over the roles array", async () => {
+Deno.test("role gate: privilege check uses the report-card capability over the roles array", async () => {
   const src = await readSource();
   assert(
-    /if\s*\(\s*!anyRolePrivileged\(\s*callerRoles\s*\)\s*\)/.test(src),
-    "the authZ gate must branch on !anyRolePrivileged(callerRoles)",
+    /if\s*\(\s*!hasReportCardStaffAccess\(\s*callerRoles\s*\)\s*\)/.test(src),
+    "the authZ gate must branch on !hasReportCardStaffAccess(callerRoles)",
   );
   // The dead single-role helper must no longer drive the gate.
   assert(
     !/isReportPrivileged\(\s*callerRole\s*\)/.test(src),
     "must not gate on the dead isReportPrivileged(callerRole) single-role path",
+  );
+  // REGRESSION (F1176): invitation RANK must no longer decide academic-record
+  // access — that admitted bursar/finance/university_bursar/vendor.
+  assert(
+    !/anyRolePrivileged/.test(src),
+    "the invitation-rank predicate must not gate report-card access",
   );
 });

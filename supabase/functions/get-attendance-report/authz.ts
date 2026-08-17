@@ -15,9 +15,25 @@
 // Supabase client) so the runtime and its regression test share one source of
 // truth, and it FAILS CLOSED when the role query errored.
 
+// SECOND BUG (R-edge HIGH cross-organization read): the tier gate below decides
+// from the role STRING alone, but `user_roles` rows are organization-scoped
+// (`user_roles.organization_id`, written by onboarding invitation acceptance for
+// every school role). A tenant can hold many organizations (`tenants.max_schools`,
+// parent/child organizations), and `classes.organization_id` says which school a
+// class belongs to. Because the section lookup only checked `tenant_id`, an
+// organization-A principal could POST an organization-B `class_section_id` from
+// the same tenant and read that school's roster names and per-student attendance.
+// `hasOrganizationScopedAttendanceAccess` closes that: a role row bound to an
+// organization authorizes ONLY that organization; a row with a NULL
+// organization_id is explicitly tenant-wide and keeps working as before.
+
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
 
-export type CallerRoleRow = { role: string | null | undefined };
+export type CallerRoleRow = {
+  role: string | null | undefined;
+  /** NULL/absent = explicitly tenant-wide; otherwise the only org it authorizes. */
+  organization_id?: string | null;
+};
 
 /**
  * Decide whether a caller may read class attendance reports.
@@ -38,4 +54,65 @@ export function hasAttendanceReportPrivilege(
   if (queryErrored) return false;
   if (!roles || roles.length === 0) return false;
   return roles.some((r) => isReportPrivileged(r.role));
+}
+
+/** A `class_sections` row with its parent class embedded (to-one embeds are
+ * typed as arrays by PostgREST but arrive as an object at runtime). */
+export type SectionOrganizationRow = {
+  class_id?: string | null;
+  classes?:
+    | { organization_id?: string | null; tenant_id?: string | null }
+    | Array<{ organization_id?: string | null; tenant_id?: string | null }>
+    | null;
+};
+
+/**
+ * Resolve which organization (school) a class section belongs to.
+ *
+ * `class_sections` has no `organization_id` of its own — ownership lives on the
+ * parent `classes` row. The parent is reached through a client-supplied
+ * `class_id`, so its `tenant_id` is re-checked here: an organization is only
+ * accepted from a parent class in the caller's own tenant. Returns null when the
+ * organization cannot be established (no parent class, cross-tenant parent, or a
+ * missing column), which the gate below treats as "not proven" — never as "any".
+ */
+export function resolveSectionOrganizationId(
+  section: SectionOrganizationRow | null | undefined,
+  tenantId: string,
+): string | null {
+  if (!section) return null;
+  const parent = Array.isArray(section.classes)
+    ? section.classes[0]
+    : section.classes;
+  if (!parent) return null;
+  if (parent.tenant_id != null && parent.tenant_id !== tenantId) return null;
+  return typeof parent.organization_id === "string" &&
+      parent.organization_id.length > 0
+    ? parent.organization_id
+    : null;
+}
+
+/**
+ * Decide whether the caller's role set authorizes THIS class section's
+ * organization. Fails closed:
+ *
+ *   - role row with organization_id === section's organization -> allowed
+ *   - role row with organization_id === null (tenant-wide)     -> allowed
+ *   - role row bound to a DIFFERENT organization               -> denied
+ *   - section organization unresolved + only org-bound roles   -> denied
+ *   - non-report-privileged roles never count, whatever their organization
+ */
+export function hasOrganizationScopedAttendanceAccess(
+  roles: ReadonlyArray<CallerRoleRow> | null | undefined,
+  sectionOrganizationId: string | null,
+): boolean {
+  if (!roles || roles.length === 0) return false;
+  return roles.some((r) => {
+    if (!isReportPrivileged(r.role)) return false;
+    // An explicitly tenant-wide role row (no organization binding) keeps its
+    // existing tenant-wide reach.
+    if (r.organization_id == null) return true;
+    return sectionOrganizationId != null &&
+      r.organization_id === sectionOrganizationId;
+  });
 }

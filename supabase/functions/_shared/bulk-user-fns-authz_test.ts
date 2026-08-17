@@ -62,11 +62,21 @@ for (const fn of ROLE_GATED_FNS) {
     );
   });
 
-  Deno.test(`R7: ${fn} actually invokes canInviteRole on the caller's role`, async () => {
+  Deno.test(`R7: ${fn} gates on EVERY role the caller holds`, async () => {
     const src = await read(fn);
+    // Must evaluate the caller's full role set. Collapsing to one role broke
+    // real users: the gate is a capability set, not a monotone function of
+    // hierarchy level, so an admin who also held games_master was judged as the
+    // sports role and hard-403'd, and a same-level tie made the verdict depend
+    // on PostgREST row order.
     assert(
-      /canInviteRole\(\s*(?:profile\.role|callerRole)\b/.test(src),
-      `${fn} must call canInviteRole(profile.role|callerRole, target)`,
+      /canAnyRoleInvite\(\s*(?:callerRoles|callerRoleRows)\b/.test(src),
+      `${fn} must call canAnyRoleInvite(callerRoles|callerRoleRows, target) so a permitting role wins`,
+    );
+    // And must NOT reduce the role rows back down to a single winner.
+    assert(
+      !/reduce<string \| null>/.test(src),
+      `${fn} must not collapse the caller's roles to one before gating`,
     );
   });
 }

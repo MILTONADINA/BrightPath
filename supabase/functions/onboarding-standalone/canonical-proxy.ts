@@ -18,12 +18,28 @@ export interface StandaloneOnboardingRequest {
   address?: string;
 }
 
-type CountryPreset = { currency: string; timezone: string };
+export type CountryPreset = { currency: string; timezone: string };
 
 // Mirrors 20260405000001_seed_all_african_country_presets.sql. The canonical
 // backend verifies the preset again; this mapping supplies its required DTO
 // fields without silently defaulting every non-Kenyan school to KES/Nairobi.
-const COUNTRY_PRESETS: Record<string, CountryPreset> = {
+//
+// F1207 — CURRENT ISO 4217 codes only. `currency` here becomes the canonical
+// `tenants.currency` (organization-init passes dto.currency straight into the
+// signup RPC), so a withdrawn code mislabels every amount the tenant ever
+// records — and payment providers reject the obsolete code outright:
+//   * SL: SLL was moved to the ISO historical list (amendments 171/172) and
+//     replaced by SLE at 1 SLE = 1,000 SLL. Emitting SLL understates every
+//     Sierra Leonean amount by a 1,000:1 redenomination.
+//   * ZW: ZWL expired 2024-08-31 (amendment 177), replaced by ZWG at
+//     1 ZWG = 2,498.7242 ZWL.
+// Both SLE and ZWG are ordinary two-decimal currencies for Stripe (see
+// _shared/stripe-amount.ts — neither appears in the zero-decimal, three-decimal
+// or whole-only sets), so this changes the currency IDENTITY only, never an
+// amount exponent. The seeded backend `country_presets` rows and the portal
+// pickers still carry the stale codes; they are owned elsewhere and must be
+// migrated with an explicit denomination conversion, never a relabel.
+export const COUNTRY_PRESETS: Record<string, CountryPreset> = {
   DZ: { currency: "DZD", timezone: "Africa/Algiers" },
   EG: { currency: "EGP", timezone: "Africa/Cairo" },
   LY: { currency: "LYD", timezone: "Africa/Tripoli" },
@@ -44,7 +60,7 @@ const COUNTRY_PRESETS: Record<string, CountryPreset> = {
   NE: { currency: "XOF", timezone: "Africa/Niamey" },
   NG: { currency: "NGN", timezone: "Africa/Lagos" },
   SN: { currency: "XOF", timezone: "Africa/Dakar" },
-  SL: { currency: "SLL", timezone: "Africa/Freetown" },
+  SL: { currency: "SLE", timezone: "Africa/Freetown" },
   TG: { currency: "XOF", timezone: "Africa/Lome" },
   BI: { currency: "BIF", timezone: "Africa/Bujumbura" },
   KM: { currency: "KMF", timezone: "Indian/Comoro" },
@@ -77,7 +93,7 @@ const COUNTRY_PRESETS: Record<string, CountryPreset> = {
   NA: { currency: "NAD", timezone: "Africa/Windhoek" },
   ZA: { currency: "ZAR", timezone: "Africa/Johannesburg" },
   ZM: { currency: "ZMW", timezone: "Africa/Lusaka" },
-  ZW: { currency: "ZWL", timezone: "Africa/Harare" },
+  ZW: { currency: "ZWG", timezone: "Africa/Harare" },
 };
 
 const DEFAULT_CURRICULA: Record<string, string> = {

@@ -10,11 +10,9 @@
  */
 
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import {
-  createClient,
-  SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
+import { resolveInboundTenant } from "./tenant-resolution.ts";
 import { buildIncomingLogRow } from "./incoming-log.ts";
 import {
   classifyInboundInsert,
@@ -213,11 +211,25 @@ serve(async (req) => {
               // here: its recipient_id is a NOT-NULL FK to public_users, but an
               // inbound message arrives from an arbitrary external phone that has
               // no user identity. R32-07.
-              const tenantId = await findTenantByPhoneNumberId(
+              // The tenant is resolved as a three-way disposition: a failed or
+              // AMBIGUOUS lookup must never be answered from the stale legacy
+              // JSONB mapping, which would file this sender's phone number and
+              // message body under the wrong tenant and ack Meta with 200.
+              const resolution = await resolveInboundTenant(
                 supabase,
                 value.metadata.phone_number_id,
               );
-              if (tenantId === null) {
+              if (resolution.disposition === "error") {
+                console.error(
+                  `[WhatsApp Webhook] Cannot attribute inbound message ` +
+                    `${message.id} for phone_number_id ` +
+                    `${value.metadata.phone_number_id}: ${resolution.reason}; ` +
+                    `NOT persisting — signaling retry`,
+                );
+                webhookPersistFailed = true;
+                continue;
+              }
+              if (resolution.disposition === "no_match") {
                 // No tenant matched this WhatsApp business number. tenant_id is
                 // NOT NULL, so we cannot persist an unattributed row here. Flag
                 // for a 5xx so Meta redelivers instead of the message being
@@ -232,6 +244,7 @@ serve(async (req) => {
                 webhookPersistFailed = true;
                 continue;
               }
+              const tenantId = resolution.tenantId;
               // R63/R97: dedup on the WhatsApp wamid. Keep the checked lookup
               // for rows written before deterministic ids were introduced; a
               // lookup error must fail closed so Meta retries. The insert also
@@ -307,60 +320,6 @@ serve(async (req) => {
   }
 });
 
-/** Reduce a value to bare digits so formatting variants (spaces, dashes, a
- * leading '+') compare equal. Used only for the legacy JSONB fallback. */
-function normalizePhone(phone: unknown): string {
-  return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
-}
-
-/**
- * Find the owning tenant for an inbound WhatsApp message by Meta's
- * `phone_number_id` — the opaque business-number id echoed in
- * `value.metadata.phone_number_id`.
- *
- * The authoritative source is the `whatsapp_settings` table: both the backend
- * (settings-comms.service) and the `store-integration-credentials` edge
- * function persist a tenant's `phone_number_id` there. This is the exact key
- * Meta sends, so it is the primary (indexed, exact) match. Keying off
- * `tenants.settings.whatsapp.phone_number` — as the previous code did — matched
- * a field NO writer ever sets, so every inbound message failed to resolve a
- * tenant and triggered a 503 redelivery storm.
- */
-async function findTenantByPhoneNumberId(
-  supabase: SupabaseClient,
-  phoneNumberId: string,
-): Promise<string | null> {
-  if (!phoneNumberId) return null;
-
-  // Primary: the table both sides actually write.
-  const primary = await supabase
-    .from("whatsapp_settings")
-    .select("tenant_id")
-    .eq("phone_number_id", phoneNumberId)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (primary.data?.tenant_id) return primary.data.tenant_id;
-
-  // Secondary fallback: some tenants held the id in the legacy
-  // tenants.settings.whatsapp.phone_number_id JSONB path (still read by
-  // send-whatsapp). Compare normalized digits so formatting variants resolve.
-  const target = normalizePhone(phoneNumberId);
-  if (target) {
-    const { data: candidates } = await supabase
-      .from("tenants")
-      .select("id, settings")
-      .contains("settings", { whatsapp: {} });
-    for (const t of candidates ?? []) {
-      const stored = normalizePhone(
-        (t.settings as { whatsapp?: { phone_number_id?: unknown } })?.whatsapp
-          ?.phone_number_id,
-      );
-      if (stored && stored === target) return t.id;
-    }
-  }
-
-  console.warn(
-    `[WhatsApp Webhook] No tenant found for phone_number_id: ${phoneNumberId}`,
-  );
-  return null;
-}
+// Inbound-tenant resolution lives in ./tenant-resolution.ts (resolveInboundTenant)
+// so the match / no_match / error disposition is unit-testable without booting
+// this server module.

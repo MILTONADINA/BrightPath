@@ -10,6 +10,11 @@ import {
   requireSubmissionArchiveFile,
   SubmissionArchiveDownloadError,
 } from "./archive-download.ts";
+import {
+  collectSubmissionArchiveInput,
+  type SubmissionArchiveInput,
+  submissionStudentLabel,
+} from "./submission-collect.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -102,30 +107,21 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get all submissions with files
-    const { data: submissions, error: submissionsError } = await supabase
-      .from("assignment_submissions")
-      .select(
-        `
-        id,
-        status,
-        submission_text,
-        submitted_at,
-        student:students(
-          admission_number,
-          profile:profiles(full_name)
-        ),
-        files:submission_files(
-          id,
-          file_name,
-          file_path
-        )
-      `,
-      )
-      .eq("assignment_id", assignment_id)
-      .in("status", ["submitted", "late", "graded", "returned"]);
-
-    if (submissionsError) {
+    // Get all submissions with files.
+    // Tenant-scoped + fully paginated (see submission-collect.ts): the archive
+    // must never contain a planted cross-tenant submission/file (F1161) and must
+    // never report HTTP 200 for a set truncated at PostgREST's max_rows (F1162).
+    let archiveInput: SubmissionArchiveInput;
+    try {
+      archiveInput = await collectSubmissionArchiveInput(supabase, {
+        tenantId: caller.tenantId,
+        assignmentId: assignment_id,
+      });
+    } catch (submissionsError) {
+      console.error(
+        "download-submissions: submission collection failed",
+        submissionsError,
+      );
       return new Response(
         JSON.stringify({ error: "Failed to fetch submissions" }),
         {
@@ -137,8 +133,9 @@ serve(async (req: Request) => {
         },
       );
     }
+    const submissions = archiveInput.submissions;
 
-    if (!submissions || submissions.length === 0) {
+    if (submissions.length === 0) {
       return new Response(JSON.stringify({ error: "No submissions found" }), {
         status: 404,
         headers: {
@@ -152,20 +149,12 @@ serve(async (req: Request) => {
     const zip = new JSZip();
     const assignmentFolder = zip.folder(sanitizeFileName(assignment.title));
 
-    interface SubmissionStudent {
-      profile?: { full_name?: string } | null;
-      admission_number?: string;
-    }
-    interface SubmissionFile {
-      id: string;
-      file_name: string;
-      file_path: string;
-    }
-
     for (const submission of submissions) {
-      const student = submission.student as SubmissionStudent | null;
-      const studentName = student?.profile?.full_name || "Unknown";
-      const admissionNo = student?.admission_number || "N/A";
+      const student = submission.student_id
+        ? archiveInput.students.get(submission.student_id)
+        : undefined;
+      const { name: studentName, admissionNumber: admissionNo } =
+        submissionStudentLabel(student);
       const folderName = sanitizeFileName(`${studentName}_${admissionNo}`);
       const studentFolder = assignmentFolder!.folder(folderName);
 
@@ -184,7 +173,7 @@ serve(async (req: Request) => {
       studentFolder!.file("_metadata.json", JSON.stringify(metadata, null, 2));
 
       // Download and add actual files
-      const files = (submission.files as SubmissionFile[] | null) || [];
+      const files = archiveInput.filesBySubmission.get(submission.id) ?? [];
       for (const file of files) {
         if (file.file_path) {
           const download = await supabase

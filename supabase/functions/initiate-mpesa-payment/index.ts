@@ -15,6 +15,10 @@ import {
 import { resolveMpesaCallbackUrl } from "./callback-url.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
+import {
+  reservationRevalidationFailure,
+  revalidateReservedOutstanding,
+} from "./outstanding-revalidation.ts";
 // Centralized CORS allowlist (../_shared/cors.ts) — includes the deployed
 // portal origin https://bright-path-ten.vercel.app. A local hardcoded list
 // here previously fell back to http://localhost:5173, which broke the owner
@@ -340,6 +344,46 @@ serve(async (req: Request) => {
         context,
       );
     };
+
+    // Close the settle-between-read-and-reserve window BEFORE any Daraja call.
+    // invoice/status and the completed coverage above were read outside the
+    // per-invoice lock, so a webhook settlement committing in between frees the
+    // 'pending'-scoped slot and leaves `amount` stale — this reservation would
+    // otherwise dispatch a second live STK push for money already collected.
+    // The completed-payments filter MUST mirror the pre-read above so the two
+    // sums are comparable.
+    const revalidation = await revalidateReservedOutstanding({
+      expectedOutstanding: amount,
+      isSupportedCurrency: isMpesaSupportedCurrency,
+      readInvoice: () =>
+        supabase
+          .from("subscription_invoices")
+          .select("total_amount, currency, status")
+          .eq("id", invoice_id)
+          .eq("tenant_id", userTenantId ?? "")
+          .maybeSingle(),
+      readCompletedPayments: () =>
+        supabase
+          .from("subscription_payments")
+          .select("amount")
+          .eq("invoice_id", invoice_id)
+          .eq("status", "completed"),
+    });
+    if (revalidation.outcome !== "unchanged") {
+      console.error(
+        "[initiate-mpesa-payment] reservation revalidation aborted dispatch:",
+        revalidation.outcome,
+        revalidation.reason,
+      );
+      await retireDefiniteFailure(
+        `M-Pesa reservation revalidation (${revalidation.outcome})`,
+      );
+      const failure = reservationRevalidationFailure(revalidation);
+      return new Response(JSON.stringify(failure.body), {
+        status: failure.status,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
 
     // Production mode - call Daraja API
     const baseUrl = environment === "production"

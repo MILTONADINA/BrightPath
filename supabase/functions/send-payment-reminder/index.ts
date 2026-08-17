@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
 import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
+import { authorizeReminderCaller } from "./caller-authorization.ts";
 
 interface ReminderRequest {
   invoice_id: string;
@@ -43,67 +44,66 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // --- Verify JWT and extract user's tenant_id ---
+    // --- Verify JWT, then gate on profile status, SESSION REVOCATION and role.
+    // F1222: `supabase.auth.getUser()` proves the token is unexpired and
+    // correctly signed — it says NOTHING about whether the session behind it was
+    // signed out. "Sign out everywhere", staff offboarding, de-provisioning and
+    // the lockout path all write terminal `user_sessions` rows, and the Nest
+    // strategy refuses those tokens; this edge URL bypasses Nest entirely, so a
+    // revoked finance token kept dispatching billable reminders (and writing
+    // fee_reminder_logs delivery rows) until it expired. authorizeReminderCaller
+    // performs the whole decision — identity, profile status, tenant, session
+    // revocation, then the FIN_ROLES gate — before ANY invoice read or provider
+    // invocation, and fails closed (503) when a check cannot be evaluated. ---
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
+    const authz = await authorizeReminderCaller({
+      token,
+      getUser: async (bearer: string) => {
+        const { data, error } = await supabase.auth.getUser(bearer);
+        return {
+          data: { user: data?.user ? { id: data.user.id } : null },
+          error,
+        };
+      },
+      // The profiles table has NO `role` column — the canonical role source is
+      // `user_roles` (mirrors the sibling bulk-import-execute function).
+      // Selecting profiles.role errors in PostgREST (42703) and would 403 EVERY
+      // legitimate caller, leaving this function permanently dead.
+      fetchProfile: async (userId: string) => {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('tenant_id, status')
+          .eq('id', userId)
+          .maybeSingle();
+        return { data, error };
+      },
+      fetchSessions: async (userId: string, sessionTokens: string[]) => {
+        const { data, error } = await supabase
+          .from('user_sessions')
+          .select('session_token, is_active, ended_at')
+          .eq('user_id', userId)
+          .in('session_token', sessionTokens);
+        return { data, error };
+      },
+      fetchRoles: async (userId: string, tenantId: string) => {
+        const { data, error } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('tenant_id', tenantId);
+        return { data, error };
+      },
+    });
+    if (!authz.ok) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
+        JSON.stringify({ error: authz.error }),
         {
-          status: 401,
+          status: authz.status,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
-
-    // Resolve the caller's tenant from `profiles`. The profiles table has NO
-    // `role` column — the canonical role source is `user_roles` (mirrors the
-    // sibling bulk-import-execute function). Selecting profiles.role errors in
-    // PostgREST (42703) and would 403 EVERY legitimate caller, leaving this
-    // function permanently dead, so we select tenant_id only.
-    const { data: userProfile } = await supabase
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    const userTenantId = userProfile?.tenant_id;
-    if (!userTenantId) {
-      return new Response(
-        JSON.stringify({ error: "User has no tenant association" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // --- Role gate: mirror FIN_ROLES in finance-fee-reminders.controller.ts
-    // (ADMIN/FINANCE/BURSAR). The service-role key bypasses RLS and there is no
-    // NestJS RolesGuard here, so without this check ANY authenticated tenant
-    // member (student/parent/teacher) could trigger real outbound SMS/email/
-    // WhatsApp fee reminders for any enumerable invoice_id in their tenant and
-    // fabricate fee_reminder_logs delivery records. Resolve roles from the
-    // canonical user_roles table scoped to the caller's tenant. Fail closed.
-    const { data: callerRoles } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('tenant_id', userTenantId);
-
-    const FIN_ROLES = ["admin", "finance", "bursar"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
-    if (!hasFinanceRole) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
+    const userTenantId = authz.tenantId;
 
     const body: ReminderRequest = await req.json();
     const { invoice_id, channel = "sms", custom_message } = body;
@@ -167,7 +167,7 @@ serve(async (req: Request) => {
         'invoice tenant:',
         invoice.tenant_id,
         'user:',
-        user.id
+        authz.userId
       );
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,

@@ -104,6 +104,75 @@ Deno.test("import audit write targets the real audit_logs table", () => {
   );
 });
 
+// ---- F1147: organization scope is caller-authorized, never guessed ---------
+// Behavioural coverage lives in organization-scope_test.ts. These assertions
+// exist so a revert of the CALL SITE (restoring the created_at/limit(1) pick)
+// cannot pass while the resolver module sits unused.
+
+Deno.test("F1147: the import resolves its organization through the authorized resolver", () => {
+  assert(
+    src.includes('from "./organization-scope.ts"') &&
+      /await resolveImportOrganization\(\s*supabase/.test(src),
+    "index.ts must resolve the target organization via resolveImportOrganization",
+  );
+  assert(
+    /requestedOrganizationId:\s*readRequestedOrganizationId\(body\)/.test(src),
+    "the caller's requested organizationId must be read from the request envelope",
+  );
+});
+
+Deno.test("F1147: no organization is chosen by creation order any more", () => {
+  const orgQuery = src.indexOf('.from("organizations")');
+  if (orgQuery >= 0) {
+    const block = src.slice(orgQuery, orgQuery + 400);
+    assertFalse(
+      /order\(\s*["']created_at["']/.test(block),
+      "the organization must never be picked by created_at order",
+    );
+    assertFalse(
+      /\.limit\(1\)/.test(block),
+      "the organization must never be an arbitrary limit(1) pick",
+    );
+  }
+  assertFalse(
+    src.includes("resolveOrganizationId("),
+    "the oldest-organization resolver must be gone",
+  );
+});
+
+Deno.test("F1147: the caller's organization scope is actually selected", () => {
+  const rolesSelect = src.match(
+    /\.from\("user_roles"\)\s*\.select\(([^)]*)\)/,
+  );
+  assert(rolesSelect, "the caller-role query must exist");
+  assert(
+    rolesSelect[1].includes("organization_id"),
+    "the caller-role query must select organization_id (their org scope)",
+  );
+});
+
+Deno.test("F1147: imported staff profile + role carry the resolved organization", () => {
+  const profileIdx = importStaffSrc.search(
+    /\.from\("profiles"\)\s*\.insert\(/,
+  );
+  const roleIdx = importStaffSrc.search(
+    /\.from\("user_roles"\)\s*\.insert\(/,
+  );
+  assert(profileIdx >= 0 && roleIdx >= 0, "both inserts must exist");
+  for (
+    const [name, idx] of [["profiles", profileIdx], [
+      "user_roles",
+      roleIdx,
+    ]] as const
+  ) {
+    const block = importStaffSrc.slice(idx, idx + 320);
+    assert(
+      /organization_id:\s*organizationId/.test(block),
+      `the ${name} insert must stamp the resolved organization_id`,
+    );
+  }
+});
+
 Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
   const idx = src.search(/\.from\("audit_logs"\)\s*\.insert\(/);
   assert(idx >= 0, "audit_logs insert must exist");

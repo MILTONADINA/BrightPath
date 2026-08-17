@@ -6,14 +6,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
+import { canAnyRoleInvite } from "../_shared/invitation-authz.ts";
 import {
   batchTooLargeMessage,
   MAX_BULK_ACCOUNTS,
 } from "../_shared/batch-limits.ts";
-import {
-  type ProvisionedUserResources,
-  rollbackProvisionedUser,
-} from "../_shared/provisioning-rollback.ts";
+import { type ProvisionedUserResources } from "../_shared/provisioning-rollback.ts";
+// F1142: every compensation goes through this wrapper, never
+// rollbackProvisionedUser directly. The shared helper deletes the Auth identity
+// first, and `students.profile_id -> profiles.id ON DELETE NO ACTION` makes
+// Postgres reject that cascade while an admitted-student row exists, so the
+// student row must come out before the auth gate.
+import { rollbackProvisionedUserWithStudent } from "./student-rollback.ts";
 import { validateBulkUserBatch } from "./user-validation.ts";
 
 interface BulkCreateRequest {
@@ -118,21 +122,20 @@ serve(async (req: Request) => {
       );
     }
 
-    // Pick the caller's highest-authority role (lowest hierarchy level) so the
-    // strongest privilege they hold governs what they may grant.
-    const callerRole = callerRoles.reduce<string | null>((best, current) => {
-      const role = typeof current.role === "string" ? current.role : null;
-      if (!role) return best;
-      if (best === null) return role;
-      return getRoleLevel(role) < getRoleLevel(best) ? role : best;
-    }, null);
+    // Do NOT collapse the caller's roles to one. The gate is a CAPABILITY set,
+    // not a monotone function of hierarchy level, so picking the numerically
+    // strongest role can hide the role that actually carries the capability:
+    // a tenant admin who also holds games_master/senior_master/discipline_master
+    // (routine in a school) would be judged as the sports role and denied, and a
+    // tie at the same level made the outcome depend on PostgREST row order.
+    // canAnyRoleInvite evaluates EVERY held role and lets the permitting one win.
 
     // Gate the caller's authority before any privileged work. Only
     // management-tier-or-above accounts may bulk-create users at all; end users
     // (parent/student) and weaker support staff are denied outright. We probe
     // the lowest-authority creatable role (student) against the caller — if they
     // cannot even grant that, they cannot use this endpoint.
-    const baselineGate = canInviteRole(callerRole, "student");
+    const baselineGate = canAnyRoleInvite(callerRoles, "student", false);
     if (!baselineGate.ok) {
       return new Response(
         JSON.stringify({ error: "Insufficient privilege to create users" }),
@@ -207,7 +210,7 @@ serve(async (req: Request) => {
         // authority is <= their own. This blocks a same-tenant vertical
         // escalation where an admin tries to create an owner, or an unknown
         // target role slips through. Fails closed per canInviteRole.
-        const roleGate = canInviteRole(callerRole, userRecord.role);
+        const roleGate = canAnyRoleInvite(callerRoles, userRecord.role, false);
         if (!roleGate.ok) {
           results.errors.push({
             email: userRecord.email,
@@ -283,7 +286,7 @@ serve(async (req: Request) => {
             `Profile creation failed for ${userRecord.email}:`,
             profileInsertError.message,
           );
-          await rollbackProvisionedUser(supabase, {
+          await rollbackProvisionedUserWithStudent(supabase, {
             userId: authData.user.id,
             tenantId: profile.tenant_id,
           });
@@ -309,7 +312,7 @@ serve(async (req: Request) => {
             `Role assignment failed for ${userRecord.email}:`,
             roleError.message,
           );
-          await rollbackProvisionedUser(supabase, {
+          await rollbackProvisionedUserWithStudent(supabase, {
             userId: authData.user.id,
             tenantId: profile.tenant_id,
             profile: true,
@@ -354,7 +357,7 @@ serve(async (req: Request) => {
           }
 
           if (validationError) {
-            await rollbackProvisionedUser(supabase, {
+            await rollbackProvisionedUserWithStudent(supabase, {
               userId: authData.user.id,
               tenantId: profile.tenant_id,
               role: true,
@@ -387,7 +390,7 @@ serve(async (req: Request) => {
               `Student record creation failed for ${userRecord.email}:`,
               studentError.message,
             );
-            await rollbackProvisionedUser(supabase, {
+            await rollbackProvisionedUserWithStudent(supabase, {
               userId: authData.user.id,
               tenantId: profile.tenant_id,
               role: true,
@@ -420,7 +423,7 @@ serve(async (req: Request) => {
               serviceKey: supabaseServiceKey,
             },
             () =>
-              rollbackProvisionedUser(supabase, {
+              rollbackProvisionedUserWithStudent(supabase, {
                 userId: authData.user.id,
                 tenantId: profile.tenant_id,
                 student: studentCreated,
@@ -445,7 +448,7 @@ serve(async (req: Request) => {
       } catch (error: unknown) {
         console.error(`Failed to create user ${userRecord.email}:`, error);
         if (provisioned) {
-          await rollbackProvisionedUser(supabase, provisioned);
+          await rollbackProvisionedUserWithStudent(supabase, provisioned);
         }
         results.errors.push({
           email: userRecord.email || "unknown",

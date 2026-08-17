@@ -8,6 +8,10 @@ import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
+import {
+  reservationRevalidationFailure,
+  revalidateReservedOutstanding,
+} from "../initiate-mpesa-payment/outstanding-revalidation.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
@@ -324,6 +328,49 @@ serve(async (req: Request) => {
         context,
       );
     };
+
+    // Close the settle-between-read-and-reserve window BEFORE contacting Airtel.
+    // invoice/status and the completed coverage above were read outside the
+    // per-invoice lock, so a webhook settlement committing in between frees the
+    // 'pending'-scoped slot and leaves `amount` stale — this reservation would
+    // otherwise dispatch a second live collection for money already collected.
+    // The completed-payments filter MUST mirror the pre-read above so the two
+    // sums are comparable.
+    const revalidation = await revalidateReservedOutstanding({
+      expectedOutstanding: amount,
+      isSupportedCurrency: isAirtelSupportedCurrency,
+      readInvoice: () =>
+        supabase
+          .from("subscription_invoices")
+          .select("total_amount, currency, status")
+          .eq("id", invoice_id)
+          .eq("tenant_id", userTenantId ?? "")
+          .maybeSingle(),
+      readCompletedPayments: () =>
+        supabase
+          .from("subscription_payments")
+          .select("amount")
+          .eq("invoice_id", invoice_id)
+          .eq("status", "completed"),
+    });
+    if (revalidation.outcome !== "unchanged") {
+      console.error(
+        "[initiate-airtel-payment] reservation revalidation aborted dispatch:",
+        revalidation.outcome,
+        revalidation.reason,
+      );
+      await retireDefiniteFailure(
+        `Airtel reservation revalidation (${revalidation.outcome})`,
+      );
+      const failure = reservationRevalidationFailure(revalidation);
+      return new Response(JSON.stringify(failure.body), {
+        status: failure.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
 
     // Production: Get access token
     const baseUrl = environment === "production"

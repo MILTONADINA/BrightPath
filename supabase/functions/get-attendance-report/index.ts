@@ -4,7 +4,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { hasAttendanceReportPrivilege } from "./authz.ts";
+import {
+  hasAttendanceReportPrivilege,
+  hasOrganizationScopedAttendanceAccess,
+  resolveSectionOrganizationId,
+} from "./authz.ts";
 
 interface AttendanceReportDependencies {
   createClient: typeof createClient;
@@ -62,9 +66,14 @@ export function createAttendanceReportHandler(
       // Unknown roles / query errors -> denied. Mirrors the bulk-create-users gate.
       // FOLLOWUP: scope teachers to only the sections they teach (class_teacher_id /
       // timetable assignment) rather than the whole tenant once privileged.
+      //
+      // `organization_id` is selected too: role rows are organization-scoped, and
+      // the second gate below (after the section's owning organization is known)
+      // stops an organization-A principal from reading organization B's roster
+      // inside the same multi-school tenant.
       const { data: callerRoles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("role")
+        .select("role, organization_id")
         .eq("user_id", caller.userId)
         .eq("tenant_id", tenantId);
 
@@ -108,9 +117,11 @@ export function createAttendanceReportHandler(
 
       // 0. Authorize: the requested class section MUST belong to the caller's tenant.
       //    404 (not 403) so we never leak the existence of another tenant's section.
+      //    The parent class is embedded to learn the OWNING ORGANIZATION (school):
+      //    class_sections has no organization_id, classes does.
       const { data: section, error: sectionError } = await supabase
         .from("class_sections")
-        .select("id, class_id")
+        .select("id, class_id, classes(organization_id, tenant_id)")
         .eq("id", classSectionId)
         .eq("tenant_id", tenantId)
         .maybeSingle();
@@ -126,6 +137,38 @@ export function createAttendanceReportHandler(
               "Content-Type": "application/json",
             },
             status: 404,
+          },
+        );
+      }
+
+      // SECURITY (R-edge HIGH cross-organization read): tenant membership plus a
+      // management-tier role is NOT enough in a multi-school tenant. A role row
+      // bound to organization A must not read organization B's roster + attendance.
+      // Only an explicitly tenant-wide role row (organization_id NULL) keeps
+      // tenant-wide reach; an org-bound row must match the section's organization,
+      // which is re-derived from the parent class rather than trusted from input.
+      const sectionOrganizationId = resolveSectionOrganizationId(
+        section,
+        tenantId,
+      );
+      if (
+        !hasOrganizationScopedAttendanceAccess(
+          callerRoles,
+          sectionOrganizationId,
+        )
+      ) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error:
+              "Insufficient privilege to read this class section's attendance report",
+          }),
+          {
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+            status: 403,
           },
         );
       }

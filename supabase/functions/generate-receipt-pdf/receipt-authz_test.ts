@@ -1,37 +1,203 @@
-// Regression test for the generate-receipt-pdf dead-ui bug (HIGH): the gate used
-// to read a NON-EXISTENT `profiles.role` column, so callerRole was always null
-// and EVERY caller (incl. admin/principal/owner/finance/bursar) was treated as
-// non-privileged → privileged finance staff failed the ownership branch and got
-// a 404 for every receipt. The fix resolves roles from the user_roles table (an
-// array of {role}). This test pins the corrected gate behavior.
+// Regression tests for the generate-receipt-pdf authZ gate.
 //
-// Run: deno test supabase/functions/generate-receipt-pdf/receipt-authz_test.ts
+// 1. dead-ui HIGH: the gate used to read a NON-EXISTENT `profiles.role` column,
+//    so callerRole was always null and EVERY caller (incl.
+//    admin/principal/owner/finance/bursar) was treated as non-privileged →
+//    privileged finance staff failed the ownership branch and got a 404 for
+//    every receipt. Roles now come from the user_roles table (array of {role}).
+// 2. F1171 HIGH (report-role receipt bypass): the gate then also passed
+//    `anyRolePrivileged(roles)` — the REPORT gate, which admits every role at
+//    level <= MAX_INVITER_LEVEL (35): hod (30), exam_officer (35), professor
+//    (35), dean (20), department_chair (28), program_coordinator (30),
+//    games_master (32), discipline_master (32) … A receipt discloses another
+//    family's student name, admission number, amount, reference, date and
+//    status, and the canonical backend predicate
+//    (backend/src/financial/financial-child-scope.helper.ts
+//    FINANCIAL_STAFF_ROLES) deliberately excludes hod/teacher. Receipt
+//    privilege is now the finance allowlist ALONE, alias-normalized.
+//
+// Run: deno test --no-lock --no-check --allow-all \
+//   supabase/functions/generate-receipt-pdf/receipt-authz_test.ts
 import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { FINANCE_ALLOWLIST, isReceiptPrivileged } from "./receipt-authz.ts";
+import { normalizeRole } from "../_shared/invitation-roles.ts";
+
+// ---------------------------------------------------------------- preservation
 
 Deno.test("finance/management roles are receipt-privileged (the dead-ui fix)", () => {
+  assert(FINANCE_ALLOWLIST.length > 0, "allowlist must not be empty");
   for (const role of FINANCE_ALLOWLIST) {
     assert(
       isReceiptPrivileged([{ role }]),
       `${role} must be able to generate receipts`,
     );
   }
-  // exam_officer is report-privileged via the level gate even though not in the
-  // finance allowlist.
-  assert(isReceiptPrivileged([{ role: "exam_officer" }]));
 });
 
-Deno.test("passes when ANY held role is privileged", () => {
+Deno.test("finance-role ALIASES still resolve to receipt privilege", () => {
+  // Alias spellings that reach user_roles on university / legacy tenants.
+  // `university_bursar` is the university CFO title (backend ROLE_ALIASES maps
+  // it to bursar); it is the one alias the shared edge normalizer does NOT
+  // resolve, so it is the alias most likely to be demoted by a naive
+  // allowlist-only gate.
+  const aliases = [
+    "university_bursar",
+    "finance_officer",
+    "accountant",
+    "school_owner",
+    "school_admin",
+    "headmaster",
+    "headmistress",
+    "head_teacher",
+  ];
+  assert(aliases.length > 0);
+  for (const alias of aliases) {
+    assert(
+      isReceiptPrivileged([{ role: alias }]),
+      `${alias} is a finance role and must keep receipt access`,
+    );
+  }
+});
+
+Deno.test("every backend finance ALIAS keeps receipt privilege (drift guard)", () => {
+  const src = Deno.readTextFileSync(
+    new URL("../../../backend/src/auth/app-roles.ts", import.meta.url),
+  );
+  // APP_ROLES member -> canonical role string.
+  const appRoles = new Map(
+    [...src.matchAll(/^\s{2}([A-Z_]+): '([a-z_]+)',/gm)].map((
+      m,
+    ) => [m[1], m[2]]),
+  );
+  assert(appRoles.size > 20, `parsed too few APP_ROLES: ${appRoles.size}`);
+
+  const aliasBlock = src.match(
+    /export const ROLE_ALIASES: Record<string, AppRole> = \{([\s\S]*?)\};/,
+  );
+  assert(aliasBlock, "backend ROLE_ALIASES must be parseable");
+  const aliasPairs = [
+    ...aliasBlock![1].matchAll(/^\s{2}([a-z_]+): APP_ROLES\.([A-Z_]+),/gm),
+  ].map(([, alias, member]) => [alias, appRoles.get(member)!] as const);
+  assert(aliasPairs.length >= 8, `parsed too few aliases: ${aliasPairs.length}`);
+
+  const financeCanonical = new Set(
+    FINANCE_ALLOWLIST.map((r) => normalizeRole(r) ?? r),
+  );
+  const financeAliases = aliasPairs.filter(([, canonical]) =>
+    financeCanonical.has(canonical)
+  );
+  assert(
+    financeAliases.length >= 5,
+    `expected several finance aliases, got ${JSON.stringify(financeAliases)}`,
+  );
+  for (const [alias, canonical] of financeAliases) {
+    assert(
+      isReceiptPrivileged([{ role: alias }]),
+      `${alias} resolves to finance role ${canonical} in the backend and must keep receipt access`,
+    );
+  }
+  // Non-finance aliases must NOT be admitted by the alias layer.
+  for (const [alias, canonical] of aliasPairs) {
+    if (financeCanonical.has(canonical)) continue;
+    assertEquals(
+      isReceiptPrivileged([{ role: alias }]),
+      false,
+      `${alias} resolves to ${canonical}, which is not finance staff`,
+    );
+  }
+});
+
+Deno.test("passes when ANY held role is a finance role", () => {
   assert(isReceiptPrivileged([{ role: "teacher" }, { role: "finance" }]));
   assert(isReceiptPrivileged([{ role: "parent" }, { role: "admin" }]));
+  assert(isReceiptPrivileged([{ role: "hod" }, { role: "bursar" }]));
+  // Casing/padding as stored by older invitation paths.
+  assert(isReceiptPrivileged([{ role: " BURSAR " }]));
+});
+
+// ------------------------------------------------------------------ regression
+
+Deno.test("F1171: report-tier roles are NOT receipt-privileged", () => {
+  // Every one of these passed the old `anyRolePrivileged(roles)` predicate
+  // (hierarchy level <= 35) and could read any family's receipt by payment id.
+  const reportTierButNotFinance = [
+    "hod",
+    "head_of_department", // alias of hod
+    "hod_tvet",
+    "exam_officer",
+    "professor",
+    "dean",
+    "associate_dean",
+    "department_chair",
+    "program_coordinator",
+    "games_master",
+    "discipline_master",
+    "industrial_liaison",
+    "attachment_coordinator",
+    "registrar",
+    "director_of_studies",
+    "senior_master",
+    "deputy_principal",
+    "deputy_academics",
+    "vice_chancellor",
+    "deputy_vice_chancellor",
+    "tvet_registrar",
+    "tvet_deputy",
+    "org_admin",
+  ];
+  assert(reportTierButNotFinance.length > 0);
+  for (const role of reportTierButNotFinance) {
+    assertEquals(
+      isReceiptPrivileged([{ role }]),
+      false,
+      `${role} has no finance mandate and must fall through to the ownership branch`,
+    );
+  }
+});
+
+Deno.test("F1171: the edge allowlist matches the canonical backend financial-staff set", () => {
+  const backendHelper = Deno.readTextFileSync(
+    new URL(
+      "../../../backend/src/financial/financial-child-scope.helper.ts",
+      import.meta.url,
+    ),
+  );
+  const block = backendHelper.match(
+    /const FINANCIAL_STAFF_ROLES = \[([\s\S]*?)\];/,
+  );
+  assert(block, "backend FINANCIAL_STAFF_ROLES must be parseable");
+  const backendRoles = [...block![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+  assert(
+    backendRoles.length >= 6,
+    `parsed too few backend roles: ${JSON.stringify(backendRoles)}`,
+  );
+
+  const canonical = (roles: string[]) =>
+    [...new Set(roles.map((r) => normalizeRole(r)))].sort().join(",");
+  assertEquals(
+    canonical(FINANCE_ALLOWLIST),
+    canonical(backendRoles),
+    "edge receipt allowlist drifted from backend FINANCIAL_STAFF_ROLES",
+  );
+  // Every backend financial-staff role keeps edge receipt privilege.
+  for (const role of backendRoles) {
+    assert(
+      isReceiptPrivileged([{ role }]),
+      `backend financial staff role ${role} must keep receipt access`,
+    );
+  }
 });
 
 Deno.test("fail-closed for end users / unknown / empty / null roles", () => {
   assertEquals(isReceiptPrivileged([{ role: "student" }]), false);
-  assertEquals(isReceiptPrivileged([{ role: "parent" }, { role: "nurse" }]), false);
+  assertEquals(
+    isReceiptPrivileged([{ role: "parent" }, { role: "nurse" }]),
+    false,
+  );
+  assertEquals(isReceiptPrivileged([{ role: "teacher" }]), false);
   assertEquals(isReceiptPrivileged([{ role: "not_a_role" }]), false);
   assertEquals(isReceiptPrivileged([{ role: null }]), false);
   assertEquals(isReceiptPrivileged([]), false);

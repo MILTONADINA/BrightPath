@@ -12,10 +12,23 @@
 // workflow had no request to process. A tenant-wide ask is now REJECTED (400)
 // and points at the canonical route; it is never recorded as a self-erasure.
 //
-// The portal's admin "Delete All Tenant Data" control (GDPRTools.tsx) still
-// invokes this function with no scope, so it still gets a SELF erasure — that
-// control must be removed or re-pointed at the canonical tenant route. This
-// function can only refuse to lie about a scope it cannot honour.
+// The rejection above was UNREACHABLE from the product for one release: the
+// portal's admin "Delete All Tenant Data" control (GDPRTools.tsx) invoked this
+// function with NO scope, and an absent scope resolves to "self" — so the
+// operator's tenant-wide ask was still silently narrowed to a self-erasure,
+// answered 200, and (since ERASURE_PROFILE_STATUS = 'archived') locked the
+// admin out of their own account instead of erasing tenant data. That control
+// now calls the canonical tenant route directly and never reaches this
+// function. Two things follow, and both are load-bearing:
+//   1. An absent scope still means "self" — that is the contract the live
+//      self-service caller (/settings/privacy "Delete my account") relies on,
+//      and it sends no scope. Requiring an explicit scope would 400 a
+//      legitimate right-to-erasure request.
+//   2. Because of (1), ANY tenant-scope signal must be recognised in EVERY
+//      shape it can arrive in and refused — `tenantWide: "true"` and
+//      `tenant_wide: 1` used to fall past a `=== true` check straight into
+//      the "self" default, reintroducing the same silent narrowing from a
+//      non-JS caller. See resolveErasureScope.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -67,24 +80,68 @@ function jsonResponse(
   });
 }
 
+/** Body keys that can only ever mean "erase beyond my own account". */
+const TENANT_WIDE_FLAG_KEYS = [
+  "tenantwide",
+  "alltenants",
+  "alltenantdata",
+  "wholetenant",
+  "organizationwide",
+];
+
+/** Body keys that carry an explicit erasure scope. */
+const SCOPE_KEYS = ["scope", "erasurescope", "deletionscope", "requestscope"];
+
+/** Case/separator-insensitive key match, so tenant_wide === tenantWide. */
+function normalizeKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z]/g, "");
+}
+
+/**
+ * True only for a value that unambiguously says "no". Everything else — `true`,
+ * `1`, `"true"`, `"yes"`, an object — counts as asserting the flag, because a
+ * `=== true` check let `tenantWide: "true"` from a non-JS caller fall through
+ * to the "self" default and be silently narrowed.
+ */
+function isExplicitlyFalse(value: unknown): boolean {
+  if (value === false || value === 0 || value === null || value === undefined) {
+    return true;
+  }
+  if (typeof value !== "string") return false;
+  return ["", "false", "0", "no", "off"].includes(value.trim().toLowerCase());
+}
+
 /**
  * Resolve the requested erasure scope.
  *
- * Returns "self" for an absent scope (the long-standing self-service contract
- * the live /settings/privacy caller relies on) and null for ANYTHING this
- * endpoint cannot honour — a tenant-wide ask, or an unrecognised value. Never
- * silently coerce an unhonourable scope to "self".
+ * Returns "self" ONLY when the body asks for nothing this endpoint cannot do:
+ * no tenant-wide flag asserted in any shape, and every explicit scope key that
+ * is present says exactly "self". Returns null for anything else — a tenant-wide
+ * ask, an unrecognised scope, or a body that asks for both at once
+ * (`{scope:"self", erasureScope:"tenant"}`), which the previous `??` chain
+ * resolved to "self" and honoured.
+ *
+ * An absent scope means "self": the live /settings/privacy "Delete my account"
+ * caller sends none, and rejecting it would break a legitimate right-to-erasure
+ * request. A caller-supplied `tenant_id` is deliberately NOT a rejection signal
+ * — it is ignored, and the tenant is always read from the caller's own profile
+ * row (see the request log below), which is the isolation that actually matters.
  */
 export function resolveErasureScope(
   body: Record<string, unknown>,
 ): string | null {
-  if (body.tenantWide === true || body.tenant_wide === true) return null;
-  const raw = body.scope ?? body.erasureScope;
-  if (raw === undefined || raw === null) return SELF_ERASURE_SCOPE;
-  if (typeof raw !== "string") return null;
-  return raw.trim().toLowerCase() === SELF_ERASURE_SCOPE
-    ? SELF_ERASURE_SCOPE
-    : null;
+  for (const [key, value] of Object.entries(body)) {
+    const normalized = normalizeKey(key);
+    if (TENANT_WIDE_FLAG_KEYS.includes(normalized)) {
+      if (!isExplicitlyFalse(value)) return null;
+      continue;
+    }
+    if (!SCOPE_KEYS.includes(normalized)) continue;
+    if (value === undefined || value === null) continue;
+    if (typeof value !== "string") return null;
+    if (value.trim().toLowerCase() !== SELF_ERASURE_SCOPE) return null;
+  }
+  return SELF_ERASURE_SCOPE;
 }
 
 export async function handleGdprDeleteData(

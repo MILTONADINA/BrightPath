@@ -315,6 +315,141 @@ Deno.test("PRESERVATION: a tenant-wide admin (NULL organization_id) still reads 
   assertEquals(body.data.studentStats[0].studentName, "Tagged Learner");
 });
 
+// ---------------------------------------------------------------------------
+// Ranking-used-as-capability (R-edge HIGH). The gate was
+// `getRoleLevel(role) <= MAX_INVITER_LEVEL` (35), so bursar/finance/vendor/
+// professor/exam_officer/platform_admin — none of which has any attendance
+// mandate — read any class's roster NAMES plus per-student attendance history,
+// tenant-wide whenever their user_roles row had organization_id NULL.
+// ---------------------------------------------------------------------------
+
+Deno.test("REGRESSION: a tenant-wide bursar gets 403 and never touches the roster", async () => {
+  const log: string[] = [];
+  const response = await handler({
+    user_roles: [{
+      data: [{ role: "bursar", organization_id: null }],
+      error: null,
+    }],
+    ...rosterFixtures(),
+  }, log)(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 403);
+  assertEquals(body, {
+    success: false,
+    error: "Insufficient privilege to read class attendance reports",
+  });
+  assertEquals("data" in body, false);
+  // The denial must happen BEFORE any student data is read — not after.
+  assertEquals(log.includes("class_sections"), false);
+  assertEquals(log.includes("student_enrollments"), false);
+  assertEquals(log.includes("profiles"), false);
+  assertEquals(log.includes("attendance_entries"), false);
+});
+
+Deno.test("REGRESSION: every high-ranked non-attendance role gets 403 with no student read", async () => {
+  for (
+    const role of [
+      "finance",
+      "finance_officer",
+      "accountant",
+      "university_bursar",
+      "exam_officer",
+      "vendor",
+      "platform_admin",
+      "professor",
+      "discipline_master",
+    ]
+  ) {
+    const log: string[] = [];
+    const response = await handler({
+      user_roles: [{ data: [{ role, organization_id: null }], error: null }],
+      ...rosterFixtures(),
+    }, log)(request());
+    const body = await response.json();
+
+    assertEquals(response.status, 403, `${role} must be denied`);
+    assertEquals("data" in body, false, `${role} must receive no data`);
+    assertEquals(
+      log.includes("student_enrollments"),
+      false,
+      `${role} must not reach the roster`,
+    );
+  }
+});
+
+Deno.test("PRESERVATION: a tenant-wide dean still receives the full report", async () => {
+  const response = await handler({
+    user_roles: [{ data: [{ role: "dean", organization_id: null }], error: null }],
+    ...rosterFixtures(),
+  })(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.success, true);
+  assert(
+    body.data.studentStats.length > 0,
+    "an attendance-mandated academic head must still receive the roster",
+  );
+  assertEquals(body.data.studentStats[0].studentName, "Tagged Learner");
+});
+
+Deno.test("PRESERVATION: a bursar who ALSO holds principal in the section's org still succeeds", async () => {
+  // A caller passes on ANY qualifying role. The finance row must neither grant
+  // nor revoke access — the principal row decides.
+  const response = await handler({
+    user_roles: [{
+      data: [
+        { role: "bursar", organization_id: null },
+        { role: "principal", organization_id: ORG_B },
+      ],
+      error: null,
+    }],
+    ...rosterFixtures(),
+  })(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.data.studentStats[0].studentName, "Tagged Learner");
+});
+
+Deno.test("the role gate is an allowlist, not a hierarchy-level comparison", async () => {
+  const authz = await Deno.readTextFile(new URL("./authz.ts", import.meta.url));
+  // Only executable code counts — the comments deliberately NAME the old level
+  // gate to document the bug, so strip them before asserting (and prove the
+  // stripping happened, so this check can never pass vacuously).
+  const code = authz
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
+  assert(code.length > 0 && code.length < authz.length, "comment strip failed");
+  assert(
+    /hasAttendanceReportRole/.test(code),
+    "the stripped source must still contain the gate implementation",
+  );
+  // A level comparison against the invitation ceiling must not come back.
+  assertEquals(
+    /getRoleLevel\s*\(/.test(code),
+    false,
+    "authz.ts must not read hierarchy LEVELS to decide a capability",
+  );
+  assertEquals(
+    /MAX_INVITER_LEVEL/.test(code),
+    false,
+    "the invitation ceiling is not the attendance-report capability",
+  );
+  assertEquals(
+    /isReportPrivileged/.test(code),
+    false,
+    "isReportPrivileged is the level gate under another name",
+  );
+  assert(
+    /ATTENDANCE_REPORT_STAFF_ROLES/.test(code),
+    "the explicit capability allowlist must be the gate",
+  );
+});
+
 Deno.test("the user_roles read carries organization_id (the scope cannot be erased at the query)", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const start = src.indexOf('.from("user_roles")');

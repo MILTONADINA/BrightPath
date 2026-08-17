@@ -28,6 +28,24 @@
 // excluding it changes nothing. Granting teachers access belongs with the
 // assignment/ownership check the canonical bulk route performs
 // (report-card-class-authz.helper.ts) — never as a blanket tenant-wide grant.
+//
+// THIRD BUG (cross-ORGANIZATION leak, the reason this file now takes a second
+// argument): the role-string allowlist above is organization-blind, but
+// `user_roles` rows are organization-scoped —
+// `misc-staff-profile-provisioning.helper.ts` and
+// `principal-hod-assignment.helper.ts` both write
+// `organization_id: organization.id`, and the column has existed in production
+// since migration 20260504000001_rename_user_roles_school_id_to_organization_id.
+// A tenant holds many schools (`tenants.max_schools`, parent/child
+// organizations) and `students.organization_id` is NOT NULL (baseline DDL), so a
+// principal / dean / hod / registrar provisioned for school A used to pass the
+// allowlist and pull the name, admission number, grades and remarks of a student
+// in school B of the same tenant. The gate now also has to prove the caller's
+// organization scope covers the student's school. A role row with a NULL
+// organization_id is EXPLICITLY tenant-wide (that is what
+// `organization-init.steps.ts` writes for owner / school_admin) and keeps its
+// existing reach; the same shape as
+// `get-attendance-report/authz.ts: hasOrganizationScopedAttendanceAccess`.
 
 import { normalizeRole } from "../_shared/invitation-roles.ts";
 
@@ -73,20 +91,54 @@ export const REPORT_CARD_STAFF_ROLES: ReadonlySet<string> = new Set([
   "program_coordinator",
 ]);
 
-export type ReportCardRoleRow = { role?: string | null };
+export type ReportCardRoleRow = {
+  role?: string | null;
+  /** NULL/absent = explicitly tenant-wide; otherwise the ONLY school it covers. */
+  organization_id?: string | null;
+};
+
+/**
+ * Normalise an organization id read off a `user_roles` row or a `students` row.
+ * Anything that is not a non-empty string (null, undefined, "", a missing
+ * column, a number) becomes null = "not proven", never "any".
+ */
+export function organizationScope(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
 
 /**
  * Fail-closed staff gate over the caller's `user_roles` rows. A caller may hold
- * several roles and passes if ANY one carries the academic-records capability.
+ * several roles and passes if ANY one carries the academic-records capability
+ * AND that same row's organization scope covers the student's school:
+ *
+ *   - academic role bound to the student's organization -> allowed
+ *   - academic role with organization_id NULL (tenant-wide) -> allowed
+ *   - academic role bound to a DIFFERENT organization -> denied
+ *   - student's organization unresolved + only org-bound roles -> denied
+ *   - non-academic roles never count, whatever their organization
+ *
+ * The capability and the scope must come from the SAME row: a bursar row for
+ * school B must not lend its organization to a principal row for school A, and a
+ * tenant-wide bursar row must not lend tenant-wide reach to a school-A principal.
+ *
  * Null/empty rows (including a swallowed query error, which resolves as
  * `data: null`) and unrecognised roles are denied — such callers fall through to
  * the own-record / linked-parent ownership gate in index.ts.
  */
 export function hasReportCardStaffAccess(
   roles: ReadonlyArray<ReportCardRoleRow> | null | undefined,
+  studentOrganizationId: string | null | undefined,
 ): boolean {
+  const studentOrg = organizationScope(studentOrganizationId);
   return !!roles?.some((row) => {
     const normalized = normalizeRole(row?.role);
-    return !!normalized && REPORT_CARD_STAFF_ROLES.has(normalized);
+    if (!normalized || !REPORT_CARD_STAFF_ROLES.has(normalized)) return false;
+    const roleOrg = organizationScope(row?.organization_id);
+    // An explicitly tenant-wide role row (owner / school_admin from
+    // organization-init.steps.ts) keeps its tenant-wide reach.
+    if (roleOrg === null) return true;
+    return studentOrg !== null && roleOrg === studentOrg;
   });
 }

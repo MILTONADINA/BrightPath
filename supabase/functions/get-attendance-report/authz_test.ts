@@ -12,28 +12,128 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  ATTENDANCE_REPORT_STAFF_ROLES,
   hasAttendanceReportPrivilege,
+  hasAttendanceReportRole,
   hasOrganizationScopedAttendanceAccess,
   resolveSectionOrganizationId,
 } from "./authz.ts";
+import { getRoleLevel, MAX_INVITER_LEVEL } from "../_shared/invitation-roles.ts";
 
 const ORG_A = "org-A-tagged";
 const ORG_B = "org-B-tagged";
 const TENANT = "tenant-tagged";
 
-Deno.test("management-tier roles from user_roles are allowed", () => {
+// Roles that RANK at or above the invitation ceiling (level <= 35) but hold NO
+// attendance-reporting mandate. The pre-fix gate was
+// `getRoleLevel(role) <= MAX_INVITER_LEVEL`, so every one of these read any
+// class's roster names + per-student attendance history.
+const RANKED_BUT_NOT_ATTENDANCE_ROLES = [
+  // Money roles — fees/invoices/payments only, and they routinely hold student
+  // and class identifiers from invoicing.
+  "bursar",
+  "finance",
+  "finance_officer",
+  "accountant",
+  "university_bursar",
+  // Platform roles with no school-data mandate.
+  "vendor",
+  "platform_admin",
+  // Exam-only mandate.
+  "exam_officer",
+  // Individual academic (teaching tier) — own courses only.
+  "professor",
+  // Co-curricular / welfare / industry-liaison specialists.
+  "games_master",
+  "discipline_master",
+  "industrial_liaison",
+  "attachment_coordinator",
+];
+
+Deno.test("REGRESSION: rank is not a capability — ranked non-attendance roles are DENIED", () => {
+  // This test previously asserted the OPPOSITE for finance/bursar/exam_officer:
+  // it encoded the defect (a level<=35 gate) instead of the requirement. The
+  // fixture list is the proof, not decoration — assert it is non-empty and that
+  // every member really does out-rank the old ceiling, so the test cannot pass
+  // vacuously or because a role was quietly renamed.
+  assert(RANKED_BUT_NOT_ATTENDANCE_ROLES.length > 0, "fixture must be non-empty");
+  for (const role of RANKED_BUT_NOT_ATTENDANCE_ROLES) {
+    assert(
+      getRoleLevel(role) <= MAX_INVITER_LEVEL,
+      `${role} must actually rank <= ${MAX_INVITER_LEVEL} for this to be a regression`,
+    );
+    assertEquals(
+      hasAttendanceReportPrivilege([{ role }], false),
+      false,
+      `${role} ranks high but has no attendance mandate — must be denied`,
+    );
+    // And it must not slip past the organization gate either, in any org shape.
+    assertEquals(
+      hasOrganizationScopedAttendanceAccess([{ role, organization_id: null }], ORG_A),
+      false,
+      `${role} must not read a roster tenant-wide (organization_id NULL)`,
+    );
+    assertEquals(
+      hasOrganizationScopedAttendanceAccess([{ role, organization_id: ORG_A }], ORG_A),
+      false,
+      `${role} must not read its own organization's roster either`,
+    );
+  }
+});
+
+Deno.test("REGRESSION: the gate is an allowlist, not a level comparison", () => {
+  // Structural guard: no member of the allowlist may be justified by rank, and
+  // the finance tier must never appear in it.
+  assert(ATTENDANCE_REPORT_STAFF_ROLES.size > 0, "allowlist must be non-empty");
+  for (const role of RANKED_BUT_NOT_ATTENDANCE_ROLES) {
+    assertEquals(
+      ATTENDANCE_REPORT_STAFF_ROLES.has(role),
+      false,
+      `${role} must not be in ATTENDANCE_REPORT_STAFF_ROLES`,
+    );
+  }
+  // The teaching tier gets access only through a per-section assignment check,
+  // never a blanket tenant-wide role grant.
+  for (const role of ["teacher", "class_teacher", "lecturer", "instructor"]) {
+    assertEquals(ATTENDANCE_REPORT_STAFF_ROLES.has(role), false);
+    assertEquals(hasAttendanceReportRole(role), false);
+  }
+});
+
+Deno.test("PRESERVATION: attendance-mandated leadership roles are allowed", () => {
   for (const role of [
     "admin",
-    "school_admin",
+    "school_admin", // alias -> admin
     "principal",
-    "finance",
-    "bursar",
-    "exam_officer",
+    "headmaster", // alias -> principal
+    "deputy_principal",
+    "deputy_academics",
+    "director_of_studies",
+    "senior_master",
     "owner",
+    "school_owner", // alias -> owner
+    "org_admin",
+    "vice_chancellor",
+    "deputy_vice_chancellor",
+    "registrar",
+    "tvet_principal",
+    "tvet_deputy",
+    "tvet_registrar",
+    "dean",
+    "associate_dean",
+    "department_chair",
+    "hod",
+    "head_of_department", // alias -> hod
+    "hod_tvet",
+    "program_coordinator",
   ]) {
     assert(
       hasAttendanceReportPrivilege([{ role }], false),
       `${role} should be allowed`,
+    );
+    assert(
+      hasAttendanceReportRole(role.toUpperCase()),
+      `${role} must normalise case-insensitively`,
     );
   }
 });
@@ -83,8 +183,14 @@ Deno.test("REGRESSION: an organization-A principal is DENIED an organization-B s
     false,
     "a role bound to organization A must not authorize organization B",
   );
-  // Same for the other management-tier roles the tier gate admits.
-  for (const role of ["admin", "school_admin", "bursar", "exam_officer"]) {
+  // Same for the other roles the capability gate admits. These MUST be roles
+  // that pass the capability gate, otherwise this loop would assert `false` for
+  // the wrong reason (role denial) and never exercise the organization gate.
+  for (const role of ["admin", "school_admin", "dean", "hod", "senior_master"]) {
+    assert(
+      hasAttendanceReportRole(role),
+      `${role} must be capability-allowed for this to test the ORG gate`,
+    );
     assertEquals(
       hasOrganizationScopedAttendanceAccess(
         [{ role, organization_id: ORG_A }],

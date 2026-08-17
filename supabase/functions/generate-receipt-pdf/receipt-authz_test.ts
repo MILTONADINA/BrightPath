@@ -39,10 +39,12 @@ Deno.test("finance/management roles are receipt-privileged (the dead-ui fix)", (
 
 Deno.test("finance-role ALIASES still resolve to receipt privilege", () => {
   // Alias spellings that reach user_roles on university / legacy tenants.
-  // `university_bursar` is the university CFO title (backend ROLE_ALIASES maps
-  // it to bursar); it is the one alias the shared edge normalizer does NOT
-  // resolve, so it is the alias most likely to be demoted by a naive
-  // allowlist-only gate.
+  // `university_bursar` is the university CFO title. NOTE (corrected): the
+  // SHARED edge normalizer DOES resolve it — ROLE_ALIASES in
+  // _shared/invitation-roles.ts carries `university_bursar: "bursar"` and
+  // normalizeRole checks aliases before the hierarchy. An earlier comment here
+  // claimed the opposite, and that false premise is what justified a private
+  // duplicate alias table inside receipt-authz.ts (see the drift tests below).
   const aliases = [
     "university_bursar",
     "finance_officer",
@@ -106,6 +108,81 @@ Deno.test("every backend finance ALIAS keeps receipt privilege (drift guard)", (
       isReceiptPrivileged([{ role: alias }]),
       false,
       `${alias} resolves to ${canonical}, which is not finance staff`,
+    );
+  }
+});
+
+// ------------------------------------------------- single-source-of-truth drift
+
+const AUTHZ_SRC_URL = new URL("./receipt-authz.ts", import.meta.url);
+const SHARED_ROLES_SPECIFIER = "../_shared/invitation-roles.ts";
+
+/** Source with comments removed, so prose about aliases can't satisfy a check. */
+function receiptAuthzCode(): string {
+  return Deno.readTextFileSync(AUTHZ_SRC_URL)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+Deno.test("receipt-authz declares NO private role-alias table (single source of truth)", () => {
+  // REGRESSION (receipt-deadcode): receipt-authz.ts used to carry its own
+  //   const RECEIPT_ROLE_ALIASES = { university_bursar: "bursar" };
+  // consulted BEFORE the shared normalizer
+  //   return RECEIPT_ROLE_ALIASES[lower] ?? normalizeRole(lower);
+  // on the false premise that _shared/invitation-roles.ts did not carry that
+  // alias. It does (see the next test), so the table was dead — but a private
+  // copy that SHADOWS the canonical table is not inert: it would keep granting
+  // finance privilege after the canonical table stopped conferring it, i.e. it
+  // silently survives a revocation. A second alias table is exactly how the
+  // university_bursar drift arose, so the module must own none.
+  const code = receiptAuthzCode();
+  const aliasEntry = /(^|[{,\s])([a-z][a-z0-9_]*)\s*:\s*["'][a-z][a-z0-9_]*["']/;
+  const hit = code.match(aliasEntry);
+  assert(
+    hit === null,
+    `receipt-authz.ts declares a local role->role mapping (${
+      hit?.[0]?.trim()
+    }); normalise via ${SHARED_ROLES_SPECIFIER} instead of a second alias table`,
+  );
+  assertEquals(
+    /Record\s*<\s*string\s*,\s*string\s*>/.test(code),
+    false,
+    "receipt-authz.ts declares a string->string map; role aliases belong to the shared table only",
+  );
+  // ...and it must actually delegate to the shared normalizer.
+  assert(
+    code.includes(SHARED_ROLES_SPECIFIER) && code.includes("normalizeRole"),
+    "receipt-authz.ts must import normalizeRole from the shared role table",
+  );
+});
+
+Deno.test("shared edge normalizer carries every finance alias the receipt gate relies on", () => {
+  // The deletion above is only safe while the SHARED table resolves these. This
+  // test fails the moment _shared/invitation-roles.ts drops or re-points one of
+  // them, instead of the receipt gate silently demoting real finance staff.
+  assertEquals(
+    normalizeRole("university_bursar"),
+    "bursar",
+    "shared ROLE_ALIASES must keep university_bursar -> bursar (the disproved premise)",
+  );
+  const sharedFinanceAliases: Readonly<Record<string, string>> = {
+    university_bursar: "bursar",
+    finance_officer: "finance",
+    accountant: "finance",
+    school_admin: "admin",
+    school_owner: "owner",
+    headmaster: "principal",
+    head_teacher: "principal",
+  };
+  for (const [alias, canonical] of Object.entries(sharedFinanceAliases)) {
+    assertEquals(
+      normalizeRole(alias),
+      canonical,
+      `shared normalizer must resolve ${alias} -> ${canonical}`,
+    );
+    assert(
+      isReceiptPrivileged([{ role: alias }]),
+      `${alias} must keep receipt access through the shared normalizer alone`,
     );
   }
 });

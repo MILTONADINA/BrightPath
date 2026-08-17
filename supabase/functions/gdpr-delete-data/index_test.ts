@@ -213,6 +213,66 @@ Deno.test("F1167: resolveErasureScope defaults to self and refuses everything el
 });
 
 // ---------------------------------------------------------------------------
+// F1167b — the tenant-wide refusal must be reachable in EVERY shape
+//
+// The refusal above was written against `tenantWide === true` only, and an
+// absent scope resolves to "self". So every tenant-wide signal that is not a
+// JSON boolean — `"true"` from a form/query-string proxy, `1` from a Dart or
+// curl caller, a `tenant-wide` header-style key, or a body asking for both
+// scopes at once — fell straight past the guard into the "self" default and was
+// silently narrowed to a self-erasure answered 200/{success:true}. That is the
+// exact defect the guard exists to prevent, reintroduced by a coercion gap.
+// ---------------------------------------------------------------------------
+
+for (
+  const body of [
+    { confirmDelete: true, tenantWide: "true" },
+    { confirmDelete: true, tenantWide: 1 },
+    { confirmDelete: true, tenant_wide: 1 },
+    { confirmDelete: true, tenant_wide: "yes" },
+    { confirmDelete: true, "tenant-wide": "on" },
+    { confirmDelete: true, tenantWide: {} },
+    { confirmDelete: true, allTenantData: true },
+    { confirmDelete: true, organizationWide: "1" },
+    // Asks for both at once: `body.scope ?? body.erasureScope` read only the
+    // first key, resolved "self", and honoured it.
+    { confirmDelete: true, scope: "self", erasureScope: "tenant" },
+    { confirmDelete: true, scope: "self", deletionScope: "all" },
+  ]
+) {
+  Deno.test(`F1167b: ${JSON.stringify(body)} is refused, never narrowed to a self-erasure`, async () => {
+    const { calls, deps } = fakeDeps();
+    const response = await handleGdprDeleteData(request(body), deps);
+
+    assertEquals(response.status, 400);
+    const payload = await response.json();
+    assertStringIncludes(payload.error, "only your own account");
+    assertStringIncludes(
+      payload.error,
+      "POST /settings/data-privacy/deletion-request",
+    );
+    assertEquals(payload.success, undefined);
+    // Nothing written — in particular the caller's own profile is NOT archived,
+    // which is how this defect locked an admin out of their own account.
+    assertEquals(writes(calls).length, 0);
+  });
+}
+
+Deno.test("F1167b: resolveErasureScope refuses non-boolean tenant-wide flags", () => {
+  assertEquals(resolveErasureScope({ tenantWide: "true" }), null);
+  assertEquals(resolveErasureScope({ tenantWide: 1 }), null);
+  assertEquals(resolveErasureScope({ tenant_wide: "YES" }), null);
+  assertEquals(resolveErasureScope({ "tenant-wide": "on" }), null);
+  assertEquals(resolveErasureScope({ tenantWide: [] }), null);
+  assertEquals(resolveErasureScope({ wholeTenant: true }), null);
+  assertEquals(
+    resolveErasureScope({ scope: "self", erasureScope: "tenant" }),
+    null,
+  );
+  assertEquals(resolveErasureScope({ requestScope: "tenant" }), null);
+});
+
+// ---------------------------------------------------------------------------
 // F1168 — the erasure actually revokes access
 // ---------------------------------------------------------------------------
 
@@ -411,6 +471,54 @@ Deno.test("preservation: an explicit self scope is accepted (case/whitespace tol
     assertEquals((await response.json()).success, true);
     assertEquals(calls.filter((c) => c.kind === "insert").length, 1);
   }
+});
+
+Deno.test("preservation: a caller that explicitly says tenantWide:false still gets its self-erasure", async () => {
+  for (
+    const body of [
+      { confirmDelete: true, tenantWide: false },
+      { confirmDelete: true, tenant_wide: "false" },
+      { confirmDelete: true, tenantWide: 0 },
+      { confirmDelete: true, tenantWide: null },
+      { confirmDelete: true, scope: "self", erasureScope: null },
+    ]
+  ) {
+    const { calls, deps } = fakeDeps();
+    const response = await handleGdprDeleteData(request(body), deps);
+    assertEquals(
+      response.status,
+      200,
+      `${JSON.stringify(body)} is a self-erasure, not a tenant ask`,
+    );
+    const payload = await response.json();
+    assertEquals(payload.success, true);
+    assertEquals(payload.scope, "self");
+    assertEquals(calls.filter((c) => c.kind === "insert").length, 1);
+  }
+});
+
+Deno.test("preservation: ordinary body keys never trip the tenant-wide refusal", async () => {
+  // Nothing here is a scope signal: `reason` is user prose (it may even contain
+  // the words "tenant wide"), `tenant_id` is ignored in favour of the caller's
+  // own profile row, and `confirmDelete` is the confirmation flag.
+  const { calls, deps } = fakeDeps();
+  const response = await handleGdprDeleteData(
+    request({
+      confirmDelete: true,
+      reason: "tenant wide cleanup was refused so deleting my own account",
+      tenant_id: "attacker-supplied-tenant",
+      tenantId: "attacker-supplied-tenant",
+    }),
+    deps,
+  );
+
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).success, true);
+  const inserts = calls.filter(
+    (c): c is Extract<Call, { kind: "insert" }> => c.kind === "insert",
+  );
+  assertEquals(inserts.length, 1);
+  assertEquals(inserts[0].row.tenant_id, CALLER_TENANT);
 });
 
 Deno.test("preservation: a pre-tenant first owner still records a tenant-null request", async () => {

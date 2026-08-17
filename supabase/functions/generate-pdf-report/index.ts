@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { anyRoleHasAttendanceReportPrivilege } from "../_shared/attendance-report-roles.ts";
 import {
   anyRolePrivileged,
   FINANCIAL_REPORT_INVOICE_STATUSES,
@@ -221,6 +222,27 @@ export function createGeneratePdfReportHandler(
         }
 
         case "attendance": {
+          // The attendance projection returns student NAMES plus per-student
+          // attendance history, tenant-scoped only. The generic report-privilege
+          // gate above is a hierarchy LEVEL comparison, so bursar/finance/
+          // vendor/professor and every other level-35 role passed it — the exact
+          // leak that was closed in get-attendance-report while this sibling kept
+          // it live behind a different URL. Attendance needs the attendance
+          // mandate, not a rank.
+          if (!anyRoleHasAttendanceReportPrivilege(callerRoles)) {
+            return new Response(
+              JSON.stringify({
+                error: "Insufficient privilege to read attendance reports",
+              }),
+              {
+                status: 403,
+                headers: {
+                  ...corsHeaders(req.headers.get("origin")),
+                  "Content-Type": "application/json",
+                },
+              },
+            );
+          }
           reportTitle = "Attendance Report";
           // Current attendance marking persists one parent attendance_records row
           // per class/day and one attendance_entries row per student. Page the

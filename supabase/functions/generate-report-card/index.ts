@@ -6,7 +6,10 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { requireGrades, summarizeGrades } from "./report-data.ts";
-import { hasReportCardStaffAccess } from "./report-card-authz.ts";
+import {
+  hasReportCardStaffAccess,
+  organizationScope,
+} from "./report-card-authz.ts";
 
 /** Escape a value for safe interpolation into the returned HTML document. */
 function escapeHtml(value: unknown): string {
@@ -100,9 +103,17 @@ serve(async (req: Request) => {
     // (the `profiles` table has NO `role` column — selecting it errors 42703 and
     // would deny EVERY privileged caller). A query error is fail-closed: callers
     // fall through to the own/linked-parent ownership gate below.
+    //
+    // `organization_id` is selected ALONGSIDE the role because it is the caller's
+    // school scope: a tenant holds many organizations, and staff provisioning
+    // writes org-bound rows (misc-staff-profile-provisioning.helper.ts,
+    // principal-hod-assignment.helper.ts). Selecting only the role string made
+    // the gate organization-blind, letting a school-A principal read school-B
+    // students' grades inside the same tenant. A NULL organization_id is
+    // explicitly tenant-wide (owner / school_admin from organization-init.steps).
     const { data: callerRoles } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
 
@@ -130,6 +141,7 @@ serve(async (req: Request) => {
         last_name,
         admission_number,
         tenant_id,
+        organization_id,
         profile_id
       `
       )
@@ -145,6 +157,11 @@ serve(async (req: Request) => {
       });
     }
 
+    // Which school this student belongs to (`students.organization_id` is NOT
+    // NULL in the baseline DDL). Unresolvable => "not proven", which the gate
+    // below treats as a denial for organization-bound staff — never as "any".
+    const studentOrganizationId = organizationScope(student.organization_id);
+
     // Fail-closed authZ gate. Only staff holding the ACADEMIC-RECORDS capability
     // (report-card-authz.ts: school/university/TVET academic leadership, mirroring
     // the canonical @Roles allowlist on GET /report-cards/student/:studentId) may
@@ -155,7 +172,11 @@ serve(async (req: Request) => {
     // === callerUserId) or that of a child they are verifiably linked to via
     // parent_student_links. Everyone else (other students, unrelated parents,
     // finance-only staff, weak support staff, unknown roles) is denied.
-    if (!hasReportCardStaffAccess(callerRoles)) {
+    //
+    // The staff branch is also ORGANIZATION-scoped: an academic role bound to
+    // school A does not authorize a student of school B in the same tenant. Only
+    // a role row with a NULL organization_id is tenant-wide.
+    if (!hasReportCardStaffAccess(callerRoles, studentOrganizationId)) {
       let allowed = student.profile_id === callerUserId;
       if (!allowed) {
         const { data: link } = await supabase
@@ -178,12 +199,37 @@ serve(async (req: Request) => {
       }
     }
 
-    // Fetch organization (school) data - FIXED: use 'organizations' not 'schools'
-    const { data: organization } = await supabase
-      .from("organizations")
-      .select("id, name")
-      .eq("tenant_id", tenantId)
-      .single();
+    // Fetch organization (school) data — scoped to the STUDENT's school, still
+    // re-checking tenant_id. The old `.eq("tenant_id", tenantId).single()` was
+    // the same organization-blindness in read form: on a multi-school tenant
+    // `.single()` resolves with a PGRST116 error (multiple rows), so the official
+    // document silently degraded to the placeholder heading "School", and on a
+    // tenant whose second school had not been created yet it would name whatever
+    // single organization existed rather than the student's.
+    let organization: { id: string; name: string } | null = null;
+    if (studentOrganizationId) {
+      const { data: organizationRow, error: organizationError } = await supabase
+        .from("organizations")
+        .select("id, name")
+        .eq("id", studentOrganizationId)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+      // An outage must not render as a legitimate school name: a failed lookup
+      // is reported, not papered over with the "School" fallback below.
+      if (organizationError) {
+        return new Response(
+          JSON.stringify({ error: "Unable to load school details" }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      organization = organizationRow as { id: string; name: string } | null;
+    }
 
     // Fetch term data — tenant-scoped so a cross-tenant termId cannot be used.
     const { data: term, error: termError } = await supabase

@@ -25,7 +25,13 @@ import {
   releaseIdempotency,
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
-import { rollbackProvisionedUser } from "../_shared/provisioning-rollback.ts";
+// Any rollback that carries `staff: true` MUST use the FK-ordered wrapper:
+// staff.profile_id -> profiles.id is ON DELETE NO ACTION, so the plain helper's
+// auth-first delete is rejected by Postgres while the fresh staff row exists.
+import {
+  rollbackProvisionedUser,
+  rollbackProvisionedUserWithStaff,
+} from "../_shared/provisioning-rollback.ts";
 import { resolveOptionalImportDate } from "../_shared/import-date.ts";
 import {
   importedStaffDepartment,
@@ -748,7 +754,9 @@ async function importStaff(
       serviceKey: accountSetup.serviceKey,
     },
     () =>
-      rollbackProvisionedUser(supabase, {
+      // The staff row exists here, and it references the profile the auth delete
+      // cascades into — it must go first or the whole compensation is rejected.
+      rollbackProvisionedUserWithStaff(supabase, {
         userId: authUser.user.id,
         tenantId,
         staff: true,

@@ -61,11 +61,14 @@ export function createAttendanceReportHandler(
       // and read the full roster + attendance of any class. Fail-closed: fetch the
       // caller's role(s) from the canonical `user_roles` table (the `profiles` table
       // has NO `role` column — selecting it errors 42703 and denied EVERYONE) scoped
-      // to user + tenant, and deny unless at least one role is management-tier-or-
-      // above (isReportPrivileged: admin/school_admin/principal/finance tier).
-      // Unknown roles / query errors -> denied. Mirrors the bulk-create-users gate.
-      // FOLLOWUP: scope teachers to only the sections they teach (class_teacher_id /
-      // timetable assignment) rather than the whole tenant once privileged.
+      // to user + tenant, and deny unless at least one role holds the ATTENDANCE-
+      // REPORTING capability (ATTENDANCE_REPORT_STAFF_ROLES — an explicit allowlist,
+      // NOT `getRoleLevel(role) <= 35`, which handed the roster to every role ranked
+      // at or above the invitation ceiling: bursar/finance/vendor/professor/…).
+      // Unknown roles / query errors -> denied.
+      // FOLLOWUP: teachers hold no blanket grant here on purpose — admit them only
+      // through a per-section assignment check (class_teacher_id / timetable), never
+      // by adding the role to the tenant-wide allowlist.
       //
       // `organization_id` is selected too: role rows are organization-scoped, and
       // the second gate below (after the section's owning organization is known)
@@ -141,8 +144,8 @@ export function createAttendanceReportHandler(
         );
       }
 
-      // SECURITY (R-edge HIGH cross-organization read): tenant membership plus a
-      // management-tier role is NOT enough in a multi-school tenant. A role row
+      // SECURITY (R-edge HIGH cross-organization read): tenant membership plus an
+      // attendance-capable role is NOT enough in a multi-school tenant. A role row
       // bound to organization A must not read organization B's roster + attendance.
       // Only an explicitly tenant-wide role row (organization_id NULL) keeps
       // tenant-wide reach; an org-bound row must match the section's organization,

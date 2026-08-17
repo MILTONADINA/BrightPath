@@ -49,23 +49,20 @@ const RECEIPT_FINANCE_ROLES: ReadonlySet<string> = new Set(
     .filter((role): role is string => role !== null),
 );
 
-// Finance aliases the backend resolves (backend/src/auth/app-roles.ts
-// ROLE_ALIASES) that the edge copy of ROLE_ALIASES in
-// _shared/invitation-roles.ts does NOT carry yet: `university_bursar` is a
-// distinct hierarchy entry there (level 16), so the shared normalizer returns it
-// unchanged. It is a university's CFO title with the canonical bursar
-// permission set — resolving it here keeps real finance staff working instead of
-// silently demoting them out of receipt access when the level predicate is
-// dropped.
-const RECEIPT_ROLE_ALIASES: Readonly<Record<string, string>> = {
-  university_bursar: "bursar",
-};
-
-function canonicalReceiptRole(role: string | null | undefined): string | null {
-  if (!role || typeof role !== "string") return null;
-  const lower = role.toLowerCase().trim();
-  return RECEIPT_ROLE_ALIASES[lower] ?? normalizeRole(lower);
-}
+// NOTE (receipt-deadcode): this module used to keep a PRIVATE alias table
+//   const RECEIPT_ROLE_ALIASES = { university_bursar: "bursar" };
+// consulted before the shared normalizer, justified by the claim that the edge
+// copy of ROLE_ALIASES did not carry that alias. That claim was false:
+// _shared/invitation-roles.ts ROLE_ALIASES contains `university_bursar:
+// "bursar"` and normalizeRole checks aliases BEFORE the hierarchy, so
+// normalizeRole("university_bursar") === "bursar" already (the level-16
+// ROLE_HIERARCHY entry there is unreachable and documented as such). The table
+// was therefore dead — and worse than dead, because a private copy that shadows
+// the canonical one keeps conferring finance privilege after the canonical
+// table stops conferring it, silently surviving a revocation. A second,
+// divergent alias table is how this drift started; role normalisation now has
+// exactly one source. receipt-authz_test.ts fails if a local alias map returns
+// or if the shared table drops one of these aliases.
 
 /**
  * Fail-closed receipt-privilege gate over the caller's user_roles rows. Passes
@@ -77,7 +74,11 @@ export function isReceiptPrivileged(
   roles: ReadonlyArray<{ role: string | null | undefined }> | null | undefined,
 ): boolean {
   return !!roles?.some((r) => {
-    const canonical = canonicalReceiptRole(r.role);
+    // Shared canonicalisation only — normalizeRole already lowercases, trims,
+    // resolves aliases (university_bursar/school_admin/school_owner/
+    // finance_officer/accountant/headmaster/head_teacher) and returns null for
+    // anything it does not recognise, so unknown roles fail closed.
+    const canonical = normalizeRole(r.role);
     return canonical !== null && RECEIPT_FINANCE_ROLES.has(canonical);
   });
 }

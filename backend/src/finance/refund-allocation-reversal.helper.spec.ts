@@ -362,6 +362,10 @@ describe('reverseRefundAcrossAllocations', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
       const payment: {
+        // justified: fixture-only scalar. The production column is @db.Decimal
+        // and serialises to a STRING; this local test double only needs a
+        // comparable magnitude, and the helper under test never does float
+        // arithmetic on it.
         amount: number;
         invoice_id: string;
         metadata: Record<string, unknown>;

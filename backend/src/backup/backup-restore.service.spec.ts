@@ -62,12 +62,10 @@ describe('BackupRestoreService — destructive-restore guards', () => {
     it.each([
       ['timetables', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
       ['class_subjects', { subjects: [{ id: 's-1', name: 'Math' }] }],
-      ['hod_assignments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
       ['lms_assignments', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['course_materials', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['exam_seating', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
       ['invoice_items', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
-      ['staff_departments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
       ['timetable_entries', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['semesters', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
     ])(
@@ -91,6 +89,22 @@ describe('BackupRestoreService — destructive-restore guards', () => {
         }
       },
     );
+
+    // departments children (hod_assignments, staff_departments,
+    // department_delegations) are onDelete: Restrict, so the DATABASE refuses
+    // the parent delete outright — there is nothing for this guard to count,
+    // and counting them would block a restore that cannot destroy anything.
+    it('does not block on Restrict-protected children the DB already refuses to cascade', async () => {
+      const prisma = makePrisma({ hod_assignments: 3, staff_departments: 7 });
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+      );
+
+      expect(res.success).toBe(true);
+    });
 
     it('does NOT over-block: a departments-only restore is allowed while grades exist', async () => {
       // grades do NOT cascade from departments — blocking here would be a
@@ -140,13 +154,16 @@ describe('BackupRestoreService — destructive-restore guards', () => {
     });
 
     it('scopes every guard count by tenant_id', async () => {
+      // Uses a parent that still CASCADES: an unscoped count would see another
+      // tenant's rows and either block a valid restore or, worse, be tuned
+      // away and let a real cascade through.
       const prisma = makePrisma();
       const service = await build(prisma);
       await service.restoreData(
         't1',
-        envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+        envelope({ subjects: [{ id: 's-1', name: 'Math' }] }),
       );
-      expect(prisma.hod_assignments.count).toHaveBeenCalledWith({
+      expect(prisma.class_subjects.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
       });
     });

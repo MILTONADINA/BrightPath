@@ -532,8 +532,14 @@ describe('FinanceInvoiceActionsService', () => {
       tenant_id: T,
       deleted_at: null,
     });
-    expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+    // The status write is a compare-and-swap: the WHERE pins the prior status
+    // so a concurrent downgrade cannot apply twice.
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
       data: expect.objectContaining({ status: 'verified', notes: 'ok' }),
     });
     // a non-money status (verified) must NOT credit the invoice
@@ -805,8 +811,13 @@ describe('FinanceInvoiceActionsService', () => {
       amount: 250,
     });
     prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
-    const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
-    expect(res).toEqual({ success: true, id: 'pay-1', status: 'rejected' });
+    // The loser now learns the state moved instead of reporting a success it
+    // did not perform — silently returning ok let a caller believe the
+    // downgrade applied when another writer had already changed the row.
+    prisma.payments.findFirst.mockResolvedValueOnce({ status: 'pending' });
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'rejected' }),
+    ).rejects.toThrow(/Receipt changed to pending/);
     // No decrement happened because the claim was lost.
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
@@ -820,31 +831,41 @@ describe('FinanceInvoiceActionsService', () => {
     prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
     expect(res.status).toBe('rejected');
-    // No invoice to back the credit out of → plain update path is taken.
+    // No invoice to back the credit out of → no reversal, but the status
+    // write is still the guarded claim.
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
-    expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
       data: expect.objectContaining({ status: 'rejected' }),
     });
   });
 
-  it('R62: a non-money receipt (never credited) flipped to another non-money status takes the plain update path (no reversal)', async () => {
+  it('R62: a non-money receipt (never credited) flipped to another non-money status reverses nothing', async () => {
     // status 'verified' never credited, so flipping it to 'rejected' must NOT
-    // touch the invoice and must use the plain scoped update.
+    // touch the invoice. The write itself is still the status-guarded claim —
+    // every status transition goes through the CAS now, so two concurrent
+    // verifiers cannot both believe they applied theirs.
     prisma.payments.findFirst.mockResolvedValueOnce({
       invoice_id: 'inv-1',
       status: 'verified',
       amount: 250,
     });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
     expect(res.status).toBe('rejected');
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
-    expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 'pay-1',
+        // The CAS pins the PRIOR status, which is what makes it exactly-once.
+        status: 'verified',
+      }),
       data: expect.objectContaining({ status: 'rejected' }),
     });
-    // The status-guarded downgrade claim must NOT have been used.
-    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
   });
 
   // --- audit trail: BOTH money-moving receipt transitions are logged ---

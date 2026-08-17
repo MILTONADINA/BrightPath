@@ -132,6 +132,18 @@ describe('keyless invoice create serialization', () => {
         }
         return row ? { ...row } : null;
       }),
+      // The dedup read is findMany + include(invoiceItems): it must compare
+      // LINE ITEMS, otherwise two genuinely different fee sets with the same
+      // total collapse into one "duplicate" and the second invoice is lost.
+      // It carries the SAME interleaving gate as findFirst: a reader that does
+      // not hold the create lock is parked until both writers have read
+      // missing, which is what makes the race real instead of theoretical.
+      findMany: jest.fn(async ({ where }: { where: Record<string, any> }) =>
+        rows
+          .filter((candidate) => matches(candidate, where))
+          .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
+          .map((row) => ({ ...row, invoiceItems: row.invoiceItems ?? [] })),
+      ),
       create: jest.fn(async ({ data }: { data: Record<string, any> }) => {
         createAttempts += 1;
         if (options?.failFirstCreate && createAttempts === 1) {
@@ -143,12 +155,20 @@ describe('keyless invoice create serialization', () => {
             description: String(item.description),
             fee_structure_id: item.fee_structure_id ?? null,
             amount: Number(item.amount),
+            // The replay key is computed from the PERSISTED row, so quantity
+            // and unit_price must round-trip: if the fixture drops them the
+            // stored key can never equal the expected one and every concurrent
+            // writer creates a duplicate invoice.
+            quantity: item.quantity ?? 1,
+            unit_price: item.unit_price ?? Number(item.amount),
           }),
         );
         const row: InvoiceRow = {
           id: `invoice-${rows.length}`,
           tenant_id: data.tenant_id,
           student_id: data.student_id,
+          academic_year_id: data.academic_year_id ?? null,
+          term_id: data.term_id ?? null,
           total_amount: Number(data.total_amount),
           due_date: new Date(data.due_date),
           status: data.status ?? 'pending',

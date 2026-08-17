@@ -195,9 +195,12 @@ describe('EntitlementsService', () => {
           .fn()
           .mockResolvedValue({ data: null, error: { message: 'rpc blip' } }),
       });
+      // Fail CLOSED: an unresolvable entitlement lookup must not be rendered
+      // as "this tenant has no features" — that silently disables paid
+      // functionality during an outage and looks identical to a real empty.
       await expect(
         service.getTenantEntitlements('tenant-no-version'),
-      ).resolves.toEqual([]);
+      ).rejects.toThrow(/Entitlements could not be resolved/);
     });
 
     it('should return empty array when RPC returns null data with no error', async () => {

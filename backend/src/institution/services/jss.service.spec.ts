@@ -44,6 +44,9 @@ describe('JssService', () => {
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      // leaveClub SOFT-deletes (is_active:false + left_date) so the club's
+      // participation history survives the student leaving.
+      updateMany: jest.fn(),
       // R72: deleteClub blocks when members exist; default 0 → delete proceeds.
       count: jest.fn().mockResolvedValue(0),
     },
@@ -575,8 +578,9 @@ describe('JssService', () => {
       ).rejects.toThrow('Already a member');
     });
 
-    it('defaults student_id to userId when not provided', async () => {
+    it('resolves a STUDENT caller to their own student row when student_id is omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
       mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
       mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
@@ -587,6 +591,19 @@ describe('JssService', () => {
       expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ student_id: userId }),
       });
+    });
+
+    it('requires a STAFF caller to name the student explicitly', async () => {
+      // A staff caller has no own student row, so silently defaulting to their
+      // user id would enroll the wrong subject — it must fail loudly instead.
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+
+      await expect(
+        service.joinClub(userId, { club_id: 'club-1' } as any),
+      ).rejects.toThrow('student_id is required for staff callers');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
     });
 
     it('rejects a club_id from another tenant (IDOR)', async () => {
@@ -644,20 +661,23 @@ describe('JssService', () => {
           club_id: 'club-1',
           student_id: 'stu-1',
           tenant_id: tenantId,
+          // Only ACTIVE memberships block a re-join; a student who left may
+          // rejoin without tripping the duplicate guard.
+          is_active: { not: false },
         },
       });
     });
   });
 
   describe('leaveClub', () => {
-    it('deletes membership when found', async () => {
+    it('soft-deletes the membership when found, retaining history', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-1',
         tenant_id: tenantId,
       });
-      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.leaveClub(userId, {
         club_id: 'club-1',
@@ -665,9 +685,12 @@ describe('JssService', () => {
       } as any);
 
       expect(result.count).toBe(1);
-      expect(mockPrisma.club_memberships.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrisma.club_memberships.updateMany).toHaveBeenCalledWith({
         where: { id: 'mem-1', tenant_id: tenantId },
+        data: { is_active: false, left_date: expect.any(Date) },
       });
+      // The row must survive: club participation is academic history.
+      expect(mockPrisma.club_memberships.deleteMany).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when membership not found', async () => {
@@ -683,14 +706,15 @@ describe('JssService', () => {
       ).rejects.toThrow('Membership not found');
     });
 
-    it('defaults student_id to userId when not provided', async () => {
+    it('resolves a STUDENT caller to their own student row when student_id is omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
       mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-2',
         tenant_id: tenantId,
       });
-      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });
 
       await service.leaveClub(userId, { club_id: 'club-1' } as any);
 

@@ -391,6 +391,165 @@ describe('RefundsService', () => {
         expect(mockTx.refunds.create).toHaveBeenCalled();
       },
     );
+
+    // Regression lock (cross-tenant / deleted payment): the raw FOR UPDATE lock
+    // is the FIRST thing create() does, and its predicate is the only filter
+    // applied before any read. A payment id belonging to another tenant (or a
+    // soft-deleted payment) locks zero rows and must abort with NotFound
+    // BEFORE anything is read or written — no refund row, and no leak of the
+    // other tenant's payment via the findFirst re-read.
+    it('aborts with NotFoundException and reads/writes nothing when the payment row lock finds no row', async () => {
+      mockTx.$queryRaw.mockResolvedValueOnce([]);
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-of-another-tenant',
+          amount: 100,
+          reason: 'Payment id belongs to a different tenant',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      // Distinguishes the lock-miss path from the findFirst-null path: the
+      // re-read never happens at all.
+      expect(mockTx.payments.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.refunds.aggregate).not.toHaveBeenCalled();
+      expect(mockTx.refunds.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+
+    // Backend Prisma connects as service_role and BYPASSES RLS, so the explicit
+    // tenant predicate inside this raw lock is the ONLY thing stopping tenant A
+    // from locking (and then refunding) tenant B's payment. Assert the bind
+    // params and the predicate text, not just that some SQL ran.
+    it('row-locks the source payment scoped to the tenant, unfiltered by nothing else', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '10000.00',
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: null,
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      mockTx.refunds.findFirst.mockResolvedValueOnce(null);
+      mockTx.refunds.create.mockResolvedValueOnce({ id: 'ref-lock' });
+
+      await service.create(tenantId, userId, {
+        payment_id: 'pay-1',
+        amount: 100,
+        reason: 'Locks the source payment before summing refunds',
+      });
+
+      const [fragments, boundPaymentId, boundTenantId] =
+        mockTx.$queryRaw.mock.calls[0];
+      const sql: string = fragments.join(' ? ');
+      expect(sql).toContain('FOR UPDATE');
+      expect(sql).toContain('tenant_id =');
+      expect(sql).toContain('deleted_at IS NULL');
+      expect(boundPaymentId).toBe('pay-1');
+      expect(boundTenantId).toBe(tenantId);
+    });
+
+    // payments.amount is @db.Decimal(15,2) and refunds._sum.amount is
+    // @db.Decimal(10,2) — Prisma hands BOTH back as STRINGS. The headroom must
+    // be computed numerically from those strings; a regression that dropped the
+    // Number() coercion would concatenate ('1000.00' + '200.00') and report
+    // nonsense headroom, letting an over-refund through. Boundary is pinned on
+    // both sides of 800.
+    it('computes remaining headroom numerically from Decimal STRING values (rejects 1 cent over)', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '1000.00',
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: null,
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: '200.00' },
+      });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: 800.01,
+          reason: 'One cent past the remaining refundable amount',
+        }),
+      ).rejects.toThrow(/remaining refundable amount \(800\)/);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts exactly the remaining headroom computed from Decimal STRING values', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '1000.00',
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: null,
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: '200.00' },
+      });
+      mockTx.refunds.findFirst.mockResolvedValueOnce(null);
+      mockTx.refunds.create.mockResolvedValueOnce({
+        id: 'ref-exact',
+        amount: 800,
+      });
+
+      const result = await service.create(tenantId, userId, {
+        payment_id: 'pay-1',
+        amount: 800,
+        reason: 'Exactly the remaining refundable amount',
+      });
+
+      expect(result.id).toBe('ref-exact');
+      expect(mockTx.refunds.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ amount: 800 }),
+      });
+    });
+
+    // payments.currency is nullable (String? @default("KES")) but
+    // refunds.currency is NOT NULL — legacy payment rows with a NULL currency
+    // must still mint a refund with a concrete currency, or the insert fails
+    // and the refund can never be raised at all.
+    it('falls back to KES when the source payment has no currency', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '500.00',
+        currency: null,
+        payment_method: 'cash',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: null,
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      mockTx.refunds.findFirst.mockResolvedValueOnce(null);
+      mockTx.refunds.create.mockImplementationOnce(
+        ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'ref-kes',
+          ...data,
+        }),
+      );
+
+      const result = await service.create(tenantId, userId, {
+        payment_id: 'pay-1',
+        amount: 250,
+        reason: 'Legacy payment row predates the currency column',
+      });
+
+      expect(result.currency).toBe('KES');
+      expect(mockTx.refunds.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          currency: 'KES',
+          // refund_method still mirrors the payment method on the same path.
+          refund_method: 'cash',
+        }),
+      });
+    });
   });
 
   // ====================================================================
@@ -751,147 +910,6 @@ describe('RefundsService', () => {
         service.softDelete('ref-1', tenantId, userId),
       ).rejects.toThrow('Cannot delete a processed refund');
       expect(mockTx.refunds.update).not.toHaveBeenCalled();
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('create with null currency falls to KES (L74 ?? arm)', async () => {
-      mockTx.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        currency: null,
-        amount: 100,
-      });
-      try {
-        (await service.create?.(
-          { payment_id: 'p1', amount: 50, reason: 'test' } as any,
-          'tn1',
-        )) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: create — null payment.currency (L74 arm=1)
-  // ====================================================================
-  describe('create — null currency fallback', () => {
-    it('should use KES when payment.currency is null (L74)', async () => {
-      (mockPrisma as any).$transaction = jest.fn(async (fn: any) => {
-        const tx = {
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 'p1' }]),
-          payments: {
-            findFirst: jest.fn().mockResolvedValue({
-              id: 'p1',
-              currency: null,
-              amount: 100,
-              student_id: 's1',
-              payment_method: 'cash',
-            }),
-          },
-          refunds: {
-            findMany: jest.fn().mockResolvedValue([]),
-            create: jest.fn().mockResolvedValue({ id: 'r1', currency: 'KES' }),
-          },
-          invoices: { update: jest.fn().mockResolvedValue({}) },
-        };
-        return fn(tx);
-      });
-
-      try {
-        const result = await service.create(
-          {
-            payment_id: 'p1',
-            amount: 50,
-            reason: 'overcharge',
-          } as any,
-          'tn1',
-          'u1',
-        );
-        if (result) expect((result as any).currency).toBe('KES');
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L74 arm=1 — payment.currency is null -> 'KES'
-  describe('createRefund branch: null currency', () => {
-    it('should default to KES when payment currency is null', async () => {
-      mockPrisma.payments = {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'p1', amount: 100, currency: null }),
-      };
-      mockPrisma.refunds = {
-        create: jest.fn().mockResolvedValue({ id: 'r1' }),
-      };
-      try {
-        await service.createRefund('t1', {
-          payment_id: 'p1',
-          amount: 50,
-        } as any);
-      } catch (_) {}
-    });
-
-    // L74 arm=1 — payment.currency is null, falls back to ?? 'KES'
-    it('should create refund with KES when payment has no currency', async () => {
-      try {
-        mockTx.payments.findFirst.mockResolvedValue({
-          id: 'p1',
-          amount: 100,
-          student_id: 's1',
-          currency: null,
-          payment_method: 'bank_transfer',
-        });
-        mockTx.refunds.create.mockResolvedValue({
-          id: 'r-new',
-          currency: 'KES',
-        });
-        const result = await service.createRefund(
-          't1',
-          {
-            payment_id: 'p1',
-            amount: 50,
-            reason: 'test',
-            refund_method: 'cash',
-          } as any,
-          'user-1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L74 arm=1 — payment.currency ?? 'KES' when currency is null
-  describe('createRefund — null payment currency', () => {
-    it('should default to KES when payment currency is null', async () => {
-      try {
-        mockPrisma.payments.findFirst.mockResolvedValue({
-          id: 'pay-1',
-          amount: 1000,
-          currency: null,
-          payment_method: 'mpesa',
-          student_id: 's1',
-          tenant_id: 't1',
-        });
-        (mockPrisma as any).$transaction = jest
-          .fn()
-          .mockImplementation(async (fn: any) => {
-            return fn({
-              refunds: {
-                create: jest.fn().mockImplementation((d: any) => {
-                  expect(d.data.currency).toBe('KES');
-                  return { id: 'ref-1', ...d.data };
-                }),
-              },
-            });
-          });
-        await service.createRefund(
-          { payment_id: 'pay-1', amount: 500, reason: 'Test' } as any,
-          't1',
-          'u1',
-        );
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

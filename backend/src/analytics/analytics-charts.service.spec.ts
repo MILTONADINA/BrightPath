@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { AnalyticsChartsService } from './analytics-charts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -24,7 +25,9 @@ describe('AnalyticsChartsService', () => {
     }).compile();
 
     service = module.get<AnalyticsChartsService>(AnalyticsChartsService);
-    jest.clearAllMocks();
+    // resetAllMocks (not clearAllMocks): mockResolvedValue/mockRejectedValue are
+    // persistent, and a leaked stub here would silently drive later cases.
+    jest.resetAllMocks();
   });
 
   describe('getStudentPerformanceChart', () => {
@@ -89,6 +92,89 @@ describe('AnalyticsChartsService', () => {
 
       expect(result).toEqual([{ name: 'Unknown', average: 73.46 }]);
     });
+
+    it('skips the subject-name lookup when the tenant has no grades yet', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.grades.groupBy.mockResolvedValue([]);
+
+      const result = await service.getStudentPerformanceChart('user-1');
+
+      expect(result).toEqual([]);
+      // No subject ids to resolve -> no `id: { in: [] }` round trip at all.
+      expect(mockPrisma.subjects.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes the aggregate to the JWT tenant only, with no filter keys, when no filters are supplied', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.grades.groupBy.mockResolvedValue([]);
+
+      await service.getStudentPerformanceChart('user-1');
+
+      // tenant_id is the ONLY isolation on the backend path (Prisma runs as
+      // service_role and bypasses RLS), so the unfiltered call must still be
+      // tenant-scoped and must not smuggle in narrowing keys.
+      expect(mockPrisma.grades.groupBy.mock.calls[0][0].where).toEqual({
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+      });
+    });
+
+    it('reports 0 for a subject with no usable average, never null or NaN', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      // percentage is Decimal? — a subject whose rows are all ungraded averages
+      // to null, and an aggregate that omits the key altogether yields
+      // undefined. Both must land on 0: a NaN average plots a broken bar.
+      mockPrisma.grades.groupBy.mockResolvedValue([
+        { subject_id: 's1', _avg: { percentage: null } },
+        { subject_id: 's2', _avg: {} },
+      ]);
+      mockPrisma.subjects.findMany.mockResolvedValue([
+        { id: 's1', name: 'Biology' },
+        { id: 's2', name: 'Physics' },
+      ]);
+
+      const result = await service.getStudentPerformanceChart('user-1');
+
+      expect(result).toEqual([
+        { name: 'Biology', average: 0 },
+        { name: 'Physics', average: 0 },
+      ]);
+      expect(result.every((p) => Number.isFinite(p.average))).toBe(true);
+    });
+
+    it('coerces the Prisma Decimal average into a JSON-safe number', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      // grades.percentage is @db.Decimal(5,2): _avg comes back as a Decimal,
+      // which serialises to a JSON *string* if passed straight through — the
+      // Recharts bar chart then plots nothing.
+      mockPrisma.grades.groupBy.mockResolvedValue([
+        {
+          subject_id: 's1',
+          _avg: { percentage: new Prisma.Decimal('81.257') },
+        },
+      ]);
+      mockPrisma.subjects.findMany.mockResolvedValue([
+        { id: 's1', name: 'Chemistry' },
+      ]);
+
+      const result = await service.getStudentPerformanceChart('user-1');
+
+      expect(typeof result[0].average).toBe('number');
+      expect(result).toEqual([{ name: 'Chemistry', average: 81.26 }]);
+    });
+
+    it('propagates a rejected grade aggregate instead of reporting an empty chart', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      const boom = new Error('connection terminated');
+      mockPrisma.grades.groupBy.mockRejectedValue(boom);
+
+      // A failed aggregate must stay distinguishable from "this tenant has no
+      // grades" — returning [] here would render an empty chart as if true.
+      await expect(service.getStudentPerformanceChart('user-1')).rejects.toBe(
+        boom,
+      );
+      expect(mockPrisma.subjects.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('getGradeDistributionChart', () => {
@@ -128,6 +214,90 @@ describe('AnalyticsChartsService', () => {
         { grade: 'X', count: 3 },
         { grade: 'Y', count: 4 },
       ]);
+    });
+
+    it('binds the JWT tenant as the first parameter and adds no filter predicate when none is supplied', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.getGradeDistributionChart('user-1');
+
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      // Raw SQL carries no Prisma tenant middleware — the literal predicate is
+      // the only isolation, and the tenant must be a bound param (not spliced).
+      expect(sql.values).toEqual(['tenant-1']);
+      expect(sql.text).toContain('tenant_id = $1::uuid');
+      expect(sql.text).toContain('deleted_at IS NULL');
+      expect(sql.text).not.toContain('subject_id =');
+      expect(sql.text).not.toContain('class_section_id =');
+      expect(result).toEqual([]);
+    });
+
+    it('binds only the class predicate when just classId is supplied', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getGradeDistributionChart('user-1', { classId: 'class-9' });
+
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      expect(sql.values).toEqual(['tenant-1', 'class-9']);
+      expect(sql.text).toContain('class_section_id = $2::uuid');
+      expect(sql.text).not.toContain('subject_id =');
+    });
+
+    it('binds only the subject predicate when just subjectId is supplied', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getGradeDistributionChart('user-1', {
+        subjectId: 'subject-7',
+      });
+
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      expect(sql.values).toEqual(['tenant-1', 'subject-7']);
+      expect(sql.text).toContain('subject_id = $2::uuid');
+      expect(sql.text).not.toContain('class_section_id =');
+    });
+
+    it('degrades a missing bucket count to 0 rather than plotting NaN', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([{ grade: 'B' }]);
+
+      const result = await service.getGradeDistributionChart('user-1');
+
+      expect(result).toEqual([{ grade: 'B', count: 0 }]);
+      expect(Number.isNaN(result[0].count)).toBe(false);
+    });
+
+    it('sorts a canonical letter ahead of an unrecognised bucket whichever way the DB returns them', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      // 'Z' first forces the comparison in the (known, unknown) direction too;
+      // the ordering must be stable regardless of the DB's GROUP BY order.
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { grade: 'Z', count: 1 },
+        { grade: 'A', count: 2 },
+        { grade: 'MERIT', count: 3 },
+        { grade: 'C', count: 4 },
+      ]);
+
+      const result = await service.getGradeDistributionChart('user-1');
+
+      expect(result).toEqual([
+        { grade: 'A', count: 2 },
+        { grade: 'C', count: 4 },
+        { grade: 'MERIT', count: 3 },
+        { grade: 'Z', count: 1 },
+      ]);
+    });
+
+    it('propagates a rejected bucket query instead of reporting an empty distribution', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      const boom = new Error('statement timeout');
+      mockPrisma.$queryRaw.mockRejectedValue(boom);
+
+      await expect(service.getGradeDistributionChart('user-1')).rejects.toBe(
+        boom,
+      );
     });
   });
 
@@ -178,6 +348,76 @@ describe('AnalyticsChartsService', () => {
       expect(startDate.getSeconds()).toBe(0);
       expect(startDate.getMilliseconds()).toBe(0);
       expect(startDate.getDate()).toBe(1);
+    });
+
+    it('binds the JWT tenant as the first parameter of the monthly count', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getEnrollmentChart('user-1');
+
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      expect(sql.values[0]).toBe('tenant-1');
+      expect(sql.text).toContain('tenant_id = $1::uuid');
+      expect(sql.text).toContain('deleted_at IS NULL');
+    });
+
+    it('degrades a missing month count to 0 rather than plotting NaN', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([{ month: '2026-03' }]);
+
+      const result = await service.getEnrollmentChart('user-1');
+
+      expect(result).toEqual([{ month: '2026-03', enrollments: 0 }]);
+      expect(Number.isNaN(result[0].enrollments)).toBe(false);
+    });
+
+    it('propagates a rejected monthly count instead of reporting a flat zero curve', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      const boom = new Error('connection reset');
+      mockPrisma.$queryRaw.mockRejectedValue(boom);
+
+      await expect(service.getEnrollmentChart('user-1')).rejects.toBe(boom);
+    });
+
+    describe('trailing-window arithmetic (system clock pinned)', () => {
+      beforeEach(() => {
+        // Local-component constructor keeps the assertion timezone-independent.
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date(2026, 7, 17, 13, 45, 12, 345));
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('opens the window on the 1st of the month (months - 1) back, crossing the year boundary', async () => {
+        mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+        mockPrisma.$queryRaw.mockResolvedValue([]);
+
+        await service.getEnrollmentChart('user-1');
+
+        const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+        const startDate = sql.values[1] as Date;
+        // Default 12 months from 2026-08 must include 2025-09, not 2025-08:
+        // an off-by-one here shows a 13-month curve on a 12-month chart.
+        expect(startDate.getFullYear()).toBe(2025);
+        expect(startDate.getMonth()).toBe(8);
+        expect(startDate.getDate()).toBe(1);
+        expect(startDate.getHours()).toBe(0);
+      });
+
+      it('asking for a single month opens the window on the 1st of the current month', async () => {
+        mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+        mockPrisma.$queryRaw.mockResolvedValue([]);
+
+        await service.getEnrollmentChart('user-1', 1);
+
+        const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+        const startDate = sql.values[1] as Date;
+        expect(startDate.getFullYear()).toBe(2026);
+        expect(startDate.getMonth()).toBe(7);
+        expect(startDate.getDate()).toBe(1);
+      });
     });
   });
 });

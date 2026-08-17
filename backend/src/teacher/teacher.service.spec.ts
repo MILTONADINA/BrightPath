@@ -19,7 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('TeacherService', () => {
   let service: TeacherService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     $queryRaw: jest
       .fn()
       .mockResolvedValue([{ id: 'assessment-1', status: 'draft' }]),
@@ -111,7 +111,16 @@ describe('TeacherService', () => {
     class_subjects: {
       findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
     },
-    $transaction: jest.fn(),
+    // deleteAssessment now routes through deleteAssessmentWithoutGrades, which
+    // holds SELECT ... FOR UPDATE on the assessment across the grade count and
+    // the delete — a grade committed in between was previously cascade-erased
+    // while both requests reported success. Individual tests override this to
+    // exercise the array form.
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
   };
 
   beforeEach(async () => {
@@ -389,7 +398,11 @@ describe('TeacherService', () => {
         max_marks: 100,
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
-      mockPrismaService.$transaction.mockResolvedValue([{}]);
+      // ...Once: a persistent mockResolvedValue here leaked into every later
+      // test, so any code that moved inside a transaction silently received
+      // [{}] instead of running its callback. jest.clearAllMocks() clears calls
+      // but NOT implementations, so this has to be scoped to this test.
+      mockPrismaService.$transaction.mockResolvedValueOnce([{}]);
 
       const result = await service.saveGrades(
         'assessment-1',

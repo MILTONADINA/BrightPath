@@ -46,10 +46,14 @@ export class ReportCardsService {
 
     if (!student) throw new NotFoundException('Student not found');
 
+    // A missing/deleted/cross-tenant term must 404: buildCardData falls back to
+    // `term?.name || 'Term 1'` + the current year and attendanceWhere drops its
+    // date bounds, so an invalid period renders as an authoritative report card.
     const term = (await this.prisma.terms.findFirst({
       where: { id: termId, tenant_id: tenantId },
       include: { academic_years: true },
-    })) as TermRecord;
+    })) as TermRecord | null;
+    if (!term) throw new NotFoundException('Term not found');
 
     const grades = (await this.prisma.grades.findMany({
       where: {
@@ -122,10 +126,14 @@ export class ReportCardsService {
     // Hoist the term lookup out of the per-student loop (it was re-fetched on
     // every iteration) and batch grades + attendance for the whole roster in
     // two queries instead of ~4 queries per student.
+    // A missing/deleted/cross-tenant term must 404: buildCardData falls back to
+    // `term?.name || 'Term 1'` + the current year and attendanceWhere drops its
+    // date bounds, so an invalid period renders as an authoritative report card.
     const term = (await this.prisma.terms.findFirst({
       where: { id: termId, tenant_id: tenantId },
       include: { academic_years: true },
-    })) as TermRecord;
+    })) as TermRecord | null;
+    if (!term) throw new NotFoundException('Term not found');
 
     const grades = (await this.prisma.grades.findMany({
       where: {

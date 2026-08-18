@@ -12,6 +12,11 @@ import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant
 import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { TeacherCaller } from './teacher-caller';
+import {
+  countClassStudents,
+  findAssessmentDetail,
+  findTermAssessments,
+} from './teacher-assessment-reads.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
@@ -111,21 +116,11 @@ export class TeacherAssessmentsService {
   }
 
   async getAssessmentDetail(assessmentId: string, tenantId: string) {
-    return this.prisma.assessments.findFirst({
-      where: { id: assessmentId, tenant_id: tenantId },
-      include: {
-        classes: { select: { name: true } },
-        subjects: { select: { name: true } },
-      },
-    });
+    return findAssessmentDetail(this.prisma, assessmentId, tenantId);
   }
 
   async getTermAssessments(tenantId: string) {
-    return this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, term_id: true, name: true, type: true },
-      take: 100,
-    });
+    return findTermAssessments(this.prisma, tenantId);
   }
 
   async getClassStudentCount(
@@ -133,16 +128,9 @@ export class TeacherAssessmentsService {
     tenantId: string,
     caller?: TeacherCaller,
   ) {
-    // Object-level auth: a plain teacher may only count their OWN class (IDOR).
-    await assertCallerOwnsClass(this.prisma, classId, tenantId, caller);
-    return this.prisma.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-    });
+    // Object-level auth (inside the helper): a plain teacher may only count
+    // their OWN class (IDOR on roster size).
+    return countClassStudents(this.prisma, classId, tenantId, caller);
   }
 
   getClassGrades(

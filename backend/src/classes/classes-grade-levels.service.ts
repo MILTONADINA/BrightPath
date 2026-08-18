@@ -22,6 +22,10 @@ export class ClassesGradeLevelsService {
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.grade_levels.findMany({
+      // prisma-scan-allow-unbounded: a tenant's grade-level reference list (on
+      // the order of a dozen rows). It feeds class/enrolment pickers, so a cap
+      // would silently hide a grade level and make its classes unselectable —
+      // the truncation is worse than the scan.
       where: { tenant_id: user.tenant_id },
       orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });

@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
-import { Prisma } from '@prisma/client';
 import {
   assertAssignmentMutator,
   assertAssignmentRefsInTenant,
@@ -14,10 +13,7 @@ import {
   deleteAssignmentWithoutSubmissions,
 } from './assignment-delete-guard';
 import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
-import {
-  resolveSubmissionsInclude,
-  isAssignmentStaff,
-} from './assignment-submissions-scope.helper';
+import { findAssignmentById, listAssignments } from './assignment-read.helper';
 
 @Injectable()
 export class AssignmentsService {
@@ -52,37 +48,17 @@ export class AssignmentsService {
     status?: string,
     roles?: string[],
   ) {
-    const where: Prisma.lms_assignmentsWhereInput = { tenant_id: tenantId };
-
-    if (courseId) where.course_id = courseId;
-    if (classId) where.class_id = classId;
-    // termId is not a column on lms_assignments. status maps to is_published.
-    if (status === 'published') where.is_published = true;
-    else if (status === 'draft') where.is_published = false;
-    // Hide drafts from non-staff (students/parents), after the status mapping.
-    if (!isAssignmentStaff(roles)) where.is_published = true;
-
-    const assignments = await this.prisma.lms_assignments.findMany({
-      where,
-      include: {
-        courses: true,
-        classes: true,
-        users: { select: { id: true, first_name: true, last_name: true } }, // Created by
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-
-    return assignments.map((a) => ({
-      ...a,
-      status: a.is_published ? 'published' : 'draft', // Map back
-      created_by_profile: a.users
-        ? {
-            id: a.users.id,
-            full_name: `${a.users.first_name} ${a.users.last_name}`,
-          }
-        : null,
-    }));
+    // Filter build + draft-visibility gate + response shaping live in
+    // assignment-read.helper.ts (tenant_id stays in the WHERE there).
+    return listAssignments(
+      this.prisma,
+      tenantId,
+      courseId,
+      classId,
+      termId,
+      status,
+      roles,
+    );
   }
 
   async findOne(
@@ -91,37 +67,9 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    // Object-level auth: scope embedded submissions to the caller (student sees own; graders all).
-    const subs = await resolveSubmissionsInclude(
-      this.prisma,
-      tenantId,
-      id,
-      userId,
-      roles,
-    );
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        courses: true,
-        classes: true,
-        users: { select: { id: true, first_name: true, last_name: true } },
-        assignment_submissions: subs,
-      },
-    });
-
-    if (!assignment) return null;
-    // Draft-hide (mirrors findAll): non-staff can't read an unpublished one by id.
-    if (!isAssignmentStaff(roles) && !assignment.is_published) return null;
-    return {
-      ...assignment,
-      status: assignment.is_published ? 'published' : 'draft',
-      created_by_profile: assignment.users
-        ? {
-            id: assignment.users.id,
-            full_name: `${assignment.users.first_name} ${assignment.users.last_name}`,
-          }
-        : null,
-    };
+    // Object-level auth on the embedded submissions + the same draft-hide as
+    // findAll — see assignment-read.helper.ts.
+    return findAssignmentById(this.prisma, id, tenantId, userId, roles);
   }
 
   private async verifyOwnership(

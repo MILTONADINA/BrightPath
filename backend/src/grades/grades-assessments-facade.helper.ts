@@ -1,0 +1,110 @@
+import { GradesAssessmentsService } from './grades-assessments.service';
+import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
+import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
+import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
+import { type AssessmentCaller } from '../assessments/assessment-ownership';
+
+/**
+ * Assessment half of the GradesService facade.
+ *
+ * GradesService extends this class, so every method below is still reached as
+ * `gradesService.<name>(...)` with its exact original name, signature and
+ * return shape — controllers, sibling services and existing specs are
+ * untouched. The split exists only to keep grades.service.ts under the
+ * 200-line backend service cap; no delegation target, argument order, tenant
+ * scoping or error path changed in the move. Tenant/authorization enforcement
+ * and transaction boundaries all live inside the delegated sub-services
+ * (GradesAssessmentsService / GradesAssessmentsWorkflowService), which is why
+ * moving these one-line delegations is behaviour-preserving.
+ */
+export class GradesAssessmentsFacade {
+  constructor(
+    protected readonly assessments: GradesAssessmentsService,
+    protected readonly assessmentsWorkflow: GradesAssessmentsWorkflowService,
+  ) {}
+
+  // ---- ASSESSMENTS ----
+  createAssessment(
+    data: GradesCreateAssessmentDto,
+    userId: string,
+    roles?: string[],
+  ) {
+    return this.assessments.createAssessment(data, userId, roles);
+  }
+  findAllAssessments(
+    tenantId: string,
+    filters?: { termId?: string; classId?: string; subjectId?: string },
+  ) {
+    return this.assessments.findAllAssessments(tenantId, filters);
+  }
+  findAssessmentById(id: string, tenantId: string) {
+    return this.assessments.findAssessmentById(id, tenantId);
+  }
+  updateAssessment(
+    id: string,
+    tenantId: string,
+    data: GradesUpdateAssessmentDto,
+    caller?: AssessmentCaller,
+  ) {
+    return this.assessments.updateAssessment(id, tenantId, data, caller);
+  }
+  deleteAssessment(id: string, tenantId: string) {
+    return this.assessments.deleteAssessment(id, tenantId);
+  }
+  getAssessmentStatistics(id: string, tenantId: string) {
+    return this.assessments.getAssessmentStatistics(id, tenantId);
+  }
+  updateAssessmentStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    caller?: AssessmentCaller,
+  ) {
+    const w = this.assessmentsWorkflow;
+    return w.updateAssessmentStatus(id, tenantId, status, caller);
+  }
+  getAssessmentGrades(id: string, tenantId: string) {
+    return this.assessments.getAssessmentGrades(id, tenantId);
+  }
+  getAssessmentScores(id: string, tenantId: string) {
+    return this.assessments.getAssessmentScores(id, tenantId);
+  }
+  // prettier-ignore
+  verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string, roles?: string[]) {
+    const w = this.assessmentsWorkflow;
+    return w.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId, roles);
+  }
+  verifyAssessmentAsExamOfficer(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    const w = this.assessmentsWorkflow;
+    return w.verifyAssessmentAsExamOfficer(
+      id,
+      approved,
+      notes,
+      userId,
+      tenantId,
+    );
+  }
+  releaseGrades(id: string, tenantId: string, userId: string) {
+    return this.assessmentsWorkflow.releaseGrades(id, tenantId, userId);
+  }
+  // prettier-ignore
+  rejectAssessment(id: string, reason: string, tenantId: string, userId?: string, roles?: string[]) {
+    // prettier-ignore
+    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId, userId, roles);
+  }
+  importGrades(
+    id: string,
+    grades: { student_id: string; score: number }[],
+    tenantId: string,
+    userId: string,
+    roles?: string[],
+  ) {
+    return this.assessments.importGrades(id, grades, tenantId, userId, roles);
+  }
+}

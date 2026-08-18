@@ -14,6 +14,11 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 import { AlumniListQuery, listAlumniPage } from './alumni-list.helper';
+import {
+  addAlumniEmployment,
+  updateAlumniEmployment,
+  deleteAlumniEmployment,
+} from './alumni-employment.helper';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -138,23 +143,13 @@ export class AlumniRecordsService {
   }
 
   // ========== EMPLOYMENT ==========
+  // Bodies live in alumni-employment.helper.ts (line-cap extraction); the
+  // tenant predicates and NotFoundException messages moved with them verbatim.
   async addEmployment(
     tenantId: string,
     data: Prisma.alumni_employmentUncheckedCreateInput,
   ) {
-    const alumni = await this.prisma.alumni.findFirst({
-      where: { id: data.alumni_id, tenant_id: tenantId },
-    });
-    if (!alumni) throw new NotFoundException('Alumni not found');
-    // Stamp tenant_id server-side (CreateEmploymentDto carries none, schema is
-    // nullable). Without this the row's tenant_id stays NULL, so
-    // deleteEmployment's tenant-scoped deleteMany({ id, tenant_id }) can never
-    // match — the delete silently no-ops despite a 200 — and any future
-    // tenant-scoped read/aggregate on alumni_employment misses the row.
-    // Mirrors createAlumni/convertToAlumni.
-    return this.prisma.alumni_employment.create({
-      data: { ...data, tenant_id: tenantId },
-    });
+    return addAlumniEmployment(this.prisma, tenantId, data);
   }
 
   async updateEmployment(
@@ -162,24 +157,11 @@ export class AlumniRecordsService {
     tenantId: string,
     data: Prisma.alumni_employmentUncheckedUpdateInput,
   ) {
-    const employment = await this.prisma.alumni_employment.findFirst({
-      where: { id, alumni: { tenant_id: tenantId } },
-    });
-    if (!employment) throw new NotFoundException('Employment record not found');
-    return this.prisma.alumni_employment.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+    return updateAlumniEmployment(this.prisma, id, tenantId, data);
   }
 
   async deleteEmployment(id: string, tenantId: string) {
-    const employment = await this.prisma.alumni_employment.findFirst({
-      where: { id, alumni: { tenant_id: tenantId } },
-    });
-    if (!employment) throw new NotFoundException('Employment record not found');
-    return this.prisma.alumni_employment.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteAlumniEmployment(this.prisma, id, tenantId);
   }
 
   // ========== CONTRIBUTIONS / DONATIONS ==========

@@ -55,10 +55,17 @@ async function replaceInsideTransaction(
 
   const [currentRows, actorRows] = await Promise.all([
     tx.user_roles.findMany({
+      // prisma-scan-allow-unbounded: one user's roles in one tenant. A `take`
+      // here would DROP a held role from an authorization decision — the actor
+      // could lose the role that permits the change, or the target could keep a
+      // privileged role the replacement was meant to revoke. Truncation is the
+      // security bug, not the protection.
       where: { user_id: userId, tenant_id: tenantId },
       select: { role: true },
     }),
     tx.user_roles.findMany({
+      // prisma-scan-allow-unbounded: same reason — this is the ACTOR's authority
+      // set; a truncated read can silently under-authorize or over-authorize.
       where: { user_id: actorUserId, tenant_id: tenantId },
       select: { role: true },
       distinct: ['role'],
@@ -119,6 +126,9 @@ async function replaceInsideTransaction(
   const [updatedProfile, updatedRows] = await Promise.all([
     tx.profiles.findFirst({ where: { id: userId, tenant_id: tenantId } }),
     tx.user_roles.findMany({
+      // prisma-scan-allow-unbounded: the post-write role set returned to the
+      // caller. A cap would report a user as holding fewer roles than they do,
+      // so the UI would show a role as revoked while it is still live.
       where: { user_id: userId, tenant_id: tenantId },
       select: { id: true, role: true, tenant_id: true },
     }),

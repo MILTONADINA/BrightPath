@@ -32,6 +32,10 @@ import {
 } from '../counseling/counseling.access';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
+  resolveCounselorStaffId,
+  resolveStatsDateRange,
+} from './disciplinary-counseling-request.helper';
+import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
 } from './dto/disciplinary.dto';
@@ -58,22 +62,17 @@ export class DisciplinaryCounselingController {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     auditCounseling(this.auditService, req, 'CREATE', 'create');
-    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id. Resolve
-    // the caller's staff row from their JWT sub; stamping sub directly violated
-    // the FK and 409'd every create. Falls back to null when the caller has no
-    // staff row (e.g. platform admin).
-    const staff = await this.prisma.staff.findFirst({
-      where: {
-        user_id: req.user?.sub ?? '',
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
+    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id —
+    // see resolveCounselorStaffId for why the JWT sub must not be stamped.
+    const counselorId = await resolveCounselorStaffId(
+      this.prisma,
+      tenantId,
+      req.user?.sub ?? '',
+    );
     return this.disciplinaryService.createCounselingSession({
       ...data,
       tenant_id: tenantId,
-      counselor_id: staff?.id ?? null,
+      counselor_id: counselorId,
     });
   }
 
@@ -140,14 +139,7 @@ export class DisciplinaryCounselingController {
     @Query('toDate') toDate?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const from = toValidDate(fromDate, 'fromDate');
-    const to = toValidDate(toDate, 'toDate');
-    if ((from && !to) || (!from && to)) {
-      throw new BadRequestException(
-        'fromDate and toDate must be provided together',
-      );
-    }
-    const dateRange = from && to ? { from, to } : undefined;
+    const dateRange = resolveStatsDateRange(fromDate, toDate);
     return this.disciplinaryService.getDisciplinaryStats(tenantId, dateRange);
   }
 }

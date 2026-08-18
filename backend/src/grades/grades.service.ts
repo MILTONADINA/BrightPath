@@ -12,26 +12,30 @@ import { GradesGradingService } from './grades-grading.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
-import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
-import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
-import { type AssessmentCaller } from '../assessments/assessment-ownership';
 import { type StudentGradesPageQuery } from './grades-student-pagination.helper';
+import { GradesAssessmentsFacade } from './grades-assessments-facade.helper';
 
 /**
  * GradesService — thin facade that delegates to focused sub-services.
  * Controllers continue injecting this class; public API is unchanged.
+ *
+ * The assessment delegations live in GradesAssessmentsFacade (extended below)
+ * purely to stay under the 200-line backend service cap — they are still part
+ * of this class's public API, reached as `gradesService.<name>(...)`.
  */
 @Injectable()
-export class GradesService {
+export class GradesService extends GradesAssessmentsFacade {
   constructor(
     private readonly crud: GradesCrudService,
     private readonly reads: GradesReadsService,
     private readonly transcript: GradesTranscriptService,
-    private readonly assessments: GradesAssessmentsService,
-    private readonly assessmentsWorkflow: GradesAssessmentsWorkflowService,
+    assessments: GradesAssessmentsService,
+    assessmentsWorkflow: GradesAssessmentsWorkflowService,
     private readonly reports: GradesReportsService,
     private readonly grading: GradesGradingService,
-  ) {}
+  ) {
+    super(assessments, assessmentsWorkflow);
+  }
 
   // ---- CRUD ----
   create(dto: CreateGradeDto, userId: string, roles?: string[]) {
@@ -108,90 +112,6 @@ export class GradesService {
   ) {
     const r = this.reads;
     return r.getGradeStatistics(tenantId, classId, subjectId, assessmentId);
-  }
-  // ---- ASSESSMENTS ----
-  createAssessment(
-    data: GradesCreateAssessmentDto,
-    userId: string,
-    roles?: string[],
-  ) {
-    return this.assessments.createAssessment(data, userId, roles);
-  }
-  findAllAssessments(
-    tenantId: string,
-    filters?: { termId?: string; classId?: string; subjectId?: string },
-  ) {
-    return this.assessments.findAllAssessments(tenantId, filters);
-  }
-  findAssessmentById(id: string, tenantId: string) {
-    return this.assessments.findAssessmentById(id, tenantId);
-  }
-  updateAssessment(
-    id: string,
-    tenantId: string,
-    data: GradesUpdateAssessmentDto,
-    caller?: AssessmentCaller,
-  ) {
-    return this.assessments.updateAssessment(id, tenantId, data, caller);
-  }
-  deleteAssessment(id: string, tenantId: string) {
-    return this.assessments.deleteAssessment(id, tenantId);
-  }
-  getAssessmentStatistics(id: string, tenantId: string) {
-    return this.assessments.getAssessmentStatistics(id, tenantId);
-  }
-  updateAssessmentStatus(
-    id: string,
-    tenantId: string,
-    status: string,
-    caller?: AssessmentCaller,
-  ) {
-    const w = this.assessmentsWorkflow;
-    return w.updateAssessmentStatus(id, tenantId, status, caller);
-  }
-  getAssessmentGrades(id: string, tenantId: string) {
-    return this.assessments.getAssessmentGrades(id, tenantId);
-  }
-  getAssessmentScores(id: string, tenantId: string) {
-    return this.assessments.getAssessmentScores(id, tenantId);
-  }
-  // prettier-ignore
-  verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string, roles?: string[]) {
-    const w = this.assessmentsWorkflow;
-    return w.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId, roles);
-  }
-  verifyAssessmentAsExamOfficer(
-    id: string,
-    approved: boolean,
-    notes: string,
-    userId: string,
-    tenantId: string,
-  ) {
-    const w = this.assessmentsWorkflow;
-    return w.verifyAssessmentAsExamOfficer(
-      id,
-      approved,
-      notes,
-      userId,
-      tenantId,
-    );
-  }
-  releaseGrades(id: string, tenantId: string, userId: string) {
-    return this.assessmentsWorkflow.releaseGrades(id, tenantId, userId);
-  }
-  // prettier-ignore
-  rejectAssessment(id: string, reason: string, tenantId: string, userId?: string, roles?: string[]) {
-    // prettier-ignore
-    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId, userId, roles);
-  }
-  importGrades(
-    id: string,
-    grades: { student_id: string; score: number }[],
-    tenantId: string,
-    userId: string,
-    roles?: string[],
-  ) {
-    return this.assessments.importGrades(id, grades, tenantId, userId, roles);
   }
   // ---- REPORTS ----
   generateReportCard(studentId: string, termId: string, tenantId: string) {

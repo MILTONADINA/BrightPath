@@ -16,6 +16,7 @@ import {
   dedupeOrCreateAssessment,
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
+import { buildAssessmentUpdateData } from './grades-assessment-update-data.helper';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
@@ -100,27 +101,7 @@ export class GradesAssessmentsService {
       tenantId,
       a.max_marks,
       data.max_marks,
-      {
-        ...(data.name && { name: data.name }),
-        ...(data.type && { type: data.type }),
-        ...(data.weight !== undefined && { weight: data.weight }),
-        ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
-        ...(data.due_date && { due_date: new Date(data.due_date) }),
-        // Keep workflow_status + is_published in lock-step with status (twin).
-        ...(data.status && {
-          status: data.status,
-          workflow_status: data.status,
-          is_published: ['published', 'verified', 'released'].includes(
-            data.status,
-          ),
-        }),
-        ...(data.subject_id && { subject_id: data.subject_id }),
-        ...(data.class_section_id !== undefined && {
-          class_section_id: classSectionId,
-        }),
-        ...(data.term_id && { term_id: data.term_id }),
-        updated_at: new Date(),
-      },
+      buildAssessmentUpdateData(data, classSectionId),
       // Pin the write to the pair authorization actually inspected.
       { class_section_id: a.class_section_id, subject_id: a.subject_id },
     );
